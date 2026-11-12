@@ -189,6 +189,19 @@ The three unknowns, as measured on 2026-11-12:
 
 The examples. All twelve functions in the eight forms carry premises, confirmed by the example author on the teacher's behalf. The authoring gate finds nothing on any form. Ten of the twelve define a reference, which passes their intent tests; `slugify` and `merge_ranges` state properties only. Over every intent-test call and about seven perturbed outcomes each, the deciders entail every correct record and contradict every perturbation.
 
+Live, through the whole line on Qwen3.5 4B with the deciders and no model judge:
+- **Usage billing**, the README's example, was admitted in 72 seconds. The first `excess_units` fill, `(used <= included) - max(0, used - included)`, failed an intent test, and Detective's hand-back reissued it. The second fill was right. The premises decided every pinned record: each was entailed, and the negative billing record read `outside_domain`. Both functions certified COMPLETE, and the commit says `judged by premises`.
+- **`merge_ranges` as `scan_merge`** escalated as `no_new_evidence` after 89 seconds. The model wrote the same fill three times: `invalid`, `empty` and `fresh` right; `joins` as `merged[-1,] + start`, an addition where a comparison belongs; `extended` as `(merged[-1,], end)`. At temperature 0 the reissue's evidence did not change its reply, and the line refused the repeats before Detective ran. The archetype and the scope removed the campaign's failure classes, but the model's reading of the hole is the limit here.
+
+The engine. Detective measured `entail`'s six core functions after converging their suites (`tests/detective`). Each is complete modulo the survivors it keeps listed as unproven-equivalent or crash-only: `decide` 88.4%, `cover` 91.8%, `_integer` 90.9%, `_domain` 97.9%, `_sample` 96.3%, `_proof` 88.2%. `_sample`'s unlisted string had been chosen by an unbounded loop, which made three mutants unmeasurable; it is now chosen without one.
+
+Open after the second stage:
+- **Per-hole result types.** A hole an archetype uses as a condition, such as `joins`, should admit only comparisons and boolean operators, and a list's index only an integer. Either would have kept the 4B's `merge_ranges` fill out of reach.
+- **A reissue that changes nothing.** At temperature 0 the 4B repeats a rejected fill, and the line ends `no_new_evidence`, correctly but without progress.
+- **The full gate on the line.** Before any call, the line checks that the premises are confirmed. It does not rerun the authoring gate on a contract edited after `seat`; `check` does.
+- **No contract field allows recursion.** Not built either: re-seating a statement or body hole that reaches its ceiling as an archetype.
+- **Live runs.** Five of the eight examples have not run live through the second stage.
+
 Open teacher questions the premises leave as `SILENT`, for `read_settings`:
 - Is a line of only spaces or tabs blank (skipped), or a line `read_pair` refuses?
 - Does a line end only at `\n`, or also at `\r\n`, `\r` and the other separators `str.splitlines` knows?
