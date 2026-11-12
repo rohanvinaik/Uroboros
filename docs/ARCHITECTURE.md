@@ -391,7 +391,7 @@ Unknowns, each with the observation that settles it:
   - The harness reads it from `plan --json` and `doctor --json` as typed decisions, never the page. *Detective built.* Uroboros declares `STYLE_VERBS` and nothing consumes it: CD §3.2(1)'s defect, a decision with no consumer, inside Uroboros.
   - AMBIGUOUS goes to the teacher's queue, the channel open premises already use, never to the 4B: a dumb relentless process cannot adjudicate it (DETERMINISTIC_SICP §10). The harness records the answer with `flag --style`. Whoever answers must be independent of the writer, the same rule as confirmation, and the answer reopens when the code or the verdict moves, as a confirmation does when its digest moves. *Detective built; Uroboros design.*
   - A CONSTRUCTIVE, admissible region lands only through `receipt` and `verify-rewrite`, run by the harness: `daemon_argv` forbids both to the model, correctly. Detective emits no transform today, so applying one *needs a Detective issue*. Until then such a region is reported, not changed.
-  - Recognition before rendering: the recognisers run on a filled AST, so a fill that instantiates a known slow shape is named before any code is written. *Design.* The archetype catalogue is the template library's twin on the writing side: recognition is deterministic from the premises' shape where it can be, and the 4B only ranks within the recognised candidates (DETERMINISTIC_SICP §9, law 4).
+  - Recognition on a filled AST is recorded beside the fill and never vetoes it: correctness decides the fill, and a recogniser that rejected one would be `taste_before_behaviour`. *Design.* The archetype catalogue is the template library's twin on the writing side: recognition is deterministic from the premises' shape where it can be, and the 4B only ranks within the recognised candidates (DETERMINISTIC_SICP §9, law 4).
   - The yellow codes become contract-shape checks for the third stage. A contract whose function mixes I/O with a decision is split by the contract writer (`impure_body`, `extractable_core`), so Detective can reach the decision. *Design.*
   - The lens thresholds are provisional (law 8: constants do not transport), so taste never gates admission.
 - **The channel to the 4B** (CD §6 and Detective's parked MCP surface: a model caller needs a prompt, not a theorem):
@@ -402,6 +402,52 @@ Unknowns, each with the observation that settles it:
   - Opaque labels as an anti-affordance (CD §8) stay a hypothesis to measure, as CD itself marks it.
 - **In SSL's terms.** AMBIGUOUS is a region where σ_sem > 0: the evidence leaves more than one lawful reading, and the teacher resolves it. A controller that settled it by itself would be the self-confirming frame SSL prices at zero, the same law that makes confirmation independent.
 - **Owner decisions it raises:** whether the line runs a taste pass at all, since it is advisory (the founder's 2026-10-05 ruling: optional, within best judgement); who answers an AMBIGUOUS style question; whether to file the Detective issue for transform emission; and whether to run the channel experiment before deciding on varied decoding.
+
+**The owner's answers (2026-11-12), verbatim where quoted:**
+1. Effects: premises gain a way to state them (item 16).
+2. The taste pass runs. It «IS optional for any specific operation. But good code is obviously desireable, and since this is explicitly a project that uses a tiny 4-8B parameter open-source model to replace the coding capacity of multi-TRILION parameter SOTA models, I feel like deterministic and computed guidance about objective metrics to assess the quality of code can only be useful». It stays advisory: it never gates a delivery.
+3. AMBIGUOUS is answered inside the loop. «The purpose of Uroboros is inherent in the name--it is a project dedicated to the vision of automating and mechanizing coding, turning it from an idiomatic art to an assembly line. One CAN have specific input, of course, but the core workflow is driven with a tiny model looping on the process of coding». So a local-model call answers, never the call that wrote the code, and a person may answer instead.
+4. The Detective issue is filed: [Detective #146](https://github.com/rohanvinaik/Detective/issues/146), template transforms named but never emitted.
+5. The channel experiment runs, «proper scientific discipline is only a plus».
+
+**15a. The channel experiment** (planned; it runs first, from an export of a fixed commit, so concurrent work cannot move it).
+- **Step 0, reproduce.** The repeat at temperature 0 was seen before scope enumerations, result types, archetypes and premises. Under today's render (arm A), replay `merge_ranges` and `slugify` from a rejected first fill and see whether the reissue repeats it. If it does not repeat, report that and stop: arm B cannot fix what is not there.
+- **Arms.**
+  - A is the repair record as sent today.
+  - B is a prompt: one imperative; each witness as the call, the value observed, and the premise it broke, by clause, since these two functions state properties only and have no reference value; a flat prohibition naming the rejected body; no ending codes or decision records.
+- **Held fixed.** The first fill is replayed from a cassette in both arms, so the reissue's render is the only variable. Also fixed: qwen3.5:4b at temperature 0, with the model digest, the tree hash and each contract's digest recorded.
+- **Measured.** Whether the reissue repeats a rejected fill (the same AST); whether the function certifies; and the calls it takes.
+- **Decision rule, stated before the run.** If B stops the repeat on both functions, varied decoding is not needed for this case. If not, it stays open.
+- **Disclosed.** B changes several things at once, so a positive result shows that the render matters, not which part of it. With two functions it is an observation, not a claim.
+
+**15b. The taste pass** (planned; built after 15a's render lands, since both change `line.py`).
+- **Sequence.** A function certifies, and that version is admitted first. Then the harness runs `detective plan <module> --json`, the first consumer of `STYLE_VERBS`. The certified version is always the fallback, so the pass never costs the line a delivery.
+- **Per region:**
+  - SILENT: nothing.
+  - AMBIGUOUS: a question is asked only if its answer can change something, that is, where proceed would make the region admissible (a recognised template with a gate). A question no answer can change is recorded and passed over: its value of information is zero (SSL), and CD warns against a question that cannot move the outcome.
+    - A local-model call other than the writer's answers it, as a binary choice enforced in decoding. Its identity is recorded as a confirmation's is (`kind`, `model`, `call`) and checked against the writer's call with `premises.independence`.
+    - The harness records the answer with `flag --style`, so it reopens when the code or the verdict moves.
+  - CONSTRUCTIVE and admissible, or answered proceed: until #146 lands, the harness takes a `receipt` and reissues the function to the 4B. The reissue's prompt carries the template's evidence and the lenses that objected, as guidance.
+    - The rewrite lands, as its own admission, only if `verify-rewrite` reads PRESERVED, the function certifies again (a new body is a new digest, so the earlier certificate does not carry over), and the recogniser no longer fires (the discharge property).
+    - Otherwise the certified version stands.
+- **Budget.** At most one rewrite and one question per function per run, recorded.
+- **Frozen interfaces, in `uroboros/harness/taste.py`** (pure over `plan --json`'s record): `regions(record) -> {qualname: read}` and `next_move(read) -> leave | ask | rewrite | report`.
+
+**16. Effects in premises** (planned).
+- **The vocabulary.** In a relation, an input's name is its value before the call. That is what it already means: derived tests bind a relation's inputs to their own literals, apart from the argument the call receives. `after.<input>` is the argument object itself after the call.
+  - "Not modified" is `after.ranges == ranges`.
+  - "A new list" is `raised is not None or result is not after.ranges`.
+- **Interfaces, frozen in `premises`' docstring before code:**
+  - `contract._relation_ok` admits `after.<input>` for declared inputs only, and refuses a parameter named `after`.
+  - Compiling marks a relation that reads `after` as an effect.
+  - The restatement gains its line explaining before and after only when some relation reads `after`, so no other example's digest moves.
+  - The deciders never evaluate an effect relation on a record, which carries no after-state. They name it unobserved, and it neither refutes nor confirms.
+  - `teaching` derives each effect relation as its own test, `x = <literal>` then `f(x)`, beside the literal-call tests that Detective's `call_sites` reads its inputs from.
+- **Then.** `merge_ranges`' `unexpressed` obligation becomes two effect relations, confirmed by a fresh independent call, after 15a has run.
+  - `percent_of`'s "integer arithmetic only" is about how the result is computed, not an effect, so it stays `unexpressed`.
+  - Deciding effects on witnesses would need Detective's records to carry each argument's after-state. That is out of scope here, and no issue is filed without the owner.
+- **Constraint.** builder-measure is converging `_defines`, `_refusal`, `_verdict` and `_rules_say`. Item 16 leaves those four functions untouched until that measurement is committed.
+- **Checks.** Derived tests catch an implementation that sorts in place, one that returns its input, and one that mutates before refusing. No other example's verdict or digest changes. The authoring gate passes, and so does the full suite.
 
 **(e), measured 2026-11-12** (`uroboros/harness/teaching.py`, `scripts/teaching_measure.py`): yes, derived tests are as strong as authored ones.
 - **The method.** Intent tests are derived from each function's confirmed premises alone. Points come from the premises' own constants; each test names the premise it comes from; and every expected value is computed by the premises' reference in the sandbox.
