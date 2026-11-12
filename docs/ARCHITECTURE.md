@@ -215,6 +215,7 @@ Open after the second stage:
 - **A reissue that changes nothing.** At temperature 0 the 4B repeats a rejected fill, and the line ends `no_new_evidence`, correctly but without progress.
 - **The full gate on the line.** Before any call, the line checks that the premises are confirmed. It does not rerun the authoring gate on a contract edited after `seat`; `check` does.
 - **No contract field allows recursion.** Not built either: re-seating a statement or body hole that reaches its ceiling as an archetype.
+- **σ-routing is keyed by reply form, not by measured σ.** The six live runs left 17 calibration rows: 2 for finite choices, both correct, and 15 for expression holes, 1 correct. They were not merged into `calibration.json`. Merged, they would change no route, and they would derive the expression-hole reply allowance from one short success. The theory routes by the function's measured σ, and the rows carry it, but the route reads only the reply form ("holes:expr"). Keying the route by σ is an owner decision.
 - **The 4B's reading of a hole.** The line routed each of the five live failures above to its ending, and nothing wrong was admitted, but five of the eight examples did not reach a certificate.
 
 Open teacher questions the premises leave as `SILENT`, for `read_settings`:
@@ -257,7 +258,37 @@ The owner's top-line goal (2026-11-12): the local model writes the whole contrac
 
 The brief's prose already fixes most of a contract once its premises are read. The stage takes each part of the contract writer's form from the most deterministic source that can supply it:
 
-11. **Premises from the prose, through GSE.** The brief reader (item 10) is the register's floor. GSE, with the lexicon the owner is landing, widens it: formulas, string shapes, collections and domain sentences, each read or refused by name. What GSE cannot read is the only part a model translates, and it is proposed like everything else, for the teacher to confirm.
+11. **GSE for code: the semantic platform the contract is read through** (`uroboros/semantics`, the owner's direction, 2026-11-12). GSE's architecture and theory, instantiated for programming briefs rather than English, as a general platform for reasoning on communication data. It lives in this repository, standalone, importing nothing from GSE's tree, with GSE's layer contracts so that it can move into GSE. The owner's English lexicon, when it lands, is read through an adapter, as a source with provenance.
+    - **Carried over unchanged, the invariants that make it GSE** (GSE's ARCHITECTURE.md binds over its papers where the code calls a paper's claim drift):
+      - a closed, versioned basis with a fingerprint, changed only by migration;
+      - ternary values where zero is not unknown and a conflict is explicit;
+      - separate scales that stay transparent to one another;
+      - geometry for similarity only, truth by deterministic dispatch on typed labels;
+      - NOT as a sign carried by an operand, never an operator;
+      - one left-to-right state machine, with a clause as a super-word read recursively;
+      - one rule per operator: a lexicon entry, a pure function, a frozen predicate and its operand fields;
+      - abstain rather than guess;
+      - argument swap and clause order kept distinct, as standing proof obligations.
+    - **Rebuilt for code:**
+      - **The basis.** A `CODE` scale beside GSE's word basis. Its bipolar dimensions are SAME/OTHER (equality), INSIDE/OUTSIDE (membership, in range), BEFORE/AFTER (sequence), FIRST/LAST, WITH/WITHOUT (include, exclude), TRUE/FALSE, GREATER/LESS and RETURN/RAISE (accept, refuse). Datum kinds and actions are unipolar. MUST, CAN, IF and NOT are reused, and quantifiers come from the QUANTITY hierarchy (NONE … ALL).
+      - **Typed literals outside the vector.** GSE has no cardinal numbers; its numbers are ordinal everywhere. A numeral, a quoted string or an exception name is a `Literal(value, type)` leaf, never a coordinate.
+      - **The operators:** strict and non-strict comparison, AT_LEAST, AT_MOST, BETWEEN with inclusivity per bound, IN, EXCEPT, EACH, EVERY, ANY, NO, UNLESS, OTHERWISE, RETURN and RAISE. They sit in the sentence scale's reserved bank.
+      - **The predicates:**
+        - `Comparison(lhs, rhs, signs)`, where `signs ⊆ {-1, 0, +1}` is a disjunctive truth condition that is never narrowed (≥ is {0, +1});
+        - `Interval` as two comparisons;
+        - `Membership`, `Quantified`, `Outcome`, `Refusal`, `TypeAssertion` (a property) and `Equality`.
+      - **Frames:** function, input, outcome, refusal, property and relation, with typed input variables.
+      - **The commitment gate, for briefs.** A deontic MUST is a committed obligation. A refusal or a MUST NOT is a committed negated obligation. A conditional is committed as a rule, with neither arm committed. An abstained or unresolved clause is a hand-back, never an obligation. GSE's narrative gate commits none of these, which is how its conditionals became facts.
+      - **The lexicon.** Each entry is a lemma or multiword form with its decomposition over the basis as value domains, its operator metadata and its sources, under a Merkle root. It is seeded from the brief reader's lexicon and from the standard library's signatures. A new prime or operator is a versioned migration, added when two briefs that need different contracts collapse to the same claim keys.
+    - **Emitted:** a function's claims become its contract's parts: premises (rules and relations), domain, signature and frame, `combines`, and the material item 12 derives intent tests from. Each claim carries its span, and anything not read is refused by span, as item 10 does.
+    - **The local model's place** is GSE's: a bounded model answers one typed question at a time where the deterministic layers abstain, such as an unknown word's decomposition or a finite choice. Its answer is rechecked under closure, and an abstention stays distinct from a zero. Contract writing becomes typed holes in a contract the platform derives, filled the way code holes are.
+    - **Parity first.** The brief reader (item 10) becomes this platform's first register, ported into its layers, not rewritten. The first milestone is parity: `semantics.read` reproduces `brief.read` on all its tests and on the eight-brief table. Only then does `brief.read` read through the platform, and only after that does a new register land. The registers that follow are mapped from the reader's refused spans:
+      - arithmetic terms (a formula, a sum over each excess unit, exact division and rounding);
+      - applying a declared function, read through that function's premises;
+      - lengths and indices ("exactly ten characters", "the last character");
+      - library transforms (strip, lowercase, split at the first '=', sorted);
+      - two-input comparisons and domain sentences.
+    - **How a reading is checked.** A reading the platform emits counts only when it agrees with the author's premises. Rules are compared by mutual entailment (`premises._reading`). Relations are compared by evaluating both references over item 12's derived sample in the sandbox. Any disagreement is `premises:reading_differs`, the author's to reconcile.
 12. **Intent tests derived from confirmed premises.** Both signs, generated, never written:
     - each rule's outcome at its thresholds and their neighbours (`entail.cover`'s sample);
     - each refusal raised where its condition holds, and not raised beside it;
@@ -269,7 +300,7 @@ The brief's prose already fixes most of a contract once its premises are read. T
 14. **The local model in the contract writer's seat.** What remains for it is measured the way the judge was: on the eight briefs, against the authored forms, with the authoring gate and the teacher's confirmation as the checks. A contract the local model writes is held to exactly the gate a frontier author's is.
 
 Unknowns, each with the observation that settles it:
-- (d) How much of the eight briefs GSE reads, once the lexicon lands: its read and refusal table, as item 10's.
+- (d) How much of the eight briefs the platform reads: its read and refusal table, as item 10's, before and after the owner's lexicon lands. Its readings must agree with the authored premises by mutual entailment, and keep argument swaps and clause orders distinct.
 - (e) Whether derived intent tests are as strong as authored ones: Detective's kill rate on each example's reference, under derived tests and under the authored ones.
 - (f) What the local 4B gets right in the contract writer's seat today: a baseline on the eight briefs.
 
