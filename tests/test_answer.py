@@ -16,6 +16,14 @@ import pytest
 from uroboros.harness import answer, contract, decisions
 
 EXAMPLES = Path(__file__).resolve().parent.parent / "examples"
+
+
+def undeclared(form: dict) -> dict:
+    """The usage-billing brief as first authored, before its input domain was declared: these tests exercise the
+    path where the intent does not decide negative inputs, so the shipped example's domain is removed."""
+    for node in form.get("body") or []:
+        node.pop("domain", None)
+    return form
 TOTAL = "total_cents"
 EXCESS = "total_cents.excess_units"
 
@@ -24,7 +32,8 @@ EXCESS = "total_cents.excess_units"
 
 
 def seated(name: str = "usage-bill.form.json") -> dict:
-    code, built = contract.seat_contract(json.loads((EXAMPLES / name).read_text()))
+    form = json.loads((EXAMPLES / name).read_text())
+    code, built = contract.seat_contract(undeclared(form) if name == "usage-bill.form.json" else form)
     assert code == "ok" and contract.contract_verdict(built) == "ok"
     return built
 
@@ -417,7 +426,8 @@ def test_end_to_end_a_seated_contract_is_asked_answered_and_its_revision_runs(tm
     """Seat the usage-billing form, record one undecided pin and one derived test, write the questions, answer
     outside_domain and confirmed through the command, and run the revision's intent tests under pytest against the
     filled module: the domain is declared, the confirmed test is authored and passes, and the contract plays."""
-    assert contract._seat_command(EXAMPLES / "usage-bill.form.json", tmp_path / "contract.json") == 0
+    (tmp_path / "form.json").write_text(json.dumps(undeclared(json.loads((EXAMPLES / "usage-bill.form.json").read_text()))))
+    assert contract._seat_command(tmp_path / "form.json", tmp_path / "contract.json") == 0
     built = json.loads((tmp_path / "contract.json").read_text())
     call = "excess_units(used=9, included=9)"
     built = with_derived(built, EXCESS, derived(call, "0", "At or below the allowance the result is zero.", record("r1", call, returns="1", mutant="m4")))

@@ -17,6 +17,14 @@ from uroboros.harness import contract, decisions, detective, junction
 from uroboros.harness.cassette import find_cassette
 
 EXAMPLES = Path(__file__).resolve().parent.parent / "examples"
+
+
+def undeclared(form: dict) -> dict:
+    """The usage-billing brief as first authored, before its input domain was declared: these tests exercise the
+    path where the intent does not decide negative inputs, so the shipped example's domain is removed."""
+    for node in form.get("body") or []:
+        node.pop("domain", None)
+    return form
 WRITER = contract.LINE_MODEL
 
 
@@ -44,7 +52,8 @@ def reply(**verdicts) -> str:
 
 
 def seated(name: str) -> dict:
-    code, built = contract.seat_contract(json.loads((EXAMPLES / name).read_text()))
+    form = json.loads((EXAMPLES / name).read_text())
+    code, built = contract.seat_contract(undeclared(form) if name == "usage-bill.form.json" else form)
     assert code == "ok"
     return built
 

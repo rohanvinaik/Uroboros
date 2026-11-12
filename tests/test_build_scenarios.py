@@ -171,7 +171,8 @@ def test_s1_an_off_by_one_past_weak_tests_is_caught_reissued_confirmed_and_admit
 def test_s2_an_undecided_record_is_asked_answered_outside_the_domain_and_admitted(tmp_path):
     from uroboros.harness import answer
 
-    built = seated("usage-bill.form.json")
+    # The brief as first authored, before its input domain was declared: the path this scenario exercises.
+    built = seated("usage-bill.form.json", lambda form: [node.pop("domain", None) for node in form["body"]])
 
     def judge(call, observed):
         if call.startswith("total_cents(") and "-1" in call:

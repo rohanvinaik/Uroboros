@@ -85,6 +85,7 @@ import copy
 import hashlib
 import json
 import keyword
+import math
 import re
 import symtable
 from collections.abc import Callable
@@ -781,6 +782,97 @@ def _domain_ok(domain: object) -> bool:
     return True
 
 
+PREMISE_TYPES = ("int", "float", "str", "bool")
+PREMISE_OPS = ("<", "<=", ">", ">=", "==", "!=")
+PREMISE_KEYS = ("status", "inputs", "results", "rules", "relations")
+RELATION_BUILTINS = frozenset({"abs", "all", "any", "bool", "dict", "enumerate", "float", "frozenset", "int", "isinstance", "len", "list", "max", "min", "range", "reversed", "round", "set", "sorted", "str", "sum", "tuple", "zip", "ValueError", "TypeError", "KeyError", "IndexError"})
+
+
+def _outcome_ok(outcome: object) -> bool:
+    """``returns:<Python literal>`` or ``raises:<ExceptionName>`` (pure)."""
+    if not isinstance(outcome, str):
+        return False
+    kind, _, rest = outcome.partition(":")
+    if kind == "raises":
+        return _derived_raises(outcome) is not None
+    if kind != "returns" or not rest:
+        return False
+    try:
+        ast.literal_eval(rest)
+    except (SyntaxError, ValueError):
+        return False
+    return True
+
+
+def _conditions_ok(conditions: object, params: set) -> bool:
+    """A conjunction of ``[parameter, comparison, constant]`` conditions over declared inputs (pure)."""
+    if not isinstance(conditions, list):
+        return False
+    for cond in conditions:
+        if not (isinstance(cond, list) and len(cond) == 3 and cond[0] in params and cond[1] in PREMISE_OPS):
+            return False
+        if not isinstance(cond[2], int | float | str | bool) or isinstance(cond[2], float) and not math.isfinite(cond[2]):
+            return False
+    return True
+
+
+def _relation_ok(holds: object, names: set) -> bool:
+    """A relation's expression (pure): it parses as one expression and reads only the given names, ``result``,
+    ``raised``, allowlisted builtins and its own comprehension variables; no dunder, no forbidden name, no lambda.
+    Calling another function's defining relation is by that function's name, which ``names`` includes."""
+    if not isinstance(holds, str) or not holds.strip():
+        return False
+    try:
+        tree = ast.parse(holds, mode="eval")
+    except SyntaxError:
+        return False
+    bound = {target.id for node in ast.walk(tree) if isinstance(node, ast.comprehension) for target in ast.walk(node.target) if isinstance(target, ast.Name)}
+    allowed = names | {"result", "raised"} | RELATION_BUILTINS | bound
+    for node in ast.walk(tree):
+        if isinstance(node, ast.Lambda | ast.NamedExpr | ast.Await | ast.Yield | ast.YieldFrom):
+            return False
+        if isinstance(node, ast.Name) and (node.id not in allowed or node.id in decisions.FORBIDDEN_NAMES or decisions.is_dunder(node.id)):
+            return False
+        if isinstance(node, ast.Attribute) and node.attr.startswith("_"):
+            return False
+    return True
+
+
+def _premises_ok(premises: object, function_names: set) -> bool:
+    """A function's premises (docs/ARCHITECTURE.md, The build, item 6), checked for structure only (pure): what each
+    field must hold, never whether the premises are true, complete or consistent (``premises.authoring_gate``)."""
+    if not isinstance(premises, dict) or not set(premises) <= set(PREMISE_KEYS) or premises.get("status") not in ("proposed", "known"):
+        return False
+    inputs = premises.get("inputs")
+    if not isinstance(inputs, dict) or not inputs:
+        return False
+    for name, kind in inputs.items():
+        if not (isinstance(name, str) and re.fullmatch(_IDENT, name)):
+            return False
+        if kind not in PREMISE_TYPES and not (isinstance(kind, dict) and set(kind) == {"enum"} and isinstance(kind["enum"], list) and kind["enum"]):
+            return False
+    params = set(inputs)
+    results = premises.get("results", [])
+    if not isinstance(results, list) or not all(_outcome_ok(r) for r in results) or len(set(results)) != len(results):
+        return False
+    ids: set = set()
+    for rule in premises.get("rules", []) if isinstance(premises.get("rules", []), list) else [None]:
+        if not (isinstance(rule, dict) and set(rule) == {"id", "when", "then", "clause"} and isinstance(rule["id"], str) and rule["id"] and rule["id"] not in ids):
+            return False
+        if not (_conditions_ok(rule["when"], params) and _outcome_ok(rule["then"]) and isinstance(rule["clause"], str) and rule["clause"]):
+            return False
+        if results and rule["then"] not in results:
+            return False
+        ids.add(rule["id"])
+    for relation in premises.get("relations", []) if isinstance(premises.get("relations", []), list) else [None]:
+        if not (isinstance(relation, dict) and set(relation) == {"id", "when", "holds", "clause"} and isinstance(relation["id"], str) and relation["id"] and relation["id"] not in ids):
+            return False
+        if not (_conditions_ok(relation["when"], params) and _relation_ok(relation["holds"], params | function_names) and isinstance(relation["clause"], str) and relation["clause"]):
+            return False
+        ids.add(relation["id"])
+    return bool(ids)
+
+
 DERIVED_KEYS = ("call", "expected", "clause", "provenance", "witness")
 
 
@@ -839,6 +931,19 @@ def _derived_tests(node: dict) -> str:
     return "\n\n".join(out)
 
 
+def _function_names_of(node: dict) -> set:
+    """The functions a relation of this function may name: itself and those it combines (pure)."""
+    names = {node.get("function")}
+    stack = list(node.get("functions") or [])
+    while stack:
+        child = stack.pop()
+        if isinstance(child, dict) and isinstance(child.get("function"), str):
+            names.add(child["function"])
+            stack.extend(child.get("functions") or [])
+    names.update(n for n in node.get("combines") or [] if isinstance(n, str))
+    return {n for n in names if isinstance(n, str)}
+
+
 def _function_verdict(node: dict, qualname: str) -> str:
     doc = node.get("doc")
     operations = doc.get("operations") if isinstance(doc, dict) else None
@@ -873,6 +978,8 @@ def _function_verdict(node: dict, qualname: str) -> str:
         return f"bad_cell:{qualname}"
     if "domain" in node and not _domain_ok(node["domain"]):
         return f"bad_domain:{qualname}"
+    if "premises" in node and not _premises_ok(node["premises"], _function_names_of(node)):
+        return f"bad_premises:{qualname}"
     if node.get("code") is not None and ast_from_json(node["code"], "stmt", "*", BODY_EXCLUDES)[0] != "ok":
         return f"bad_cell:{qualname}"
     if "ast_template" in node:
@@ -1004,6 +1111,8 @@ def contract_schema() -> dict:
             "objects": {"type": "array", "items": {"$ref": "#/$defs/object"}},
             "combines": {"type": "array", "items": ident},
             "domain": {"type": "string", "description": "optional: the input domain, one boolean expression over the parameters (names, constants, comparisons, and/or/not, arithmetic, isinstance, len)"},
+            "premises": {"type": "object", "description": "the function's typed specification (docs/ARCHITECTURE.md, The build, item 6): status, inputs, results, rules, relations"},
+            "archetype": {"type": "object", "description": "optional: a catalogued control-flow archetype and its parameters, expanded into the template at seating (item 9)"},
             "signature": {"type": "null"},
             "code": {"type": "null"},
             "ast_template": {
@@ -1179,8 +1288,9 @@ def _flat_scope(members: list, names: dict) -> list:
         flat = {"function": node["function"], "doc": node.get("doc"), "intent_test": intent, "objects": objects, "combines": [child["function"] for child in below], "signature": None, "code": None}
         if "ast_template" in node:
             flat["ast_template"] = copy.deepcopy(node["ast_template"])
-        if "domain" in node:
-            flat["domain"] = node["domain"]
+        for key in ("domain", "premises", "archetype"):
+            if key in node:
+                flat[key] = copy.deepcopy(node[key])
         out.append(flat)
 
     for member in members:

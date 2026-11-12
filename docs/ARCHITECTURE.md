@@ -46,13 +46,21 @@ Uroboros is exact specification learning run as a production line. The theory is
 
 The loop closes at two scales. Within a brief, the measurement produces exactly the questions whose answers become the next round's teaching set. Across briefs, certified fills train the learner that writes the next ones.
 
-**The guarantee.** Suppose a written Q passes the intent tests and differs from the intended P* by one Wesker operator. Then Detective's converge contains a witness separating Q from P*, unless that mutant is one Detective could not distinguish. A judge that can disagree with the writer, reading that witness against the intent, catches Q. A certified-but-wrong unit therefore needs one of three things: an error more than one mutation from correct, a failed distinguishing search, or a misread by the judge. The line reports which of these it cannot rule out. As built, the judge is the writer itself, recorded on every unit as `self_judged`. The benchmark found no other small local model that reads the intent better (docs/CODING.md). So the third escape, a misread by the judge, is the expected failure for errors the writer itself makes: a model that wrote `age < 12` believing it correct is the likeliest to read `age_band(12) -> 'teen'` as entailed. The falsifiability law is therefore not yet met. Configuring a judge that can disagree (`MODELS[writer]["judge"]`) meets it.
+**The guarantee.** Suppose a written Q passes the intent tests and differs from the intended P* by one Wesker operator. Then Detective's converge contains a witness separating Q from P*, unless that mutant is one Detective could not distinguish. A judge that can disagree with the writer, reading that witness against the intent, catches Q. A certified-but-wrong unit therefore needs one of three things: an error more than one mutation from correct, a failed distinguishing search, or a misread by the judge. The line reports which of these it cannot rule out. In the first stage the judge was the writer itself, recorded as `self_judged`, and the benchmark found no other small local model that reads the intent better (docs/CODING.md). The falsifiability law was therefore not met. Item 7 below meets it: witnesses are decided by exact deciders over teacher-confirmed premises, so the third escape becomes a premise translated wrongly. That is visible in the restatement the teacher confirmed, and it is no longer a per-witness misreading.
 
 ## The build
 
-Each item reuses components that already exist. Items 1 to 3 close the loop; 4 and 5 complete the substrate.
+The first stage, items 1 to 5, is built and gated: the junction in the loop, teacher questions and answers, deterministic routing with the completeness map, σ-routing with the curriculum harvest, and the substrate. The second stage, items 6 to 10, is being built.
 
-1. **The junction, inside the loop.** Every record Detective pins for a function is read against its intent by a judge, which by design is not the writer. Until a model that judges better is measured, it is the writer, recorded as `self_judged`. Four verdicts, each a distinct sign:
+The measurements behind the second stage:
+- The self-judge is the writer, wrongly flags about 18% of correct records, and caught 9 of 11 seeded bugs.
+- The 4B wrote control flow that cannot run (`re(...)`, undefined names, self-recursion).
+- TrialLedger's entailment engine decided every age-band witness exactly, with the deciding rule as proof.
+- A lexicon alone cannot make GSE read briefs: the leverage is in grammar, operators and predicate types.
+
+The second stage therefore replaces the model judge with premises and exact deciders, and moves control flow out of the model's reach.
+
+1. **The junction, inside the loop.** Every record Detective pins for a function is decided against its intent. In the first stage a model judge did this. Item 7 replaces it with exact deciders. Five verdicts, each a distinct sign:
    - `entailed`: the pin stands.
    - `contradicts:<intent test or covers[j]>`: the judge reads the intent as deciding another value. That reading is an inference from the prose, not the teacher's word. So it becomes a **derived intent test**: the call with the value the judge reads, its cited clause, and the provenance `judge`. The function is reissued against it at once, carrying the witness.
    - `not_entailed`: a teacher question.
@@ -89,6 +97,77 @@ Each item reuses components that already exist. Items 1 to 3 close the loop; 4 a
    - off macOS there is no sandbox.
 
    Each run records its state (`sandboxed`, `opted_out` through `UROBOROS_SANDBOX=0`, or `unavailable:<why>`), and `line` names any state but `sandboxed`. `scripts/ci_local.sh` is the one gate: a setup receipt, the locked sync, the test suite, the entry points, and the acceptance scenarios.
+6. **Premises: the teacher's specification, typed.** Each function's contract carries `premises`. The contract author writes them from the brief, and the teacher confirms them from a plain-words restatement generated from the compiled premises, never from the author's wording.
+   - `inputs`: each parameter's type: `int`, `float`, `str`, `bool`, or `{"enum": [...]}`.
+   - `results`: for a case-split function, its finite set of mutually exclusive outcomes, each `returns:<Python literal>` or `raises:<ExceptionName>`.
+   - `rules`: case splits. Each rule is a conjunction of `[parameter, comparison, constant]` conditions with one outcome and the clause it translates.
+   - `relations`: Python boolean expressions over the parameters, `result` and `raised` that must hold, optionally under conditions. A relation of the form `result == <expression>` is a defining relation.
+     - A relation may use only parameters, constants, allowlisted builtins and other functions' defining relations. It never calls written code.
+     - Where the brief states a formula, the teaching set is that formula. Where it states properties (sorted, disjoint, covers the same values), relations state those properties without implementing the function.
+   - `status`: `proposed` until the teacher confirms, then `known`. The line refuses to run a function whose premises are missing or unconfirmed.
+7. **Two exact deciders at the junction.** Each witness is decided without a model.
+   - **Rules** go to the program-domain entailment engine, `entail`. It is ported from TrialLedger's layer two (commit `4716ee6`), and the port records that origin. It is a port, not a dependency, because the two engines own different facts: TrialLedger's is clinical entailment, held at 96.5% mutant-complete, while this one must grow integer types, comparisons between two variables and outcome enums that do not belong in a clinical tool. It runs an exact finite enumeration over integer-normalised comparisons, and answers entailed, refuted with the deciding rules as proof, undetermined, or inconsistent.
+   - **Relations** are evaluated at the witness's call, inside the sandbox.
+
+   The outcomes:
+   - A contradiction is computed from confirmed premises, so its derived test needs no confirmation.
+   - A witness refuted with no outcome entailed becomes a derived negative test (`!= observed`).
+   - A witness that no premise decides is a teacher question.
+   - Premises that contradict each other at a witness end as `intent:spec_conflict`, for the author.
+
+   The model judge is retired, with no silent fallback.
+8. **The authoring gate.** Before any code exists, `seat` and `check` verify three things:
+   - the premises compile;
+   - the reference they define satisfies every intent test;
+   - they decide the result everywhere in the declared domain, tested over a sample generated from their thresholds.
+
+   An uncovered region becomes a teacher question, asked before any code exists. An overlap goes back to the author.
+9. **Control flow out of the model's reach.**
+   - Each hole's names are an enumeration of what is in scope at that hole:
+     - the parameters;
+     - the locals bound before it;
+     - the functions it may call;
+     - the module's objects and imports;
+     - allowlisted builtins.
+
+     The enumeration is held at decode time and checked again at fill. A function never names itself unless its contract allows recursion. Attributes come from an allowlist. This replaces the first stage's rule that names inside a body are left to Detective's first run, on the campaign's evidence.
+   - Loops and statements come from an archetype catalog, `archetypes`. The author names an archetype and its parameters, and seating expands it into a template whose holes are expressions; the model fills only those.
+   - A statement or body hole that reaches its ceiling is re-seated as an archetype where one fits.
+10. **The brief reader.** A controlled-register reader, `brief`, compiles the brief's prose into premises deterministically. It follows GSE's design (clause linkers, scope and commitment, an explicit refusal gate) without importing GSE's tree.
+    - What it cannot read, it refuses, and the author translates that part.
+    - Its output counts only when its premises satisfy the intent tests and match the author's.
+    - It moves into GSE when GSE's rebuild lands.
+
+### Second stage: pass brief, receipt and code shape
+
+This follows the owner's engineering process (`PROFESSIONAL_CODING_PERFORMANCE_ENGINEERING.md`): the pass brief, the setup receipt and the code-shape sketch come first.
+
+| Pass brief | |
+|---|---|
+| Objective | Witnesses are decided by exact deciders over teacher-confirmed premises, with no model judge. Control flow is out of the model's reach. A brief's prose compiles to premises where it can. |
+| Protected behaviour | All first-stage behaviour: the endings, routing, questions and answers, admission and its gate, the sandbox, and the eight acceptance scenarios S1 to S8 (rewritten where the model judge appeared). The fast suite stays green at every commit. |
+| Permitted change | The junction's judge is replaced. Contracts gain `premises` and an optional `archetype`. Templated holes gain scope enumerations. The model judge is removed. |
+| Workload | The eight example forms. The judge benchmark's 11 first-order mutants (`scripts/judge_benchmark.py`). A live line run per example on qwen3.5:4b. |
+| Entry points | `uroboros seat`, `check`, `line`, `answer`; `uroboros-admission admit`. |
+| Gate | `scripts/ci_local.sh`: the receipt, the locked sync, the fast suite, the entry points, every scenario. |
+| Environment, 2026-11-12 | Uroboros 87e4eff. Detective 91cc3fb and Wesker 2fbd029, editable siblings. TrialLedger 4716ee6, the port's source. Python 3.14, uv-managed. The sandbox reads `sandboxed`. Ollama with qwen3.5:4b. The machine is heavily loaded (load about 11). |
+| Unknowns, each with the observation that settles it | (a) Whether a 4B fills name-constrained archetype holes: one live run on `merge_ranges`. (b) Whether the deciders catch all 11 benchmark mutants with no false holds: a benchmark rerun. (c) Whether the brief reader covers the example briefs' register: its refusal rate on the eight forms. |
+
+| Module | Owns | Imports | Consumed by |
+|---|---|---|---|
+| `entail` (new; ported from TrialLedger `layer2/assertions.py` and `entail.py` at 4716ee6, with a program vocabulary) | Typed literals and connectives; exact finite enumeration; `decide`, giving the verdict, proof and blockers | the standard library | `premises` |
+| `premises` (new) | Compiling a function's premises; the plain-words restatement; deciding a witness by rules (through `entail`) and by relations (in the sandbox); the authoring gate; the reference the premises define | `contract`, `entail`, `detective` | `junction`, the `seat` and `check` commands |
+| `junction` (changed) | Records, verdicts, derived tests, hand-backs. Its judge becomes `premises.decide_witness`, and the model call is removed | `premises` | `contract.play`, `admission` |
+| `archetypes` (new) | The catalogue, and expanding an archetype into an `ast_template` | `contract` grammar tables | `contract.seat_contract` |
+| `contract` (changed) | The `premises` and `archetype` fields' structure; scope enumerations in `call_schema` and `fill` | `archetypes` (lazily) | everything |
+| `brief` (new) | The controlled-register reader: prose to premises, or a refusal naming the unread span | the standard library | the author's tooling; `premises` validation |
+
+The order follows the unknowns:
+1. Scope enumerations, then the live `merge_ranges` measurement.
+2. The port and the deciders, then the benchmark rerun.
+3. The brief reader.
+
+Each change is verified through the real entry points and gated before it is committed.
 
 The [legacy crawler architecture](LEGACY_ARCHITECTURE.md) describes the input-only predecessor.
 
