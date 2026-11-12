@@ -302,6 +302,18 @@ def test_a_relation_that_cannot_be_evaluated_at_the_call_cannot_tell():
     assert (judged["verdict"], judged["by"]) == ("cannot_tell", ["apart"])
 
 
+def test_a_refusal_names_an_exception_and_raised_compared_with_none_or_a_bool_is_a_property():
+    """``(raised == None) == (age >= 0)`` names no exception: it is a property (the call returns exactly where age >= 0),
+    never a refusal of ``None``, which left every record undecided or crashed the reference's exception ordering."""
+    assert premises._refusal("(raised == 'ValueError') == (age < 0)", []) == {"exception": "ValueError", "cond": "age < 0"}
+    for constant in ("None", "True", "False", "1"):
+        assert premises._refusal(f"(raised == {constant}) == (age >= 0)", []) is None, constant
+    given = {**BANDS, "relations": [{"id": "returns", "when": [], "holds": "(raised == None) == (age >= 0)", "clause": "a negative age is refused"}]}
+    built = confirmed(seated("age-bands.form.json", {"age_band": given}))
+    code, judged = premises.decide_records(built, "age_band", [returns("age_band(age=5)", "'child'", "r0"), returns("age_band(age=5)", "'teen'", "r1")])
+    assert code == "checked" and (judged["r0"]["verdict"], judged["r1"]["verdict"]) == ("entailed", "contradicts:rule:child")
+
+
 def test_a_relation_refuting_what_a_rule_forces_is_a_spec_conflict():
     given = {**BANDS, "relations": [{"id": "grown", "when": [], "holds": "raised is not None or result != 'teen'", "clause": "no teens"}]}
     built = confirmed(seated("age-bands.form.json", {"age_band": given}))

@@ -361,7 +361,8 @@ def _defines(holds: str) -> tuple:
 
 def _refusal(holds: str, conditions: list) -> dict | None:
     """A refusal relation, ``(raised == '<Exception>') == <condition>`` (either way round) with no ``when``: the call is
-    refused with that exception exactly where the condition holds. ``{"exception", "cond"}``, or None."""
+    refused with that exception exactly where the condition holds. ``{"exception", "cond"}``, or None. The exception is
+    a name in a string: ``raised == None`` (or ``True``, ``False``) names none, so that relation is a property."""
     pair = _equality(ast.parse(holds, mode="eval").body)
     if conditions or pair is None:
         return None
@@ -370,7 +371,7 @@ def _refusal(holds: str, conditions: list) -> dict | None:
         if inner is None or _reads(other) & {"result", "raised"}:
             continue
         for raised, exception in (inner, inner[::-1]):
-            if isinstance(raised, ast.Name) and raised.id == "raised" and isinstance(exception, ast.Constant) and contracts._derived_raises(f"raises:{exception.value}"):
+            if isinstance(raised, ast.Name) and raised.id == "raised" and isinstance(exception, ast.Constant) and isinstance(exception.value, str) and contracts._derived_raises(f"raises:{exception.value}"):
                 return {"exception": exception.value, "cond": ast.unparse(other)}
     return None
 
