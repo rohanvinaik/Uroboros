@@ -31,6 +31,7 @@ GLOSSARY = [
     '- "Not decided by these premises ... It is held by H": an obligation the premise language cannot state (it decides only what a call returns or raises), with where the author says it is held instead.',
     '- "Outside its refusals, it returns": a call no refusal condition covers must return rather than raise.',
     "- refuses(f, ...): whether function f's own premises refuse that call.",
+    "- Where a 'Not decided' line is held by an intent test, the restatement shows that test's code beneath it (and any definition of the intent tests it uses), so whether it genuinely holds the obligation can be judged.",
 ]
 
 

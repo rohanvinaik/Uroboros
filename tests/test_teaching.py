@@ -293,10 +293,14 @@ def test_derived_property_tests_pass_a_correct_merge_and_catch_one_that_leaves_t
 
 @pytest.mark.parametrize("name", FORMS)
 def test_the_authoring_gate_finds_nothing_with_the_derived_tests_in_place(name):
-    """With every function's authored tests replaced by the derived ones, the premises' own reference passes them all."""
+    """With every function's authored tests replaced by the derived ones, the premises' own reference passes them all.
+    A test an ``unexpressed`` obligation cites is kept as written: premises cannot derive what they cannot state, and
+    its confirmed code is part of the restatement (without it the premises are unconfirmed)."""
     built = seated(name)
     for qualname in contract.call_order(built):
-        contract._find(built, qualname)[0]["intent_test"]["source"] = source(name, qualname)
+        node = contract._find(built, qualname)[0]
+        kept = [premises.cited(node, item["test"]) for item in node["premises"].get("unexpressed") or [] if item.get("test")]
+        node["intent_test"]["source"] = "\n\n".join([source(name, qualname), *kept])
     assert contract.contract_verdict(built) == "ok"
     assert premises.authoring_gate(built) == []
 

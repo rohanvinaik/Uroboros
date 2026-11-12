@@ -466,8 +466,41 @@ def compile_premises(contract: dict, qualname: str) -> dict | str:
         "confirmation": premises.get("confirmation"),
         "authored": premises.get("authored"),
         "domain": node.get("domain"),
-        "unexpressed": [dict(item) for item in premises.get("unexpressed") or []],
+        "unexpressed": [{**item, "code": cited(node, item["test"])} if item.get("test") else dict(item) for item in premises.get("unexpressed") or []],
     }
+
+
+def cited(node: dict, name: str) -> str | None:
+    """The code of the intent test ``name`` as a confirmation binds it (pure): the test and every top-level definition
+    of the function's intent tests it reaches by name or by a parameter (a helper, a constant, a fixture),
+    transitively, each canonical (``ast.unparse``: what runs, not how it is laid out), in the source's order; ``None``
+    when the intent tests define no test of that name. The restatement shows it, so the digest a confirmation records
+    covers it: a cited test edited after the confirmation leaves the premises unconfirmed."""
+    try:
+        body = ast.parse(((node.get("intent_test") or {}).get("source")) or "").body
+    except SyntaxError:
+        return None
+    defined: dict = {}
+    for item in body:
+        if isinstance(item, ast.FunctionDef | ast.AsyncFunctionDef | ast.ClassDef):
+            defined.setdefault(item.name, item)
+        elif isinstance(item, ast.Assign | ast.AnnAssign):
+            for target in item.targets if isinstance(item, ast.Assign) else [item.target]:
+                for leaf in ast.walk(target):
+                    if isinstance(leaf, ast.Name):
+                        defined.setdefault(leaf.id, item)
+    test = defined.get(name)
+    if not isinstance(test, ast.FunctionDef | ast.AsyncFunctionDef):
+        return None
+    reached, todo = [test], [test]
+    while todo:
+        for leaf in ast.walk(todo.pop()):
+            names = [leaf.id] if isinstance(leaf, ast.Name) else [leaf.arg] if isinstance(leaf, ast.arg) else []
+            for found in names:
+                if found in defined and all(defined[found] is not r for r in reached):
+                    reached.append(defined[found])
+                    todo.append(defined[found])
+    return "\n".join(ast.unparse(item) for item in body if any(item is r for r in reached))
 
 
 # ── The restatement and its confirmation ─────────────────────────────────────────────────────────────────────────
@@ -500,7 +533,8 @@ def restatement(compiled: dict) -> str:
     Every line is built from the compiled premises: the inputs and their types, whether the outcomes are closed and
     which they are, each rule as its conditions and outcome, each relation as its condition and its expression; the
     declared domain the premises speak within; and each obligation of the brief they cannot decide, with where it is
-    held instead (``unexpressed``). The author's wording appears only quoted, as each premise's clause. The status
+    held instead (``unexpressed``), and the code of the intent test it cites as holding it (``cited``), so a
+    confirmation binds that code too and a confirmer judges whether it holds the obligation. The author's wording appears only quoted, as each premise's clause. The status
     and the confirmation are not part of it, so confirming changes nothing it says. The domain is: a confirmer must
     see where the premises apply (an independent confirmation, 2026-11-12, rejected premises whose restatement hid
     it), so an answer that declares a domain is re-confirmed by the teacher who gave it (``answer.apply_answers``)."""
@@ -526,6 +560,11 @@ def restatement(compiled: dict) -> str:
         lines.append("  SILENT marks a case the premises leave open, a question for the teacher; refuses(f, ...) is whether f's premises refuse that call.")
     for item in compiled.get("unexpressed") or []:
         lines.append(f"  Not decided by these premises, which can decide only what a call returns or raises: {json.dumps(item['clause'], ensure_ascii=False)}. It is held by {item['held_by']}.")
+        if item.get("test") and item.get("code") is None:
+            lines.append(f"    The intent tests define no test named {item['test']}.")
+        elif item.get("test"):
+            lines.append(f"    The intent test {item['test']}, as it runs (and what of the intent tests it reaches):")
+            lines += [f"      {line}" if line else "" for line in item["code"].splitlines()]
     return "\n".join(lines) + "\n"
 
 
@@ -1406,6 +1445,20 @@ def _finding(qualname: str, code: str, detail: str) -> dict:
     return {"function": qualname, "code": code, "detail": detail}
 
 
+HELD_BY_MISSING = "premises:held_by_missing:"
+
+
+def _held_by(qualname: str, node: dict, compiled: dict) -> list:
+    """Each ``unexpressed`` obligation that names the intent test holding it (``test``) must name a test the function's
+    intent tests define (``cited``): a claim premises cannot decide must at least point at something real. Whether the
+    test truly holds the obligation is the confirmer's to judge, from its code in the restatement."""
+    return [
+        _finding(qualname, HELD_BY_MISSING + item["test"], f"the obligation {item['clause']!r} names the intent test {item['test']}, which the intent tests do not define")
+        for item in compiled.get("unexpressed") or []
+        if item.get("test") and cited(node, item["test"]) is None
+    ]
+
+
 def _implication(rule: dict) -> object:
     """A compiled rule as one formula, ``not when or then``, for asking whether other premises entail it."""
     then = rule["premise"].then
@@ -1625,6 +1678,7 @@ def authoring_gate(contract: dict, eng: dict | None = None) -> list:
             findings.append(_finding(qualname, UNCONFIRMED, f"{_explained(compiled)}:\n{restatement(compiled)}"))
         findings += _coverage(compiled, node)
         findings += _reading(contract, qualname, node, compiled)
+        findings += _held_by(qualname, node, compiled)
         checked[qualname] = compiled
     return findings + _intent_findings(contract, checked, eng)
 

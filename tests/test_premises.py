@@ -709,3 +709,40 @@ def test_a_definition_compares_the_result_by_type_and_value():
     loose["excess_units"]["relations"][0]["holds"] = "raised is not None or result == (used - included if used > included else 0)"
     loose_built = confirmed(seated("usage-bill.form.json", loose, {}))
     assert verdict(premises.decide_witness(loose_built, "total_cents.excess_units", returns("excess_units(5, 2)", "3.0"))) == ("entailed", None, ["excess"])
+
+
+def test_an_obligation_held_by_an_intent_test_must_name_one_that_exists():
+    """An ``unexpressed`` obligation (one premises cannot decide) may name the intent test that holds it. No confirmer
+    can read the tests, so the gate at least checks the name is real: a test the function's intent tests do not define
+    is ``premises:held_by_missing:<name>``. The restatement shows the cited test's code, so whether it really holds the
+    obligation is judged, not taken on the author's word."""
+    built = seated("ranges.form.json", {"merge_ranges": {**copy.deepcopy(RANGES), "unexpressed": [
+        {"clause": "The input list is not modified.", "held_by": "an intent test", "test": "test_merge_ranges_leaves_its_input_alone"}]}})
+    assert [f for f in premises.authoring_gate(confirmed(built)) if f["code"].startswith(premises.HELD_BY_MISSING)] == []
+    contract._find(built, "merge_ranges")[0]["premises"]["unexpressed"][0]["test"] = "test_that_does_not_exist"
+    assert [f["code"] for f in premises.authoring_gate(confirmed(built)) if f["code"].startswith(premises.HELD_BY_MISSING)] == [premises.HELD_BY_MISSING + "test_that_does_not_exist"]
+
+
+def test_a_confirmation_binds_the_code_of_the_test_an_obligation_cites():
+    """The cited test's code is in the restatement, with what of the intent tests it reaches (a helper it calls), so the
+    confirmation's digest covers it. Weakening the test, or the helper it uses, after a confirmation leaves the premises
+    unconfirmed; laying the same code out differently does not."""
+    built = seated("ranges.form.json", {"merge_ranges": {**copy.deepcopy(RANGES), "unexpressed": [
+        {"clause": "The input list is not modified.", "held_by": "an intent test", "test": "test_kept"}]}})
+    tests = contract._find(built, "merge_ranges")[0]["intent_test"]
+    tests["source"] += "\n\nUNSORTED = [(3, 4), (1, 2)]\n\ndef unchanged(given):\n    before = list(given)\n    merge_ranges(given)\n    assert given == before\n\ndef test_kept():\n    unchanged(UNSORTED)\n"
+    held = confirmed(built)
+    assert premises.state(held, "merge_ranges") == "known"
+    text = premises.restatement(premises.compile_premises(held, "merge_ranges"))
+    assert "      def test_kept():" in text and "      def unchanged(given):" in text and "      UNSORTED = [(3, 4), (1, 2)]" in text
+    for edit, after in (
+        (("    unchanged(UNSORTED)\n", "    pass\n"), premises.UNCONFIRMED),
+        (("    assert given == before\n", "    assert True\n"), premises.UNCONFIRMED),
+        (("UNSORTED = [(3, 4), (1, 2)]", "UNSORTED = [(1, 2)]"), premises.UNCONFIRMED),
+        (("def test_kept():\n    unchanged(UNSORTED)", "def test_kept():\n    unchanged( UNSORTED )  # the same code"), "known"),
+    ):
+        changed = copy.deepcopy(held)
+        source = contract._find(changed, "merge_ranges")[0]["intent_test"]
+        assert source["source"].count(edit[0]) == 1
+        source["source"] = source["source"].replace(*edit)
+        assert premises.state(changed, "merge_ranges") == after, edit

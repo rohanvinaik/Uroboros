@@ -1386,9 +1386,11 @@ def _premises_ok(premises: object, function_names: set) -> bool:
         return False
     unexpressed = premises.get("unexpressed", [])
     if not isinstance(unexpressed, list) or not all(
-        isinstance(u, dict) and set(u) == {"clause", "held_by"} and all(isinstance(u[k], str) and u[k].strip() for k in u) for u in unexpressed
+        isinstance(u, dict) and {"clause", "held_by"} <= set(u) <= {"clause", "held_by", "test"} and all(isinstance(u[k], str) and u[k].strip() for k in u)
+        and ("test" not in u or re.fullmatch(_IDENT, u["test"]) is not None)
+        for u in unexpressed
     ):
-        return False  # an obligation of the brief premises cannot decide (an effect), with where it is held instead
+        return False  # an obligation premises cannot decide (an effect), where it is held, and the intent test holding it if one does
     inputs = premises.get("inputs")
     if not isinstance(inputs, dict) or not inputs:
         return False
