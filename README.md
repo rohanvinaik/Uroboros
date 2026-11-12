@@ -118,7 +118,7 @@ A certificate also says what it could not prove. In the billing example, Qwen3.5
 
 ## Run it
 
-You need Python 3.12+, Git, [uv](https://docs.astral.sh/uv/) and a running [Ollama](https://ollama.com) server. Not yet on PyPI. Run from a checkout:
+You need Git, [uv](https://docs.astral.sh/uv/) and a running [Ollama](https://ollama.com) server. Not yet on PyPI. The trilogy builds as one: check out Detective and Wesker beside this repository (`../Detective`, `../Wesker`), then run from the Uroboros checkout:
 
 ```bash
 uv sync

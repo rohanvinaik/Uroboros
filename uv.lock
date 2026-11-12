@@ -2,6 +2,9 @@ version = 1
 revision = 3
 requires-python = ">=3.12"
 
+[manifest]
+overrides = [{ name = "wesker", editable = "../Wesker" }]
+
 [[package]]
 name = "colorama"
 version = "0.4.6"
@@ -13,16 +16,26 @@ wheels = [
 
 [[package]]
 name = "detective-spec"
-version = "1.2.2"
-source = { registry = "https://pypi.org/simple" }
+source = { editable = "../Detective" }
 dependencies = [
     { name = "pytest" },
     { name = "ruff" },
     { name = "wesker" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/32/8d/20cdd69079c5111da9cbd9304b6e1267a988b01f2b83b2fbf1fce119db3e/detective_spec-1.2.2.tar.gz", hash = "sha256:f0a19456df1b2d719f42f4413e7c4c8d7357f263b873256e2107033ddab759d7", size = 2179102, upload-time = "2026-10-24T08:38:31.707Z" }
-wheels = [
-    { url = "https://files.pythonhosted.org/packages/b1/e0/6a89fbe0327803a8f9b95fde1a93b1d5ef3f0c9f2fe1aef580383d022fc2/detective_spec-1.2.2-py3-none-any.whl", hash = "sha256:96299335c5fde3681aa603acc98193a092ec50b78a6e72c86005a3a9355fd1e7", size = 703130, upload-time = "2026-10-24T08:38:29.627Z" },
+
+[package.metadata]
+requires-dist = [
+    { name = "pytest", specifier = ">=7" },
+    { name = "ruff", specifier = ">=0.6" },
+    { name = "wesker", git = "https://github.com/rohanvinaik/Wesker.git?branch=main" },
+]
+
+[package.metadata.requires-dev]
+dev = [
+    { name = "numpy", specifier = ">=1.24" },
+    { name = "pytest", specifier = ">=7" },
+    { name = "pytest-cov", specifier = ">=4" },
+    { name = "ruff", specifier = "==0.16.7" },
 ]
 
 [[package]]
@@ -108,6 +121,7 @@ version = "0.1.0"
 source = { editable = "." }
 dependencies = [
     { name = "detective-spec" },
+    { name = "wesker" },
 ]
 
 [package.optional-dependencies]
@@ -117,16 +131,23 @@ dev = [
 
 [package.metadata]
 requires-dist = [
-    { name = "detective-spec", specifier = ">=1.2.2,<2" },
+    { name = "detective-spec", editable = "../Detective" },
     { name = "pytest", marker = "extra == 'dev'", specifier = ">=8" },
+    { name = "wesker", editable = "../Wesker" },
 ]
 provides-extras = ["dev"]
 
 [[package]]
 name = "wesker"
-version = "1.2.2"
-source = { registry = "https://pypi.org/simple" }
-sdist = { url = "https://files.pythonhosted.org/packages/28/4e/58000d8b3969281d15233aa7dd9ac666a26effb145bd33b42952ebd090de/wesker-1.2.2.tar.gz", hash = "sha256:8a075f8eb59416a218441cb1ed616b1cb044196ac59866ef48ffb56bdc53218f", size = 552597, upload-time = "2026-10-24T08:38:21.896Z" }
-wheels = [
-    { url = "https://files.pythonhosted.org/packages/a2/be/eb4e21c6fc48dbd87503f4f8f4240470a6692ef7d2cdec52fe2fa9633cd4/wesker-1.2.2-py3-none-any.whl", hash = "sha256:848403927e22e8ec32f0698756a56133c5c95079a216a66ae20dc4954a7f8411", size = 332548, upload-time = "2026-10-24T08:38:20.45Z" },
+source = { editable = "../Wesker" }
+
+[package.metadata]
+requires-dist = [{ name = "pytest", marker = "extra == 'pytest'", specifier = ">=7" }]
+provides-extras = ["pytest"]
+
+[package.metadata.requires-dev]
+dev = [
+    { name = "pytest", specifier = ">=7" },
+    { name = "pytest-cov", specifier = ">=4" },
+    { name = "ruff", specifier = "==0.16.7" },
 ]

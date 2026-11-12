@@ -12,6 +12,7 @@ authors = [{ name = "Rohan Vinaik" }]
 requires-python = ">=3.12"
 dependencies = [
     "detective-spec>=1.2.2,<2",
+    "Wesker>=1.2.2,<2",
 ]
 
 [project.scripts]
@@ -23,6 +24,18 @@ uroboros-launch = "uroboros.launch:main"   # constrained-output chat launcher
 
 [project.optional-dependencies]
 dev = ["pytest>=8"]
+
+# The trilogy is built as one: Uroboros runs the Detective and Wesker checked out beside it, editable, so a change in
+# either engine is what the next line run measures. uv-only metadata; a built wheel declares the plain version floors
+# above. The interpreter is uv-managed, as in Detective (EP-C4), never whichever Python happens to be active.
+[tool.uv.sources]
+detective-spec = { path = "../Detective", editable = true }
+Wesker = { path = "../Wesker", editable = true }
+
+[tool.uv]
+python-preference = "only-managed"
+# Detective's own sources name Wesker's GitHub main; the checkout beside it wins here, so both engines are local.
+override-dependencies = ["Wesker>=1.2.2,<2"]
 
 [tool.setuptools.packages.find]
 include = ["uroboros*"]
