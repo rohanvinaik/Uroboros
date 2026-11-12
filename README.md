@@ -74,16 +74,18 @@ The contract fixes whatever the intent already settles: signatures, control flow
            "operator": ["Sub"], "cmpop": ["Gt", "GtE", "Lt", "LtE"]}
 ```
 
-The model writes one expression. It may subtract, compare, branch and call, and nothing else. Each hole compiles to a schema that is enforced while the model is still generating. It cannot produce malformed syntax, a statement where an expression belongs, or an operator the contract left out. The harness checks the returned syntax tree again before rendering a line of Python.
+The model writes one expression. It may subtract, compare, branch and call, and nothing else, and it may name only what is in scope at that hole: the parameters, the locals bound before it, the functions it may call. Each hole compiles to a schema that is enforced while the model is still generating. It cannot produce malformed syntax, a statement where an expression belongs, an operator the contract left out, or a name that does not exist. Loops come from a catalogue of archetypes the contract author names, so the model fills their expressions and never writes the control flow. The harness checks the returned syntax tree again before rendering a line of Python.
 
 The model never edits a test and never grades its own work. It answers three kinds of question: fill this hole, supply a value Detective asked for, and judge whether a hand-back is a code problem or a contract problem. Every answer is checked downstream, either by what Detective then measures or by the contract's author. A wrong fill costs one measurement. It never produces a wrong record.
+
+What the code should have done at each input Detective pins is decided without a model. The contract carries your brief as typed premises: case splits, formulas, refusals and properties, each tied to the sentence it translates. You confirm them once, from a plain-words restatement generated from the premises themselves. From then on every witness is decided exactly, by entailment over the rules and by evaluating the formulas in a sandbox. A wrong value comes back with the right one and the premise that says so. On the benchmark's eleven seeded bugs, the deciders caught all eleven with no false alarms; the model judging itself had caught nine and raised seven.
 
 That is the inversion. The usual way to make a model's code trustworthy is a bigger model. Uroboros makes the guarantee independent of how capable the model is.
 
 | Who | Holds |
 |---|---|
-| **You** | What the program should do, and which failures it must expose |
-| **The contract author** (a chat model) | Signatures, dependencies, intent tests of both signs, and which holes stay open |
+| **You** | What the program should do, which failures it must expose, and confirming the premises that say so |
+| **The contract author** (a chat model) | Signatures, dependencies, intent tests of both signs, the premises, and which holes stay open |
 | **The local model** | The contents of the holes, a witness value when asked, and a judgment on a hand-back |
 | **The harness** | Validating and rendering syntax trees, bounding repair, following Detective's typed decisions, and placing code in Git |
 | **Wesker** | The mutation regime |
@@ -99,7 +101,9 @@ Every run ends in one of a few distinct states. They are never blurred together,
 |---|---|---|
 | **certified** | Code, intent tests, Detective's tests and a certificate. With `--target`, committed after the repository's own gate passes | Read the receipt |
 | **reissued** | Code was wrong. The hole was reopened with the rejected code and Detective's evidence | Nothing. It is automatic, up to `--ceiling` attempts per function (default 2) |
-| **contract question** | The tests contradict the stated intent, or the contract can't express it | The contract author revises, and the cycle reruns from the revision |
+| **premises to confirm** | The premises are new or edited since you confirmed them. Nothing has been sent to a model | Read the restatement and confirm it: `uroboros premises CONTRACT --confirm --by YOU` |
+| **a question for you** | Detective pinned an input your premises say nothing about | Answer it in `questions.json` with `uroboros answer`. The answer becomes a premise, and the rerun keeps the code |
+| **contract question** | The premises contradict each other or the intent tests, or the contract can't express what you meant | The contract author revises, and the cycle reruns from the revision |
 | **stopped with evidence** | A repeated failure, unchanged evidence, an abstention, a second machine fault or the ceiling | Read the hand-back. The rejected implementation and its evidence are attached |
 
 A certificate also says what it could not prove. In the billing example, Qwen3.5 4B wrote the excess-usage and metered-charge expressions. The module passed Git admission, and an independent oracle agreed with it on all **65,536** input combinations. The receipt still lists two *candidate-equivalent* mutants in the excess-usage helper: survivors for which Detective searched and found no distinguishing input. They sit in the certificate next to the kills, labelled for what they are, and are never counted as killed.
@@ -108,11 +112,11 @@ A certificate also says what it could not prove. In the billing example, Qwen3.5
 
 ## Where it stops
 
-- **It pins what you said, exactly.** The intent tests are your brief made executable. Detective's tests pin whatever the implementation actually does. Where the brief is silent, the model's choice gets pinned as written. If the brief was wrong, the code is wrong in exactly the way it specified.
+- **It holds what you confirmed, exactly.** The intent tests and the premises are your brief made executable. Every input Detective pins is decided against the premises, and where they are silent you are asked rather than the model's choice being pinned as written. If a premise translates the brief wrongly, the code is wrong in exactly that way, and the mistake is in the restatement you confirmed.
 - **Complete means complete within a stated regime.** Every verdict is measured against Wesker's versioned, first-order operator set, and the certificate names it. Mutant-complete means that and nothing wider.
 - **Survivors nobody can distinguish stay unproven.** Whether a mutant is truly equivalent is undecidable. A failed search is recorded as a failed search.
 - **It inherits Detective's boundaries.** Code that reads the clock, the filesystem or the environment is declined and the remedy is named. A value whose meaning lives in your head is asked for once, not guessed.
-- **The evidence is still small.** Two modules, both built from expression holes. Statement, body and whole-function holes work in the schema but have no measured calibration yet. Reliability and review effort at project scale have not been measured.
+- **The evidence is still small.** Two modules built end to end from expression holes, eight briefs with confirmed premises, one benchmark of eleven seeded bugs, and one live archetype fill in which the 4B got three of five holes right. Statement, body and whole-function holes work in the schema but have no measured calibration yet. Reliability and review effort at project scale have not been measured.
 
 ---
 
@@ -126,19 +130,22 @@ ollama pull qwen3.5:4b
 run_dir=$(mktemp -d)
 uv run uroboros seat examples/usage-bill.form.json --out "$run_dir/contract.json"
 uv run uroboros check "$run_dir/contract.json"
+uv run uroboros premises "$run_dir/contract.json"
 uv run uroboros line "$run_dir/contract.json" --out "$run_dir/run"
 cat "$run_dir/run/line.json"
 ```
 
-`check` prints the build order (`total_cents.excess_units`, then `total_cents`). `line` runs the whole cycle and prints its outcome. Start from `line.json` and follow it to the implementation, the tests and the certificate, or to the hand-back.
+`check` prints the build order (`total_cents.excess_units`, then `total_cents`). `premises` prints what each function's premises say in plain words; the example's are confirmed already, by its author on your behalf. `line` runs the whole cycle and prints its outcome. Start from `line.json` and follow it to the implementation, the tests and the certificate, or to the hand-back.
 
 | Command | Writes | Does |
 |---|---|---|
 | `uroboros schema` | nothing | Prints the form a contract author fills in |
 | `uroboros seat FORM --out CONTRACT` | contract | Seats the author's form, or refuses it and says why |
-| `uroboros check CONTRACT` | nothing | Validates the contract and prints the call order |
+| `uroboros check CONTRACT` | nothing | Validates the contract and its premises, and prints the call order |
+| `uroboros premises CONTRACT [--confirm --by WHO]` | contract, with `--confirm` | Restates the premises in plain words; confirms them for you |
 | `uroboros request CONTRACT FN` | nothing | Shows the exact request one fill would send |
 | `uroboros line CONTRACT --out RUN` | run directory | Runs the whole cycle. Add `--target REPO` to admit a certified unit into Git |
+| `uroboros answer CONTRACT QUESTIONS ANSWERS --out NEXT` | contract | Writes your answers into the next revision |
 | `uroboros-admission admit PLAY --target REPO` | your repository | Admits a play you reviewed first |
 | `uroboros-crawl PATH` | test files | Runs the original direction: pins existing code |
 
