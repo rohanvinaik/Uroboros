@@ -576,6 +576,43 @@ def _reads_transforms(value: object) -> bool:
 
 
 _SIZED = ("str", "collection")
+_TRANSFORMED = {"len": "num", "strip": "str", "lower": "str", "remove": "str", "lines": "collection"}  # what each gives
+
+
+def _term_kind(term: object, inputs: dict) -> object:
+    """A term's kind (pure): an input's or a constant's, ``num`` for arithmetic or a length, ``str`` for an end
+    character of a string or a string transform, ``collection`` for its lines; None where it is not known (a declared
+    function's result, a bound variable); ``_FAIL`` for an end character, a length or a transform of a term that has
+    none (a number)."""
+    if isinstance(term, Var):
+        return _kind(inputs[term.name]).removeprefix("enum:") if term.name in inputs else None
+    if isinstance(term, Literal):
+        return _const_kind(term.value)
+    if isinstance(term, Arithmetic):
+        return "num"
+    if isinstance(term, Index) or isinstance(term, Apply) and term.callee in operators.LIBRARY:
+        inner = _term_kind(term.term if isinstance(term, Index) else term.args[0], inputs)
+        sized = _SIZED if isinstance(term, Index) or term.callee == "len" else ("str",)
+        if inner is _FAIL or inner is not None and inner not in sized:
+            return _FAIL
+        if isinstance(term, Index):
+            return inner
+        return _TRANSFORMED[term.callee]
+    return None
+
+
+def _kinds_agree(value: object, inputs: dict) -> bool:
+    """Whether every measured term in a held predicate has what it measures, and every comparison or range in it
+    compares terms of one kind (pure): never the last character of a number, or a length with a string."""
+    if isinstance(value, Comparison):
+        kinds = (_term_kind(value.lhs, inputs), _term_kind(value.rhs, inputs))
+        return _FAIL not in kinds and (None in kinds or kinds[0] == kinds[1])
+    if isinstance(value, Interval):
+        return _term_kind(value.term, inputs) is not _FAIL and all(_kinds_agree(b, inputs) for b in (value.low, value.high) if b is not None)
+    if isinstance(value, Index | Apply) and _term_kind(value, inputs) is _FAIL:
+        return False
+    fields = OPERAND_FIELDS.get(type(value).__name__) or ()
+    return all(_kinds_agree(v, inputs) for n in fields for v in (getattr(value, n) if isinstance(getattr(value, n), tuple) else (getattr(value, n),)))
 
 
 def _held(clause: Clause, predicate: object, measured: object, carried: str | None, st: _State) -> tuple:
@@ -602,7 +639,7 @@ def _held(clause: Clause, predicate: object, measured: object, carried: str | No
             raise _Refused(clause.span, "constant_type")
         term = Var(name, None)
     typed = _typed_any(_substituted(predicate, term), st.inputs)
-    if typed is _FAIL:
+    if typed is _FAIL or not _kinds_agree(typed, st.inputs):  # a measure of a number, or a kind compared with another
         raise _Refused(clause.span, "constant_type")
     # A condition on what a declared function gives holds only where it gives something: where it does not refuse.
     guards = [Negation(TypeAssertion(call, "RAISE")) for call in dict.fromkeys(_calls(typed))]
@@ -640,7 +677,10 @@ def _typed(term: object, inputs: dict, numeric: bool) -> object | None:
         return None if any(p is None for p in parts) else Arithmetic(term.op, tuple(parts))
     if isinstance(term, Apply | Index):  # a declared function's value has its own premises' type
         typed = _typed_any(term, inputs)
-        return None if typed is _FAIL else typed
+        if typed is _FAIL:
+            return None
+        kind = _term_kind(typed, inputs)  # a measure of a number has none; inside arithmetic, a measure is a number
+        return None if kind is _FAIL or numeric and kind not in ("num", None) else typed
     if isinstance(term, Quantified):
         bounds = [Comparison(c.lhs, _typed(c.rhs, inputs, True), c.signs) for c in term.domain.parts]
         if any(b.rhs is None for b in bounds):

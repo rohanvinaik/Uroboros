@@ -876,3 +876,33 @@ def test_a_used_definition_whose_own_term_has_no_reading_is_refused_by_its_code_
         ("The exact portion is amount_cents * the number of basis_points / 10000", "reference_unresolved"),
         ("the number of basis_points", "reference_unresolved"),
     ]
+
+
+def test_a_measure_is_of_what_has_one_and_compared_only_with_its_own_kind():
+    """Found by the fuzz: an end character or a length of a number, or a measure compared with a constant of another
+    kind, once read as a relation that raises when evaluated (``age[-1:]``, ``text[-1:] <= 5``), and a range over a
+    measure raised in emit. Each is now refused (``constant_type``); a range over a length is written as one chained
+    comparison, negated whole."""
+    number, text = {"inputs": {"age": "int"}, "functions": []}, {"inputs": {"text": "str"}, "functions": []}
+    refused = [
+        ("If the last character of age is not 0 through 12, the result is 1.", number),
+        ("If the last character of age is 'X', the result is 1.", number),
+        ("If the length of age is 3, the result is 1.", number),
+        ("If the last character of text is above 5, the result is 1.", text),
+        ("If the length of text is 'X', the result is 1.", text),
+        ("If the last character of text is 0 through 12, the result is 1.", text),
+        ("Return the length of age.", number),
+        ("Return the last character of text plus 1.", text),
+    ]
+    for prose, frame in refused:
+        assert [r["why"] for r in read(prose, frame).refused] == ["constant_type"], prose
+
+    def holds(prose: str) -> list:
+        reading = read(prose, text)
+        assert reading.refused == (), prose
+        return [r["holds"] for r in reading.premises["relations"]]
+
+    assert holds("If the length of text is 0 through 12, the result is 1.") == ["SILENT if not (0 <= len(text) <= 12) else result == 1"]
+    assert holds("If the length of text is not 0 through 12, the result is 1.") == ["SILENT if 0 <= len(text) <= 12 else result == 1"]
+    assert holds("If the last character of text is 'X', the result is 1.") == ["SILENT if text[-1:] != 'X' else result == 1"]
+    assert holds("Return the length of text plus 1.") == ["result == len(text) + 1"]
