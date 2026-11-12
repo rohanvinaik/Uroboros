@@ -1,0 +1,173 @@
+{
+  "format": "uroboros.contract/1",
+  "path": "money.py",
+  "doc": "Exact portions of integer-cent amounts at rates given in basis points.",
+  "imports": [],
+  "objects": [],
+  "test_imports": [
+    "from money import percent_of"
+  ],
+  "body": [
+    {
+      "function": "percent_of",
+      "doc": {
+        "prose": "Return the portion of amount_cents at a rate of basis_points, in integer cents. One basis point is 1/100 of a percent, so 10000 basis points is the whole amount. The exact portion is amount_cents * basis_points / 10000; round it to the nearest cent, and when it is exactly halfway between two cents round away from zero (0.5 cents becomes 1 and -0.5 cents becomes -1). Amounts may be negative (refunds); basis points are nonnegative integers. Inputs are integers and can be larger than a float represents exactly, so the result must be exact: integer arithmetic only, never a float.",
+        "operations": [
+          {
+            "category": "ARITHMETIC",
+            "what": "the exact portion amount_cents * basis_points / 10000, in integer arithmetic"
+          },
+          {
+            "category": "BOUNDARY",
+            "what": "a portion exactly halfway between two cents rounds away from zero"
+          },
+          {
+            "category": "VALUE",
+            "what": "the half-cent threshold, 5000 of the 10000 basis points of one cent"
+          },
+          {
+            "category": "ARITHMETIC",
+            "what": "the sign of a refund: a negative amount gives the negated portion of its magnitude"
+          }
+        ]
+      },
+      "intent_test": {
+        "source": "def test_percent_of_exact_portions():\n    assert percent_of(20000, 2500) == 5000\n    assert percent_of(-20000, 2500) == -5000\n    assert percent_of(12345, 10000) == 12345\n    assert percent_of(-12345, 10000) == -12345\n    assert percent_of(10000, 1) == 1\n    assert percent_of(150, 20000) == 300\n    assert percent_of(12345, 0) == 0\n    assert percent_of(-12345, 0) == 0\n    assert percent_of(0, 2500) == 0\n\n\ndef test_percent_of_rounds_a_positive_portion_to_the_nearest_cent():\n    assert percent_of(1, 4999) == 0\n    assert percent_of(1, 5001) == 1\n    assert percent_of(1, 9999) == 1\n    assert percent_of(130, 333) == 4\n    assert percent_of(140, 333) == 5\n    assert percent_of(7, 2500) == 2\n\n\ndef test_percent_of_rounds_a_negative_portion_to_the_nearest_cent():\n    assert percent_of(-1, 4999) == 0\n    assert percent_of(-1, 5001) == -1\n    assert percent_of(-1, 9999) == -1\n    assert percent_of(-130, 333) == -4\n    assert percent_of(-140, 333) == -5\n    assert percent_of(-7, 2500) == -2\n\n\ndef test_percent_of_rounds_a_positive_half_cent_up_away_from_zero():\n    assert percent_of(1, 5000) == 1\n    assert percent_of(3, 5000) == 2\n    assert percent_of(5, 5000) == 3\n    assert percent_of(250, 20) == 1\n    assert percent_of(10, 2500) == 3\n    assert percent_of(1999, 5000) == 1000\n\n\ndef test_percent_of_rounds_a_negative_half_cent_down_away_from_zero():\n    assert percent_of(-1, 5000) == -1\n    assert percent_of(-3, 5000) == -2\n    assert percent_of(-5, 5000) == -3\n    assert percent_of(-250, 20) == -1\n    assert percent_of(-10, 2500) == -3\n    assert percent_of(-1999, 5000) == -1000\n\n\ndef test_percent_of_is_exact_beyond_float_precision():\n    big = 10 ** 30 + 1\n    assert percent_of(big, 10000) == big\n    assert percent_of(-big, 10000) == -big\n    assert percent_of(big, 5000) == 5 * 10 ** 29 + 1\n    assert percent_of(-big, 5000) == -(5 * 10 ** 29 + 1)\n    assert percent_of(2 ** 53 + 1, 10000) == 2 ** 53 + 1\n    assert percent_of(10 ** 25 + 3, 3333) == 3333 * 10 ** 21 + 1\n    assert percent_of(-(10 ** 25 + 3), 3333) == -(3333 * 10 ** 21 + 1)\n    assert percent_of(3, 10 ** 20 + 5000) == 3 * 10 ** 16 + 2\n\n\ndef test_percent_of_returns_integer_cents_never_a_float():\n    assert type(percent_of(5, 5000)) is int\n    assert type(percent_of(-5, 5000)) is int\n    assert type(percent_of(-12345, 2500)) is int\n    assert type(percent_of(12345, 0)) is int\n    assert type(percent_of(10 ** 30 + 1, 5000)) is int\n\n\ndef test_percent_of_a_refund_mirrors_the_charge():\n    for amount in range(0, 401):\n        for basis_points in (0, 1, 7, 333, 2500, 4999, 5000, 5001, 9999, 10000, 15000):\n            assert percent_of(-amount, basis_points) == -percent_of(amount, basis_points)\n\n\ndef test_percent_of_is_the_nearest_cent_with_halves_away_from_zero():\n    for amount in range(-400, 401):\n        for basis_points in (0, 1, 7, 333, 2500, 4999, 5000, 5001, 9999, 10000, 15000):\n            cents = percent_of(amount, basis_points)\n            error = cents * 10000 - amount * basis_points\n            assert -5000 <= error <= 5000\n            if error == 5000 or error == -5000:\n                assert abs(cents * 10000) > abs(amount * basis_points)\n",
+        "covers": [
+          {
+            "category": "ARITHMETIC",
+            "subject": "the exact portion amount_cents * basis_points / 10000",
+            "operator": "Mult",
+            "range": "amounts -400 to 400 and beyond 10**30; 0 to 10**20 + 5000 basis points"
+          },
+          {
+            "category": "BOUNDARY",
+            "subject": "a portion exactly halfway between two cents",
+            "operator": "GtE",
+            "range": "0.5, 1.5, 2.5 and 999.5 cents and their refunds; 4999, 5000 and 5001 basis points of one cent"
+          },
+          {
+            "category": "VALUE",
+            "subject": "the half-cent threshold",
+            "operator": "Constant",
+            "range": "4999, 5000 and 5001 basis points of one cent, either sign"
+          },
+          {
+            "category": "ARITHMETIC",
+            "subject": "the sign of a refund",
+            "operator": "USub",
+            "range": "every amount 0 to 400 against its refund"
+          }
+        ],
+        "never": [
+          {
+            "category": "OUTPUT",
+            "subject": "the portion",
+            "operator": "const",
+            "range": "varied amounts and rates"
+          },
+          {
+            "category": "OUTPUT",
+            "subject": "the portion",
+            "operator": "id",
+            "range": "rates other than 10000 basis points"
+          },
+          {
+            "category": "OUTPUT",
+            "subject": "the portion of a refund",
+            "operator": "abs",
+            "range": "negative amounts"
+          },
+          {
+            "category": "OUTPUT",
+            "subject": "the portion",
+            "operator": "neg",
+            "range": "positive and negative amounts"
+          },
+          {
+            "category": "OUTPUT",
+            "subject": "the portion in cents",
+            "operator": "±1",
+            "range": "just below, at and just above half a cent, either sign"
+          },
+          {
+            "category": "OUTPUT",
+            "subject": "the portion",
+            "operator": "scale",
+            "range": "nonzero portions"
+          },
+          {
+            "category": "OUTPUT",
+            "subject": "the portion in cents",
+            "operator": "type",
+            "range": "an int, never a float or Decimal, for small and huge amounts"
+          }
+        ]
+      },
+      "objects": [],
+      "combines": [],
+      "signature": null,
+      "code": null,
+      "ast_template": {
+        "signature": {
+          "args": {
+            "args": [
+              {
+                "arg": "amount_cents"
+              },
+              {
+                "arg": "basis_points"
+              }
+            ]
+          },
+          "returns": null,
+          "decorator_list": []
+        },
+        "code": [
+          {
+            "_type": "Return",
+            "value": {
+              "$slot": "portion"
+            }
+          }
+        ],
+        "choices": {},
+        "holes": {
+          "portion": "expr"
+        },
+        "syntax": {
+          "expr": [
+            "Name",
+            "Constant",
+            "BinOp",
+            "UnaryOp",
+            "Compare",
+            "IfExp",
+            "Call"
+          ],
+          "operator": [
+            "Add",
+            "Sub",
+            "Mult",
+            "FloorDiv",
+            "Mod"
+          ],
+          "unaryop": [
+            "USub"
+          ],
+          "cmpop": [
+            "Eq",
+            "NotEq",
+            "Lt",
+            "LtE",
+            "Gt",
+            "GtE"
+          ],
+          "expr_context": [
+            "Load"
+          ]
+        }
+      }
+    }
+  ]
+}

@@ -1,0 +1,634 @@
+{
+  "format": "uroboros.contract/1",
+  "path": "isbn.py",
+  "doc": "Read and validate ISBN-10 numbers.",
+  "imports": [],
+  "objects": [],
+  "test_imports": [
+    "import pytest",
+    "from isbn import isbn_digit, isbn_checksum, is_valid_isbn10"
+  ],
+  "body": [
+    {
+      "function": "isbn_digit",
+      "doc": {
+        "prose": "The value of one ISBN-10 character: '0' through '9' are 0 through 9, and 'X' (uppercase only) is 10 but only when last is True. Any other character, or 'X' when last is False, is refused with ValueError.",
+        "operations": [
+          {
+            "category": "VALUE",
+            "what": "the value of each digit character, and 10 for X"
+          },
+          {
+            "category": "BOUNDARY",
+            "what": "the characters '0' through '9'"
+          },
+          {
+            "category": "LOGICAL",
+            "what": "X counts only when last is True"
+          },
+          {
+            "category": "EXCEPTION",
+            "what": "ValueError for any other character, or X when last is False"
+          }
+        ]
+      },
+      "intent_test": {
+        "source": "def test_isbn_digit_reads_each_decimal_digit():\n    for value, ch in enumerate('0123456789'):\n        assert isbn_digit(ch, False) == value\n        assert isbn_digit(ch, True) == value\n\n\ndef test_isbn_digit_depends_on_the_character():\n    assert isbn_digit('3', False) != isbn_digit('4', False)\n    assert isbn_digit('0', True) != isbn_digit('9', True)\n\n\ndef test_isbn_digit_reads_x_as_ten_in_the_last_place():\n    assert isbn_digit('X', True) == 10\n\n\ndef test_isbn_digit_refuses_x_before_the_last_place():\n    with pytest.raises(ValueError):\n        isbn_digit('X', False)\n\n\ndef test_isbn_digit_refuses_lowercase_x():\n    for last in (False, True):\n        with pytest.raises(ValueError):\n            isbn_digit('x', last)\n\n\ndef test_isbn_digit_refuses_other_characters():\n    for bad in ('/', ':', 'A', 'O', '-', ' ', '\\u0663', '\\u00b2'):\n        for last in (False, True):\n            with pytest.raises(ValueError):\n                isbn_digit(bad, last)\n\n\ndef test_isbn_digit_refuses_text_that_is_not_one_character():\n    for bad in ('', '12', 'XX'):\n        for last in (False, True):\n            with pytest.raises(ValueError):\n                isbn_digit(bad, last)\n",
+        "covers": [
+          {
+            "category": "VALUE",
+            "subject": "the value of a digit character",
+            "operator": "Constant",
+            "range": "'0' through '9', and 'X' last"
+          },
+          {
+            "category": "BOUNDARY",
+            "subject": "the characters '0' through '9'",
+            "operator": "Compare",
+            "range": "'/', '0', '9', ':'"
+          },
+          {
+            "category": "LOGICAL",
+            "subject": "X only in the last place",
+            "operator": "And",
+            "range": "'X' with last True and with last False"
+          },
+          {
+            "category": "EXCEPTION",
+            "subject": "a character that is not an ISBN-10 digit",
+            "operator": "Raise",
+            "range": "'x', 'X' not last, letters, punctuation, space, non-ASCII digits, '', '12', 'XX'"
+          }
+        ],
+        "never": [
+          {
+            "category": "OUTPUT",
+            "subject": "the value",
+            "operator": "const",
+            "range": "'3' and '4'; '0' and '9'"
+          },
+          {
+            "category": "OUTPUT",
+            "subject": "the value",
+            "operator": "±1",
+            "range": "every digit, and 'X' last"
+          },
+          {
+            "category": "OUTPUT",
+            "subject": "the value",
+            "operator": "case",
+            "range": "'X' and 'x'"
+          },
+          {
+            "category": "OUTPUT",
+            "subject": "the value",
+            "operator": "raise",
+            "range": "every refused character above, with last True and False"
+          }
+        ]
+      },
+      "objects": [],
+      "combines": [],
+      "signature": null,
+      "code": null,
+      "ast_template": {
+        "signature": {
+          "args": {
+            "args": [
+              {
+                "arg": "ch"
+              },
+              {
+                "arg": "last"
+              }
+            ]
+          },
+          "returns": null,
+          "decorator_list": []
+        },
+        "code": [
+          {
+            "_type": "If",
+            "test": {
+              "$slot": "is_digit"
+            },
+            "body": [
+              {
+                "_type": "Return",
+                "value": {
+                  "$slot": "digit_value"
+                }
+              }
+            ]
+          },
+          {
+            "_type": "If",
+            "test": {
+              "$slot": "is_last_x"
+            },
+            "body": [
+              {
+                "_type": "Return",
+                "value": {
+                  "_type": "Constant",
+                  "value": 10
+                }
+              }
+            ]
+          },
+          {
+            "_type": "Raise",
+            "exc": {
+              "_type": "Call",
+              "func": {
+                "_type": "Name",
+                "id": "ValueError",
+                "ctx": "Load"
+              },
+              "args": [
+                {
+                  "_type": "Name",
+                  "id": "ch",
+                  "ctx": "Load"
+                }
+              ]
+            }
+          }
+        ],
+        "choices": {},
+        "holes": {
+          "is_digit": "expr",
+          "digit_value": "expr",
+          "is_last_x": "expr"
+        },
+        "syntax": {
+          "expr": [
+            "Name",
+            "Constant",
+            "Compare",
+            "BoolOp",
+            "UnaryOp",
+            "Call",
+            "Attribute",
+            "BinOp",
+            "Tuple"
+          ],
+          "operator": [
+            "Sub"
+          ],
+          "cmpop": [
+            "Eq",
+            "NotEq",
+            "Lt",
+            "LtE",
+            "Gt",
+            "GtE",
+            "In",
+            "NotIn"
+          ],
+          "boolop": [
+            "And",
+            "Or"
+          ],
+          "unaryop": [
+            "Not"
+          ],
+          "expr_context": [
+            "Load"
+          ]
+        }
+      }
+    },
+    {
+      "function": "isbn_checksum",
+      "doc": {
+        "prose": "Takes the ten characters of an ISBN-10 (hyphens already removed) and returns the weighted sum: the first character times 10, the second times 9, and so on down to the tenth character times 1, each character's value read by isbn_digit with last=True only for the tenth character. Anything that is not exactly ten characters is refused with ValueError.",
+        "operations": [
+          {
+            "category": "ARITHMETIC",
+            "what": "the weighted sum, weights 10 down to 1"
+          },
+          {
+            "category": "BOUNDARY",
+            "what": "exactly ten characters; the tenth is the last"
+          },
+          {
+            "category": "EXCEPTION",
+            "what": "ValueError for anything that is not ten characters"
+          }
+        ]
+      },
+      "intent_test": {
+        "source": "def test_isbn_checksum_of_known_isbns():\n    assert isbn_checksum('0306406152') == 132\n    assert isbn_checksum('080442957X') == 209\n    assert isbn_checksum('3598215088') == 264\n    assert isbn_checksum('123456789X') == 220\n    assert isbn_checksum('0000000000') == 0\n    assert isbn_checksum('9999999999') == 495\n\n\ndef test_isbn_checksum_weights_ten_down_to_one():\n    for position in range(10):\n        digits = '0' * position + '1' + '0' * (9 - position)\n        assert isbn_checksum(digits) == 10 - position\n\n\ndef test_isbn_checksum_depends_on_the_order():\n    assert isbn_checksum('1000000000') != isbn_checksum('0000000001')\n\n\ndef test_isbn_checksum_reads_x_in_the_tenth_place():\n    assert isbn_checksum('000000000X') == 10\n\n\ndef test_isbn_checksum_refuses_x_before_the_tenth_place():\n    for position in range(9):\n        digits = '0' * position + 'X' + '0' * (9 - position)\n        with pytest.raises(ValueError):\n            isbn_checksum(digits)\n\n\ndef test_isbn_checksum_refuses_other_characters():\n    for bad in ('080442957x', '03064O6152', '0306 06152', '030640615-'):\n        with pytest.raises(ValueError):\n            isbn_checksum(bad)\n\n\ndef test_isbn_checksum_refuses_anything_but_ten_characters():\n    for bad in ('', '030640615', '03064061520', '0-306-40615-2'):\n        with pytest.raises(ValueError):\n            isbn_checksum(bad)\n",
+        "covers": [
+          {
+            "category": "ARITHMETIC",
+            "subject": "the weighted sum",
+            "operator": "Sub",
+            "range": "a single 1 at each of the ten positions; known ISBNs"
+          },
+          {
+            "category": "BOUNDARY",
+            "subject": "the length",
+            "operator": "NotEq",
+            "range": "0, 9, 10, 11 and 13 characters"
+          },
+          {
+            "category": "BOUNDARY",
+            "subject": "the tenth character is the last",
+            "operator": "Eq",
+            "range": "'X' at each of the ten positions"
+          },
+          {
+            "category": "EXCEPTION",
+            "subject": "a wrong length",
+            "operator": "Raise",
+            "range": "0, 9, 11 and 13 characters"
+          }
+        ],
+        "never": [
+          {
+            "category": "OUTPUT",
+            "subject": "the weighted sum",
+            "operator": "±1",
+            "range": "a single 1 at each position"
+          },
+          {
+            "category": "OUTPUT",
+            "subject": "the weighted sum",
+            "operator": "rev",
+            "range": "'1000000000' and '0000000001'"
+          },
+          {
+            "category": "OUTPUT",
+            "subject": "the weighted sum",
+            "operator": "const",
+            "range": "known ISBNs, sums 0 to 495"
+          },
+          {
+            "category": "OUTPUT",
+            "subject": "the weighted sum",
+            "operator": "raise",
+            "range": "wrong lengths; 'X' before the tenth place; lowercase 'x'"
+          }
+        ]
+      },
+      "objects": [],
+      "combines": [
+        "isbn_digit"
+      ],
+      "signature": null,
+      "code": null,
+      "ast_template": {
+        "signature": {
+          "args": {
+            "args": [
+              {
+                "arg": "digits"
+              }
+            ]
+          },
+          "returns": null,
+          "decorator_list": []
+        },
+        "code": [
+          {
+            "_type": "If",
+            "test": {
+              "$slot": "wrong_length"
+            },
+            "body": [
+              {
+                "_type": "Raise",
+                "exc": {
+                  "_type": "Call",
+                  "func": {
+                    "_type": "Name",
+                    "id": "ValueError",
+                    "ctx": "Load"
+                  },
+                  "args": [
+                    {
+                      "_type": "Name",
+                      "id": "digits",
+                      "ctx": "Load"
+                    }
+                  ]
+                }
+              }
+            ]
+          },
+          {
+            "_type": "Assign",
+            "targets": [
+              {
+                "_type": "Name",
+                "id": "total",
+                "ctx": "Store"
+              }
+            ],
+            "value": {
+              "_type": "Constant",
+              "value": 0
+            }
+          },
+          {
+            "_type": "For",
+            "target": {
+              "_type": "Tuple",
+              "elts": [
+                {
+                  "_type": "Name",
+                  "id": "position",
+                  "ctx": "Store"
+                },
+                {
+                  "_type": "Name",
+                  "id": "ch",
+                  "ctx": "Store"
+                }
+              ],
+              "ctx": "Store"
+            },
+            "iter": {
+              "_type": "Call",
+              "func": {
+                "_type": "Name",
+                "id": "enumerate",
+                "ctx": "Load"
+              },
+              "args": [
+                {
+                  "_type": "Name",
+                  "id": "digits",
+                  "ctx": "Load"
+                }
+              ]
+            },
+            "body": [
+              {
+                "_type": "AugAssign",
+                "target": {
+                  "_type": "Name",
+                  "id": "total",
+                  "ctx": "Store"
+                },
+                "op": "Add",
+                "value": {
+                  "_type": "BinOp",
+                  "left": {
+                    "_type": "Call",
+                    "func": {
+                      "_type": "Name",
+                      "id": "isbn_digit",
+                      "ctx": "Load"
+                    },
+                    "args": [
+                      {
+                        "_type": "Name",
+                        "id": "ch",
+                        "ctx": "Load"
+                      },
+                      {
+                        "$slot": "is_last"
+                      }
+                    ]
+                  },
+                  "op": "Mult",
+                  "right": {
+                    "$slot": "weight"
+                  }
+                }
+              }
+            ]
+          },
+          {
+            "_type": "Return",
+            "value": {
+              "_type": "Name",
+              "id": "total",
+              "ctx": "Load"
+            }
+          }
+        ],
+        "choices": {},
+        "holes": {
+          "wrong_length": "expr",
+          "is_last": "expr",
+          "weight": "expr"
+        },
+        "syntax": {
+          "expr": [
+            "Name",
+            "Constant",
+            "Compare",
+            "BoolOp",
+            "UnaryOp",
+            "Call",
+            "BinOp"
+          ],
+          "operator": [
+            "Add",
+            "Sub"
+          ],
+          "cmpop": [
+            "Eq",
+            "NotEq",
+            "Lt",
+            "LtE",
+            "Gt",
+            "GtE"
+          ],
+          "boolop": [
+            "And",
+            "Or"
+          ],
+          "unaryop": [
+            "Not"
+          ],
+          "expr_context": [
+            "Load"
+          ]
+        }
+      }
+    },
+    {
+      "function": "is_valid_isbn10",
+      "doc": {
+        "prose": "Removes every hyphen from text and returns True when the result's checksum (isbn_checksum) is divisible by 11. It returns False, and never raises, for any text that is not a well-formed ISBN-10 (wrong length, bad characters, X in the wrong place); isbn_checksum refuses exactly those with ValueError.",
+        "operations": [
+          {
+            "category": "SWAP",
+            "what": "every hyphen removed from the text"
+          },
+          {
+            "category": "ARITHMETIC",
+            "what": "divisibility of the checksum by 11"
+          },
+          {
+            "category": "EXCEPTION",
+            "what": "False, never a raise, for text that is not a well-formed ISBN-10"
+          }
+        ]
+      },
+      "intent_test": {
+        "source": "def test_is_valid_isbn10_accepts_valid_isbns():\n    for text in ('0306406152', '080442957X', '3598215088', '123456789X', '0000000000'):\n        assert is_valid_isbn10(text) is True\n\n\ndef test_is_valid_isbn10_removes_every_hyphen():\n    for text in ('0-306-40615-2', '0-8044-2957-X', '3-598-21508-8', '-0306406152', '0306406152-', '0--306--40615--2', '0-3-0-6-4-0-6-1-5-2'):\n        assert is_valid_isbn10(text) is True\n\n\ndef test_is_valid_isbn10_rejects_a_wrong_check_digit():\n    for text in ('0306406153', '0306406151', '0-306-40615-3', '0804429570', '3598215089', '1000000000'):\n        assert is_valid_isbn10(text) is False\n\n\ndef test_is_valid_isbn10_depends_on_the_text():\n    assert is_valid_isbn10('0306406152') != is_valid_isbn10('0306406153')\n\n\ndef test_is_valid_isbn10_returns_false_for_malformed_text():\n    for text in ('', '-', '----------', '030640615', '03064061520', '0-306-40615-2-0', '0 306 40615 2', '0306406152\\n', '080442957x', 'X306406151', '03064061X3', '03064O6152', '\\u0660\\u0663\\u0660\\u0666\\u0664\\u0660\\u0666\\u0661\\u0665\\u0662'):\n        assert is_valid_isbn10(text) is False\n",
+        "covers": [
+          {
+            "category": "SWAP",
+            "subject": "every hyphen removed",
+            "operator": "Call",
+            "range": "no hyphens, leading, trailing, doubled, between every digit"
+          },
+          {
+            "category": "ARITHMETIC",
+            "subject": "divisible by 11",
+            "operator": "Mod",
+            "range": "checksums 0, 131, 132, 133, 199, 209, 220, 264, 265"
+          },
+          {
+            "category": "EXCEPTION",
+            "subject": "text that is not a well-formed ISBN-10",
+            "operator": "ExceptHandler",
+            "range": "wrong lengths, spaces, lowercase x, X before the tenth place, letters, non-ASCII digits"
+          }
+        ],
+        "never": [
+          {
+            "category": "OUTPUT",
+            "subject": "the verdict",
+            "operator": "true",
+            "range": "wrong check digits and malformed text"
+          },
+          {
+            "category": "OUTPUT",
+            "subject": "the verdict",
+            "operator": "false",
+            "range": "valid ISBNs, with and without hyphens"
+          },
+          {
+            "category": "OUTPUT",
+            "subject": "the verdict",
+            "operator": "not",
+            "range": "'0306406152' and '0306406153'"
+          },
+          {
+            "category": "OUTPUT",
+            "subject": "the verdict",
+            "operator": "raise",
+            "range": "every malformed text above"
+          }
+        ]
+      },
+      "objects": [],
+      "combines": [
+        "isbn_checksum"
+      ],
+      "signature": null,
+      "code": null,
+      "ast_template": {
+        "signature": {
+          "args": {
+            "args": [
+              {
+                "arg": "text"
+              }
+            ]
+          },
+          "returns": null,
+          "decorator_list": []
+        },
+        "code": [
+          {
+            "_type": "Try",
+            "body": [
+              {
+                "_type": "Assign",
+                "targets": [
+                  {
+                    "_type": "Name",
+                    "id": "total",
+                    "ctx": "Store"
+                  }
+                ],
+                "value": {
+                  "_type": "Call",
+                  "func": {
+                    "_type": "Name",
+                    "id": "isbn_checksum",
+                    "ctx": "Load"
+                  },
+                  "args": [
+                    {
+                      "$slot": "without_hyphens"
+                    }
+                  ]
+                }
+              }
+            ],
+            "handlers": [
+              {
+                "_type": "ExceptHandler",
+                "type": {
+                  "_type": "Name",
+                  "id": "ValueError",
+                  "ctx": "Load"
+                },
+                "name": null,
+                "body": [
+                  {
+                    "_type": "Return",
+                    "value": {
+                      "_type": "Constant",
+                      "value": false
+                    }
+                  }
+                ]
+              }
+            ],
+            "orelse": [],
+            "finalbody": []
+          },
+          {
+            "_type": "Return",
+            "value": {
+              "$slot": "divisible"
+            }
+          }
+        ],
+        "choices": {},
+        "holes": {
+          "without_hyphens": "expr",
+          "divisible": "expr"
+        },
+        "syntax": {
+          "expr": [
+            "Name",
+            "Constant",
+            "Compare",
+            "UnaryOp",
+            "Call",
+            "Attribute",
+            "BinOp"
+          ],
+          "operator": [
+            "Mod",
+            "FloorDiv",
+            "Mult",
+            "Sub"
+          ],
+          "cmpop": [
+            "Eq",
+            "NotEq"
+          ],
+          "unaryop": [
+            "Not"
+          ],
+          "expr_context": [
+            "Load"
+          ]
+        }
+      }
+    }
+  ]
+}

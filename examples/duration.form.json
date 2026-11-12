@@ -1,0 +1,295 @@
+{
+  "format": "uroboros.contract/1",
+  "path": "duration.py",
+  "doc": "Parse durations written as hours, minutes and seconds, such as '1h30m', into a whole number of seconds.",
+  "imports": [
+    "import re"
+  ],
+  "objects": [],
+  "test_imports": [
+    "import pytest",
+    "from duration import parse_duration"
+  ],
+  "body": [
+    {
+      "function": "parse_duration",
+      "doc": {
+        "prose": "Read a duration like '1h30m', '45s', '2h', '1h5s', or '10m0s' and return the total number of seconds as an int. The text is one or more parts, each a run of ASCII digits 0-9 followed by a unit letter: h (hours, 3600 seconds), m (minutes, 60 seconds), s (seconds). Each unit appears at most once, and units appear in the order h, m, s. No spaces, signs, or other characters are allowed, and the unit letters are lowercase only. Anything else, including the empty string, a number without a unit, or a unit without a number, is refused with ValueError.",
+        "operations": [
+          {
+            "category": "ARITHMETIC",
+            "what": "the total: each part's number times its unit's seconds, summed"
+          },
+          {
+            "category": "VALUE",
+            "what": "the unit letters h, m, s and the ASCII digits 0-9"
+          },
+          {
+            "category": "LOGICAL",
+            "what": "units in the order h, m, s, each at most once"
+          },
+          {
+            "category": "BOUNDARY",
+            "what": "the empty text, a number without a unit, a unit without a number"
+          },
+          {
+            "category": "EXCEPTION",
+            "what": "ValueError for any text that is not a duration"
+          }
+        ]
+      },
+      "intent_test": {
+        "source": "def test_parse_duration_reads_the_brief_examples():\n    assert parse_duration('1h30m') == 5400\n    assert parse_duration('45s') == 45\n    assert parse_duration('2h') == 7200\n    assert parse_duration('1h5s') == 3605\n    assert parse_duration('10m0s') == 600\n\n\ndef test_parse_duration_weighs_each_unit():\n    assert parse_duration('1h') == 3600\n    assert parse_duration('1m') == 60\n    assert parse_duration('1s') == 1\n    assert parse_duration('1h1m1s') == 3661\n    assert parse_duration('2h3m4s') == 7384\n    assert parse_duration('3m20s') == 200\n    assert parse_duration('7h9m') == 25740\n\n\ndef test_parse_duration_reads_every_digit_of_a_run():\n    assert parse_duration('90m') == 5400\n    assert parse_duration('100h') == 360000\n    assert parse_duration('12h34m56s') == 45296\n    assert parse_duration('3600s') == 3600\n    assert parse_duration('007s') == 7\n\n\ndef test_parse_duration_counts_zero_parts():\n    assert parse_duration('0s') == 0\n    assert parse_duration('0h0m0s') == 0\n    assert parse_duration('0h5s') == 5\n    assert parse_duration('2h0m') == 7200\n\n\ndef test_parse_duration_returns_an_int():\n    assert type(parse_duration('1h30m')) is int\n    assert type(parse_duration('0s')) is int\n\n\ndef test_parse_duration_refuses_a_number_or_unit_alone():\n    for bad in ('', '10', '1h30', 'h', 'm', 's', 'hms', 'h30m', '1hm', '1h30ms'):\n        with pytest.raises(ValueError):\n            parse_duration(bad)\n\n\ndef test_parse_duration_refuses_units_repeated_or_out_of_order():\n    for bad in ('1h1h', '1m2m', '1s1s', '30m1h', '1s1m', '5s1h', '1m1h1s', '1h1s1m'):\n        with pytest.raises(ValueError):\n            parse_duration(bad)\n\n\ndef test_parse_duration_refuses_other_letters_and_uppercase_units():\n    for bad in ('1H', '1M', '1S', '1h30M', '1d', '1x', '1.5h', '1,5h'):\n        with pytest.raises(ValueError):\n            parse_duration(bad)\n\n\ndef test_parse_duration_refuses_spaces_and_signs():\n    for bad in (' 1h', '1h ', '1h 30m', '1 h', '\\t5s', '1h\\n', '+5s', '-5s', '1h-30m', '1_0s'):\n        with pytest.raises(ValueError):\n            parse_duration(bad)\n\n\ndef test_parse_duration_refuses_digits_outside_ascii():\n    for bad in ('١h', '１s', '1٠m', '²s', '\\U0001d7d9s'):\n        with pytest.raises(ValueError):\n            parse_duration(bad)\n",
+        "covers": [
+          {
+            "category": "ARITHMETIC",
+            "subject": "the total in seconds",
+            "operator": "Mult",
+            "range": "each unit alone, the brief's five examples, all three units, multi-digit runs"
+          },
+          {
+            "category": "BOUNDARY",
+            "subject": "zero parts and leading zeros",
+            "operator": "Compare",
+            "range": "'0s', '0h0m0s', '0h5s', '2h0m', '007s'"
+          },
+          {
+            "category": "VALUE",
+            "subject": "the unit letters and digits",
+            "operator": "Constant",
+            "range": "h, m, s against H, M, S, d, x; ASCII digits against Arabic-Indic, fullwidth, superscript and mathematical digits"
+          },
+          {
+            "category": "LOGICAL",
+            "subject": "unit order and repetition",
+            "operator": "BoolOp",
+            "range": "each unit repeated; every pair of units out of order"
+          },
+          {
+            "category": "EXCEPTION",
+            "subject": "text that is not a duration",
+            "operator": "Raise",
+            "range": "empty text, a bare number, a bare unit, spaces, signs, underscores, dots, a trailing newline"
+          }
+        ],
+        "never": [
+          {
+            "category": "OUTPUT",
+            "subject": "the total",
+            "operator": "raise",
+            "range": "valid durations return; every refused text above raises ValueError"
+          },
+          {
+            "category": "OUTPUT",
+            "subject": "the total",
+            "operator": "const",
+            "range": "totals from 0 to 360000 seconds"
+          },
+          {
+            "category": "OUTPUT",
+            "subject": "the total",
+            "operator": "scale",
+            "range": "1h is 3600, 1m is 60, 1s is 1"
+          },
+          {
+            "category": "OUTPUT",
+            "subject": "the total",
+            "operator": "type",
+            "range": "the total is an int, never a float"
+          },
+          {
+            "category": "OUTPUT",
+            "subject": "the unit letters",
+            "operator": "case",
+            "range": "1H, 1M, 1S and 1h30M are refused"
+          },
+          {
+            "category": "OUTPUT",
+            "subject": "the text",
+            "operator": "ws",
+            "range": "leading, trailing and inner spaces, a tab, a trailing newline"
+          }
+        ]
+      },
+      "objects": [],
+      "combines": [],
+      "signature": null,
+      "code": null,
+      "ast_template": {
+        "signature": {
+          "args": {
+            "args": [
+              {
+                "arg": "text"
+              }
+            ]
+          },
+          "returns": null,
+          "decorator_list": []
+        },
+        "code": [
+          {
+            "_type": "Assign",
+            "targets": [
+              {
+                "_type": "Name",
+                "id": "reading",
+                "ctx": "Store"
+              }
+            ],
+            "value": {
+              "$slot": "reading"
+            }
+          },
+          {
+            "_type": "If",
+            "test": {
+              "$slot": "refused"
+            },
+            "body": [
+              {
+                "_type": "Raise",
+                "exc": {
+                  "_type": "Call",
+                  "func": {
+                    "_type": "Name",
+                    "id": "ValueError",
+                    "ctx": "Load"
+                  },
+                  "args": [
+                    {
+                      "_type": "Name",
+                      "id": "text",
+                      "ctx": "Load"
+                    }
+                  ]
+                }
+              }
+            ]
+          },
+          {
+            "_type": "Assign",
+            "targets": [
+              {
+                "_type": "Tuple",
+                "elts": [
+                  {
+                    "_type": "Name",
+                    "id": "hours",
+                    "ctx": "Store"
+                  },
+                  {
+                    "_type": "Name",
+                    "id": "minutes",
+                    "ctx": "Store"
+                  },
+                  {
+                    "_type": "Name",
+                    "id": "seconds",
+                    "ctx": "Store"
+                  }
+                ],
+                "ctx": "Store"
+              }
+            ],
+            "value": {
+              "$slot": "counts"
+            }
+          },
+          {
+            "_type": "Return",
+            "value": {
+              "_type": "BinOp",
+              "left": {
+                "_type": "BinOp",
+                "left": {
+                  "_type": "BinOp",
+                  "left": {
+                    "_type": "Name",
+                    "id": "hours",
+                    "ctx": "Load"
+                  },
+                  "op": "Mult",
+                  "right": {
+                    "_type": "Constant",
+                    "value": 3600
+                  }
+                },
+                "op": "Add",
+                "right": {
+                  "_type": "BinOp",
+                  "left": {
+                    "_type": "Name",
+                    "id": "minutes",
+                    "ctx": "Load"
+                  },
+                  "op": "Mult",
+                  "right": {
+                    "_type": "Constant",
+                    "value": 60
+                  }
+                }
+              },
+              "op": "Add",
+              "right": {
+                "_type": "Name",
+                "id": "seconds",
+                "ctx": "Load"
+              }
+            }
+          }
+        ],
+        "choices": {},
+        "holes": {
+          "reading": "expr",
+          "refused": "expr",
+          "counts": "expr"
+        },
+        "syntax": {
+          "expr": [
+            "Name",
+            "Constant",
+            "Call",
+            "Attribute",
+            "Subscript",
+            "BinOp",
+            "Compare",
+            "BoolOp",
+            "UnaryOp",
+            "IfExp",
+            "Tuple",
+            "GeneratorExp"
+          ],
+          "operator": [
+            "Add",
+            "Sub",
+            "Mult"
+          ],
+          "cmpop": [
+            "Eq",
+            "NotEq",
+            "Lt",
+            "LtE",
+            "Gt",
+            "GtE",
+            "In",
+            "NotIn",
+            "Is",
+            "IsNot"
+          ],
+          "boolop": [
+            "And",
+            "Or"
+          ],
+          "unaryop": [
+            "Not"
+          ],
+          "expr_context": [
+            "Load",
+            "Store"
+          ]
+        }
+      }
+    }
+  ]
+}

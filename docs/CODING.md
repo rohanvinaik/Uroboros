@@ -2,9 +2,9 @@
 
 ## Set up the runner
 
-Install Python 3.12 or later, Git, and Ollama. From the Uroboros checkout run `uv sync` and make `qwen3.5:4b` available with `ollama pull qwen3.5:4b`. The runner uses the Python environment that can import Detective, Wesker, pytest, and the dependencies used by the script's tests.
+Install Git, [uv](https://docs.astral.sh/uv/) and Ollama. Check out [Detective](https://github.com/rohanvinaik/Detective) and [Wesker](https://github.com/rohanvinaik/Wesker) beside this repository, as `../Detective` and `../Wesker`. From the Uroboros checkout run `uv sync`, which installs both engines from those checkouts, editable, under a uv-managed Python. A change in either engine is what the next run measures. Make `qwen3.5:4b` available with `ollama pull qwen3.5:4b`.
 
-The default installation includes Detective and Wesker. To test local checkouts, set `UROBOROS_DETECTIVE_PATH` to the two checkout roots joined by the platform's path separator, for example `/path/to/Detective:/path/to/Wesker` on macOS. `UROBOROS_DETECTIVE_PYTHON` selects a different interpreter where needed. `UROBOROS_LLM_ENDPOINT` overrides the model endpoint.
+`UROBOROS_DETECTIVE_PATH` overrides the engine roots for one run (the two roots joined by the platform's path separator). `UROBOROS_DETECTIVE_PYTHON` selects a different interpreter. `UROBOROS_LLM_ENDPOINT` overrides the model endpoint.
 
 ## Author the form
 
@@ -31,6 +31,8 @@ Start with `RUN/line.json`. It points to the last play and records repair rounds
 
 Use `--target /path/to/clean/git/repo` with `line` to admit a verified unit, or run `uv run uroboros-admission admit PLAY --target REPO` after reviewing it. Admission expects a clean target on `main`. It runs the target's `scripts/ci_local.sh` when present, or pytest, then commits the files and certificate. If your target enforces strict pytest markers, register the `detective` marker in its pytest configuration before running admission. Keep the exact admitted snapshot for later revisions. A failed placement returns a receipt describing the failure and rollback.
 
+Before placing anything, admission reads each record Detective pinned against the function's prose and intent tests. A pinned record that contradicts them, such as a boundary witness returning the wrong band, ends as `held_back` in `admission.json` with the record attached, and nothing is committed. State each function's input domain in its prose: Detective pins inputs outside it too, and a check that cannot see the domain may hold back a correct unit on one of them. Do not edit Detective's generated test files before admission. An edited file is refused as `unit:pin_edited`, because the certificate belongs to the tests Detective wrote.
+
 Contract questions go back to the contract author. A runtime fault can be replayed once. A known Detective edge case can stop a repeated request after a supplied value made progress when the requested witness is unchanged. Retain the hand-back and its evidence for review.
 
 ## Test a fresh session
@@ -41,5 +43,12 @@ Give a fresh frontier model this repository and a prose brief for a small, unfam
 
 - **Usage billing.** Qwen3.5 4B supplied both expression subtrees. The run passed Detective and the target's Git admission gate. An independent oracle agreed on 65,536 input combinations. The excess-usage function retained two candidate-equivalent mutants in its receipt. In a separate run with a deliberately wrong rate expression, Detective's hand-back led to one local reissue, verification, and admission.
 - **Fresh-session image buffers.** A fresh contract author seated and checked a form in about two minutes. The local model supplied three expression subtrees. The intent tests exposed incorrect alignment arithmetic, and the first run escalated after repeating the rejected proposal. With the repair hand-back carrying the rejected code and Detective's observations, a full rerun from the original contract corrected the alignment in one typed reissue. Both functions reached Detective's complete standing with zero recorded residuals, passed Git admission, and passed 8,406 independent cases.
+
+- **Six fresh sessions, 2026-11-12.** Six fresh contract authors each turned an unfamiliar brief into a checked contract in three to six minutes. The briefs were [age bands](../examples/age-bands.form.json), [money rounding](../examples/money.form.json), [slugs](../examples/slug.form.json), an [ISBN-10 chain](../examples/isbn.form.json), [durations](../examples/duration.form.json) and [range merging](../examples/ranges.form.json). Every author checked their intent tests against a reference implementation of their own. The held-out [acceptance checks](../examples/acceptance.py) were written before any run.
+  - Only age bands, two expression holes, reached a certificate, and it passed all 352 acceptance cases.
+  - Every brief that needed statements or a loop body failed on Qwen3.5 4B and on Qwen3 8B alike. The 4B wrote code that cannot run: it called a module as a function, read undefined names, recursed forever. The 8B wrote plausible, wrong code and truncated body replies at 4,096 tokens.
+  - Detective and the intent tests rejected every wrong fill, and no certified unit failed its acceptance check. That covers two naturally certified units, so it is a small sample.
+  - Giving the 4B the failing assertions as well as the failing test names changed none of six paired repairs into a pass.
+  - With weak intent tests and an off-by-one fill (`age < 12`), the line certified a wrong age-bands unit COMPLETE. Detective's own first witness, `age_band(12) == "teen"`, was the bug. Admission's intent check now reads Detective's witnesses against the prose, and it holds that unit back on exactly that record.
 
 The shipped write calibration covers the two successful billing expression calls. Statement holes, body holes, and full AST fills are supported by the schema and use the profile fallback until measured calibration is available for those forms.

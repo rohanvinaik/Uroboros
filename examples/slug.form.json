@@ -1,0 +1,223 @@
+{
+  "format": "uroboros.contract/1",
+  "path": "slug.py",
+  "doc": "URL slugs made from titles.",
+  "imports": [
+    "import re"
+  ],
+  "objects": [],
+  "test_imports": [
+    "import string",
+    "import pytest",
+    "from slug import slugify"
+  ],
+  "body": [
+    {
+      "function": "slugify",
+      "doc": {
+        "prose": "Turn a title into a URL slug. ASCII letters become lowercase, ASCII letters and digits are kept, and every run of one or more other characters (spaces, punctuation, non-ASCII letters, anything else) becomes a single hyphen. The slug never starts or ends with a hyphen. If nothing is left, the title is refused with ValueError.",
+        "operations": [
+          {
+            "category": "BOUNDARY",
+            "what": "ASCII letters and digits against every other character"
+          },
+          {
+            "category": "VALUE",
+            "what": "the single hyphen that replaces each run of other characters"
+          },
+          {
+            "category": "SWAP",
+            "what": "ASCII letters made lowercase"
+          },
+          {
+            "category": "LOGICAL",
+            "what": "a title with nothing left"
+          },
+          {
+            "category": "EXCEPTION",
+            "what": "ValueError for a title with nothing left"
+          }
+        ]
+      },
+      "intent_test": {
+        "source": "def test_slugify_lowercases_ascii_letters_and_keeps_digits():\n    assert slugify('Hello World') == 'hello-world'\n    assert slugify('ABC') == 'abc'\n    assert slugify('MiXeD CaSe 42') == 'mixed-case-42'\n    assert slugify('abc123') == 'abc123'\n    assert slugify('Python 3.12 Release Notes') == 'python-3-12-release-notes'\n    assert slugify('a') == 'a'\n    assert slugify('0') == '0'\n    assert slugify('007') == '007'\n\n\ndef test_slugify_turns_each_run_of_other_characters_into_one_hyphen():\n    assert slugify('Hello, World!') == 'hello-world'\n    assert slugify('a  b') == 'a-b'\n    assert slugify('a !@# b') == 'a-b'\n    assert slugify('a - b') == 'a-b'\n    assert slugify('a--b') == 'a-b'\n    assert slugify('one\\ttwo\\nthree') == 'one-two-three'\n    assert slugify('snake_case_name') == 'snake-case-name'\n    assert slugify('a.b,c;d') == 'a-b-c-d'\n    assert slugify('C++ & C#') == 'c-c'\n\n\ndef test_slugify_never_starts_or_ends_with_a_hyphen():\n    assert slugify('  Leading and trailing  ') == 'leading-and-trailing'\n    assert slugify('---a---') == 'a'\n    assert slugify('-a-') == 'a'\n    assert slugify('(draft) notes!') == 'draft-notes'\n    assert slugify('!a') == 'a'\n    assert slugify('a!') == 'a'\n\n\ndef test_slugify_every_ascii_character():\n    kept = string.ascii_letters + string.digits\n    for code in range(128):\n        ch = chr(code)\n        if ch in kept:\n            assert slugify('a' + ch + 'b') == 'a' + ch.lower() + 'b'\n        else:\n            assert slugify('a' + ch + 'b') == 'a-b'\n\n\ndef test_slugify_turns_non_ascii_letters_and_digits_into_hyphens():\n    assert slugify('Crème Brûlée') == 'cr-me-br-l-e'\n    assert slugify('naïve café') == 'na-ve-caf'\n    assert slugify('Ångström') == 'ngstr-m'\n    others = (\n        'é', 'ß', 'Ж', '中', ' ', '–', '\\U0001f600',\n        'Ａ',  # fullwidth A: isalnum, not ASCII\n        '٣',  # Arabic-Indic three: isdigit, not ASCII\n        '²',  # superscript two: isdigit, not ASCII\n        'K',  # Kelvin sign: its lowercase is ASCII 'k'\n        'İ',  # dotted capital I: its lowercase starts with ASCII 'i'\n        'ſ',  # long s: matches [a-z] when case is ignored\n        'ı',  # dotless i: matches [a-z] when case is ignored\n        'ﬁ',  # fi ligature: casefolds to ASCII 'fi'\n    )\n    for ch in others:\n        assert slugify('a' + ch + 'b') == 'a-b'\n        assert slugify('a' + ch + ch + 'b') == 'a-b'\n\n\ndef test_slugify_depends_on_the_title():\n    assert slugify('a b') != slugify('a c')\n    assert slugify('one') != slugify('two')\n    assert slugify('ab') != slugify('ba')\n\n\ndef test_slugify_returns_only_a_slug():\n    titles = ('Hello, World!', '  x  ', '--a--b--', 'AéB', 'Résumé 2024', 'K9', 'tab\\there', '¿Qué?')\n    for title in titles:\n        result = slugify(title)\n        assert result\n        assert set(result) <= set(string.ascii_lowercase + string.digits + '-')\n        assert not result.startswith('-')\n        assert not result.endswith('-')\n        assert '--' not in result\n\n\ndef test_slugify_refuses_a_title_with_nothing_left():\n    refused = ('', ' ', '   ', '-', '---', '!!!', ' - ', '\\t\\n', 'é', 'ÉÀ', '中文', 'K', 'İ', '٣٤', '²')\n    for title in refused:\n        with pytest.raises(ValueError):\n            slugify(title)\n",
+        "covers": [
+          {
+            "category": "BOUNDARY",
+            "subject": "ASCII letters and digits against every other character",
+            "operator": "Compare",
+            "range": "every code point 0 to 127 between a and b; accented, Cyrillic, CJK, fullwidth, superscript and Arabic-Indic characters, and characters whose lowercase or case-insensitive match is ASCII"
+          },
+          {
+            "category": "VALUE",
+            "subject": "the single hyphen for each run of other characters",
+            "operator": "Constant",
+            "range": "runs of spaces, tabs, newlines, punctuation, hyphens and non-ASCII characters, of length one and more"
+          },
+          {
+            "category": "SWAP",
+            "subject": "ASCII letters made lowercase",
+            "operator": "Call",
+            "range": "upper, lower and mixed case"
+          },
+          {
+            "category": "LOGICAL",
+            "subject": "a title with nothing left",
+            "operator": "Not",
+            "range": "titles of only other characters, against 'a', '0' and '-a-'"
+          },
+          {
+            "category": "EXCEPTION",
+            "subject": "a title with nothing left",
+            "operator": "Raise",
+            "range": "'', spaces, hyphens, punctuation, non-ASCII letters and non-ASCII digits only"
+          }
+        ],
+        "never": [
+          {
+            "category": "OUTPUT",
+            "subject": "the slug",
+            "operator": "const",
+            "range": "'a b' against 'a c'; 'one' against 'two'"
+          },
+          {
+            "category": "OUTPUT",
+            "subject": "the slug",
+            "operator": "id",
+            "range": "'Hello World' and the other titles that are not already slugs"
+          },
+          {
+            "category": "OUTPUT",
+            "subject": "the slug",
+            "operator": "none",
+            "range": "every title with something left"
+          },
+          {
+            "category": "OUTPUT",
+            "subject": "the slug",
+            "operator": "empty",
+            "range": "every title with something left; the refused titles raise instead"
+          },
+          {
+            "category": "OUTPUT",
+            "subject": "the slug",
+            "operator": "case",
+            "range": "upper and mixed-case ASCII letters"
+          },
+          {
+            "category": "OUTPUT",
+            "subject": "the slug",
+            "operator": "ws",
+            "range": "spaces, tabs and newlines around and inside the title"
+          },
+          {
+            "category": "OUTPUT",
+            "subject": "the slug",
+            "operator": "rev",
+            "range": "'ab' against 'ba'"
+          },
+          {
+            "category": "OUTPUT",
+            "subject": "the slug",
+            "operator": "raise",
+            "range": "the refused titles against 'a', '0', '-a-' and '!a'"
+          }
+        ]
+      },
+      "objects": [],
+      "combines": [],
+      "signature": null,
+      "code": null,
+      "ast_template": {
+        "signature": {
+          "args": {
+            "args": [
+              {
+                "arg": "title"
+              }
+            ]
+          },
+          "returns": null,
+          "decorator_list": []
+        },
+        "code": [
+          {
+            "_type": "Assign",
+            "targets": [
+              {
+                "_type": "Name",
+                "id": "slug",
+                "ctx": "Store"
+              }
+            ],
+            "value": {
+              "$slot": "slug"
+            }
+          },
+          {
+            "_type": "If",
+            "test": {
+              "_type": "UnaryOp",
+              "op": "Not",
+              "operand": {
+                "_type": "Name",
+                "id": "slug",
+                "ctx": "Load"
+              }
+            },
+            "body": [
+              {
+                "_type": "Raise",
+                "exc": {
+                  "_type": "Call",
+                  "func": {
+                    "_type": "Name",
+                    "id": "ValueError",
+                    "ctx": "Load"
+                  },
+                  "args": [
+                    {
+                      "_type": "Name",
+                      "id": "title",
+                      "ctx": "Load"
+                    }
+                  ]
+                }
+              }
+            ]
+          },
+          {
+            "_type": "Return",
+            "value": {
+              "_type": "Name",
+              "id": "slug",
+              "ctx": "Load"
+            }
+          }
+        ],
+        "choices": {},
+        "holes": {
+          "slug": "expr"
+        },
+        "syntax": {
+          "expr": [
+            "Name",
+            "Constant",
+            "Attribute",
+            "Call",
+            "IfExp",
+            "BoolOp",
+            "UnaryOp",
+            "Compare",
+            "GeneratorExp",
+            "ListComp"
+          ],
+          "expr_context": [
+            "Load",
+            "Store"
+          ]
+        }
+      }
+    }
+  ]
+}

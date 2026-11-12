@@ -1,0 +1,155 @@
+{
+  "format": "uroboros.contract/1",
+  "path": "bands.py",
+  "doc": "Classify an age in whole years into a named age band.",
+  "imports": [],
+  "objects": [],
+  "test_imports": [
+    "import pytest",
+    "from bands import age_band"
+  ],
+  "body": [
+    {
+      "function": "age_band",
+      "doc": {
+        "prose": "Classify an age in whole years: 0 through 12 is 'child', 13 through 19 is 'teen', 20 through 64 is 'adult', and 65 or older is 'senior'. A negative age is refused with ValueError. Ages are ints.",
+        "operations": [
+          {
+            "category": "BOUNDARY",
+            "what": "the band edges: 0, 13, 20 and 65"
+          },
+          {
+            "category": "VALUE",
+            "what": "the four band names: 'child', 'teen', 'adult', 'senior'"
+          },
+          {
+            "category": "EXCEPTION",
+            "what": "ValueError for a negative age"
+          }
+        ]
+      },
+      "intent_test": {
+        "source": "def test_age_band_each_band_over_its_stated_range():\n    for age in range(0, 13):\n        assert age_band(age) == 'child'\n    for age in range(13, 20):\n        assert age_band(age) == 'teen'\n    for age in range(20, 65):\n        assert age_band(age) == 'adult'\n    for age in range(65, 151):\n        assert age_band(age) == 'senior'\n\n\ndef test_age_band_at_each_edge():\n    assert age_band(0) == 'child'\n    assert age_band(12) == 'child'\n    assert age_band(13) == 'teen'\n    assert age_band(19) == 'teen'\n    assert age_band(20) == 'adult'\n    assert age_band(64) == 'adult'\n    assert age_band(65) == 'senior'\n\n\ndef test_age_band_has_no_upper_limit():\n    assert age_band(1000) == 'senior'\n    assert age_band(10 ** 6) == 'senior'\n\n\ndef test_age_band_depends_on_the_age():\n    assert age_band(12) != age_band(13)\n    assert age_band(19) != age_band(20)\n    assert age_band(64) != age_band(65)\n    assert len({age_band(age) for age in (0, 13, 20, 65)}) == 4\n\n\ndef test_age_band_refuses_a_negative_age():\n    for bad in (-1, -2, -12, -13, -65, -1000):\n        with pytest.raises(ValueError):\n            age_band(bad)\n\n\ndef test_age_band_does_not_refuse_zero():\n    assert age_band(0) is not None\n    assert isinstance(age_band(0), str)\n",
+        "covers": [
+          {
+            "category": "BOUNDARY",
+            "subject": "the band edges",
+            "operator": "Compare",
+            "range": "-1/0, 12/13, 19/20, 64/65, and every age 0 to 150"
+          },
+          {
+            "category": "VALUE",
+            "subject": "the band names",
+            "operator": "Constant",
+            "range": "child, teen, adult, senior"
+          },
+          {
+            "category": "EXCEPTION",
+            "subject": "a negative age",
+            "operator": "Raise",
+            "range": "-1, -2, -12, -13, -65, -1000"
+          }
+        ],
+        "never": [
+          {
+            "category": "OUTPUT",
+            "subject": "the band",
+            "operator": "const",
+            "range": "ages 12 and 13, 19 and 20, 64 and 65; one of each band"
+          },
+          {
+            "category": "OUTPUT",
+            "subject": "the band",
+            "operator": "none",
+            "range": "every age 0 to 150, 1000 and 10**6"
+          },
+          {
+            "category": "OUTPUT",
+            "subject": "the band",
+            "operator": "raise",
+            "range": "negative ages refused; 0 and every age above returned"
+          },
+          {
+            "category": "OUTPUT",
+            "subject": "the band",
+            "operator": "±1",
+            "range": "the edges 0, 13, 20 and 65 and the age before each"
+          }
+        ]
+      },
+      "objects": [],
+      "combines": [],
+      "signature": null,
+      "code": null,
+      "ast_template": {
+        "signature": {
+          "args": {
+            "args": [
+              {
+                "arg": "age"
+              }
+            ]
+          },
+          "returns": null,
+          "decorator_list": []
+        },
+        "code": [
+          {
+            "_type": "If",
+            "test": {
+              "$slot": "refused"
+            },
+            "body": [
+              {
+                "_type": "Raise",
+                "exc": {
+                  "_type": "Call",
+                  "func": {
+                    "_type": "Name",
+                    "id": "ValueError",
+                    "ctx": "Load"
+                  },
+                  "args": [
+                    {
+                      "_type": "Name",
+                      "id": "age",
+                      "ctx": "Load"
+                    }
+                  ]
+                }
+              }
+            ]
+          },
+          {
+            "_type": "Return",
+            "value": {
+              "$slot": "band"
+            }
+          }
+        ],
+        "choices": {},
+        "holes": {
+          "refused": "expr",
+          "band": "expr"
+        },
+        "syntax": {
+          "expr": [
+            "Name",
+            "Constant",
+            "Compare",
+            "IfExp"
+          ],
+          "cmpop": [
+            "Lt",
+            "LtE",
+            "Gt",
+            "GtE"
+          ],
+          "expr_context": [
+            "Load"
+          ]
+        }
+      }
+    }
+  ]
+}

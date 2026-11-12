@@ -1,0 +1,333 @@
+{
+  "format": "uroboros.contract/1",
+  "path": "ranges.py",
+  "doc": "Merge half-open integer ranges into their exact, non-touching cover.",
+  "imports": [],
+  "objects": [],
+  "test_imports": [
+    "import pytest",
+    "from ranges import merge_ranges"
+  ],
+  "body": [
+    {
+      "function": "merge_ranges",
+      "doc": {
+        "prose": "Merge a list of (start, end) pairs of ints, each a half-open interval covering start up to but not including end. Return a new list of (start, end) tuples, sorted by start, that covers exactly the same integers, with no two output ranges overlapping or touching: ranges that overlap, or that meet end-to-start like (1, 3) and (3, 5), are merged into one. Empty ranges (start == end) cover nothing and do not appear in the output. A pair with start greater than end is refused with ValueError. The input list is not modified.",
+        "operations": [
+          {
+            "category": "BOUNDARY",
+            "what": "ranges that meet end-to-start are merged; ranges one apart are not"
+          },
+          {
+            "category": "BOUNDARY",
+            "what": "an empty range, start == end, covers nothing"
+          },
+          {
+            "category": "EXCEPTION",
+            "what": "ValueError for a pair with start greater than end"
+          },
+          {
+            "category": "SWAP",
+            "what": "the output in order of start"
+          },
+          {
+            "category": "STATE",
+            "what": "the merged list, built without modifying the input list"
+          }
+        ]
+      },
+      "intent_test": {
+        "source": "def test_merge_ranges_examples():\n    assert merge_ranges([]) == []\n    assert merge_ranges([(1, 3)]) == [(1, 3)]\n    assert merge_ranges([(1, 4), (2, 6)]) == [(1, 6)]\n    assert merge_ranges([(1, 10), (2, 3)]) == [(1, 10)]\n    assert merge_ranges([(2, 3), (1, 10)]) == [(1, 10)]\n    assert merge_ranges([(6, 8), (1, 3), (2, 4), (10, 12)]) == [(1, 4), (6, 8), (10, 12)]\n    assert merge_ranges([(-5, -2), (-2, 0), (3, 4)]) == [(-5, 0), (3, 4)]\n\n\ndef test_merge_ranges_joins_ranges_that_touch():\n    assert merge_ranges([(1, 3), (3, 5)]) == [(1, 5)]\n    assert merge_ranges([(3, 5), (1, 3)]) == [(1, 5)]\n    assert merge_ranges([(1, 2), (3, 4), (2, 3)]) == [(1, 4)]\n\n\ndef test_merge_ranges_keeps_ranges_one_apart():\n    assert merge_ranges([(1, 3), (4, 5)]) == [(1, 3), (4, 5)]\n    assert merge_ranges([(4, 5), (1, 3)]) == [(1, 3), (4, 5)]\n\n\ndef test_merge_ranges_sorts_by_start():\n    assert merge_ranges([(7, 9), (1, 2), (4, 5)]) == [(1, 2), (4, 5), (7, 9)]\n\n\ndef test_merge_ranges_keeps_every_separate_range_once():\n    assert len(merge_ranges([(0, 1), (2, 3), (4, 5)])) == 3\n    assert merge_ranges([(1, 3), (1, 3)]) == [(1, 3)]\n    assert merge_ranges([(1, 3), (1, 3), (5, 6), (5, 6)]) == [(1, 3), (5, 6)]\n\n\ndef test_merge_ranges_drops_empty_ranges():\n    assert merge_ranges([(2, 2)]) == []\n    assert merge_ranges([(2, 2), (2, 2)]) == []\n    assert merge_ranges([(1, 3), (5, 5), (7, 9)]) == [(1, 3), (7, 9)]\n    assert merge_ranges([(0, 0), (1, 2)]) == [(1, 2)]\n    assert merge_ranges([(1, 2), (9, 9)]) == [(1, 2)]\n\n\ndef test_merge_ranges_refuses_start_after_end():\n    for bad in ([(3, 1)], [(1, 3), (5, 4)], [(5, 4), (1, 3)], [(0, 10), (5, 4)], [(1, 3), (3, 2)], [(2, 2), (1, 0)]):\n        with pytest.raises(ValueError):\n            merge_ranges(bad)\n\n\ndef test_merge_ranges_depends_on_its_input():\n    assert merge_ranges([(1, 3)]) != merge_ranges([(1, 4)])\n    assert merge_ranges([(1, 3)]) != merge_ranges([(0, 3)])\n    assert merge_ranges([(1, 3), (2, 5)]) != [(1, 3), (2, 5)]\n\n\ndef test_merge_ranges_leaves_its_input_alone():\n    ranges = [(6, 8), (1, 3), (2, 4), (5, 5), (0, 0)]\n    before = list(ranges)\n    merged = merge_ranges(ranges)\n    assert ranges == before\n    assert merged is not ranges\n    empty = []\n    assert merge_ranges(empty) is not empty\n    assert empty == []\n    ordered = [(1, 2), (4, 5)]\n    assert merge_ranges(ordered) is not ordered\n    assert ordered == [(1, 2), (4, 5)]\n\n\ndef test_merge_ranges_is_the_exact_cover():\n    pairs = [(s, e) for s in range(5) for e in range(s, 5)]\n    cases = [[]] + [[a] for a in pairs] + [[a, b] for a in pairs for b in pairs]\n    cases += [[a, b, c] for a in pairs for b in pairs for c in pairs]\n    for case in cases:\n        before = list(case)\n        merged = merge_ranges(case)\n        assert case == before\n        assert {n for s, e in merged for n in range(s, e)} == {n for s, e in case for n in range(s, e)}\n        assert all(type(r) is tuple and len(r) == 2 and r[0] < r[1] for r in merged)\n        assert all(a[1] < b[0] for a, b in zip(merged, merged[1:]))\n",
+        "covers": [
+          {
+            "category": "BOUNDARY",
+            "subject": "ranges that meet end-to-start",
+            "operator": "LtE",
+            "range": "(1, 3) with (3, 5) merged; (1, 3) with (4, 5) kept apart"
+          },
+          {
+            "category": "BOUNDARY",
+            "subject": "an empty range",
+            "operator": "Eq",
+            "range": "(2, 2), (5, 5), (0, 0), (9, 9), alone and among other ranges"
+          },
+          {
+            "category": "EXCEPTION",
+            "subject": "a pair with start greater than end",
+            "operator": "Raise",
+            "range": "(3, 1), (5, 4), (3, 2), (1, 0): first, last, and inside a covered range"
+          },
+          {
+            "category": "SWAP",
+            "subject": "the order by start",
+            "operator": "Call",
+            "range": "ranges given out of order"
+          },
+          {
+            "category": "STATE",
+            "subject": "the merged list",
+            "operator": "Assign",
+            "range": "0 to 3 ranges with ends in 0..4; the input list unchanged"
+          }
+        ],
+        "never": [
+          {
+            "category": "OUTPUT",
+            "subject": "the merged ranges",
+            "operator": "const",
+            "range": "(1, 3) against (1, 4) and (0, 3)"
+          },
+          {
+            "category": "OUTPUT",
+            "subject": "the merged ranges",
+            "operator": "id",
+            "range": "(1, 3) with (2, 5), which must be merged"
+          },
+          {
+            "category": "OUTPUT",
+            "subject": "the merged ranges",
+            "operator": "empty",
+            "range": "any input holding a non-empty range"
+          },
+          {
+            "category": "OUTPUT",
+            "subject": "the merged ranges",
+            "operator": "drop",
+            "range": "three separate ranges"
+          },
+          {
+            "category": "OUTPUT",
+            "subject": "the merged ranges",
+            "operator": "dup",
+            "range": "a range given twice"
+          },
+          {
+            "category": "OUTPUT",
+            "subject": "the merged ranges",
+            "operator": "perm",
+            "range": "ranges given out of order"
+          },
+          {
+            "category": "OUTPUT",
+            "subject": "the merged ranges",
+            "operator": "±1",
+            "range": "ranges that touch against ranges one apart"
+          },
+          {
+            "category": "OUTPUT",
+            "subject": "the merged ranges",
+            "operator": "raise",
+            "range": "start greater than end raises; start equal to end returns"
+          },
+          {
+            "category": "OUTPUT",
+            "subject": "the input list",
+            "operator": "state-extra",
+            "range": "an unsorted input holding empty ranges; an already merged input"
+          }
+        ]
+      },
+      "objects": [],
+      "combines": [],
+      "signature": null,
+      "code": null,
+      "ast_template": {
+        "signature": {
+          "args": {
+            "args": [
+              {
+                "arg": "ranges"
+              }
+            ]
+          },
+          "returns": null,
+          "decorator_list": []
+        },
+        "code": [
+          {
+            "_type": "For",
+            "target": {
+              "_type": "Tuple",
+              "elts": [
+                {
+                  "_type": "Name",
+                  "id": "start",
+                  "ctx": "Store"
+                },
+                {
+                  "_type": "Name",
+                  "id": "end",
+                  "ctx": "Store"
+                }
+              ],
+              "ctx": "Store"
+            },
+            "iter": {
+              "_type": "Name",
+              "id": "ranges",
+              "ctx": "Load"
+            },
+            "body": [
+              {
+                "_type": "If",
+                "test": {
+                  "_type": "Compare",
+                  "left": {
+                    "_type": "Name",
+                    "id": "start",
+                    "ctx": "Load"
+                  },
+                  "ops": [
+                    "Gt"
+                  ],
+                  "comparators": [
+                    {
+                      "_type": "Name",
+                      "id": "end",
+                      "ctx": "Load"
+                    }
+                  ]
+                },
+                "body": [
+                  {
+                    "_type": "Raise",
+                    "exc": {
+                      "_type": "Call",
+                      "func": {
+                        "_type": "Name",
+                        "id": "ValueError",
+                        "ctx": "Load"
+                      },
+                      "args": [
+                        {
+                          "_type": "Tuple",
+                          "elts": [
+                            {
+                              "_type": "Name",
+                              "id": "start",
+                              "ctx": "Load"
+                            },
+                            {
+                              "_type": "Name",
+                              "id": "end",
+                              "ctx": "Load"
+                            }
+                          ],
+                          "ctx": "Load"
+                        }
+                      ]
+                    }
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "_type": "Assign",
+            "targets": [
+              {
+                "_type": "Name",
+                "id": "merged",
+                "ctx": "Store"
+              }
+            ],
+            "value": {
+              "_type": "List",
+              "elts": [],
+              "ctx": "Load"
+            }
+          },
+          {
+            "_type": "For",
+            "target": {
+              "_type": "Tuple",
+              "elts": [
+                {
+                  "_type": "Name",
+                  "id": "start",
+                  "ctx": "Store"
+                },
+                {
+                  "_type": "Name",
+                  "id": "end",
+                  "ctx": "Store"
+                }
+              ],
+              "ctx": "Store"
+            },
+            "iter": {
+              "_type": "Call",
+              "func": {
+                "_type": "Name",
+                "id": "sorted",
+                "ctx": "Load"
+              },
+              "args": [
+                {
+                  "_type": "Name",
+                  "id": "ranges",
+                  "ctx": "Load"
+                }
+              ]
+            },
+            "body": {
+              "$slot": "step"
+            }
+          },
+          {
+            "_type": "Return",
+            "value": {
+              "_type": "Name",
+              "id": "merged",
+              "ctx": "Load"
+            }
+          }
+        ],
+        "choices": {},
+        "holes": {
+          "step": "body"
+        },
+        "syntax": {
+          "stmt": [
+            "Assign",
+            "If",
+            "Expr",
+            "Continue"
+          ],
+          "expr": [
+            "Name",
+            "Constant",
+            "Tuple",
+            "Subscript",
+            "Attribute",
+            "Call",
+            "Compare",
+            "BoolOp",
+            "UnaryOp",
+            "IfExp"
+          ],
+          "cmpop": [
+            "Eq",
+            "NotEq",
+            "Lt",
+            "LtE",
+            "Gt",
+            "GtE"
+          ],
+          "boolop": [
+            "And",
+            "Or"
+          ],
+          "unaryop": [
+            "Not",
+            "USub"
+          ],
+          "expr_context": [
+            "Load",
+            "Store"
+          ]
+        }
+      }
+    }
+  ]
+}
