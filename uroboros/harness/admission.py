@@ -132,6 +132,16 @@ def _raised(node: ast.Try) -> dict | None:
     return None
 
 
+def _typed(node: object) -> str | None:
+    """Detective's type pin after a value pin (``assert type(result) is int``, where ``==`` alone cannot tell the
+    outcome from its mutant's): the type's name, or ``None``."""
+    if not (isinstance(node, ast.Assert) and isinstance(node.test, ast.Compare) and len(node.test.ops) == 1 and isinstance(node.test.ops[0], ast.Is)):
+        return None
+    left, right = node.test.left, node.test.comparators[0]
+    pinned = isinstance(left, ast.Call) and _is_name(left.func, "type") and len(left.args) == 1 and _is_name(left.args[0], "result")
+    return ast.unparse(right) if pinned and isinstance(right, ast.Name | ast.Attribute) else None
+
+
 def _pinned(fn: ast.FunctionDef) -> list:
     """One of Detective's tests as its records: a value pin, a raise pin, or a golden table of calls."""
     body = fn.body[1:] if fn.body and isinstance(fn.body[0], ast.Expr) and isinstance(fn.body[0].value, ast.Constant) else fn.body
@@ -149,10 +159,12 @@ def _pinned(fn: ast.FunctionDef) -> list:
             call = ast.Call(func=left.func, args=list(row.elts[0].elts), keywords=[])
             out.append({"test": f"{fn.name}[{i}]", "call": ast.unparse(call), "outcome": {"returns": ast.unparse(row.elts[1])}})
         return out
-    if len(body) == 2 and isinstance(body[0], ast.Assign) and len(body[0].targets) == 1 and _is_name(body[0].targets[0], "result") and isinstance(body[0].value, ast.Call):
+    typed = _typed(body[2]) if len(body) == 3 else None
+    if (len(body) == 2 or typed) and isinstance(body[0], ast.Assign) and len(body[0].targets) == 1 and _is_name(body[0].targets[0], "result") and isinstance(body[0].value, ast.Call):
         left, right = _equals(body[1])
         if _is_name(left, "result") and right is not None:
-            return [{"test": fn.name, "call": ast.unparse(body[0].value), "outcome": {"returns": ast.unparse(right)}}]
+            outcome = {"returns": ast.unparse(right), **({"type": typed} if typed else {})}
+            return [{"test": fn.name, "call": ast.unparse(body[0].value), "outcome": outcome}]
     if len(body) == 1 and isinstance(body[0], ast.Try):
         raised = _raised(body[0])
         if raised is not None:
@@ -484,8 +496,12 @@ def undo_placement(target, placed, created_files, created_dirs, run=subprocess.r
     return "undone"
 
 
-def admit(unit: Path, target: Path | None = None, model_key: str = contract.DEFAULT_MODEL, chat: Callable | None = None, run: Callable | None = None) -> dict:
-    """Check or place a unit using the contract, Detective's terminal routes and its recorded labels."""
+def admit(unit: Path, target: Path | None = None, model_key: str | None = None, chat: Callable | None = None, run: Callable | None = None) -> dict:
+    """Check or place a unit using the contract, Detective's terminal routes, its recorded labels, the integrity of its
+    pins and the intent check of what they pin. ``model_key`` is the intent check's judge; ``None`` is the model the
+    unit's own play names, else the line's model. Outcomes besides placement's: ``checked`` · ``held_back`` (a pinned
+    record the check contradicts or cannot tell; ``held_back`` lists each as its hand-back) ·
+    ``intent_check:<code>:<key>`` (no check could be made: the unit is refused, never admitted)."""
     record: dict = {"unit": str(unit), "outcome": ""}
 
     def finish(outcome: str) -> dict:
@@ -519,7 +535,7 @@ def admit(unit: Path, target: Path | None = None, model_key: str = contract.DEFA
         if rendered != ("ok", actual):
             return finish(f"unit:changed:{path}")
     certs = detective._json_file(unit / "tests/detective/certificates.json")
-    labels, finals, pinned = {}, [], []
+    labels, finals, pinned, owners = {}, [], [], []
     archived = None
     for qualname, key in contract.detective_targets(source):
         cert = certs.get(key)
@@ -549,6 +565,38 @@ def admit(unit: Path, target: Path | None = None, model_key: str = contract.DEFA
             if not origin.is_file():
                 return finish(f"unit:missing_pin:{key}")
             pinned.append(str(origin.relative_to(unit.resolve())))
+            owners.append((key, str(origin)))
+    # A certificate is admitted with the tests that earned it. Detective stamps each file it writes with a content
+    # digest; one edited since, or never stamped, is no longer Detective's measurement, so it is refused by name.
+    if owners:
+        integrity = detective.pins_integrity([path for _key, path in owners], detective.engine())
+        if isinstance(integrity, str):
+            return finish(f"unit:pin_unverified:{integrity}")
+        record["pins"] = {key: integrity[path] for key, path in owners}
+        for key, path in owners:
+            if integrity[path] != "intact":
+                return finish(f"unit:pin_{integrity[path]}:{key}")
+    # The intent check (the founder, 2026-11-12: a gate, failing closed). Detective pins what the code does, including
+    # the input that tells it from each surviving neighbour; each pinned record is read against the function's intent,
+    # by the model that wrote the unit unless another is named. A record it contradicts or cannot tell, or a pin no
+    # one can read, is held back; a check that could not be made refuses the unit. Measured 2026-11-12: an off-by-one
+    # past weak intent tests was certified COMPLETE with Detective's own witness ``age_band(12) -> 'teen'`` among its
+    # pins, and this check named exactly that record.
+    judge = model_key or played.get("model") or contract.LINE_MODEL
+    pinned_at = dict(owners)
+    checks, held = {}, []
+    for qualname, key in contract.detective_targets(source):
+        records = pins(Path(pinned_at[key]).read_text()) if key in pinned_at else []
+        code, verdicts, _out = intent_check(contract._find(source, qualname)[0], qualname, records, judge, chat)
+        checks[key] = {"code": code, "verdicts": verdicts}
+        if code not in ("checked", "nothing_to_check"):
+            record["intent_check"] = checks
+            return finish(f"intent_check:{code}:{key}")
+        held += held_back(qualname, records, verdicts)
+    record["intent_check"] = {"model": judge, "functions": checks}
+    if held:
+        record["held_back"] = held
+        return finish("held_back")
     record["contract_digest"] = contract.contract_digest(source)
     if target is None:
         return finish("checked")
@@ -585,7 +633,7 @@ def main(argv: list | None = None) -> int:
     given; ``UNIT/admission.json``) · ``replay UNIT --out DIR`` (``machine_wrong``: played again once). Exit codes: 0
     admitted, checked or replayed · 1 held back, unclean, or a second machine_wrong · 2 anything else."""
     parser = argparse.ArgumentParser(prog="uroboros-admission", description="Admit a played unit's code.")
-    parser.add_argument("--model", default=contract.DEFAULT_MODEL, choices=sorted(contract.MODELS))
+    parser.add_argument("--model", default=None, choices=sorted(contract.MODELS), help="the intent check's judge (default: the model the unit's play names); replay's player (default: %s)" % contract.DEFAULT_MODEL)
     commands = parser.add_subparsers(dest="command", required=True)
     one = commands.add_parser("admit")
     one.add_argument("unit")
@@ -595,7 +643,7 @@ def main(argv: list | None = None) -> int:
     again.add_argument("--out", required=True)
     args = parser.parse_args(argv)
     if args.command == "replay":
-        result = replay(Path(args.unit), Path(args.out), args.model)
+        result = replay(Path(args.unit), Path(args.out), args.model or contract.DEFAULT_MODEL)
         print(result["outcome"])
         return 1 if result["outcome"] == "second_machine_wrong" else result.get("exit_code", 2)
     result = admit(Path(args.unit), Path(args.target) if args.target else None, args.model)

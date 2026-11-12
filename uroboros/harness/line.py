@@ -354,7 +354,7 @@ def execute_line(source, out, model_key, mode, ceiling, *, contract_writer=None,
         else:
             escalation["receivers"] = (entry or {}).get("handback", {}).get("receivers", ["founder"])
     if result["outcome"] == "done":
-        checked = admission.admit(folder, target)
+        checked = admission.admit(folder, target, model_key, chat=chat)
         result["admission"] = checked
         if checked["outcome"] != ("checked" if target is None else "admitted"):
             result["outcome"] = "admission_failed"

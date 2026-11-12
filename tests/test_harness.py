@@ -2159,6 +2159,29 @@ def test_a_reply_is_admitted_whole_or_not_at_all():
     assert same == opened and code.startswith("bad_reply:module:syntax:SyntaxError: 'break' outside loop")
 
 
+@pytest.mark.parametrize(
+    ("value", "refused"),
+    [
+        ({"_type": "Compare", "left": {"_type": "Name", "id": "clause_sign", "ctx": "Load"}, "ops": ["Eq"], "comparators": []}, "Compare with no comparators"),
+        ({"_type": "BoolOp", "op": "And", "values": [{"_type": "Name", "id": "clause_sign", "ctx": "Load"}]}, "BoolOp with less than 2 values"),
+        ({"_type": "Dict", "keys": [{"_type": "Constant", "value": 1}], "values": []}, "Dict doesn't have the same number of keys as values"),
+        ({"_type": "Name", "id": "clause_sign", "ctx": "Store"}, "expression must have Load context but has Store instead"),
+    ],
+)
+def test_the_source_is_the_tree_that_was_checked(value, refused):
+    """``ast.unparse`` writes some trees Python's own validator refuses as different code: a ``Compare`` with no
+    comparator renders as its left side alone (measured 2026-11-12: a reply's ``x == <nothing>`` was written as ``x``,
+    so the module Detective measured was not the tree that was checked). The tree is compiled before it is unparsed,
+    so such a reply is refused, named by Python's own message, and the module is never written."""
+    opened, reply = _open_contract()
+    code = [{"_type": "Return", "value": value}]
+    status, unchanged = contract.fill(opened, "polarity", {**reply, "code": code})
+    assert (status, unchanged) == (f"bad_reply:module:syntax:ValueError: {refused}", opened)
+    written = _written_contract()
+    written["body"][0]["code"] = code
+    assert contract.render_module(written) == (f"syntax:ValueError: {refused}", "")
+
+
 def test_a_reply_answers_only_for_the_names_it_brings():
     """The reference check judges a reply on its own change (R1): a name the module read undefined before the reply is
     the contract writer's, and Detective's first run finds it, so no reply is refused for it. A name the reply itself
@@ -2186,6 +2209,8 @@ def _met_cases() -> list:
     e = {"_type": "ImportFrom", "module": "cmath", "names": [{"name": "e"}], "level": 0}
     os_ = {"_type": "Import", "names": [{"name": "os"}]}
     os_path = {"_type": "Import", "names": [{"name": "os.path"}]}
+    abc_ = {"_type": "Import", "names": [{"name": "collections.abc"}]}
+    collections_ = {"_type": "Import", "names": [{"name": "collections"}]}
     with_os_path = {**opened, "imports": ["import os.path"]}
     two = copy.deepcopy(opened)
     two["body"][0]["objects"] = [{"object": "LIMIT", "doc": "The edge.", "intent": "0", "value": None}, {"object": "OTHER", "doc": "Another.", "intent": "1", "value": None}]
@@ -2204,7 +2229,7 @@ def _met_cases() -> list:
         (opened, {**reply, "a_extra": 1, "z_extra": 1}, ("bad_reply:a_extra", opened)),
         (with_os_path, {**reply, "imports": [os_]}, ("bad_reply:imports[0]:bound:os", with_os_path)),
         ({**opened, "added_imports": [pi]}, {**reply, "imports": [e]}, ("filled", {**written, "added_imports": [pi, e]})),
-        (opened, {**reply, "imports": [os_path, os_]}, ("bad_reply:imports[1]:bound:os", opened)),
+        (opened, {**reply, "imports": [abc_, collections_]}, ("bad_reply:imports[1]:bound:collections", opened)),
         (with_os_path, {**reply, "new_objects": [{"name": "os", "doc": "d", "value": one}]}, ("bad_reply:new_objects[0]:os", with_os_path)),
     ]
 
@@ -2218,7 +2243,9 @@ def test_a_reply_meets_what_the_contract_already_holds(given, reply, want):
       Python would not take is refused as the reply's, before the contract's own verdict sees it.
     - Of two open objects a reply may fill one and leave the other open.
     - An import a reply repeats is written once, and an import already added stays.
-    - A name an import binds (``import os.path`` binds ``os``), the contract's or the reply's, is never bound again."""
+    - A name an import binds (``import os.path`` binds ``os``), the contract's or the reply's, is never bound again.
+      The reply's own case is carried by ``collections.abc``, since a reply may add only an import ``FILL_IMPORTS``
+      lists (2026-11-12; the case first measured ``os.path``)."""
     assert contract.fill(given, "polarity", reply) == want
 
 
@@ -2259,6 +2286,80 @@ def test_detective_knows_each_function_by_its_name_in_the_written_file():
         "body": [{"function": "top", "functions": [{"function": "low"}]}, {"class": "C", "members": [{"function": "m", "functions": [{"function": "h"}]}]}],
     }
     assert contract.detective_targets(module) == [["top.low", "m.py::low"], ["top", "m.py::top"], ["C.m.h", "m.py::C.h"], ["C.m", "m.py::C.m"]]
+
+
+def _hole_contract(fixed_code=None):
+    """The open contract with one expression hole over names, constants and calls, under a fixed scaffold."""
+    opened, original = _open_contract()
+    opened["body"][0]["ast_template"] = {
+        "signature": original["signature"],
+        "code": fixed_code or [{"_type": "Return", "value": {"$slot": "result"}}],
+        "choices": {},
+        "holes": {"result": "expr"},
+        "syntax": {"expr": ["Name", "Constant", "Call", "Attribute"], "expr_context": ["Load"]},
+    }
+    return opened
+
+
+def _call(func, *args):
+    return {"_type": "Call", "func": func, "args": list(args), "keywords": []}
+
+
+def _name(n):
+    return {"_type": "Name", "id": n, "ctx": "Load"}
+
+
+def _text(v):
+    return {"_type": "Constant", "value": v}
+
+
+@pytest.mark.parametrize(
+    ("hole", "want"),
+    [
+        (_call(_name("open"), _text("/tmp/x"), _text("w")), "bad_reply:policy:name:open"),
+        (_call(_name("__import__"), _text("os")), "bad_reply:policy:name:__import__"),
+        (_call(_name("eval"), _text("1")), "bad_reply:policy:name:eval"),
+        ({"_type": "Attribute", "value": _name("clause_sign"), "attr": "__class__", "ctx": "Load"}, "bad_reply:policy:attribute:__class__"),
+        (_call({"_type": "Attribute", "value": _text("{0.__globals__}"), "attr": "format", "ctx": "Load"}, _name("clause_sign")), "bad_reply:policy:text:__globals__"),
+    ],
+)
+def test_a_fill_never_reaches_outside_a_pure_function(hole, want):
+    """Detective runs what it measures, so model-written code that reaches outside a pure function is refused before
+    anything runs (the legacy shape check's rule, ``decisions.FORBIDDEN_NAMES`` and dunders, carried to every scope of
+    an AST fill; 2026-11-12). Measured: a billing hole filled with ``open(...)`` passed the grammar and the intent
+    tests and wrote a file on the host while Detective measured it."""
+    opened = _hole_contract()
+    assert contract.fill(opened, "polarity", {"holes": {"result": hole}}) == (want, opened)
+    assert contract.fill(opened, "polarity", {"holes": {"result": _call(_name("abs"), _name("clause_sign"))}})[0] == "filled"
+
+
+def test_a_breach_the_author_wrote_is_the_contracts_and_never_the_replys():
+    """A fill is judged on its own change (R1): a forbidden name the contract's author fixed in the scaffold does not
+    refuse the reply that fills the hole beside it."""
+    printed = [{"_type": "Expr", "value": _call(_name("print"), _name("clause_sign"))}, {"_type": "Return", "value": {"$slot": "result"}}]
+    opened = _hole_contract(printed)
+    assert contract.fill(opened, "polarity", {"holes": {"result": _name("clause_sign")}})[0] == "filled"
+    assert contract.fill(opened, "polarity", {"holes": {"result": _call(_name("vars"))}})[0] == "bad_reply:policy:name:vars"
+
+
+def test_a_reply_adds_only_an_import_the_fill_list_names():
+    """A reply may add an import of a pure standard-library module (``FILL_IMPORTS``) and nothing else. The list is held
+    while the reply is generated and checked again by ``fill``."""
+    opened, reply = _open_contract()
+
+    def imp(*names):
+        return {"_type": "Import", "names": [{"name": n} for n in names]}
+
+    assert contract.fill(opened, "polarity", {**reply, "imports": [imp("math")]})[0] == "filled"
+    assert contract.fill(opened, "polarity", {**reply, "imports": [imp("collections.abc")]})[0] == "filled"
+    assert contract.fill(opened, "polarity", {**reply, "imports": [imp("os")]}) == ("bad_reply:imports[0]:unlisted:os", opened)
+    assert contract.fill(opened, "polarity", {**reply, "imports": [imp("math", "shutil")]}) == ("bad_reply:imports[0]:unlisted:shutil", opened)
+    relative = {"_type": "ImportFrom", "module": None, "names": [{"name": "x"}], "level": 1}
+    assert contract.fill(opened, "polarity", {**reply, "imports": [relative]}) == ("bad_reply:imports[0]:unlisted:.", opened)
+    item = contract.call_schema(opened, "polarity")["properties"]["imports"]["items"]["anyOf"]
+    module = re.compile(item[0]["properties"]["names"]["items"]["properties"]["name"]["pattern"])
+    assert [bool(module.match(m)) for m in ("math", "collections.abc", "os", "mathx", "os.path")] == [True, True, False, False, False]
+    assert item[1]["properties"]["module"] == item[0]["properties"]["names"]["items"]["properties"]["name"]
 
 
 def test_open_ast_subtree_uses_the_same_constructor_constraints_at_decode_and_fill():

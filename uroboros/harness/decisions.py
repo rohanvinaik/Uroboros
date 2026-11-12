@@ -638,8 +638,9 @@ CODE_OPERATORS = ("**", "//", "==", "!=", "<=", ">=", "+=", "-=", "*=", "+", "-"
 
 # Builtins that reach outside a pure function, or read or run code by name. A shape that grants one is refused before
 # anything runs: Detective runs what it measures. (``__import__`` and every other ``__x__`` name are refused as
-# dunders.)
-_FORBIDDEN_NAMES = frozenset({"breakpoint", "compile", "delattr", "eval", "exec", "exit", "getattr", "globals", "input", "locals", "open", "print", "quit", "setattr", "vars"})
+# dunders.) The one list for every path that admits model-written code: ``shape_verdict`` here, and the AST fills'
+# ``contract._policy_breaches``.
+FORBIDDEN_NAMES = frozenset({"breakpoint", "compile", "delattr", "eval", "exec", "exit", "getattr", "globals", "input", "locals", "open", "print", "quit", "setattr", "vars"})
 _SHAPE_LISTS = ("names", "attributes", "strings", "numbers")
 _SHAPE_FIELDS = _SHAPE_LISTS + ("syntax", "outcomes", "max_chars")
 _IDENTIFIER = re.compile(r"[A-Za-z_][A-Za-z0-9_]*")
@@ -653,7 +654,8 @@ def _hole(tree: ast.Module, name: str) -> ast.FunctionDef | None:
     return None
 
 
-def _dunder(name: str) -> bool:
+def is_dunder(name: str) -> bool:
+    """``__x__``: a name Python reserves for its own machinery (pure)."""
     return len(name) > 4 and name.startswith("__") and name.endswith("__")
 
 
@@ -685,9 +687,9 @@ def shape_verdict(shape: dict, syntax: list) -> str:
             return "name_invalid"
         if keyword.iskeyword(n):
             return "name_keyword"
-        if _dunder(n):
+        if is_dunder(n):
             return "name_dunder"
-        if n in _FORBIDDEN_NAMES:
+        if n in FORBIDDEN_NAMES:
             return "name_forbidden"
     if any(not isinstance(a, str) or _IDENTIFIER.fullmatch(a) is None or a.startswith("_") for a in shape["attributes"]):
         return "attribute_invalid"

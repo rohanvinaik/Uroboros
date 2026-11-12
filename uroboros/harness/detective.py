@@ -212,6 +212,31 @@ def archived_converge(unit: Path) -> dict:
     return records
 
 
+def pins_integrity(paths: list, eng: dict) -> dict | str:
+    """Whether each test file Detective wrote is still the one it wrote, by Detective's own reading of the content digest
+    it stamps on the file (``certify._content_digest_status`` and ``content_edited``), run under the same package and
+    interpreter as the CLI. Returns ``{path: "intact" | "edited" | "unstamped"}`` for every path given, or
+    ``"unavailable"`` when Detective could not answer for each of them."""
+    program = r"""
+import json
+import sys
+from Detective.certify import _content_digest_status, content_edited
+
+out = {}
+for path in json.load(sys.stdin):
+    has, matches = _content_digest_status(path)
+    out[path] = "edited" if content_edited(has, matches) else ("intact" if has else "unstamped")
+print(json.dumps(out))
+"""
+    env = {**os.environ, "PYTHONPATH": eng["pythonpath"], "PYTHONDONTWRITEBYTECODE": "1"}
+    try:
+        result = subprocess.run([eng["python"], "-c", program], input=json.dumps(paths), env=env, text=True, capture_output=True, check=False, timeout=60)
+        read = json.loads(result.stdout) if result.returncode == 0 else None
+    except (OSError, subprocess.TimeoutExpired, ValueError):
+        read = None
+    return read if isinstance(read, dict) and set(read) == set(paths) else "unavailable"
+
+
 def place_certificates(target: Path, module: str, labels: dict, eng: dict) -> str:
     """Write the unit's certificates using the same Detective package and interpreter that produced them."""
     # The certificate store imports Detective's package, so load it under the same environment as the CLI.

@@ -270,7 +270,7 @@ def test_reissue_keeps_detective_observations_and_prioritizes_the_failing_test_o
 
     monkeypatch.setattr(contract, "play", play)
     monkeypatch.setattr(contract, "reissue", lambda unit, _target: ("unwritten", unit, {}))
-    monkeypatch.setattr(admission, "admit", lambda *_args: {"outcome": "checked"})
+    monkeypatch.setattr(admission, "admit", lambda *_args, **_kwargs: {"outcome": "checked"})
     monkeypatch.setattr(run, "invoke", lambda *_args, **_kwargs: SimpleNamespace(
         status="admitted", values={"decision": "code_wrong"}, to_dict=lambda: {},
     ))

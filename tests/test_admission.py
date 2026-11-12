@@ -5,6 +5,7 @@ model is needed; placement runs real git in a temporary repository."""
 from __future__ import annotations
 
 import ast
+import hashlib
 import json
 import subprocess
 from pathlib import Path
@@ -91,6 +92,11 @@ def test_clamp_property():
 """
 
 
+def _judged(*verdicts: str) -> str:
+    """The intent check's reply over the five records the fixture's pin file holds, each as given, else ``agrees``."""
+    return json.dumps({"verdicts": {f"r{i}": (verdicts[i] if i < len(verdicts) else "agrees") for i in range(5)}})
+
+
 def _settled(path: str, unproven: int = 3, crash: int = 2) -> dict:
     """A settled converge's typed state, as possession writes it (measured from a real draw, 2026-10-07)."""
     return {
@@ -157,6 +163,10 @@ def test_the_records_detective_pinned_are_read_by_their_form():
         {"test": "test_clamp_property", "unread": "form"},
     ]
     assert admission.pins("def test_x(:\n") == [{"test": "", "unread": "syntax"}]
+    typed = "def test_t():\n    result = f(a=1)\n    assert result == 0\n    assert type(result) is int\n"
+    assert admission.pins(typed) == [{"test": "test_t", "call": "f(a=1)", "outcome": {"returns": "0", "type": "int"}}]
+    loose = "def test_t():\n    result = f(a=1)\n    assert result == 0\n    assert result\n"
+    assert admission.pins(loose) == [{"test": "test_t", "unread": "form"}]
     assert admission.pins("def helper():\n    pass\n") == []
     odd = "import pytest\n\n@pytest.mark.parametrize('a, b', [(1, 2)])\ndef test_t(a, b):\n    assert a == b\n"
     assert admission.pins(odd) == [{"test": "test_t", "unread": "form"}]
@@ -237,10 +247,16 @@ def _unit(tmp_path: Path) -> Path:
     (unit / "tests" / "detective").mkdir(parents=True)
     (unit / "clamp.py").write_text("def clamp(value, low, high):\n    return max(low, min(value, high))\n")
     (unit / "tests" / "test_clamp.py").write_text("def test_clamp():\n    pass\n")
-    # the forms Detective writes, without the one admission does not read (that one goes to the founder)
+    # the forms Detective writes, without the one admission does not read (that one goes to the founder), stamped as
+    # Detective stamps the files it writes
     readable = PINS.split("\n\n@pytest.mark.detective\ndef test_clamp_property")[0] + "\n"
-    (unit / "tests" / "detective" / "test_clamp_synth.py").write_text(readable)
+    (unit / "tests" / "detective" / "test_clamp_synth.py").write_text(_stamped(readable.partition("\n")[2]))
     return unit
+
+
+def _stamped(body: str) -> str:
+    """A generated test file under Detective's content digest (``certify._stamp_content_digest``'s form)."""
+    return f"# detective-content-sha256: {hashlib.sha256(body.encode()).hexdigest()}\n{body}"
 
 
 def test_placement_commits_the_module_and_both_test_sets_only_when_the_gate_passes(tmp_path):
@@ -308,10 +324,12 @@ def _admissible(tmp_path: Path) -> Path:
 
 def test_admit_uses_terminal_detective_route_and_copies_its_pin(tmp_path, monkeypatch):
     unit = _admissible(tmp_path)
-    chat = FakeChat()
+    # Admission reads what Detective pinned against the intent before it admits (2026-11-12): one judged call per
+    # admission that reaches the check. This test once pinned that admission made no model call at all.
+    chat = FakeChat(_judged(), _judged())
     record = admission.admit(unit, chat=chat)
     assert (record["outcome"], record["bar"], record["survivors"]["clamp"]["unproven_equivalent"]) == ("checked", "pass", 3)
-    assert chat.calls == 0
+    assert chat.calls == 1
 
     def labels(target, _module, entries, _engine):
         (target / "tests/detective/certificates.json").write_text(json.dumps(entries))
@@ -335,6 +353,48 @@ def test_admit_uses_terminal_detective_route_and_copies_its_pin(tmp_path, monkey
     assert admission.admit(unit, chat=chat)["outcome"] == "unclean:not_done:clamp:converge:settled:probed"
     play.write_text("not json")
     assert admission.admit(unit, chat=chat)["outcome"] == "unreadable"
+
+
+def test_admission_refuses_a_pin_that_is_no_longer_the_one_detective_wrote(tmp_path):
+    """A certificate is admitted only with the tests that earned it. Detective stamps each file it writes with a content
+    digest and reads it back (``certify.content_edited``); admission asks Detective, and a pin edited since, or never
+    stamped, is refused by name before anything is placed. Measured 2026-11-12: a reviewer deleting one distinguishing
+    witness from the billing unit's pins was admitted under a COMPLETE certificate, and Detective's audit of the
+    committed suite read it incomplete, 14/15."""
+    unit = _admissible(tmp_path)
+    assert admission.admit(unit, chat=FakeChat(_judged()))["outcome"] == "checked"
+    assert json.loads((unit / "admission.json").read_text())["pins"] == {"clamp.py::clamp": "intact"}
+    pin = unit / "tests/detective/test_clamp_synth.py"
+    stamped = pin.read_text()
+    pin.write_text(stamped.split("\n\n@pytest.mark.detective\ndef test_clamp_value_1")[0] + "\n")
+    assert admission.admit(unit)["outcome"] == "unit:pin_edited:clamp.py::clamp"
+    pin.write_text(stamped.partition("\n")[2])
+    assert admission.admit(unit)["outcome"] == "unit:pin_unstamped:clamp.py::clamp"
+    repo = _repo(tmp_path)
+    assert admission.admit(unit, repo)["outcome"] == "unit:pin_unstamped:clamp.py::clamp"
+    assert _git(repo, "log", "--format=%s").stdout.splitlines() == ["start"]
+
+
+def test_admission_holds_back_a_pin_the_intent_contradicts(tmp_path):
+    """The intent check is a gate that fails closed (the founder, 2026-11-12). A pinned record the check contradicts
+    holds the unit back, named with the record and the intent it contradicts, and nothing is placed; a check that
+    cannot be made refuses the unit; a check that agrees admits it. Measured 2026-11-12: an off-by-one past weak intent
+    tests was certified COMPLETE, with Detective's witness ``age_band(12) -> 'teen'`` among its pins."""
+    unit = _admissible(tmp_path)
+    repo = _repo(tmp_path)
+    record = admission.admit(unit, repo, chat=FakeChat(_judged("contradicts:test_clamp")))
+    assert record["outcome"] == "held_back"
+    assert [(h["ending"], h["evidence"]["pin"]["call"], h["evidence"]["by"]) for h in record["held_back"]] == [
+        ("admission:contradicts", "clamp(value=1, low=2, high=3)", "test_clamp")
+    ]
+    assert record["held_back"][0]["receivers"] == decisions.handback_receivers("admission:contradicts")
+    assert record["intent_check"]["functions"]["clamp.py::clamp"]["code"] == "checked"
+    assert _git(repo, "log", "--format=%s").stdout.splitlines() == ["start"]
+    assert admission.admit(unit, chat=FakeChat(_judged("agrees", "cannot_tell")))["held_back"][0]["ending"] == "admission:cannot_tell"
+    refused = admission.admit(unit, repo, chat=FakeChat("not json", "not json"))
+    assert refused["outcome"].startswith("intent_check:call_") and refused["outcome"].endswith(":clamp.py::clamp")
+    assert _git(repo, "log", "--format=%s").stdout.splitlines() == ["start"]
+    assert admission.admit(unit, repo, chat=FakeChat(_judged()))["outcome"] == "admitted"
 
 
 def test_commit_refusal_restores_files_index_and_folders(tmp_path):

@@ -307,8 +307,18 @@ OUTPUT_OPERATORS: dict = {
 # The statements a body may not hold: an import belongs to the file's imports, written once at the top.
 BODY_EXCLUDES = ("Import", "ImportFrom")
 
+# The modules a call may add an import of (the founder, 2026-11-12: names and an import allowlist): the standard
+# library's pure computation, none of which reaches the file system, the network, a process, or an object's attributes
+# by name. Left out on purpose: ``operator`` (``attrgetter``), ``string`` (``Formatter.get_field``) and ``typing``
+# (``get_type_hints`` evaluates text). The contract's own ``imports`` are its author's, and this list never judges
+# them. It is a guard against direct reach and not a sandbox: Python code in Detective's process can still be written
+# to escape it, and isolating that process is the operating system's job.
+FILL_IMPORTS = frozenset({"bisect", "cmath", "collections", "decimal", "fractions", "functools", "heapq", "itertools", "math", "re", "statistics", "unicodedata"})
+
 _IDENT = r"[A-Za-z_][A-Za-z0-9_]*"
 _DOTTED = rf"\*|{_IDENT}(?:\.{_IDENT})*"
+_FILL_MODULE = rf"(?:{'|'.join(sorted(FILL_IMPORTS))})(?:\.{_IDENT})*"
+_DUNDER_TEXT = re.compile(r"__\w+__")
 
 
 def grammar_verdict() -> str:
@@ -1250,7 +1260,9 @@ def _source(node: ast.AST) -> str:
 def render_module(contract: dict) -> tuple:
     """The filled contract as one Python module, built from its syntax tree (pure). ``("ok", source)``, or a
     contract verdict, ``unfilled:<qualname>``, ``bad_cell:<qualname>`` or ``syntax:<message>`` with ``""``. The file
-    is compiled before it is returned: it builds itself, or it is refused."""
+    is compiled before it is returned: it builds itself, or it is refused. The tree itself is compiled first, so
+    Python's own validator reads the tree that was checked: ``ast.unparse`` writes some trees Python refuses as
+    different code (a ``Compare`` with no comparator renders as its left side), and the source must be that tree."""
     verdict = contract_verdict(contract)
     if verdict != "ok":
         return verdict, ""
@@ -1267,7 +1279,9 @@ def render_module(contract: dict) -> tuple:
             return status, ""
         body += [made] if kind == "class" else made
     try:
-        source = _source(ast.Module(body=body, type_ignores=[])) + "\n"
+        tree = ast.fix_missing_locations(ast.Module(body=body, type_ignores=[]))
+        compile(tree, contract["path"] or "<contract>", "exec")
+        source = _source(tree) + "\n"
         compile(source, contract["path"] or "<contract>", "exec")
     except (SyntaxError, ValueError, TypeError, AttributeError, RecursionError) as exc:
         return f"syntax:{type(exc).__name__}: {exc}", ""
@@ -1357,6 +1371,26 @@ def _required_object(properties: dict) -> dict:
     return {"type": "object", "properties": properties, "required": list(properties), "additionalProperties": False}
 
 
+def _fill_import_schema() -> dict:
+    """An import a call may add, as it is held while generated (pure): an ``Import`` or an absolute ``ImportFrom`` of a
+    module in ``FILL_IMPORTS``. ``fill`` checks the same list again (``_import_verdict``)."""
+    module = {"type": "string", "pattern": f"^{_FILL_MODULE}$"}
+    asname = {"anyOf": [{"type": "string", "pattern": f"^{_IDENT}$"}, {"type": "null"}]}
+    imported = {"type": "object", "properties": {"name": module, "asname": asname}, "required": ["name"], "additionalProperties": False}
+    named = {"type": "object", "properties": {"name": {"type": "string", "pattern": f"^{_IDENT}$"}, "asname": asname}, "required": ["name"], "additionalProperties": False}
+    return {
+        "anyOf": [
+            {"type": "object", "properties": {"_type": {"const": "Import"}, "names": {"type": "array", "items": imported, "minItems": 1}}, "required": ["_type", "names"], "additionalProperties": False},
+            {
+                "type": "object",
+                "properties": {"_type": {"const": "ImportFrom"}, "module": module, "names": {"type": "array", "items": named, "minItems": 1}, "level": {"enum": [0, None]}},
+                "required": ["_type", "module", "names"],
+                "additionalProperties": False,
+            },
+        ]
+    }
+
+
 def call_schema(contract: dict, qualname: str) -> dict | str:
     """Derive the decode-time schema for the function's open cells.
 
@@ -1396,7 +1430,7 @@ def call_schema(contract: dict, qualname: str) -> dict | str:
         }
     if node.get("code") is None:
         properties["code"] = {"type": "array", "items": {"$ref": "#/$defs/stmt"}, "minItems": 1}
-    properties["imports"] = {"type": "array", "items": {"anyOf": [{"$ref": "#/$defs/Import"}, {"$ref": "#/$defs/ImportFrom"}]}}
+    properties["imports"] = {"type": "array", "items": _fill_import_schema()}
     properties["new_objects"] = {
         "type": "array",
         "items": {
@@ -1426,6 +1460,7 @@ def fill(contract: dict, qualname: str, reply: object) -> tuple:
         return "unknown_target", contract
     if not isinstance(reply, dict):
         return "bad_reply:not_an_object", contract
+    given = reply
     if "ast_template" in node:
         if node.get("code") is not None:
             return "bad_reply:final:code", contract
@@ -1495,6 +1530,9 @@ def fill(contract: dict, qualname: str, reply: object) -> tuple:
         if q not in open_objects or ast_from_json(value, "expr")[0] != "ok":
             return f"bad_reply:objects:{q}", contract
         _find(new, q)[0]["value"] = copy.deepcopy(value)
+    breaches = _reply_breaches(node, given)
+    if breaches:
+        return f"bad_reply:policy:{breaches[0]}", contract
     return _admitted(contract, new)
 
 
@@ -1514,7 +1552,8 @@ _MODULE_NAMES = frozenset({"__name__", "__doc__", "__file__", "__spec__", "__loa
 def _import_verdict(imp: ast.Import | ast.ImportFrom, stem: str, bound: set) -> str:
     """An import a call adds, against the module it is written into (pure). ``ok``; ``self`` when it names the module
     itself; ``bound:<name>`` when it binds a name the module already defines or imports, an element defined twice (the
-    founder, 2026-10-06: «avoiding drift from multiple model calls/elements defined more than once/import nesting»)."""
+    founder, 2026-10-06: «avoiding drift from multiple model calls/elements defined more than once/import nesting»);
+    ``unlisted:<module>`` when its module is outside ``FILL_IMPORTS`` (a relative import is ``unlisted:.``)."""
     modules = [a.name for a in imp.names] if isinstance(imp, ast.Import) else [imp.module or ""]
     if any(m.split(".")[0] == stem for m in modules):
         return "self"
@@ -1522,7 +1561,56 @@ def _import_verdict(imp: ast.Import | ast.ImportFrom, stem: str, bound: set) -> 
         name = alias.asname or alias.name.split(".")[0]
         if name in bound:
             return f"bound:{name}"
+    level = getattr(imp, "level", 0) or 0
+    for module in modules:
+        if level or module.split(".")[0] not in FILL_IMPORTS:
+            return f"unlisted:{module if module and not level else '.'}"
     return "ok"
+
+
+def _policy_breaches(nodes: list) -> list:
+    """What model-written syntax reaches that model-written code may not (pure; the legacy shape check's rule, carried
+    to every scope of an AST fill), sorted: ``name:<n>`` for a name of ``decisions.FORBIDDEN_NAMES`` or a dunder, read
+    or bound; ``attribute:<a>`` for a dunder attribute; ``text:<s>`` for a string constant that spells a dunder, an
+    attribute named by text (``str.format`` reads ``{0.__class__}``). A string standing alone as a statement is prose (a
+    docstring) and is not read. ``nodes`` holds syntax trees, lists of them, or ``None``."""
+    trees = [n for node in nodes for n in (node if isinstance(node, list) else [node]) if isinstance(n, ast.AST)]
+    walked = [n for tree in trees for n in ast.walk(tree)]
+    prose = {id(n.value) for n in walked if isinstance(n, ast.Expr) and isinstance(n.value, ast.Constant)}
+    found = set()
+    for node in walked:
+        if isinstance(node, ast.Name) and (node.id in decisions.FORBIDDEN_NAMES or decisions.is_dunder(node.id)):
+            found.add(f"name:{node.id}")
+        elif isinstance(node, ast.Attribute) and decisions.is_dunder(node.attr):
+            found.add(f"attribute:{node.attr}")
+        elif isinstance(node, ast.Constant) and isinstance(node.value, str) and id(node) not in prose:
+            spelled = _DUNDER_TEXT.search(node.value)
+            if spelled:
+                found.add(f"text:{spelled.group()}")
+    return sorted(found)
+
+
+def _reply_breaches(node: dict, given: dict) -> list:
+    """``_policy_breaches`` of what the model itself wrote in one reply (pure), and never of a scaffold, a choice's
+    value or a cell its contract's author fixed (R1). A template's reply is its holes' subtrees; an untemplated reply is
+    its open signature and code, its new globals' values and the open objects' values. Called on a reply the grammar has
+    already admitted."""
+    template = node.get("ast_template")
+    if isinstance(template, dict):
+        holes = template.get("holes") or {}
+        subtrees = given.get("holes") or {}
+        return _policy_breaches([ast_from_json(subtrees.get(name), *_AST_HOLE_KINDS[kind][:2])[1] for name, kind in holes.items()])
+    signature = given.get("signature") if node.get("signature") is None else None
+    signature = signature if isinstance(signature, dict) else {}
+    pieces = [
+        ast_from_json(signature.get("args"), "arguments")[1] if "args" in signature else None,
+        ast_from_json(signature.get("returns"), "expr", "?")[1],
+        ast_from_json(signature.get("decorator_list") or [], "expr", "*")[1],
+        ast_from_json(given.get("code"), "stmt", "*", BODY_EXCLUDES)[1] if node.get("code") is None else None,
+    ]
+    pieces += [ast_from_json(item.get("value"), "expr")[1] for item in given.get("new_objects") or [] if isinstance(item, dict)]
+    pieces += [ast_from_json(value, "expr")[1] for value in (given.get("objects") or {}).values() if value is not None]
+    return _policy_breaches(pieces)
 
 
 def _stubbed(contract: dict) -> dict:
