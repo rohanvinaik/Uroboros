@@ -312,7 +312,7 @@ BODY_EXCLUDES = ("Import", "ImportFrom")
 # by name. Left out on purpose: ``operator`` (``attrgetter``), ``string`` (``Formatter.get_field``) and ``typing``
 # (``get_type_hints`` evaluates text). The contract's own ``imports`` are its author's, and this list never judges
 # them. It is a guard against direct reach and not a sandbox: Python code in Detective's process can still be written
-# to escape it, and isolating that process is the operating system's job.
+# to escape it, so that process runs inside the operating system's sandbox (``detective.sandboxed``).
 FILL_IMPORTS = frozenset({"bisect", "cmath", "collections", "decimal", "fractions", "functools", "heapq", "itertools", "math", "re", "statistics", "unicodedata"})
 
 _IDENT = r"[A-Za-z_][A-Za-z0-9_]*"
@@ -788,7 +788,8 @@ def _derived_ok(derived: object) -> bool:
     """A function's derived intent tests (docs/ARCHITECTURE.md, The build, items 1 and 2): obligations the junction's
     judge read from the intent at one of Detective's witnesses, each ``{"call": "<f(...)>", "expected": "<Python
     literal>", "clause": "<the intent test or coverage line cited>", "provenance": "judge", "witness": {...}}``. Each
-    renders as an intent test, and each is a ``confirm`` question until the teacher ratifies it."""
+    renders as an intent test, and each is a ``confirm`` question until the teacher ratifies it. ``expected`` is a
+    Python literal, or ``raises:<ExceptionName>`` where the intent decides a refusal."""
     if not isinstance(derived, list):
         return False
     for item in derived:
@@ -798,19 +799,43 @@ def _derived_ok(derived: object) -> bool:
             return False
         try:
             call = ast.parse(item["call"], mode="eval").body
-            ast.literal_eval(item["expected"])
+            if _derived_raises(item["expected"]) is None:
+                ast.literal_eval(item["expected"])
         except (SyntaxError, ValueError):
             return False
         if not isinstance(call, ast.Call):
             return False
+        try:
+            ast.parse(_derived_test("f", 0, item))
+        except (SyntaxError, ValueError):
+            return False
     return True
+
+
+def _derived_raises(expected: str) -> str | None:
+    """The exception a derived test expects, when ``expected`` is ``raises:<ExceptionName>`` (one identifier), else
+    None: the intent can decide a refusal as well as a value."""
+    match = re.fullmatch(rf"raises:({_IDENT})", expected) if isinstance(expected, str) else None
+    return match.group(1) if match else None
+
+
+def _derived_test(function: str, i: int, item: dict) -> str:
+    """One derived intent test as pytest source. The judge's clause is free text, so it becomes the docstring by its
+    ``repr``, always a valid literal, never by interpolation into quotes. A value is asserted by equality; an expected
+    exception (``raises:<Name>``) by catching exactly that class and failing on a return, with no import needed."""
+    doc = "Derived by the judge from: " + item["clause"]
+    head = f"def test_{function}_derived_{i}():\n    {doc!r}\n"
+    raised = _derived_raises(item["expected"])
+    if raised is None:
+        return head + f"    assert {item['call']} == {item['expected']}\n"
+    return head + f"    try:\n        {item['call']}\n    except {raised}:\n        return\n    raise AssertionError({('expected ' + raised)!r})\n"
 
 
 def _derived_tests(node: dict) -> str:
     """The derived intent tests of one function as pytest source, named ``test_<function>_derived_<i>``."""
     out = []
     for i, item in enumerate((node.get("intent_test") or {}).get("derived") or []):
-        out.append(f'def test_{node["function"]}_derived_{i}():\n    """Derived by the judge from: {item["clause"]}"""\n    assert {item["call"]} == {item["expected"]}\n')
+        out.append(_derived_test(node["function"], i, item))
     return "\n\n".join(out)
 
 
@@ -978,6 +1003,7 @@ def contract_schema() -> dict:
             },
             "objects": {"type": "array", "items": {"$ref": "#/$defs/object"}},
             "combines": {"type": "array", "items": ident},
+            "domain": {"type": "string", "description": "optional: the input domain, one boolean expression over the parameters (names, constants, comparisons, and/or/not, arithmetic, isinstance, len)"},
             "signature": {"type": "null"},
             "code": {"type": "null"},
             "ast_template": {
@@ -1067,7 +1093,8 @@ def _seat_scope(members: list, scope: str) -> tuple:
         test: dict = given if isinstance(given, dict) else {}
         covers = list(test.get("covers") or []) + list(test.get("never") or [])
         out = {key: value for key, value in node.items() if key != "combines"}
-        return {**out, "intent_test": {"source": test.get("source"), "covers": covers}, "functions": [built(child) for child in node.get("combines") or []]}
+        intent = {"source": test.get("source"), "covers": covers, **({"derived": test["derived"]} if "derived" in test else {})}
+        return {**out, "intent_test": intent, "functions": [built(child) for child in node.get("combines") or []]}
 
     out: list = []
     for member in members:
@@ -1146,10 +1173,14 @@ def _flat_scope(members: list, names: dict) -> list:
         test: dict = given if isinstance(given, dict) else {}
         covers = [c for c in test.get("covers") or [] if isinstance(c, dict)]
         intent = {"source": test.get("source"), "covers": [c for c in covers if c.get("category") != "OUTPUT"], "never": [c for c in covers if c.get("category") == "OUTPUT"]}
+        if "derived" in test:
+            intent["derived"] = copy.deepcopy(test["derived"])
         objects = [_seat_object(o, names) for o in node.get("objects") or [] if _kind(o) == "object"]
         flat = {"function": node["function"], "doc": node.get("doc"), "intent_test": intent, "objects": objects, "combines": [child["function"] for child in below], "signature": None, "code": None}
         if "ast_template" in node:
             flat["ast_template"] = copy.deepcopy(node["ast_template"])
+        if "domain" in node:
+            flat["domain"] = node["domain"]
         out.append(flat)
 
     for member in members:
@@ -1903,11 +1934,18 @@ _DEFAULT_TIMEOUT_S = 900
 # ── The player: a contract through the model, one function at a time ────────────────────────────────────────────────
 
 
+def _reply_form(template: object) -> str:
+    """The form of a write call's reply, the key its calibration and its σ-routing are kept under (pure):
+    ``holes:<kinds joined by +>`` for a template with holes, ``choices`` for one without, ``ast`` with no template."""
+    holes = template.get("holes") if isinstance(template, dict) else None
+    if isinstance(holes, dict) and holes:
+        return "holes:" + "+".join(sorted(set(holes.values())))
+    return "choices" if template else "ast"
+
+
 def _write_budget(context: dict, prompt: str, record: dict) -> tuple:
     """Pick the reply reservation and record its measured or profile basis."""
-    template = context["function"].get("ast_template")
-    holes = (template or {}).get("holes", {})
-    form = "holes:" + "+".join(sorted(set(holes.values()))) if holes else "choices" if template else "ast"
+    form = _reply_form(context["function"].get("ast_template"))
     scored = budget.contract_score(context)
     if isinstance(scored, str):
         return f"budget_score:{scored}", {}
@@ -1940,12 +1978,16 @@ def _write_budget(context: dict, prompt: str, record: dict) -> tuple:
     return {**options, "num_predict": cap["num_predict"]}, {**report, **cap, "source": "measured", "rows": stats["rows"]}
 
 
-def call_payload(contract: dict, qualname: str, record: dict, api: str, repair: dict | None = None) -> dict | str:
+def call_payload(contract: dict, qualname: str, record: dict, api: str, repair: dict | None = None, reply_tokens: int | None = None) -> dict | str:
     """The exact request one call sends and its weight, with a context budget for adaptive profiles (pure). The payload is
-    built by the harness's wire (``model.request_payload``) with the call's schema as the format. Codes: a contract
-    verdict · ``unknown_target`` · ``written`` (its cells are filled; a filled cell is never asked again) ·
-    ``over_capacity`` (heavier than the model's ``max_weight``) · ``context_over_capacity`` (the window cannot fit the request)
-    · ``context_options_invalid`` (the model lacks a finite positive window or reply budget)."""
+    built by the harness's wire (``model.request_payload``) with the call's schema as the format. A ``repair`` (the
+    line's repair record) is shown to the call, and its ``rejected`` replies (each a whole reply, ``{"choices": ...}``
+    and/or ``{"holes": ...}``) take their labels out of a single finite choice. ``reply_tokens`` replaces the reply
+    allowance (a truncated call's one larger retry); its budget then records ``truncated_at``, the allowance it
+    replaces. Codes: a contract verdict · ``unknown_target`` · ``written`` (its cells are filled; a filled cell is never
+    asked again) · ``over_capacity`` (heavier than the model's ``max_weight``) · ``context_over_capacity`` (the window
+    cannot fit the request) · ``context_options_invalid`` (the model lacks a finite positive window or reply budget) ·
+    ``no_remaining_choices`` (every label of the one choice was rejected)."""
     context = call_context(contract, qualname)
     if isinstance(context, str):
         return context
@@ -1960,7 +2002,7 @@ def call_payload(contract: dict, qualname: str, record: dict, api: str, repair: 
         options = schema.get("properties", {}).get("choices", {}).get("properties", {})
         if len(options) == 1 and "holes" not in schema.get("properties", {}):
             name, slot = next(iter(options.items()))
-            rejected = {selection.get(name) for selection in repair["rejected"]}
+            rejected = {reply["choices"].get(name) for reply in repair.get("rejected", []) if isinstance(reply, dict) and isinstance(reply.get("choices"), dict)}
             slot["enum"] = [label for label in slot["enum"] if label not in rejected]
             if not slot["enum"]:
                 return "no_remaining_choices"
@@ -1980,6 +2022,9 @@ def call_payload(contract: dict, qualname: str, record: dict, api: str, repair: 
     options, write_budget = _write_budget(context, prompt, record)
     if isinstance(options, str):
         return options
+    if reply_tokens is not None:
+        options = {**options, "num_predict": reply_tokens}
+        write_budget = {**write_budget, "num_predict": reply_tokens, "truncated_at": write_budget.get("num_predict")}
     messages = [{"role": "user", "content": prompt}]
     options, window = wire.context_budget(api, messages, options, record.get("context_limit"))
     if window and isinstance(window["num_ctx"], str):
@@ -1991,6 +2036,69 @@ def call_payload(contract: dict, qualname: str, record: dict, api: str, repair: 
 def _log(out_dir: Path, entry: dict) -> None:
     with (out_dir / "calls.jsonl").open("a") as f:
         f.write(json.dumps(entry, ensure_ascii=False) + "\n")
+
+
+_FRAMING_TOKENS = 1024  # the chat template's share of a window (decisions.context_window)
+
+
+def _larger_reply(request: dict, record: dict) -> int | None:
+    """The one larger reply allowance a truncated write call is retried with (pure): twice the allowance it had, held to
+    what its window leaves after the prompt (a byte a token, as ``decisions.context_window`` counts) and the chat
+    framing. The window is the request's adaptive one (``context``: up to the model's declared capacity), else the
+    profile's fixed ``num_ctx``; with neither, the doubled allowance stands. ``None`` when the call had no allowance or
+    no larger one fits."""
+    old = (request.get("write_budget") or {}).get("num_predict")
+    if not isinstance(old, int) or isinstance(old, bool) or old <= 0:
+        return None
+    window = request.get("context")
+    if isinstance(window, dict):
+        maximum, prompt_bytes = window.get("maximum"), window.get("prompt_bytes")
+    else:
+        maximum = (record.get("options") or {}).get("num_ctx")
+        prompt_bytes = sum(len(str(m.get("content", "")).encode("utf-8", errors="surrogatepass")) for m in request["payload"].get("messages", []))
+    larger = 2 * old
+    if isinstance(maximum, int) and isinstance(prompt_bytes, int):
+        larger = min(larger, maximum - prompt_bytes - _FRAMING_TOKENS)
+    return larger if larger > old else None
+
+
+def _sent(send: Callable, endpoint: str, api: str, timeout_s: float, qualname: str, request: dict) -> tuple:
+    """One write call sent and read: ``(entry, reply)``. ``entry`` is its ``calls.jsonl`` record: the call's weight,
+    budget and window, ``request`` (the payload exactly as sent: messages, format, options), and the raw ``reply`` with
+    its ``telemetry``, or ``transport`` (the failure). ``reply`` is the reply read as JSON, or ``None`` with
+    ``entry["fill"]`` naming why it is not: ``truncated`` or ``unparseable`` (``decisions.reply_failure``)."""
+    entry = {"qualname": qualname, "weight": request["weight"], "ignored": request["ignored"], "write_budget": request["write_budget"]}
+    if "context" in request:
+        entry["context"] = request["context"]
+    entry["request"] = request["payload"]
+    try:
+        content, telemetry = send(endpoint, request["payload"], timeout_s, api)
+    except wire.TransportError as exc:
+        return {**entry, "transport": str(exc)}, None
+    entry = {**entry, "telemetry": telemetry, "reply": content}
+    try:
+        return entry, json.loads(content)
+    except ValueError:
+        return {**entry, "fill": decisions.reply_failure(telemetry.get("done_reason"))}, None
+
+
+def _ask(send: Callable, endpoint: str, api: str, timeout_s: float, contract: dict, qualname: str, record: dict, repair: dict | None, request: dict) -> tuple:
+    """The write call for one function, with its one larger retry (docs/ARCHITECTURE.md, The build, item 3): a reply
+    truncated at its allowance is asked once more, the same call with ``_larger_reply``'s allowance. Returns
+    ``(entries, reply, code)``: ``entries`` the calls' ``calls.jsonl`` records, in order (one, or the truncated call and
+    its retry); ``reply`` the last reply read as JSON, or ``None`` with ``code`` naming why: ``transport`` ·
+    ``unparseable`` · ``decisions.REPLY_BUDGET`` (truncated again on the retry, or no larger allowance fits: the
+    truncated record then names it under ``retry``). ``code`` is ``""`` with a reply."""
+    entry, reply = _sent(send, endpoint, api, timeout_s, qualname, request)
+    if entry.get("fill") != "truncated":
+        return [entry], reply, "transport" if "transport" in entry else entry.get("fill", "")
+    larger = _larger_reply(request, record)
+    retry = call_payload(contract, qualname, record, api, repair, reply_tokens=larger) if larger else "no_larger_reply"
+    if isinstance(retry, str):
+        return [{**entry, "retry": retry}], None, decisions.REPLY_BUDGET
+    again, reply = _sent(send, endpoint, api, timeout_s, qualname, retry)
+    code = "transport" if "transport" in again else again.get("fill", "")
+    return [entry, again], reply, decisions.REPLY_BUDGET if code == "truncated" else code
 
 
 def write_asked_test(contract: dict, tests: list, out_dir: Path) -> str:
@@ -2338,6 +2446,131 @@ def revise_contract(
     return status, new, done, outcome
 
 
+# ── What a play leaves for the line: its junction and its calibration rows (docs/ARCHITECTURE.md, The build) ─────────
+
+_SIGMA_KEYS = ("total_mutants", "killed", "minimal_test_count")
+# The order a function's junction hand-backs route in when it has several: a contradiction is reissued at once; an
+# unreadable pin is the harness's; a judge call that left no verdict, the founder's; a question waits for the teacher;
+# a record the judge could not tell, for the founder.
+_JUNCTION_ORDER = (decisions.INTENT_CONTRADICTS, decisions.INTENT_UNREAD, decisions.INTENT_UNCHECKED, decisions.INTENT_NOT_ENTAILED, decisions.INTENT_CANNOT_TELL)
+_CLEAR_VERDICTS = ("entailed", "outside_domain")
+_CHECKED = ("checked", "nothing_to_check")  # junction.CHECKED: a judge call that left verdicts
+
+
+def _step_payloads(unit: Path, verb: str) -> dict:
+    """Every ``--json`` payload Detective printed for ``verb`` in a play folder, read back from the output the Detective
+    phase keeps whole (``step_NN_<verb>.txt``, ``daemon.drive``), by the function's key in Detective
+    (``<path>::<name>``), in the order they ran: ``{<key>: [payload, ...]}``. A step whose output does not begin with
+    one JSON object naming its function is passed over."""
+    steps = sorted((int(file.name.split("_")[1]), file) for file in unit.glob(f"step_*_{verb}.txt") if file.name.split("_")[1].isdigit())
+    found: dict = {}
+    for _number, file in steps:
+        try:
+            payload, _end = json.JSONDecoder().raw_decode(file.read_text().lstrip())
+        except (OSError, ValueError):
+            continue
+        if isinstance(payload, dict) and isinstance(payload.get("function"), str):
+            found.setdefault(payload["function"], []).append(payload)
+    return found
+
+
+def _sigma(payload: object) -> dict:
+    """A function's measured σ from its final converge payload (pure): ``total_mutants``, ``killed`` and
+    ``minimal_test_count``, each an int or ``None`` where the payload holds none."""
+    held = payload if isinstance(payload, dict) else {}
+    return {key: held[key] if isinstance(held.get(key), int) and not isinstance(held.get(key), bool) else None for key in _SIGMA_KEYS}
+
+
+def _pin_file(outcome: object, out_dir: Path) -> str | None:
+    """The test file Detective last wrote one function's pins into in this play, the last non-null ``written_path`` of
+    its converge runs, relative to the play folder (both sides resolved); ``None`` when it wrote none (a converge can
+    settle on the intent tests alone)."""
+    runs = outcome.get("runs") if isinstance(outcome, dict) else None
+    for run in reversed(runs if isinstance(runs, list) else []):
+        path = run.get("written_path") if isinstance(run, dict) else None
+        if isinstance(path, str) and path:
+            try:
+                return str(Path(path).resolve().relative_to(out_dir.resolve()))
+            except ValueError:
+                return path
+    return None
+
+
+def _first_handback(found: list) -> dict | None:
+    """The hand-back a function is routed by when it has several (pure): the first in ``_JUNCTION_ORDER``, any other
+    ending before them all (Detective's or the call's: a function that has one has no junction), the earlier of two
+    with one ending; ``None`` for none."""
+    def rank(handback: dict) -> int:
+        ending = handback.get("ending")
+        return _JUNCTION_ORDER.index(ending) + 1 if ending in _JUNCTION_ORDER else 0
+
+    return min(found, key=rank) if found else None
+
+
+def _junction_clear(junction: object) -> bool:
+    """Whether a function's junction found nothing against its fill (pure): its check left verdicts (``checked`` or
+    ``nothing_to_check``), it handed nothing back, and every record it read was judged ``entailed`` or
+    ``outside_domain``. A function with no junction (no pins) is clear."""
+    if not isinstance(junction, dict):
+        return True
+    if junction.get("check") not in _CHECKED:
+        return False
+    judged = junction.get("judged") if isinstance(junction.get("judged"), dict) else {}
+    records = junction.get("records") if isinstance(junction.get("records"), list) else []
+    verdicts = [(judged.get(r.get("id")) or {}).get("verdict") if isinstance(r, dict) else None for r in records]
+    return not junction.get("handbacks") and all(verdict in _CLEAR_VERDICTS for verdict in verdicts)
+
+
+def _fates(outcome: str, skipped: list, driven: object, junctions: dict, sigmas: dict) -> dict:
+    """What became of each function a play reached, for its calibration rows (pure): ``{qualname: {"route", "ending",
+    "sigma", "clear"}}``. A skipped function (``skipped``: ``<code>@<qualname>``): ``skipped`` under its own code. When
+    the play wrote its module, each function Detective ran: its route and ending, or ``handback`` under the first of its
+    junction hand-backs (``_first_handback``); ``sigma`` from its final converge (``sigmas``); ``clear`` from its
+    junction (``_junction_clear``). A function in neither is left out: its row reads ``skipped`` under the play's
+    outcome."""
+    blank = {key: None for key in _SIGMA_KEYS}
+    fates = {name: {"route": "skipped", "ending": code, "sigma": blank, "clear": False} for code, _, name in (s.partition("@") for s in skipped)}
+    functions = driven.get("functions") if outcome == "written" and isinstance(driven, dict) else None
+    for qualname, result in (functions or {}).items():
+        junction = junctions.get(qualname)
+        handed = _first_handback((junction or {}).get("handbacks") or [])
+        route, ending = ("handback", handed["ending"]) if handed else (result.get("route"), result.get("ending"))
+        fates[qualname] = {"route": route, "ending": ending, "sigma": sigmas.get(qualname, blank), "clear": _junction_clear(junction)}
+    return fates
+
+
+def _calibration_rows(model_key: str, calls: list, fates: dict, outcome: str) -> list:
+    """One calibration row per write call, in the order the calls were made and logged (``harvest.py``, ``row``; pure):
+    the call's own fields from its ``calls.jsonl`` record (its form, score and prompt size from its budget, its tokens and
+    done reason from its telemetry, its fill code: ``transport`` for a call that never answered), and what became of its
+    function (``_fates``; ``skipped`` under ``outcome`` for a function Detective never ran). ``correct``: this call's
+    own reply was filled, its function routed ``done``, and its junction is clear."""
+    rows = []
+    for entry in calls:
+        report, telemetry = entry.get("write_budget") or {}, entry.get("telemetry") or {}
+        fate = fates.get(entry["qualname"]) or {"route": "skipped", "ending": outcome, "sigma": {key: None for key in _SIGMA_KEYS}, "clear": False}
+        code = "transport" if "transport" in entry else entry.get("fill", "")
+        rows.append(
+            {
+                "model": model_key,
+                "form": report.get("form"),
+                "qualname": entry["qualname"],
+                "score": report.get("score"),
+                "prompt_chars": report.get("prompt_chars"),
+                "thinking": report.get("thinking"),
+                "output_tokens": telemetry.get("output_tokens"),
+                "prompt_tokens": telemetry.get("prompt_tokens"),
+                "done_reason": telemetry.get("done_reason"),
+                "fill": code,
+                "route": fate["route"],
+                "ending": fate["ending"],
+                "sigma": fate["sigma"],
+                "correct": code == "filled" and fate["route"] == "done" and fate["clear"],
+            }
+        )
+    return rows
+
+
 def play(
     contract_path: Path,
     out_dir: Path,
@@ -2356,27 +2589,39 @@ def play(
     run goes on (the founder, 2026-10-06: «Skip just the failed function»). When every function is written, the module
     and its intent tests are written under ``out_dir``, and Detective runs on them there in the contract's typed order,
     the harness following Detective's own record (``daemon.drive``; its records and endings are the record's
-    ``detective``), and every test Detective asks for written as Detective rendered it (``write_asked_test``). Every
-    write call
-    is logged whole in ``out_dir/calls.jsonl``: its weight, the raw reply, the telemetry, the fill's code. No retry and
-    no test: writing is raw generation. Each ending the phase hands back is written to ``out_dir/handbacks.jsonl``,
-    routed to its receivers (``handbacks``). A stop before Detective carries the skipped function and its call
-    evidence, or the folder's refusal when no function was reached. A checked contract is saved even if it was
-    already filled, so a receiver can replay from the run folder.
+    ``detective``), and every test Detective asks for written as Detective rendered it (``write_asked_test``). Each
+    function Detective brings to done is read at its junction (``junction.run``, its pin file the one its converge
+    wrote): its record is ``junction[<qualname>]`` and its hand-backs join the routed ones.
+
+    The write calibration is the profile's merged with the shipped measurements (``budget.profile_calibration``; one
+    that cannot be read refuses the run as ``budget_calibration:<code>``). Before a call, a form the model has
+    measurably never completed is not asked (``budget.route`` over the profile: ``decompose``). A
+    reply truncated at its allowance is asked once more with a larger one (``_ask``), and a second truncation is
+    ``reply_budget``. A reply identical to one the line already rejected for the function (its repair's ``rejected``)
+    is refused as ``bad_reply:repeated`` before it is filled. Every write call is logged whole in
+    ``out_dir/calls.jsonl``: its weight, the request exactly as sent, the raw reply, the telemetry, the fill's code; and
+    each has its calibration row, in the same order, in ``out_dir/calibration.jsonl`` (``harvest.py``), completed once
+    Detective and the junction have read its function. Each ending the phase hands back is written to
+    ``out_dir/handbacks.jsonl``, routed to its receivers (``handbacks``). A stop before Detective carries the skipped
+    function and its call evidence, or the folder's refusal when no function was reached. A checked contract is saved
+    even if it was already filled, so a receiver can replay from the run folder.
 
     Returns the run's record, written to ``out_dir/play.json``. Its ``grant`` names who holds each authority for the
     unit (R1): the code writer is the model; the contract writer and admission are recorded as the caller gives them,
     ``None`` when not given. Its ``outcome`` is ``written``; ``incomplete``, with ``skipped`` naming each skipped
-    function as ``<code>@<qualname>`` (``transport``, ``unparseable``, ``over_capacity``, ``bad_reply:…``); or the code
-    that refused the run before any call. Its ``done`` is ``True`` only when the module was written, the folder's setup
-    routes ``done`` and every function of the contract routes ``done`` (``decisions.admission_bar`` gives ``pass`` over
-    the play's own routes); any other ending records ``False``. ``chat`` stands in for the wire in tests, and
-    ``runner`` for Detective's CLI.
+    function as ``<code>@<qualname>`` (``transport``, ``unparseable``, ``reply_budget``, ``decompose``,
+    ``over_capacity``, ``bad_reply:…``); or the code that refused the run before any call. Its ``done`` is ``True`` only
+    when the module was written, the folder's setup routes ``done``, every function of the contract routes ``done``
+    (``decisions.admission_bar`` gives ``pass`` over the play's own routes), and every junction's check left verdicts
+    and handed nothing back (a failed check with nothing handed back is handed back ``intent:unchecked``); any other
+    ending records ``False``. Its ``sandbox`` is ``detective.sandbox_state()``, whether Detective's runs are contained. ``chat`` stands in for the wire in tests, and ``runner`` for Detective's CLI.
     """
     out_dir.mkdir(parents=True, exist_ok=True)
     grant = {"contract_writer": contract_writer, "code_writer": model_key, "admission": admission}
-    record: dict = {"contract": str(contract_path), "model": model_key, "grant": grant, "out": str(out_dir), "calls": 0, "skipped": [], "outcome": "", "done": False}
+    record: dict = {"contract": str(contract_path), "model": model_key, "grant": grant, "out": str(out_dir), "sandbox": detective.sandbox_state(), "calls": 0, "skipped": [], "outcome": "", "done": False}
     routed: list = []
+    calls: list = []  # every write call's calls.jsonl record, in order: the calibration rows' source
+    targets: dict = {}  # each function's key in Detective, once the contract is read
 
     def hand_back(qualname: str, ending: str, evidence: dict | None = None) -> None:
         routed.append(
@@ -2407,6 +2652,12 @@ def play(
             record["exit_code"] = 3 if exit_code == 0 and not record["done"] else exit_code
         else:
             record["exit_code"] = 1 if outcome == "incomplete" else 2
+        if calls:
+            converged = _step_payloads(out_dir, "converge") if outcome == "written" else {}
+            sigmas = {q: _sigma(converged[key][-1]) for q, key in targets.items() if key in converged}
+            fates = _fates(outcome, record["skipped"], record.get("detective"), record.get("junction") or {}, sigmas)
+            rows = _calibration_rows(model_key, calls, fates, outcome)
+            (out_dir / "calibration.jsonl").write_text("".join(json.dumps(row, ensure_ascii=False) + "\n" for row in rows))
         (out_dir / "play.json").write_text(json.dumps(record, indent=1, ensure_ascii=False))
         return record
 
@@ -2417,19 +2668,32 @@ def play(
     verdict = contract_verdict(contract)
     if verdict != "ok":
         return finish(verdict)
-    model = MODELS.get(model_key)
-    if model is None:
+    profile = MODELS.get(model_key)
+    if profile is None:
         return finish("unknown_model")
+    # The write calibration is the profile's merged with the shipped measurements; σ-routing reads the profile itself.
+    calibration = budget.profile_calibration(model_key, profile)
+    if isinstance(calibration, str):
+        return finish(f"budget_calibration:{calibration}")
+    model = {**profile, "write_calibration": calibration}
     snapshot = out_dir / "contract.json"
     snapshot.write_text(json.dumps(contract, indent=1, ensure_ascii=False))
+    targets.update((qualname, key) for qualname, key in detective_targets(contract))
     api = wire.resolve_api(model["api"])
     endpoint = wire.resolve_endpoint(api, model.get("endpoint") or "")
     send = chat or wire.chat
+    timeout_s = model.get("timeout_s") or _DEFAULT_TIMEOUT_S
     for qualname in call_order(contract):
         node = _find(contract, qualname)[0]
         if qualname in excluded:
             if node["code"] is None or node["signature"] is None:
                 skip(qualname, "excluded_unfilled")
+            continue
+        if node.get("signature") is not None and node.get("code") is not None:
+            continue  # written: a filled cell is never asked again
+        form = _reply_form(node.get("ast_template"))
+        if budget.route(model_key, profile, form) == "decompose":  # measured never to complete: no call is made
+            skip(qualname, decisions.DECOMPOSE, {"form": form})
             continue
         repair = (repairs or {}).get(qualname)
         request = call_payload(contract, qualname, model, api, repair)
@@ -2438,33 +2702,19 @@ def play(
         if isinstance(request, str):
             skip(qualname, request)
             continue
-        entry = {"qualname": qualname, "weight": request["weight"], "ignored": request["ignored"], "write_budget": request["write_budget"]}
-        if "context" in request:
-            entry["context"] = request["context"]
-        try:
-            content, telemetry = send(endpoint, request["payload"], model.get("timeout_s") or _DEFAULT_TIMEOUT_S, api)
-        except wire.TransportError as exc:
-            failure = {**entry, "transport": str(exc)}
-            _log(out_dir, failure)
-            skip(qualname, "transport", failure)
-            continue
-        record["calls"] += 1
-        try:
-            reply = json.loads(content)
-        except ValueError:
-            code = decisions.reply_failure(telemetry.get("done_reason"))
-            failure = {**entry, "telemetry": telemetry, "fill": code, "reply": content}
-            _log(out_dir, failure)
-            skip(qualname, code, failure)
-            continue
-        if repair and isinstance(reply, dict) and "holes" not in reply and reply.get("choices") in repair["rejected"]:
-            code = "bad_reply:repeated_choices"
-        else:
-            code, contract = fill(contract, qualname, reply)
-        result = {**entry, "telemetry": telemetry, "fill": code, "reply": content}
-        _log(out_dir, result)
+        entries, reply, code = _ask(send, endpoint, api, timeout_s, contract, qualname, model, repair, request)
+        record["calls"] += sum(1 for entry in entries if "transport" not in entry)
+        if reply is not None:
+            if repair and reply in (repair.get("rejected") or []):
+                code = decisions.REPEATED  # refused before fill, so before Detective
+            else:
+                code, contract = fill(contract, qualname, reply)
+            entries[-1]["fill"] = code
+        for entry in entries:
+            _log(out_dir, entry)
+        calls.extend(entries)
         if code != "filled":
-            skip(qualname, code, result)
+            skip(qualname, code, entries[-1])
             continue
         snapshot.write_text(json.dumps(contract, indent=1, ensure_ascii=False))
     if record["skipped"]:
@@ -2503,9 +2753,25 @@ def play(
         contracts=judged,
     )
     routed.extend(handbacks(record["detective"]))
+    # Each function Detective brought to done is read at its junction: its pins against its intent. Imported here, as
+    # the junction reads this module's own readings.
+    from . import junction
+
+    record["junction"] = {}
+    for qualname, outcome in record["detective"]["functions"].items():
+        pin_file = _pin_file(outcome, out_dir) if outcome.get("route") == "done" else None
+        if pin_file is None:
+            continue
+        read = junction.run(out_dir, contract, qualname, pin_file, model_key, chat=chat)
+        record["junction"][qualname] = read
+        for found in read.get("handbacks") or []:
+            hand_back(found["function"], found["ending"], found.get("evidence"))
+        if read.get("check") not in junction.CHECKED and not read.get("handbacks"):
+            hand_back(qualname, decisions.INTENT_UNCHECKED, {"check": read.get("check")})  # no verdict passes nothing
     setup = {key: record["detective"]["setup"].get(key) for key in ("route", "ending")}
     routes = {q: {key: f.get(key) for key in ("route", "ending")} for q, f in record["detective"]["functions"].items()}
-    record["done"] = decisions.admission_bar("written", setup, routes, call_order(contract)) == "pass"
+    passed = decisions.admission_bar("written", setup, routes, call_order(contract)) == "pass"
+    record["done"] = passed and all(read.get("check") in junction.CHECKED and not read.get("handbacks") for read in record["junction"].values())
     return finish("written")
 
 
@@ -2608,7 +2874,11 @@ def main(argv: list | None = None) -> int:
     ``contract-write INSTRUCTIONS --path MODULE.py --out CONTRACT`` (the contract writer's seat, one call: the
     contract written, or the seat's refusal with what it refused in ``CONTRACT.refused.json``) ·
     ``contract-write INSTRUCTIONS --current CONTRACT --handback HANDBACKS --function QUALNAME --out NEXT`` (the
-    receiver's ``contract_wrong``: the next version, recorded in ``NEXT.revision.json``; ``_revise_command``). Exit
+    receiver's ``contract_wrong``: the next version, recorded in ``NEXT.revision.json``; ``_revise_command``) ·
+    ``line CONTRACT --out RUN [--target REPO]`` (the whole cycle; prints its DO THIS block, ``line.do_this``) ·
+    ``answer CONTRACT QUESTIONS ANSWERS --out NEXT`` (the teacher's answers written into the next revision) ·
+    ``calibrate RUN... [--write]`` (the measured calibration rows; ``--write`` merges them into the shipped data) ·
+    ``harvest RUN... --out FILE`` (the verified request and fill pairs, as the learner's curriculum). Exit
     codes: 0 written, and every function's ending is clean, or reissued, or a contract written, revised or seated · 1
     incomplete (each skipped function is printed), a function handed back, a contract the seat refused (a form
     ``seat`` refused among them), or a revision that changed nothing · 2 refused before any call (an unreadable file
@@ -2652,10 +2922,33 @@ def main(argv: list | None = None) -> int:
     driver.add_argument("form", help="a JSON file: the module in the contract writer's form")
     driver.add_argument("--out", required=True, help="where the seated contract is written")
     driver.add_argument("--revises", type=Path, help="the exact contract snapshot of the version being revised")
+    answering = commands.add_parser("answer", help="write the teacher's answers into the next contract revision")
+    answering.add_argument("contract", help="the filled contract snapshot the questions were asked of")
+    answering.add_argument("questions", help="the run's questions.json")
+    answering.add_argument("answers", help="a JSON file in the uroboros.answers/1 form")
+    answering.add_argument("--out", required=True, help="where the revised contract is written")
+    measured = commands.add_parser("calibrate", help="summarise the calibration rows of runs; --write merges them into the shipped profile data")
+    measured.add_argument("runs", nargs="+")
+    measured.add_argument("--write", action="store_true")
+    harvested = commands.add_parser("harvest", help="collect the verified (request, fill) pairs of runs as training examples")
+    harvested.add_argument("runs", nargs="+")
+    harvested.add_argument("--out", required=True)
     args = parser.parse_args(argv)
     if args.command == "schema":
         print(json.dumps(contract_schema(), ensure_ascii=False, indent=2))
         return 0
+    if args.command == "answer":
+        from .answer import answer_command
+
+        return answer_command(Path(args.contract), Path(args.questions), Path(args.answers), Path(args.out))
+    if args.command == "calibrate":
+        from .budget import calibrate_command
+
+        return calibrate_command([Path(run) for run in args.runs], args.write)
+    if args.command == "harvest":
+        from .harvest import harvest_command
+
+        return harvest_command([Path(run) for run in args.runs], Path(args.out))
     args.model = args.model or (LINE_MODEL if args.command in ("line", "request") else DEFAULT_MODEL)
     if args.command == "line":
         from .line import execute_line
@@ -2671,7 +2964,9 @@ def main(argv: list | None = None) -> int:
             contract_writer=args.contract_writer,
             target=Path(args.target) if args.target else None,
         )
-        print(result["outcome"])
+        from .line import do_this
+
+        print(do_this(result) if result["outcome"] != "out_exists" else result["outcome"])
         return 0 if result["outcome"] == "done" else 2 if result["outcome"] == "out_exists" else 1
     if args.command == "seat":
         return _seat_command(Path(args.form), Path(args.out), args.revises)

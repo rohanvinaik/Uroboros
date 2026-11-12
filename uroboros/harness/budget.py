@@ -1,8 +1,11 @@
 """Score the structured contract and size local AST replies from measured calls."""
 
 import ast
+import copy
+import json
 import math
 import warnings
+from pathlib import Path
 
 
 def _json_nodes(value):
@@ -247,22 +250,197 @@ def calibrate(rows, margin):
 # the two are merged per form. The routing threshold is data, not a guess: a form is handed back for decomposition
 # only when the model has at least DECOMPOSE_AFTER measured attempts at it and none was correct.
 
+
 DECOMPOSE_AFTER = 3
+SHIPPED = Path(__file__).with_name("calibration.json")
+# A form new to the shipped file takes the margin of the one form the shipped profile has measured (qwen3.5-4b,
+# holes:expr, 2.0); calibrate's own reviewed margin replaces it by hand.
+DEFAULT_MARGIN = 2.0
+
+
+def _row_key(row):
+    """A row's identity: its JSON with keys sorted. The same measurement given twice is one row."""
+    return json.dumps(row, sort_keys=True, ensure_ascii=False, default=str)
+
+
+def _forms_ok(forms):
+    """One model's calibration: ``{<form>: {"rows": [...], "margin"?: ...}}``, each form a str, each entry a dict
+    whose rows are a list. The rows themselves are calibrate's to judge."""
+    return isinstance(forms, dict) and all(
+        isinstance(form, str) and isinstance(entry, dict) and isinstance(entry.get("rows"), list) for form, entry in forms.items()
+    )
+
+
+def _shipped_ok(shipped):
+    """calibration.json's shape: ``{<model key>: <one model's calibration>}``."""
+    return isinstance(shipped, dict) and all(isinstance(key, str) and _forms_ok(forms) for key, forms in shipped.items())
+
+
+def load_shipped(path=None):
+    """The shipped calibration (calibration.json beside this module, or ``path``), or ``"invalid"`` when it cannot be
+    read in its shape."""
+    try:
+        shipped = json.loads(Path(path or SHIPPED).read_text())
+    except (OSError, ValueError):
+        return "invalid"
+    return shipped if _shipped_ok(shipped) else "invalid"
+
+
+def _cautious_margin(margins):
+    """The largest usable margin of those given (the cautious end: a larger margin reserves a longer reply); when none
+    is usable, the first one given, so calibrate names it ``invalid``; None when none is given."""
+    usable = [m for m in margins if _margin_ok(m)]
+    if usable:
+        return max(usable)
+    return next((m for m in margins if m is not None), None)
+
+
+def _merged(own, theirs):
+    """Two calibrations of one model, merged per form (pure; neither is changed, and the rows are copies): each form's
+    rows, the profile's first, each row once, and the cautious end of the two margins."""
+    out = {}
+    for form in [*own, *(f for f in theirs if f not in own)]:
+        entries = [entry for entry in (own.get(form), theirs.get(form)) if entry is not None]
+        rows, seen = [], set()
+        for entry in entries:
+            for row in entry["rows"]:
+                key = _row_key(row)
+                if key not in seen:
+                    seen.add(key)
+                    rows.append(copy.deepcopy(row))
+        out[form] = {"margin": _cautious_margin([entry.get("margin") for entry in entries]), "rows": rows}
+    return out
+
+
+def _model_calibration(model_key, record):
+    """The profile's and the shipped file's calibration of one model, merged; ``"invalid"`` when the profile's own
+    calibration is not in its shape, ``"invalid:shipped"`` when the shipped file is not."""
+    own = record.get("write_calibration", {}) if isinstance(record, dict) else None
+    if not _forms_ok(own):
+        return "invalid"
+    shipped = load_shipped()
+    if shipped == "invalid":
+        return "invalid:shipped"
+    return _merged(own, shipped.get(model_key, {}))
+
+
+def _measured(row):
+    """A measured attempt: the model replied (an int ``output_tokens``), and the line typed the fill (a bool
+    ``correct``) under a known setup (a bool ``thinking``). A call that never got a reply measures nothing."""
+    return isinstance(row, dict) and _is_count(row.get("output_tokens")) and isinstance(row.get("correct"), bool) and isinstance(row.get("thinking"), bool)
+
+
+def _decision(rows, thinking):
+    """``"decompose"`` when the measured attempts of one setup number at least DECOMPOSE_AFTER and none is correct,
+    else ``"call"`` (pure). A truncated reply is not an attempt here: it ran out of reply allowance, whose remedy is
+    the larger retry and then ``reply_budget``, never a split hole (one ending, one remedy)."""
+    attempts = [row for row in rows if _measured(row) and row["thinking"] is thinking and row.get("fill") != "truncated"]
+    return "decompose" if len(attempts) >= DECOMPOSE_AFTER and not any(row["correct"] for row in attempts) else "call"
 
 
 def profile_calibration(model_key, record):
     """The write calibration for one model (pure over the shipped file): ``record["write_calibration"]`` merged per
-    form with the rows calibration.json holds for ``model_key``, as ``{<form>: {"margin", "rows"}}``."""
-    raise NotImplementedError
+    form with the rows calibration.json holds for ``model_key``, as ``{<form>: {"margin", "rows"}}``.
+
+    Per form the rows are the profile's then the shipped file's, each row once (the same JSON is one row), and the
+    margin is the larger usable one of the two. A form none of whose rows ``calibrate`` can measure is left out: a
+    harvest row may lack ``prompt_tokens`` or ``output_tokens``, and such a form is uncalibrated, so the write call
+    uses the profile's reservation rather than failing ``no_rows``. The profile's rows, which carry only calibrate's
+    keys, merge unchanged. Codes: ``invalid`` (the profile's ``write_calibration`` is not ``{<form>: {"rows": list,
+    ...}}``) · ``invalid:shipped`` (calibration.json cannot be read in its shape)."""
+    merged = _model_calibration(model_key, record)
+    if isinstance(merged, str):
+        return merged
+    return {form: entry for form, entry in merged.items() if any(_measure(row) is not None for row in entry["rows"])}
 
 
 def route(model_key, record, form):
     """``"call"`` or ``"decompose"``: decompose only when the measured rows for (model, form) number at least
-    ``DECOMPOSE_AFTER`` and none is correct."""
-    raise NotImplementedError
+    ``DECOMPOSE_AFTER`` and none is correct.
+
+    The rows are the merged ones (``profile_calibration``'s, before it leaves out forms calibrate cannot measure). A
+    measured row is one attempt the model replied to and the line typed: an int ``output_tokens``, a bool ``correct``,
+    and a bool ``thinking`` equal to this profile's setting (``record["think"] is True``), since thinking changes what
+    the model completes. A call that never got a reply measures nothing; a refused or wrong fill is a failed attempt;
+    a truncated one (``fill`` ``truncated``) is not counted, since its remedy is a larger reply allowance
+    (``reply_budget``), not a split hole. A calibration that cannot be read decides nothing: ``"call"``, and the write
+    call reports it."""
+    merged = _model_calibration(model_key, record)
+    if isinstance(merged, str):
+        return "call"
+    return _decision((merged.get(form) or {}).get("rows", []), record.get("think") is True)
 
 
 def merge_rows(shipped, model_key, rows):
     """``shipped`` (calibration.json's object) with ``rows`` (harvest rows of ``model_key``) added per form, each row
-    once (pure)."""
-    raise NotImplementedError
+    once (pure).
+
+    A row is added under its own ``form``, to a form new to the file with ``DEFAULT_MARGIN``. A row of another model,
+    without a str ``form``, or that is not a measured attempt (``_measured``: no reply was measured, or its fill was
+    never typed) is not shipped: it carries no measurement. ``shipped`` is not changed. Code: ``invalid`` (``shipped``
+    is not in calibration.json's shape, or ``rows`` is not a list)."""
+    if not _shipped_ok(shipped) or not isinstance(rows, list):
+        return "invalid"
+    out = copy.deepcopy(shipped)
+    for row in rows:
+        if not (_measured(row) and row.get("model") == model_key and isinstance(row.get("form"), str)):
+            continue
+        entry = out.setdefault(model_key, {}).setdefault(row["form"], {"margin": DEFAULT_MARGIN, "rows": []})
+        if _row_key(row) not in {_row_key(kept) for kept in entry["rows"]}:
+            entry["rows"].append(copy.deepcopy(row))
+    return out
+
+
+def _shown(value):
+    return f"{value:.3f}" if isinstance(value, float) else str(value)
+
+
+def _setup_line(model_key, form, thinking, rows):
+    """One summary line of ``calibrate``: a model's measured rows for one form and setup, the route they give, and the
+    ratios calibrate measures from them (or its code, ``no_rows``, when it can measure none)."""
+    measured = [row for row in rows if _measured(row) and row["thinking"] is thinking]
+    stats = calibrate(rows, DEFAULT_MARGIN)
+    ratio = stats["thinking" if thinking else "plain"] if isinstance(stats, dict) else stats
+    chars = stats["chars_per_token"] if isinstance(stats, dict) else stats
+    return (
+        f"{model_key}\t{form}\t{'thinking' if thinking else 'plain'}\trows={len(measured)}"
+        f"\tcorrect={sum(row['correct'] for row in measured)}\troute={_decision(rows, thinking)}"
+        f"\ttokens_per_point={_shown(ratio)}\tchars_per_token={_shown(chars)}"
+    )
+
+
+def calibrate_command(runs, write):
+    """``calibrate RUN... [--write]``: the calibration rows the runs recorded (each play's ``calibration.jsonl``),
+    summarised per model, form and setup: the measured attempts, how many were correct, the route they give, and the
+    ratios ``calibrate`` measures from them at ``DEFAULT_MARGIN``. With ``write`` the measured rows are merged into
+    calibration.json (``merge_rows``) for review in the diff. Exit codes: 0 summarised (and merged) · 1 no measured
+    row · 2 unreadable (a run or its rows, or the shipped file)."""
+    from .harvest import read_rows
+
+    found = read_rows(runs)
+    if isinstance(found, str):
+        print(found)
+        return 2
+    rows = [row for _folder, row in found if _measured(row) and isinstance(row.get("model"), str) and isinstance(row.get("form"), str)]
+    if not rows:
+        print("no_rows")
+        return 1
+    groups: dict = {}
+    for row in rows:
+        groups.setdefault((row["model"], row["form"]), []).append(row)
+    for (model_key, form), group in sorted(groups.items()):
+        for thinking in sorted({row["thinking"] for row in group}):
+            print(_setup_line(model_key, form, thinking, group))
+    if not write:
+        return 0
+    shipped = load_shipped()
+    if shipped == "invalid":
+        print("unreadable:shipped")
+        return 2
+    before = sum(len(entry["rows"]) for forms in shipped.values() for entry in forms.values())
+    for model_key in sorted({row["model"] for row in rows}):
+        shipped = merge_rows(shipped, model_key, rows)
+    after = sum(len(entry["rows"]) for forms in shipped.values() for entry in forms.values())
+    SHIPPED.write_text(json.dumps(shipped, indent=1, ensure_ascii=False) + "\n")
+    print(f"merged {after - before} rows into {SHIPPED}")
+    return 0

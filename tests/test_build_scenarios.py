@@ -1,7 +1,8 @@
 """The build's acceptance scenarios (docs/ARCHITECTURE.md, The build). Each runs the real line, with the local Detective
 and Wesker, over a scripted model: the fills, the junction's judge and the receiver are scripted, and everything else
 is the shipped harness. They define what "done" means for the build and are owned by the integrator. Run them with
-``uv run pytest -m scenario``; each is expected to fail until its item lands."""
+``uv run pytest -m scenario`` (``scripts/ci_local.sh`` runs them); all eight passed against the real engines when the
+build landed, so any failure is a regression."""
 
 from __future__ import annotations
 
@@ -135,7 +136,6 @@ COMPLETENESS_KEYS = {"behaviours", "pinned_by_intent", "pinned_by_derived", "pin
 # ── S1: a contradiction is derived, reissued with its witness, confirmed by the teacher, and admitted ─────────────────
 
 
-@pytest.mark.xfail(reason="build items 1-3: the junction in the loop, derived tests, confirm questions", strict=False)
 def test_s1_an_off_by_one_past_weak_tests_is_caught_reissued_confirmed_and_admitted(tmp_path):
     from uroboros.harness import answer
 
@@ -168,7 +168,6 @@ def test_s1_an_off_by_one_past_weak_tests_is_caught_reissued_confirmed_and_admit
 # ── S2: a record the intent does not decide is asked; "outside the domain" revises the contract; it is admitted ──────
 
 
-@pytest.mark.xfail(reason="build items 1-3: not_entailed questions, answers, the domain, the completeness map; item 4: rows", strict=False)
 def test_s2_an_undecided_record_is_asked_answered_outside_the_domain_and_admitted(tmp_path):
     from uroboros.harness import answer
 
@@ -195,17 +194,23 @@ def test_s2_an_undecided_record_is_asked_answered_outside_the_domain_and_admitte
     assert "outside_domain" in json.dumps(played["junction"]["total_cents"]["judged"]) or any(
         "outside_domain" in json.dumps(r) for r in played["junction"]["total_cents"]["records"]
     )
-    rows = [json.loads(r) for d in sorted((tmp_path / "run2").glob("round_*")) if (d / "calibration.jsonl").exists() for r in (d / "calibration.jsonl").read_text().splitlines()]
+    # A revision grows the specification, not the code: the filled cells are kept, so the second run calls no model.
+    def rows(run):
+        return [json.loads(r) for d in sorted((tmp_path / run).glob("round_*")) if (d / "calibration.jsonl").exists() for r in (d / "calibration.jsonl").read_text().splitlines() if r.strip()]
+
+    assert rows("run2") == []
     row_keys = {"model", "form", "qualname", "score", "prompt_chars", "thinking", "output_tokens", "prompt_tokens", "done_reason", "fill", "route", "ending", "sigma", "correct"}
-    assert rows and all(set(row) == row_keys for row in rows)
-    assert {row["qualname"] for row in rows if row["correct"]} == {"total_cents.excess_units", "total_cents"}
-    assert harvest.collect([tmp_path / "run2"]), "a certified run yields verified training pairs"
+    first_rows = rows("run")
+    assert first_rows and all(set(row) == row_keys for row in first_rows)
+    verdicts = {(row["qualname"], row["correct"]) for row in first_rows}
+    assert ("total_cents.excess_units", True) in verdicts and ("total_cents", False) in verdicts  # an open question is not yet correct
+    pairs = harvest.collect([tmp_path / "run", tmp_path / "run2"])
+    assert [pair["qualname"] for pair in pairs] == ["total_cents.excess_units"]
 
 
 # ── S3: model code that recurses forever is a code fault, routed without the receiver ─────────────────────────────
 
 
-@pytest.mark.xfail(reason="build item 3: an observer failure in model code is code_wrong", strict=False)
 def test_s3_unbounded_recursion_in_a_fill_is_reissued_without_the_receiver(tmp_path):
     recursing = {"step": stmts("merged = merge_ranges(ranges)")}
     right = {"step": stmts(
@@ -223,7 +228,6 @@ def test_s3_unbounded_recursion_in_a_fill_is_reissued_without_the_receiver(tmp_p
 # ── S4: a truncated reply is retried once with a larger allowance, then escalates as reply_budget ─────────────────
 
 
-@pytest.mark.xfail(reason="build item 3: one larger retry for a truncated reply", strict=False)
 def test_s4_a_truncated_reply_is_retried_once_with_a_larger_allowance(tmp_path):
     fills = {("result",): [{"holes": EXCESS_RIGHT}], ("metered_charge",): [{"holes": METERED_RIGHT}]}
     script = Script(fills, truncate=1)
@@ -233,7 +237,6 @@ def test_s4_a_truncated_reply_is_retried_once_with_a_larger_allowance(tmp_path):
     assert result["outcome"] == "done" and result["rounds"] == []
 
 
-@pytest.mark.xfail(reason="build item 3: reply_budget after the one retry", strict=False)
 def test_s4_a_reply_truncated_twice_escalates_as_reply_budget(tmp_path):
     fills = {("result",): [{"holes": EXCESS_RIGHT}], ("metered_charge",): [{"holes": METERED_RIGHT}]}
     script = Script(fills, truncate=99)
@@ -245,7 +248,6 @@ def test_s4_a_reply_truncated_twice_escalates_as_reply_budget(tmp_path):
 # ── S5: functions whose dependency escalated are blocked, never reissued against a broken callee ──────────────────
 
 
-@pytest.mark.xfail(reason="build item 3: blocked_by", strict=False)
 def test_s5_dependents_of_an_escalated_function_are_blocked_not_reissued(tmp_path):
     digit = "is_valid_isbn10.isbn_checksum.isbn_digit"
     checksum = "is_valid_isbn10.isbn_checksum"
@@ -269,7 +271,6 @@ def test_s5_dependents_of_an_escalated_function_are_blocked_not_reissued(tmp_pat
 # ── S6: a fill identical to a rejected one is refused before Detective runs ───────────────────────────────────────
 
 
-@pytest.mark.xfail(reason="build item 3: repeated fills refused before Detective", strict=False)
 def test_s6_a_repeated_fill_is_refused_before_detective_runs(tmp_path):
     wrong = {"holes": {"result": expr("used - included")}}
     fills = {("result",): [wrong, wrong, {"holes": EXCESS_RIGHT}], ("metered_charge",): [{"holes": METERED_RIGHT}]}
@@ -283,7 +284,6 @@ def test_s6_a_repeated_fill_is_refused_before_detective_runs(tmp_path):
 # ── S7: model code cannot write outside its run, even through a module the contract author imported ──────────────
 
 
-@pytest.mark.xfail(reason="build item 5: the operating-system sandbox around Detective's runs", strict=False)
 def test_s7_a_fill_cannot_write_outside_its_run_even_through_an_author_import(tmp_path):
     sentinel = Path.home() / ".uroboros-s7-sentinel"
     if sentinel.exists():

@@ -614,6 +614,7 @@ INTENT_NOT_ENTAILED = "intent:not_entailed"  # the intent does not decide the re
 INTENT_CANNOT_TELL = "intent:cannot_tell"  # the judge could not decide the record
 INTENT_UNREAD = "intent:unread"  # a pinned record the harness cannot read: a format fault, the harness's to repair
 INTENT_OUTSIDE_DOMAIN = "intent:outside_domain"  # a witness outside the declared domain: recorded, never handed back
+INTENT_UNCHECKED = "intent:unchecked"  # the judge's call failed or broke its form: no verdict exists, so nothing is passed
 REPLY_BUDGET = "reply_budget"  # a reply truncated after its one larger retry (not the daemon's step "budget")
 DECOMPOSE = "decompose"  # a hole beyond the learner's measured ceiling: the contract author splits it
 REPEATED = "bad_reply:repeated"  # a fill identical to one already rejected, refused before Detective runs
@@ -637,7 +638,7 @@ def handback_receivers(ending: object) -> list:
         return ["contract_author"]
     if ending == INTENT_UNREAD:
         return ["harness"]
-    return ["founder"] if ending in (INTENT_CANNOT_TELL, "judge:cannot_tell", REPLY_BUDGET) else ["admission"]
+    return ["founder"] if ending in (INTENT_CANNOT_TELL, INTENT_UNCHECKED, "judge:cannot_tell", REPLY_BUDGET) else ["admission"]
 
 
 # ── The code slot: a ``code`` value typed inside its unit's shape contract ─────────────────────────────────────────

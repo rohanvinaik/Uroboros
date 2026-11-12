@@ -12,7 +12,7 @@ from pathlib import Path
 
 import pytest
 
-from uroboros.harness import admission, contract, decisions
+from uroboros.harness import admission, contract, decisions, junction
 
 
 class FakeChat:
@@ -92,9 +92,15 @@ def test_clamp_property():
 """
 
 
-def _judged(*verdicts: str) -> str:
-    """The intent check's reply over the five records the fixture's pin file holds, each as given, else ``agrees``."""
-    return json.dumps({"verdicts": {f"r{i}": (verdicts[i] if i < len(verdicts) else "agrees") for i in range(5)}})
+def _judged(*verdicts) -> str:
+    """The judge's reply over the five records the fixture's pin file holds: each as given, a verdict or ``(verdict,
+    expected, clause)``, else ``entailed``."""
+    out = {}
+    for i in range(5):
+        given = verdicts[i] if i < len(verdicts) else "entailed"
+        verdict, expected, clause = given if isinstance(given, tuple) else (given, None, None)
+        out[f"r{i}"] = {"verdict": verdict, "expected": expected, "clause": clause}
+    return json.dumps({"verdicts": out})
 
 
 def _settled(path: str, unproven: int = 3, crash: int = 2) -> dict:
@@ -172,60 +178,14 @@ def test_the_records_detective_pinned_are_read_by_their_form():
     assert admission.pins(odd) == [{"test": "test_t", "unread": "form"}]
 
 
-def test_the_intent_check_answers_each_record_and_routes_what_it_cannot_pass():
-    """One verdict per readable record, from the verdicts the function's contract allows: agrees, cannot tell, or a
-    contradiction naming an intent test or coverage line. A contradiction is a hand-back to the lead, then Sol (the same
-    question as a failing intent test); a cannot-tell, and a record Detective pinned in a form admission does not read,
-    go to the founder (separation [8])."""
-    form = admission.check_form(2, ["test_clamp", "test_clamp_refuses"], 1)
-    verdicts = ["agrees", "cannot_tell", "contradicts:test_clamp", "contradicts:test_clamp_refuses", "contradicts:covers[0]"]
-    assert form == {"type": "object", "properties": {"r0": {"enum": verdicts}, "r1": {"enum": verdicts}}, "required": ["r0", "r1"], "additionalProperties": False}
-    assert admission.check_form(0, [], 0) == {"type": "object", "properties": {}, "required": [], "additionalProperties": False}
+def test_admission_reads_pins_and_intent_through_the_junction():
+    """One implementation of the judging logic: admission's long-standing names for the pin reader, the intent-test
+    names, the check and its hand-backs are the junction's own."""
+    assert admission.pins is junction.pins and admission.intent_names is junction.intent_names
+    assert admission.intent_check is junction.judge and admission.held_back is junction.handbacks
     assert admission.intent_names("def test_a():\n    pass\n\n\ndef helper():\n    pass\n\n\ndef test_b():\n    pass\n") == ["test_a", "test_b"]
     assert admission.intent_names("def (") == admission.intent_names(None) == []
-    records = admission.pins(PINS)
-    given = {"r0": "agrees", "r1": "contradicts:test_clamp", "r2": "agrees", "r3": "cannot_tell", "r4": "agrees"}
-    backs = admission.held_back("clamp", records, given)
-    every = list(decisions.RECEIVER_DECISIONS)
-    assert backs == [
-        {"function": "clamp", "ending": "intent:contradicts", "evidence": {"pin": records[1], "by": "test_clamp"}, "receivers": ["lead", "sol"], "decisions": every},
-        {"function": "clamp", "ending": "intent:cannot_tell", "evidence": {"pin": records[3]}, "receivers": ["founder"], "decisions": every},
-        {"function": "clamp", "ending": "intent:unread", "evidence": {"pin": records[5]}, "receivers": ["harness"], "decisions": every},
-    ]
-    assert admission.held_back("clamp", records[:1], {"r0": "agrees"}) == []
-    assert admission.held_back("clamp", records[:1], {})[0]["ending"] == "intent:cannot_tell"  # an unanswered record is not passed
-    assert admission.held_back("clamp", records[:1], {"r0": "not_entailed"})[0]["ending"] == "intent:not_entailed"
-    assert admission.held_back("clamp", records[:1], {"r0": "entailed"}) == []
     assert decisions.handback_receivers("audit:fix_failing_test") == ["lead", "sol"] and decisions.handback_receivers("doctor:spiral") == ["admission"]
-
-
-def _node() -> dict:
-    return {
-        "function": "clamp",
-        "doc": {"prose": "A value held to a range.", "operations": [{"category": "BOUNDARY", "what": "the bounds"}]},
-        "intent_test": {"source": "def test_clamp():\n    assert clamp(1, 2, 3) == 2\n", "covers": [{"category": "BOUNDARY", "subject": "s", "range": "r"}, "not a line"]},
-    }
-
-
-def test_the_intent_check_is_one_call_per_function():
-    """``intent_check``: one call reads the function's docstring, its intent tests and coverage lines, and each readable
-    record Detective pinned, by its number; its reply is held at decode time to one verdict per record. A function with
-    nothing readable pinned makes no call."""
-    records = admission.pins(PINS)
-    chat = FakeChat(json.dumps({"verdicts": {f"r{i}": "agrees" for i in range(5)}}))
-    code, verdicts, _out = admission.intent_check(_node(), "clamp", records, "qwen3-coder-next", chat=chat)
-    assert (code, verdicts, chat.calls) == ("checked", {f"r{i}": "agrees" for i in range(5)}, 1)
-    payload = chat.payloads[0]
-    assert payload["format"]["properties"]["verdicts"] == admission.check_form(5, ["test_clamp"], 1)
-    message = payload["messages"][0]["content"]
-    assert '- r0: clamp(value=1, low=2, high=3) -> {"returns": "2"}' in message and "- r4: clamp(3, 1, 2)" in message
-    assert "- covers[0]:" in message and "A value held to a range." in message and "test_clamp_property" not in message
-    chat = FakeChat()
-    assert admission.intent_check(_node(), "clamp", [{"test": "t", "unread": "form"}], "qwen3-coder-next", chat=chat)[:2] == ("nothing_to_check", {})
-    assert admission.intent_check(_node(), "clamp", records, "nowhere", chat=chat)[:2] == ("unknown_model", {})
-    assert chat.calls == 0
-    failed = admission.intent_check(_node(), "clamp", records, "qwen3-coder-next", chat=FakeChat("not json", "not json"))
-    assert failed[0].startswith("call_") and failed[1] == {}
 
 
 def _git(repo: Path, *args: str) -> subprocess.CompletedProcess:
@@ -378,25 +338,123 @@ def test_admission_refuses_a_pin_that_is_no_longer_the_one_detective_wrote(tmp_p
 
 
 def test_admission_holds_back_a_pin_the_intent_contradicts(tmp_path):
-    """The intent check is a gate that fails closed (the founder, 2026-11-12). A pinned record the check contradicts
-    holds the unit back, named with the record and the intent it contradicts, and nothing is placed; a check that
-    cannot be made refuses the unit; a check that agrees admits it. Measured 2026-11-12: an off-by-one past weak intent
-    tests was certified COMPLETE, with Detective's witness ``age_band(12) -> 'teen'`` among its pins."""
+    """The junction is admission's gate, and it fails closed (the founder, 2026-11-12). A pinned record the judge reads
+    as contradicting the intent holds the unit back, with the record, the verdict and the derived test it proposes,
+    and nothing is placed; a record the judge cannot tell holds it back too; a check that cannot be made refuses the
+    unit; a check that passes every record admits it. Admission records who wrote the unit and who judged it.
+    Measured 2026-11-12: an off-by-one past weak intent tests was certified COMPLETE, with Detective's witness
+    ``age_band(12) -> 'teen'`` among its pins."""
     unit = _admissible(tmp_path)
     repo = _repo(tmp_path)
-    record = admission.admit(unit, repo, chat=FakeChat(_judged("contradicts:test_clamp")))
-    assert record["outcome"] == "held_back"
-    assert [(h["ending"], h["evidence"]["pin"]["call"], h["evidence"]["by"]) for h in record["held_back"]] == [
-        ("intent:contradicts", "clamp(value=1, low=2, high=3)", "test_clamp")
-    ]
-    assert record["held_back"][0]["receivers"] == decisions.handback_receivers("intent:contradicts")
-    assert record["intent_check"]["functions"]["clamp.py::clamp"]["code"] == "checked"
+    record = admission.admit(unit, repo, chat=FakeChat(_judged(("contradicts:test_clamp", "1", "the value itself when it lies within them"))))
+    assert record["outcome"] == "held_back" and record["unconfirmed"] == []
+    [back] = record["held_back"]
+    assert (back["ending"], back["evidence"]["record"]["call"], back["evidence"]["judged"]["verdict"]) == ("intent:contradicts", "clamp(value=1, low=2, high=3)", "contradicts:test_clamp")
+    assert back["evidence"]["derived"] == {"call": "clamp(value=1, low=2, high=3)", "expected": "1", "clause": "the value itself when it lies within them", "provenance": "judge", "witness": back["evidence"]["record"]}
+    assert back["receivers"] == decisions.handback_receivers("intent:contradicts")
+    assert record["intent_check"]["functions"]["clamp.py::clamp"]["check"] == "checked"
+    assert (record["judge"], record["writer"], record["self_judged"]) == (contract.LINE_MODEL, contract.LINE_MODEL, True)
     assert _git(repo, "log", "--format=%s").stdout.splitlines() == ["start"]
-    assert admission.admit(unit, chat=FakeChat(_judged("agrees", "cannot_tell")))["held_back"][0]["ending"] == "intent:cannot_tell"
+    assert admission.admit(unit, chat=FakeChat(_judged("entailed", "cannot_tell")))["held_back"][0]["ending"] == "intent:cannot_tell"
     refused = admission.admit(unit, repo, chat=FakeChat("not json", "not json"))
     assert refused["outcome"].startswith("intent_check:call_") and refused["outcome"].endswith(":clamp.py::clamp")
     assert _git(repo, "log", "--format=%s").stdout.splitlines() == ["start"]
     assert admission.admit(unit, repo, chat=FakeChat(_judged()))["outcome"] == "admitted"
+
+
+def _derive(unit: Path) -> None:
+    """The unit's contract with one derived intent test the teacher has not confirmed, its tests rendered to match."""
+    source = json.loads((unit / "contract.json").read_text())
+    witness = {"id": "r0", "call": "clamp(value=1, low=2, high=3)", "observed": {"returns": "2"}, "mutant_id": "", "category": "VALUE", "source": "test_file"}
+    item = {"call": "clamp(value=1, low=2, high=3)", "expected": "2", "clause": "the low bound when it is below", "provenance": "judge", "witness": witness}
+    source["body"][0]["intent_test"]["derived"] = [item]
+    (unit / "contract.json").write_text(json.dumps(source))
+    (unit / "tests/test_clamp.py").write_text(contract.render_tests(source)[1])
+
+
+def test_admission_never_admits_a_contract_holding_an_unconfirmed_derived_test(tmp_path):
+    """A derived intent test is the judge's reading, not the teacher's word: while the contract holds one the unit is
+    held back, however every pin reads, and the derived test is listed as unconfirmed. A misreading may steer a fill;
+    it never reaches a certificate unseen."""
+    unit = _admissible(tmp_path)
+    _derive(unit)
+    repo = _repo(tmp_path)
+    record = admission.admit(unit, repo, chat=FakeChat(_judged()))
+    assert (record["outcome"], record["held_back"]) == ("held_back", [])
+    assert [(u["function"], u["call"], u["provenance"]) for u in record["unconfirmed"]] == [("clamp", "clamp(value=1, low=2, high=3)", "judge")]
+    assert _git(repo, "log", "--format=%s").stdout.splitlines() == ["start"]
+
+
+def test_admission_reuses_the_lines_junction_while_its_pin_file_is_unchanged(tmp_path):
+    """The loop already read the pins: while the pin file's digest is unchanged, admission takes its junction as the
+    gate and makes no call. A junction for another pin file, or one its digest no longer matches, is judged again."""
+    unit = _admissible(tmp_path)
+    source = json.loads((unit / "contract.json").read_text())
+    pin = "tests/detective/test_clamp_synth.py"
+    contradicted = junction.run(unit, source, "clamp", pin, contract.LINE_MODEL, FakeChat(_judged(("contradicts:test_clamp", "1", "within"))))
+    played = json.loads((unit / "play.json").read_text())
+    played["junction"] = {"clamp": contradicted}
+    (unit / "play.json").write_text(json.dumps(played))
+    chat = FakeChat()
+    record = admission.admit(unit, chat=chat)
+    assert (record["outcome"], chat.calls, record["intent_check"]["functions"]["clamp.py::clamp"]["reused"]) == ("held_back", 0, True)
+    played["junction"] = {"clamp": {**contradicted, "pin_digest": "0" * 64}}
+    (unit / "play.json").write_text(json.dumps(played))
+    chat = FakeChat(_judged())
+    record = admission.admit(unit, chat=chat)
+    assert (record["outcome"], chat.calls, record["intent_check"]["functions"]["clamp.py::clamp"]["reused"]) == ("checked", 1, False)
+
+
+def test_a_unit_its_writer_judged_says_so_in_its_commit(tmp_path, monkeypatch):
+    """The judge is the writer's configured judge, a profile that is not the writer. With none configured the writer
+    judges itself: admission records ``self_judged`` and the commit it places says ``self-judged``. With one
+    configured, that model is the one called, and the commit says nothing of it."""
+
+    def labels(target, _module, entries, _engine):
+        (target / "tests/detective/certificates.json").write_text(json.dumps(entries))
+        return "placed"
+
+    monkeypatch.setattr(admission.detective, "place_certificates", labels)
+    unit = _admissible(tmp_path)
+    repo = _repo(tmp_path)
+    record = admission.admit(unit, repo, chat=FakeChat(_judged()))
+    assert (record["outcome"], record["self_judged"]) == ("admitted", True)
+    assert _git(repo, "log", "-1", "--format=%B").stdout.strip().splitlines()[-2:] == ["self-judged", f"files {json.dumps(sorted(['clamp.py', 'tests/test_clamp.py', 'tests/detective/test_clamp_synth.py']))}"]
+    played = json.loads((unit / "play.json").read_text())
+    played["model"] = "laguna-xs-2.1"
+    (unit / "play.json").write_text(json.dumps(played))
+    monkeypatch.setitem(contract.MODELS, "laguna-xs-2.1", {**contract.MODELS["laguna-xs-2.1"], "judge": "qwen3-coder-next"})
+    chat = FakeChat(_judged())
+    second = _repo(tmp_path / "second")
+    record = admission.admit(unit, second, chat=chat)
+    assert (record["outcome"], record["writer"], record["judge"], record["self_judged"]) == ("admitted", "laguna-xs-2.1", "qwen3-coder-next", False)
+    assert chat.payloads[0]["model"] == contract.MODELS["qwen3-coder-next"]["name"]
+    assert "self-judged" not in _git(second, "log", "-1", "--format=%B").stdout
+
+
+def test_the_target_gate_runs_in_the_sandbox_and_an_unsandboxed_admission_says_so(tmp_path, monkeypatch):
+    """The target's gate runs pytest over model-written code, so it runs inside the sandbox around the target
+    (``detective.sandboxed``). Admission records the sandbox state; when a unit is admitted without one, its commit
+    message says why."""
+    wrapped: list = []
+
+    def sandboxed(argv, workspace):
+        wrapped.append((list(argv), Path(workspace)))
+        return list(argv)
+
+    def labels(target, _module, entries, _engine):
+        (target / "tests/detective/certificates.json").write_text(json.dumps(entries))
+        return "placed"
+
+    monkeypatch.setattr(admission.detective, "sandboxed", sandboxed)
+    monkeypatch.setattr(admission.detective, "place_certificates", labels)
+    monkeypatch.setattr(admission.detective, "sandbox_state", lambda: "opted_out")
+    unit = _admissible(tmp_path)
+    repo = _repo(tmp_path)
+    record = admission.admit(unit, repo, chat=FakeChat(_judged()))
+    assert (record["outcome"], record["sandbox"]) == ("admitted", "opted_out")
+    assert (["bash", "scripts/ci_local.sh"], repo) in wrapped
+    assert "sandbox: opted_out" in _git(repo, "log", "-1", "--format=%B").stdout.splitlines()
 
 
 def test_commit_refusal_restores_files_index_and_folders(tmp_path):

@@ -16,11 +16,42 @@ from pathlib import Path
 
 import pytest
 
-from uroboros.harness import contract, daemon, decisions, schema
+from tests.detective_replay import (
+    MODEL,
+    FakeChat,
+    Replay,
+    answers,
+    crafted,
+    doctor_step,
+    drive,
+    fixture,
+    laid_out,
+    moves,
+    put_back,
+    result,
+    shown,
+    steps,
+    with_command,
+)
+from uroboros.harness import contract, daemon, decisions, detective, junction, schema
 from uroboros.harness.cassette import find_cassette, list_cassettes
 from uroboros.harness.model import TransportError
 from uroboros.harness.run import plan
-from tests.detective_replay import MODEL, FakeChat, Replay, answers, crafted, doctor_step, drive, fixture, laid_out, moves, put_back, result, shown, steps, with_command
+
+REAL_JUNCTION = junction.run
+
+
+def clear_junction(unit, unit_contract, qualname, pin_file, writer_key, chat=None, eng=None):
+    """The junction (build item 1) finding nothing against a fill: its pins are judged in tests/test_junction.py and
+    tests/test_loop.py, and these tests are about Detective's own record."""
+    return {"pin_file": pin_file, "check": "nothing_to_check", "records": [], "judged": {}, "derived": [], "handbacks": []}
+
+
+@pytest.fixture(autouse=True)
+def junction_finds_nothing(monkeypatch):
+    """Since build item 1 every play reads each function Detective brings to done at its junction. Here it finds nothing
+    (``clear_junction``); the one test about the junction's reading of a missing pin file puts the real one back."""
+    monkeypatch.setattr(junction, "run", clear_junction)
 
 
 def test_the_folder_then_each_function_follows_detectives_own_record(tmp_path):
@@ -432,7 +463,12 @@ def test_play_follows_the_record_writes_the_hand_backs_and_routes_them(tmp_path)
     """Through the real entry: ``contract.play`` renders the module and its tests from the filled contract, hands them to
     Detective in the contract's order, and writes each function the phase handed back to ``handbacks.jsonl``, routed by
     its ending, with the function's last Detective record and doctor's payload as its evidence (WIRING W8, its first
-    bullet). A clean module hands back nothing, and ``play.json`` records ``done`` only for it."""
+    bullet). A clean module hands back nothing, and ``play.json`` records ``done`` only for it.
+
+    Since build item 1 each function Detective brings to done is also read at its junction (here one that finds
+    nothing, ``clear_junction``), and ``done`` needs that too: the recording names pin files the replay never writes,
+    which the real junction hands back as unread (``test_a_pin_file_detective_named_but_the_play_does_not_hold_is_unread``).
+    ``play.json`` names whether Detective's runs were contained (``sandbox``)."""
     clean = fixture("pairs")
     src = tmp_path / "pairs.contract.json"
     src.write_text(json.dumps(clean["contract"]))
@@ -446,6 +482,8 @@ def test_play_follows_the_record_writes_the_hand_backs_and_routes_them(tmp_path)
     assert record["detective"]["setup"]["route"] == "done" and all(f["route"] == "done" for f in record["detective"]["functions"].values())
     assert (out / "handbacks.jsonl").read_text() == "" and json.loads((out / "play.json").read_text())["detective"]["setup"]["ending"] == "regime:migrated"
     assert record["done"] is True and json.loads((out / "play.json").read_text())["done"] is True
+    assert set(record["junction"]) == {"read_settings.read_pair", "read_settings"}
+    assert json.loads((out / "play.json").read_text())["sandbox"] == detective.sandbox_state()
     failing = fixture("clamp_failing")
     src.write_text(json.dumps(failing["contract"]))
     out = tmp_path / "failing"
@@ -460,6 +498,26 @@ def test_play_follows_the_record_writes_the_hand_backs_and_routes_them(tmp_path)
     assert routed[0]["decision"] == record["detective"]["functions"]["clamp"]["runs"][-1]["decision"] == put_back(failing["steps"][2]["payload"]["decision"], root)
     assert routed[0]["decision"]["code"] == "fix_failing_test" and routed[0]["doctor"] == put_back(failing["steps"][3]["payload"], root) and routed[0]["doctor"]["green"]["code"] == "clean"
     assert record["outcome"] == "written" and record["done"] is False and json.loads((out / "play.json").read_text())["done"] is False
+
+
+def test_a_pin_file_detective_named_but_the_play_does_not_hold_is_unread_never_passed(tmp_path, monkeypatch):
+    """A converge that names a pin file the play folder does not hold (here the replay, which writes no test file) is
+    never read as "no pins": the real junction hands each such function back as ``intent:unread``, to the harness, and
+    the play is not done. Only a converge that names no pin file at all has no junction."""
+    monkeypatch.setattr(junction, "run", REAL_JUNCTION)
+    clean = fixture("pairs")
+    src = tmp_path / "pairs.contract.json"
+    src.write_text(json.dumps(clean["contract"]))
+    out = tmp_path / "unread"
+    out.mkdir()
+    record = contract.play(src, out, chat=FakeChat(), runner=Replay.of(clean, os.path.realpath(out)))
+    routed = [json.loads(line) for line in (out / "handbacks.jsonl").read_text().splitlines()]
+    assert [(h["function"], h["ending"], h["receivers"]) for h in routed] == [
+        ("read_settings.read_pair", "intent:unread", ["harness"]),
+        ("read_settings", "intent:unread", ["harness"]),
+    ]
+    assert all(h["evidence"]["record"]["unread"] == "pin_file:FileNotFoundError" for h in routed)
+    assert all(f["route"] == "done" for f in record["detective"]["functions"].values()) and record["done"] is False
 
 
 def test_a_play_whose_folder_setup_does_not_end_clean_hands_back_the_setup_alone(tmp_path):
@@ -496,7 +554,10 @@ def test_a_play_whose_folder_setup_does_not_end_clean_hands_back_the_setup_alone
 
 def test_a_play_that_writes_no_module_never_records_done(tmp_path):
     """WIRING W8, its first bullet: ``play.json`` always carries ``done``, and it is false for a play that ends
-    ``incomplete`` (a function skipped) and for one refused before any call."""
+    ``incomplete`` (a function skipped) and for one refused before any call.
+
+    Since build item 3 a reply truncated at its allowance is asked once more with a larger one, and a reply truncated
+    again is skipped as ``reply_budget`` (once ``truncated``): the stub truncates both calls, and both are logged."""
     case = fixture("clamp")
     src = tmp_path / "clamp.contract.json"
     src.write_text(json.dumps(case["contract"]))
@@ -512,14 +573,19 @@ def test_a_play_that_writes_no_module_never_records_done(tmp_path):
     assert handback["decision"] is None and handback["doctor"] is None
     assert json.loads((out / "contract.json").read_text()) == json.loads((again / "contract.json").read_text())
 
-    def truncated(*_args):
+    sent = []
+
+    def truncated(_endpoint, payload, *_args):
+        sent.append(payload)
         return '{"code":', {"done_reason": "length"}
 
     out = tmp_path / "truncated"
     record = contract.play(again / "contract.json", out, chat=truncated)
-    assert record["skipped"] == ["truncated@clamp"]
+    assert record["skipped"] == ["reply_budget@clamp"] and len(sent) == 2
+    assert sent[1]["options"]["num_predict"] > sent[0]["options"]["num_predict"]
     handback = json.loads((out / "handbacks.jsonl").read_text())
-    assert (handback["ending"], handback["evidence"]["telemetry"]) == ("truncated", {"done_reason": "length"})
+    assert (handback["ending"], handback["evidence"]["telemetry"], handback["evidence"]["fill"]) == ("reply_budget", {"done_reason": "length"}, "truncated")
+    assert [call["fill"] for call in (json.loads(line) for line in (out / "calls.jsonl").read_text().splitlines())] == ["truncated", "truncated"]
     bad = tmp_path / "bad.contract.json"
     bad.write_text(json.dumps({**case["contract"], "detective": ["regime", "converge"]}))
     refusals = ((tmp_path / "absent.json", contract.DEFAULT_MODEL, "unreadable"), (bad, contract.DEFAULT_MODEL, "invalid:detective"), (src, "nowhere", "unknown_model"))

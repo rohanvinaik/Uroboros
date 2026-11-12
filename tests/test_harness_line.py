@@ -68,7 +68,7 @@ def test_wrong_code_is_reissued_from_the_filled_contract_and_played_again():
     w = World([res("p0", [hb("f")]), res("p1")])
     got = run_line("c.json", "local", 3, w.play, lambda h: "code_wrong", step_is("reissue"), w.revise, w.reissue, w.replay)
     assert got["outcome"] == "done" and got["contract"] == "p0/contract.json+i"
-    assert got["rounds"] == [{"function": "f", "ending": "audit:fix_failing_test", "evidence": "e1", "decision": "code_wrong", "step": "reissue"}]
+    assert got["rounds"] == [{"function": "f", "ending": "audit:fix_failing_test", "evidence": "e1", "decision": "code_wrong", "step": "reissue", "by": "receiver"}]
     assert w.calls == [("play", "c.json", ()), ("reissue", "p0/contract.json", "f"), ("play", "p0/contract.json+i", ())]
 
 
@@ -272,8 +272,83 @@ def test_reissue_keeps_detective_observations_and_prioritizes_the_failing_test_o
     monkeypatch.setattr(contract, "reissue", lambda unit, _target: ("unwritten", unit, {}))
     monkeypatch.setattr(admission, "admit", lambda *_args, **_kwargs: {"outcome": "checked"})
     monkeypatch.setattr(run, "invoke", lambda *_args, **_kwargs: SimpleNamespace(
-        status="admitted", values={"decision": "code_wrong"}, to_dict=lambda: {},
+        status="admitted", values={"decision": "code_wrong"}, to_dict=dict,
     ))
     result = line.execute_line(source, tmp_path / "line", "qwen3.5-4b", "local", 2)
     assert result["outcome"] == "done"
     assert [row["function"] for row in result["rounds"]] == ["total"]
+
+
+# ── The ending's own route, blocked dependents and the ceiling's why (docs/ARCHITECTURE.md, The build, item 3) ─────
+
+
+def routes(table):
+    return lambda h: table.get(h["ending"], "")
+
+
+def test_an_ending_that_decides_code_wrong_is_reissued_without_asking_the_receiver():
+    from uroboros.harness.decisions import receiver_next
+
+    w = World([res("p0", [hb("f", ending="intent:contradicts")]), res("p1")])
+    got = run_line("c.json", "local", 3, w.play, never, receiver_next, w.revise, w.reissue, w.replay, route=routes({"intent:contradicts": "code_wrong"}))
+    assert got["outcome"] == "done"
+    assert got["rounds"] == [{"function": "f", "ending": "intent:contradicts", "evidence": "e1", "decision": "code_wrong", "step": "reissue", "by": "ending"}]
+
+
+def test_an_ending_that_decides_an_escalation_goes_up_at_once_with_no_round():
+    w = World([res("p0", [hb("f", ending="intent:not_entailed")])])
+    got = run_line("c.json", "local", 3, w.play, never, never, never, never, never, route=routes({"intent:not_entailed": "escalate:question"}))
+    assert got["escalated"] == [{"function": "f", "why": "question"}] and got["rounds"] == []
+
+
+def test_a_routed_reissue_still_stops_on_unchanged_evidence_and_at_the_ceiling():
+    from uroboros.harness.decisions import receiver_next
+
+    route = routes({"bad_reply:repeated": "code_wrong"})
+    same = World([res(f"p{i}", [hb("f", ending="bad_reply:repeated", evidence="same")]) for i in range(3)])
+    got = run_line("c.json", "local", 3, same.play, never, receiver_next, same.revise, same.reissue, same.replay, route=route)
+    assert [r["step"] for r in got["rounds"]] == ["reissue", "escalate:no_new_evidence"]
+    fresh = World([res(f"p{i}", [hb("f", ending="bad_reply:repeated", evidence=f"e{i}")]) for i in range(4)])
+    got = run_line("c.json", "local", 2, fresh.play, never, receiver_next, fresh.revise, fresh.reissue, fresh.replay, route=route)
+    assert len(got["rounds"]) == 2 and got["escalated"] == [{"function": "f", "why": "ceiling"}]
+
+
+def test_a_route_that_is_neither_a_decision_nor_an_escalation_sends_the_function_up():
+    w = World([res("p0", [hb("f")])])
+    got = run_line("c.json", "local", 3, w.play, never, never, never, never, never, route=lambda h: "maybe")
+    assert got["escalated"] == [{"function": "f", "why": "invalid_route"}]
+
+
+def test_the_dependents_of_an_escalated_function_go_up_behind_it_with_no_rounds_of_their_own():
+    w = World([res("p0", [hb("f"), hb("g"), hb("h")])])
+    callees = {"g": ["f"], "h": ["g"]}
+    got = run_line("c.json", "local", 3, w.play, never, never, never, never, never, route=lambda h: "escalate:question" if h["function"] == "f" else "", callees=callees)
+    assert got["escalated"] == [{"function": "f", "why": "question"}, {"function": "g", "why": "blocked_by:f"}, {"function": "h", "why": "blocked_by:g"}]
+    assert got["rounds"] == []
+
+
+def test_a_function_whose_callee_escalated_in_an_earlier_play_is_blocked_when_it_hands_back():
+    w = World([res("p0", [hb("f"), hb("x")]), res("p1", [hb("g")])])
+    got = run_line(
+        "c.json",
+        "local",
+        3,
+        w.play,
+        lambda h: "cannot_tell" if h["function"] == "f" else "code_wrong",
+        lambda d, c, h, r, k: "escalate:cannot_tell" if d == "cannot_tell" else "reissue",
+        w.revise,
+        w.reissue,
+        w.replay,
+        callees={"g": ["f"]},
+    )
+    assert got["escalated"] == [{"function": "f", "why": "cannot_tell"}, {"function": "g", "why": "blocked_by:f"}]
+    assert [r["function"] for r in got["rounds"]] == ["f", "x"]
+
+
+def test_the_caller_names_why_a_function_at_its_ceiling_goes_up():
+    w = World([res(f"p{i}", [hb("f", evidence=f"e{i}")]) for i in range(4)])
+    got = run_line("c.json", "local", 1, w.play, lambda h: "code_wrong", step_is("reissue"), w.revise, w.reissue, w.replay, ceiling_why=lambda f: "decompose")
+    assert got["escalated"] == [{"function": "f", "why": "decompose"}]
+    w = World([res("p0", [hb("f")])])
+    got = run_line("c.json", "local", 3, w.play, lambda h: "code_wrong", step_is("escalate:ceiling"), w.revise, w.reissue, w.replay, ceiling_why=lambda f: "decompose")
+    assert got["escalated"] == [{"function": "f", "why": "decompose"}]

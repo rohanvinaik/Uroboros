@@ -2204,9 +2204,52 @@ def test_a_derived_intent_test_renders_as_an_intent_test_and_is_checked():
     assert contract.contract_verdict(derived) == "ok"
     status, source = contract.render_tests(derived)
     assert status == "ok" and "def test_polarity_derived_0():" in source and "assert polarity(12) == 'child'" in source
+    for clause in ('assert polarity(12) == "child"', "path C:\\x", 'three """ quotes', "a\nnew line"):
+        quoted = {**opened, "body": [{**node, "intent_test": {**node["intent_test"], "derived": [{**item, "clause": clause}]}}]}
+        assert contract.contract_verdict(quoted) == "ok", clause
+        status, rendered = contract.render_tests(quoted)
+        assert status == "ok" and repr("Derived by the judge from: " + clause) in rendered, clause
     for bad in ({**item, "provenance": "teacher"}, {**item, "expected": "child"}, {**item, "call": "12"}, {k: v for k, v in item.items() if k != "clause"}):
         changed = {**opened, "body": [{**node, "intent_test": {**node["intent_test"], "derived": [bad]}}]}
         assert contract.contract_verdict(changed) == "bad_derived:polarity", bad
+
+
+def test_a_derived_test_can_expect_a_refusal():
+    """The intent decides refusals as well as values ("a negative age is refused with ValueError"), so a derived test may
+    expect ``raises:<ExceptionName>``: it passes only when exactly that class is raised, and fails on a return."""
+    opened, _reply = _open_contract()
+    node = opened["body"][0]
+    item = {"call": "polarity(-1)", "expected": "raises:ValueError", "clause": "covers[0]", "provenance": "judge", "witness": {"call": "polarity(clause_sign=-1)"}}
+    derived = {**opened, "body": [{**node, "intent_test": {**node["intent_test"], "derived": [item]}}]}
+    assert contract.contract_verdict(derived) == "ok"
+    status, source = contract.render_tests(derived)
+    namespace: dict = {}
+    exec(compile(source.split("def test_polarity_derived_0")[0] and "def test_polarity_derived_0" + source.split("def test_polarity_derived_0")[1], "<t>", "exec"), namespace)
+    def refusing(clause_sign):
+        raise ValueError(clause_sign)
+    namespace["polarity"] = refusing
+    namespace["test_polarity_derived_0"]()
+    namespace["polarity"] = lambda clause_sign: 1
+    with pytest.raises(AssertionError):
+        namespace["test_polarity_derived_0"]()
+    for bad in ("raises:", "raises:Value Error", "raises:1x"):
+        assert contract.contract_verdict({**opened, "body": [{**node, "intent_test": {**node["intent_test"], "derived": [{**item, "expected": bad}]}}]}) == "bad_derived:polarity", bad
+
+
+def test_a_domain_and_a_derived_test_survive_the_round_trip_through_the_seat():
+    """A revision is seated from the contract writer's form (``seat --revises``), so the form must carry what the
+    teacher's answers wrote: a function's declared domain and its derived intent tests. Losing either would silently
+    drop an answer."""
+    opened, _reply = _open_contract()
+    node = opened["body"][0]
+    item = {"call": "polarity(12)", "expected": "'child'", "clause": "covers[0]", "provenance": "judge", "witness": {"call": "polarity(clause_sign=12)"}}
+    given = {**opened, "body": [{**node, "domain": "clause_sign >= 0", "intent_test": {**node["intent_test"], "derived": [item]}}]}
+    assert contract.contract_verdict(given) == "ok"
+    form = contract.seat_form(given)
+    assert form["body"][0]["domain"] == "clause_sign >= 0" and form["body"][0]["intent_test"]["derived"] == [item]
+    code, seated = contract.seat_contract(form)
+    assert code == "ok" and seated["body"][0]["domain"] == "clause_sign >= 0" and seated["body"][0]["intent_test"]["derived"] == [item]
+    assert "domain" in contract.contract_schema()["$defs"]["function"]["properties"] if "$defs" in contract.contract_schema() else True
 
 
 def test_a_reply_answers_only_for_the_names_it_brings():

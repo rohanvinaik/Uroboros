@@ -7,7 +7,6 @@ certificate and commits the paths. A failed placement restores them.
 from __future__ import annotations
 
 import argparse
-import ast
 import json
 import os
 import shutil
@@ -16,16 +15,11 @@ import sys
 from collections.abc import Callable
 from pathlib import Path, PurePosixPath
 
-from . import contract, daemon, decisions, detective
-from .cassette import find_cassette
-from .run import invoke
+from . import contract, decisions, detective, junction
 
 # Detective's own classes of what a settled converge leaves, as possession's typed state names them
 # (possession._ROWS["converge"]): still killable, unclassified, unresolved, unproven-equivalent, crash-only.
 SURVIVOR_CLASSES = ("killable", "unclassified", "unresolved", "unproven_equivalent", "crash_only")
-
-# The verdicts every record may take; a contradiction names its intent test or coverage line besides.
-VERDICTS = ("agrees", "cannot_tell")
 
 # ── The clean check and the survivors (pure) ─────────────────────────────────────────────────────────────────────
 
@@ -98,189 +92,15 @@ def pinned_file(record: object, qualname: str) -> str:
     return path if isinstance(path, str) else ""
 
 
-# ── The records Detective pinned (pure) ──────────────────────────────────────────────────────────────────────────
+# ── The junction, under the names admission has always offered (one implementation: ``junction``) ──────────────
+
+pins = junction.pins
+intent_names = junction.intent_names
+intent_check = junction.judge
+held_back = junction.handbacks
 
 
-def _is_name(node: object, name: str) -> bool:
-    return isinstance(node, ast.Name) and node.id == name
-
-
-def _equals(node: object) -> tuple:
-    """``assert <left> == <right>``: ``(left, right)``, or ``(None, None)``."""
-    if isinstance(node, ast.Assert) and isinstance(node.test, ast.Compare) and len(node.test.ops) == 1 and isinstance(node.test.ops[0], ast.Eq):
-        return node.test.left, node.test.comparators[0]
-    return None, None
-
-
-def _raised(node: ast.Try) -> dict | None:
-    """Detective's raise pin (``_raises_witness_property``): the call in a ``try``, its error caught by type, its
-    message asserted or passed, any other error and a return each failing. ``{"call", "raises", "message"}`` or
-    ``None``."""
-    if len(node.body) != 1 or len(node.handlers) != 2 or not node.orelse or node.finalbody:
-        return None
-    assign, caught, other = node.body[0], node.handlers[0], node.handlers[1]
-    if not (isinstance(assign, ast.Assign) and len(assign.targets) == 1 and _is_name(assign.targets[0], "_result") and isinstance(assign.value, ast.Call)):
-        return None
-    if not (isinstance(caught.type, ast.Name) and caught.name == "_exc" and _is_name(other.type, "BaseException")):
-        return None
-    if len(caught.body) == 1 and isinstance(caught.body[0], ast.Pass):
-        return {"call": ast.unparse(assign.value), "raises": caught.type.id, "message": None}
-    left, right = _equals(caught.body[0]) if len(caught.body) == 1 else (None, None)
-    said = isinstance(left, ast.Call) and _is_name(left.func, "str") and len(left.args) == 1 and _is_name(left.args[0], "_exc")
-    if said and isinstance(right, ast.Constant) and isinstance(right.value, str):
-        return {"call": ast.unparse(assign.value), "raises": caught.type.id, "message": right.value}
-    return None
-
-
-def _typed(node: object) -> str | None:
-    """Detective's type pin after a value pin (``assert type(result) is int``, where ``==`` alone cannot tell the
-    outcome from its mutant's): the type's name, or ``None``."""
-    if not (isinstance(node, ast.Assert) and isinstance(node.test, ast.Compare) and len(node.test.ops) == 1 and isinstance(node.test.ops[0], ast.Is)):
-        return None
-    left, right = node.test.left, node.test.comparators[0]
-    pinned = isinstance(left, ast.Call) and _is_name(left.func, "type") and len(left.args) == 1 and _is_name(left.args[0], "result")
-    return ast.unparse(right) if pinned and isinstance(right, ast.Name | ast.Attribute) else None
-
-
-def _pinned(fn: ast.FunctionDef) -> list:
-    """One of Detective's tests as its records: a value pin, a raise pin, or a golden table of calls."""
-    body = fn.body[1:] if fn.body and isinstance(fn.body[0], ast.Expr) and isinstance(fn.body[0].value, ast.Constant) else fn.body
-    table = next((d for d in fn.decorator_list if isinstance(d, ast.Call) and ast.unparse(d.func) == "pytest.mark.parametrize"), None)
-    if table is not None:
-        left, right = _equals(body[0]) if len(body) == 1 else (None, None)
-        rows = table.args[1] if len(table.args) == 2 and isinstance(table.args[1], ast.List | ast.Tuple) else None
-        star = isinstance(left, ast.Call) and len(left.args) == 1 and isinstance(left.args[0], ast.Starred) and not left.keywords
-        if not (star and isinstance(left, ast.Call) and _is_name(right, "expected") and rows is not None and ast.literal_eval(table.args[0]) == "args, expected"):
-            return [{"test": fn.name, "unread": "form"}]
-        out = []
-        for i, row in enumerate(rows.elts):
-            if not (isinstance(row, ast.Tuple) and len(row.elts) == 2 and isinstance(row.elts[0], ast.Tuple)):
-                return [{"test": fn.name, "unread": "form"}]
-            call = ast.Call(func=left.func, args=list(row.elts[0].elts), keywords=[])
-            out.append({"test": f"{fn.name}[{i}]", "call": ast.unparse(call), "outcome": {"returns": ast.unparse(row.elts[1])}})
-        return out
-    typed = _typed(body[2]) if len(body) == 3 else None
-    if (len(body) == 2 or typed) and isinstance(body[0], ast.Assign) and len(body[0].targets) == 1 and _is_name(body[0].targets[0], "result") and isinstance(body[0].value, ast.Call):
-        left, right = _equals(body[1])
-        if _is_name(left, "result") and right is not None:
-            outcome = {"returns": ast.unparse(right), **({"type": typed} if typed else {})}
-            return [{"test": fn.name, "call": ast.unparse(body[0].value), "outcome": outcome}]
-    if len(body) == 1 and isinstance(body[0], ast.Try):
-        raised = _raised(body[0])
-        if raised is not None:
-            return [{"test": fn.name, "call": raised["call"], "outcome": {"raises": raised["raises"], "message": raised["message"]}}]
-    return [{"test": fn.name, "unread": "form"}]
-
-
-def pins(source: str) -> list:
-    """The records Detective pinned in one of its test files (pure), each ``{"test", "call", "outcome"}``: the call as
-    written (``clamp(value=1, low=2, high=3)``) and its outcome, ``{"returns": <the literal>}`` or ``{"raises": <type>,
-    "message": <the text, or None>}``; a golden table gives one record per row (``<test>[<i>]``). A test in any other
-    form is ``{"test", "unread": "form"}``, never guessed; a file that does not parse is ``[{"test": "", "unread":
-    "syntax"}]``."""
-    try:
-        tree = ast.parse(source)
-    except SyntaxError:
-        return [{"test": "", "unread": "syntax"}]
-    out: list = []
-    for node in tree.body:
-        if isinstance(node, ast.FunctionDef) and node.name.startswith("test_"):
-            out.extend(_pinned(node))
-    return out
-
-
-# ── The intent check (pure parts) ────────────────────────────────────────────────────────────────────────────────
-
-
-def intent_names(source: object) -> list:
-    """The intent tests a function's contract states, by name, in order (pure); ``[]`` when its source does not
-    parse."""
-    try:
-        tree = ast.parse(source if isinstance(source, str) else "")
-    except SyntaxError:
-        return []
-    return [n.name for n in tree.body if isinstance(n, ast.FunctionDef) and n.name.startswith("test_")]
-
-
-def check_form(count: int, tests: list, covers: int) -> dict:
-    """The form the intent check's reply is held to for one function (pure): one property per readable record,
-    ``r<i>``, each one of ``agrees``, ``cannot_tell``, or ``contradicts:<intent test>`` / ``contradicts:covers[<j>]``
-    for each intent test and coverage line the function's contract states; every record answered, nothing else."""
-    verdicts = [*VERDICTS, *(f"contradicts:{t}" for t in tests), *(f"contradicts:covers[{j}]" for j in range(max(0, covers)))]
-    names = [f"r{i}" for i in range(max(0, count))]
-    return {"type": "object", "properties": {n: {"enum": verdicts} for n in names}, "required": names, "additionalProperties": False}
-
-
-def held_back(qualname: str, records: list, verdicts: dict) -> list:
-    """The hand-backs one function's intent check leaves (pure), routed as every hand-back is
-    (``decisions.handback_receivers``): each record the check found contradicting its intent
-    (``intent:contradicts``, with the intent test or coverage line it named), each the intent does not decide
-    (``intent:not_entailed``), each it could not tell or left unanswered (``intent:cannot_tell``), and each Detective
-    pinned in a form the harness does not read (``intent:unread``). ``verdicts`` maps each readable record's ``r<i>``
-    (counted over the readable records, in order) to its verdict; ``entailed`` (or the older ``agrees``) passes."""
-    out: list = []
-    readable = 0
-    for record in records:
-        if "unread" in record:
-            verdict = "unread"
-        else:
-            verdict = verdicts.get(f"r{readable}", "cannot_tell")
-            readable += 1
-        if verdict in ("entailed", "agrees"):
-            continue
-        if verdict.startswith("contradicts:"):
-            ending = decisions.INTENT_CONTRADICTS
-        elif verdict == "not_entailed":
-            ending = decisions.INTENT_NOT_ENTAILED
-        elif verdict == "unread":
-            ending = decisions.INTENT_UNREAD
-        else:
-            ending = decisions.INTENT_CANNOT_TELL
-        evidence = {"pin": record, **({"by": verdict.partition(":")[2]} if ending == decisions.INTENT_CONTRADICTS else {})}
-        out.append({"function": qualname, "ending": ending, "evidence": evidence, "receivers": decisions.handback_receivers(ending), "decisions": list(decisions.RECEIVER_DECISIONS)})
-    return out
-
-
-def _check_evidence(node: dict, qualname: str, records: list) -> dict:
-    """What the intent check reads for one function (pure): its docstring, its intent tests and their coverage lines,
-    and the readable records Detective pinned, each numbered as the reply answers it."""
-    given = node.get("intent_test")
-    test: dict = given if isinstance(given, dict) else {}
-    covers = [c for c in test.get("covers") or [] if isinstance(c, dict)]
-    readable = [r for r in records if "unread" not in r]
-    return {
-        "qualname": qualname,
-        "doc": json.dumps(node.get("doc"), ensure_ascii=False),
-        "tests": str(test.get("source") or ""),
-        "covers": "\n".join(f"- covers[{j}]: {json.dumps(c, ensure_ascii=False)}" for j, c in enumerate(covers)) or "none",
-        "records": "\n".join(f"- r{i}: {r['call']} -> {json.dumps(r['outcome'], ensure_ascii=False)}" for i, r in enumerate(readable)),
-    }
-
-
-# ── The intent check, placement and the replay (each acts) ───────────────────────────────────────────────────────
-
-
-def intent_check(node: dict, qualname: str, records: list, model_key: str = contract.DEFAULT_MODEL, chat: Callable | None = None) -> tuple:
-    """One call, the ``intent-check`` cassette, held to ``check_form`` at decode time: each record Detective pinned for
-    the function, checked against its intent tests and docstring (the founder, 2026-10-07, separation [8]). Returns
-    ``(code, verdicts, outcome)``: ``checked`` with ``{r<i>: verdict}``, ``nothing_to_check`` when no record is
-    readable, ``unknown_model``, or the call's own ``call_<status>:<reason>``."""
-    readable = [r for r in records if "unread" not in r]
-    if not readable:
-        return "nothing_to_check", {}, None
-    model = contract.MODELS.get(model_key)
-    if model is None:
-        return "unknown_model", {}, None
-    given_test = node.get("intent_test")
-    test: dict = given_test if isinstance(given_test, dict) else {}
-    form = check_form(len(readable), intent_names(test.get("source")), len([c for c in test.get("covers") or [] if isinstance(c, dict)]))
-    held = {**model, "timeout_s": model.get("timeout_s") or contract._DEFAULT_TIMEOUT_S}
-    cassette = daemon._held(find_cassette("intent-check"), held, system="")
-    out = invoke(cassette, _check_evidence(node, qualname, records), {"verdicts": form}, None, chat=chat)
-    given = out.values.get("verdicts")
-    if out.status != "admitted" or not isinstance(given, dict):
-        return f"call_{out.status}:{out.reason}", {}, out
-    return "checked", given, out
+# ── Placement and the replay (each acts) ─────────────────────────────────────────────────────────────────────────
 
 
 def _gate(target: Path) -> list:
@@ -393,7 +213,9 @@ def _place_locked(unit, source, pinned, target, message, sh, git, labels):
         for to in stale:
             (target / to).unlink()
         env = {**os.environ, "PYTHONDONTWRITEBYTECODE": "1"}
-        gate = sh(_gate(target), cwd=str(target), env=env, capture_output=True, text=True, check=False)
+        # The gate runs pytest over model-written code, so it runs in the sandbox, writing only in the target and the
+        # temporary directory: a gate that needs more fails closed (UROBOROS_SANDBOX=0 is the recorded opt-out).
+        gate = sh(detective.sandboxed(_gate(target), target), cwd=str(target), env=env, capture_output=True, text=True, check=False)
         (unit / "admission_gate.log").write_text(f"{gate.stdout}\n--- stderr ---\n{gate.stderr}")
         if gate.returncode:
             return undo(f"gate:{gate.returncode}")
@@ -506,10 +328,13 @@ def undo_placement(target, placed, created_files, created_dirs, run=subprocess.r
 
 def admit(unit: Path, target: Path | None = None, model_key: str | None = None, chat: Callable | None = None, run: Callable | None = None) -> dict:
     """Check or place a unit using the contract, Detective's terminal routes, its recorded labels, the integrity of its
-    pins and the intent check of what they pin. ``model_key`` is the intent check's judge; ``None`` is the model the
-    unit's own play names, else the line's model. Outcomes besides placement's: ``checked`` · ``held_back`` (a pinned
-    record the check contradicts or cannot tell; ``held_back`` lists each as its hand-back) ·
-    ``intent_check:<code>:<key>`` (no check could be made: the unit is refused, never admitted)."""
+    pins and the junction over what they pin. The writer is the model the unit's own play names, else ``model_key``,
+    else the line's model; its judge is ``junction.judge_key(writer)``. Outcomes besides placement's: ``checked`` ·
+    ``held_back`` (a junction left a hand-back, listed in ``held_back``, or the contract still holds a derived intent
+    test the teacher has not confirmed, listed in ``unconfirmed``) · ``intent_check:<check>:<key>`` (the junction's
+    judge call left no verdicts: the unit is refused, never admitted). ``admission.json`` records the judge, the writer,
+    ``self_judged`` and the ``sandbox`` state; the commit message says ``self-judged`` for a self-judged unit, and
+    ``sandbox: <state>`` when the state is not ``sandboxed``. The target's gate runs in the sandbox."""
     record: dict = {"unit": str(unit), "outcome": ""}
 
     def finish(outcome: str) -> dict:
@@ -576,39 +401,52 @@ def admit(unit: Path, target: Path | None = None, model_key: str | None = None, 
             owners.append((key, str(origin)))
     # A certificate is admitted with the tests that earned it. Detective stamps each file it writes with a content
     # digest; one edited since, or never stamped, is no longer Detective's measurement, so it is refused by name.
+    eng = detective.engine() if owners else None
     if owners:
-        integrity = detective.pins_integrity([path for _key, path in owners], detective.engine())
+        integrity = detective.pins_integrity([path for _key, path in owners], eng)
         if isinstance(integrity, str):
             return finish(f"unit:pin_unverified:{integrity}")
         record["pins"] = {key: integrity[path] for key, path in owners}
         for key, path in owners:
             if integrity[path] != "intact":
                 return finish(f"unit:pin_{integrity[path]}:{key}")
-    # The intent check (the founder, 2026-11-12: a gate, failing closed). Detective pins what the code does, including
-    # the input that tells it from each surviving neighbour; each pinned record is read against the function's intent,
-    # by the model that wrote the unit unless another is named. A record it contradicts or cannot tell, or a pin no
-    # one can read, is held back; a check that could not be made refuses the unit. Measured 2026-11-12: an off-by-one
-    # past weak intent tests was certified COMPLETE with Detective's own witness ``age_band(12) -> 'teen'`` among its
-    # pins, and this check named exactly that record.
-    judge = model_key or played.get("model") or contract.LINE_MODEL
+    # The junction is the gate (docs/ARCHITECTURE.md, The build, item 1; the founder, 2026-11-12: failing closed).
+    # Detective pins what the code does, including the input that tells it from each surviving neighbour; a judge that
+    # is not the writer reads each pinned record against the function's intent. The line's own junction is reused when
+    # its pin file is unchanged. Any hand-back holds the unit back, and so does a derived intent test the teacher has
+    # not confirmed: a judge's misreading may steer a fill, never reach a certificate unseen. Measured 2026-11-12: an
+    # off-by-one past weak intent tests was certified COMPLETE with Detective's own witness ``age_band(12) -> 'teen'``
+    # among its pins, and the check named exactly that record.
+    writer = played.get("model") if isinstance(played.get("model"), str) and played.get("model") else (model_key or contract.LINE_MODEL)
+    record.update({"judge": junction.judge_key(writer), "writer": writer, "self_judged": False, "sandbox": detective.sandbox_state()})
+    recorded = played.get("junction") if isinstance(played.get("junction"), dict) else {}
     pinned_at = dict(owners)
-    checks, held = {}, []
+    checks, held, unconfirmed = {}, [], []
     for qualname, key in contract.detective_targets(source):
-        records = pins(Path(pinned_at[key]).read_text()) if key in pinned_at else []
-        code, verdicts, _out = intent_check(contract._find(source, qualname)[0], qualname, records, judge, chat)
-        checks[key] = {"code": code, "verdicts": verdicts}
-        if code not in ("checked", "nothing_to_check"):
-            record["intent_check"] = checks
-            return finish(f"intent_check:{code}:{key}")
-        held += held_back(qualname, records, verdicts)
-    record["intent_check"] = {"model": judge, "functions": checks}
-    if held:
-        record["held_back"] = held
+        node = contract._find(source, qualname)[0]
+        unconfirmed += [{"function": qualname, **item} for item in node["intent_test"].get("derived") or []]
+        if key not in pinned_at:
+            checks[key] = {"check": "nothing_to_check", "reused": False}
+            continue
+        pin = str(Path(pinned_at[key]).relative_to(unit.resolve()))
+        given = recorded.get(qualname)
+        reused = junction.reusable(given, unit) and given.get("pin_file") == pin
+        found = given if reused else junction.run(unit, source, qualname, pin, writer, chat, eng)
+        checks[key] = {"check": found["check"], "judge": found["judge"], "self_judged": found["self_judged"], "reused": reused, "judged": found["judged"]}
+        record["self_judged"] = record["self_judged"] or found["self_judged"]
+        if found["check"] not in junction.CHECKED:
+            record["intent_check"] = {"functions": checks}
+            return finish(f"intent_check:{found['check']}:{key}")
+        held += found["handbacks"]
+    record["intent_check"] = {"functions": checks}
+    if held or unconfirmed:
+        record["held_back"], record["unconfirmed"] = held, unconfirmed
         return finish("held_back")
     record["contract_digest"] = contract.contract_digest(source)
     if target is None:
         return finish("checked")
-    message = "\n".join([f"admit {module}:", f"contract {record['contract_digest']}", *finals, "measured in the unit"])
+    unsandboxed = [f"sandbox: {record['sandbox']}"] if record["sandbox"] != "sandboxed" else []
+    message = "\n".join([f"admit {module}:", f"contract {record['contract_digest']}", *finals, "measured in the unit", *(["self-judged"] if record["self_judged"] else []), *unsandboxed])
     code, detail = place(unit, source, pinned, target, message, run, labels=labels)
     record["placement"] = {"code": code, "detail": detail}
     return finish("admitted" if code == "placed" else code)
@@ -641,7 +479,7 @@ def main(argv: list | None = None) -> int:
     given; ``UNIT/admission.json``) · ``replay UNIT --out DIR`` (``machine_wrong``: played again once). Exit codes: 0
     admitted, checked or replayed · 1 held back, unclean, or a second machine_wrong · 2 anything else."""
     parser = argparse.ArgumentParser(prog="uroboros-admission", description="Admit a played unit's code.")
-    parser.add_argument("--model", default=None, choices=sorted(contract.MODELS), help="the intent check's judge (default: the model the unit's play names); replay's player (default: %s)" % contract.DEFAULT_MODEL)
+    parser.add_argument("--model", default=None, choices=sorted(contract.MODELS), help=f"admit: the unit's writer when its play names none, whose configured judge reads it; replay's player (default: {contract.DEFAULT_MODEL})")
     commands = parser.add_subparsers(dest="command", required=True)
     one = commands.add_parser("admit")
     one.add_argument("unit")

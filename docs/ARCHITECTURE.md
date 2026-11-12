@@ -8,7 +8,7 @@ Uroboros puts a checked contract between the frontier author and a local build d
 |---|---|
 | Person | Chooses what the program should do and which failures it should expose |
 | Frontier author | Defines the functions and dependencies, writes intent tests of both signs, and checks the contract |
-| Local model | Fills open AST cells, supplies a scoped witness when Detective asks, or classifies a hand-back |
+| Local model | Fills open AST cells, supplies a scoped witness when Detective asks, classifies an ambiguous hand-back, or, as the junction's judge, reads a pinned record against the intent. A reading is only ever a proposal: a contradiction becomes a derived test that the teacher must confirm |
 | Harness | Validates and renders ASTs, bounds repair, follows Detective's typed decisions, and controls placement |
 | Wesker | Generates the AST mutations for the declared regime |
 | Detective | Measures the alternatives, verifies pins, and emits the typed next action or residual |
@@ -21,7 +21,7 @@ Uroboros puts a checked contract between the frontier author and a local build d
 
 `harness.daemon` follows Detective's structured decisions over Wesker. After setup it runs the action Detective names, supplies a typed witness when requested, or carries the ending forward with its evidence. It records each action, test observation and hand-back. A reissued fill receives the rejected code rendered from its saved AST, the receiver's `code_wrong` judgment, and Detective's named failing tests or other observed evidence. The response stays constrained to the contract's AST schema. `harness.line` bounds reissues and hands contract questions upstream. One replay is available for a machine fault. A second fault, unchanged evidence, abstention, or the configured ceiling ends local repair. When several audits report the same failing authored test, the loop gives the function that owns the test the first repair opportunity and remeasures through Detective.
 
-`harness.admission` checks terminal routes, source and intent-test identity, certificate identity and the reported generated tests. It asks Detective whether each generated test file is still the one it wrote, by the content digest Detective stamps, and refuses one edited since or never stamped. It then reads each record Detective pinned against the function's stated intent, using the model that wrote the unit. A record the check contradicts or cannot tell holds the unit back (`held_back`) with that record as evidence, and a check that cannot be made refuses the unit. With a Git target, it runs the target's gate, writes the certificate with Detective, and commits the admitted files. Failed placement restores the paths it touched. A replacement must reference the exact contract snapshot of the previous admission.
+`harness.admission` checks terminal routes, source and intent-test identity, certificate identity and the reported generated tests. It asks Detective whether each generated test file is still the one it wrote, by the content digest Detective stamps, and refuses one edited since or never stamped. Its gate is the junction (`harness.junction`, the design's item 1). It reuses the loop's junction for a function when that record's pin digest is unchanged, and otherwise runs it. Any junction hand-back, or any derived test the teacher has not confirmed, holds the unit back (`held_back`). A judge call that left no verdicts refuses it. `admission.json` records the judge, the writer, `self_judged`, and the sandbox state. A self-judged unit's commit message says so. With a Git target, it runs the target's gate inside the sandbox, writes the certificate with Detective, and commits the admitted files. Failed placement restores the paths it touched. A replacement must reference the exact contract snapshot of the previous admission.
 
 ## The design in the theory's terms
 
@@ -71,6 +71,7 @@ Each item reuses components that already exist. Items 1 to 3 close the loop; 4 a
    The revision references the exact snapshot it revises, and the line resumes from it.
 3. **Deterministic routing and the completeness map.** Each ending the line can type, it routes without asking a model:
    - `intent:contradicts` reissues;
+   - `intent:unchecked`, where the judge's call failed or broke its form so no verdict exists, replays the unit once as a machine fault, then escalates;
    - `truncated` is retried once with a larger reply budget, then escalates as `reply_budget`;
    - an observer failure in model code (for example `RecursionError`) is `code_wrong`;
    - a function whose dependency escalated is `blocked_by:<dependency>`;
@@ -79,7 +80,15 @@ Each item reuses components that already exist. Items 1 to 3 close the loop; 4 a
 
    The receiver is asked only where the evidence is ambiguous. `line.json` carries a completeness map per function: behaviours (H₀), pinned by authored intent, pinned by derived intent, pinned by Detective, residual classes, and open questions (I_solve). `line` prints a DO THIS block that names the next command and who runs it.
 4. **σ-routing and the curriculum.** Every fill writes a calibration row: model, form, score, output tokens, ending, and the function's measured σ. `uroboros calibrate` merges reviewed rows into the shipped profile data. Before a call, a form the model has measurably never completed is handed back as `decompose`. `uroboros harvest` collects verified (request, fill) pairs as the learner's training set.
-5. **The substrate.** Each function may declare its input domain. Detective's subprocesses run under an operating-system sandbox that limits writes to the run folder and its caches. `scripts/ci_local.sh` is the one gate: the test suite, the entry points, and a scripted line run.
+5. **The substrate.** Each function may declare its input domain. Every subprocess that runs model-written code runs under an operating-system sandbox (`detective.sandboxed`; macOS `sandbox-exec`). That covers Detective's runs, the pin reads and certificate placement, and the target's admission gate.
+
+   The sandbox denies the network and denies file writes everywhere except the run folder, the system temp directory, `/dev` and Detective's telemetry file. Its limits, as measured:
+   - the shared temp directory stays writable;
+   - inter-process messaging (Mach/XPC) is not contained or measured;
+   - reads are unrestricted, though with no network there is nothing to send them over;
+   - off macOS there is no sandbox.
+
+   Each run records its state (`sandboxed`, `opted_out` through `UROBOROS_SANDBOX=0`, or `unavailable:<why>`), and `line` names any state but `sandboxed`. `scripts/ci_local.sh` is the one gate: a setup receipt, the locked sync, the test suite, the entry points, and the acceptance scenarios.
 
 The [legacy crawler architecture](LEGACY_ARCHITECTURE.md) describes the input-only predecessor.
 
