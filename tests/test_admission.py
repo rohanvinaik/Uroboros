@@ -188,12 +188,14 @@ def test_the_intent_check_answers_each_record_and_routes_what_it_cannot_pass():
     backs = admission.held_back("clamp", records, given)
     every = list(decisions.RECEIVER_DECISIONS)
     assert backs == [
-        {"function": "clamp", "ending": "admission:contradicts", "evidence": {"pin": records[1], "by": "test_clamp"}, "receivers": ["lead", "sol"], "decisions": every},
-        {"function": "clamp", "ending": "admission:cannot_tell", "evidence": {"pin": records[3]}, "receivers": ["founder"], "decisions": every},
-        {"function": "clamp", "ending": "admission:cannot_tell", "evidence": {"pin": records[5]}, "receivers": ["founder"], "decisions": every},
+        {"function": "clamp", "ending": "intent:contradicts", "evidence": {"pin": records[1], "by": "test_clamp"}, "receivers": ["lead", "sol"], "decisions": every},
+        {"function": "clamp", "ending": "intent:cannot_tell", "evidence": {"pin": records[3]}, "receivers": ["founder"], "decisions": every},
+        {"function": "clamp", "ending": "intent:unread", "evidence": {"pin": records[5]}, "receivers": ["harness"], "decisions": every},
     ]
     assert admission.held_back("clamp", records[:1], {"r0": "agrees"}) == []
-    assert admission.held_back("clamp", records[:1], {})[0]["ending"] == "admission:cannot_tell"  # an unanswered record is not passed
+    assert admission.held_back("clamp", records[:1], {})[0]["ending"] == "intent:cannot_tell"  # an unanswered record is not passed
+    assert admission.held_back("clamp", records[:1], {"r0": "not_entailed"})[0]["ending"] == "intent:not_entailed"
+    assert admission.held_back("clamp", records[:1], {"r0": "entailed"}) == []
     assert decisions.handback_receivers("audit:fix_failing_test") == ["lead", "sol"] and decisions.handback_receivers("doctor:spiral") == ["admission"]
 
 
@@ -385,12 +387,12 @@ def test_admission_holds_back_a_pin_the_intent_contradicts(tmp_path):
     record = admission.admit(unit, repo, chat=FakeChat(_judged("contradicts:test_clamp")))
     assert record["outcome"] == "held_back"
     assert [(h["ending"], h["evidence"]["pin"]["call"], h["evidence"]["by"]) for h in record["held_back"]] == [
-        ("admission:contradicts", "clamp(value=1, low=2, high=3)", "test_clamp")
+        ("intent:contradicts", "clamp(value=1, low=2, high=3)", "test_clamp")
     ]
-    assert record["held_back"][0]["receivers"] == decisions.handback_receivers("admission:contradicts")
+    assert record["held_back"][0]["receivers"] == decisions.handback_receivers("intent:contradicts")
     assert record["intent_check"]["functions"]["clamp.py::clamp"]["code"] == "checked"
     assert _git(repo, "log", "--format=%s").stdout.splitlines() == ["start"]
-    assert admission.admit(unit, chat=FakeChat(_judged("agrees", "cannot_tell")))["held_back"][0]["ending"] == "admission:cannot_tell"
+    assert admission.admit(unit, chat=FakeChat(_judged("agrees", "cannot_tell")))["held_back"][0]["ending"] == "intent:cannot_tell"
     refused = admission.admit(unit, repo, chat=FakeChat("not json", "not json"))
     assert refused["outcome"].startswith("intent_check:call_") and refused["outcome"].endswith(":clamp.py::clamp")
     assert _git(repo, "log", "--format=%s").stdout.splitlines() == ["start"]

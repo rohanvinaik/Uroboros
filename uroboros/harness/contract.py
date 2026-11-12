@@ -761,6 +761,59 @@ def _expand_template(template: dict, reply: dict | None) -> tuple:
     return decisions.expand_ast_template(template, selections, subtrees)
 
 
+def _domain_ok(domain: object) -> bool:
+    """A function's declared input domain (docs/ARCHITECTURE.md, The build, items 2 and 5): one Python boolean
+    expression over its parameters, written by the contract author, built only from names, constants, comparisons,
+    boolean operators, ``not``, arithmetic and calls of ``isinstance``/``len``. A witness whose call lies outside it is
+    ``intent:outside_domain``: recorded, never asked."""
+    if not isinstance(domain, str) or not domain.strip():
+        return False
+    try:
+        tree = ast.parse(domain, mode="eval")
+    except SyntaxError:
+        return False
+    allowed = (ast.Expression, ast.BoolOp, ast.UnaryOp, ast.Compare, ast.BinOp, ast.Name, ast.Constant, ast.Load, ast.boolop, ast.unaryop, ast.cmpop, ast.operator, ast.Call, ast.Tuple)
+    for node in ast.walk(tree):
+        if not isinstance(node, allowed):
+            return False
+        if isinstance(node, ast.Call) and not (isinstance(node.func, ast.Name) and node.func.id in ("isinstance", "len") and not node.keywords):
+            return False
+    return True
+
+
+DERIVED_KEYS = ("call", "expected", "clause", "provenance", "witness")
+
+
+def _derived_ok(derived: object) -> bool:
+    """A function's derived intent tests (docs/ARCHITECTURE.md, The build, items 1 and 2): obligations the junction's
+    judge read from the intent at one of Detective's witnesses, each ``{"call": "<f(...)>", "expected": "<Python
+    literal>", "clause": "<the intent test or coverage line cited>", "provenance": "judge", "witness": {...}}``. Each
+    renders as an intent test, and each is a ``confirm`` question until the teacher ratifies it."""
+    if not isinstance(derived, list):
+        return False
+    for item in derived:
+        if not isinstance(item, dict) or set(item) != set(DERIVED_KEYS) or item["provenance"] != "judge":
+            return False
+        if not all(isinstance(item[k], str) and item[k] for k in ("call", "expected", "clause")) or not isinstance(item["witness"], dict):
+            return False
+        try:
+            call = ast.parse(item["call"], mode="eval").body
+            ast.literal_eval(item["expected"])
+        except (SyntaxError, ValueError):
+            return False
+        if not isinstance(call, ast.Call):
+            return False
+    return True
+
+
+def _derived_tests(node: dict) -> str:
+    """The derived intent tests of one function as pytest source, named ``test_<function>_derived_<i>``."""
+    out = []
+    for i, item in enumerate((node.get("intent_test") or {}).get("derived") or []):
+        out.append(f'def test_{node["function"]}_derived_{i}():\n    """Derived by the judge from: {item["clause"]}"""\n    assert {item["call"]} == {item["expected"]}\n')
+    return "\n\n".join(out)
+
+
 def _function_verdict(node: dict, qualname: str) -> str:
     doc = node.get("doc")
     operations = doc.get("operations") if isinstance(doc, dict) else None
@@ -779,6 +832,8 @@ def _function_verdict(node: dict, qualname: str) -> str:
         ast.parse(test["source"])
     except SyntaxError:
         return f"bad_test:{qualname}"
+    if "derived" in test and not _derived_ok(test["derived"]):
+        return f"bad_derived:{qualname}"
     covers = test.get("covers")
     if not isinstance(covers, list) or not all(isinstance(c, dict) and isinstance(c.get("category"), str) and c["category"] for c in covers):
         return f"missing_coverage:{qualname}"
@@ -791,6 +846,8 @@ def _function_verdict(node: dict, qualname: str) -> str:
         return f"unknown_output_operator:{qualname}"
     if node.get("signature") is not None and _signature_verdict(node["signature"]) != "ok":
         return f"bad_cell:{qualname}"
+    if "domain" in node and not _domain_ok(node["domain"]):
+        return f"bad_domain:{qualname}"
     if node.get("code") is not None and ast_from_json(node["code"], "stmt", "*", BODY_EXCLUDES)[0] != "ok":
         return f"bad_cell:{qualname}"
     if "ast_template" in node:
@@ -1295,7 +1352,13 @@ def render_tests(contract: dict) -> tuple:
     verdict = contract_verdict(contract)
     if verdict != "ok":
         return verdict, ""
-    tests = [_find(contract, q)[0]["intent_test"]["source"].strip() for q in call_order(contract)]
+    tests = []
+    for q in call_order(contract):
+        node = _find(contract, q)[0]
+        tests.append(node["intent_test"]["source"].strip())
+        derived = _derived_tests(node)
+        if derived:
+            tests.append(derived.strip())
     head = "\n".join(contract.get("test_imports") or [])
     source = (head + "\n\n\n" if head else "") + "\n\n\n".join(tests) + "\n"
     try:

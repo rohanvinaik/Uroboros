@@ -214,21 +214,29 @@ def check_form(count: int, tests: list, covers: int) -> dict:
 def held_back(qualname: str, records: list, verdicts: dict) -> list:
     """The hand-backs one function's intent check leaves (pure), routed as every hand-back is
     (``decisions.handback_receivers``): each record the check found contradicting its intent
-    (``admission:contradicts``, with the intent test or coverage line it named), each it could not tell, and each
-    Detective pinned in a form admission does not read (``admission:cannot_tell``). ``verdicts`` maps each readable
-    record's ``r<i>`` (counted over the readable records, in order) to its verdict."""
+    (``intent:contradicts``, with the intent test or coverage line it named), each the intent does not decide
+    (``intent:not_entailed``), each it could not tell or left unanswered (``intent:cannot_tell``), and each Detective
+    pinned in a form the harness does not read (``intent:unread``). ``verdicts`` maps each readable record's ``r<i>``
+    (counted over the readable records, in order) to its verdict; ``entailed`` (or the older ``agrees``) passes."""
     out: list = []
     readable = 0
     for record in records:
         if "unread" in record:
-            verdict = "cannot_tell"
+            verdict = "unread"
         else:
             verdict = verdicts.get(f"r{readable}", "cannot_tell")
             readable += 1
-        if verdict == "agrees":
+        if verdict in ("entailed", "agrees"):
             continue
-        ending = "admission:contradicts" if verdict.startswith("contradicts:") else "admission:cannot_tell"
-        evidence = {"pin": record, **({"by": verdict.partition(":")[2]} if ending == "admission:contradicts" else {})}
+        if verdict.startswith("contradicts:"):
+            ending = decisions.INTENT_CONTRADICTS
+        elif verdict == "not_entailed":
+            ending = decisions.INTENT_NOT_ENTAILED
+        elif verdict == "unread":
+            ending = decisions.INTENT_UNREAD
+        else:
+            ending = decisions.INTENT_CANNOT_TELL
+        evidence = {"pin": record, **({"by": verdict.partition(":")[2]} if ending == decisions.INTENT_CONTRADICTS else {})}
         out.append({"function": qualname, "ending": ending, "evidence": evidence, "receivers": decisions.handback_receivers(ending), "decisions": list(decisions.RECEIVER_DECISIONS)})
     return out
 

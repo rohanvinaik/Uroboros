@@ -52,17 +52,32 @@ The loop closes at two scales. Within a brief, the measurement produces exactly 
 
 Each item reuses components that already exist. Items 1 to 3 close the loop; 4 and 5 complete the substrate.
 
-1. **The junction, inside the loop.** Every record Detective pins for a function is read against its intent by a judge that is not the writer. Four verdicts, each a distinct sign: `entailed` (the pin stands); `contradicts:<intent test or covers[j]>` (a code fault: reissue, carrying the witness); `not_entailed` (a teacher question); `cannot_tell` (the judge could not decide). A pin the harness cannot read is a fifth sign, `unread`, a format fault for the harness and never a question. Records come from Detective's own reader where it has one, so the test format has a single owner. A witness whose call lies outside the function's declared domain is `outside_domain` and is recorded, not asked. Admission keeps the junction as its gate and reuses the loop's verdicts when the pin file's digest is unchanged.
-2. **Teacher questions and answers.** A `not_entailed` witness becomes a typed question in `RUN/questions.json`: the function, the call, the observed value, and the intent clauses the judge read. The line stops there. `uroboros answer` turns each answer into the next contract revision. An answer is either "the observed value is intended", "the value should be X" (both become intent tests), or "outside the domain" (it extends the function's domain). The revision references the exact snapshot it revises, and the line resumes from it.
+1. **The junction, inside the loop.** Every record Detective pins for a function is read against its intent by a judge that is not the writer. Four verdicts, each a distinct sign:
+   - `entailed`: the pin stands.
+   - `contradicts:<intent test or covers[j]>`: the judge reads the intent as deciding another value. That reading is an inference from the prose, not the teacher's word. So it becomes a **derived intent test**: the call with the value the judge reads, its cited clause, and the provenance `judge`. The function is reissued against it at once, carrying the witness.
+   - `not_entailed`: a teacher question.
+   - `cannot_tell`: the judge could not decide.
+
+   A pin the harness cannot read is a fifth sign, `unread`: a format fault for the harness, never a question. Records come from Detective's own reader where it has one (its pinned-property store), so the test format has a single owner. A witness whose call lies outside the function's declared domain is `outside_domain`: recorded, not asked. Admission keeps the junction as its gate and reuses the loop's verdicts when the pin file's digest is unchanged.
+2. **Teacher questions and answers.** Two kinds of question go into `RUN/questions.json`, each carrying the function, the call, the observed value and the intent clauses the judge read:
+   - `ask`, for a `not_entailed` witness;
+   - `confirm`, for each derived intent test.
+
+   The line stops when an `ask` is open. A unit with an unconfirmed derived test is never admitted, so a judge's misreading can steer a fill but never reach a certificate unseen. `uroboros answer` turns the answers into the next contract revision:
+   - "the observed value is intended" and "the value should be X" both become authored intent tests;
+   - "outside the domain" extends the function's domain;
+   - "confirmed" turns a derived test into an authored one, and a rejection replaces it with the teacher's value.
+
+   The revision references the exact snapshot it revises, and the line resumes from it.
 3. **Deterministic routing and the completeness map.** Each ending the line can type, it routes without asking a model:
    - `intent:contradicts` reissues;
-   - `truncated` is retried once with a larger reply budget, then escalates as `budget`;
+   - `truncated` is retried once with a larger reply budget, then escalates as `reply_budget`;
    - an observer failure in model code (for example `RecursionError`) is `code_wrong`;
    - a function whose dependency escalated is `blocked_by:<dependency>`;
    - a hole fill identical to a rejected one is refused before Detective runs;
    - a statement or body hole that reaches the ceiling escalates as `decompose`.
 
-   The receiver is asked only where the evidence is ambiguous. `line.json` carries a completeness map per function: behaviours (H₀), pinned by intent, pinned by Detective, residual classes, and open questions (I_solve). `line` prints a DO THIS block that names the next command and who runs it.
+   The receiver is asked only where the evidence is ambiguous. `line.json` carries a completeness map per function: behaviours (H₀), pinned by authored intent, pinned by derived intent, pinned by Detective, residual classes, and open questions (I_solve). `line` prints a DO THIS block that names the next command and who runs it.
 4. **σ-routing and the curriculum.** Every fill writes a calibration row: model, form, score, output tokens, ending, and the function's measured σ. `uroboros calibrate` merges reviewed rows into the shipped profile data. Before a call, a form the model has measurably never completed is handed back as `decompose`. `uroboros harvest` collects verified (request, fill) pairs as the learner's training set.
 5. **The substrate.** Each function may declare its input domain. Detective's subprocesses run under an operating-system sandbox that limits writes to the run folder and its caches. `scripts/ci_local.sh` is the one gate: the test suite, the entry points, and a scripted line run.
 

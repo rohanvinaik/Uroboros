@@ -2182,6 +2182,33 @@ def test_the_source_is_the_tree_that_was_checked(value, refused):
     assert contract.render_module(written) == (f"syntax:ValueError: {refused}", "")
 
 
+def test_a_function_may_declare_its_input_domain():
+    """The contract author may state a function's input domain as one boolean expression over its parameters
+    (``domain``); a witness outside it is recorded and never asked. Anything that is not such an expression is refused
+    by the contract's verdict, so the junction never evaluates more than names, comparisons and arithmetic."""
+    opened, _reply = _open_contract()
+    node = opened["body"][0]
+    for good in ("clause_sign >= 0", "isinstance(clause_sign, int) and -1 <= clause_sign <= 1", "len((clause_sign,)) == 1"):
+        assert contract.contract_verdict({**opened, "body": [{**node, "domain": good}]}) == "ok", good
+    for bad in ("", 3, "clause_sign >=", "__import__('os')", "clause_sign.real > 0", "open('x')", "[x for x in y]", "lambda: 1"):
+        assert contract.contract_verdict({**opened, "body": [{**node, "domain": bad}]}) == "bad_domain:polarity", bad
+
+
+def test_a_derived_intent_test_renders_as_an_intent_test_and_is_checked():
+    """A judge-derived obligation is an intent test with its provenance: it renders beside the authored tests, so
+    Detective checks it as intent, and a malformed one is refused by the contract's own verdict."""
+    opened, _reply = _open_contract()
+    node = opened["body"][0]
+    item = {"call": "polarity(12)", "expected": "'child'", "clause": "covers[0]", "provenance": "judge", "witness": {"call": "polarity(clause_sign=12)"}}
+    derived = {**opened, "body": [{**node, "intent_test": {**node["intent_test"], "derived": [item]}}]}
+    assert contract.contract_verdict(derived) == "ok"
+    status, source = contract.render_tests(derived)
+    assert status == "ok" and "def test_polarity_derived_0():" in source and "assert polarity(12) == 'child'" in source
+    for bad in ({**item, "provenance": "teacher"}, {**item, "expected": "child"}, {**item, "call": "12"}, {k: v for k, v in item.items() if k != "clause"}):
+        changed = {**opened, "body": [{**node, "intent_test": {**node["intent_test"], "derived": [bad]}}]}
+        assert contract.contract_verdict(changed) == "bad_derived:polarity", bad
+
+
 def test_a_reply_answers_only_for_the_names_it_brings():
     """The reference check judges a reply on its own change (R1): a name the module read undefined before the reply is
     the contract writer's, and Detective's first run finds it, so no reply is refused for it. A name the reply itself

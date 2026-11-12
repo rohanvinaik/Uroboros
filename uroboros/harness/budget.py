@@ -238,3 +238,31 @@ def calibrate(rows, margin):
         "skipped": len(rows) - len(measured),
         "missing": missing,
     }
+
+
+# ── σ-routing and the shipped calibration (docs/ARCHITECTURE.md, The build, item 4) ─────────────────────────────────
+#
+# The shipped measurements live in calibration.json beside this module: {<model key>: {<form>: {"margin": <number>,
+# "rows": [<harvest row>, ...]}}}. A model's profile in contract.MODELS may also carry its own "write_calibration";
+# the two are merged per form. The routing threshold is data, not a guess: a form is handed back for decomposition
+# only when the model has at least DECOMPOSE_AFTER measured attempts at it and none was correct.
+
+DECOMPOSE_AFTER = 3
+
+
+def profile_calibration(model_key, record):
+    """The write calibration for one model (pure over the shipped file): ``record["write_calibration"]`` merged per
+    form with the rows calibration.json holds for ``model_key``, as ``{<form>: {"margin", "rows"}}``."""
+    raise NotImplementedError
+
+
+def route(model_key, record, form):
+    """``"call"`` or ``"decompose"``: decompose only when the measured rows for (model, form) number at least
+    ``DECOMPOSE_AFTER`` and none is correct."""
+    raise NotImplementedError
+
+
+def merge_rows(shipped, model_key, rows):
+    """``shipped`` (calibration.json's object) with ``rows`` (harvest rows of ``model_key``) added per form, each row
+    once (pure)."""
+    raise NotImplementedError

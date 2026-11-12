@@ -102,7 +102,7 @@ def test_a_freedom_flags_a_mutant_by_a_command_the_harness_builds_whole():
 def test_a_hand_back_the_seat_could_not_tell_goes_to_the_founder():
     """A stop Detective makes for values, where the model had none to give and none to free (``judge:cannot_tell``), is
     the founder's, as an admission's cannot-tell is; every other hand-back keeps its receivers."""
-    assert decisions.handback_receivers("judge:cannot_tell") == decisions.handback_receivers("admission:cannot_tell") == ["founder"]
+    assert decisions.handback_receivers("judge:cannot_tell") == decisions.handback_receivers("intent:cannot_tell") == ["founder"]
     assert decisions.handback_receivers("audit:fix_failing_test") == ["lead", "sol"]
     assert decisions.handback_receivers("converge:close_the_gap:supplied_did_not_reach") == decisions.handback_receivers("budget") == ["admission"]
     assert decisions.handback_receivers("judge:flag_refused:BOUNDARY_1") == decisions.handback_receivers(None) == ["admission"]

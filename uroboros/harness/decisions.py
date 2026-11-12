@@ -607,17 +607,37 @@ def possession_exit(classes: list) -> int:
 RECEIVER_DECISIONS = ("contract_wrong", "code_wrong", "machine_wrong")
 
 
+# The line's own typed endings (docs/ARCHITECTURE.md, The build). Each names exactly one remedy (Communicating
+# Determinism: two states whose remedies differ never share a sign).
+INTENT_CONTRADICTS = "intent:contradicts"  # a pinned record the intent decides otherwise: a code fault, reissued with the witness
+INTENT_NOT_ENTAILED = "intent:not_entailed"  # the intent does not decide the record: a question for the teacher
+INTENT_CANNOT_TELL = "intent:cannot_tell"  # the judge could not decide the record
+INTENT_UNREAD = "intent:unread"  # a pinned record the harness cannot read: a format fault, the harness's to repair
+INTENT_OUTSIDE_DOMAIN = "intent:outside_domain"  # a witness outside the declared domain: recorded, never handed back
+REPLY_BUDGET = "reply_budget"  # a reply truncated after its one larger retry (not the daemon's step "budget")
+DECOMPOSE = "decompose"  # a hole beyond the learner's measured ceiling: the contract author splits it
+REPEATED = "bad_reply:repeated"  # a fill identical to one already rejected, refused before Detective runs
+BLOCKED_BY = "blocked_by:"  # prefix, then the qualname of the escalated dependency the function waits on
+JUNCTION_VERDICTS = ("entailed", "not_entailed", "cannot_tell")  # besides contradicts:<intent test> / contradicts:covers[<j>]
+
+
 def handback_receivers(ending: object) -> list:
     """Who receives a handed-back ending, in order (pure). A failing intent test goes to the lead, then to Sol, who
     decides whether the contract or the code is wrong (the founder, 2026-10-07: «the lead, or Sol»); so does a record
-    Detective pinned that admission's intent check finds contradicting the intent, the same question
-    (``admission:contradicts``); one the check cannot tell goes to the founder (``admission:cannot_tell``; separation
-    [8]); so does an ask the judgment seat could not tell (``judge:cannot_tell``: Detective stopped for values and the
-    model had none to give or flag); every other hand-back goes to admission, the authority that types what Detective
-    leaves (docs/ARCHITECTURE.md, Authority). The harness routes, and the receiver decides."""
-    if ending in ("audit:fix_failing_test", "admission:contradicts"):
+    Detective pinned that the junction finds contradicting the intent (``intent:contradicts``). A record the intent
+    does not decide, and a hole beyond the learner's ceiling, go to the contract author, who answers for the teacher
+    (``intent:not_entailed``, ``decompose``). An unreadable pin is the harness's (``intent:unread``). One the judge
+    cannot tell goes to the founder (``intent:cannot_tell``; separation [8]); so does an ask the judgment seat could not
+    tell (``judge:cannot_tell``) and a reply allowance that ran out (``reply_budget``). Every other hand-back goes to
+    admission, the authority that types what Detective leaves (docs/ARCHITECTURE.md, Authority). The harness routes,
+    and the receiver decides."""
+    if ending in ("audit:fix_failing_test", INTENT_CONTRADICTS):
         return ["lead", "sol"]
-    return ["founder"] if ending in ("admission:cannot_tell", "judge:cannot_tell") else ["admission"]
+    if ending in (INTENT_NOT_ENTAILED, DECOMPOSE):
+        return ["contract_author"]
+    if ending == INTENT_UNREAD:
+        return ["harness"]
+    return ["founder"] if ending in (INTENT_CANNOT_TELL, "judge:cannot_tell", REPLY_BUDGET) else ["admission"]
 
 
 # ── The code slot: a ``code`` value typed inside its unit's shape contract ─────────────────────────────────────────
