@@ -1,4 +1,40 @@
 {
+  "uroboros/harness/entail.py::_domain": {
+    "cut_reasons": [],
+    "function_digest": "319b0d76ead2bc22",
+    "refusal": "",
+    "standing": "complete"
+  },
+  "uroboros/harness/entail.py::_integer": {
+    "cut_reasons": [],
+    "function_digest": "432e1bcd37fd81ed",
+    "refusal": "",
+    "standing": "complete"
+  },
+  "uroboros/harness/entail.py::_proof": {
+    "cut_reasons": [],
+    "function_digest": "a91d34ce9c49c84e",
+    "refusal": "",
+    "standing": "complete"
+  },
+  "uroboros/harness/entail.py::_sample": {
+    "cut_reasons": [],
+    "function_digest": "96c65b295ca1c331",
+    "refusal": "",
+    "standing": "complete"
+  },
+  "uroboros/harness/entail.py::cover": {
+    "cut_reasons": [],
+    "function_digest": "212805045e7987f8",
+    "refusal": "",
+    "standing": "complete"
+  },
+  "uroboros/harness/entail.py::decide": {
+    "cut_reasons": [],
+    "function_digest": "715ccc918a0f785d",
+    "refusal": "",
+    "standing": "incomplete"
+  },
   "uroboros/launch.py::_launch_argv": {
     "cut_reasons": [],
     "function_digest": "4b77273365f0d4b3",

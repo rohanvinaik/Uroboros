@@ -317,3 +317,34 @@ def test_cover_reads_only_known_premises_and_refuses_misuse_by_name():
         cover(BANDS, (AGE,), TYPES, AGE)
     with pytest.raises(ValueError, match="untyped_key:f.x"):
         cover(BANDS, ("f.x",), TYPES, RESULT)
+
+
+def test_the_sample_and_the_domain_name_every_cell_a_comparison_can_tell_apart():
+    """``cover``'s sample and the enumeration's domain, per type, as their docstrings state. A str key: the values named
+    and one more, chosen so it is never one of them. A key no comparison names: 0. A float key: each threshold, its
+    neighbours and each midpoint; an int key the same with no midpoint, since an integer domain has no cell between
+    two integers. A closed key: its declared values. The domain needs only one value below the least threshold for an
+    int key, and one beyond each end and each midpoint for a float key."""
+    from fractions import Fraction
+
+    from uroboros.harness.entail import UNLISTED, _domain, _sample
+
+    assert _sample("str", ["a", "b"]) == ["a", "b", ""] and _sample("str", ["", "?"]) == ["", "?", "??"]
+    assert _sample("str", ["", "abc"]) == ["", "abc", "????"]
+    assert _sample("int", []) == [0] and _domain("int", []) == [0] and _domain("float", []) == [0]
+    assert _sample("float", [Fraction(1), Fraction(4)]) == [0, 1, 2, Fraction(5, 2), 3, 4, 5]
+    assert _sample("int", [1, 4]) == [0, 1, 2, 3, 4, 5]
+    assert _sample(("enum", ("a", "b")), []) == ["a", "b"] and _sample("bool", []) == [False, True]
+    assert _domain("int", [5, 1]) == [0, 1, 5]
+    assert _domain("float", [Fraction(1), Fraction(3)]) == [0, 1, 2, 3, 4]
+    assert _domain("str", ["x"]) == ["x", UNLISTED] and _domain("bool", []) == [False, True]
+
+
+def test_a_query_that_names_new_thresholds_is_held_to_the_bound_too():
+    """The premises alone fit the bound, but the query's own thresholds widen the enumeration past it: the decision
+    abstains with ``resource_bound`` rather than deciding on a domain cut short. One more assignment of room, and the
+    same query is decided as far as the premises allow."""
+    premises = [Premise("p", None, Literal("f.x", ">=", 0))]
+    query = AnyOf((Literal("f.x", "<", 5), Literal("f.x", "<", 7)))
+    assert decide(premises, query, {"f.x": "int"}, bound=3) == Decision(UNDETERMINED, (), ("resource_bound",))
+    assert decide(premises, query, {"f.x": "int"}, bound=4) == Decision(UNDETERMINED, ("p",), ("undecided_by_constraints",))

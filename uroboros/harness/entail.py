@@ -465,9 +465,9 @@ def _sample(declared: object, named: list) -> list:
         return list(_closed(declared))
     cuts = sorted(set(named))
     if kind == "str":
-        fresh = ""
-        while fresh in cuts:
-            fresh += "?"
+        # One value no comparison names: the empty string, or else one longer than every value named. Chosen without a
+        # loop, so every mutant of this choice terminates and Detective can measure it.
+        fresh = "" if "" not in cuts else "?" * (1 + max(len(cut) for cut in cuts))
         return [*cuts, fresh]
     if not cuts:
         return [0]
