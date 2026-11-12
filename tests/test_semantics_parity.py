@@ -1,11 +1,15 @@
 """Parity of the semantic platform with the brief reader (docs/ARCHITECTURE.md, item 11, "Parity first").
 
-``semantics.read`` must reproduce ``brief.reading`` exactly: the outcome, the premises, the refused spans and codes,
-and the non-bearing spans. The cases are every ``(prose, inputs)`` that tests/test_brief.py reads, harvested by
-running its tests with ``brief.reading`` recorded (so the table cannot drift from that suite), and every function of
-the eight example briefs, read with its declared function names and without them. Beside parity, the platform's
-standing proof obligations: argument swap and clause order give different claim keys, the same meaning gives the same
-key, and the same input gives the same trace hash.
+Two tiers. With ``registers=()`` the platform is the first register alone, and ``semantics.read`` must reproduce
+``brief.reading`` exactly, everywhere: the outcome, the premises, the refused spans and codes, and the non-bearing
+spans. With every register built (the default), it must still reproduce exactly everything the brief reader reads;
+what it newly reads where the brief reader refused is pinned in tests/test_semantics_registers.py.
+
+The cases are every ``(prose, inputs)`` that tests/test_brief.py reads, harvested by running its tests with
+``brief.reading`` recorded (so the table cannot drift from that suite), and every function of the eight example
+briefs, read with its declared function names and without them. Beside parity, the platform's standing proof
+obligations: argument swap and clause order give different claim keys, the same meaning gives the same key, and the
+same input gives the same trace hash.
 """
 
 from __future__ import annotations
@@ -99,10 +103,12 @@ def _example_cases() -> list:
 EXAMPLE_CASES = _example_cases()
 
 
-def _same(prose: str, inputs: dict, functions: list) -> None:
-    """``semantics.read`` and ``brief.reading`` agree exactly on one prose."""
+def _same(prose: str, inputs: dict, functions: list, registers: tuple | None = ()) -> None:
+    """``semantics.read`` and ``brief.reading`` agree exactly on one prose: by default with the first register alone,
+    or with the registers named (None: every one built)."""
     account = brief.reading(prose, inputs)
-    reading = semantics.read(prose, {"inputs": inputs, "functions": functions})  # the package's entry, as the task reads
+    frame = {"inputs": inputs, "functions": functions, **({} if registers is None else {"registers": registers})}
+    reading = semantics.read(prose, frame)  # the package's entry, as the task reads
     assert ("read" if reading.premises is not None else "refused") == account["outcome"], (prose, reading.refused)
     assert reading.premises == account["premises"]
     assert list(reading.refused) == account["refused"]
@@ -128,13 +134,21 @@ def test_semantics_read_matches_brief_reading_on_every_input_of_the_brief_suite(
     _same(prose, inputs, [])
 
 
+READS = [(prose, inputs, []) for prose, inputs, raises in CASES if not raises and brief.reading(prose, inputs)["outcome"] == "read"]
+
+
+@pytest.mark.parametrize(("prose", "inputs", "functions"), READS, ids=[f"reads{n}" for n in range(len(READS))])
+def test_every_register_reads_exactly_what_the_brief_reader_reads(prose, inputs, functions):
+    _same(prose, inputs, functions, registers=None)
+
+
 @pytest.mark.parametrize(("function", "prose", "inputs", "functions"), EXAMPLE_CASES, ids=[f"{c[0]}-{'fns' if c[3] else 'nofns'}" for c in EXAMPLE_CASES])
 def test_semantics_read_matches_brief_reading_on_the_eight_example_briefs(function, prose, inputs, functions):
     _same(prose, inputs, functions)
 
 
 def test_the_eight_briefs_read_and_refuse_as_the_brief_reader_table_does():
-    outcomes = {name: read(prose, {"inputs": inputs, "functions": fns}).premises is not None for name, prose, inputs, fns in EXAMPLE_CASES}
+    outcomes = {name: read(prose, {"inputs": inputs, "functions": fns, "registers": ()}).premises is not None for name, prose, inputs, fns in EXAMPLE_CASES}
     assert outcomes == {name: name == "age_band" for name in test_brief.EXAMPLE_INPUTS}
 
 
@@ -185,7 +199,7 @@ def test_semantics_read_matches_brief_reading_under_seeded_mutation_of_the_harve
     on every mutant (an observation over this sample, not a proof over all prose)."""
     rng = random.Random(20261112)
     base = [(prose, inputs) for prose, inputs, raises in CASES if not raises]
-    differ = []
+    differ, registered = [], []
     for _ in range(1500):
         prose, inputs = rng.choice(base)
         words = prose.split(" ")
@@ -197,10 +211,16 @@ def test_semantics_read_matches_brief_reading_under_seeded_mutation_of_the_harve
                 k = min(j, len(words) - 1)
                 words[k : k + 1] = [] if roll < 0.75 else [rng.choice(_POOL)]  # a deletion, or a replacement
         mutant = " ".join(w for w in words if w)
-        account, reading = brief.reading(mutant, inputs), read(mutant, {"inputs": inputs, "functions": []})
-        if (reading.premises, list(reading.refused), list(reading.non_bearing)) != (account["premises"], account["refused"], account["non_bearing"]):
+        account = brief.reading(mutant, inputs)
+        expected = (account["premises"], account["refused"], account["non_bearing"])
+        reading = read(mutant, {"inputs": inputs, "functions": [], "registers": ()})
+        if (reading.premises, list(reading.refused), list(reading.non_bearing)) != expected:
             differ.append(mutant)
-    assert differ == []
+        if account["outcome"] == "read":  # every register reads what the brief reader reads, exactly
+            reading = read(mutant, {"inputs": inputs, "functions": []})
+            if (reading.premises, list(reading.refused), list(reading.non_bearing)) != expected:
+                registered.append(mutant)
+    assert differ == [] and registered == []
 
 
 # ── The lexicon, ported ──────────────────────────────────────────────────────────────────────────────────────────

@@ -25,6 +25,25 @@ ordered numbers. A decimal numeral's Literal is the float its text reads as, as 
 the exact Fraction): the rules are rendered with that float, so their normal forms and complements are computed with
 it too. A linker combines what its clauses evaluate to; UNLESS and EXCEPT name a scope the first register does not
 read.
+
+arithmetic: PLUS, MINUS, TIMES, DIVIDE (exact), FLOOR_DIVIDE and MODULO make ``Arithmetic`` of their two terms; SUM
+is a count, "the number of A above B": ``sum`` over each unit counted from one up to A that stands to B as its sign
+set says ({+1} for "above"), of one; RETURN of a term is the function's value defined by it.
+
+apply: APPLY is a declared function applied to its arguments, ``Apply(f, args)``, read through f's own premises
+(never its written code); REFUSES is "f refuses x", ``TypeAssertion(Apply(f, (x,)), "RAISE")``, whether f's premises
+refuse that call, and under NOT its negation. ``REFUSES`` is a label beside the frozen list (added for apply).
+
+transforms: LENGTH is "<n> characters", the subject's length compared with n; IN is "with|without '<c>'",
+``Membership``; INDEX is "the first|last character of x", ``Index(x, 0 | -1)``; APPLY of a ``LIBRARY`` transform
+(``len``, ``strip``, ``lower``, ``remove``, ``lines``) is that transform; ANY over "any line of x" quantifies the
+predicate that takes it.
+
+discourse: DEFINES is a definition, ``Equality(Var(name, "definition"), term)``; ROUND is a term rounded to whole units
+by a stated tie rule (``round_half_away``, ``round_half_toward``, ``round_half_even``), its mode supplied by the claims
+layer from the brief's rounding instruction; EXAMPLE is a rounding's example, ``Equality(from, to)``. A reference
+(REFERS) is resolved by the claims layer to the term it names before evaluation; evaluated unresolved it is
+``reference_unresolved``.
 """
 
 from __future__ import annotations
@@ -33,15 +52,22 @@ import ast
 from fractions import Fraction
 
 from uroboros.semantics.predicates import (
+    Apply,
+    Arithmetic,
     Comparison,
     Conditional,
     Conjunction,
     Disjunction,
+    Equality,
+    Index,
     Interval,
     Literal,
+    Membership,
     Negation,
     Outcome,
+    Quantified,
     Refusal,
+    TypeAssertion,
     Var,
     complement,
 )
@@ -85,7 +111,9 @@ def _between(operands: tuple, sign: int, signs: frozenset | None) -> object:
 
 
 def _return(operands: tuple, sign: int, signs: frozenset | None) -> object:
-    """The function returns a literal, which must render as itself."""
+    """The function returns a literal, which must render as itself; or (arithmetic) a term over its inputs."""
+    if len(operands) == 1 and isinstance(operands[0], Arithmetic | Var | Apply | Index) and sign > 0:
+        return Outcome(operands[0])
     if len(operands) != 1 or not isinstance(operands[0], Literal) or operands[0].type == "exception":
         return "outcome_not_literal"
     if sign < 0:
@@ -142,8 +170,133 @@ def _connective(operands: tuple, sign: int, signs: frozenset | None) -> object:
     return "connective"
 
 
+_ARITHMETIC = {"PLUS": "+", "MINUS": "-", "TIMES": "*", "DIVIDE": "/", "FLOOR_DIVIDE": "//", "MODULO": "%"}
+UNIT = Var("_unit", "int")  # what a count ranges over, the units counted from one: a name no input has
+
+
+def _arithmetic(label: str):
+    """One arithmetic operation: its two operands, terms, in order (exact: ``/`` is division without rounding)."""
+
+    def operation(operands: tuple, sign: int, signs: frozenset | None) -> object:
+        if len(operands) != 2 or sign < 0 or not all(isinstance(o, _TERMS) for o in operands):
+            return "outcome_not_literal"
+        return Arithmetic(_ARITHMETIC[label], tuple(operands))
+
+    operation.__name__ = f"_{label.lower()}"
+    return operation
+
+
+def _sum(operands: tuple, sign: int, signs: frozenset | None) -> object:
+    """A count, "the number of A above B": the sum, over each unit counted from one up to A that stands to B as
+    ``signs`` says, of one."""
+    if len(operands) != 2 or sign < 0 or signs is None or not all(isinstance(o, Var | Arithmetic | Literal) for o in operands):
+        return "outcome_not_literal"
+    counted, bound = operands
+    units = Conjunction((Comparison(UNIT, Literal(1, "int"), frozenset({0, 1})), Comparison(UNIT, counted, frozenset({-1, 0})), Comparison(UNIT, bound, signs)))
+    return Arithmetic("sum", (Quantified("EACH", UNIT, units, Literal(1, "int")),))
+
+
+_TERMS = (Literal, Var, Arithmetic, Apply, Index)
+LIBRARY = frozenset({"len", "strip", "lower", "remove", "lines"})  # the library transforms the transforms register reads
+LINE = Var("_line", "str")  # what "any line of x" ranges over: a name no input has
+
+
+def _apply(operands: tuple, sign: int, signs: frozenset | None) -> object:
+    """A function applied to its arguments: a declared one, ``f(a, b)``, what it returns as its own premises define
+    it; or a library transform (``LIBRARY``)."""
+    callee, *args = operands
+    if sign < 0 or not all(isinstance(a, _TERMS) for a in args):
+        return "outcome_not_literal"
+    return Apply(callee, tuple(args))
+
+
+def _refuses(operands: tuple, sign: int, signs: frozenset | None) -> object:
+    """``f refuses x``: the declared function's own premises refuse that call (``TypeAssertion`` of the call, RAISE);
+    of "any line of x", whether it refuses any one of them; under NOT, its negation."""
+    callee, argument = operands
+    if isinstance(argument, Quantified) and argument.body is None:
+        refused = Quantified(argument.quantifier, argument.var, argument.domain, TypeAssertion(Apply(callee, (argument.var,)), "RAISE"))
+    elif isinstance(argument, _TERMS):
+        refused = TypeAssertion(Apply(callee, (argument,)), "RAISE")
+    else:
+        return "subject_unread"
+    return refused if sign > 0 else Negation(refused)
+
+
+def _any(operands: tuple, sign: int, signs: frozenset | None) -> object:
+    """"any line of x": ANY over the lines, its body the predicate that takes it (pending, None, until then); over a
+    subject (the first register's quantified scope) it adds nothing."""
+    if len(operands) == 1 and isinstance(operands[0], Apply) and operands[0].callee == "lines":
+        return Quantified("ANY", LINE, operands[0], None)
+    return _every(operands, sign, signs)
+
+
+def _length(operands: tuple, sign: int, signs: frozenset | None) -> object:
+    """"exactly ten characters": the subject's length compared with the count, holding at ``signs``."""
+    if len(operands) != 1 or not isinstance(operands[0], Literal) or signs is None:
+        return "operand_not_constant"
+    return Comparison(Apply("len", (SUBJECT,)), operands[0], signs if sign > 0 else complement(signs))
+
+
+def _in(operands: tuple, sign: int, signs: frozenset | None) -> object:
+    """"with '='", "without '='": the character in the subject (sign -1: not in it)."""
+    if len(operands) != 1 or not isinstance(operands[0], Literal):
+        return "operand_not_constant"
+    return Membership(operands[0], SUBJECT, sign)
+
+
+def _index(operands: tuple, sign: int, signs: frozenset | None) -> object:
+    """"the first|last character of x": its end, as a slice of at most one character (none of an empty x)."""
+    if len(operands) != 2 or not isinstance(operands[0], _TERMS) or not isinstance(operands[1], Literal):
+        return "outcome_not_literal"
+    return Index(operands[0], operands[1])
+
+
+_CALLS = ("APPLY", "REFUSES", "DEFINES")  # the first operand names a function or a definition: no term
+MODES = ("half_away", "half_toward", "half_even")  # how a rounding breaks a tie: away from zero, toward it, to even
+
+
+def _defines(operands: tuple, sign: int, signs: frozenset | None) -> object:
+    """"The exact portion is <term>": the name's value, ``Equality(Var(name, "definition"), term)``."""
+    name, term = operands
+    if not isinstance(name, str) or not isinstance(term, _TERMS):
+        return "outcome_not_literal"
+    return Equality(Var(name, "definition"), term)
+
+
+def _round(operands: tuple, sign: int, signs: frozenset | None) -> object:
+    """A term rounded to the nearest whole unit, a tie broken by the mode the brief states: ``Arithmetic("round_<mode>",
+    (term,))``; the claims layer gives it the mode, from the brief's rounding instruction."""
+    if len(operands) != 2 or not isinstance(operands[0], _TERMS) or not (isinstance(operands[1], Literal) and operands[1].value in MODES):
+        return "rounding_unstated"
+    return Arithmetic(f"round_{operands[1].value}", (operands[0],))
+
+
+def _divisible(operands: tuple, sign: int, signs: frozenset | None) -> object:
+    """"divisible by n": the subject modulo n is zero (under NOT, it is not)."""
+    if len(operands) != 1 or not (isinstance(operands[0], Literal) and operands[0].type == "int" and operands[0].value != 0):
+        return "operand_not_constant"
+    return Comparison(Arithmetic("%", (SUBJECT, operands[0])), Literal(0, "int"), frozenset({0}) if sign > 0 else frozenset({-1, 1}))
+
+
+def _example(operands: tuple, sign: int, signs: frozenset | None) -> object:
+    """A rounding's example, "0.5 cents becomes 1": ``Equality(from, to)``, checked by the claims layer."""
+    return Equality(operands[0], operands[1]) if len(operands) == 2 else "unread"
+
+
 OPERATIONS: dict = {
     "COMPARE": _compare,
+    "APPLY": _apply,
+    "REFUSES": _refuses,
+    "LENGTH": _length,
+    "DEFINES": _defines,
+    "DIVISIBLE": _divisible,
+    "ROUND": _round,
+    "EXAMPLE": _example,
+    "IN": _in,
+    "INDEX": _index,
+    **{label: _arithmetic(label) for label in _ARITHMETIC},
+    "SUM": _sum,
     "SIGN": _sign,
     "BETWEEN": _between,
     "RETURN": _return,
@@ -154,7 +307,7 @@ OPERATIONS: dict = {
     "OR": _disjoin,
     "EACH": _every,
     "EVERY": _every,
-    "ANY": _every,
+    "ANY": _any,
     "NO": _no,
     "UNLESS": _connective,
     "EXCEPT": _connective,
@@ -187,11 +340,13 @@ def evaluate(tree: object) -> object:
     if kind == "Unread":
         return tree.why
     if kind == "Op":
-        operands = [evaluate(o) for o in tree.operands]
+        called = tree.label in _CALLS  # its first operand names the declared function, which is no term
+        operands = [evaluate(o) for o in tree.operands[called:]]
         failed = next((o for o in operands if isinstance(o, str)), None)
         if failed is not None or tree.label not in OPERATIONS:
             return failed or "unread"
-        return OPERATIONS[tree.label](tuple(operands), tree.sign, tree.signs)
+        callee = (tree.operands[0].token.value,) if called else ()
+        return OPERATIONS[tree.label]((*callee, *operands), tree.sign, tree.signs)
     if kind == "Clause":
         if tree.kind == "otherwise":  # what precedes is the claims layer's to know
             return "complement_scope"

@@ -18,6 +18,9 @@ Operator    ``Operator(label, arity, signs, position, role)``, the entry's sente
 Lexicon     ``Lexicon(entries)``: ``lookup(words, start) -> (Entry, length) | None`` by longest match from ``start``;
             ``root() -> str`` the Merkle root over the entries' canonical JSON, changing iff an entry changes;
             ``basis`` the ``basis.FINGERPRINT`` it was built against.
+REGISTERS                        the registers read beyond the first, in the order they land; ``registers(frame)``
+                                 those a reading's frame names (``frame["registers"]``), every one built when it names
+                                 none, the first register alone for ``()``.
 seed() -> Lexicon                the shipped lexicon: the brief reader's register (comparators, postfix bounds, range
                                  links, signs, quantifiers, outcomes, connectives), the operators, and the datum and
                                  action words, each with its sources.
@@ -79,6 +82,16 @@ class Entry:
 
 
 POSITIONS = ("prefix", "postfix", "infix")
+# The registers read beyond the first (the brief reader's), in the order they land (docs/ARCHITECTURE.md, item 11). A
+# reading's frame may name the ones it reads (``frame["registers"]``); with none named it reads every one built, and
+# with ``()`` it is the first register alone, exactly the brief reader.
+REGISTERS = ("two_inputs", "domains", "arithmetic", "apply", "transforms", "discourse")
+
+
+def registers(frame: dict) -> frozenset:
+    """The registers a frame reads: those it names, or every one built (pure)."""
+    named = frame.get("registers") if isinstance(frame, dict) else None
+    return frozenset(REGISTERS if named is None else named)
 
 
 def canonical(entry: Entry) -> str:

@@ -7,6 +7,9 @@ Reading     ``Reading(premises, domain, frame, claims, refused, non_bearing, tra
             reproducible and its hash is stable.
 read(prose, frame, lexicon=None) -> Reading   tokenize → parse → claims → emit; ``lexicon`` defaults to ``seed()``. A
                                              reading is never partial: ``refused`` non-empty means ``premises`` None.
+                                             ``frame`` may name the registers it reads (``"registers"``, of
+                                             ``lexicon.REGISTERS``): every one built when it names none, the first
+                                             register alone, exactly the brief reader, for ``()``.
 
 A malformed frame is the caller's fault, not the prose's: ValueError, exactly where ``brief.read`` raises it (a
 non-empty ``{name: type}`` of identifiers, each a premises type or ``{"enum": [...]}``), and for ``functions`` that
@@ -53,6 +56,9 @@ def _check_frame(frame: object) -> None:
     functions = frame.get("functions", [])
     if not isinstance(functions, list) or not all(isinstance(f, str) and _IDENT.fullmatch(f) for f in functions):
         raise ValueError(f"functions: {functions!r}")
+    named = frame.get("registers")
+    if named is not None and (isinstance(named, str) or not all(r in lexicon_module.REGISTERS for r in named)):
+        raise ValueError(f"registers: {named!r}")
 
 
 def _tree(tree: object) -> object:
@@ -77,10 +83,10 @@ def read(prose: str, frame: dict, lexicon: object = None) -> Reading:
     """The prose read over ``frame`` into contract parts, or refused by span."""
     _check_frame(frame)
     lexicon = lexicon if lexicon is not None else lexicon_module.seed()
-    frame = {"inputs": dict(frame["inputs"]), "functions": list(frame.get("functions", []))}
+    frame = {"inputs": dict(frame["inputs"]), "functions": list(frame.get("functions", [])), "registers": tuple(sorted(lexicon_module.registers(frame)))}
     toks = tokens.tokenize(prose, frame)
-    trees = parse.parse(toks, lexicon)
+    trees = parse.parse(toks, lexicon, lexicon_module.registers(frame))
     found = claims.claims(trees, frame)
     parts = emit.emit(found, {**frame, "prose": prose})
-    trace = {"basis": basis.FINGERPRINT, "lexicon": lexicon.root(), "tokens": len(toks), "trees": [_tree(t) for t in trees]}
+    trace = {"basis": basis.FINGERPRINT, "lexicon": lexicon.root(), "registers": list(frame["registers"]), "tokens": len(toks), "trees": [_tree(t) for t in trees]}
     return Reading(parts["premises"], parts["domain"], parts["frame"], tuple(found), tuple(parts["refused"]), tuple(parts["non_bearing"]), trace)
