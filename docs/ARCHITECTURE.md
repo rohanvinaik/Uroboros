@@ -422,7 +422,7 @@ Unknowns, each with the observation that settles it:
 - **Arms, amended after step 0 and before any arm B run.** The owner chose the fuller render (2026-11-12): «We're building out the WHOLE project, why not put in the work».
   - **B, the channel being built (the decision rule applies to it).** One imperative, and a flat prohibition naming the rejected body. The rejection's reason is made actionable:
     - for a scope refusal: the undefined name, where it appears in the rejected body, the names in scope, and the cell's result type;
-    - for a failed audit: each failing intent test by name, with its failing assertion and the value observed, as the audit reports it;
+    - for a failed audit: each failing intent test by name, with its failing assertion and the value observed. The audit keeps test ids only: Wesker's baseline run drops the assertion's text (`engine._baseline_failures`). So the harness reruns only the failing intent tests, in the sandbox the junction uses (`detective.sandboxed`), and reads each failure's assertion message from pytest's report. If that rerun fails or times out, B falls back to the test's name and source, from the contract, and says so;
     - for a witness: the call, the value observed, and the premise it broke, by its clause.
     - No ending codes, decision records, or instructions the call cannot carry out.
   - **B0, the control.** Exactly A's information, rendered as a prompt. B0 against A isolates the render; B against B0 isolates the added information.
