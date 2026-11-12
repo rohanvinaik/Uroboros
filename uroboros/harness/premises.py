@@ -23,9 +23,14 @@ finding   One authoring-gate result: ``{"function": <qualname>, "code": <code>, 
 
 Besides the frozen shapes:
 
-state     ``state(contract, qualname)``: ``known`` when the function's premises compile and their confirmation is of
-          the restatement they compile to now (an edit after confirming unconfirms), else ``premises:missing`` ·
-          ``premises:unconfirmed`` · ``premises:uncompilable:<why>``. Only ``known`` premises decide a witness.
+state     ``state(contract, qualname)``: ``known`` when the function's premises compile, their confirmation is of
+          the restatement they compile to now (an edit after confirming unconfirms), and their confirmer is independent
+          of their author (``independence``), else ``premises:missing`` · ``premises:unconfirmed`` ·
+          ``premises:unattested`` · ``premises:not_independent`` · ``premises:uncompilable:<why>``. Only ``known``
+          premises decide a witness.
+identity  Who wrote premises (their ``authored``) or confirmed them (their confirmation's ``confirmer``):
+          ``{"kind": "person" | "model", "model": <model id> | None, "call": <call or session id>}``
+          (``contract._identity_ok``).
 check     ``decide_records``'s code for one function's records: ``checked`` · ``nothing_to_check`` (no readable
           record) · a ``state`` other than ``known`` · ``relations_failed:<why>`` (the sandboxed evaluation left no
           answer: a machine fault, never a verdict).
@@ -55,11 +60,18 @@ UNCOVERED = "premises:uncovered"
 INTENT_UNSATISFIED = "premises:intent_unsatisfied:"
 OVERLAP = "premises:overlap:"
 READING_DIFFERS = "premises:reading_differs"
+# Who may confirm (docs/ARCHITECTURE.md, item 6; the owner, 2026-11-12): never the call that wrote the premises.
+UNATTESTED = "premises:unattested"  # a confirmation that records no confirmer, or premises that record no author
+NOT_INDEPENDENT = "premises:not_independent"  # confirmed by the same call of the same model that wrote them
 
 CALL_ID = "@call"  # the record's call, pinned as one known premise (entail's frozen form); never a rule's verdict
 RESULTS_ID = "results"  # the declared ``results`` closing the outcomes, when they alone refute an observed outcome
 OPEN = "open:unstated"  # the outcome no rule names, when ``results`` is not declared: the set stays open
 ANSWER_PREFIX = "answer_"  # the premise a teacher's answer to an ask states (``with_answer``): one call, nothing else
+# The closure (the integrator, 2026-11-12): a function stated by relations alone returns wherever none of its refusals
+# applies. A raise there is refuted by it, cited as ``contradicts:relation:returns``, its expected ``!=raises:<Name>``.
+CLOSURE_ID = "returns"
+CLOSURE = "Outside its refusals, it returns."
 
 _SCALAR = ("int", "float", "str", "bool")
 _PYTHON = {"int": int, "float": (int, float), "str": str, "bool": bool, "list": list, "tuple": tuple, "dict": dict}
@@ -100,9 +112,52 @@ def _bounded(op: type, left: object, right: object) -> None:
                 raise _Undecided
 
 
+_COLLECTIONS = (list, tuple, set, frozenset, dict, str, bytes)
+# What an element's test may raise when the element is malformed (it does not unpack, or its parts are of another type):
+# that element does not satisfy the test. ``_Undecided`` is not among them: a domain that cannot be read stays inside.
+_MALFORMED = (TypeError, ValueError, ArithmeticError, KeyError, IndexError, AttributeError)
+
+
+def _unpack(target: ast.AST, item: object) -> dict:
+    """One element bound to a generator's target: a name takes it whole, a tuple unpacks it (recursively); an element
+    of another shape or length is ``ValueError``, a malformed element."""
+    if isinstance(target, ast.Name):
+        return {target.id: item}
+    if not (isinstance(target, ast.Tuple) and isinstance(item, tuple | list) and len(item) == len(target.elts)):
+        raise ValueError("an element that does not unpack")
+    out: dict = {}
+    for part, value in zip(target.elts, item, strict=True):
+        out.update(_unpack(part, value))
+    return out
+
+
+def _quantified(kind: str, generator: ast.GeneratorExp, env: dict) -> bool:
+    """``all``/``any`` over one parameter (``contract._domain_generator``): each element bound to the target and the
+    test evaluated with it. A malformed element (one that does not unpack, or whose test fails on its parts) does not
+    satisfy the test, so ``all`` is False there, never a crash; a parameter that is not a collection satisfies neither.
+    One with more than ``_LARGEST`` elements is not evaluated (``_Undecided``)."""
+    loop = generator.generators[0]
+    if len(generator.generators) != 1 or loop.ifs or not isinstance(loop.iter, ast.Name) or loop.iter.id not in env:
+        raise _Undecided
+    items = env[loop.iter.id]
+    if not isinstance(items, _COLLECTIONS):
+        return False
+    if len(items) > _LARGEST:
+        raise _Undecided
+    for item in items:
+        try:
+            held = bool(_value(generator.elt, {**env, **_unpack(loop.target, item)}))
+        except _MALFORMED:
+            held = False
+        if held is (kind == "any"):
+            return held
+    return kind == "all"
+
+
 def _value(node: ast.AST, env: dict) -> object:
     """A domain expression's value with the parameters bound in ``env``: names, constants, tuples, boolean operators,
-    ``not`` and unary signs, arithmetic, comparisons, and ``isinstance``/``len`` (``contract._domain_ok``)."""
+    ``not`` and unary signs, arithmetic, comparisons, ``isinstance``/``len``, and ``all``/``any`` over one parameter's
+    elements (``_quantified``) (``contract._domain_ok``)."""
     if isinstance(node, ast.Constant):
         return node.value
     if isinstance(node, ast.Name):
@@ -135,6 +190,8 @@ def _value(node: ast.AST, env: dict) -> object:
             left = right
         return True
     if isinstance(node, ast.Call) and isinstance(node.func, ast.Name) and not node.keywords:
+        if node.func.id in ("all", "any") and len(node.args) == 1 and isinstance(node.args[0], ast.GeneratorExp):
+            return _quantified(node.func.id, node.args[0], env)
         args = [_value(a, env) for a in node.args]
         if node.func.id == "len" and len(args) == 1:
             return len(args[0])
@@ -352,8 +409,8 @@ def compile_premises(contract: dict, qualname: str) -> dict | str:
     each ``{"id", "when", "holds", "defines", "open", "refusal", "clause", "formula"}`` (``defines`` the expression a
     defining relation gives the result and ``open`` where it leaves the result open, ``_defines``; ``refusal`` the
     exception a refusal relation raises and its condition, ``_refusal``; ``formula`` its ``when`` for entail, ``""``
-    when it reads a collection); ``status`` and
-    ``confirmation`` as written. The declared domain stays the function's own (``domain``), read where it is needed by
+    when it reads a collection); ``status``,
+    ``confirmation`` and ``authored`` as written. The declared domain stays the function's own (``domain``), read where it is needed by
     the one interpreter that evaluates it (``outside_domain``), in any form ``contract._domain_ok`` admits.
 
     Why a structurally valid set of premises can still be refused (``<why>``): ``structure`` (the contract's own check
@@ -407,6 +464,9 @@ def compile_premises(contract: dict, qualname: str) -> dict | str:
         "relations": relations,
         "status": premises["status"],
         "confirmation": premises.get("confirmation"),
+        "authored": premises.get("authored"),
+        "domain": node.get("domain"),
+        "unexpressed": [dict(item) for item in premises.get("unexpressed") or []],
     }
 
 
@@ -428,16 +488,26 @@ def _conditions_words(conditions: list) -> str:
     return " and ".join(f"{name} {_WORDS[op]} {value!r}" for name, op, value in conditions) if conditions else ""
 
 
+def _closes(compiled: dict) -> bool:
+    """Whether the closure applies to a function: it is stated by relations alone. Rules close their outcomes by the
+    declared ``results`` instead, so a function with rules is left to them."""
+    return bool(compiled["relations"]) and not compiled["rules"]
+
+
 def restatement(compiled: dict) -> str:
     """The premises in plain words, generated from the compiled form, for the teacher to confirm or correct.
 
     Every line is built from the compiled premises: the inputs and their types, whether the outcomes are closed and
-    which they are, each rule as its conditions and outcome, each relation as its condition and its expression. The
-    author's wording appears only quoted, as each premise's clause. The status, the confirmation and the declared
-    domain are not part of it, so confirming changes nothing it says, and an answer that declares a domain does not
-    unconfirm the premises."""
+    which they are, each rule as its conditions and outcome, each relation as its condition and its expression; the
+    declared domain the premises speak within; and each obligation of the brief they cannot decide, with where it is
+    held instead (``unexpressed``). The author's wording appears only quoted, as each premise's clause. The status
+    and the confirmation are not part of it, so confirming changes nothing it says. The domain is: a confirmer must
+    see where the premises apply (an independent confirmation, 2026-11-12, rejected premises whose restatement hid
+    it), so an answer that declares a domain is re-confirmed by the teacher who gave it (``answer.apply_answers``)."""
     lines = [f"{compiled['qualname']}({', '.join(compiled['inputs'])})"]
     lines += [f"  {name} is {_kind_words(kind)}." for name, kind in compiled["inputs"].items()]
+    if compiled.get("domain"):
+        lines.append(f"  These premises speak only where {compiled['domain']}. Outside it nothing is decided: a call there is recorded, never asked.")
     if compiled["results"]:
         lines.append("  Its outcome is exactly one of these, and nothing else: " + "; ".join(_outcome_words(o) for o in compiled["results"]) + ".")
     elif compiled["rules"]:
@@ -448,10 +518,14 @@ def restatement(compiled: dict) -> str:
     for relation in compiled["relations"]:
         when = _conditions_words(relation["when"])
         lines.append(f"  Relation {relation['id']}: {'when ' + when if when else 'always'}, {_relation_words(relation)}. The brief: {json.dumps(relation['clause'], ensure_ascii=False)}")
+    if _closes(compiled):
+        lines.append(f"  {CLOSURE}")
     if compiled["relations"]:
         lines.append("  In a relation, result is the value returned (None when it raises) and raised is the name of the exception raised (None when it returns).")
     if any(_reads(ast.parse(r["holds"], mode="eval")) & set(contracts.RELATION_NAMES) for r in compiled["relations"]):
         lines.append("  SILENT marks a case the premises leave open, a question for the teacher; refuses(f, ...) is whether f's premises refuse that call.")
+    for item in compiled.get("unexpressed") or []:
+        lines.append(f"  Not decided by these premises, which can decide only what a call returns or raises: {json.dumps(item['clause'], ensure_ascii=False)}. It is held by {item['held_by']}.")
     return "\n".join(lines) + "\n"
 
 
@@ -473,54 +547,109 @@ def digest(compiled: dict) -> str:
     return hashlib.sha256(restatement(compiled).encode("utf-8")).hexdigest()
 
 
+def named(identity: object) -> str:
+    """An identity as the records name it (pure): ``<kind>:<call>`` (``person:teacher-1``, ``model:call-7``); ``unrecorded``
+    for anything that is not an identity (``contract._identity_ok``)."""
+    return f"{identity['kind']}:{identity['call'].strip()}" if contracts._identity_ok(identity) else "unrecorded"
+
+
+def independence(authored: object, confirmer: object) -> str:
+    """Whether a confirmer may confirm premises that author wrote (pure): the falsifiability law applied to the premises
+    (``self_confirming_cannot_certify``), as the owner decided it (2026-11-12): «An LLM CAN provide that confirmation,
+    just not the SAME call with the SAME model that is also doing the writing».
+
+    ``known`` · ``premises:unattested`` (either is not a recorded identity, ``contract._identity_ok``: independence
+    cannot be shown, so it fails closed) · ``premises:not_independent`` (the same model in the same call; a person has
+    no model, so for a person the same call)."""
+    if not (contracts._identity_ok(authored) and contracts._identity_ok(confirmer)):
+        return UNATTESTED
+    same = all((authored[key] or "").strip() == (confirmer[key] or "").strip() for key in ("model", "call"))
+    # The rule as the owner wrote it. A stricter policy (a different model altogether) would compare the models alone.
+    return NOT_INDEPENDENT if same else "known"
+
+
 def _state(compiled: dict | str) -> str:
     if isinstance(compiled, str):
         return compiled
     confirmation = compiled["confirmation"]
-    if compiled["status"] == "known" and isinstance(confirmation, dict) and confirmation.get("restatement") == digest(compiled):
-        return "known"
-    return UNCONFIRMED
+    if not (compiled["status"] == "known" and isinstance(confirmation, dict) and confirmation.get("restatement") == digest(compiled)):
+        return UNCONFIRMED
+    return independence(compiled.get("authored"), confirmation.get("confirmer"))
+
+
+def _unattested(authored: object, confirmation: dict) -> str:
+    """Why a confirmation that matches its restatement still cannot count: which identity is not recorded."""
+    if not contracts._identity_ok(authored):
+        return f"the premises do not record who wrote them (authored), so the confirmation by {confirmation.get('by')} cannot be shown independent of their author"
+    return f"the confirmation by {confirmation.get('by')} does not record who confirmed (confirmer), so it cannot be shown independent of the author, {named(authored)}"
 
 
 def _explained(compiled: dict | str) -> str:
     if isinstance(compiled, str):
         return {MISSING: "the function states no premises: nothing can decide its witnesses"}.get(compiled, "the premises do not compile")
     now = digest(compiled)
-    if _state(compiled) == "known":
-        return f"confirmed by {compiled['confirmation']['by']} (sha256 {now})"
-    confirmation = compiled["confirmation"]
+    held, confirmation, authored = _state(compiled), compiled["confirmation"], compiled.get("authored")
+    if held == "known":
+        confirmer = confirmation["confirmer"]
+        same = f", the author's model {authored['model']} in another call" if confirmer["kind"] == "model" and confirmer["model"] == authored["model"] else ""
+        return f"confirmed by {confirmation['by']} ({named(confirmer)}), independent of the author ({named(authored)}){same} (sha256 {now})"
+    if held == UNATTESTED:
+        return f"{_unattested(authored, confirmation)} (sha256 {now})"
+    if held == NOT_INDEPENDENT:
+        return f"the confirmation by {confirmation['by']} was made in the call that wrote the premises ({named(authored)}), and a call cannot confirm what it wrote (sha256 {now})"
     if isinstance(confirmation, dict):
         return f"the confirmation by {confirmation.get('by')} is stale: it confirmed the restatement with sha256 {confirmation.get('restatement')}, and the premises now restate as sha256 {now}"
     return f"the teacher has not confirmed this restatement (sha256 {now})"
 
 
 def explain(contract: dict, qualname: str) -> str:
-    """Why a function's premises are in the ``state`` they are, in a sentence: who confirmed them; that the teacher has
-    not; or that the confirmation is stale (it names a restatement the premises no longer compile to)."""
+    """Why a function's premises are in the ``state`` they are, in a sentence: who confirmed them, independent of whom
+    (and that the confirmer is the author's model in another call, when it is); that the teacher has not; that the
+    confirmation is stale (it names a restatement the premises no longer compile to); that the premises record no
+    author, or the confirmation no confirmer (``premises:unattested``); or that the confirmation was made in the
+    author's own call (``premises:not_independent``)."""
     return _explained(compile_premises(contract, qualname))
 
 
 def state(contract: dict, qualname: str) -> str:
-    """Whether a function's premises can decide its witnesses: ``known`` when they compile and their confirmation is of
-    the restatement they compile to now, else ``premises:missing`` · ``premises:unconfirmed`` (never confirmed, or
-    edited since: the digest no longer matches) · ``premises:uncompilable:<why>``."""
+    """Whether a function's premises can decide its witnesses: ``known`` when they compile, their confirmation is of
+    the restatement they compile to now, and their confirmer is independent of their author (``independence``), else
+    ``premises:missing`` · ``premises:unconfirmed`` (never confirmed, or edited since: the digest no longer matches) ·
+    ``premises:unattested`` (the confirmation records no confirmer, or the premises no author) ·
+    ``premises:not_independent`` (confirmed in the call that wrote them) · ``premises:uncompilable:<why>``."""
     return _state(compile_premises(contract, qualname))
 
 
-def confirm(contract: dict, qualname: str, by: str) -> tuple:
-    """``("confirmed", contract)`` with the function's premises' status ``known`` and the confirmation recorded
-    (who, and the digest of the restatement confirmed), or ``(code, contract)``.
+def refusal(code: str, authored: object, confirmer: object) -> str:
+    """Why ``confirm`` refused a confirmer, in a sentence, for the one confirming (pure): ``""`` for any other code."""
+    if code == UNATTESTED:
+        return "the premises do not record who wrote them (authored): the contract writer records their author in the form and re-seats it, then a confirmer independent of that author confirms them"
+    if code == NOT_INDEPENDENT:
+        return f"the confirmer ({named(confirmer)}) is the call that wrote these premises ({named(authored)}): a person, or a model call other than the one that wrote them, confirms them"
+    return ""
 
-    The codes: ``bad_confirmer`` (no one named) and ``compile_premises``'s. The contract given is never changed."""
-    if not isinstance(by, str) or not by.strip():
+
+def confirm(contract: dict, qualname: str, by: str, confirmer: dict) -> tuple:
+    """``("confirmed", contract)`` with the function's premises' status ``known`` and the confirmation recorded (who by
+    name, the digest of the restatement confirmed, and the confirmer's identity), or ``(code, contract)``.
+
+    The codes: ``bad_confirmer`` (no one named, or a confirmer that is not an identity, ``contract._identity_ok``) ·
+    ``compile_premises``'s · ``premises:unattested`` (the premises record no author, so no confirmer can be shown
+    independent of it) · ``premises:not_independent`` (the confirmer is the author's own call: ``independence``).
+    ``refusal`` says why in words. The contract given is never changed."""
+    if not isinstance(by, str) or not by.strip() or not contracts._identity_ok(confirmer):
         return "bad_confirmer", contract
     compiled = compile_premises(contract, qualname)
     if isinstance(compiled, str):
         return compiled, contract
+    independent = independence(compiled["authored"], confirmer)
+    if independent != "known":
+        return independent, contract
     new = copy.deepcopy(contract)
     premises = contracts._find(new, qualname)[0]["premises"]
     premises["status"] = "known"
-    premises["confirmation"] = {"by": by.strip(), "restatement": digest(compiled)}
+    recorded = {"kind": confirmer["kind"], "model": confirmer["model"].strip() if confirmer["model"] else None, "call": confirmer["call"].strip()}
+    premises["confirmation"] = {"by": by.strip(), "restatement": digest(compiled), "confirmer": recorded}
     return "confirmed", new
 
 
@@ -671,15 +800,31 @@ def _premise_scope(spec):
     return space
 
 
+def _premise_same(got, expected):
+    """A definition's comparison: type and value, recursively, as the rules compare outcomes (``1``, ``1.0`` and
+    ``True`` are three results). A list, tuple or dict compares its items so; a set or frozenset its members by
+    (type, value)."""
+    if type(got) is not type(expected):
+        return False
+    if isinstance(got, (list, tuple)):
+        return len(got) == len(expected) and all(_premise_same(a, b) for a, b in zip(got, expected))
+    if isinstance(got, dict):
+        return got.keys() == expected.keys() and all(_premise_same(got[k], expected[k]) for k in got)
+    if isinstance(got, (set, frozenset)):
+        return {(type(x), x) for x in got} == {(type(y), y) for y in expected}
+    return got == expected
+
+
 def _premise_failed(error):
     kind = "not_boolean" if isinstance(error, PremisesNotBoolean) else type(error).__name__
     return {"applies": True, "holds": None, "error": f"relations_failed:{kind}", "detail": f"{type(error).__name__}: {error}"[:300]}
 
 
 def _premise_case(relations, names):
-    """Every relation at one call. A refusal relation first gives its condition; where one holds, no definition
+    """Every relation at one call. A definition compares the result with the value it defines by type and value
+    (``_premise_same``); a property keeps Python's own semantics. A refusal relation first gives its condition; where one holds, no definition
     applies, and where one is SILENT neither it nor any definition applies (whether the call is refused is open, so
-    its value is too). A refusal decides only whether the call raises: where its condition fails and the call did not raise its
+    its value is too), nor any property to a call that raised (a guarded property would agree with any raise). A refusal decides only whether the call raises: where its condition fails and the call did not raise its
     exception, it says nothing of the value, so it does not apply. A relation that evaluates to SILENT does not apply;
     True holds, False refutes, anything else fails."""
     refusing, silenced, broken, conds = False, False, None, {}
@@ -703,14 +848,15 @@ def _premise_case(relations, names):
                 if isinstance(cond, Exception):
                     raise cond
                 if cond is _PREMISE_SILENT:
-                    verdicts[relation["id"]] = {"applies": False, "silent": True}
+                    verdicts[relation["id"]] = {"applies": False, "silent": True, "cond": "silent"}
                     continue
                 exception = relation["refusal"]["exception"]
                 holds = (names["raised"] == exception) == cond
                 if holds and not cond:
-                    verdicts[relation["id"]] = {"applies": False}  # not refused, and not raised: it says nothing of the value
+                    verdicts[relation["id"]] = {"applies": False, "cond": False}  # not refused, not raised: nothing of the value
                     continue
-                verdicts[relation["id"]] = {"applies": True, "holds": holds, "forces": cond, "expected": None if holds or not cond else f"raises:{exception}"}
+                expected = None if holds else f"raises:{exception}" if cond else f"!=raises:{exception}"
+                verdicts[relation["id"]] = {"applies": True, "holds": holds, "forces": cond, "expected": expected, "cond": cond}
                 continue
             if relation["defines"] is not None:
                 if broken is not None:
@@ -721,6 +867,19 @@ def _premise_case(relations, names):
                 if silenced:
                     verdicts[relation["id"]] = {"applies": False, "silent": True}
                     continue
+                if relation["open"] is not None and eval(relation["open"], dict(names)):
+                    verdicts[relation["id"]] = {"applies": False, "silent": True}
+                    continue
+                defined = eval(relation["defines"], dict(names))
+                if "result" not in names:
+                    raise NameError("result: the call returned no literal")
+                holds = _premise_same(names["result"], defined)
+                verdicts[relation["id"]] = {"applies": True, "holds": holds, "forces": True, "expected": None if holds else repr(defined)}
+                continue
+            if relation["defines"] is None and silenced and names["raised"] is not None:
+                # Whether this call is refused is open, so a raise here is open too: no property may agree with it.
+                verdicts[relation["id"]] = {"applies": False, "silent": True}
+                continue
             value = eval(relation["holds"], dict(names))
             if value is _PREMISE_SILENT:
                 verdicts[relation["id"]] = {"applies": False, "silent": True}
@@ -906,13 +1065,27 @@ def _relations_say(compiled: dict, evaluated: dict) -> list:
     return out
 
 
+def _closure_say(compiled: dict, evaluated: dict, observed: str) -> dict | None:
+    """The closure at one call (``CLOSURE``): where a function stated by relations alone (``_closes``) has every refusal
+    condition decided and False (none, when it states no refusal), the call must return, so a raise is refuted with
+    expected ``!=raises:<Name>``. Where any refusal condition holds, is ``SILENT`` or could not be evaluated, the closure
+    does not apply; nor to a call that returned (the closure decides whether it raises, never its value)."""
+    if not _closes(compiled) or not observed.startswith("raises:"):
+        return None
+    for relation in (r for r in compiled["relations"] if r["refusal"] is not None):
+        if (evaluated.get(relation["id"]) or {}).get("cond") is not False:
+            return None
+    return {"say": "refute", "by": [CLOSURE_ID], "expected": f"!={observed}", "clause": CLOSURE}
+
+
 def _verdict(says: list, observed: str) -> dict:
     """The record's verdict from what each premise decides at its call (pure).
 
     Two premises that cannot both hold there are ``spec_conflict``: rules inconsistent at the call, an outcome one
-    premise forces and another refutes, or two refutations naming different values. Otherwise any refutation is a
-    contradiction, cited by the first that names the value the premises give (rules before relations), its expected
-    that value, or ``!=<observed>`` when none names one. Then a premise that cannot be evaluated is ``cannot_tell``,
+    premise forces and another refutes, two refutations naming different outcomes, or one naming the outcome another
+    forbids (``x`` and ``!=x``). Otherwise any refutation is a contradiction, cited by the first that names the outcome
+    the premises give (rules before relations, the closure last), its expected that outcome; else by the first that
+    names what the outcome must not be (``!=<outcome>``); else ``!=<observed>``. Then a premise that cannot be evaluated is ``cannot_tell``,
     its ``clause`` naming why (``relations_failed:<why>``); a premise that forces or agrees with the outcome makes it
     ``entailed``; and with none deciding it is ``not_entailed``."""
     by_say = {kind: [s for s in says if s["say"] == kind] for kind in ("conflict", "refute", "force", "agree", "cannot")}
@@ -920,10 +1093,12 @@ def _verdict(says: list, observed: str) -> dict:
         return _judged("spec_conflict", by=[i for s in by_say["conflict"] for i in s["by"]])
     refutes = by_say["refute"]
     if refutes:
-        values = {s["expected"] for s in refutes if s["expected"] is not None}
-        if by_say["force"] or len(values) > 1:
+        values = {s["expected"] for s in refutes if s["expected"] is not None and not s["expected"].startswith("!=")}
+        forbidden = {s["expected"][2:] for s in refutes if s["expected"] is not None and s["expected"].startswith("!=")}
+        if by_say["force"] or len(values) > 1 or values & forbidden:
             return _judged("spec_conflict", by=[i for s in [*by_say["force"], *refutes] for i in s["by"]])
-        chosen = next((s for s in refutes if s["expected"] is not None), refutes[0])
+        named = [s for s in refutes if s["expected"] is not None]
+        chosen = next((s for s in named if not s["expected"].startswith("!=")), named[0] if named else refutes[0])
         expected = chosen["expected"] if chosen["expected"] is not None else "!=" + _expected(observed)
         if not _statable(expected):
             return _judged("cannot_tell", by=chosen["by"])
@@ -981,6 +1156,8 @@ def decide_records(contract: dict, qualname: str, records: list, eng: dict | Non
         said = _rules_say(compiled, env, observed)
         says = [{**said, "kind": "rule"}] if said is not None else []
         says += [{**s, "kind": "relation"} for s in _relations_say(compiled, relation_answer)]
+        closure = _closure_say(compiled, relation_answer, observed)
+        says += [{**closure, "kind": "relation"}] if closure is not None else []
         judged[record["id"]] = _verdict(says, observed)
     return "checked", judged
 
@@ -1319,12 +1496,15 @@ def authoring_gate(contract: dict, eng: dict | None = None) -> list:
 # ── The command ──────────────────────────────────────────────────────────────────────────────────────────────────
 
 
-def premises_command(contract_path: Path, confirm_by: str | None = None, out_path: Path | None = None) -> int:
-    """``premises CONTRACT [--confirm --by WHO] [--out NEXT]``: each function's premises restated in plain words, its
-    state, and the authoring gate's findings. With ``--confirm --by WHO``, every function's premises are confirmed
-    as WHO, for the teacher, and the contract is written to NEXT (CONTRACT itself when no ``--out`` is given), but
-    only when the gate finds nothing but premises awaiting confirmation: premises that fail an intent test, leave a
-    region undecided or overlap are corrected first. Exit codes: 0 shown, or confirmed and written · 1 findings (and,
+def premises_command(contract_path: Path, confirm_by: str | None = None, out_path: Path | None = None, confirmer: dict | None = None) -> int:
+    """``premises CONTRACT [--confirm --by WHO --kind person|model [--model M] --call ID] [--out NEXT]``: each
+    function's premises restated in plain words, its state, and the authoring gate's findings. With ``--confirm``,
+    every function's premises not yet ``known`` are confirmed as WHO, with ``confirmer`` (the identity the flags name)
+    recorded, and the contract is written to NEXT (CONTRACT itself when no ``--out`` is given), but only when the gate
+    finds nothing but premises awaiting confirmation (premises that fail an intent test, leave a region undecided or
+    overlap are corrected first), and only when the confirmer is independent of every such function's recorded author
+    (``confirm``): premises that record no author, or whose author is the confirmer's own call, are refused with why,
+    and nothing is written. Exit codes: 0 shown, or confirmed and written · 1 findings or a refused confirmer (and,
     with ``--confirm``, nothing written) · 2 unreadable (not JSON, or not a contract the harness can play)."""
     try:
         current = json.loads(Path(contract_path).read_text())
@@ -1350,15 +1530,19 @@ def premises_command(contract_path: Path, confirm_by: str | None = None, out_pat
     if blocking:
         print("not confirmed: the findings above come first")
         return 1
+    if not contracts._identity_ok(confirmer):
+        print("not confirmed: bad_confirmer: a confirmer is recorded as its kind, its model (for a model) and its call")
+        return 1
     confirmed = current
     for qualname in contracts.call_order(current):
         if state(confirmed, qualname) != "known":
-            code, confirmed = confirm(confirmed, qualname, confirm_by)
+            code, confirmed = confirm(confirmed, qualname, confirm_by, confirmer)
             if code != "confirmed":
-                print(f"not confirmed: {code}: {qualname}")
+                why = refusal(code, (contracts._find(current, qualname)[0].get("premises") or {}).get("authored"), confirmer)
+                print(f"not confirmed: {code}: {qualname}" + (f": {why}" if why else ""))
                 return 1
     target = Path(out_path) if out_path is not None else Path(contract_path)
     target.parent.mkdir(parents=True, exist_ok=True)
     target.write_text(json.dumps(confirmed, indent=1, ensure_ascii=False))
-    print(f"confirmed by {confirm_by.strip()}: {target}")
+    print(f"confirmed by {confirm_by.strip()} ({named(confirmer)}): {target}")
     return 0

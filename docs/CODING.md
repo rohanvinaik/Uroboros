@@ -24,7 +24,7 @@ uv run uroboros request CONFIRMED.json QUALNAME
 uv run uroboros line CONFIRMED.json --out RUN --contract-writer frontier-session
 ```
 
-A confirmation records who confirmed and the digest of the restatement they confirmed. Editing the premises afterwards unconfirms them; declaring a domain does not.
+A confirmation records who confirmed, as a typed identity, and the digest of the restatement they confirmed. The confirmer must be independent of the premises' author: a person, or a model in a call other than the one that wrote them. Editing the premises afterwards unconfirms them, and so does changing the declared domain, which the restatement states. To have a model confirm, follow [CONFIRMING.md](CONFIRMING.md): a sheet built by script, and a fixed instruction template the author does not touch.
 
 `line` uses the local 4B profile unless you select another profile with `uroboros --model PROFILE line`. `--ceiling 2` allows up to two local repair decisions per function. `--mode escalate` records a hand-back from the first play. `play` runs a single pass, and `reissue` clears one function for a manual retry.
 

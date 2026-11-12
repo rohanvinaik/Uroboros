@@ -20,6 +20,9 @@ from uroboros.harness import contract, detective, premises, teaching
 EXAMPLES = Path(__file__).resolve().parent.parent / "examples"
 FORMS = sorted(p.name for p in EXAMPLES.glob("*.form.json"))
 CONFIRMER = "the test author, for the teacher"
+# Who wrote the fixtures' premises, and who confirms them: never the same call (docs/ARCHITECTURE.md, item 6).
+AUTHOR = {"kind": "person", "model": None, "call": "test-author"}
+TEACHER = {"kind": "person", "model": None, "call": "test-teacher"}
 
 
 @functools.cache
@@ -52,8 +55,8 @@ def source(name: str, qualname: str) -> str:
 def with_premises(name: str, qualname: str, given: dict) -> dict:
     """An example with one function's premises replaced and confirmed (every other function's stay as shipped)."""
     built = seated(name)
-    contract._find(built, qualname)[0]["premises"] = copy.deepcopy(given)
-    code, built = premises.confirm(built, qualname, CONFIRMER)
+    contract._find(built, qualname)[0]["premises"] = {"authored": AUTHOR, **copy.deepcopy(given)}
+    code, built = premises.confirm(built, qualname, CONFIRMER, TEACHER)
     assert code == "confirmed", code
     return built
 
@@ -95,9 +98,15 @@ def test_only_confirmed_premises_teach():
 
 
 def test_an_input_no_premise_shows_how_to_generate_is_refused_by_name():
-    """A collection no relation iterates over has no elements the premises show: refused, never invented."""
+    """A collection neither a relation nor the domain iterates over has no elements the premises show: refused, never
+    invented. (The shipped ranges form's domain names its elements' shape, so it is removed here.)"""
     given = {"status": "proposed", "inputs": {"ranges": "list"}, "relations": [{"id": "never", "when": [], "holds": "raised is None", "clause": "it never raises"}]}
-    assert teaching.intent_tests(with_premises("ranges.form.json", "merge_ranges", given), "merge_ranges") == ("teaching:ungenerable:ranges", "")
+    built = seated("ranges.form.json")
+    contract._find(built, "merge_ranges")[0].pop("domain", None)
+    contract._find(built, "merge_ranges")[0]["premises"] = {"authored": AUTHOR, **copy.deepcopy(given)}
+    code, built = premises.confirm(built, "merge_ranges", CONFIRMER, TEACHER)
+    assert code == "confirmed", code
+    assert teaching.intent_tests(built, "merge_ranges") == ("teaching:ungenerable:ranges", "")
 
 
 def test_an_evaluation_that_leaves_no_answer_is_named(monkeypatch):
@@ -170,18 +179,20 @@ def test_a_property_is_the_relation_itself_checked_at_each_point():
 
 
 def test_silent_regions_are_listed_and_never_tested():
-    """read_settings leaves a line ending other than \\n, and a line of only spaces, open on purpose: no test asserts a
-    point there, and the header lists them as SILENT."""
+    """read_settings leaves open only what its brief does: a line of whitespace other than spaces and tabs, and line
+    endings other than \\n (the independent confirmations settled a line of only spaces or tabs as blank, so it is
+    decided and may be tested). No derived test asserts a point in the open region."""
     taught = derived("pairs.form.json", "read_settings")
-    assert len(taught["skipped"]["silent"]) > 0
-    text = source("pairs.form.json", "read_settings")
-    assert "# Skipped, SILENT, left open on purpose (teacher questions):" in text
-    silent = set("\r\x0b\x0c\x1c\x1d\x1e\x85  ")
+    open_region = set("\r\x0b\x0c\x1c\x1d\x1e\x85\u2028\u2029")
+    tested = 0
     for test in taught["tests"]:
         for case in test["cases"]:
             [text_arg] = [ast.literal_eval(a) for a in case["call"]["args"]]
-            assert not silent & set(text_arg)
-            assert not any(line != "" and line.strip() == "" for line in text_arg.split("\n"))
+            assert not open_region & set(text_arg), text_arg
+            tested += 1
+    assert tested > 0
+    text = source("pairs.form.json", "read_settings")
+    assert ("# Skipped, SILENT, left open on purpose (teacher questions):" in text) == bool(taught["skipped"]["silent"])
 
 
 def test_a_property_that_names_another_function_is_skipped_and_listed():
@@ -314,3 +325,73 @@ def test_never_lines_follow_the_values_the_premises_decide():
     assert {"neg", "abs", "±1", "type", "const"} <= operators("money.form.json", "percent_of")
     assert {"raise", "const", "none"} <= operators("age-bands.form.json", "age_band")
     assert "neg" not in operators("age-bands.form.json", "age_band")
+
+
+# ── The closure: outside its refusals, a function stated by relations returns ────────────────────────────────────
+
+CLOSED_RANGES = {
+    "status": "proposed",
+    "inputs": {"ranges": "list"},
+    "relations": [
+        {"id": "refuses_reversed", "when": [], "holds": "(raised == 'ValueError') == any(s > e for s, e in ranges)", "clause": "a reversed pair is refused with ValueError"},
+        {"id": "apart", "when": [], "holds": "raised is not None or all(a[1] < b[0] for a, b in zip(result, result[1:]))", "clause": "no two output ranges overlap or touch"},
+    ],
+}
+
+
+def test_beside_a_refusal_a_function_stated_by_relations_raises_nothing_at_all(tmp_path):
+    """The deciders refute any raise where every refusal condition is False in a function stated by relations alone
+    (``premises._closes``), so its derived tests assert it too: beside a refusal nothing at all is raised, and its
+    properties are checked with no raise at every point no refusal refuses. An implementation that raises TypeError
+    outside the refusal passes the refusal's own sign and fails both."""
+    built = with_premises("ranges.form.json", "merge_ranges", CLOSED_RANGES)
+    taught = teaching.derive(built, "merge_ranges")
+    beside = [t for t in taught["tests"] if t["kind"] == "beside"]
+    assert beside and all(t["closed"] for t in beside) and all(t["closed"] for t in taught["tests"] if t["kind"] == "holds")
+    text = teaching.render(taught)
+    assert "raises nothing just beside each point where its condition holds: outside its refusals it returns" in text
+    assert "outside its refusals it returns; it raised" in text and "assert raised is None or not returns" in text
+    suite_text = "\n".join(built["test_imports"]) + "\n\n\n" + text
+    (tmp_path / "right").mkdir()
+    outcomes = run_pytest(tmp_path / "right", "ranges.py", RANGES, suite_text)
+    assert outcomes and all(outcomes.values())
+    raising = RANGES.replace("    merged = []", "    if ranges:\n        raise TypeError\n    merged = []")
+    (tmp_path / "wrong").mkdir()
+    outcomes = run_pytest(tmp_path / "wrong", "ranges.py", raising, suite_text)
+    failed = {t for t, passed in outcomes.items() if not passed}
+    assert {"test_merge_ranges_premise_refuses_reversed_beside", "test_merge_ranges_premise_apart_holds"} <= failed
+    assert "test_merge_ranges_premise_refuses_reversed_refuses" not in failed
+
+
+def test_a_function_with_rules_is_left_to_its_rules_beside_a_refusal():
+    """Rules close their own outcomes, so beside a refusal only the refused exception is asserted absent."""
+    given = json.loads((EXAMPLES / "age-bands.form.json").read_text())["body"][0]["premises"]
+    given = {key: copy.deepcopy(value) for key, value in given.items() if key not in ("confirmation", "authored")}
+    given["status"] = "proposed"
+    given["rules"] = [r for r in given["rules"] if r["then"] != "raises:ValueError"]
+    given["relations"] = [{"id": "refused", "when": [], "holds": "(raised == 'ValueError') == (age < 0)", "clause": "a negative age is refused"}]
+    built = with_premises("age-bands.form.json", "age_band", given)
+    assert not premises._closes(premises.compile_premises(built, "age_band"))
+    beside = [t for t in teaching.derive(built, "age_band")["tests"] if t["kind"] == "beside"]
+    assert beside and not any(t["closed"] for t in beside)
+    assert "does not raise ValueError just beside" in teaching.render(teaching.derive(built, "age_band"))
+
+
+def test_a_derived_value_is_asserted_by_type_and_value(tmp_path):
+    """The deciders hold a definition's result by type and value, so its derived tests do too: an implementation that
+    returns 3.0, or True, where the premises define 3 or 1 fails them; the int passes."""
+    given = {"status": "proposed", "inputs": {"used": "int", "included": "int"}, "relations": [{"id": "excess", "when": [], "holds": "result == (used - included if used > included else 0)", "clause": "the units used above the allowance"}]}
+    built = with_premises("usage-bill.form.json", "total_cents.excess_units", given)
+    code, text = teaching.intent_tests(built, "total_cents.excess_units")
+    assert code == "ok" and "assert exact(excess_units(" in text
+    suite_text = "\n".join(built["test_imports"]) + "\n\n\n" + text
+    total = "\n\ndef total_cents(used, included, rate_cents, base_cents):\n    return base_cents + excess_units(used, included) * rate_cents\n"
+    implementations = {
+        "right": "def excess_units(used, included):\n    return used - included if used > included else 0\n",
+        "float": "def excess_units(used, included):\n    return float(used - included) if used > included else 0\n",
+        "bool": "def excess_units(used, included):\n    return True if used - included == 1 else used - included if used > included else 0\n",
+    }
+    for label, module in implementations.items():
+        (tmp_path / label).mkdir()
+        outcomes = run_pytest(tmp_path / label, "usage_bill.py", module + total, suite_text)
+        assert outcomes and all(outcomes.values()) == (label == "right"), (label, outcomes)

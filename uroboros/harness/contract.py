@@ -1238,11 +1238,28 @@ def _expand_template(template: dict, reply: dict | None) -> tuple:
     return decisions.expand_ast_template(template, selections, subtrees)
 
 
+def _domain_generator(call: ast.Call) -> bool:
+    """``all(<test> for <target> in <name>)`` or ``any(...)`` (pure): one generator over a name, its target a name or a
+    tuple of names (nested tuples unpack too), with no condition and no generator inside it."""
+    if not (isinstance(call.func, ast.Name) and call.func.id in ("all", "any") and not call.keywords and len(call.args) == 1 and isinstance(call.args[0], ast.GeneratorExp)):
+        return False
+    generator = call.args[0]
+    if len(generator.generators) != 1:
+        return False
+    loop = generator.generators[0]
+    targets = [n for n in ast.walk(loop.target) if not isinstance(n, ast.Tuple | ast.expr_context)]
+    if loop.ifs or loop.is_async or not isinstance(loop.iter, ast.Name) or not all(isinstance(t, ast.Name) for t in targets):
+        return False
+    return not any(isinstance(inner, ast.GeneratorExp) for inner in ast.walk(generator.elt))
+
+
 def _domain_ok(domain: object) -> bool:
     """A function's declared input domain (docs/ARCHITECTURE.md, The build, items 2 and 5): one Python boolean
     expression over its parameters, written by the contract author, built only from names, constants, comparisons,
-    boolean operators, ``not``, arithmetic and calls of ``isinstance``/``len``. A witness whose call lies outside it is
-    ``intent:outside_domain``: recorded, never asked."""
+    boolean operators, ``not``, arithmetic, calls of ``isinstance``/``len``, and ``all``/``any`` over one generator whose
+    iterable is a name (a parameter) and whose target is a name or a tuple of names (``_domain_generator``), so a
+    collection's elements can be typed: ``all(isinstance(s, int) and isinstance(e, int) for s, e in ranges)``. A witness
+    whose call lies outside it is ``intent:outside_domain``: recorded, never asked."""
     if not isinstance(domain, str) or not domain.strip():
         return False
     try:
@@ -1250,17 +1267,27 @@ def _domain_ok(domain: object) -> bool:
     except SyntaxError:
         return False
     allowed = (ast.Expression, ast.BoolOp, ast.UnaryOp, ast.Compare, ast.BinOp, ast.Name, ast.Constant, ast.Load, ast.boolop, ast.unaryop, ast.cmpop, ast.operator, ast.Call, ast.Tuple)
+    generators: set = set()  # the generators an ``all``/``any`` call admits; any other is refused
     for node in ast.walk(tree):
+        if isinstance(node, ast.GeneratorExp | ast.comprehension | ast.Store):
+            if isinstance(node, ast.GeneratorExp) and id(node) not in generators:
+                return False
+            continue
         if not isinstance(node, allowed):
             return False
-        if isinstance(node, ast.Call) and not (isinstance(node.func, ast.Name) and node.func.id in ("isinstance", "len") and not node.keywords):
-            return False
+        if isinstance(node, ast.Call):
+            if _domain_generator(node):
+                generators.add(id(node.args[0]))
+            elif not (isinstance(node.func, ast.Name) and node.func.id in ("isinstance", "len") and not node.keywords):
+                return False
     return True
 
 
 PREMISE_TYPES = ("int", "float", "str", "bool", "list", "tuple", "dict", "any")  # rules read only the scalar ones
 PREMISE_OPS = ("<", "<=", ">", ">=", "==", "!=")
-PREMISE_KEYS = ("status", "inputs", "results", "rules", "relations", "confirmation")
+PREMISE_KEYS = ("status", "inputs", "results", "rules", "relations", "confirmation", "authored", "unexpressed")
+# Who writes or confirms premises (docs/ARCHITECTURE.md, The build, item 6, "Who may confirm"): a person, or a model.
+IDENTITY_KINDS = ("person", "model")
 RELATION_BUILTINS = frozenset({"abs", "all", "any", "bool", "dict", "enumerate", "float", "frozenset", "int", "isinstance", "len", "list", "max", "min", "range", "reversed", "round", "set", "sorted", "str", "sum", "tuple", "zip", "ValueError", "TypeError", "KeyError", "IndexError"})
 # Names a relation may read besides builtins, each given by the relation decider (``premises``): ``SILENT``, what a
 # relation evaluates to where the brief says nothing (the witness is then the teacher's question, never refuted);
@@ -1319,10 +1346,26 @@ def _relation_ok(holds: object, names: set) -> bool:
     return True
 
 
+def _identity_ok(given: object) -> bool:
+    """Who wrote or confirmed a function's premises, typed (pure): ``{"kind": "person" | "model", "model": <model id> |
+    None, "call": <call or session id>}``, its call non-empty, its model an id exactly when its kind is ``model``
+    (a person has no model). Whether a confirmer is independent of the author is ``premises``'s to decide."""
+    if not (isinstance(given, dict) and set(given) == {"kind", "model", "call"} and given["kind"] in IDENTITY_KINDS):
+        return False
+    call, model = given["call"], given["model"]
+    if not (isinstance(call, str) and call.strip()):
+        return False
+    return isinstance(model, str) and bool(model.strip()) if given["kind"] == "model" else model is None
+
+
 def _confirmation_ok(given: object) -> bool:
-    """Who confirmed a function's premises, and the sha256 of the restatement they confirmed (pure). Whether that
-    digest is still the premises' own restatement is ``premises``'s to decide: an edit after confirming unconfirms."""
-    if not (isinstance(given, dict) and set(given) == {"by", "restatement"}):
+    """Who confirmed a function's premises, the sha256 of the restatement they confirmed, and the confirmer's identity
+    (``_identity_ok``) (pure). A confirmation without ``confirmer`` is still read, so an older contract parses, but
+    ``premises.state`` never counts it (``premises:unattested``). Whether that digest is still the premises' own
+    restatement is ``premises``'s to decide: an edit after confirming unconfirms."""
+    if not (isinstance(given, dict) and set(given) in ({"by", "restatement"}, {"by", "restatement", "confirmer"})):
+        return False
+    if "confirmer" in given and not _identity_ok(given["confirmer"]):
         return False
     by, digest = given["by"], given["restatement"]
     return isinstance(by, str) and bool(by.strip()) and isinstance(digest, str) and re.fullmatch(r"[0-9a-f]{64}", digest) is not None
@@ -1332,12 +1375,20 @@ def _premises_ok(premises: object, function_names: set) -> bool:
     """A function's premises (docs/ARCHITECTURE.md, The build, item 6), checked for structure only (pure): what each
     field must hold, never whether the premises are true, complete or consistent (``premises.authoring_gate``).
     ``known`` premises carry their ``confirmation`` and ``proposed`` ones carry none: a status cannot claim a
-    confirmation it does not record."""
+    confirmation it does not record. ``authored``, who wrote them, is optional here and an identity when given
+    (``_identity_ok``); premises without it are never confirmed independently (``premises.state``)."""
     if not isinstance(premises, dict) or not set(premises) <= set(PREMISE_KEYS) or premises.get("status") not in ("proposed", "known"):
         return False
     confirmation = premises.get("confirmation")
     if (premises["status"] == "known") != (confirmation is not None) or confirmation is not None and not _confirmation_ok(confirmation):
         return False
+    if "authored" in premises and not _identity_ok(premises["authored"]):
+        return False
+    unexpressed = premises.get("unexpressed", [])
+    if not isinstance(unexpressed, list) or not all(
+        isinstance(u, dict) and set(u) == {"clause", "held_by"} and all(isinstance(u[k], str) and u[k].strip() for k in u) for u in unexpressed
+    ):
+        return False  # an obligation of the brief premises cannot decide (an effect), with where it is held instead
     inputs = premises.get("inputs")
     if not isinstance(inputs, dict) or not inputs:
         return False
@@ -1624,7 +1675,7 @@ def contract_schema() -> dict:
             "objects": {"type": "array", "items": {"$ref": "#/$defs/object"}},
             "combines": {"type": "array", "items": ident},
             "domain": {"type": "string", "description": "optional: the input domain, one boolean expression over the parameters (names, constants, comparisons, and/or/not, arithmetic, isinstance, len)"},
-            "premises": {"type": "object", "description": "the function's typed specification (docs/ARCHITECTURE.md, The build, item 6): status, inputs, results, rules, relations"},
+            "premises": {"type": "object", "description": "the function's typed specification (docs/ARCHITECTURE.md, The build, item 6): status, inputs, results, rules, relations, and authored: who wrote them, {kind: person|model, model: <model id>|null, call: <call or session id>}"},
             "archetype": {"type": "object", "description": "optional: a catalogued control-flow archetype and its parameters, expanded into the template at seating (item 9)"},
             "signature": {"type": "null"},
             "code": {"type": "null"},
@@ -3726,6 +3777,22 @@ def _seat_command(form_path: Path, out: Path, revises: Path | None = None) -> in
     return 0
 
 
+def _confirmer_args(args: argparse.Namespace) -> tuple:
+    """The confirmer ``premises --confirm`` names, read from its flags (pure): ``("", identity)``, ``("", None)``
+    without ``--confirm``, or ``(<usage error>, None)``. ``--confirm`` takes ``--by``, ``--kind`` and ``--call``, and
+    ``--model`` exactly when the kind is ``model``; none of them is given without ``--confirm``."""
+    given = {"--by": args.by, "--kind": args.kind, "--model": args.confirmer_model, "--call": args.call}
+    if not args.confirm:
+        named = [flag for flag, value in given.items() if value is not None]
+        return (f"{', '.join(named)}: only with --confirm", None) if named else ("", None)
+    missing = [flag for flag in ("--by", "--kind", "--call") if given[flag] is None]
+    if missing:
+        return f"--confirm takes --by WHO --kind person|model [--model M] --call ID: {', '.join(missing)} missing", None
+    if (args.kind == "model") != (args.confirmer_model is not None):
+        return "--model M names the confirming model: given exactly when --kind is model", None
+    return "", {"kind": args.kind, "model": args.confirmer_model, "call": args.call}
+
+
 def main(argv: list | None = None) -> int:
     """``check CONTRACT`` (the verdict, then each call in order with its weight as the contract stands) ·
     ``seat FORM --out CONTRACT`` (a contract its driver writes, built from the contract writer's form and judged with
@@ -3742,8 +3809,9 @@ def main(argv: list | None = None) -> int:
     ``answer CONTRACT QUESTIONS ANSWERS --out NEXT`` (the teacher's answers written into the next revision) ·
     ``calibrate RUN... [--write]`` (the measured calibration rows; ``--write`` merges them into the shipped data) ·
     ``harvest RUN... --out FILE`` (the verified request and fill pairs, as the learner's curriculum) ·
-    ``premises CONTRACT [--confirm --by WHO] [--out NEXT]`` (each function's premises restated, their state and the
-    authoring gate's findings; confirmed for the teacher with ``--confirm``: ``premises.premises_command``). ``seat``
+    ``premises CONTRACT [--confirm --by WHO --kind person|model [--model M] --call ID] [--out NEXT]`` (each function's
+    premises restated, their state and the authoring gate's findings; confirmed with ``--confirm`` by a confirmer
+    independent of their recorded author, never the author's own call: ``premises.premises_command``). ``seat``
     refuses, and ``check`` exits 1 on, a contract whose premises hold an authoring slip (``_authoring_slips``). Exit
     codes: 0 written, and every function's ending is clean, or reissued, or a contract written, revised or seated · 1
     incomplete (each skipped function is printed), a function handed back, a contract the seat refused (a form
@@ -3799,10 +3867,13 @@ def main(argv: list | None = None) -> int:
     harvested = commands.add_parser("harvest", help="collect the verified (request, fill) pairs of runs as training examples")
     harvested.add_argument("runs", nargs="+")
     harvested.add_argument("--out", required=True)
-    held = commands.add_parser("premises", help="restate each function's premises with its state and the authoring gate's findings; --confirm --by WHO confirms them for the teacher")
+    held = commands.add_parser("premises", help="restate each function's premises with its state and the authoring gate's findings; --confirm confirms them, by a confirmer independent of their author")
     held.add_argument("contract")
     held.add_argument("--confirm", action="store_true", help="confirm every function's premises from the restatement shown")
-    held.add_argument("--by", help="who confirms: the teacher, or who confirms on the teacher's behalf")
+    held.add_argument("--by", help="who confirms, by name: the teacher, or who confirms on the teacher's behalf")
+    held.add_argument("--kind", choices=IDENTITY_KINDS, help="the confirmer is a person or a model")
+    held.add_argument("--model", dest="confirmer_model", metavar="M", help="the confirming model's id (only with --kind model)")
+    held.add_argument("--call", help="the confirmer's call or session id: never the call that wrote the premises")
     held.add_argument("--out", help="where the confirmed contract is written (CONTRACT itself when absent)")
     args = parser.parse_args(argv)
     if args.command == "schema":
@@ -3821,11 +3892,12 @@ def main(argv: list | None = None) -> int:
 
         return harvest_command([Path(run) for run in args.runs], Path(args.out))
     if args.command == "premises":
-        if args.confirm != (args.by is not None):
-            held.error("--confirm takes --by WHO, and --by is only for --confirm")
+        usage, confirmer = _confirmer_args(args)
+        if usage:
+            held.error(usage)
         from .premises import premises_command
 
-        return premises_command(Path(args.contract), args.by if args.confirm else None, Path(args.out) if args.out else None)
+        return premises_command(Path(args.contract), args.by if args.confirm else None, Path(args.out) if args.out else None, confirmer)
     args.model = args.model or (LINE_MODEL if args.command in ("line", "request") else DEFAULT_MODEL)
     if args.command == "line":
         from .line import execute_line

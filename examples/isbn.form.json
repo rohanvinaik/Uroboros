@@ -442,8 +442,18 @@
           }
         ],
         "confirmation": {
-          "by": "the example author, for the teacher",
-          "restatement": "82d5589d09b5995fde45c3315a0dddf044f34a3fc1548d64a11cd06b2956d4cc"
+          "by": "independent confirmer (a fresh model call)",
+          "restatement": "82d5589d09b5995fde45c3315a0dddf044f34a3fc1548d64a11cd06b2956d4cc",
+          "confirmer": {
+            "kind": "model",
+            "model": "claude-opus-5-5",
+            "call": "uroboros-session-79f21e7c:confirmer-4"
+          }
+        },
+        "authored": {
+          "kind": "model",
+          "model": "claude-opus-5-5",
+          "call": "uroboros-session-79f21e7c:builder-examples"
         }
       }
     },
@@ -724,8 +734,18 @@
           }
         ],
         "confirmation": {
-          "by": "the example author, for the teacher",
-          "restatement": "f4a2a77d057ac4e0e9d99f13b26b73dc5dcced3b0beb8050d08799c8547baf7c"
+          "by": "independent confirmer (a fresh model call)",
+          "restatement": "444c253990fb1e60196ee96d6b03c34d02d4fced283c8c3ec19d6637556733ff",
+          "confirmer": {
+            "kind": "model",
+            "model": "claude-opus-5-5",
+            "call": "uroboros-session-79f21e7c:confirmer-4"
+          }
+        },
+        "authored": {
+          "kind": "model",
+          "model": "claude-opus-5-5",
+          "call": "uroboros-session-79f21e7c:builder-examples"
         }
       }
     },
@@ -936,8 +956,18 @@
           }
         ],
         "confirmation": {
-          "by": "the example author, for the teacher",
-          "restatement": "01fdc0b9cbde777d20dd55b3a2d803904a2956089b8b8cced7aeb72c42f5aae1"
+          "by": "independent confirmer (a fresh model call)",
+          "restatement": "b4269c284d0c06a143c0fec1bc78e358eb9f2228c431dd87f98c344d0b852991",
+          "confirmer": {
+            "kind": "model",
+            "model": "claude-opus-5-5",
+            "call": "uroboros-session-79f21e7c:confirmer-4"
+          }
+        },
+        "authored": {
+          "kind": "model",
+          "model": "claude-opus-5-5",
+          "call": "uroboros-session-79f21e7c:builder-examples"
         }
       }
     }

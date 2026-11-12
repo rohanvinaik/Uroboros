@@ -296,13 +296,15 @@ def test_a_relation_evaluation_that_leaves_no_answer_is_a_machine_fault_never_a_
 def test_a_billing_input_outside_the_declared_domain_is_recorded_and_never_asked(tmp_path, monkeypatch):
     """Detective pins ``total_cents`` at negative inputs the billing prose never describes. With no domain declared,
     the relations decide it (here it agrees with them); once the teacher declares the domain, the same record is outside
-    it: recorded, never decided, never handed back."""
+    it: recorded, never decided, never handed back. The domain is part of what the teacher confirms, so declaring it is
+    confirmed again (as ``answer.apply_answers`` does in the teacher's name)."""
     record = returns("r0", "total_cents(used=-1, included=-1, rate_cents=-1, base_cents=-1)", "-1")
     unit, pin = pinned_unit(tmp_path, [record], monkeypatch)
     built = confirmed(premised("usage-bill.form.json", BILL, {}))
     found = junction.run(unit, built, "total_cents", pin, WRITER, eng=ENG)
     assert (found["check"], found["judged"]["r0"]["verdict"], found["handbacks"]) == ("checked", "entailed", [])
     contract._find(built, "total_cents")[0]["domain"] = "used >= 0 and included >= 0 and rate_cents >= 0 and base_cents >= 0"
+    built = confirmed(built)
     found = junction.run(unit, built, "total_cents", pin, WRITER, eng=ENG)
     assert found["check"] == "nothing_to_check" and found["handbacks"] == [] and found["judged"] == {"r0": harness("outside_domain")}
     wrong = returns("r0", "total_cents(used=15, included=9, rate_cents=12, base_cents=125)", "999")

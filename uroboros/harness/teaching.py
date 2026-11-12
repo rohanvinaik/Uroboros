@@ -28,11 +28,13 @@ The points, deterministically, from the premises alone (their restatement's dige
   header, beside the points no premise decides and those the evaluator could not evaluate.
 
 A derived test asserts what the premises entail there and nothing stronger, so it fails exactly where the deciders
-(``premises.decide_records``) would contradict the record: a definition's value by ``==`` (types are asserted only by
-properties that state them), an exception by its exact class name (as ``raised == '<Exc>'`` reads it), and beside a
+(``premises.decide_records``) would contradict the record: a rule's or a definition's value by type and value, as
+the deciders compare them (``1``, ``1.0`` and ``True`` are three results; a container's items likewise), an exception by its exact class name (as ``raised == '<Exc>'`` reads it), and beside a
 refusal that ``<Exc>`` is not raised; where a definition or a rule decides the value there, its own test asserts that
-value too, so no raise passes. Where only properties speak beside a refusal, another exception is not refused: the
-deciders entail such a record, so a derived test does not fail it. Each case is one literal call of the function, so the tests are also the
+value too, so no raise passes. A function stated by relations alone returns outside its refusals (the closure,
+``premises._closes``): there the deciders refute any raise, so beside a refusal its test asserts that nothing at all is
+raised, and its properties are checked with that too at every point no refusal refuses. Where rules state the
+function, another exception beside a refusal is the rules' to decide, and only ``<Exc>`` is asserted absent. Each case is one literal call of the function, so the tests are also the
 call sites Detective reads real inputs from (``Detective/call_sites.py``); a table of arguments behind ``f(*args)``
 leaves Detective no sample, and its survivors unclassified.
 
@@ -794,18 +796,20 @@ def _case(item: dict) -> dict:
 
 def _tests(compiled: dict, task: dict, rule_cases: list, refused: dict, beside: dict, defined: list, free: list) -> list:
     """The tests, each from one premise and of one sign: per rule, its outcome at its points; per refusal, the raise at
-    its points and, beside them, no raise of its exception; per definition, its value at its points; per property, the
-    property at every point where its ``when`` holds that is decided, refused, beside a refusal or free."""
+    its points and, beside them, no raise of its exception (no raise at all where the closure holds, ``closed``); per
+    definition, its value at its points; per property, the property at every point where its ``when`` holds that is
+    decided, refused, beside a refusal or free (and, where the closure holds, no raise at a point no refusal refuses)."""
     name = compiled["function"]
     out = []
     by_id = {r["id"]: r for r in [*compiled["rules"], *compiled["relations"]]}
     for rule in compiled["rules"]:
         cases = [_case(item) for item in rule_cases if item["said"]["by"] == rule["id"]]
         out.append({"name": _test_name(name, rule["id"], "rule"), "premise": rule["id"], "kind": "rule", "clause": rule["clause"], "cases": cases})
+    closed = premises._closes(compiled)  # outside its refusals it returns: an accepted point raises nothing at all
     for rid, exception, _cond in task["refusals"]:
         clause = by_id[rid]["clause"]
         out.append({"name": _test_name(name, rid, "refuses"), "premise": rid, "kind": "refuses", "clause": clause, "exception": exception, "cases": [_case(item) for item in refused[rid]]})
-        out.append({"name": _test_name(name, rid, "beside"), "premise": rid, "kind": "beside", "clause": clause, "exception": exception, "cases": [_case(item) for item in beside[rid]]})
+        out.append({"name": _test_name(name, rid, "beside"), "premise": rid, "kind": "beside", "clause": clause, "exception": exception, "closed": closed, "cases": [_case(item) for item in beside[rid]]})
     for rid, _when, _expression, _open in task["defines"]:
         cases = [_case(item) for item in defined if item["said"]["by"] == rid]
         out.append({"name": _test_name(name, rid, "defines"), "premise": rid, "kind": "defines", "clause": by_id[rid]["clause"], "cases": cases})
@@ -814,7 +818,7 @@ def _tests(compiled: dict, task: dict, rule_cases: list, refused: dict, beside: 
         if _reads_functions(compiled, relation):
             continue  # listed by ``_skipped``
         cases = [_case(item) for item in checked if _when_holds(relation["when"], item["env"])]
-        out.append({"name": _test_name(name, relation["id"], "holds"), "premise": relation["id"], "kind": "holds", "clause": relation["clause"], "holds": relation["holds"], "cases": cases})
+        out.append({"name": _test_name(name, relation["id"], "holds"), "premise": relation["id"], "kind": "holds", "clause": relation["clause"], "holds": relation["holds"], "closed": closed, "cases": cases})
     return out
 
 
@@ -864,7 +868,7 @@ def _doc(test: dict) -> str:
     sign = {
         "rule": "its outcome at the rules' thresholds and their neighbours",
         "refuses": f"raises {test.get('exception')} where its condition holds",
-        "beside": f"does not raise {test.get('exception')} just beside each point where its condition holds",
+        "beside": "raises nothing just beside each point where its condition holds: outside its refusals it returns" if test.get("closed") else f"does not raise {test.get('exception')} just beside each point where its condition holds",
         "defines": "the value it defines at points from the premises' constants",
         "holds": "it holds at every point here",
     }[test["kind"]]
@@ -892,6 +896,32 @@ _BESIDE = """
             assert type(error).__name__ != {exception!r}, error
 
 """
+# Beside a refusal of a function the closure holds for (``premises._closes``): outside its refusals it returns.
+_BESIDE_CLOSED = """
+    def beside(call):
+        try:
+            call()
+        except Exception as error:
+            raise AssertionError(f'outside its refusals it returns; it raised {{type(error).__name__}}') from error
+
+"""
+
+
+# A value is checked by type and value, as the deciders compare a rule's outcome and a definition's result
+# (``premises._EVALUATOR``'s ``_premise_same``): ``1``, ``1.0`` and ``True`` are three results.
+_EXACT = """
+    def exact(got, expected):
+        if type(got) is not type(expected):
+            return False
+        if isinstance(got, (list, tuple)):
+            return len(got) == len(expected) and all(exact(a, b) for a, b in zip(got, expected))
+        if isinstance(got, dict):
+            return got.keys() == expected.keys() and all(exact(got[k], expected[k]) for k in got)
+        if isinstance(got, (set, frozenset)):
+            return {(type(x), x) for x in got} == {(type(y), y) for y in expected}
+        return got == expected
+
+"""
 
 
 def _render_test(function: str, test: dict) -> str:
@@ -905,18 +935,20 @@ def _render_test(function: str, test: dict) -> str:
             raise ValueError("mixed_rule")
         exception = test.get("exception") or next(iter(raises))
         helper = "beside" if kind == "beside" else "refused"
-        body = (_BESIDE if kind == "beside" else _REFUSED).format(exception=exception)
+        body = ((_BESIDE_CLOSED if test.get("closed") else _BESIDE) if kind == "beside" else _REFUSED).format(exception=exception)
         return head + body + "".join(f"    {helper}(lambda: {_text(function, c['call'])})\n" for c in test["cases"])
-    return head + "".join(f"    assert {_text(function, c['call'])} == {c['value']}\n" for c in test["cases"])
+    return head + _EXACT + "".join(f"    assert exact({_text(function, c['call'])}, {c['value']})\n" for c in test["cases"])
 
 
 def _render_property(function: str, test: dict) -> str:
     """A property as itself, at each point: the call made, ``result`` and ``raised`` read from it, the parameters bound
     to the call's own literals (so an implementation that mutates its argument cannot change what the property reads),
-    the relation evaluated, and only True passing (``SILENT``, where the relation names it, says nothing)."""
+    the relation evaluated, and only True passing (``SILENT``, where the relation names it, says nothing). Where the
+    closure holds (``closed``), a point no refusal refuses must also raise nothing: ``returns`` is passed True there."""
     names = list(test["cases"][0]["env"]) if test["cases"] else []
     silent = "SILENT" in {n.id for n in ast.walk(ast.parse(test["holds"], mode="eval")) if isinstance(n, ast.Name)}
-    lines = ["", f"    def check({''.join(n + ', ' for n in names)}call):"]
+    closed = bool(test.get("closed"))
+    lines = ["", f"    def check({''.join(n + ', ' for n in names)}call{', returns' if closed else ''}):"]
     lines += ["        SILENT = object()"] if silent else []
     lines += [
         "        result = raised = None",
@@ -924,11 +956,12 @@ def _render_property(function: str, test: dict) -> str:
         "            result = call()",
         "        except Exception as error:",
         "            raised = type(error).__name__",
+        *(["        assert raised is None or not returns, ('outside its refusals it returns', raised)"] if closed else []),
         f"        held = {test['holds']}",
         f"        assert held is True{' or held is SILENT' if silent else ''}, ({''.join(n + ', ' for n in names)}result, raised)",
         "",
     ]
-    lines += [f"    check({''.join(c['env'][n] + ', ' for n in names)}lambda: {_text(function, c['call'])})" for c in test["cases"]]
+    lines += [f"    check({''.join(c['env'][n] + ', ' for n in names)}lambda: {_text(function, c['call'])}{', ' + str('raises' not in c) if closed else ''})" for c in test["cases"]]
     return "\n".join(lines) + "\n"
 
 

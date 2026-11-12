@@ -14,6 +14,9 @@ from uroboros.harness import contract, detective, entail, premises
 
 EXAMPLES = Path(__file__).resolve().parent.parent / "examples"
 CONFIRMER = "the test author, for the teacher"
+# Who wrote the fixtures' premises, and who confirms them: never the same call (docs/ARCHITECTURE.md, item 6).
+AUTHOR = {"kind": "person", "model": None, "call": "test-author"}
+TEACHER = {"kind": "person", "model": None, "call": "test-teacher"}
 
 BANDS = {
     "status": "proposed",
@@ -56,7 +59,7 @@ def seated(name: str, given: dict, domains: dict | None = None) -> dict:
     for node in form["body"]:
         node.pop("premises", None)
         if node["function"] in given:
-            node["premises"] = copy.deepcopy(given[node["function"]])
+            node["premises"] = {"authored": AUTHOR, **copy.deepcopy(given[node["function"]])}
         if domains is not None:
             node.pop("domain", None)
             if node["function"] in domains:
@@ -67,9 +70,14 @@ def seated(name: str, given: dict, domains: dict | None = None) -> dict:
 
 
 def confirmed(built: dict) -> dict:
+    """Every function's premises confirmed by the teacher (``TEACHER``), their author recorded as ``AUTHOR`` where the
+    fixture records none: a confirmer independent of the author."""
+    built = copy.deepcopy(built)
     for qualname in contract.call_order(built):
-        if contract._find(built, qualname)[0].get("premises"):
-            code, built = premises.confirm(built, qualname, CONFIRMER)
+        held = contract._find(built, qualname)[0].get("premises")
+        if held:
+            held.setdefault("authored", AUTHOR)
+            code, built = premises.confirm(built, qualname, CONFIRMER, TEACHER)
             assert code == "confirmed", code
     return built
 
@@ -163,14 +171,15 @@ def test_the_restatement_is_generated_from_the_compiled_form_and_quotes_only_the
 
 def test_confirming_records_who_and_the_digest_and_an_edit_since_unconfirms():
     """``confirm`` makes the premises ``known`` and records who confirmed which restatement; the contract stays one the
-    harness plays. Editing what the restatement says (a rule, a clause) unconfirms them; declaring a domain does not,
-    since an ``outside_domain`` answer must not undo the teacher's confirmation."""
+    harness plays. Editing what the restatement says (a rule, a clause, the declared domain) unconfirms them: the
+    domain is where the premises speak, so a confirmer must have seen it (an independent confirmation rejected
+    restatements that hid it). A teacher's ``outside_domain`` answer re-confirms in the teacher's name (test_answer)."""
     proposed = bands(confirm=False)
     assert premises.state(proposed, "age_band") == "premises:unconfirmed"
-    code, known = premises.confirm(proposed, "age_band", CONFIRMER)
+    code, known = premises.confirm(proposed, "age_band", CONFIRMER, TEACHER)
     held = contract._find(known, "age_band")[0]["premises"]
     compiled = premises.compile_premises(known, "age_band")
-    assert code == "confirmed" and held["status"] == "known" and held["confirmation"] == {"by": CONFIRMER, "restatement": premises.digest(compiled)}
+    assert code == "confirmed" and held["status"] == "known" and held["confirmation"] == {"by": CONFIRMER, "restatement": premises.digest(compiled), "confirmer": TEACHER}
     assert contract.contract_verdict(known) == "ok" and premises.state(known, "age_band") == "known"
     assert contract._find(proposed, "age_band")[0]["premises"]["status"] == "proposed"  # the contract given is unchanged
     edited = copy.deepcopy(known)
@@ -178,9 +187,10 @@ def test_confirming_records_who_and_the_digest_and_an_edit_since_unconfirms():
     assert premises.state(edited, "age_band") == "premises:unconfirmed"
     widened = copy.deepcopy(known)
     contract._find(widened, "age_band")[0]["domain"] = "age >= -5"
-    assert premises.state(widened, "age_band") == "known"
-    assert premises.confirm(proposed, "age_band", " ") == ("bad_confirmer", proposed)
-    assert premises.confirm(seated("age-bands.form.json", {}), "age_band", CONFIRMER)[0] == "premises:missing"
+    assert premises.state(widened, "age_band") == "premises:unconfirmed"
+    assert "These premises speak only where age >= -5." in premises.restatement(premises.compile_premises(widened, "age_band"))
+    assert premises.confirm(proposed, "age_band", " ", TEACHER) == ("bad_confirmer", proposed)
+    assert premises.confirm(seated("age-bands.form.json", {}), "age_band", CONFIRMER, TEACHER)[0] == "premises:missing"
 
 
 # ── The rule decider ─────────────────────────────────────────────────────────────────────────────────────────────
@@ -268,7 +278,7 @@ def test_billing_is_decided_by_defining_relations_that_read_each_others_definiti
 def test_a_relation_naming_a_function_whose_premises_are_unconfirmed_cannot_tell():
     """Only confirmed premises define anything: total_cents' relation cannot read an unconfirmed excess_units."""
     built = bill(confirm=False)
-    _code, built = premises.confirm(built, "total_cents", CONFIRMER)
+    _code, built = premises.confirm(built, "total_cents", CONFIRMER, TEACHER)
     judged = premises.decide_witness(built, "total_cents", returns("total_cents(15, 9, 12, 125)", "197"))
     assert (judged["verdict"], judged["by"]) == ("cannot_tell", ["invoice"])
 
@@ -386,14 +396,14 @@ def test_the_premises_command_restates_checks_and_confirms(tmp_path, capsys):
     shown = capsys.readouterr().out
     assert "Rule child: when age is at least 0" in shown and "state: premises:unconfirmed" in shown and shown.rstrip().endswith("findings")
     out = tmp_path / "next.json"
-    assert premises.premises_command(path, CONFIRMER, out) == 0
+    assert premises.premises_command(path, CONFIRMER, out, TEACHER) == 0
     written = json.loads(out.read_text())
     assert premises.state(written, "age_band") == "known" and contract._find(written, "age_band")[0]["premises"]["confirmation"]["by"] == CONFIRMER
     capsys.readouterr()
     assert premises.premises_command(out) == 0 and capsys.readouterr().out.rstrip().endswith("ready")
     slipped = tmp_path / "slipped.json"
     slipped.write_text(json.dumps(bands(rules=BANDS["rules"][:4], confirm=False)))
-    assert premises.premises_command(slipped, CONFIRMER) == 1 and "not confirmed" in capsys.readouterr().out
+    assert premises.premises_command(slipped, CONFIRMER, None, TEACHER) == 1 and "not confirmed" in capsys.readouterr().out
     assert premises.state(json.loads(slipped.read_text()), "age_band") == "premises:unconfirmed"
     (tmp_path / "junk.json").write_text("{")
     assert premises.premises_command(tmp_path / "junk.json") == 2
@@ -557,3 +567,145 @@ def test_the_brief_readers_reading_must_agree_with_the_authors_rules():
     }
     built = confirmed(seated("age-bands.form.json", {"age_band": as_relation}))
     assert [f for f in premises.authoring_gate(built) if f["code"] == premises.READING_DIFFERS] == []
+
+
+# ── The verdict mapping, and a call the rules cannot read ────────────────────────────────────────────────────────
+
+
+def said(say: str, rid: str, expected: str | None = None, kind: str = "relation", why: str | None = None) -> dict:
+    """One premise's say at a call, as ``decide_records`` hands it to ``_verdict``."""
+    return {"say": say, "by": [rid], "expected": expected, "clause": f"{rid}'s clause", "kind": kind, **({"why": why} if why else {})}
+
+
+def test_premises_that_cannot_both_hold_at_the_call_are_a_spec_conflict_naming_them():
+    """``_verdict``: rules inconsistent at the call, an outcome one premise forces and another refutes, and two
+    refutations naming different values are each ``spec_conflict``, with no expected, by the premises in conflict."""
+    inconsistent = {**said("conflict", "child", kind="rule"), "by": ["child", "teen"]}
+    assert verdict(premises._verdict([inconsistent, said("refute", "loose", "1")], "returns:3")) == ("spec_conflict", None, ["child", "teen"])
+    assert verdict(premises._verdict([said("force", "made", kind="rule"), said("refute", "broken")], "returns:3")) == ("spec_conflict", None, ["made", "broken"])
+    assert verdict(premises._verdict([said("refute", "low", "1", kind="rule"), said("refute", "high", "2")], "returns:3")) == ("spec_conflict", None, ["low", "high"])
+
+
+def test_a_refutation_is_cited_by_the_first_that_names_the_value_or_else_by_the_first_as_a_derived_negative_test():
+    """``_verdict``: refutations that agree on the one value they name are a contradiction cited by the first that
+    names it (rules before relations), its expected that value; when none names one, the first is cited and expected
+    is ``!=<observed>``. A refutation outranks a premise that cannot be evaluated."""
+    same = [said("refute", "plain"), said("refute", "low", "1", kind="rule"), said("refute", "also", "1"), said("cannot", "lost", why="relations_failed:NameError")]
+    assert premises._verdict(same, "returns:3") == {"verdict": "contradicts:rule:low", "expected": "1", "clause": "low's clause", "by": ["low"]}
+    unnamed = [said("refute", "first"), said("refute", "second")]
+    assert premises._verdict(unnamed, "returns:'x'") == {"verdict": "contradicts:relation:first", "expected": "!='x'", "clause": "first's clause", "by": ["first"]}
+    assert verdict(premises._verdict(unnamed, "raises:ValueError")) == ("contradicts:relation:first", "!=raises:ValueError", ["first"])
+
+
+def test_a_premise_that_cannot_be_evaluated_is_cannot_tell_naming_why_before_any_agreement():
+    """``_verdict``: with no refutation, a premise that cannot be evaluated makes the record ``cannot_tell``, its clause
+    the first such premise's why and its by every such premise, even where another premise agrees."""
+    says = [said("agree", "fine"), said("cannot", "one", why="relations_failed:not_boolean"), said("cannot", "two", why="relations_failed:NameError")]
+    assert premises._verdict(says, "returns:3") == {"verdict": "cannot_tell", "expected": None, "clause": "relations_failed:not_boolean", "by": ["one", "two"]}
+
+
+def test_at_a_call_entail_cannot_read_the_rules_cannot_tell():
+    """``_rules_say``: the rules are decided by ``entail`` with the call pinned, and entail refuses a non-finite float
+    (``UNSUPPORTED``: its float keys are exact over fractions, and infinity and NaN are none), so at such a call the
+    rules say ``cannot`` and the witness cannot be told. A finite call to the same premises is decided as ever."""
+    built = confirmed(seated("age-bands.form.json", {"age_band": {**BANDS, "inputs": {"age": "float"}}}, {}))
+    compiled = premises.compile_premises(built, "age_band")
+    for age in (float("inf"), float("-inf"), float("nan")):
+        rules = premises._rules_say(compiled, {"age": age}, "returns:'senior'")
+        assert (rules["say"], rules["expected"]) == ("cannot", None), age
+    for call in ("age_band(age=1e999)", "age_band(age=-1e999)"):
+        assert verdict(premises.decide_witness(built, "age_band", returns(call, "'senior'"))) == ("cannot_tell", None, []), call
+    assert verdict(premises.decide_witness(built, "age_band", returns("age_band(age=70.0)", "'senior'"))) == ("entailed", None, ["senior"])
+
+
+# ── The closure: outside its refusals, a function stated by relations returns (the integrator, 2026-11-12) ────────
+
+
+def test_outside_its_refusals_a_function_stated_by_relations_returns():
+    """A refusal reads "raises Exc exactly when P"; the closure adds that where every refusal condition is decided and
+    False the call returns. So a property-only function cannot pass by raising another exception outside its
+    refusals: the raise is refuted, cited as the closure, its expected ``!=raises:<Name>``. Inside a refusal the
+    refusal decides, and a call that returns is left to the relations (the closure never decides a value)."""
+    built = confirmed(seated("ranges.form.json", {"merge_ranges": RANGES}, {}))
+    judged = premises.decide_witness(built, "merge_ranges", raised("merge_ranges([(1, 2)])", "TypeError"))
+    assert judged == {"verdict": "contradicts:relation:returns", "expected": "!=raises:TypeError", "clause": "Outside its refusals, it returns.", "by": ["returns"]}
+    assert contract._derived_ok([{"call": "merge_ranges([(1, 2)])", "expected": judged["expected"], "clause": judged["clause"], "provenance": "premise", "witness": {}}])
+    assert verdict(premises.decide_witness(built, "merge_ranges", raised("merge_ranges([(1, 2)])", "ValueError"))) == ("contradicts:relation:refuses_reversed", "!=raises:ValueError", ["refuses_reversed"])
+    assert verdict(premises.decide_witness(built, "merge_ranges", raised("merge_ranges([(3, 1)])", "ValueError"))) == ("entailed", None, ["refuses_reversed", "apart"])
+    assert verdict(premises.decide_witness(built, "merge_ranges", raised("merge_ranges([(3, 1)])", "TypeError"))) == ("contradicts:relation:refuses_reversed", "raises:ValueError", ["refuses_reversed"])
+    assert verdict(premises.decide_witness(built, "merge_ranges", returns("merge_ranges([(1, 2)])", "[(1, 2)]"))) == ("entailed", None, ["apart"])
+    assert "  Outside its refusals, it returns.\n" in premises.restatement(premises.compile_premises(built, "merge_ranges"))
+
+
+def test_the_closure_holds_with_no_refusal_and_never_where_a_refusal_is_open_or_unreadable():
+    """With no refusal at all, every call must return. Where a refusal condition is SILENT the case is open, and where
+    it cannot be evaluated nothing is decided by it: in neither does the closure apply."""
+    apart_only = confirmed(seated("ranges.form.json", {"merge_ranges": {**RANGES, "relations": RANGES["relations"][1:]}}, {}))
+    assert verdict(premises.decide_witness(apart_only, "merge_ranges", raised("merge_ranges([])", "IndexError"))) == ("contradicts:relation:returns", "!=raises:IndexError", ["returns"])
+    opened = {**RANGES["relations"][0], "holds": "(raised == 'ValueError') == (SILENT if len(ranges) > 3 else any(s > e for s, e in ranges))"}
+    silent = confirmed(seated("ranges.form.json", {"merge_ranges": {**RANGES, "relations": [opened, RANGES["relations"][1]]}}, {}))
+    # An open region stays open: neither the closure nor a guarded property speaks to a raise there.
+    open_raise = raised("merge_ranges([(1, 2), (3, 4), (5, 6), (7, 8)])", "TypeError")
+    assert verdict(premises.decide_witness(silent, "merge_ranges", open_raise)) == ("not_entailed", None, [])
+    assert verdict(premises.decide_witness(silent, "merge_ranges", returns("merge_ranges([(1, 2), (3, 4), (5, 6), (7, 8)])", "[(1, 2), (3, 4), (5, 6), (7, 8)]"))) == ("entailed", None, ["apart"])
+    assert verdict(premises.decide_witness(silent, "merge_ranges", raised("merge_ranges([(1, 2)])", "TypeError")))[0] == "contradicts:relation:returns"
+    unreadable = {**RANGES["relations"][0], "holds": "(raised == 'ValueError') == any(s > e for s, e in ranges)"}
+    broken = confirmed(seated("ranges.form.json", {"merge_ranges": {**RANGES, "relations": [unreadable, RANGES["relations"][1]]}}, {}))
+    judged = premises.decide_witness(broken, "merge_ranges", raised("merge_ranges([1])", "TypeError"))
+    assert (judged["verdict"], judged["by"]) == ("cannot_tell", ["refuses_reversed"])
+
+
+def test_a_definition_still_names_the_value_and_rules_close_their_own_outcomes():
+    """Where a definition applies it names the value a raise should have been, so the closure only agrees with it.
+    A function with rules is closed by its declared results, never by the closure, and its restatement does not say
+    it returns outside refusals."""
+    built = bill(domains={})
+    assert verdict(premises.decide_witness(built, "total_cents", raised("total_cents(15, 9, 12, 125)", "TypeError"))) == ("contradicts:relation:invoice", "197", ["invoice"])
+    assert "Outside its refusals" not in premises.restatement(premises.compile_premises(bands(), "age_band"))
+    assert verdict(premises.decide_witness(bands(), "age_band", raised("age_band(age=7)", "TypeError"))) == ("contradicts:rule:child", "'child'", ["child"])
+
+
+# ── A domain over a collection's elements ────────────────────────────────────────────────────────────────────────
+
+PAIRS = "all(isinstance(s, int) and isinstance(e, int) for s, e in ranges)"
+
+
+def test_a_domain_can_type_a_collections_elements():
+    """"A list of (start, end) pairs of ints" is a domain: ``all``/``any`` over one generator whose iterable is a
+    parameter, with a name or tuple target. A malformed element (one that does not unpack, or is of another type)
+    puts the call outside the domain, never a crash; nothing else new is admitted."""
+    for domain in (PAIRS, "any(x > 0 for x in ranges)", "all(a for (a, (b, c)) in ranges)", f"len(ranges) < 50 and {PAIRS}"):
+        assert contract._domain_ok(domain), domain
+    for domain in ("all(x for x in ranges if x)", "all(x for x in range(3))", "all(x for x in ranges for y in ranges)", "sorted(x for x in ranges)", "(x for x in ranges)", "all(all(y for y in x) for x in ranges)", "all(x for x[0] in ranges)"):
+        assert not contract._domain_ok(domain), domain
+    node = contract._find(seated("ranges.form.json", {}, {"merge_ranges": PAIRS}), "merge_ranges")[0]
+    inside = {"[(1, 2), (3, 4)]": False, "[]": False, "[[1, 2]]": False, "[(1, 'x')]": True, "[(1,)]": True, "[(1, 2, 3)]": True, "[1, 2]": True, "'ab'": True, "5": True}
+    assert {call: premises.outside_domain(node, {"call": f"merge_ranges({call})"}) for call in inside} == inside
+    built = confirmed(seated("ranges.form.json", {"merge_ranges": RANGES}, {"merge_ranges": PAIRS}))
+    assert premises.decide_witness(built, "merge_ranges", raised("merge_ranges([(1, 'x')])", "TypeError"))["verdict"] == "outside_domain"
+    assert premises.decide_witness(built, "merge_ranges", raised("merge_ranges([(1, 2)])", "TypeError"))["verdict"] == "contradicts:relation:returns"
+    assert premises.outside_domain({**node, "domain": "all(nothing > 0 for x in ranges)"}, {"call": "merge_ranges([(1, 2)])"}) is False  # undecidable: inside
+
+
+# ── A definition compares type and value, as rules do ────────────────────────────────────────────────────────────
+
+
+def test_a_definition_compares_the_result_by_type_and_value():
+    """``result == E`` in a recognised definition is held by type and value, as rules compare outcomes: 3.0 and True
+    equal 3 and 1 in value and are refuted with the int expected; the int is entailed. The open form is held the same
+    way. A property keeps Python's own ``==``, since its author wrote the comparison."""
+    built = bill(domains={})
+    for observed, expected in (("3.0", "3"), ("3", None)):
+        judged = premises.decide_witness(built, "total_cents.excess_units", returns("excess_units(5, 2)", observed))
+        assert verdict(judged) == (("contradicts:relation:excess", expected, ["excess"]) if expected else ("entailed", None, ["excess"])), observed
+    assert verdict(premises.decide_witness(built, "total_cents.excess_units", returns("excess_units(3, 2)", "True"))) == ("contradicts:relation:excess", "1", ["excess"])
+    assert verdict(premises.decide_witness(built, "total_cents.excess_units", returns("excess_units(3, 2)", "1"))) == ("entailed", None, ["excess"])
+    opened = copy.deepcopy(BILL)
+    opened["excess_units"]["relations"][0]["holds"] = "SILENT if used > 100 else result == (used - included if used > included else 0)"
+    opened_built = confirmed(seated("usage-bill.form.json", opened, {}))
+    assert verdict(premises.decide_witness(opened_built, "total_cents.excess_units", returns("excess_units(5, 2)", "3.0"))) == ("contradicts:relation:excess", "3", ["excess"])
+    assert verdict(premises.decide_witness(opened_built, "total_cents.excess_units", returns("excess_units(500, 2)", "3.0"))) == ("not_entailed", None, [])
+    loose = copy.deepcopy(BILL)
+    loose["excess_units"]["relations"][0]["holds"] = "raised is not None or result == (used - included if used > included else 0)"
+    loose_built = confirmed(seated("usage-bill.form.json", loose, {}))
+    assert verdict(premises.decide_witness(loose_built, "total_cents.excess_units", returns("excess_units(5, 2)", "3.0"))) == ("entailed", None, ["excess"])

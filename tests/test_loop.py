@@ -548,7 +548,7 @@ def test_premises_the_teacher_has_not_confirmed_stop_the_line_before_any_call(tm
     assert "is stale" in got["escalated"][1]["detail"] and got["escalated"][0]["detail"].startswith("the function states no premises")
     assert json.loads((out / "line.json").read_text()) == got and not list(out.glob("round_*"))
     block = line.do_this(got)
-    assert f"uv run uroboros premises {tmp_path / 'contract.json'} --confirm --by WHO --out NEXT.json" in block
+    assert f"uv run uroboros premises {tmp_path / 'contract.json'} --confirm --by WHO --kind person|model [--model M] --call ID --out NEXT.json" in block
     assert "write its premises in the form" in block and "frontier" in block
     assert line.premises_unready(seated("usage-bill.form.json")) == [] and line.premises_unready({"body": []}) == []
 

@@ -1462,10 +1462,10 @@ def test_a_form_the_seat_refuses_is_kept_beside_the_contract_and_named(tmp_path,
 def _bands_form(rules: list | None = None) -> dict:
     """The age-bands example form with the scenarios' premises (proposed), its child rule replaced when ``rules`` is
     given: the authoring gate's subject, independent of the premises the shipped example carries."""
-    from tests.test_build_scenarios import BANDS_PREMISES
+    from tests.test_build_scenarios import AUTHOR, BANDS_PREMISES
 
     form = json.loads((Path(__file__).resolve().parents[1] / "examples" / "age-bands.form.json").read_text())
-    form["body"][0]["premises"] = {**copy.deepcopy(BANDS_PREMISES), **({"rules": rules} if rules is not None else {})}
+    form["body"][0]["premises"] = {**copy.deepcopy(BANDS_PREMISES), "authored": AUTHOR, **({"rules": rules} if rules is not None else {})}
     form["body"][0].pop("domain", None)
     return form
 
@@ -1514,7 +1514,7 @@ def test_the_premises_command_restates_and_confirms_for_the_teacher(tmp_path, ca
         with pytest.raises(SystemExit):
             contract.main(["premises", str(seated), *bad])
     nxt = tmp_path / "next.json"
-    assert contract.main(["premises", str(seated), "--confirm", "--by", "the teacher", "--out", str(nxt)]) == 0
+    assert contract.main(["premises", str(seated), "--confirm", "--by", "the teacher", "--kind", "person", "--call", "test-teacher", "--out", str(nxt)]) == 0
     confirmed = json.loads(nxt.read_text())
     assert premises.state(confirmed, "age_band") == "known"
     assert confirmed["body"][0]["premises"]["confirmation"]["by"] == "the teacher"

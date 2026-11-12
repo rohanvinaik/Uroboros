@@ -325,18 +325,47 @@ def undo_placement(target, placed, created_files, created_dirs, run=subprocess.r
     return "undone"
 
 
+def attestations(source: dict) -> dict:
+    """Who wrote and who confirmed each admitted function's premises, in the order Detective targets them (pure):
+    ``{qualname: {"authored": <identity>, "confirmer": <identity>, "by": str}}``, read from a contract whose premises
+    are all ``known`` (``premises.state``), so each identity is recorded and the confirmer is independent of the
+    author."""
+    out = {}
+    for qualname, _key in contract.detective_targets(source):
+        held = contract._find(source, qualname)[0].get("premises") or {}
+        confirmation = held.get("confirmation") or {}
+        out[qualname] = {"authored": held.get("authored"), "confirmer": confirmation.get("confirmer"), "by": confirmation.get("by")}
+    return out
+
+
+def judged_line(attested: dict) -> str:
+    """The commit message's judged line (pure): ``judged by premises confirmed by <kind>:<call>``, each distinct
+    confirmer once, in the call order. A confirmer that is the author's own model in another call, which the rule
+    allows, says so."""
+    names: list = []
+    for entry in attested.values():
+        confirmer, authored = entry.get("confirmer") or {}, entry.get("authored") or {}
+        name = premises.named(confirmer)
+        if confirmer.get("kind") == "model" and confirmer.get("model") == authored.get("model"):
+            name += " (the author's model, in another call)"
+        if name not in names:
+            names.append(name)
+    return "judged by premises confirmed by " + ", ".join(names) if names else "judged by premises"
+
+
 def admit(unit: Path, target: Path | None = None, model_key: str | None = None, run: Callable | None = None) -> dict:
     """Check or place a unit using the contract, Detective's terminal routes, its recorded labels, the integrity of its
     pins and the junction over what they pin. The writer is the model the unit's own play names, else ``model_key``,
     else the line's model; the judge is the premises (``junction.JUDGE``): no model reads the pins. Outcomes besides
-    placement's: ``checked`` · ``<premises state>:<key>`` (``premises:missing``, ``premises:unconfirmed`` or
-    ``premises:uncompilable:<why>``: a function whose premises the teacher has not confirmed is never admitted, by the
-    owner's strict decision) · ``held_back`` (a junction left a hand-back, listed in ``held_back``, or the contract
+    placement's: ``checked`` · ``<premises state>:<key>`` (``premises:missing``, ``premises:unconfirmed``,
+    ``premises:unattested``, ``premises:not_independent`` or ``premises:uncompilable:<why>``: a function whose premises
+    are not confirmed independently of their author is never admitted, by the owner's strict decision) · ``held_back`` (a junction left a hand-back, listed in ``held_back``, or the contract
     still holds a derived intent test a model judge proposed that the teacher has not confirmed, listed in
     ``unconfirmed``; one computed from confirmed premises needs no confirmation) · ``intent_check:<check>:<key>`` (the
     junction's check left no verdicts: the unit is refused, never admitted). ``admission.json`` records the judge, the
-    writer, ``self_judged`` (always false) and the ``sandbox`` state; the commit message says ``judged by premises``,
-    and ``sandbox: <state>`` when the state is not ``sandboxed``. The target's gate runs in the sandbox."""
+    writer, ``self_judged`` (always false), the ``sandbox`` state, and who wrote and who confirmed each function's
+    premises (``premises``, ``attestations``); the commit message says ``judged by premises confirmed by
+    <kind>:<call>`` (``judged_line``), and ``sandbox: <state>`` when the state is not ``sandboxed``. The target's gate runs in the sandbox."""
     record: dict = {"unit": str(unit), "outcome": ""}
 
     def finish(outcome: str) -> dict:
@@ -424,6 +453,7 @@ def admit(unit: Path, target: Path | None = None, model_key: str | None = None, 
         ready = premises.state(source, qualname)
         if ready != "known":
             return finish(f"{ready}:{key}")
+    record["premises"] = attestations(source)
     writer = played.get("model") if isinstance(played.get("model"), str) and played.get("model") else (model_key or contract.LINE_MODEL)
     record.update({"judge": junction.JUDGE, "writer": writer, "self_judged": False, "sandbox": detective.sandbox_state()})
     recorded = played.get("junction") if isinstance(played.get("junction"), dict) else {}
@@ -452,7 +482,7 @@ def admit(unit: Path, target: Path | None = None, model_key: str | None = None, 
     if target is None:
         return finish("checked")
     unsandboxed = [f"sandbox: {record['sandbox']}"] if record["sandbox"] != "sandboxed" else []
-    message = "\n".join([f"admit {module}:", f"contract {record['contract_digest']}", *finals, "measured in the unit", "judged by premises", *unsandboxed])
+    message = "\n".join([f"admit {module}:", f"contract {record['contract_digest']}", *finals, "measured in the unit", judged_line(record["premises"]), *unsandboxed])
     code, detail = place(unit, source, pinned, target, message, run, labels=labels)
     record["placement"] = {"code": code, "detail": detail}
     return finish("admitted" if code == "placed" else code)

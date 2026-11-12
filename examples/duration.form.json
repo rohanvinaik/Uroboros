@@ -148,8 +148,18 @@
           }
         ],
         "confirmation": {
-          "by": "the example author, for the teacher",
-          "restatement": "c4b15aacdfe04f3c9cd87ed32ba51085a8c098eacd620285a2d7a98a769afc79"
+          "by": "independent confirmer (a fresh model call)",
+          "restatement": "5921351d6dba22b486d9e268b20945c2ce3835741cad1aa21bcbe0bdf8b12ae6",
+          "confirmer": {
+            "kind": "model",
+            "model": "claude-opus-5-5",
+            "call": "uroboros-session-79f21e7c:confirmer-4"
+          }
+        },
+        "authored": {
+          "kind": "model",
+          "model": "claude-opus-5-5",
+          "call": "uroboros-session-79f21e7c:builder-examples"
         }
       }
     }

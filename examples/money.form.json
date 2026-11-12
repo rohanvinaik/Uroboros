@@ -190,9 +190,25 @@
           }
         ],
         "confirmation": {
-          "by": "the example author, for the teacher",
-          "restatement": "fcda151c504a6424bcf42383445ba5a6d421b0c1013a3cad479d49782f94d49f"
-        }
+          "by": "independent confirmer (a fresh model call)",
+          "restatement": "a89eeb9d8afa99e8947036c276751f63e96ca6b080e44bb9457b97c937572623",
+          "confirmer": {
+            "kind": "model",
+            "model": "claude-opus-5-5",
+            "call": "uroboros-session-79f21e7c:confirmer-4"
+          }
+        },
+        "authored": {
+          "kind": "model",
+          "model": "claude-opus-5-5",
+          "call": "uroboros-session-79f21e7c:integrator"
+        },
+        "unexpressed": [
+          {
+            "clause": "the result must be exact: integer arithmetic only, never a float",
+            "held_by": "the relation nearest_cent, which decides the exact integer result at every integer input, including those beyond a float's precision; how the result is computed is not observed, so a computation that passes through a float yet stays exact is not told apart"
+          }
+        ]
       }
     }
   ]

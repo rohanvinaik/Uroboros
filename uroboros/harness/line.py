@@ -10,8 +10,8 @@ reissue the affected function under the same contract, never while a function it
 callee goes up, its dependents go up with it (``blocked_by:``). Contract faults return to the contract author. Machine
 faults have a replay route. Abstention, repeated evidence and the configured bound preserve the remaining question.
 
-Before any write call, a function whose premises the teacher has not confirmed (missing, unconfirmed or uncompilable)
-goes up to the contract author, and no model is called for the unit (``premises_unready``). When the final state
+Before any write call, a function whose premises are not confirmed independently of their author (missing,
+unconfirmed, unattested, confirmed in the author's own call, or uncompilable) goes up to the contract author, and no model is called for the unit (``premises_unready``). When the final state
 leaves a question for the teacher, the line writes ``questions.json`` and stops before admission. ``line.json`` carries
 each function's completeness map, and ``do_this`` names the next command and who runs it. The terminal record is the
 input to optional Git admission. See ``docs/ARCHITECTURE.md``.
@@ -533,9 +533,11 @@ def completeness_map(final: object, measured: dict, junctions: dict) -> dict:
 
 def premises_unready(unit: object) -> list:
     """Each function whose premises cannot decide its witnesses yet, in the call order: ``[{"function", "why",
-    "detail"}]``. First its premises state (``premises.state``: ``premises:missing``, ``premises:unconfirmed``, or
-    ``premises:uncompilable:<why>``), ``detail`` saying why in a sentence (``premises.explain``: a stale confirmation
-    says so). When every function's premises are confirmed, the authoring gate's slips (``contract._authoring_slips``,
+    "detail"}]``. First its premises state (``premises.state``: ``premises:missing``, ``premises:unconfirmed``,
+    ``premises:unattested`` (no author or no confirmer recorded), ``premises:not_independent`` (confirmed in the call
+    that wrote them) or ``premises:uncompilable:<why>``), ``detail`` saying why in a sentence (``premises.explain``: a
+    stale confirmation says so, and so does one that is not independent or names no one). When every function's
+    premises are confirmed, independently of their author, the authoring gate's slips (``contract._authoring_slips``,
     run in the sandbox): a contract edited after ``seat`` can carry premises that fail an intent test, leave a region
     undecided, overlap or disagree with the brief as read, and no reissue can repair those. Strict, by the owner's
     decision (2026-11-12): there is no fallback, so the line calls no model for a unit that holds one. ``[]`` for a
@@ -837,14 +839,22 @@ def _escalation_steps(escalation: dict, run: str, snapshot: str) -> list:
     or a rerun starts from ``snapshot``, the last play's filled contract, so every function that stays keeps its cells."""
     function, why = escalation.get("function") or "(the unit)", str(escalation.get("why"))
     who = ", ".join(escalation.get("receivers") or ["founder"])
+    from .premises import NOT_INDEPENDENT, UNATTESTED
+
     line = "uv run uroboros line NEXT.json --out NEW_RUN"
-    confirm = "uv run uroboros premises NEXT.json --confirm --by WHO"
+    # Never the means for the author to confirm itself (docs/ARCHITECTURE.md, item 6, "Who may confirm").
+    independent = "a confirmer independent of the premises' author (a person, or a model call other than the one that wrote them)"
+    flags = "--confirm --by WHO --kind person|model [--model M] --call ID"
+    confirm = f"{independent} runs uv run uroboros premises NEXT.json {flags}"
     if why == DECOMPOSE:
         step = f"split its hole into smaller functions in the form; uv run uroboros seat FORM.json --out NEXT.json --revises {snapshot}; {line}"
-    elif why == PREMISES_UNCONFIRMED:
-        step = f"read its premises in plain words, then confirm them for the teacher: uv run uroboros premises {snapshot}; uv run uroboros premises {snapshot} --confirm --by WHO --out NEXT.json; {line}"
+    elif why in (PREMISES_UNCONFIRMED, NOT_INDEPENDENT):
+        before = "its premises were confirmed in the call that wrote them, which cannot confirm what it wrote; " if why == NOT_INDEPENDENT else ""
+        step = f"{before}{independent} reads its premises in plain words, uv run uroboros premises {snapshot}, and confirms them: uv run uroboros premises {snapshot} {flags} --out NEXT.json; {line}"
+    elif why == UNATTESTED:
+        step = f"its premises do not record their author, or their confirmation its confirmer ({run}/line.json says which): record the author in the form (authored); uv run uroboros seat FORM.json --out NEXT.json --revises {snapshot}; {confirm}; {line}"
     elif why == PREMISES_MISSING or why.startswith(_PREMISES):
-        step = f"write its premises in the form; uv run uroboros seat FORM.json --out NEXT.json --revises {snapshot}; {confirm}; {line}"
+        step = f"write its premises in the form, with their author (authored); uv run uroboros seat FORM.json --out NEXT.json --revises {snapshot}; {confirm}; {line}"
     elif why == INTENT_SPEC_CONFLICT:
         step = f"two of its premises decide different outcomes at one witness (its hand-back in {run}/line.json names them): correct them in the form; uv run uroboros seat FORM.json --out NEXT.json --revises {snapshot}; {confirm}; {line}"
     elif why in ("contract_wrong", "context_over_capacity"):
@@ -869,8 +879,10 @@ def do_this(result: object) -> str:
       admission_failed  admission's own outcome, for whoever holds admission: ``admission.json`` names why;
       escalated         each escalated function: a hole to split or a contract fault goes to the contract writer
                         (re-seated with ``--revises`` the last play's filled snapshot), and so do premises: unconfirmed
-                        ones are read in plain words and confirmed (``uroboros premises``), missing or uncompilable
-                        ones written in the form, and conflicting ones corrected, each then confirmed; a spent reply
+                        ones, or ones confirmed in the call that wrote them, are read in plain words and confirmed
+                        (``uroboros premises``) by a confirmer independent of their author, never the writer's own
+                        call; ones with no author recorded have it recorded in the form; missing or uncompilable ones
+                        are written in the form, and conflicting ones corrected, each then confirmed so; a spent reply
                         budget goes to a larger allowance from that snapshot, a blocked function waits on its callee,
                         and every other why goes to its receivers with its hand-back in ``line.json``;
       out_exists        a new ``--out``.

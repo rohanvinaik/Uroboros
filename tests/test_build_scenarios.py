@@ -20,6 +20,9 @@ pytestmark = pytest.mark.scenario
 
 EXAMPLES = Path(__file__).resolve().parent.parent / "examples"
 WRITER = contract.LINE_MODEL
+# Who wrote the scenarios' premises, and who confirms them: never the same call (docs/ARCHITECTURE.md, item 6).
+AUTHOR = {"kind": "person", "model": None, "call": "test-author"}
+TEACHER = {"kind": "person", "model": None, "call": "test-teacher"}
 
 
 # ── Scaffolding ──────────────────────────────────────────────────────────────────────────────────────────────────
@@ -144,7 +147,7 @@ def test_s1_the_teacher_confirms_the_premises_and_an_off_by_one_is_refuted_reiss
     assert "--confirm" in line.do_this(first) and commits(target) == ["init"]
 
     confirmed_path = tmp_path / "confirmed.json"
-    assert contract.main(["premises", str(proposed), "--confirm", "--by", "the teacher", "--out", str(confirmed_path)]) == 0
+    assert contract.main(["premises", str(proposed), "--confirm", "--by", "the teacher", "--kind", "person", "--call", "test-teacher", "--out", str(confirmed_path)]) == 0
     second = run_line(confirmed_path, tmp_path / "run2", script, target)
     assert [(r["ending"], r["step"]) for r in second["rounds"]] == [("intent:contradicts", "reissue")]
     assert script.receiver_requests == [] and script.judge_requests == []  # routed without the receiver, judged by premises
@@ -354,12 +357,16 @@ RANGES_RELATIONS = [
 
 def confirmed(built: dict) -> dict:
     """Every function's premises confirmed through ``premises.confirm``, as the teacher would from the restatement:
-    a confirmation records who and the digest of what was confirmed, so a scenario cannot simply say ``known``."""
+    a confirmation records who, the digest of what was confirmed and the confirmer (``TEACHER``), independent of the
+    author (``AUTHOR``, recorded where the premises record none), so a scenario cannot simply say ``known``."""
     from uroboros.harness import premises
 
+    built = copy.deepcopy(built)
     for qualname in contract.call_order(built):
-        if contract._find(built, qualname)[0].get("premises"):
-            code, built = premises.confirm(built, qualname, "the scenario author, for the teacher")
+        held = contract._find(built, qualname)[0].get("premises")
+        if held:
+            held.setdefault("authored", AUTHOR)
+            code, built = premises.confirm(built, qualname, "the scenario author, for the teacher", TEACHER)
             assert code == "confirmed", (qualname, code)
     return built
 
@@ -369,7 +376,7 @@ def with_premises(name: str, premises: dict, weak_bands: bool = False, confirm: 
     def edit(form):
         for node in form["body"]:
             if node["function"] in premises:
-                node["premises"] = premises[node["function"]]
+                node["premises"] = {"authored": AUTHOR, **premises[node["function"]]}
         if weak_bands:
             form["body"][0]["intent_test"]["source"] = WEAK_BANDS
     built = seated(name, edit)

@@ -260,8 +260,18 @@
           }
         ],
         "confirmation": {
-          "by": "the example author, for the teacher",
-          "restatement": "770888624c340b648a86ce9c1ef0d14a5fa661b86be4e16ef73f36c81b26fe41"
+          "by": "independent confirmer (a fresh model call)",
+          "restatement": "8970561029225a1c9cabe306cf1c0855a28c3c55d887dd441a4e5a129af5e211",
+          "confirmer": {
+            "kind": "model",
+            "model": "claude-opus-5-5",
+            "call": "uroboros-session-79f21e7c:confirmer-4"
+          }
+        },
+        "authored": {
+          "kind": "model",
+          "model": "claude-opus-5-5",
+          "call": "uroboros-session-79f21e7c:builder-examples"
         }
       }
     },
@@ -581,19 +591,29 @@
           {
             "id": "refused",
             "when": [],
-            "holds": "(raised == 'ValueError') == (SILENT if any(c in text for c in '\\r\\x0b\\x0c\\x1c\\x1d\\x1e\\x85\\u2028\\u2029') or any(l != '' and l.strip() == '' for l in text.split('\\n')) else any(any(refuses(read_pair, l) for l in kept) or len({read_pair(l)[0] for l in kept}) != len(kept) for kept in [[l for l in text.split('\\n') if l != '' and l.lstrip(' ')[:1] != '#']]))",
+            "holds": "(raised == 'ValueError') == [SILENT if len({o is None for o in outs}) > 1 else outs[0] is None for outs in [[None if (any(refuses(read_pair, l) for l in K) or len({read_pair(l)[0] for l in K}) != len(K)) else dict(read_pair(l) for l in K) for K in [[l for l in L if l.strip(' \\t') != '' and l.lstrip(' ')[:1] != '#' and not (wide and l.strip() == '')] for L in (text.split('\\n'), text.splitlines()) for wide in (True, False)]]]][0]",
             "clause": "A key given twice is refused with ValueError, as is any line read_pair refuses."
           },
           {
             "id": "mapping",
             "when": [],
-            "holds": "SILENT if any(c in text for c in '\\r\\x0b\\x0c\\x1c\\x1d\\x1e\\x85\\u2028\\u2029') or any(l != '' and l.strip() == '' for l in text.split('\\n')) else result == dict(read_pair(l) for l in [l for l in text.split('\\n') if l != '' and l.lstrip(' ')[:1] != '#'])",
+            "holds": "SILENT if [len({o is None for o in outs}) > 1 or any(o != outs[0] for o in outs) for outs in [[None if (any(refuses(read_pair, l) for l in K) or len({read_pair(l)[0] for l in K}) != len(K)) else dict(read_pair(l) for l in K) for K in [[l for l in L if l.strip(' \\t') != '' and l.lstrip(' ')[:1] != '#' and not (wide and l.strip() == '')] for L in (text.split('\\n'), text.splitlines()) for wide in (True, False)]]]][0] else result == dict(read_pair(l) for l in [l for l in text.split('\\n') if l.strip(' \\t') != '' and l.lstrip(' ')[:1] != '#'])",
             "clause": "A text of key = value lines read as a mapping from key to value, each line read as read_pair reads it. Blank lines and lines whose first character other than a space is '#' are skipped."
           }
         ],
         "confirmation": {
-          "by": "the example author, for the teacher",
-          "restatement": "fdafa7baefddc446ccbe01c39e6b310d837cb22fd757e8c39b2d5808d09062cd"
+          "by": "independent confirmer (a fresh model call)",
+          "restatement": "40c89115eb5ca5c096f94003d2a9e7091685dd55c4c71eb17c53e39e4cce2ff0",
+          "confirmer": {
+            "kind": "model",
+            "model": "claude-opus-5-5",
+            "call": "uroboros-session-79f21e7c:confirmer-4"
+          }
+        },
+        "authored": {
+          "kind": "model",
+          "model": "claude-opus-5-5",
+          "call": "uroboros-session-79f21e7c:integrator"
         }
       }
     }

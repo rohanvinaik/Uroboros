@@ -90,7 +90,9 @@ def _premised(unit: Path, *relations: dict, confirm: bool = True) -> dict:
     source = json.loads((unit / "contract.json").read_text())
     contract._find(source, "clamp")[0]["premises"] = {"status": "proposed", "inputs": {"value": "float", "low": "float", "high": "float"}, "relations": list(relations)}
     if confirm:
-        code, source = premises.confirm(source, "clamp", "the test author, for the teacher")
+        clamp = contract._find(source, "clamp")[0]["premises"]
+        clamp["authored"] = {"kind": "person", "model": None, "call": "test-author"}
+        code, source = premises.confirm(source, "clamp", "the test author, for the teacher", {"kind": "person", "model": None, "call": "test-teacher"})
         assert code == "confirmed"
     assert contract.contract_verdict(source) == "ok"
     (unit / "contract.json").write_text(json.dumps(source))
@@ -427,7 +429,8 @@ def test_admission_reuses_the_lines_junction_while_its_pin_file_is_unchanged(tmp
 
 def test_a_unit_judged_by_its_premises_says_so_in_its_commit(tmp_path, monkeypatch):
     """No model judges a unit: the premises do, never the writer. Admission records the writer the unit's play names
-    and the judge ``premises``, never self-judged, and the commit it places says ``judged by premises``."""
+    and the judge ``premises``, never self-judged, and the commit it places says ``judged by premises confirmed by``
+    the confirmer of their premises, as ``<kind>:<call>``."""
 
     def labels(target, _module, entries, _engine):
         (target / "tests/detective/certificates.json").write_text(json.dumps(entries))
@@ -442,7 +445,7 @@ def test_a_unit_judged_by_its_premises_says_so_in_its_commit(tmp_path, monkeypat
     record = admission.admit(unit, repo)
     assert (record["outcome"], record["writer"], record["judge"], record["self_judged"]) == ("admitted", "laguna-xs-2.1", "premises", False)
     message = _git(repo, "log", "-1", "--format=%B").stdout.strip().splitlines()
-    assert message[-2:] == ["judged by premises", f"files {json.dumps(sorted(['clamp.py', 'tests/test_clamp.py', 'tests/detective/test_clamp_synth.py']))}"]
+    assert message[-2:] == ["judged by premises confirmed by person:test-teacher", f"files {json.dumps(sorted(['clamp.py', 'tests/test_clamp.py', 'tests/detective/test_clamp_synth.py']))}"]
     assert "self-judged" not in message
 
 

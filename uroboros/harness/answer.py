@@ -17,13 +17,17 @@ answers    {"format": "uroboros.answers/1", "contract_digest": "<the same digest
                         | {"id", "kind": "expected", "value": "<Python literal>"}  # ask: it should be this
                         | {"id", "kind": "outside_domain", "domain": "<boolean expression over the parameters>"}
                         | {"id", "kind": "confirmed"}                          # confirm: the derived test is meant
-                        | {"id", "kind": "rejected", "value": "<Python literal>"}]}  # confirm: it should be this
+                        | {"id", "kind": "rejected", "value": "<Python literal>"}],  # confirm: it should be this
+            "confirmer": <identity> (optional)}
+           ``confirmer`` is who answered, as premises record an identity (``contract._identity_ok``); without it, the
+           answering teacher is ``teacher_identity(answers)``, a person whose call is the answers' own digest.
 """
 
 from __future__ import annotations
 
 import ast
 import copy
+import hashlib
 import json
 import re
 from pathlib import Path
@@ -302,6 +306,8 @@ def _apply(new: dict, question: dict, answer: dict, added: dict, taught: dict) -
         if domain is None:
             return "bad_domain"
         node["domain"] = domain
+        if isinstance(node.get("premises"), dict):  # the domain is part of what the premises say: the teacher re-confirms
+            taught.setdefault(question["function"], []).append(question["id"])
     else:
         call = _call(question["derived"]["call"] if question["kind"] == "confirm" else question["call"], node["function"])
         lines, doc = _authored(question, answer, call) if call else (None, "")
@@ -337,7 +343,19 @@ def _answers_ok(given: object) -> bool:
     return (
         isinstance(given, dict) and given.get("format") == ANSWERS_FORMAT and isinstance(given.get("answers"), list)
         and all(isinstance(a, dict) and isinstance(a.get("id"), str) for a in given["answers"])
+        and ("confirmer" not in given or contracts._identity_ok(given["confirmer"]))
     )
+
+
+def teacher_identity(answers: dict) -> dict:
+    """Who answered (pure): the answers' own ``confirmer``, else a person whose call is ``teacher-answers:<sha256>``,
+    the digest of the answers as canonical JSON (sorted keys, no whitespace), so the same answers name the same call
+    however the file is laid out. An answer is the teacher's input, never the author's call, so it confirms
+    independently of whoever wrote the premises."""
+    if "confirmer" in answers:
+        return copy.deepcopy(answers["confirmer"])
+    canonical = json.dumps(answers, sort_keys=True, ensure_ascii=False, separators=(",", ":"))
+    return {"kind": "person", "model": None, "call": f"teacher-answers:{hashlib.sha256(canonical.encode('utf-8')).hexdigest()}"}
 
 
 def apply_answers(contract: dict, questions: dict, answers: dict) -> tuple:
@@ -351,9 +369,10 @@ def apply_answers(contract: dict, questions: dict, answers: dict) -> tuple:
                           ``test_<function>_answer_<qid>`` (with ``_<k>`` when that name is taken), asserting the call's
                           value as observed or given, or the exception it raised as observed (its class by name, and
                           its message when one was observed); and the premise the answer states, for that call alone
-                          (``premises.with_answer``: a point rule, or a relation silent everywhere else). Premises the
-                          teacher had confirmed are confirmed again, ``by`` the prior confirmer followed by
-                          ``; answer <qid> by the teacher``: the answer is the teacher's word, and the rest was already
+                          (``premises.with_answer``: a point rule, or a relation silent everywhere else). Premises
+                          confirmed independently (``premises.state`` ``known``) are confirmed again, ``by`` the prior
+                          confirmer followed by ``; answer <qid> by the teacher``, with the answering teacher as the
+                          confirmer (``teacher_identity``): the answer is the teacher's word, and the rest was already
                           confirmed;
       confirmed           the derived test, written as such an authored test, leaves ``derived``;
       rejected            the derived test leaves ``derived``, replaced by an authored test of the teacher's value;
@@ -372,7 +391,9 @@ def apply_answers(contract: dict, questions: dict, answers: dict) -> tuple:
     answer to no question, or a confirm of a derived test the contract does not hold) · ``unanswered:<id>`` (no
     single answer of a kind the question takes, ``TAKES``) · ``bad_value:<id>`` (a value that is not a Python literal,
     an observed outcome that cannot be asserted, or a call that is not of the question's function) ·
-    ``bad_domain:<id>`` (a domain ``contract._domain_ok`` refuses) · the revision's own ``contract_verdict``."""
+    ``bad_domain:<id>`` (a domain ``contract._domain_ok`` refuses) · ``premises:not_independent:<id>`` (the answers
+    name as their confirmer the call that wrote the premises: ``premises.confirm``) · the revision's own
+    ``contract_verdict``."""
     if not _questions_ok(contract, questions):
         return "bad_questions", contract
     if not _answers_ok(answers):
@@ -397,11 +418,12 @@ def apply_answers(contract: dict, questions: dict, answers: dict) -> tuple:
         code = _apply(new, question, given[question["id"]][0], added, taught)
         if code != "ok":
             return f"{code}:{question['id']}", contract
+    teacher = teacher_identity(answers)
     for function, qids in taught.items():
         if premises.state(contract, function) != "known":
             continue  # nothing else was confirmed: the teacher confirms the whole when they confirm it
         prior = contracts._find(contract, function)[0]["premises"]["confirmation"]["by"]
-        code, new = premises.confirm(new, function, prior + "".join(f"; answer {qid} by the teacher" for qid in qids))
+        code, new = premises.confirm(new, function, prior + "".join(f"; answer {qid} by the teacher" for qid in qids), teacher)
         if code != "confirmed":
             return f"{code}:{qids[0]}", contract
     new["revises"] = digest

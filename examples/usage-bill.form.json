@@ -105,8 +105,18 @@
           }
         ],
         "confirmation": {
-          "by": "the example author, for the teacher",
-          "restatement": "250a75e86acad12d70ef51fa1713b3616a69cd8bd9c1ca432d53791026b760c8"
+          "by": "independent confirmer (a fresh model call)",
+          "restatement": "16a8caf8cd8e205d7f43c227a0f3aba47a68ade69311abb72347de1d0d5a29d2",
+          "confirmer": {
+            "kind": "model",
+            "model": "claude-opus-5-5",
+            "call": "uroboros-session-79f21e7c:confirmer-4"
+          }
+        },
+        "authored": {
+          "kind": "model",
+          "model": "claude-opus-5-5",
+          "call": "uroboros-session-79f21e7c:integrator"
         }
       }
     },
@@ -217,8 +227,18 @@
           }
         ],
         "confirmation": {
-          "by": "the example author, for the teacher",
-          "restatement": "a9d021a4e31940cee3dc835e4f6422451f0e4643bdc8ce56f0e2ceb08bf82fda"
+          "by": "independent confirmer (a fresh model call)",
+          "restatement": "ad8c85f8eedb8dd290408c15d77268b519302f74434df7aed248eae69281bfc3",
+          "confirmer": {
+            "kind": "model",
+            "model": "claude-opus-5-5",
+            "call": "uroboros-session-79f21e7c:confirmer-4"
+          }
+        },
+        "authored": {
+          "kind": "model",
+          "model": "claude-opus-5-5",
+          "call": "uroboros-session-79f21e7c:integrator"
         }
       }
     }
