@@ -197,6 +197,249 @@
             "Load"
           ]
         }
+      },
+      "premises": {
+        "status": "known",
+        "inputs": {
+          "ch": "str",
+          "last": "bool"
+        },
+        "results": [
+          "returns:0",
+          "returns:1",
+          "returns:2",
+          "returns:3",
+          "returns:4",
+          "returns:5",
+          "returns:6",
+          "returns:7",
+          "returns:8",
+          "returns:9",
+          "returns:10",
+          "raises:ValueError"
+        ],
+        "rules": [
+          {
+            "id": "digit_0",
+            "when": [
+              [
+                "ch",
+                "==",
+                "0"
+              ]
+            ],
+            "then": "returns:0",
+            "clause": "'0' through '9' are 0 through 9"
+          },
+          {
+            "id": "digit_1",
+            "when": [
+              [
+                "ch",
+                "==",
+                "1"
+              ]
+            ],
+            "then": "returns:1",
+            "clause": "'0' through '9' are 0 through 9"
+          },
+          {
+            "id": "digit_2",
+            "when": [
+              [
+                "ch",
+                "==",
+                "2"
+              ]
+            ],
+            "then": "returns:2",
+            "clause": "'0' through '9' are 0 through 9"
+          },
+          {
+            "id": "digit_3",
+            "when": [
+              [
+                "ch",
+                "==",
+                "3"
+              ]
+            ],
+            "then": "returns:3",
+            "clause": "'0' through '9' are 0 through 9"
+          },
+          {
+            "id": "digit_4",
+            "when": [
+              [
+                "ch",
+                "==",
+                "4"
+              ]
+            ],
+            "then": "returns:4",
+            "clause": "'0' through '9' are 0 through 9"
+          },
+          {
+            "id": "digit_5",
+            "when": [
+              [
+                "ch",
+                "==",
+                "5"
+              ]
+            ],
+            "then": "returns:5",
+            "clause": "'0' through '9' are 0 through 9"
+          },
+          {
+            "id": "digit_6",
+            "when": [
+              [
+                "ch",
+                "==",
+                "6"
+              ]
+            ],
+            "then": "returns:6",
+            "clause": "'0' through '9' are 0 through 9"
+          },
+          {
+            "id": "digit_7",
+            "when": [
+              [
+                "ch",
+                "==",
+                "7"
+              ]
+            ],
+            "then": "returns:7",
+            "clause": "'0' through '9' are 0 through 9"
+          },
+          {
+            "id": "digit_8",
+            "when": [
+              [
+                "ch",
+                "==",
+                "8"
+              ]
+            ],
+            "then": "returns:8",
+            "clause": "'0' through '9' are 0 through 9"
+          },
+          {
+            "id": "digit_9",
+            "when": [
+              [
+                "ch",
+                "==",
+                "9"
+              ]
+            ],
+            "then": "returns:9",
+            "clause": "'0' through '9' are 0 through 9"
+          },
+          {
+            "id": "x_last",
+            "when": [
+              [
+                "ch",
+                "==",
+                "X"
+              ],
+              [
+                "last",
+                "==",
+                true
+              ]
+            ],
+            "then": "returns:10",
+            "clause": "'X' (uppercase only) is 10 but only when last is True"
+          },
+          {
+            "id": "x_not_last",
+            "when": [
+              [
+                "ch",
+                "==",
+                "X"
+              ],
+              [
+                "last",
+                "==",
+                false
+              ]
+            ],
+            "then": "raises:ValueError",
+            "clause": "'X' when last is False, is refused with ValueError"
+          },
+          {
+            "id": "other",
+            "when": [
+              [
+                "ch",
+                "!=",
+                "0"
+              ],
+              [
+                "ch",
+                "!=",
+                "1"
+              ],
+              [
+                "ch",
+                "!=",
+                "2"
+              ],
+              [
+                "ch",
+                "!=",
+                "3"
+              ],
+              [
+                "ch",
+                "!=",
+                "4"
+              ],
+              [
+                "ch",
+                "!=",
+                "5"
+              ],
+              [
+                "ch",
+                "!=",
+                "6"
+              ],
+              [
+                "ch",
+                "!=",
+                "7"
+              ],
+              [
+                "ch",
+                "!=",
+                "8"
+              ],
+              [
+                "ch",
+                "!=",
+                "9"
+              ],
+              [
+                "ch",
+                "!=",
+                "X"
+              ]
+            ],
+            "then": "raises:ValueError",
+            "clause": "Any other character ... is refused with ValueError"
+          }
+        ],
+        "confirmation": {
+          "by": "the example author, for the teacher",
+          "restatement": "82d5589d09b5995fde45c3315a0dddf044f34a3fc1548d64a11cd06b2956d4cc"
+        }
       }
     },
     {
@@ -450,6 +693,30 @@
             "Load"
           ]
         }
+      },
+      "premises": {
+        "status": "known",
+        "inputs": {
+          "digits": "str"
+        },
+        "relations": [
+          {
+            "id": "refused",
+            "when": [],
+            "holds": "(raised == 'ValueError') == (not (len(digits) == 10 and all(c in '0123456789' for c in digits[:9]) and digits[9] in '0123456789X'))",
+            "clause": "each character's value read by isbn_digit with last=True only for the tenth character. Anything that is not exactly ten characters is refused with ValueError."
+          },
+          {
+            "id": "weighted",
+            "when": [],
+            "holds": "result == sum((10 - n) * isbn_digit(digits[n], n == 9) for n in range(10))",
+            "clause": "returns the weighted sum: the first character times 10, the second times 9, and so on down to the tenth character times 1, each character's value read by isbn_digit with last=True only for the tenth character"
+          }
+        ],
+        "confirmation": {
+          "by": "the example author, for the teacher",
+          "restatement": "f4a2a77d057ac4e0e9d99f13b26b73dc5dcced3b0beb8050d08799c8547baf7c"
+        }
       }
     },
     {
@@ -627,6 +894,36 @@
           "expr_context": [
             "Load"
           ]
+        }
+      },
+      "premises": {
+        "status": "known",
+        "inputs": {
+          "text": "str"
+        },
+        "relations": [
+          {
+            "id": "never_raises",
+            "when": [],
+            "holds": "raised is None",
+            "clause": "It returns False, and never raises, for any text that is not a well-formed ISBN-10"
+          },
+          {
+            "id": "valid",
+            "when": [],
+            "holds": "result == (not refuses(isbn_checksum, text.replace('-', '')) and isbn_checksum(text.replace('-', '')) % 11 == 0)",
+            "clause": "Removes every hyphen from text and returns True when the result's checksum (isbn_checksum) is divisible by 11. It returns False ... for any text that is not a well-formed ISBN-10 (wrong length, bad characters, X in the wrong place); isbn_checksum refuses exactly those with ValueError."
+          },
+          {
+            "id": "a_bool",
+            "when": [],
+            "holds": "raised is not None or isinstance(result, bool)",
+            "clause": "returns True when ... It returns False"
+          }
+        ],
+        "confirmation": {
+          "by": "the example author, for the teacher",
+          "restatement": "01fdc0b9cbde777d20dd55b3a2d803904a2956089b8b8cced7aeb72c42f5aae1"
         }
       }
     }

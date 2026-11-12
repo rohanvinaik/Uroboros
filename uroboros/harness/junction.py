@@ -1,33 +1,36 @@
-"""uroboros.harness.junction — where Detective's pins meet the intent (docs/ARCHITECTURE.md, The build, item 1).
+"""uroboros.harness.junction — where Detective's pins meet the intent (docs/ARCHITECTURE.md, The build, items 1 and 7).
 
 Detective's distinguishing witnesses are the near misses of the written code: each separates it from one first-order
-neighbour. The junction reads each one against the function's intent with a judge that is not the writer, and types
-what it finds. The shapes below are frozen for the build; change them only with the integrator.
+neighbour. The junction decides each one against the function's teacher-confirmed premises with the two exact deciders
+(``premises.decide_records``: rules through ``entail``, relations in the sandbox), never with a model, and types what
+it finds. The shapes below are frozen for the build; change them only with the integrator.
 
 record    One pinned behaviour, read through Detective's own pinned-property store where it can be (one owner of the
           format), else from the pin file:
           {"id": "r<i>", "call": "<f(a=1, b=2)>", "observed": {"returns": "<repr>"} | {"raises": "<Type>", "message":
           str | None}, "mutant_id": str, "category": str, "source": "detective_store" | "test_file"}
           A pin the harness cannot read: {"id": "r<i>", "unread": "<why>", "source": ...}.
-judged    The judge's answer for one record, held at decode time:
-          {"verdict": "entailed" | "contradicts:<intent test name>" | "contradicts:covers[<j>]" | "not_entailed" |
-          "cannot_tell", "expected": "<Python literal the intent decides>" | None, "clause": "<what was cited>" | None}.
-          ``expected`` and ``clause`` are required for a contradiction and null otherwise. The harness adds two
-          verdicts of its own that are never asked: "unread" and "outside_domain".
-reply     The judge's reply: {"verdicts": {"r<i>": judged, ...}}, one entry per readable, in-domain record.
-prompt    Each record the judge reads is one line, "- r<i>: <call> -> <observed as JSON>".
+judged    The deciders' answer for one record, ``premises``'s ``judged`` shape:
+          {"verdict": "entailed" | "contradicts:rule:<id>" | "contradicts:relation:<id>" | "not_entailed" |
+          "cannot_tell" | "outside_domain" | "spec_conflict", "expected": "<Python literal>" | "raises:<Name>" |
+          "!=<Python literal or raises:<Name>>" | None, "clause": "<the deciding premise's clause>" | None,
+          "by": [premise ids]}. The harness adds one verdict of its own, "unread", and gives "outside_domain" itself to
+          a record whose call lies outside the declared domain; both carry expected and clause null and by empty.
 junction  What one function's junction leaves, at play.json["junction"][<qualname>]:
-          {"judge": <model key>, "writer": <model key>, "self_judged": bool, "pin_file": <path relative to the unit>,
+          {"judge": "premises", "writer": <model key>, "self_judged": false, "pin_file": <path relative to the unit>,
           "pin_digest": <sha256 hex of the pin file>, "records": [record], "judged": {"r<i>": judged},
-          "derived": [<derived intent test, contract.DERIVED_KEYS>], "handbacks": [handback]}
-          Two keys added with the integrator (2026-11-12): "check", the judge call's code ("checked" |
-          "nothing_to_check" | "unknown_model" | "call_<status>:<reason>"), and "sandbox", detective.sandbox_state()
-          for the subprocess that read Detective's store (it re-executes model-written code).
-handback  {"function": <qualname>, "ending": decisions.INTENT_*, "evidence": {"record": record, "judged": judged},
-          "receivers": decisions.handback_receivers(ending), "decisions": list(decisions.RECEIVER_DECISIONS)}.
-          A contradiction's handback also names its derived test: evidence["derived"]. A check that left no verdicts
-          (any "check" but "checked" and "nothing_to_check") is one handback for the function, ending
-          decisions.INTENT_UNCHECKED, evidence {"check": <the code>}, beside any intent:unread ones.
+          "derived": [<derived intent test, contract.DERIVED_KEYS, provenance "premise">], "handbacks": [handback]}
+          Two keys added with the integrator (2026-11-12): "check", the deciders' code (``premises.decide_records``:
+          "checked" | "nothing_to_check" | "premises:missing" | "premises:unconfirmed" | "premises:uncompilable:<why>" |
+          "relations_failed:<why>"), and "sandbox", detective.sandbox_state() for the subprocesses that read Detective's
+          store (it re-executes model-written code) and evaluated the relations.
+handback  {"function": <qualname>, "ending": decisions.INTENT_* | decisions.PREMISES_*, "evidence": {"record": record,
+          "judged": judged}, "receivers": decisions.handback_receivers(ending), "decisions":
+          list(decisions.RECEIVER_DECISIONS)}. A contradiction's handback also names its derived test:
+          evidence["derived"]. A check that left no verdicts (any "check" but "checked" and "nothing_to_check") is one
+          handback for the function, evidence {"check": <the code>}, beside any intent:unread ones: premises missing or
+          uncompilable end decisions.PREMISES_MISSING, unconfirmed ones decisions.PREMISES_UNCONFIRMED (both the
+          contract author's), and a failed relation evaluation decisions.INTENT_UNCHECKED (a machine fault).
 """
 
 from __future__ import annotations
@@ -35,27 +38,35 @@ from __future__ import annotations
 import ast
 import hashlib
 import json
-import operator
 import os
 import subprocess
-from collections.abc import Callable
 from pathlib import Path
 
 from . import contract as contracts
-from . import daemon, decisions, detective
-from .cassette import find_cassette
-from .run import invoke
+from . import decisions, detective, premises
 
-# The two verdicts the harness gives a record itself, never asking the judge.
+# The two verdicts the harness gives a record itself, before any premise is read.
 HARNESS_VERDICTS = ("unread", "outside_domain")
 
-# What each verdict that does not pass routes to. A contradiction (``contradicts:<cited>``) routes to
+# What each verdict that does not pass routes to. A contradiction (``contradicts:<kind>:<id>``) routes to
 # ``decisions.INTENT_CONTRADICTS``; ``entailed`` and ``outside_domain`` pass and route nowhere.
-_ENDINGS = {"not_entailed": decisions.INTENT_NOT_ENTAILED, "cannot_tell": decisions.INTENT_CANNOT_TELL, "unread": decisions.INTENT_UNREAD}
+_ENDINGS = {
+    "not_entailed": decisions.INTENT_NOT_ENTAILED,
+    "cannot_tell": decisions.INTENT_CANNOT_TELL,
+    "unread": decisions.INTENT_UNREAD,
+    "spec_conflict": decisions.INTENT_SPEC_CONFLICT,
+}
 
-# The judge call's codes that leave verdicts to act on; any other is one ``decisions.INTENT_UNCHECKED`` for the
-# function.
+# The deciders' codes that leave verdicts to act on; any other is one hand-back for the function (``_UNCHECKED``).
 CHECKED = ("checked", "nothing_to_check")
+
+# Who the function's one hand-back goes to when its records were not decided: premises that cannot decide go to the
+# contract author; a sandboxed evaluation that left no answer is a machine fault, replayed once by the line.
+_UNCHECKED = {premises.MISSING: decisions.PREMISES_MISSING, premises.UNCONFIRMED: decisions.PREMISES_UNCONFIRMED}
+
+# Who decides a junction's records: the premises, through the two exact deciders. Never the writer, so never
+# self-judged (falsifiability: ``self_confirming_cannot_certify``).
+JUDGE = "premises"
 
 # ── The forms Detective writes its pins in (pure) ────────────────────────────────────────────────────────────────
 
@@ -295,358 +306,35 @@ def read_records(unit: Path, qualname: str, pin_file: str, eng: dict) -> list:
     return file_records(source)
 
 
-# ── The declared domain: a tiny interpreter over what contract._domain_ok admits (pure) ──────────────────────────
+# ── The declared domain, and the records the deciders read (pure) ───────────────────────────────────────────────
 
-
-class _Undecided(Exception):
-    """The domain cannot be evaluated at this call, so the record counts as inside it and the judge reads it."""
-
-
-_TYPES = {"int": int, "float": float, "str": str, "bool": bool, "bytes": bytes, "list": list, "tuple": tuple, "dict": dict, "set": set, "frozenset": frozenset}
-_UNARY = {ast.Not: operator.not_, ast.USub: operator.neg, ast.UAdd: operator.pos, ast.Invert: operator.invert}
-_ARITHMETIC = {
-    ast.Add: operator.add, ast.Sub: operator.sub, ast.Mult: operator.mul, ast.Div: operator.truediv, ast.FloorDiv: operator.floordiv,
-    ast.Mod: operator.mod, ast.Pow: operator.pow, ast.LShift: operator.lshift, ast.RShift: operator.rshift,
-    ast.BitAnd: operator.and_, ast.BitOr: operator.or_, ast.BitXor: operator.xor,
-}
-_COMPARE = {
-    ast.Eq: operator.eq, ast.NotEq: operator.ne, ast.Lt: operator.lt, ast.LtE: operator.le, ast.Gt: operator.gt, ast.GtE: operator.ge,
-    ast.Is: operator.is_, ast.IsNot: operator.is_not, ast.In: lambda a, b: a in b, ast.NotIn: lambda a, b: a not in b,
-}
-_LARGEST = 4096  # bits, or items: the largest value a power, a shift or a repetition may build from a witness
-
-
-def _bounded(op: type, left: object, right: object) -> None:
-    """Refuse an operation whose result a witness could make enormous (a power, a shift, a repetition)."""
-    if op is ast.Pow and isinstance(left, int) and isinstance(right, int) and right > 0 and abs(left) > 1 and abs(left).bit_length() * right > _LARGEST:
-        raise _Undecided
-    if op is ast.LShift and isinstance(right, int) and right > _LARGEST:
-        raise _Undecided
-    if op is ast.Mult:
-        for seq, count in ((left, right), (right, left)):
-            if isinstance(seq, str | bytes | list | tuple) and isinstance(count, int) and len(seq) * count > _LARGEST:
-                raise _Undecided
-
-
-def _value(node: ast.AST, env: dict) -> object:
-    """A domain expression's value with the parameters bound in ``env``: names, constants, tuples, boolean operators,
-    ``not`` and unary signs, arithmetic, comparisons, and ``isinstance``/``len`` (``contract._domain_ok``)."""
-    if isinstance(node, ast.Constant):
-        return node.value
-    if isinstance(node, ast.Name):
-        if node.id in env:
-            return env[node.id]
-        if node.id in _TYPES:
-            return _TYPES[node.id]
-        raise _Undecided
-    if isinstance(node, ast.Tuple):
-        return tuple(_value(e, env) for e in node.elts)
-    if isinstance(node, ast.BoolOp):
-        result: object = None
-        for operand in node.values:
-            result = _value(operand, env)
-            if bool(result) == isinstance(node.op, ast.Or):
-                return result
-        return result
-    if isinstance(node, ast.UnaryOp):
-        return _UNARY[type(node.op)](_value(node.operand, env))
-    if isinstance(node, ast.BinOp):
-        left, right = _value(node.left, env), _value(node.right, env)
-        _bounded(type(node.op), left, right)
-        return _ARITHMETIC[type(node.op)](left, right)
-    if isinstance(node, ast.Compare):
-        left = _value(node.left, env)
-        for op, comparator in zip(node.ops, node.comparators, strict=True):
-            right = _value(comparator, env)
-            if not _COMPARE[type(op)](left, right):
-                return False
-            left = right
-        return True
-    if isinstance(node, ast.Call) and isinstance(node.func, ast.Name) and not node.keywords:
-        args = [_value(a, env) for a in node.args]
-        if node.func.id == "len" and len(args) == 1:
-            return len(args[0])
-        if node.func.id == "isinstance" and len(args) == 2:
-            return isinstance(args[0], args[1])
-    raise _Undecided
-
-
-def _parameters(node: dict) -> ast.arguments | None:
-    """The function's parameters, from its filled signature or else its template's."""
-    signature = node.get("signature") or (node.get("ast_template") or {}).get("signature")
-    if not isinstance(signature, dict):
-        return None
-    status, args = contracts.ast_from_json(signature.get("args"), "arguments")
-    return args if status == "ok" else None
-
-
-def _bound(call: str, args: ast.arguments) -> dict:
-    """A record's call bound to the parameters as Python would bind it, each argument read as a literal: ``{name:
-    value}``. A call whose arguments are not literals, or that does not bind, is ``_Undecided``."""
-    tree = ast.parse(call, mode="eval").body
-    if not isinstance(tree, ast.Call):
-        raise _Undecided
-    positional = [*args.posonlyargs, *args.args]
-    given = [ast.literal_eval(a) for a in tree.args]
-    if len(given) > len(positional) and args.vararg is None:
-        raise _Undecided
-    env = {p.arg: v for p, v in zip(positional, given, strict=False)}
-    if args.vararg is not None:
-        env[args.vararg.arg] = tuple(given[len(positional):])
-    by_name = {p.arg for p in [*args.args, *args.kwonlyargs]}
-    extra = {}
-    for keyword in tree.keywords:
-        if keyword.arg is None or keyword.arg in env:
-            raise _Undecided
-        if keyword.arg in by_name:
-            env[keyword.arg] = ast.literal_eval(keyword.value)
-        elif args.kwarg is not None:
-            extra[keyword.arg] = ast.literal_eval(keyword.value)
-        else:
-            raise _Undecided
-    if args.kwarg is not None:
-        env[args.kwarg.arg] = extra
-    names = [p.arg for p in positional]
-    defaults = dict(zip(names[len(names) - len(args.defaults):], args.defaults, strict=True))
-    defaults.update({p.arg: d for p, d in zip(args.kwonlyargs, args.kw_defaults, strict=True) if d is not None})
-    for name in [*names, *(p.arg for p in args.kwonlyargs)]:
-        if name not in env:
-            if name not in defaults:
-                raise _Undecided
-            env[name] = ast.literal_eval(defaults[name])
-    return env
-
-
-def outside_domain(node: dict, record: dict) -> bool:
-    """Whether a record's call lies outside the function's declared ``domain`` (False when none is declared).
-
-    The domain is evaluated by a small interpreter, never ``eval``, over the call's arguments bound to the function's
-    parameters. Only a domain that evaluates, and is false, puts a record outside: one that cannot be evaluated at
-    this call (an argument that is not a literal, a call that does not bind, an operation that fails or would build an
-    enormous value) leaves the record inside, so the judge reads it."""
-    domain = node.get("domain") if isinstance(node, dict) else None
-    call = record.get("call") if isinstance(record, dict) else None
-    if not isinstance(call, str) or not contracts._domain_ok(domain):
-        return False
-    args = _parameters(node)
-    if args is None:
-        return False
-    try:
-        return not _value(ast.parse(domain, mode="eval").body, _bound(call, args))
-    except (_Undecided, SyntaxError, TypeError, ValueError, ArithmeticError, KeyError, RecursionError, MemoryError):
-        return False
-
-
-# ── The judge ────────────────────────────────────────────────────────────────────────────────────────────────────
-
-
-def judge_key(writer_key: str) -> str:
-    """The model that judges a unit written by ``writer_key``: a configured profile that is not the writer
-    (falsifiability: a judge that cannot disagree with the writer certifies nothing). The writer itself only when no
-    other is configured, and then the junction records ``self_judged``.
-
-    Configured as ``contract.MODELS[writer_key]["judge"]``, the key of another profile in ``contract.MODELS``."""
-    named = (contracts.MODELS.get(writer_key) or {}).get("judge")
-    return named if isinstance(named, str) and named != writer_key and named in contracts.MODELS else writer_key
-
-
-def _covers(node: dict) -> list:
-    test = node.get("intent_test") if isinstance(node.get("intent_test"), dict) else {}
-    return [c for c in test.get("covers") or [] if isinstance(c, dict)]
-
-
-def cited(node: dict) -> list:
-    """What a contradiction may cite for one function (pure): ``contradicts:<intent test>`` for each test its contract
-    states, then ``contradicts:covers[<j>]`` for each coverage line."""
-    test = node.get("intent_test") if isinstance(node.get("intent_test"), dict) else {}
-    return [*(f"contradicts:{name}" for name in intent_names(test.get("source"))), *(f"contradicts:covers[{j}]" for j in range(len(_covers(node))))]
-
-
-def judge_form(ids: list, citations: list) -> dict:
-    """The form the judge's reply is held to at decode time (pure): one entry for each record id sent, every one
-    answered and nothing else. An entry is a verdict that cites nothing (``decisions.JUNCTION_VERDICTS``) with
-    ``expected`` and ``clause`` null, or a contradiction naming one of ``citations`` with both given: ``expected`` is
-    a Python literal, or ``raises:<ExceptionName>`` where the intent decides a refusal (``expected_ok``).
-
-    ``expected`` is not held to that shape at decode time, on purpose: measured 2026-11-12
-    (scripts/judge_benchmark.py, 70 calls a run), a Python-literal pattern made judges that named a value as ``child`` or
-    a raise as ``ValueError`` invent a literal instead (``None``), so a call that had failed closed (``bad_verdict``,
-    then ``intent:unchecked``) became wrong derived tests: false holds rose from 1/17 to 13/31 for one candidate and
-    1/15 to 8/39 for another, and no right-value catch was gained. ``verdicts`` checks the shape after decoding."""
-    uncited = {
-        "type": "object",
-        "properties": {"verdict": {"enum": list(decisions.JUNCTION_VERDICTS)}, "expected": {"type": "null"}, "clause": {"type": "null"}},
-        "required": ["verdict", "expected", "clause"],
-        "additionalProperties": False,
-    }
-    contradicting = {
-        "type": "object",
-        "properties": {"verdict": {"enum": list(citations)}, "expected": {"type": "string", "minLength": 1}, "clause": {"type": "string", "minLength": 1}},
-        "required": ["verdict", "expected", "clause"],
-        "additionalProperties": False,
-    }
-    entry = {"anyOf": [uncited, contradicting]} if citations else uncited
-    return {"type": "object", "properties": {rid: entry for rid in ids}, "required": list(ids), "additionalProperties": False}
-
-
-_UNREADABLE = (ValueError, TypeError, SyntaxError, MemoryError, RecursionError)
-
-
-def outcome_named(expected: object) -> object:
-    """A contradiction's ``expected`` read as the outcome it names (pure). A judge may echo a record's own shape instead
-    of a value: measured 2026-11-12 on the live billing line, Qwen3.5 4B answered ``{"returns": "11"}`` for a call that
-    returned 11, and the derived test ``assert total_cents(...) == {"returns": "11"}`` reissued correct code. So
-    ``{"returns": X}`` is the value X (a string holding a literal, as records store values, is that literal; any
-    other string is itself), written as its ``repr``; ``{"raises": <Name>}``, with or without its message, is
-    ``raises:<Name>``. Anything else is returned as given."""
-    try:
-        value = ast.literal_eval(expected) if isinstance(expected, str) else None
-    except _UNREADABLE:
-        return expected
-    if not isinstance(value, dict):
-        return expected
-    if set(value) == {"returns"}:
-        named = value["returns"]
-        if isinstance(named, str):
-            try:
-                named = ast.literal_eval(named)
-            except _UNREADABLE:
-                pass
-        return repr(named)
-    raised = value.get("raises")
-    if set(value) in ({"raises"}, {"raises", "message"}) and isinstance(raised, str) and contracts._derived_raises(f"raises:{raised}"):
-        return f"raises:{raised}"
-    return expected
-
-
-def expected_ok(text: object) -> bool:
-    """Whether a contradiction's ``expected`` is one a derived intent test can state (pure): a Python literal, or
-    ``raises:<ExceptionName>``, one identifier, read by the contract's own reader (``contract._derived_raises``). A
-    literal shaped like a record's outcome (a dict naming ``returns`` or ``raises``), left after ``outcome_named``,
-    is not: it is the record's form, never a value the intent decides."""
-    if not isinstance(text, str) or not text.strip():
-        return False
-    if contracts._derived_raises(text) is not None:
-        return True
-    try:
-        value = ast.literal_eval(text)
-    except _UNREADABLE:
-        return False
-    return not (isinstance(value, dict) and {"returns", "raises"} & set(value))
-
-
-def verdicts(given: object, ids: list, citations: list) -> tuple:
-    """A decoded reply as verdicts the junction can act on (pure): ``("ok", {"r<i>": judged})``, every id sent answered
-    and nothing else, a verdict that cites nothing carried with ``expected`` and ``clause`` null, a contradiction only
-    with one of ``citations``, a non-empty clause and an ``expected`` a derived test can state (``expected_ok``),
-    read first as the outcome it names (``outcome_named``); or ``("bad_verdict:<r<i>>", {})`` naming the first entry
-    that is not one (an id, absent or extra)."""
-    if not isinstance(given, dict):
-        return "bad_verdict:", {}
-    extra = sorted(set(given) - set(ids))
-    if extra:
-        return f"bad_verdict:{extra[0]}", {}
-    out: dict = {}
-    for rid in ids:
-        entry = given.get(rid)
-        verdict = entry.get("verdict") if isinstance(entry, dict) else None
-        expected = outcome_named(entry.get("expected")) if isinstance(entry, dict) else None
-        if verdict in decisions.JUNCTION_VERDICTS:
-            out[rid] = {"verdict": verdict, "expected": None, "clause": None}
-        elif verdict in citations and isinstance(entry.get("clause"), str) and entry["clause"].strip() and expected_ok(expected):
-            out[rid] = {"verdict": verdict, "expected": expected, "clause": entry["clause"]}
-        else:
-            return f"bad_verdict:{rid}", {}
-    return "ok", out
-
-
-def _same_value(expected: str, observed: dict) -> bool:
-    """Whether what the judge reads the intent as deciding is what the call gave. ``raises:<Name>``: the call raised
-    exactly that class, by name; a returned value, or another exception, differs. A value: the call returned an equal
-    literal of one type (``1``, ``True`` and ``1.0`` differ); a raise, or a returned value that is not a literal,
-    differs."""
-    raised = contracts._derived_raises(expected)
-    if raised is not None:
-        return observed.get("raises") == raised
-    try:
-        decided, returned = ast.literal_eval(expected), ast.literal_eval(observed["returns"])
-    except (KeyError, ValueError, TypeError, SyntaxError, MemoryError, RecursionError):
-        return False
-    return type(decided) is type(returned) and decided == returned
-
-
-def compared(judged: dict, records: list) -> dict:
-    """The judge's verdicts with the comparison made by the harness (pure). The judge reads what the intent decides;
-    whether that differs from what the call gave is mechanical. A contradiction whose expected value is the very value
-    the call returned, or whose ``raises:<Name>`` is the very exception it raised, contradicts nothing, by the judge's
-    own reading: it is ``entailed``."""
-    observed = {r["id"]: r.get("observed") or {} for r in records if "id" in r}
-    out = dict(judged)
-    for rid, given in judged.items():
-        if str(given.get("verdict")).startswith("contradicts:") and _same_value(given["expected"], observed.get(rid, {})):
-            out[rid] = {"verdict": "entailed", "expected": None, "clause": None}
-    return out
+# One owner: ``premises`` binds a call and evaluates the declared domain; the junction asks it.
+outside_domain = premises.outside_domain
 
 
 def asked(node: dict, records: list) -> list:
-    """The records the judge reads (pure): each readable one inside the function's declared domain."""
+    """The records the deciders read (pure): each readable one inside the function's declared domain."""
     return [r for r in records if "unread" not in r and not outside_domain(node, r)]
-
-
-def _evidence(node: dict, qualname: str, records: list) -> dict:
-    """What the judge reads for one function (pure): its prose and operations, its declared domain, its intent tests
-    and their coverage lines, and each record it is asked about, one line each, by the record's id."""
-    doc = node.get("doc") if isinstance(node.get("doc"), dict) else {}
-    test = node.get("intent_test") if isinstance(node.get("intent_test"), dict) else {}
-    operations = [o for o in doc.get("operations") or [] if isinstance(o, dict)]
-    return {
-        "qualname": qualname,
-        "prose": str(doc.get("prose") or ""),
-        "operations": "\n".join(f"- {o.get('category')}: {o.get('what', '')}" for o in operations) or "none",
-        "domain": str(node.get("domain") or "none declared"),
-        "tests": str(test.get("source") or "").strip(),
-        "covers": "\n".join(f"- covers[{j}]: {json.dumps(c, ensure_ascii=False)}" for j, c in enumerate(_covers(node))) or "none",
-        "records": "\n".join(f"- {r['id']}: {r['call']} -> {json.dumps(r['observed'], ensure_ascii=False)}" for r in records),
-    }
-
-
-def judge(node: dict, qualname: str, records: list, judge_key: str, chat: Callable | None = None) -> tuple:
-    """One call: each readable, in-domain record read against the function's prose, intent tests and coverage lines.
-    ``("checked", {"r<i>": judged})``, ``("nothing_to_check", {})``, or the call's ``call_<status>:<reason>``.
-
-    The ``intent-check`` cassette under the judge's own model record (``contract.MODELS[judge_key]``), its reply held
-    at decode time to ``judge_form`` and compared with what each call gave by the harness (``compared``); besides the
-    call's own codes, ``unknown_model`` (no such profile) and ``call_admitted:bad_verdict:<r<i>>`` (a decoded entry
-    ``verdicts`` cannot act on)."""
-    sent = asked(node, records)
-    if not sent:
-        return "nothing_to_check", {}
-    model = contracts.MODELS.get(judge_key)
-    if model is None:
-        return "unknown_model", {}
-    ids, citations = [r["id"] for r in sent], cited(node)
-    held = {**model, "timeout_s": model.get("timeout_s") or contracts._DEFAULT_TIMEOUT_S}
-    cassette = daemon._held(find_cassette("intent-check"), held, system="")
-    out = invoke(cassette, _evidence(node, qualname, sent), {"verdicts": judge_form(ids, citations)}, None, chat=chat)
-    if out.status != "admitted" or not isinstance(out.values.get("verdicts"), dict):
-        return f"call_{out.status}:{out.reason}", {}
-    code, judged = verdicts(out.values["verdicts"], ids, citations)
-    return ("checked", compared(judged, sent)) if code == "ok" else (f"call_admitted:{code}", {})
 
 
 # ── The junction ─────────────────────────────────────────────────────────────────────────────────────────────────
 
 
+def _harness(verdict: str) -> dict:
+    return {"verdict": verdict, "expected": None, "clause": None, "by": []}
+
+
 def derived(records: list, judged: dict) -> list:
-    """The derived intent tests a function's contradictions propose (pure), one per distinct call and value, in record
-    order: the call, the value the judge reads the intent as deciding, the clause it cited, provenance ``judge``, and
-    the record itself as the witness (``contract.DERIVED_KEYS``)."""
+    """The derived intent tests a function's contradictions give (pure), one per distinct call and value, in record
+    order: the call, the value the confirmed premises give there (or ``!=<observed>``), the deciding premise's clause,
+    provenance ``premise`` (computed, so it needs no confirmation), and the record itself as the witness
+    (``contract.DERIVED_KEYS``)."""
     out: list = []
     for record in records:
         given = judged.get(record.get("id"))
         if not (isinstance(given, dict) and str(given.get("verdict")).startswith("contradicts:")):
             continue
-        item = {"call": record["call"], "expected": given["expected"], "clause": given["clause"], "provenance": "judge", "witness": record}
+        item = {"call": record["call"], "expected": given["expected"], "clause": given["clause"], "provenance": "premise", "witness": record}
         if all((d["call"], d["expected"]) != (item["call"], item["expected"]) for d in out):
             out.append(item)
     return out
@@ -656,12 +344,22 @@ def _handback(qualname: str, ending: str, evidence: dict) -> dict:
     return {"function": qualname, "ending": ending, "evidence": evidence, "receivers": decisions.handback_receivers(ending), "decisions": list(decisions.RECEIVER_DECISIONS)}
 
 
+def unchecked_ending(check: str) -> str:
+    """The ending of the one hand-back a check that left no verdicts gives its function (pure):
+    ``decisions.PREMISES_MISSING`` for premises missing or uncompilable, ``decisions.PREMISES_UNCONFIRMED`` for
+    unconfirmed ones, ``decisions.INTENT_UNCHECKED`` for anything else (the relations' evaluation failed)."""
+    if check.startswith(premises.UNCOMPILABLE):
+        return decisions.PREMISES_MISSING
+    return _UNCHECKED.get(check, decisions.INTENT_UNCHECKED)
+
+
 def handbacks(qualname: str, records: list, judged: dict, proposed: list, check: str = "checked") -> list:
     """The hand-backs one function's junction leaves (pure), in record order, each routed as every hand-back is
-    (``decisions.handback_receivers``). ``intent:contradicts`` with the derived test it proposes; ``intent:not_entailed``,
-    ``intent:cannot_tell`` and ``intent:unread`` with the record and its verdict. ``entailed`` and ``outside_domain``
-    pass. A ``check`` that left no verdicts (not in ``CHECKED``) adds one ``intent:unchecked`` for the function, with
-    the check's code as its evidence: no verdict exists, so nothing is passed."""
+    (``decisions.handback_receivers``). ``intent:contradicts`` with the derived test it gives; ``intent:not_entailed``,
+    ``intent:cannot_tell``, ``intent:spec_conflict`` and ``intent:unread`` with the record and its verdict.
+    ``entailed`` and ``outside_domain`` pass. A ``check`` that left no verdicts (not in ``CHECKED``) adds one hand-back
+    for the function, ending ``unchecked_ending(check)``, with the check's code as its evidence: no verdict exists, so
+    nothing is passed."""
     out: list = []
     for record in records:
         given = judged.get(record.get("id"))
@@ -676,7 +374,7 @@ def handbacks(qualname: str, records: list, judged: dict, proposed: list, check:
             ending = _ENDINGS.get(verdict, decisions.INTENT_CANNOT_TELL)
         out.append(_handback(qualname, ending, evidence))
     if check not in CHECKED:
-        out.append(_handback(qualname, decisions.INTENT_UNCHECKED, {"check": check}))
+        out.append(_handback(qualname, unchecked_ending(check), {"check": check}))
     return out
 
 
@@ -695,35 +393,36 @@ def _relative(unit: Path, pin_file: str) -> str:
     return str(pin_file)
 
 
-def run(unit: Path, contract: dict, qualname: str, pin_file: str, writer_key: str, chat: Callable | None = None, eng: dict | None = None) -> dict:
-    """The junction for one function whose Detective run reached done: its records, the judge's verdicts, the derived
-    intent tests its contradictions propose, and its hand-backs, as the ``junction`` shape above.
+def run(unit: Path, contract: dict, qualname: str, pin_file: str, writer_key: str, eng: dict | None = None) -> dict:
+    """The junction for one function whose Detective run reached done: its records, the deciders' verdicts over its
+    confirmed premises, the derived intent tests its contradictions give, and its hand-backs, as the ``junction``
+    shape above. No model is called, so none can be passed.
 
-    Besides that shape it records ``sandbox``, the containment Detective's store was read under
-    (``detective.sandbox_state``: its reader re-executes model-written code), and ``check``, the judge call's code
-    (``judge``). Under ``checked`` or
-    ``nothing_to_check`` every record has a verdict; under any other code only the harness's own (``unread``,
-    ``outside_domain``), and the function is handed back once, ``intent:unchecked``, with the code."""
+    Besides that shape it records ``sandbox``, the containment Detective's store was read under and the relations
+    were evaluated under (``detective.sandbox_state``), and ``check``, the deciders' code
+    (``premises.decide_records``). Under ``checked`` or ``nothing_to_check`` every record has a verdict; under any
+    other code only the harness's own (``unread``, ``outside_domain``), and the function is handed back once, by
+    ``unchecked_ending``, with the code."""
     unit = Path(unit)
     relative = _relative(unit, pin_file)
     node, _kind, _lineage = contracts._find(contract, qualname)
     node = node if isinstance(node, dict) else {}
-    key = judge_key(writer_key)
-    records = read_records(unit, qualname, relative, eng if eng is not None else detective.engine())
-    code, answered = judge(node, qualname, records, key, chat)
+    eng = eng if eng is not None else detective.engine()
+    records = read_records(unit, qualname, relative, eng)
+    code, decided = premises.decide_records(contract, qualname, asked(node, records), eng)
     judged: dict = {}
     for record in records:
         if "unread" in record:
-            judged[record["id"]] = {"verdict": "unread", "expected": None, "clause": None}
-        elif record["id"] in answered:
-            judged[record["id"]] = answered[record["id"]]
+            judged[record["id"]] = _harness("unread")
+        elif record["id"] in decided:
+            judged[record["id"]] = decided[record["id"]]
         elif outside_domain(node, record):
-            judged[record["id"]] = {"verdict": "outside_domain", "expected": None, "clause": None}
+            judged[record["id"]] = _harness("outside_domain")
     proposed = derived(records, judged)
     return {
-        "judge": key,
+        "judge": JUDGE,
         "writer": writer_key,
-        "self_judged": key == writer_key,
+        "self_judged": False,
         "pin_file": relative,
         "pin_digest": _digest(unit / relative),
         "check": code,
@@ -736,16 +435,15 @@ def run(unit: Path, contract: dict, qualname: str, pin_file: str, writer_key: st
 
 
 def reusable(junction: dict, unit: Path) -> bool:
-    """Whether admission may reuse a recorded junction: its pin file is unchanged (same digest) and it was judged by a
-    model that is not the writer, or is recorded as self-judged.
-
-    Also only when its judge call left verdicts (``check`` ``checked`` or ``nothing_to_check``): a failed check is
-    made again, never reused."""
+    """Whether admission may reuse a recorded junction: its pin file is unchanged (same digest), its records were
+    decided by the premises (``JUDGE``, never self-judged; a junction a first-stage model judge left is decided
+    again), and its check left verdicts (``check`` ``checked`` or ``nothing_to_check``): a failed check is made again,
+    never reused."""
     if not isinstance(junction, dict) or junction.get("check") not in CHECKED:
         return False
-    pin, digest, judged_by, writer = junction.get("pin_file"), junction.get("pin_digest"), junction.get("judge"), junction.get("writer")
-    if not (isinstance(pin, str) and pin and isinstance(digest, str) and digest and isinstance(judged_by, str) and isinstance(writer, str)):
+    pin, digest = junction.get("pin_file"), junction.get("pin_digest")
+    if not (isinstance(pin, str) and pin and isinstance(digest, str) and digest):
         return False
-    if _digest(Path(unit) / pin) != digest:
+    if junction.get("judge") != JUDGE or junction.get("self_judged") is not False:
         return False
-    return junction.get("self_judged") is (judged_by == writer)
+    return _digest(Path(unit) / pin) == digest

@@ -83,6 +83,7 @@ import ast
 import builtins
 import copy
 import hashlib
+import importlib
 import json
 import keyword
 import math
@@ -351,9 +352,9 @@ _CONSTANT_SCHEMA = {
 }
 
 
-def _kind_schema(kind: str, exclude: tuple = ()) -> dict:
+def _kind_schema(kind: str, exclude: tuple = (), prefix: str = "") -> dict:
     if kind in SUMS or kind in PRODUCTS or kind == "constant":
-        return {"$ref": f"#/$defs/{kind}"}
+        return {"$ref": f"#/$defs/{prefix}{kind}"}
     if kind in ENUMS:
         return {"enum": [name for name in ENUMS[kind] if name not in exclude]}
     if kind == "identifier":
@@ -365,8 +366,7 @@ def _kind_schema(kind: str, exclude: tuple = ()) -> dict:
     return {"type": "string"}
 
 
-def _field_schema(kind: str, quantifier: str, exclude: tuple = ()) -> dict:
-    one = _kind_schema(kind, exclude)
+def _quantified(one: dict, quantifier: str) -> dict:
     if quantifier == "*":
         return {"type": "array", "items": one}
     if quantifier == "+":
@@ -378,24 +378,239 @@ def _field_schema(kind: str, quantifier: str, exclude: tuple = ()) -> dict:
     return one
 
 
-def _node_schema(name: str, fields: tuple, tagged: bool, exclude: tuple = ()) -> dict:
+def _field_schema(kind: str, quantifier: str, exclude: tuple = (), prefix: str = "") -> dict:
+    return _quantified(_kind_schema(kind, exclude, prefix), quantifier)
+
+
+def _node_schema(name: str, fields: tuple, tagged: bool, exclude: tuple = (), prefix: str = "") -> dict:
     properties: dict = {"_type": {"const": name}} if tagged else {}
-    properties.update({f: _field_schema(k, q, exclude) for f, k, q in fields})
+    properties.update({f: _field_schema(k, q, exclude, prefix) for f, k, q in fields})
     required = (["_type"] if tagged else []) + [f for f, _k, q in fields if q in ("", "+")]
     return {"type": "object", "properties": properties, "required": required, "additionalProperties": False}
 
 
-def grammar_defs(exclude: tuple = ()) -> dict:
+def grammar_defs(exclude: tuple = (), prefix: str = "") -> dict:
     """The full grammar as JSON-schema ``$defs`` (pure). Every constructor has a definition; a sum offers every
-    constructor except those in ``exclude`` (``BODY_EXCLUDES`` keeps imports out of bodies)."""
-    defs: dict = {"constant": _CONSTANT_SCHEMA}
+    constructor except those in ``exclude`` (``BODY_EXCLUDES`` keeps imports out of bodies). ``prefix`` names a copy of
+    the grammar apart from another in one schema (``_scoped_defs``: one copy for each scope a template's holes stand in)."""
+    defs: dict = {f"{prefix}constant": _CONSTANT_SCHEMA}
     for sum_name, ctors in SUMS.items():
-        defs[sum_name] = {"anyOf": [{"$ref": f"#/$defs/{n}"} for n in ctors if n not in exclude]}
+        defs[prefix + sum_name] = {"anyOf": [{"$ref": f"#/$defs/{prefix}{n}"} for n in ctors if n not in exclude]}
         for name, fields in ctors.items():
-            defs[name] = _node_schema(name, fields, tagged=True, exclude=exclude)
+            defs[prefix + name] = _node_schema(name, fields, tagged=True, exclude=exclude, prefix=prefix)
     for name, fields in PRODUCTS.items():
-        defs[name] = _node_schema(name, fields, tagged=False, exclude=exclude)
+        defs[prefix + name] = _node_schema(name, fields, tagged=False, exclude=exclude, prefix=prefix)
     return defs
+
+
+# ── Scope: the names a template's hole may write (docs/ARCHITECTURE.md, The build, item 9) ───────────────────────────
+#
+# The campaign's evidence (docs/CODING.md, 2026-11-12): the 4B called a module as a function (``re(...)``), read names
+# nothing bound, and called the function it was writing. A templated hole is held to what is in scope where it stands,
+# while the reply is generated (``call_schema``) and again at fill (``fill``), from the one table ``_hole_scopes``
+# builds: the function's parameters; the locals its scaffold binds before the hole (assignments, loop targets,
+# comprehension variables, an except clause's name); its own objects; the functions it combines; the module's objects
+# and imports; and ``SCOPE_BUILTINS``. A call names a callable among them, so a module is never called; an attribute is
+# one of ``SCOPE_ATTRIBUTES`` or a public name of an imported ``FILL_IMPORTS`` module or of one of its classes
+# (``re.Match.group``); a name the hole binds itself (a comprehension's variable, a body's local) is one of
+# ``FRESH_NAMES`` and is read only after it is bound; and a function never names itself. This replaces, for templated
+# holes, the first stage's rule that names inside a body are left to Detective's first run. An untemplated call keeps
+# that rule: it writes its own signature, so no scope exists before its reply does.
+
+SCOPE_BUILTINS = frozenset({
+    "abs", "all", "any", "bin", "bool", "chr", "dict", "divmod", "enumerate", "filter", "float", "frozenset", "hex", "int",
+    "isinstance", "iter", "len", "list", "map", "max", "min", "next", "oct", "ord", "pow", "range", "repr", "reversed",
+    "round", "set", "sorted", "str", "sum", "tuple", "zip",
+    "ArithmeticError", "Exception", "IndexError", "KeyError", "LookupError", "OverflowError", "TypeError", "ValueError",
+    "ZeroDivisionError",
+})
+# A text formatter reads an object's attributes by name from text (``'{0.__class__}'.format(x)``), so it is never one.
+_TEXT_FORMATTERS = frozenset({"format", "format_map"})
+SCOPE_ATTRIBUTES = frozenset(a for kind in (str, list, dict, set, tuple) for a in dir(kind) if not a.startswith("_")) - _TEXT_FORMATTERS
+# The names a hole may bind for itself: a comprehension's variable, a lambda's parameter, a body hole's local.
+FRESH_NAMES = frozenset({
+    *"abcdefghijkmnpqrstuvwxyz",
+    "acc", "ch", "char", "count", "current", "digit", "entry", "first", "found", "high", "index", "item", "key", "last",
+    "left", "line", "low", "number", "pair", "part", "piece", "prev", "rest", "right", "seen", "token", "unit", "value",
+    "word",
+})
+# The constructors through which a hole binds a name of its own (a body hole's statements, or an expression's scopes).
+_BINDING_EXPRS = ("ListComp", "SetComp", "DictComp", "GeneratorExp", "NamedExpr", "Lambda")
+_BINDING_STMTS = ("Assign", "AugAssign", "AnnAssign", "For", "AsyncFor", "With", "AsyncWith", "Try", "TryStar", "FunctionDef", "AsyncFunctionDef", "ClassDef", "Match")
+# The identifier fields that bind a name rather than read one.
+_BINDING_FIELDS = (
+    ("arg", "arg"), ("ExceptHandler", "name"), ("MatchAs", "name"), ("MatchStar", "name"), ("MatchMapping", "rest"),
+    ("FunctionDef", "name"), ("AsyncFunctionDef", "name"), ("ClassDef", "name"), ("Global", "names"), ("Nonlocal", "names"),
+    ("TypeVar", "name"), ("ParamSpec", "name"), ("TypeVarTuple", "name"),
+)
+
+
+def _module_names(module: object) -> frozenset:
+    """The public names of an imported ``FILL_IMPORTS`` module and the public attributes of its public classes, its
+    text formatters left out; ``frozenset()`` for any other module (pure: the allowlist's modules compute and touch
+    nothing outside the process, so importing one here is safe)."""
+    if not isinstance(module, str) or module.split(".")[0] not in FILL_IMPORTS:
+        return frozenset()
+    try:
+        found = importlib.import_module(module)
+    except ImportError:
+        return frozenset()
+    names = {n for n in dir(found) if not n.startswith("_")}
+    for name in sorted(names):
+        value = getattr(found, name, None)
+        if isinstance(value, type):
+            names |= {a for a in dir(value) if not a.startswith("_")}
+    return frozenset(names - _TEXT_FORMATTERS)
+
+
+def _targets(node: object) -> list:
+    """The names an assignment target binds: a name, or the names inside a tuple, list or starred target."""
+    if isinstance(node, ast.Name):
+        return [node.id]
+    if isinstance(node, ast.Tuple | ast.List):
+        return [n for elt in node.elts for n in _targets(elt)]
+    if isinstance(node, ast.Starred):
+        return _targets(node.value)
+    return []
+
+
+def _arg_names(args: ast.arguments) -> set:
+    return {a.arg for a in [*args.posonlyargs, *args.args, args.vararg, *args.kwonlyargs, args.kwarg] if a is not None}
+
+
+def _pattern_names(pattern: ast.AST) -> set:
+    return {n for p in ast.walk(pattern) for n in ((getattr(p, "name", None),) if isinstance(p, ast.MatchAs | ast.MatchStar) else (p.rest,) if isinstance(p, ast.MatchMapping) else ()) if n}
+
+
+def _scope_walk(node: object, bound: set, visit: Callable) -> None:
+    """Walk a syntax tree in the order Python runs it, calling ``visit(n, frozenset(bound))`` at each node ``n`` before
+    its children, ``bound`` being the names bound before ``n`` runs. Names are bound as Python binds them: an
+    assignment's targets after its value, a loop's target before its body, an except clause's name in its body, a
+    comprehension's variables, a lambda's or a nested function's parameters in their own scope. ``bound`` grows with
+    what the statements walked bind (textually earlier is bound: a name bound on an earlier branch counts)."""
+    if isinstance(node, list):
+        for item in node:
+            _scope_walk(item, bound, visit)
+        return
+    if not isinstance(node, ast.AST):
+        return
+    visit(node, frozenset(bound))
+    if isinstance(node, ast.Assign | ast.AnnAssign | ast.AugAssign):
+        _scope_walk(node.value, bound, visit)
+        targets = node.targets if isinstance(node, ast.Assign) else [node.target]
+        _scope_walk(targets, bound, visit)
+        bound.update(n for t in targets for n in _targets(t))
+    elif isinstance(node, ast.For | ast.AsyncFor):
+        _scope_walk(node.iter, bound, visit)
+        _scope_walk(node.target, bound, visit)
+        bound.update(_targets(node.target))
+        _scope_walk([*node.body, *node.orelse], bound, visit)
+    elif isinstance(node, ast.With | ast.AsyncWith):
+        for item in node.items:
+            _scope_walk(item.context_expr, bound, visit)
+            _scope_walk(item.optional_vars, bound, visit)
+            bound.update(_targets(item.optional_vars))
+        _scope_walk(node.body, bound, visit)
+    elif isinstance(node, ast.ExceptHandler):
+        _scope_walk(node.type, bound, visit)
+        bound.update([node.name] if node.name else [])
+        _scope_walk(node.body, bound, visit)
+    elif isinstance(node, ast.NamedExpr):
+        _scope_walk(node.value, bound, visit)
+        _scope_walk(node.target, bound, visit)
+        bound.update(_targets(node.target))
+    elif isinstance(node, ast.ListComp | ast.SetComp | ast.GeneratorExp | ast.DictComp):
+        inner = set(bound)
+        for i, generator in enumerate(node.generators):
+            _scope_walk(generator.iter, bound if i == 0 else inner, visit)
+            _scope_walk(generator.target, inner, visit)
+            inner.update(_targets(generator.target))
+            _scope_walk(generator.ifs, inner, visit)
+        _scope_walk([node.key, node.value] if isinstance(node, ast.DictComp) else [node.elt], inner, visit)
+    elif isinstance(node, ast.Lambda | ast.FunctionDef | ast.AsyncFunctionDef):
+        _scope_walk(node.args, bound, visit)
+        if not isinstance(node, ast.Lambda):
+            _scope_walk([*node.decorator_list, node.returns], bound, visit)
+            bound.add(node.name)
+        _scope_walk(node.body, set(bound) | _arg_names(node.args), visit)
+    elif isinstance(node, ast.ClassDef):
+        _scope_walk([*node.bases, *node.keywords, *node.decorator_list], bound, visit)
+        bound.add(node.name)
+        _scope_walk(node.body, set(bound), visit)
+    elif isinstance(node, ast.match_case):
+        _scope_walk(node.pattern, bound, visit)
+        bound.update(_pattern_names(node.pattern))
+        _scope_walk([node.guard, *node.body], bound, visit)
+    else:
+        for child in ast.iter_child_nodes(node):
+            _scope_walk(child, bound, visit)
+
+
+def _scope_breach(scope: dict, tree: object) -> str:
+    """The first name a hole's subtree writes outside its scope (``_hole_scopes``), in the order Python runs it, or
+    ``""`` (pure): a name read before anything binds it; a name bound that the hole may not bind; a call of what is not
+    a callable in scope (a call of anything but a name or an attribute is named by its constructor); an attribute
+    outside the allowlist."""
+    found: list = []
+
+    def visit(node: ast.AST, bound: frozenset) -> None:
+        if found:
+            return
+        if isinstance(node, ast.Name):
+            allowed = bound if isinstance(node.ctx, ast.Load) else scope["write"]
+            found.extend([] if node.id in allowed else [node.id])
+        elif isinstance(node, ast.Call):
+            func = node.func
+            if isinstance(func, ast.Name) and func.id not in scope["call"]:
+                found.append(func.id)
+            elif not isinstance(func, ast.Name | ast.Attribute):
+                found.append(type(func).__name__)
+        elif isinstance(node, ast.Attribute) and node.attr not in scope["attr"]:
+            found.append(node.attr)
+        for ctor, field in _BINDING_FIELDS:
+            if type(node).__name__ == ctor:
+                value = getattr(node, field, None)
+                found.extend(n for n in (value if isinstance(value, list) else [value]) if isinstance(n, str) and n not in scope["write"])
+
+    _scope_walk(tree, set(scope["read"]), visit)
+    return found[0] if found else ""
+
+
+def _reachable(defs: dict, root: str) -> dict:
+    """The definitions ``root`` reaches through ``$ref``, the rest left out (pure)."""
+    seen, stack = set(), [root]
+    while stack:
+        name = stack.pop()
+        if name in seen or name not in defs:
+            continue
+        seen.add(name)
+        stack.extend(re.findall(r'"#/\$defs/([^"]+)"', json.dumps(defs[name])))
+    return {name: value for name, value in defs.items() if name in seen}
+
+
+def _scoped_defs(scope: dict, exclude: tuple, root: str, prefix: str) -> dict:
+    """The grammar a hole of one scope is generated under (pure): ``grammar_defs`` under ``prefix``, a name read held to
+    ``scope["read"]`` (with ``FRESH_NAMES`` where the hole can bind one) and a name bound to ``scope["write"]``, a call's
+    function to a callable name or an attribute, an attribute to ``scope["attr"]``, and only what ``root`` reaches."""
+    defs = grammar_defs(exclude, prefix)
+    contexts = [c for c in ENUMS["expr_context"] if c not in exclude]
+
+    def name(ids: frozenset, ctx: list) -> dict:
+        properties = {"_type": {"const": "Name"}, "id": {"enum": sorted(ids)}, "ctx": {"enum": ctx}}
+        return {"type": "object", "properties": properties, "required": list(properties), "additionalProperties": False}
+
+    read = scope["read"] | (FRESH_NAMES if scope["binds"] else frozenset())
+    stores = [c for c in contexts if c != "Load"]
+    branches = ([name(read, ["Load"])] if "Load" in contexts else []) + ([name(scope["write"], stores)] if stores else [])
+    defs[f"{prefix}Name"] = branches[0] if len(branches) == 1 else {"anyOf": branches}
+    defs[f"{prefix}Attribute"]["properties"]["attr"] = {"enum": sorted(scope["attr"])}
+    callee = [name(scope["call"], ["Load"])] + ([{"$ref": f"#/$defs/{prefix}Attribute"}] if "Attribute" not in exclude else [])
+    defs[f"{prefix}Call"]["properties"]["func"] = {"anyOf": callee}
+    fields = {**{n: f for ctors in SUMS.values() for n, f in ctors.items()}, **PRODUCTS}
+    for ctor, field in _BINDING_FIELDS:
+        quantifier = next(q for f, _k, q in fields[ctor] if f == field)
+        defs[prefix + ctor]["properties"][field] = _quantified({"enum": sorted(scope["write"])}, quantifier)
+    return _reachable(defs, prefix + root)
 
 
 # ── JSON to syntax tree ──────────────────────────────────────────────────────────────────────────────────────────────
@@ -784,8 +999,12 @@ def _domain_ok(domain: object) -> bool:
 
 PREMISE_TYPES = ("int", "float", "str", "bool", "list", "tuple", "dict", "any")  # rules read only the scalar ones
 PREMISE_OPS = ("<", "<=", ">", ">=", "==", "!=")
-PREMISE_KEYS = ("status", "inputs", "results", "rules", "relations")
+PREMISE_KEYS = ("status", "inputs", "results", "rules", "relations", "confirmation")
 RELATION_BUILTINS = frozenset({"abs", "all", "any", "bool", "dict", "enumerate", "float", "frozenset", "int", "isinstance", "len", "list", "max", "min", "range", "reversed", "round", "set", "sorted", "str", "sum", "tuple", "zip", "ValueError", "TypeError", "KeyError", "IndexError"})
+# Names a relation may read besides builtins, each given by the relation decider (``premises``): ``SILENT``, what a
+# relation evaluates to where the brief says nothing (the witness is then the teacher's question, never refuted);
+# ``refuses(f, *args)``, whether another function's premises refuse that call, read from its refusal relation.
+RELATION_NAMES = frozenset({"SILENT", "refuses"})
 
 
 def _outcome_ok(outcome: object) -> bool:
@@ -818,7 +1037,8 @@ def _conditions_ok(conditions: object, params: set) -> bool:
 
 def _relation_ok(holds: object, names: set) -> bool:
     """A relation's expression (pure): it parses as one expression and reads only the given names, ``result``,
-    ``raised``, allowlisted builtins and its own comprehension variables; no dunder, no forbidden name, no lambda.
+    ``raised``, allowlisted builtins, ``RELATION_NAMES`` and its own comprehension variables; no dunder, no forbidden
+    name, no lambda.
     Calling another function's defining relation is by that function's name, which ``names`` includes."""
     if not isinstance(holds, str) or not holds.strip():
         return False
@@ -827,7 +1047,7 @@ def _relation_ok(holds: object, names: set) -> bool:
     except SyntaxError:
         return False
     bound = {target.id for node in ast.walk(tree) if isinstance(node, ast.comprehension) for target in ast.walk(node.target) if isinstance(target, ast.Name)}
-    allowed = names | {"result", "raised"} | RELATION_BUILTINS | bound
+    allowed = names | {"result", "raised"} | RELATION_BUILTINS | RELATION_NAMES | bound
     for node in ast.walk(tree):
         if isinstance(node, ast.Lambda | ast.NamedExpr | ast.Await | ast.Yield | ast.YieldFrom):
             return False
@@ -838,10 +1058,24 @@ def _relation_ok(holds: object, names: set) -> bool:
     return True
 
 
+def _confirmation_ok(given: object) -> bool:
+    """Who confirmed a function's premises, and the sha256 of the restatement they confirmed (pure). Whether that
+    digest is still the premises' own restatement is ``premises``'s to decide: an edit after confirming unconfirms."""
+    if not (isinstance(given, dict) and set(given) == {"by", "restatement"}):
+        return False
+    by, digest = given["by"], given["restatement"]
+    return isinstance(by, str) and bool(by.strip()) and isinstance(digest, str) and re.fullmatch(r"[0-9a-f]{64}", digest) is not None
+
+
 def _premises_ok(premises: object, function_names: set) -> bool:
     """A function's premises (docs/ARCHITECTURE.md, The build, item 6), checked for structure only (pure): what each
-    field must hold, never whether the premises are true, complete or consistent (``premises.authoring_gate``)."""
+    field must hold, never whether the premises are true, complete or consistent (``premises.authoring_gate``).
+    ``known`` premises carry their ``confirmation`` and ``proposed`` ones carry none: a status cannot claim a
+    confirmation it does not record."""
     if not isinstance(premises, dict) or not set(premises) <= set(PREMISE_KEYS) or premises.get("status") not in ("proposed", "known"):
+        return False
+    confirmation = premises.get("confirmation")
+    if (premises["status"] == "known") != (confirmation is not None) or confirmation is not None and not _confirmation_ok(confirmation):
         return False
     inputs = premises.get("inputs")
     if not isinstance(inputs, dict) or not inputs:
@@ -880,11 +1114,13 @@ DERIVED_PROVENANCE = ("premise", "judge")
 
 
 def _derived_ok(derived: object) -> bool:
-    """A function's derived intent tests (docs/ARCHITECTURE.md, The build, items 1 and 2): obligations the junction's
-    judge read from the intent at one of Detective's witnesses, each ``{"call": "<f(...)>", "expected": "<Python
-    literal>", "clause": "<the intent test or coverage line cited>", "provenance": "judge", "witness": {...}}``. Each
-    renders as an intent test, and each is a ``confirm`` question until the teacher ratifies it. ``expected`` is a
-    Python literal, or ``raises:<ExceptionName>`` where the intent decides a refusal."""
+    """A function's derived intent tests (docs/ARCHITECTURE.md, The build, items 1, 2 and 8): obligations decided at
+    one of Detective's witnesses, each ``{"call": "<f(...)>", "expected": "<Python literal>", "clause": "<the premise
+    or intent line cited>", "provenance": "premise" | "judge", "witness": {...}}``. Each renders as an intent test.
+    ``premise`` items were computed from confirmed premises and need no confirmation; ``judge`` items, read by the
+    first stage's model judge, are ``confirm`` questions until the teacher ratifies them. ``expected`` is a Python
+    literal or ``raises:<ExceptionName>``, either one negated by a ``!=`` prefix where the premises refute the
+    observed outcome but entail none."""
     if not isinstance(derived, list):
         return False
     for item in derived:
@@ -894,8 +1130,9 @@ def _derived_ok(derived: object) -> bool:
             return False
         try:
             call = ast.parse(item["call"], mode="eval").body
-            if _derived_raises(item["expected"]) is None:
-                ast.literal_eval(item["expected"])
+            expected = item["expected"].removeprefix("!=")
+            if _derived_raises(expected) is None:
+                ast.literal_eval(expected)
         except (SyntaxError, ValueError):
             return False
         if not isinstance(call, ast.Call):
@@ -915,14 +1152,19 @@ def _derived_raises(expected: str) -> str | None:
 
 
 def _derived_test(function: str, i: int, item: dict) -> str:
-    """One derived intent test as pytest source. The judge's clause is free text, so it becomes the docstring by its
-    ``repr``, always a valid literal, never by interpolation into quotes. A value is asserted by equality; an expected
-    exception (``raises:<Name>``) by catching exactly that class and failing on a return, with no import needed."""
-    doc = "Derived by the judge from: " + item["clause"]
+    """One derived intent test as pytest source. The clause is free text, so it becomes the docstring by its ``repr``,
+    always a valid literal, never by interpolation into quotes. A value is asserted by equality, or by inequality when
+    negated (``!=``); an expected exception (``raises:<Name>``) by catching exactly that class and failing on a
+    return; a refuted one (``!=raises:<Name>``) by failing when exactly that class is raised. No import is needed."""
+    doc = ("Computed from the confirmed premise: " if item["provenance"] == "premise" else "Derived by the judge from: ") + item["clause"]
     head = f"def test_{function}_derived_{i}():\n    {doc!r}\n"
-    raised = _derived_raises(item["expected"])
+    negated = item["expected"].startswith("!=")
+    expected = item["expected"].removeprefix("!=")
+    raised = _derived_raises(expected)
     if raised is None:
-        return head + f"    assert {item['call']} == {item['expected']}\n"
+        return head + f"    assert {item['call']} {'!=' if negated else '=='} {expected}\n"
+    if negated:
+        return head + f"    try:\n        {item['call']}\n    except {raised}:\n        raise AssertionError({('did not expect ' + raised)!r}) from None\n"
     return head + f"    try:\n        {item['call']}\n    except {raised}:\n        return\n    raise AssertionError({('expected ' + raised)!r})\n"
 
 
@@ -1227,18 +1469,23 @@ def _seat_scope(members: list, scope: str) -> tuple:
 
 
 def _expand_archetypes(members: list) -> str:
-    """Each function entry naming an ``archetype`` and no ``ast_template`` gets the template its archetype expands to
-    (``archetypes.expand``; docs/ARCHITECTURE.md, item 9), in place; the archetype entry stays beside it. ``ok`` or
-    ``archetype:<code>:<function>``."""
+    """Each function entry naming an ``archetype`` gets the template its archetype expands to (``archetypes.expand``;
+    docs/ARCHITECTURE.md, item 9), in place; the archetype entry stays beside it. The archetype stands in place of a
+    template, so the form carries no ``ast_template`` of its own beside it (``seat_form`` writes none): a template
+    given beside an archetype is refused unless it is exactly the expansion, so a revision that changes the
+    archetype's parameters can never keep a stale template. ``ok`` · ``archetype:<code>:<function>`` ·
+    ``archetype:template_differs:<function>``."""
     for member in members:
         if not isinstance(member, dict):
             continue
-        if isinstance(member.get("function"), str) and "archetype" in member and "ast_template" not in member:
+        if isinstance(member.get("function"), str) and "archetype" in member:
             from . import archetypes
 
             status, template = archetypes.expand(member["archetype"], member)
             if status != "expanded":
                 return f"archetype:{status}:{member['function']}"
+            if "ast_template" in member and member["ast_template"] != template:
+                return f"archetype:template_differs:{member['function']}"
             member["ast_template"] = template
         for key in ("members", "functions"):
             if isinstance(member.get(key), list):
@@ -1315,7 +1562,7 @@ def _flat_scope(members: list, names: dict) -> list:
             intent["derived"] = copy.deepcopy(test["derived"])
         objects = [_seat_object(o, names) for o in node.get("objects") or [] if _kind(o) == "object"]
         flat = {"function": node["function"], "doc": node.get("doc"), "intent_test": intent, "objects": objects, "combines": [child["function"] for child in below], "signature": None, "code": None}
-        if "ast_template" in node:
+        if "ast_template" in node and "archetype" not in node:  # an archetype's template is re-expanded at seating
             flat["ast_template"] = copy.deepcopy(node["ast_template"])
         for key in ("domain", "premises", "archetype"):
             if key in node:
@@ -1564,14 +1811,20 @@ def _ancestor_view(contract: dict, qualname: str) -> dict:
 def call_context(contract: dict, qualname: str) -> dict | str:
     """What the call on one function reads (pure): the file (its path, docstring, imports and global objects), the
     function's lineage above it (each ancestor's own declaration, never its other members), the function's own
-    contract (docstring, intent tests of both signs and their coverage line, its objects), and everything below it,
-    already written, as source. Codes: a contract verdict · ``unknown_target``."""
+    contract (docstring, intent tests of both signs and their coverage line, its objects, its template, and for a
+    function seated from an archetype what each hole computes, ``hole_notes``: ``archetypes.notes``), and everything
+    below it, already written, as source. Codes: a contract verdict · ``unknown_target``."""
     verdict = contract_verdict(contract)
     if verdict != "ok":
         return verdict
     node, kind, lineage = _find(contract, qualname)
     if kind != "function":
         return "unknown_target"
+    notes: dict = {}
+    if "archetype" in node:
+        from . import archetypes
+
+        notes = archetypes.notes(node["archetype"])
     found = elements(contract)
     below = []
     for q in call_order(contract):
@@ -1595,6 +1848,7 @@ def call_context(contract: dict, qualname: str) -> dict | str:
             "intent_test": node["intent_test"],
             "objects": [_object_view(n, q) for q, k, n, line in found if k == "object" and line and line[-1] == qualname],
             **({"ast_template": node["ast_template"]} if "ast_template" in node else {}),
+            **({"hole_notes": notes} if notes else {}),
         },
         "below": below,
     }
@@ -1624,11 +1878,123 @@ def _fill_import_schema() -> dict:
     }
 
 
+def _hole_mark(kind: str, name: str) -> object:
+    """What stands in a hole while its scaffold is read for scope: a name no program writes, as the hole's kind."""
+    mark = {"_type": "Name", "id": f"__hole_{name}__", "ctx": "Load"}
+    return mark if kind == "expr" else {"_type": "Expr", "value": mark} if kind == "stmt" else [{"_type": "Expr", "value": mark}]
+
+
+def _imported_scope(contract: dict) -> tuple:
+    """What the module's imports bring into scope (pure): ``(names, callables, attributes)``. An ``import m`` binds a
+    module, never a callable; a ``from m import n`` binds a callable unless ``m`` is an allowlisted module whose ``n``
+    is not one (another module's member cannot be read without importing it, and its author imported it to be used)."""
+    names, callables, attributes = set(), set(), set()
+    for imp in _imports(contract):
+        if isinstance(imp, ast.Import):
+            for alias in imp.names:
+                names.add(alias.asname or alias.name.split(".")[0])
+                parts = alias.name.split(".")
+                attributes.update(*(_module_names(".".join(parts[: i + 1])) for i in range(len(parts))))
+            continue
+        if imp.level:
+            continue
+        loaded = importlib.import_module(imp.module) if _module_names(imp.module) else None
+        for alias in imp.names:
+            if alias.name == "*":
+                continue
+            names.add(alias.asname or alias.name)
+            value = getattr(loaded, alias.name, None) if loaded is not None else None
+            if loaded is None or callable(value):
+                callables.add(alias.asname or alias.name)
+        attributes.update(_module_names(imp.module))
+    return names, callables, attributes
+
+
+def _object_callable(node: dict) -> bool:
+    """An object whose value is a lambda, by its filled cell or its author's intent."""
+    value = node.get("value")
+    if isinstance(value, dict):
+        return value.get("_type") == "Lambda"
+    try:
+        return isinstance(ast.parse(node.get("intent") or "", mode="eval").body, ast.Lambda)
+    except SyntaxError:
+        return False
+
+
+def _hole_scopes(contract: dict, qualname: str) -> dict:
+    """What each hole of a templated function may name, by hole (pure; the one table ``call_schema`` and ``fill`` both
+    read): ``{hole: {"read", "write", "call", "attr": frozenset, "binds": bool}}``. ``read``: the parameters and the
+    locals the scaffold binds before the hole (``_scope_walk``; where a hole stands twice, what both places have), the
+    function's own objects, the functions it combines, the module's objects and imports, and ``SCOPE_BUILTINS``.
+    ``write``: those parameters and locals, and ``FRESH_NAMES`` apart from the module's names. ``call``: the callables
+    among ``read`` that no local shadows. ``attr``: ``SCOPE_ATTRIBUTES`` and the imported allowlisted modules' names;
+    a method's class members are attributes (read through ``self``), never names. ``binds``: whether the hole's
+    allowed constructors can bind a name of its own. The function's own name is in none of them. ``{}`` for a function
+    without template holes."""
+    node, _element, lineage = _find(contract, qualname)
+    template = node.get("ast_template") if isinstance(node, dict) else None
+    status, holes, excluded = _template_rules(template)
+    if status != "ok" or not holes:
+        return {}
+    status, cells = decisions.expand_ast_template(template, None, {name: _hole_mark(kind, name) for name, kind in holes.items()})
+    args = ast_from_json(cells.get("signature", {}).get("args"), "arguments")[1] if status == "expanded" else None
+    code = ast_from_json(cells.get("code"), "stmt", "*")[1] if status == "expanded" else None
+    marks = {f"__hole_{name}__": name for name in holes}
+    at: dict = {}
+
+    def visit(found: ast.AST, bound: frozenset) -> None:
+        if isinstance(found, ast.Name) and found.id in marks:
+            hole = marks[found.id]
+            at[hole] = at[hole] & bound if hole in at else bound
+
+    _scope_walk(code or [], set(_arg_names(args)) if isinstance(args, ast.arguments) else set(), visit)
+    kinds = {q: k for q, k, _n, _l in elements(contract)}
+    owner = next((q for q in reversed(lineage) if kinds.get(q) == "class"), None)
+    below = {c["function"] for c in node.get("functions") or [] if _kind(c) == "function"}
+    imported, imported_calls, attributes = _imported_scope(contract)
+    objects = [o for o in list(contract.get("objects") or []) + list(node.get("objects") or []) if _kind(o) == "object"]
+    module = imported | {o["object"] for o in objects} | (set() if owner else below)
+    callables = SCOPE_BUILTINS | imported_calls | {o["object"] for o in objects if _object_callable(o)} | (set() if owner else below)
+    attributes |= SCOPE_ATTRIBUTES | (set(_emitted_names(_find(contract, owner)[0].get("members") or [])) if owner else set())
+    own = {node["function"]}
+    out = {}
+    for name, kind in holes.items():
+        bound = at.get(name, frozenset())
+        allowed = _BINDING_EXPRS + (_BINDING_STMTS if kind != "expr" else ())
+        out[name] = {
+            "read": frozenset(bound | module | SCOPE_BUILTINS) - own,
+            "write": frozenset(bound | (FRESH_NAMES - module - callables)) - own,
+            "call": frozenset(callables - bound) - own,
+            "attr": frozenset(attributes),
+            "binds": any(c not in excluded for c in allowed),
+        }
+    return out
+
+
+def _scope_offender(contract: dict, qualname: str, given: dict) -> str:
+    """The first name a templated reply's holes write outside their scope, in the template's hole order, or ``""``
+    (pure). A hole the grammar cannot read, or a reply's malformed shape, is left to the grammar's check."""
+    node = _find(contract, qualname)[0]
+    subtrees = given.get("holes")
+    if not isinstance(subtrees, dict):
+        return ""
+    scopes = _hole_scopes(contract, qualname)
+    for name, kind in (node["ast_template"].get("holes") or {}).items():
+        status, tree = ast_from_json(subtrees.get(name), *_AST_HOLE_KINDS[kind][:2])
+        offender = _scope_breach(scopes[name], tree) if status == "ok" and name in scopes else ""
+        if offender:
+            return offender
+    return ""
+
+
 def call_schema(contract: dict, qualname: str) -> dict | str:
     """Derive the decode-time schema for the function's open cells.
 
-    A template supplies finite choices and typed subtrees over its allowed constructors. An untemplated call
-    opens the signature, body, imports and available object cells over the supported AST grammar.
+    A template supplies finite choices and typed subtrees over its allowed constructors, each hole held to its scope
+    (``_hole_scopes``): the names it may read, bind and call and the attributes it may name are enumerations, so a
+    name nothing binds, a module called as a function or the function itself cannot be generated. Holes standing in
+    different scopes are generated under copies of the grammar named apart (``scope<i>_``). An untemplated call opens
+    the signature, body, imports and available object cells over the supported AST grammar.
     Codes: a contract verdict · ``unknown_target``.
     """
     verdict = contract_verdict(contract)
@@ -1644,13 +2010,25 @@ def call_schema(contract: dict, qualname: str) -> dict | str:
         choices = template["choices"]
         if choices:
             properties["choices"] = _required_object({name: {"enum": list(values)} for name, values in choices.items()})
+        defs: dict = {}
         if holes:
+            scopes = _hole_scopes(contract, qualname)
+            groups: dict = {}
+            for name, hole_kind in holes.items():
+                scope = scopes[name]
+                key = (_AST_HOLE_KINDS[hole_kind][0], scope["read"], scope["write"], scope["call"], scope["binds"])
+                groups.setdefault(key, []).append(name)
+            prefix = {}
+            for i, (key, names) in enumerate(groups.items()):
+                group_prefix = "" if len(groups) == 1 else f"scope{i}_"
+                defs.update(_scoped_defs(scopes[names[0]], excluded, key[0], group_prefix))
+                prefix.update(dict.fromkeys(names, group_prefix))
             properties["holes"] = _required_object({
-                name: _field_schema(*_AST_HOLE_KINDS[kind][:2]) for name, kind in holes.items()
+                name: _field_schema(*_AST_HOLE_KINDS[hole_kind][:2], prefix=prefix[name]) for name, hole_kind in holes.items()
             })
         reply = _required_object(properties)
         if holes:
-            reply["$defs"] = grammar_defs(excluded)
+            reply["$defs"] = defs
         return reply
     expr_or_null = {"anyOf": [{"$ref": "#/$defs/expr"}, {"type": "null"}]}
     properties: dict = {}
@@ -1684,7 +2062,9 @@ def fill(contract: dict, qualname: str, reply: object) -> tuple:
     ``("filled", new_contract)`` or ``(code, contract)`` with nothing applied: a contract verdict ·
     ``unknown_target`` · ``bad_reply:<what>``. A filled cell is final: an answer to a cell that is not empty is refused
     as ``bad_reply:final:<cell>``, apart from an answer that is malformed (``bad_reply:<cell>``), since the two need
-    different remedies."""
+    different remedies. A templated reply's holes are read first for what they reach (``bad_reply:policy:<breach>``),
+    then for what they name (``bad_reply:scope:<name>``, the first name outside the hole's scope: the same table
+    ``call_schema`` held the reply to), then for the grammar."""
     verdict = contract_verdict(contract)
     if verdict != "ok":
         return verdict, contract
@@ -1697,6 +2077,12 @@ def fill(contract: dict, qualname: str, reply: object) -> tuple:
     if "ast_template" in node:
         if node.get("code") is not None:
             return "bad_reply:final:code", contract
+        breaches = _reply_breaches(node, given)
+        if breaches:
+            return f"bad_reply:policy:{breaches[0]}", contract
+        offender = _scope_offender(contract, qualname, given)
+        if offender:
+            return f"bad_reply:scope:{offender}", contract
         status, reply = _expand_template(node["ast_template"], reply)
         if status == "invalid_template_reply" and not node["ast_template"].get("holes"):
             return "bad_reply:choices", contract
@@ -1763,7 +2149,7 @@ def fill(contract: dict, qualname: str, reply: object) -> tuple:
         if q not in open_objects or ast_from_json(value, "expr")[0] != "ok":
             return f"bad_reply:objects:{q}", contract
         _find(new, q)[0]["value"] = copy.deepcopy(value)
-    breaches = _reply_breaches(node, given)
+    breaches = _reply_breaches(node, given) if "ast_template" not in node else []
     if breaches:
         return f"bad_reply:policy:{breaches[0]}", contract
     return _admitted(contract, new)
@@ -1826,12 +2212,12 @@ def _policy_breaches(nodes: list) -> list:
 def _reply_breaches(node: dict, given: dict) -> list:
     """``_policy_breaches`` of what the model itself wrote in one reply (pure), and never of a scaffold, a choice's
     value or a cell its contract's author fixed (R1). A template's reply is its holes' subtrees; an untemplated reply is
-    its open signature and code, its new globals' values and the open objects' values. Called on a reply the grammar has
-    already admitted."""
+    its open signature and code, its new globals' values and the open objects' values. A part the grammar cannot read is
+    left to the grammar's check."""
     template = node.get("ast_template")
     if isinstance(template, dict):
         holes = template.get("holes") or {}
-        subtrees = given.get("holes") or {}
+        subtrees = given.get("holes") if isinstance(given.get("holes"), dict) else {}
         return _policy_breaches([ast_from_json(subtrees.get(name), *_AST_HOLE_KINDS[kind][:2])[1] for name, kind in holes.items()])
     signature = given.get("signature") if node.get("signature") is None else None
     signature = signature if isinstance(signature, dict) else {}
@@ -2588,10 +2974,20 @@ def revise_contract(
 # ── What a play leaves for the line: its junction and its calibration rows (docs/ARCHITECTURE.md, The build) ─────────
 
 _SIGMA_KEYS = ("total_mutants", "killed", "minimal_test_count")
-# The order a function's junction hand-backs route in when it has several: a contradiction is reissued at once; an
-# unreadable pin is the harness's; a judge call that left no verdict, the founder's; a question waits for the teacher;
-# a record the judge could not tell, for the founder.
-_JUNCTION_ORDER = (decisions.INTENT_CONTRADICTS, decisions.INTENT_UNREAD, decisions.INTENT_UNCHECKED, decisions.INTENT_NOT_ENTAILED, decisions.INTENT_CANNOT_TELL)
+# The order a function's junction hand-backs route in when it has several: premises missing, unconfirmed or in
+# conflict go to the contract author first, since no reissue can repair them; a contradiction is reissued at once; an
+# unreadable pin is the harness's; a record left unchecked, the founder's; a question waits for the teacher; a record
+# the deciders could not tell, for the founder.
+_JUNCTION_ORDER = (
+    decisions.PREMISES_MISSING,
+    decisions.PREMISES_UNCONFIRMED,
+    decisions.INTENT_SPEC_CONFLICT,
+    decisions.INTENT_CONTRADICTS,
+    decisions.INTENT_UNREAD,
+    decisions.INTENT_UNCHECKED,
+    decisions.INTENT_NOT_ENTAILED,
+    decisions.INTENT_CANNOT_TELL,
+)
 _CLEAR_VERDICTS = ("entailed", "outside_domain")
 _CHECKED = ("checked", "nothing_to_check")  # junction.CHECKED: a judge call that left verdicts
 
@@ -2901,7 +3297,7 @@ def play(
         pin_file = _pin_file(outcome, out_dir) if outcome.get("route") == "done" else None
         if pin_file is None:
             continue
-        read = junction.run(out_dir, contract, qualname, pin_file, model_key, chat=chat)
+        read = junction.run(out_dir, contract, qualname, pin_file, model_key)
         record["junction"][qualname] = read
         for found in read.get("handbacks") or []:
             hand_back(found["function"], found["ending"], found.get("evidence"))
@@ -2958,6 +3354,22 @@ def _revise_command(instructions: str, current_path: Path, handbacks_path: Path,
     return 2
 
 
+def _authoring_slips(built: dict) -> list:
+    """The authoring gate's findings that are the contract author's to correct before any code
+    (``premises.authoring_gate``, docs/ARCHITECTURE.md, The build, item 8): premises that do not compile, fail an
+    intent test, leave a region of the domain undecided or overlap. A function's premises missing or awaiting the
+    teacher's confirmation are states, not slips: ``premises`` shows them and the line escalates them."""
+    from . import premises
+
+    return [f for f in premises.authoring_gate(built) if f["code"] not in (premises.MISSING, premises.UNCONFIRMED)]
+
+
+def _slip_line(slip: dict) -> str:
+    """One authoring slip as the commands print it: its code, its function and the first line of its detail."""
+    first = (slip.get("detail") or "").splitlines()[:1]
+    return f"{slip['code']}\t{slip['function']}\t{''.join(first)}"
+
+
 def _seat_command(form_path: Path, out: Path, revises: Path | None = None) -> int:
     """``seat FORM --out CONTRACT``: a contract its driver writes (the founder, 2026-10-08: an outline to clean, pinned
     code). ``FORM`` is the contract writer's form (``contract_schema``, the shape the ``contract-write`` seat holds a
@@ -2966,6 +3378,9 @@ def _seat_command(form_path: Path, out: Path, revises: Path | None = None) -> in
     ``ok`` the contract lands at ``CONTRACT`` and ``seated`` is printed, then each function in call order with its
     weight, as ``check`` prints them. A refusal prints its code and keeps what it refused in ``CONTRACT.refused.json``
     (the form, when the build refused it; the built contract, when the verdict did), and ``CONTRACT`` is not written.
+    A contract whose premises the authoring gate finds slips in (``_authoring_slips``: they fail an intent test, leave
+    a region undecided, overlap or do not compile) is refused as ``authoring``, each slip printed beneath it; the gate
+    runs the intent tests against the premises' own reference inside the sandbox, never written code.
     Exit codes: 0 seated · 1 refused · 2 ``unreadable`` (``FORM`` cannot be read as JSON; nothing is written)."""
     try:
         form = json.loads(form_path.read_text())
@@ -2973,7 +3388,7 @@ def _seat_command(form_path: Path, out: Path, revises: Path | None = None) -> in
         print("unreadable")
         return 2
     code, written = seat_contract(form)
-    refused = form
+    refused, slips = form, []
     if code == "ok":
         path = written["path"] if isinstance(written, dict) and isinstance(written.get("path"), str) else ""
         code, refused = seat_verdict(written, path, [], []), written
@@ -2990,9 +3405,14 @@ def _seat_command(form_path: Path, out: Path, revises: Path | None = None) -> in
         refused = written
         if code == "revised":
             code = "ok"
+    if code == "ok":
+        slips = _authoring_slips(written)
+        code, refused = ("authoring", written) if slips else (code, refused)
     out.parent.mkdir(parents=True, exist_ok=True)
     if code != "ok":
         print(code)
+        for slip in slips:
+            print(f"  {_slip_line(slip)}")
         Path(f"{out}.refused.json").write_text(json.dumps(refused, indent=1, ensure_ascii=False))
         return 1
     out.write_text(json.dumps(written, indent=1, ensure_ascii=False))
@@ -3017,7 +3437,10 @@ def main(argv: list | None = None) -> int:
     ``line CONTRACT --out RUN [--target REPO]`` (the whole cycle; prints its DO THIS block, ``line.do_this``) ·
     ``answer CONTRACT QUESTIONS ANSWERS --out NEXT`` (the teacher's answers written into the next revision) ·
     ``calibrate RUN... [--write]`` (the measured calibration rows; ``--write`` merges them into the shipped data) ·
-    ``harvest RUN... --out FILE`` (the verified request and fill pairs, as the learner's curriculum). Exit
+    ``harvest RUN... --out FILE`` (the verified request and fill pairs, as the learner's curriculum) ·
+    ``premises CONTRACT [--confirm --by WHO] [--out NEXT]`` (each function's premises restated, their state and the
+    authoring gate's findings; confirmed for the teacher with ``--confirm``: ``premises.premises_command``). ``seat``
+    refuses, and ``check`` exits 1 on, a contract whose premises hold an authoring slip (``_authoring_slips``). Exit
     codes: 0 written, and every function's ending is clean, or reissued, or a contract written, revised or seated · 1
     incomplete (each skipped function is printed), a function handed back, a contract the seat refused (a form
     ``seat`` refused among them), or a revision that changed nothing · 2 refused before any call (an unreadable file
@@ -3072,6 +3495,11 @@ def main(argv: list | None = None) -> int:
     harvested = commands.add_parser("harvest", help="collect the verified (request, fill) pairs of runs as training examples")
     harvested.add_argument("runs", nargs="+")
     harvested.add_argument("--out", required=True)
+    held = commands.add_parser("premises", help="restate each function's premises with its state and the authoring gate's findings; --confirm --by WHO confirms them for the teacher")
+    held.add_argument("contract")
+    held.add_argument("--confirm", action="store_true", help="confirm every function's premises from the restatement shown")
+    held.add_argument("--by", help="who confirms: the teacher, or who confirms on the teacher's behalf")
+    held.add_argument("--out", help="where the confirmed contract is written (CONTRACT itself when absent)")
     args = parser.parse_args(argv)
     if args.command == "schema":
         print(json.dumps(contract_schema(), ensure_ascii=False, indent=2))
@@ -3088,6 +3516,12 @@ def main(argv: list | None = None) -> int:
         from .harvest import harvest_command
 
         return harvest_command([Path(run) for run in args.runs], Path(args.out))
+    if args.command == "premises":
+        if args.confirm != (args.by is not None):
+            held.error("--confirm takes --by WHO, and --by is only for --confirm")
+        from .premises import premises_command
+
+        return premises_command(Path(args.contract), args.by if args.confirm else None, Path(args.out) if args.out else None)
     args.model = args.model or (LINE_MODEL if args.command in ("line", "request") else DEFAULT_MODEL)
     if args.command == "line":
         from .line import execute_line
@@ -3152,7 +3586,10 @@ def main(argv: list | None = None) -> int:
         print("ok")
         for qualname in call_order(contract):
             print(f"{qualname}\tweight={call_weight(call_context(contract, qualname))}")
-        return 0
+        slips = _authoring_slips(contract)
+        for slip in slips:
+            print(_slip_line(slip))
+        return 1 if slips else 0
     if args.command == "reissue":
         code, new, done = reissue(contract, args.function)
         print(code)

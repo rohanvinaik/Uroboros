@@ -22,7 +22,7 @@ CATEGORIES = ("generative", "correctness")
 # contract harness writes code (2026-10-06). ``contract`` is a module's whole contract, held to the form the caller
 # supplies at run time (``contract.contract_schema``): the ``contract-write`` cassette's, the contract writer's seat
 # (docs/CODING.md, Author the form). ``form`` is any object held so, for a reply whose shape its caller knows only at run
-# time: the ``intent-check`` cassette's, one verdict for each record Detective pinned (the admission seat).
+# time: the ``daemon-judge`` cassette's.
 SLOT_KINDS = ("enum", "enum_list", "bool", "int", "float", "text", "call_objects", "code", "contract", "form")
 
 # The slot kinds held to a form their caller supplies at run time (schema.slot_schema, run.resolved_slots).
@@ -622,7 +622,6 @@ REPLY_BUDGET = "reply_budget"  # a reply truncated after its one larger retry (n
 DECOMPOSE = "decompose"  # a hole beyond the learner's measured ceiling: the contract author splits it
 REPEATED = "bad_reply:repeated"  # a fill identical to one already rejected, refused before Detective runs
 BLOCKED_BY = "blocked_by:"  # prefix, then the qualname of the escalated dependency the function waits on
-JUNCTION_VERDICTS = ("entailed", "not_entailed", "cannot_tell")  # besides contradicts:<intent test> / contradicts:covers[<j>]
 
 
 def handback_receivers(ending: object) -> list:

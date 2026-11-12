@@ -289,6 +289,36 @@
             "Store"
           ]
         }
+      },
+      "premises": {
+        "status": "known",
+        "inputs": {
+          "text": "str"
+        },
+        "relations": [
+          {
+            "id": "refused",
+            "when": [],
+            "holds": "(raised == 'ValueError') == (not (all(c in '0123456789hms' for c in text) and text[-1:] in ('h', 'm', 's') and all(n > 0 and text[n - 1] in '0123456789' for n, c in enumerate(text) if c in 'hms') and [c for c in text if c in 'hms'] in (['h'], ['m'], ['s'], ['h', 'm'], ['h', 's'], ['m', 's'], ['h', 'm', 's'])))",
+            "clause": "The text is one or more parts, each a run of ASCII digits 0-9 followed by a unit letter: h, m, s. Each unit appears at most once, and units appear in the order h, m, s. No spaces, signs, or other characters are allowed, and the unit letters are lowercase only. Anything else, including the empty string, a number without a unit, or a unit without a number, is refused with ValueError."
+          },
+          {
+            "id": "total",
+            "when": [],
+            "holds": "result == sum(int(text[a + 1:b]) * {'h': 3600, 'm': 60, 's': 1}[text[b]] for a, b in zip([-1] + [n for n, c in enumerate(text) if c in 'hms'], [n for n, c in enumerate(text) if c in 'hms']))",
+            "clause": "return the total number of seconds: h (hours, 3600 seconds), m (minutes, 60 seconds), s (seconds), each part's number times its unit's seconds"
+          },
+          {
+            "id": "an_int",
+            "when": [],
+            "holds": "raised is not None or (isinstance(result, int) and not isinstance(result, bool))",
+            "clause": "return the total number of seconds as an int"
+          }
+        ],
+        "confirmation": {
+          "by": "the example author, for the teacher",
+          "restatement": "c4b15aacdfe04f3c9cd87ed32ba51085a8c098eacd620285a2d7a98a769afc79"
+        }
       }
     }
   ]

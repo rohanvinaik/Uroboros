@@ -6,11 +6,13 @@ and its calibration row. The line routes what an ending decides without a model,
 that call them, stops for the teacher's questions, and writes each function's completeness map and its DO THIS block.
 
 The model, the junction, the σ-router and the question writer are scripted. Detective is replayed from its recordings,
-except in the one test that says it runs the real engine."""
+except in the one test that says it runs the real engine. Every contract the line runs carries premises the teacher
+confirmed (``premises.confirm``): by the owner's strict decision, the line runs nothing else."""
 
 from __future__ import annotations
 
 import ast
+import copy
 import json
 import os
 from pathlib import Path
@@ -25,6 +27,8 @@ from tests.detective_replay import (
     fixture,
     result,
 )
+from tests.test_premises import BILL, RANGES, confirmed
+from tests.test_premises import seated as premised
 from uroboros.harness import (
     admission,
     answer,
@@ -61,10 +65,29 @@ def asked_forms(monkeypatch):
     return asked
 
 
+# The premises each example these tests seat carries, confirmed (tests/test_premises.py owns them).
+PREMISED = {"usage-bill.form.json": BILL, "ranges.form.json": {"merge_ranges": RANGES}}
+# clamp's premises: bounds out of order refused, the value otherwise held within them.
+CLAMP_PREMISES = {
+    "status": "proposed",
+    "inputs": {"value": "float", "low": "float", "high": "float"},
+    "relations": [
+        {"id": "refuses", "when": [], "holds": "(raised == 'ValueError') == (low > high)", "clause": "bounds out of order are refused with ValueError"},
+        {"id": "clamped", "when": [], "holds": "raised is not None or result == max(low, min(value, high))", "clause": "the value held within its bounds"},
+    ],
+}
+
+
 def seated(name: str) -> dict:
-    code, built = contract.seat_contract(json.loads((EXAMPLES / name).read_text()))
-    assert code == "ok"
-    return built
+    """The example seated with its premises confirmed, the example's declared domains kept."""
+    return confirmed(premised(name, PREMISED.get(name, {})))
+
+
+def clamp_premised(unit: dict) -> dict:
+    """The recorded clamp contract with clamp's premises, confirmed for the teacher."""
+    unit = copy.deepcopy(unit)
+    contract._find(unit, "clamp")[0]["premises"] = copy.deepcopy(CLAMP_PREMISES)
+    return confirmed(unit)
 
 
 def expr(source: str) -> dict:
@@ -107,9 +130,11 @@ EXCESS = json.dumps({"holes": {"result": expr("0 if used <= included else used -
 METERED = json.dumps({"holes": {"metered_charge": expr("excess_units(used, included) * rate_cents")}})
 
 RECORD = {"id": "r0", "call": "clamp(value=0, low=1, high=3)", "observed": {"returns": "0"}, "mutant_id": "BOUNDARY_x", "category": "BOUNDARY", "source": "detective_store"}
-JUDGED = {"verdict": "contradicts:covers[0]", "expected": "1", "clause": "the low bound when it is below"}
-DERIVED = {"call": "clamp(value=0, low=1, high=3)", "expected": "1", "clause": "the low bound when it is below", "provenance": "judge", "witness": {"record": "r0"}}
-ENTAILED = {"verdict": "entailed", "expected": None, "clause": None}
+JUDGED = {"verdict": "contradicts:relation:clamped", "expected": "!=0", "clause": "the value held within its bounds", "by": ["clamped"]}
+DERIVED = {"call": "clamp(value=0, low=1, high=3)", "expected": "!=0", "clause": "the value held within its bounds", "provenance": "premise", "witness": {"record": "r0"}}
+# A derived test the first stage's model judge proposed: the teacher's to confirm, so a question.
+JUDGE_DERIVED = {"call": "clamp(value=0, low=1, high=3)", "expected": "1", "clause": "the low bound when it is below", "provenance": "judge", "witness": {"record": "r0"}}
+ENTAILED = {"verdict": "entailed", "expected": None, "clause": "the value held within its bounds", "by": ["clamped"]}
 
 
 def contradiction(qualname: str = "clamp") -> dict:
@@ -123,9 +148,10 @@ def contradiction(qualname: str = "clamp") -> dict:
 
 
 def junction_record(pin_file: str, contradicts: bool) -> dict:
-    """A junction as ``junction.run`` leaves it (junction.py, ``junction``): one record, judged contradicting or entailed."""
+    """A junction as ``junction.run`` leaves it (junction.py, ``junction``): one record, decided contradicting or
+    entailed by the premises."""
     return {
-        "judge": "judge-model",
+        "judge": "premises",
         "writer": WRITER,
         "self_judged": False,
         "pin_file": pin_file,
@@ -165,10 +191,10 @@ class Rounds:
 
 
 def reissued_clamp() -> dict:
-    """The recorded clamp contract with its cells cleared, so that a play asks for it."""
+    """The recorded clamp contract with its cells cleared, so that a play asks for it, and its premises confirmed."""
     code, unit, _done = contract.reissue(fixture("clamp")["contract"], "clamp")
     assert code == "reissued"
-    return unit
+    return clamp_premised(unit)
 
 
 def clamp_reply(code: list | None = None) -> str:
@@ -343,6 +369,9 @@ def test_a_calls_row_is_completed_by_what_detective_and_the_junction_made_of_its
         ("intent:cannot_tell", "escalate:intent:cannot_tell"),
         ("intent:unread", "escalate:intent:unread"),
         ("intent:unchecked", "machine_wrong"),
+        ("intent:spec_conflict", "escalate:intent:spec_conflict"),
+        ("premises:missing", "escalate:premises:missing"),
+        ("premises:unconfirmed", "escalate:premises:unconfirmed"),
         ("reply_budget", "escalate:reply_budget"),
         ("decompose", "escalate:decompose"),
         ("audit:fix_failing_test", ""),
@@ -379,6 +408,8 @@ def test_callees_are_repaired_before_the_functions_that_call_them_unless_their_f
 def test_who_receives_each_escalation():
     writer, earlier = ["frontier"], {"f": ["founder"]}
     assert line.escalation_receivers("question", ["contract_author"], writer, earlier) == ["frontier"]
+    for why in ("premises:missing", "premises:unconfirmed", "premises:uncompilable:inputs", "intent:spec_conflict"):
+        assert line.escalation_receivers(why, ["contract_author"], writer, earlier) == ["frontier"], why
     assert line.escalation_receivers("decompose", None, writer, earlier) == ["frontier"]
     assert line.escalation_receivers("blocked_by:f", ["lead"], writer, earlier) == ["founder"]
     assert line.escalation_receivers("second_machine_fault", ["admission"], writer, earlier) == ["founder"]
@@ -391,7 +422,7 @@ def test_a_reissue_merges_each_derived_test_once_and_shows_the_witness():
     merged = line.with_derived(unit, "clamp", [DERIVED, DERIVED, None])
     assert merged["body"][0]["intent_test"]["derived"] == [DERIVED] and "derived" not in unit["body"][0]["intent_test"]
     assert contract.contract_verdict(merged) == "ok"
-    assert line.witness(contradiction()) == {"call": RECORD["call"], "observed": {"returns": "0"}, "expected": "1", "clause": JUDGED["clause"]}
+    assert line.witness(contradiction()) == {"call": RECORD["call"], "observed": {"returns": "0"}, "expected": "!=0", "clause": JUDGED["clause"]}
 
 
 # ── The completeness map ──────────────────────────────────────────────────────────────────────────────────────────
@@ -424,9 +455,11 @@ def test_a_function_never_measured_has_every_count_unknown():
 
 
 def test_open_questions_are_the_asks_a_junction_left_and_the_derived_tests_awaiting_confirmation():
-    node = {"intent_test": {"derived": [DERIVED, DERIVED]}}
+    """A derived test a model judge proposed awaits the teacher; one computed from confirmed premises does not."""
+    node = {"intent_test": {"derived": [JUDGE_DERIVED, JUDGE_DERIVED, DERIVED]}}
     asked = {"handbacks": [{"ending": "intent:not_entailed"}, {"ending": "intent:contradicts"}]}
     assert line.open_questions(node, asked) == 3 and line.open_questions({}, None) == 0
+    assert line.open_questions({"intent_test": {"derived": [DERIVED]}}, None) == 0
 
 
 # ── The production line, scripted end to end ─────────────────────────────────────────────────────────────────────
@@ -438,21 +471,16 @@ def no_receiver(monkeypatch):
     monkeypatch.setattr(run, "invoke", lambda *args, **kwargs: pytest.fail("the receiver was asked"))
 
 
-def test_a_contradiction_is_reissued_with_its_witness_and_the_line_stops_for_the_teacher(tmp_path, monkeypatch, no_receiver):
-    """Round 0's fill reaches done, and its junction reads a pin as contradicting the intent. The line reissues without
-    the receiver. It merges the derived test into the contract and shows the witness and the rejected reply. Round 1
-    reaches done with its junction clear. The derived test now awaits the teacher's confirmation: questions.json is
-    written of the final filled snapshot, the outcome is ``questions``, and admission is never attempted."""
+def test_a_contradiction_is_reissued_with_its_witness_and_the_computed_test_needs_no_confirmation(tmp_path, monkeypatch, no_receiver):
+    """Round 0's fill reaches done, and its junction's premises refute a pin. The line reissues without the receiver.
+    It merges the derived test into the contract and shows the witness and the rejected reply. Round 1 reaches done with
+    its junction clear. The derived test was computed from confirmed premises, so it asks the teacher nothing: no
+    questions are written, and the unit goes to admission."""
     judge = Junctions(True, False)
     monkeypatch.setattr(junction, "run", judge)
-    monkeypatch.setattr(admission, "admit", lambda *args, **kwargs: pytest.fail("admission was attempted with a question open"))
-    seen = []
-
-    def questions(unit, path, junctions):
-        seen.append((unit, path, junctions))
-        return {"format": "uroboros.questions/1", "contract": path, "contract_digest": contract.contract_digest(unit), "questions": []}
-
-    monkeypatch.setattr(answer, "questions", questions)
+    admitted = []
+    monkeypatch.setattr(admission, "admit", lambda *args, **kwargs: admitted.append(args) or {"outcome": "checked"})
+    monkeypatch.setattr(answer, "questions", lambda *args: pytest.fail("a computed derived test was asked"))
     case = fixture("clamp")
     out = tmp_path / "run"
     chat = FakeChat(WRONG_CLAMP, clamp_reply())
@@ -465,15 +493,64 @@ def test_a_contradiction_is_reissued_with_its_witness_and_the_line_stops_for_the
     assert "request" not in json.dumps(shown)
     final = out / "round_01" / "contract.json"
     assert json.loads(final.read_text())["body"][0]["intent_test"]["derived"] == [DERIVED]
-    assert (got["outcome"], got["contract"], got["questions"]) == ("questions", str(final), str(out / "questions.json"))
-    assert seen[0][1] == str(final) and seen[0][2] == {"clamp": junction_record(PIN, False)}
-    assert json.loads((out / "questions.json").read_text())["contract"] == str(final)
-    assert got["completeness"] == {"clamp": {"behaviours": 40, "pinned_by_intent": 32, "pinned_by_derived": 0, "pinned_by_detective": 5, "residual": {"killable": 0, "candidate_equivalent": 3, "crash_only": 2}, "open_questions": 1}}
+    assert (got["outcome"], got["admission"], admitted) == ("done", {"outcome": "checked"}, [(out / "round_01", None, WRITER)])
+    assert got["completeness"] == {"clamp": {"behaviours": 40, "pinned_by_intent": 32, "pinned_by_derived": 0, "pinned_by_detective": 5, "residual": {"killable": 0, "candidate_equivalent": 3, "crash_only": 2}, "open_questions": 0}}
     rows = [jsonl(out / f"round_{i:02d}" / "calibration.jsonl") for i in (0, 1)]
     assert [(r["route"], r["ending"], r["correct"]) for [r] in rows] == [("handback", "intent:contradicts", False), ("done", "converge:settled", True)]
     assert json.loads((out / "line.json").read_text()) == got
+    assert line.do_this(got).startswith("DO THIS: place the checked unit")
+
+
+def test_a_witness_no_premise_decides_stops_the_line_for_the_teacher(tmp_path, monkeypatch, no_receiver):
+    """A pin no confirmed premise decides is the teacher's question: the function goes up as ``question``, with no
+    round, questions.json is written of the filled snapshot it was asked of, the outcome is ``questions``, and
+    admission is never attempted."""
+    undecided = {"function": "clamp", "ending": decisions.INTENT_NOT_ENTAILED, "evidence": {"record": RECORD, "judged": {"verdict": "not_entailed", "expected": None, "clause": None, "by": []}}, "receivers": ["contract_author"], "decisions": list(decisions.RECEIVER_DECISIONS)}
+
+    def asks(unit, unit_contract, qualname, pin_file, writer_key, chat=None, eng=None):
+        return {**junction_record(pin_file, False), "judged": {"r0": undecided["evidence"]["judged"]}, "handbacks": [undecided]}
+
+    monkeypatch.setattr(junction, "run", asks)
+    monkeypatch.setattr(admission, "admit", lambda *args, **kwargs: pytest.fail("admission was attempted with a question open"))
+    seen = []
+
+    def questions(unit, path, junctions):
+        seen.append((path, junctions))
+        return {"format": "uroboros.questions/1", "contract": path, "contract_digest": contract.contract_digest(unit), "questions": []}
+
+    monkeypatch.setattr(answer, "questions", questions)
+    case = fixture("clamp")
+    out = tmp_path / "run"
+    got = line.execute_line(written(tmp_path, reissued_clamp()), out, WRITER, "local", 2, contract_writer="frontier", chat=FakeChat(clamp_reply()), runner=Rounds(out, lambda root: Replay.of(case, root)))
+    final = out / "round_00" / "contract.json"
+    assert (got["outcome"], got["rounds"], [(e["function"], e["why"], e["receivers"]) for e in got["escalated"]]) == ("questions", [], [("clamp", "question", ["frontier"])])
+    assert (got["contract"], got["questions"]) == (str(final), str(out / "questions.json"))
+    assert seen[0][0] == str(final) and seen[0][1]["clamp"]["handbacks"] == [undecided]
     block = line.do_this(got)
     assert f"uv run uroboros answer {final} {out / 'questions.json'} ANSWERS.json --out NEXT.json" in block and "frontier" in block
+
+
+def test_premises_the_teacher_has_not_confirmed_stop_the_line_before_any_call(tmp_path, monkeypatch):
+    """Strict, by the owner's decision: no fallback. Each function whose premises are missing, unconfirmed (never, or
+    edited since) or do not compile goes up to the contract writer with its premises state as its why, and the unit
+    is never played: no write call, no Detective, no admission. DO THIS names the confirmation step."""
+    monkeypatch.setattr(contract, "play", lambda *args, **kwargs: pytest.fail("a unit without confirmed premises was played"))
+    unit = seated("usage-bill.form.json")
+    contract._find(unit, "total_cents")[0]["premises"]["relations"][0]["clause"] = "edited after the teacher confirmed"
+    del contract._find(unit, "total_cents.excess_units")[0]["premises"]
+    out = tmp_path / "line"
+    got = line.execute_line(written(tmp_path, unit), out, WRITER, "local", 2, contract_writer="frontier", chat=Wire())
+    assert [(e["function"], e["why"], e["receivers"]) for e in got["escalated"]] == [
+        ("total_cents.excess_units", "premises:missing", ["frontier"]),
+        ("total_cents", "premises:unconfirmed", ["frontier"]),
+    ]
+    assert (got["outcome"], got["rounds"], got["played"], got["contract"]) == ("escalated", [], None, str(tmp_path / "contract.json"))
+    assert "is stale" in got["escalated"][1]["detail"] and got["escalated"][0]["detail"].startswith("the function states no premises")
+    assert json.loads((out / "line.json").read_text()) == got and not list(out.glob("round_*"))
+    block = line.do_this(got)
+    assert f"uv run uroboros premises {tmp_path / 'contract.json'} --confirm --by WHO --out NEXT.json" in block
+    assert "write its premises in the form" in block and "frontier" in block
+    assert line.premises_unready(seated("usage-bill.form.json")) == [] and line.premises_unready({"body": []}) == []
 
 
 def test_model_code_that_recursed_forever_is_reissued_without_the_receiver_and_admitted(tmp_path, monkeypatch, no_receiver):
@@ -496,17 +573,18 @@ def test_model_code_that_recursed_forever_is_reissued_without_the_receiver_and_a
     assert set(got["completeness"]["clamp"]) == set(line.COMPLETENESS_KEYS)
 
 
-def test_model_code_that_recurses_forever_surfaces_as_an_observer_failure_routed_code_wrong(tmp_path):
-    """The real engine, on scenario S3's fill: ``merged = merge_ranges(ranges)`` inside merge_ranges."""
-    if detective.engine()["state"] != "ok":
-        pytest.skip("Detective and Wesker are not installed")
+def test_a_fill_that_names_its_own_function_is_refused_before_detective_and_reissued(tmp_path):
+    """Scenario S3's fill, ``merged = merge_ranges(ranges)`` inside merge_ranges, which once reached Detective as an
+    observer failure (``observer_failed:RecursionError``): since a hole can name only what is in its scope (item 9) it
+    is refused at fill, before Detective runs, and the ending routes as a code fault, with no receiver."""
     recursing = {"holes": {"step": stmts("merged = merge_ranges(ranges)")}}
     out = tmp_path / "play"
     record = contract.play(written(tmp_path, seated("ranges.form.json")), out, WRITER, chat=Wire((json.dumps(recursing), "stop")))
     [handback] = jsonl(out / "handbacks.jsonl")
-    assert (record["outcome"], handback["function"]) == ("written", "merge_ranges")
-    assert line.observer_fault(handback["decision"]) == "RecursionError"
+    assert (record["outcome"], handback["function"], handback["ending"]) == ("incomplete", "merge_ranges", "bad_reply:scope:merge_ranges")
+    assert not list(out.glob("step_*"))
     assert line.route_handback(handback["ending"], handback["decision"]) == "code_wrong"
+    assert line.route_handback("bad_reply:policy", None) == ""
 
 
 # ── DO THIS ───────────────────────────────────────────────────────────────────────────────────────────────────────
@@ -549,12 +627,13 @@ def test_line_json_keeps_each_calls_evidence_without_the_request_it_sent():
     assert entry["handback"]["evidence"]["request"] and line.without_request({"handback": {"evidence": None}}) == {"handback": {"evidence": None}}
 
 
-# ── A judge that left no verdict, the calibration and the sandbox ─────────────────────────────────────────────────
+# ── Deciders that left no verdict, the calibration and the sandbox ─────────────────────────────────────────────────
 
 
 def unchecked(unit, unit_contract, qualname, pin_file, writer_key, chat=None, eng=None):
-    """A junction whose judge call failed: no verdict exists, and it handed nothing back of its own."""
-    return {"pin_file": pin_file, "check": "call_failed:transport", "records": [RECORD], "judged": {}, "derived": [], "handbacks": []}
+    """A junction whose deciders left no verdict (the sandboxed evaluation timed out), and it handed nothing back of its
+    own."""
+    return {"pin_file": pin_file, "check": "relations_failed:timeout", "records": [RECORD], "judged": {}, "derived": [], "handbacks": []}
 
 
 def test_a_junction_whose_check_left_no_verdict_is_handed_back_and_never_done(tmp_path, monkeypatch):
@@ -564,19 +643,19 @@ def test_a_junction_whose_check_left_no_verdict_is_handed_back_and_never_done(tm
     out.mkdir()
     record = contract.play(written(tmp_path, case["contract"]), out, WRITER, chat=FakeChat(), runner=Replay.of(case, os.path.realpath(out)))
     [handback] = jsonl(out / "handbacks.jsonl")
-    assert (handback["ending"], handback["evidence"], handback["receivers"]) == ("intent:unchecked", {"check": "call_failed:transport"}, ["founder"])
+    assert (handback["ending"], handback["evidence"], handback["receivers"]) == ("intent:unchecked", {"check": "relations_failed:timeout"}, ["founder"])
     assert record["done"] is False and record["sandbox"] == detective.sandbox_state()
 
 
-def test_a_judge_that_left_no_verdict_replays_the_unit_once_then_goes_up_as_intent_unchecked(tmp_path, monkeypatch, no_receiver):
-    """A machine fault, never the receiver's: the unit is played again once, from the snapshot it played; when its judge
-    leaves no verdict again, the function goes up as ``intent_unchecked``, to the founder."""
+def test_deciders_that_left_no_verdict_replay_the_unit_once_then_go_up_as_intent_unchecked(tmp_path, monkeypatch, no_receiver):
+    """A machine fault, never the receiver's: the unit is played again once, from the snapshot it played; when the
+    deciders leave no verdict again, the function goes up as ``intent_unchecked``, to the founder."""
     monkeypatch.setattr(junction, "run", unchecked)
     monkeypatch.setattr(admission, "admit", lambda *args, **kwargs: pytest.fail("admission was attempted"))
     case = fixture("clamp")
     out = tmp_path / "run"
     replay = lambda root: Replay.of(case, root)
-    got = line.execute_line(written(tmp_path, case["contract"]), out, WRITER, "local", 2, chat=FakeChat(), runner=Rounds(out, replay, replay))
+    got = line.execute_line(written(tmp_path, clamp_premised(case["contract"])), out, WRITER, "local", 2, chat=FakeChat(), runner=Rounds(out, replay, replay))
     assert [(r["ending"], r["decision"], r["step"], r["by"]) for r in got["rounds"]] == [
         ("intent:unchecked", "machine_wrong", "replay", "ending"),
         ("intent:unchecked", "machine_wrong", "escalate:intent_unchecked", "ending"),
@@ -614,7 +693,7 @@ def test_a_junction_that_hands_back_its_own_unchecked_is_not_handed_back_twice(t
     """The junction's one ``intent:unchecked`` hand-back for a failed check (evidence ``{"check": code}``) is routed as
     it is. The play adds its own only when a failed check handed nothing back."""
     def own(unit, unit_contract, qualname, pin_file, writer_key, chat=None, eng=None):
-        found = {"function": qualname, "ending": decisions.INTENT_UNCHECKED, "evidence": {"check": "call_failed:transport"}, "receivers": ["founder"], "decisions": list(decisions.RECEIVER_DECISIONS)}
+        found = {"function": qualname, "ending": decisions.INTENT_UNCHECKED, "evidence": {"check": "relations_failed:timeout"}, "receivers": ["founder"], "decisions": list(decisions.RECEIVER_DECISIONS)}
         return {**unchecked(unit, unit_contract, qualname, pin_file, writer_key), "handbacks": [found]}
 
     monkeypatch.setattr(junction, "run", own)
@@ -622,7 +701,7 @@ def test_a_junction_that_hands_back_its_own_unchecked_is_not_handed_back_twice(t
     out = tmp_path / "out"
     out.mkdir()
     record = contract.play(written(tmp_path, case["contract"]), out, WRITER, chat=FakeChat(), runner=Replay.of(case, os.path.realpath(out)))
-    assert [(h["ending"], h["evidence"]) for h in jsonl(out / "handbacks.jsonl")] == [("intent:unchecked", {"check": "call_failed:transport"})]
+    assert [(h["ending"], h["evidence"]) for h in jsonl(out / "handbacks.jsonl")] == [("intent:unchecked", {"check": "relations_failed:timeout"})]
     assert record["done"] is False
 
 

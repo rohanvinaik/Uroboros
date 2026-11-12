@@ -167,6 +167,32 @@
             "Load"
           ]
         }
+      },
+      "domain": "basis_points >= 0",
+      "premises": {
+        "status": "known",
+        "inputs": {
+          "amount_cents": "int",
+          "basis_points": "int"
+        },
+        "relations": [
+          {
+            "id": "nearest_cent",
+            "when": [],
+            "holds": "result == (1 if amount_cents * basis_points >= 0 else -1) * ((abs(amount_cents * basis_points) + 5000) // 10000)",
+            "clause": "The exact portion is amount_cents * basis_points / 10000; round it to the nearest cent, and when it is exactly halfway between two cents round away from zero (0.5 cents becomes 1 and -0.5 cents becomes -1)."
+          },
+          {
+            "id": "integer_cents",
+            "when": [],
+            "holds": "isinstance(result, int) and not isinstance(result, bool)",
+            "clause": "Return the portion of amount_cents at a rate of basis_points, in integer cents; the result must be exact: integer arithmetic only, never a float."
+          }
+        ],
+        "confirmation": {
+          "by": "the example author, for the teacher",
+          "restatement": "fcda151c504a6424bcf42383445ba5a6d421b0c1013a3cad479d49782f94d49f"
+        }
       }
     }
   ]

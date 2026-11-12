@@ -21,7 +21,7 @@ Uroboros puts a checked contract between the frontier author and a local build d
 
 `harness.daemon` follows Detective's structured decisions over Wesker. After setup it runs the action Detective names, supplies a typed witness when requested, or carries the ending forward with its evidence. It records each action, test observation and hand-back. A reissued fill receives the rejected code rendered from its saved AST, the receiver's `code_wrong` judgment, and Detective's named failing tests or other observed evidence. The response stays constrained to the contract's AST schema. `harness.line` bounds reissues and hands contract questions upstream. One replay is available for a machine fault. A second fault, unchanged evidence, abstention, or the configured ceiling ends local repair. When several audits report the same failing authored test, the loop gives the function that owns the test the first repair opportunity and remeasures through Detective.
 
-`harness.admission` checks terminal routes, source and intent-test identity, certificate identity and the reported generated tests. It asks Detective whether each generated test file is still the one it wrote, by the content digest Detective stamps, and refuses one edited since or never stamped. Its gate is the junction (`harness.junction`, the design's item 1). It reuses the loop's junction for a function when that record's pin digest is unchanged, and otherwise runs it. Any junction hand-back, or any derived test the teacher has not confirmed, holds the unit back (`held_back`). A judge call that left no verdicts refuses it. `admission.json` records the judge, the writer, `self_judged`, and the sandbox state. A self-judged unit's commit message says so. With a Git target, it runs the target's gate inside the sandbox, writes the certificate with Detective, and commits the admitted files. Failed placement restores the paths it touched. A replacement must reference the exact contract snapshot of the previous admission.
+`harness.admission` checks terminal routes, source and intent-test identity, certificate identity and the reported generated tests. It asks Detective whether each generated test file is still the one it wrote, by the content digest Detective stamps, and refuses one edited since or never stamped. Its gate is the junction (`harness.junction`, the design's item 1). It reuses the loop's junction for a function when that record's pin digest is unchanged and its judge was the premises, and otherwise runs it. A function whose premises are missing or unconfirmed refuses the unit before any record is read. Any junction hand-back, or any derived test a model judge proposed that the teacher has not confirmed, holds the unit back (`held_back`). `admission.json` records the judge (`premises`), the writer, `self_judged` (false), and the sandbox state, and the commit message says the unit was judged by premises. With a Git target, it runs the target's gate inside the sandbox, writes the certificate with Detective, and commits the admitted files. Failed placement restores the paths it touched. A replacement must reference the exact contract snapshot of the previous admission.
 
 ## The design in the theory's terms
 
@@ -50,7 +50,7 @@ The loop closes at two scales. Within a brief, the measurement produces exactly 
 
 ## The build
 
-The first stage, items 1 to 5, is built and gated: the junction in the loop, teacher questions and answers, deterministic routing with the completeness map, σ-routing with the curriculum harvest, and the substrate. The second stage, items 6 to 10, is being built.
+The first stage, items 1 to 5, is built and gated: the junction in the loop, teacher questions and answers, deterministic routing with the completeness map, σ-routing with the curriculum harvest, and the substrate. The second stage, items 6 to 10, is built and gated; what it measured is under "Second stage: results" below.
 
 The measurements behind the second stage:
 - The self-judge is the writer, wrongly flags about 18% of correct records, and caught 9 of 11 seeded bugs.
@@ -104,7 +104,11 @@ The second stage therefore replaces the model judge with premises and exact deci
    - `relations`: Python boolean expressions over the parameters, `result` and `raised` that must hold, optionally under conditions. A relation of the form `result == <expression>` is a defining relation.
      - A relation may use only parameters, constants, allowlisted builtins and other functions' defining relations. It never calls written code.
      - Where the brief states a formula, the teaching set is that formula. Where it states properties (sorted, disjoint, covers the same values), relations state those properties without implementing the function.
-   - `status`: `proposed` until the teacher confirms, then `known`. The line refuses to run a function whose premises are missing or unconfirmed.
+     - A refusal relation, `(raised == '<Exc>') == <condition>`, states where the function refuses. A defining relation does not apply where a refusal's condition holds, so a function that refuses some inputs and computes a formula on the rest is a refusal relation beside an unguarded `result == <expression>`.
+     - `refuses(f, *args)` reads whether another function's premises refuse a call, from its refusal relation.
+     - A relation evaluates to `SILENT` where the brief says nothing. The witness is then the teacher's question, never refuted. Any value other than `True`, `False` or `SILENT` cannot be read, so a slip in a relation never passes as a silence.
+   - `status`: `proposed` until the teacher confirms, then `known`, with `confirmation`: who confirmed, and the sha256 of the restatement they confirmed. A function's premises count as confirmed only while that digest is still their own restatement's, so an edit after confirming unconfirms them. Declaring a domain does not, because the domain is not part of the restatement. The line refuses, with no model call, to run a function whose premises are missing or unconfirmed, and `uroboros premises CONTRACT --confirm --by WHO` confirms them from the restatement it prints.
+   - An answer to a teacher question becomes a premise: `expected` or `intended` adds the point the teacher stated, and `outside_domain` declares the domain.
 7. **Two exact deciders at the junction.** Each witness is decided without a model.
    - **Rules** go to the program-domain entailment engine, `entail`. It is ported from TrialLedger's layer two (commit `4716ee6`), and the port records that origin. It is a port, not a dependency, because the two engines own different facts: TrialLedger's is clinical entailment, held at 96.5% mutant-complete, while this one must grow integer types and outcome enums that do not belong in a clinical tool. It runs an exact finite enumeration over integer-normalised comparisons of one input against a constant, and answers entailed, refuted with the deciding rules as proof, undetermined, or inconsistent. A comparison between two inputs (`used <= included`) would break the per-input thresholds that keep the enumeration exact, so it is a relation's, never a rule's.
    - **Relations** are evaluated at the witness's call, inside the sandbox.
@@ -116,12 +120,13 @@ The second stage therefore replaces the model judge with premises and exact deci
    - Premises that contradict each other at a witness end as `intent:spec_conflict`, for the author.
 
    The model judge is retired, with no silent fallback.
-8. **The authoring gate.** Before any code exists, `seat` and `check` verify three things:
+8. **The authoring gate.** Before any code exists, `seat` and `check` verify four things:
    - the premises compile;
-   - the reference they define satisfies every intent test;
-   - they decide the result everywhere in the declared domain, tested over a sample generated from their thresholds.
+   - the reference they define satisfies every intent test, run in the sandbox;
+   - they decide the result everywhere in the declared domain, tested over a sample generated from their thresholds (`entail.cover`), with a cut sample reported, never passed;
+   - where the brief reader reads the prose (item 10), the author's rules entail every rule it reads, and none of them meets a rule of the reading that decides another outcome (`premises:reading_differs`). Where the brief says nothing, the premises may say more, as a teacher's answer does.
 
-   An uncovered region becomes a teacher question, asked before any code exists. An overlap goes back to the author.
+   These are slips, the author's to correct: `seat` refuses them as `authoring`, and `check` exits 1 on them. An uncovered region is a teacher question, asked before any code exists. An overlap goes back to the author. Premises missing or awaiting confirmation are states, not slips: `uroboros premises` shows them, and the line escalates them.
 9. **Control flow out of the model's reach.**
    - Each hole's names are an enumeration of what is in scope at that hole:
      - the parameters;
@@ -130,11 +135,11 @@ The second stage therefore replaces the model judge with premises and exact deci
      - the module's objects and imports;
      - allowlisted builtins.
 
-     The enumeration is held at decode time and checked again at fill. A function never names itself unless its contract allows recursion. Attributes come from an allowlist. This replaces the first stage's rule that names inside a body are left to Detective's first run, on the campaign's evidence.
-   - Loops and statements come from an archetype catalog, `archetypes`. The author names an archetype and its parameters, and seating expands it into a template whose holes are expressions; the model fills only those.
-   - A statement or body hole that reaches its ceiling is re-seated as an archetype where one fits.
+     The enumeration is computed at each hole's own position in the scaffold, held at decode time in the reply schema and checked again at fill, from one table. A name outside it is refused as `bad_reply:scope:<name>`, which the line reissues as the model's fault. A function never names itself; no contract field allows recursion yet. Attributes come from an allowlist. This replaces the first stage's rule that names inside a body are left to Detective's first run, on the campaign's evidence. Untemplated calls have no scope until the reply writes its own signature, so the sandbox still holds for them.
+   - Loops and statements come from an archetype catalogue, `archetypes`: `scan_merge`, `fold`, `filter_map`, `guard_then_compute`, `decision_table`, `search_first`, `regex_parse` (its pattern the author's, never the model's) and `collect_mapping`. The author names an archetype and its parameters in place of a template. Seating expands it on every seat into a template whose holes are expressions, so a revision of its parameters can never keep a stale template. The request carries each hole's description, and the model fills only the holes.
+   - Not built: re-seating a statement or body hole that reaches its ceiling as an archetype where one fits.
 10. **The brief reader.** A controlled-register reader, `brief`, compiles the brief's prose into premises deterministically. It follows GSE's design (clause linkers, scope and commitment, an explicit refusal gate) without importing GSE's tree.
-    - What it cannot read, it refuses, and the author translates that part.
+    - What it cannot read, it refuses, naming the span, and the author translates that part. A reading is never partial, and no statement becomes an unconditional fact unless the sentence states one.
     - Its output counts only when its premises satisfy the intent tests and match the author's.
     - It moves into GSE when GSE's rebuild lands.
 
@@ -168,6 +173,27 @@ The order follows the unknowns:
 3. The brief reader.
 
 Each change is verified through the real entry points and gated before it is committed.
+
+### Second stage: results
+
+The three unknowns, as measured on 2026-11-12:
+
+- **(b) The deciders on the benchmark.** `scripts/judge_benchmark.py` now scores the deciders over the examples' confirmed premises, on the same 11 kept mutants and 51 witnesses that chose among the model judges. They caught 11 of 11, and every contradiction's expected value was the correct code's own. They held none of the 39 correct records, and read the billing record at -1 everywhere as `outside_domain`, at about 8 ms a record. The writer judging itself had caught 9 of 11 and falsely held 7 of the 39. The deciders are exact only relative to the premises. Whether the premises say what the brief means is what the authoring gate and the teacher's confirmation answer, and here the confirmation is the example author's, made on the teacher's behalf.
+- **(a) A 4B on an archetype's holes.** One live request (qwen3.5:4b, temperature 0) for `merge_ranges` as `scan_merge` with scope enumerations, through the request the line sends.
+  - It filled three of the five holes correctly: `invalid`, `empty` and `fresh`.
+  - `joins` and `extended` used `merged[-1,]`, a tuple as an index, which the grammar admits. The module failed 1,659 of 3,010 acceptance cases, all with TypeError.
+  - None of the campaign's failure classes appeared: no module called as a function, no undefined name, no self-recursion.
+  - The same request under the schema without scope enumerations gave a byte-identical reply: the model had stayed in scope unaided. A second request, its schema leaving `start` out of the name enumeration, settled that the schema is enforced while decoding: the reply named no `start` at all, writing `end` in its place. So scope enumerations hold at decode time, not only at fill.
+  - That is one function, one sample.
+- **(c) The brief reader on the eight briefs.** It reads one of the twelve functions, `age_band`, into exactly the author's five rules. It refuses the other eleven, naming each span: formulas, string shapes, collections, comparisons between two inputs and domain sentences, which are relations or domains, the author's to translate. Of the twelve sentences GSE misread, five read, each into a conditional rule, and seven refuse by name.
+
+The examples. All twelve functions in the eight forms carry premises, confirmed by the example author on the teacher's behalf. The authoring gate finds nothing on any form. Ten of the twelve define a reference, which passes their intent tests; `slugify` and `merge_ranges` state properties only. Over every intent-test call and about seven perturbed outcomes each, the deciders entail every correct record and contradict every perturbation.
+
+Open teacher questions the premises leave as `SILENT`, for `read_settings`:
+- Is a line of only spaces or tabs blank (skipped), or a line `read_pair` refuses?
+- Does a line end only at `\n`, or also at `\r\n`, `\r` and the other separators `str.splitlines` knows?
+
+`read_pair`'s brief says a line "with nothing before" the `=` is refused, while its tests also refuse `'   = value'`; the brief should say "nothing but spaces". Not expressible in premises: `merge_ranges`' "a new list" and "the input is not modified", and `percent_of`'s "integer arithmetic only" beyond an exact integer result.
 
 The [legacy crawler architecture](LEGACY_ARCHITECTURE.md) describes the input-only predecessor.
 

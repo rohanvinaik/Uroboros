@@ -32,7 +32,11 @@ EXCESS = "total_cents.excess_units"
 
 
 def seated(name: str = "usage-bill.form.json") -> dict:
+    """The example seated without its premises: the questions and answers read the junction's records and the
+    contract's tests, never the premises (``tests/test_premises.py`` owns those)."""
     form = json.loads((EXAMPLES / name).read_text())
+    for member in form["body"]:
+        member.pop("premises", None)
     code, built = contract.seat_contract(undeclared(form) if name == "usage-bill.form.json" else form)
     assert code == "ok" and contract.contract_verdict(built) == "ok"
     return built
@@ -142,6 +146,18 @@ def test_each_derived_test_is_a_confirm_with_the_cited_clause_first():
     assert (question["kind"], question["function"], question["call"], question["observed"], question["mutant_id"]) == ("confirm", EXCESS, "excess_units(used=9, included=9)", {"returns": "1"}, "m7")
     assert question["derived"] == node(built, EXCESS)["intent_test"]["derived"][0]
     assert question["clauses"][0] == "At or below the allowance the result is zero." and node(built, EXCESS)["doc"]["prose"] in question["clauses"]
+
+
+def test_a_derived_test_computed_from_confirmed_premises_is_never_a_question():
+    """A derived test with provenance ``premise`` was computed from premises the teacher confirmed, so it asks
+    nothing; only a model judge's reading (``judge``) is a ``confirm``."""
+    rec = record("r3", "excess_units(used=9, included=9)", returns="1")
+    computed = {**derived("excess_units(used=9, included=9)", "0", "the units used above the allowance", rec), "provenance": "premise"}
+    built = with_derived(seated(), EXCESS, computed)
+    assert answer.questions(built, "c.json", None)["questions"] == []
+    judged = derived("excess_units(used=10, included=9)", "1", "the units used above the allowance", rec)
+    built = with_derived(seated(), EXCESS, computed, judged)
+    assert [(q["kind"], q["derived"]["provenance"]) for q in answer.questions(built, "c.json", None)["questions"]] == [("confirm", "judge")]
 
 
 def test_records_at_one_call_are_one_question_whose_coverage_counts_its_pins():
@@ -426,7 +442,10 @@ def test_end_to_end_a_seated_contract_is_asked_answered_and_its_revision_runs(tm
     """Seat the usage-billing form, record one undecided pin and one derived test, write the questions, answer
     outside_domain and confirmed through the command, and run the revision's intent tests under pytest against the
     filled module: the domain is declared, the confirmed test is authored and passes, and the contract plays."""
-    (tmp_path / "form.json").write_text(json.dumps(undeclared(json.loads((EXAMPLES / "usage-bill.form.json").read_text()))))
+    form = undeclared(json.loads((EXAMPLES / "usage-bill.form.json").read_text()))
+    for member in form["body"]:
+        member.pop("premises", None)  # the answers read no premise; ``seated`` says why
+    (tmp_path / "form.json").write_text(json.dumps(form))
     assert contract._seat_command(tmp_path / "form.json", tmp_path / "contract.json") == 0
     built = json.loads((tmp_path / "contract.json").read_text())
     call = "excess_units(used=9, included=9)"
@@ -454,3 +473,58 @@ def test_end_to_end_a_seated_contract_is_asked_answered_and_its_revision_runs(tm
     ran = subprocess.run([sys.executable, "-m", "pytest", "-q", "-p", "no:cacheprovider", "tests"], cwd=unit, env={**os.environ, "PYTHONPATH": str(unit)}, capture_output=True, text=True)
     assert ran.returncode == 0, ran.stdout + ran.stderr
     assert "3 passed" in ran.stdout  # the two authored tests and the confirmed one
+
+
+# ── An answer to an ask becomes a premise, so the line converges (the integrator, 2026-11-12, option a) ──────────
+
+
+def test_an_answer_to_an_ask_becomes_a_point_premise_and_the_witness_is_decided_from_then_on():
+    """Bands silent on negative ages, inside a domain that admits -1: ``age_band(-1)`` is a teacher question. The
+    expected answer becomes a point rule pinning that call, the premises are confirmed again by the teacher's answer,
+    the revision passes the authoring gate, and the same witness is decided from then on: entailed as answered, a
+    contradiction otherwise."""
+    from tests.test_premises import BANDS, confirmed
+    from tests.test_premises import seated as premised
+    from uroboros.harness import premises
+
+    built = premised("age-bands.form.json", {"age_band": {**BANDS, "rules": BANDS["rules"][:4]}}, {"age_band": "age >= -1"})
+    tests = node(built, "age_band")["intent_test"]
+    tree = ast.parse(tests["source"])
+    tree.body = [n for n in tree.body if getattr(n, "name", "") != "test_age_band_refuses_a_negative_age"]
+    tests["source"] = ast.unparse(tree) + "\n"
+    brief = node(built, "age_band")["doc"]
+    brief["prose"] = brief["prose"].replace(" A negative age is refused with ValueError.", "")  # the brief says nothing at -1 either
+    built = confirmed(built)
+    witness = record("r0", "age_band(age=-1)", returns="'teen'")
+    assert premises.decide_witness(built, "age_band", witness)["verdict"] == "not_entailed"
+    asked = answer.questions(built, "c.json", {"age_band": junction([witness], [handback("age_band", witness)])})
+    code, revised = answer.apply_answers(built, asked, answered(asked, {"id": "q0", "kind": "expected", "value": "'child'"}))
+    assert code == "revised" and contract.contract_verdict(revised) == "ok"
+    held = node(revised, "age_band")["premises"]
+    assert held["rules"][-1] == {"id": "answer_q0", "when": [["age", "==", -1]], "then": "returns:'child'", "clause": "The teacher's answer to q0: age_band(age=-1) should return 'child'."}
+    assert premises.state(revised, "age_band") == "known"
+    assert held["confirmation"]["by"] == node(built, "age_band")["premises"]["confirmation"]["by"] + "; answer q0 by the teacher"
+    assert premises.authoring_gate(revised) == []
+    assert premises.decide_witness(revised, "age_band", record("r0", "age_band(age=-1)", returns="'child'"))["verdict"] == "entailed"
+    contradicted = premises.decide_witness(revised, "age_band", witness)
+    assert (contradicted["verdict"], contradicted["expected"]) == ("contradicts:rule:answer_q0", "'child'")
+
+
+def test_an_answer_over_a_collection_is_a_relation_silent_everywhere_else():
+    """A collection input cannot be pinned by a rule, so the answer is a relation that decides its own call and is
+    ``SILENT`` at every other: it never holds vacuously elsewhere, where it would entail what nothing decides."""
+    from tests.test_premises import RANGES, confirmed
+    from tests.test_premises import seated as premised
+    from uroboros.harness import premises
+
+    built = confirmed(premised("ranges.form.json", {"merge_ranges": RANGES}))
+    witness = record("r0", "merge_ranges([(1, 2)])", returns="[(1, 2)]")
+    asked = answer.questions(built, "c.json", {"merge_ranges": junction([witness], [handback("merge_ranges", witness)])})
+    code, revised = answer.apply_answers(built, asked, answered(asked, {"id": "q0", "kind": "intended"}))
+    assert code == "revised"
+    [taught] = [r for r in node(revised, "merge_ranges")["premises"]["relations"] if r["id"] == "answer_q0"]
+    assert taught["holds"] == "SILENT if not (ranges == [(1, 2)]) else result == [(1, 2)]"
+    assert premises.state(revised, "merge_ranges") == "known"
+    assert "answer_q0" in premises.decide_witness(revised, "merge_ranges", witness)["by"]
+    assert "answer_q0" not in premises.decide_witness(revised, "merge_ranges", record("r1", "merge_ranges([(5, 6)])", returns="[(5, 6)]"))["by"]
+    assert premises.reference(revised, "merge_ranges") is None  # one answered call does not define the function

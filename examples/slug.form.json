@@ -217,6 +217,42 @@
             "Store"
           ]
         }
+      },
+      "premises": {
+        "status": "known",
+        "inputs": {
+          "title": "str"
+        },
+        "relations": [
+          {
+            "id": "refused",
+            "when": [],
+            "holds": "(raised == 'ValueError') == all(c not in 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789' for c in title)",
+            "clause": "If nothing is left, the title is refused with ValueError."
+          },
+          {
+            "id": "kept",
+            "when": [],
+            "holds": "raised is not None or (isinstance(result, str) and [c for c in result if c != '-'] == [l for c in title for k, l in zip('ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789', 'abcdefghijklmnopqrstuvwxyzabcdefghijklmnopqrstuvwxyz0123456789') if c == k])",
+            "clause": "ASCII letters become lowercase, ASCII letters and digits are kept"
+          },
+          {
+            "id": "one_hyphen_per_run",
+            "when": [],
+            "holds": "raised is not None or not isinstance(result, str) or all([min(b - a, 2) for a, b in zip(i, i[1:])] == [b - a for a, b in zip(j, j[1:])] for i in [[n for n, c in enumerate(title) if c in 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789']] for j in [[n for n, c in enumerate(result) if c != '-']])",
+            "clause": "every run of one or more other characters (spaces, punctuation, non-ASCII letters, anything else) becomes a single hyphen"
+          },
+          {
+            "id": "no_edge_hyphen",
+            "when": [],
+            "holds": "raised is not None or not isinstance(result, str) or (result[:1] != '-' and result[-1:] != '-')",
+            "clause": "The slug never starts or ends with a hyphen."
+          }
+        ],
+        "confirmation": {
+          "by": "the example author, for the teacher",
+          "restatement": "0d1b74c081913882f8298b315d4ce5b4c346df4e263d363478377ab7b193aace"
+        }
       }
     }
   ]

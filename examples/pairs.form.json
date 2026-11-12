@@ -239,6 +239,30 @@
             "last": "rpartition"
           }
         }
+      },
+      "premises": {
+        "status": "known",
+        "inputs": {
+          "line": "str"
+        },
+        "relations": [
+          {
+            "id": "refused",
+            "when": [],
+            "holds": "(raised == 'ValueError') == ('=' not in line or line.partition('=')[0].strip(' ') == '')",
+            "clause": "A line without '=', or with nothing before it, is refused with ValueError."
+          },
+          {
+            "id": "split",
+            "when": [],
+            "holds": "result == (line.partition('=')[0].strip(' '), line.partition('=')[2].strip(' '))",
+            "clause": "One line read as a key and its value: split at the first '=', each side stripped of surrounding spaces."
+          }
+        ],
+        "confirmation": {
+          "by": "the example author, for the teacher",
+          "restatement": "770888624c340b648a86ce9c1ef0d14a5fa661b86be4e16ef73f36c81b26fe41"
+        }
       }
     },
     {
@@ -546,6 +570,30 @@
             "start": "startswith",
             "end": "endswith"
           }
+        }
+      },
+      "premises": {
+        "status": "known",
+        "inputs": {
+          "text": "str"
+        },
+        "relations": [
+          {
+            "id": "refused",
+            "when": [],
+            "holds": "(raised == 'ValueError') == (SILENT if any(c in text for c in '\\r\\x0b\\x0c\\x1c\\x1d\\x1e\\x85\\u2028\\u2029') or any(l != '' and l.strip() == '' for l in text.split('\\n')) else any(any(refuses(read_pair, l) for l in kept) or len({read_pair(l)[0] for l in kept}) != len(kept) for kept in [[l for l in text.split('\\n') if l != '' and l.lstrip(' ')[:1] != '#']]))",
+            "clause": "A key given twice is refused with ValueError, as is any line read_pair refuses."
+          },
+          {
+            "id": "mapping",
+            "when": [],
+            "holds": "SILENT if any(c in text for c in '\\r\\x0b\\x0c\\x1c\\x1d\\x1e\\x85\\u2028\\u2029') or any(l != '' and l.strip() == '' for l in text.split('\\n')) else result == dict(read_pair(l) for l in [l for l in text.split('\\n') if l != '' and l.lstrip(' ')[:1] != '#'])",
+            "clause": "A text of key = value lines read as a mapping from key to value, each line read as read_pair reads it. Blank lines and lines whose first character other than a space is '#' are skipped."
+          }
+        ],
+        "confirmation": {
+          "by": "the example author, for the teacher",
+          "restatement": "fdafa7baefddc446ccbe01c39e6b310d837cb22fd757e8c39b2d5808d09062cd"
         }
       }
     }

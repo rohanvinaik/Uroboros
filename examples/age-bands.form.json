@@ -149,6 +149,100 @@
             "Load"
           ]
         }
+      },
+      "premises": {
+        "status": "known",
+        "inputs": {
+          "age": "int"
+        },
+        "results": [
+          "returns:'child'",
+          "returns:'teen'",
+          "returns:'adult'",
+          "returns:'senior'",
+          "raises:ValueError"
+        ],
+        "rules": [
+          {
+            "id": "child",
+            "when": [
+              [
+                "age",
+                ">=",
+                0
+              ],
+              [
+                "age",
+                "<=",
+                12
+              ]
+            ],
+            "then": "returns:'child'",
+            "clause": "0 through 12 is 'child'"
+          },
+          {
+            "id": "teen",
+            "when": [
+              [
+                "age",
+                ">=",
+                13
+              ],
+              [
+                "age",
+                "<=",
+                19
+              ]
+            ],
+            "then": "returns:'teen'",
+            "clause": "13 through 19 is 'teen'"
+          },
+          {
+            "id": "adult",
+            "when": [
+              [
+                "age",
+                ">=",
+                20
+              ],
+              [
+                "age",
+                "<=",
+                64
+              ]
+            ],
+            "then": "returns:'adult'",
+            "clause": "20 through 64 is 'adult'"
+          },
+          {
+            "id": "senior",
+            "when": [
+              [
+                "age",
+                ">=",
+                65
+              ]
+            ],
+            "then": "returns:'senior'",
+            "clause": "65 or older is 'senior'"
+          },
+          {
+            "id": "negative",
+            "when": [
+              [
+                "age",
+                "<",
+                0
+              ]
+            ],
+            "then": "raises:ValueError",
+            "clause": "A negative age is refused with ValueError"
+          }
+        ],
+        "confirmation": {
+          "by": "the example author, for the teacher",
+          "restatement": "4be36ed0633095a3a1609230aa71d97aa8c2f7e3cd67b4c88da417314cd18d6a"
+        }
       }
     }
   ]

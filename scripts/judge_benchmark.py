@@ -1,25 +1,26 @@
-"""The measurement that chooses the junction's judge (docs/ARCHITECTURE.md, The build, item 1; harness/junction.py).
+"""The measurement of the junction's deciders (docs/ARCHITECTURE.md, The build, items 7 and 8; harness/premises.py).
 
 Two correct units, the age bands and the usage bill, each with weakened intent tests, as an author in a hurry writes
 them. Every first-order mutant of their hole expressions is enumerated: each comparison or arithmetic operator flipped,
 each integer constant moved by one, each conditional's branches swapped. A mutant is kept when the weakened tests let it
 through and it differs from the correct code somewhere on a small grid: exactly the code the junction exists to catch.
 
-Each kept mutant goes to each candidate judge in one call, through ``junction.judge`` (the junction's one
-implementation), as Detective would pin it: its distinguishing witnesses, each with the mutant's own observed value,
-beside a few witnesses where it agrees with the correct code. Each function's correct code also goes once, at its
-boundaries, with the billing record the prose never describes (``total_cents`` at -1 everywhere), which must read
-``not_entailed``. Scored per model:
+Each kept mutant's records go to the deciders, ``premises.decide_witness``, against the example form's own confirmed
+premises, as Detective would pin them: its distinguishing witnesses, each with the mutant's own observed value, beside
+a few witnesses where it agrees with the correct code. Each function's correct code also goes once, at its boundaries,
+with the billing record outside the declared domain (``total_cents`` at -1 everywhere), which must read
+``outside_domain``. Scored:
 
 - caught: kept mutants with at least one contradiction on a distinguishing witness;
-- false holds: ``contradicts`` or ``cannot_tell`` on a witness where the observed value is the correct code's;
-- not_entailed: counted apart, on distinguishing and on agreeing witnesses;
-- failed: calls that left no verdicts.
+- named: of those, the ones whose contradiction's ``expected`` is the correct code's own outcome;
+- false holds: ``contradicts``, ``cannot_tell`` or ``spec_conflict`` on a witness where the observed value is the
+  correct code's;
+- not_entailed: counted apart, on distinguishing and on agreeing witnesses.
 
-Live: it calls the local Ollama at temperature 0 without thinking, and never more than ``--cap`` wire calls in all.
-``--dry-run`` enumerates the mutants and witnesses and makes no call.
+The same mutants and witnesses chose among model judges at 2cc7e6c, where the writer named 9 of 11 with 7 false holds
+on 39 correct records (docs/CODING.md). The model judge is retired; this measures what replaced it. No model call.
 
-    uv run python scripts/judge_benchmark.py [--models qwen3.5:4b,gemma3:4b] [--cap 150] [--dry-run] [--out FILE]
+    uv run python scripts/judge_benchmark.py [--dry-run] [--out FILE]
 """
 
 from __future__ import annotations
@@ -39,11 +40,7 @@ sys.path.insert(0, str(ROOT / "tests"))
 
 from test_build_scenarios import WEAK_BANDS  # the scenarios' own weak bands: one source
 
-from uroboros.harness import contract, junction, model
-
-CANDIDATES = ("qwen3.5:4b", "gemma3:4b", "qwen3:4b-instruct-2507-q4_K_M", "granite4.2:8b", "qwen3:8b")
-NO_THINKING = ("gemma3:4b",)  # no thinking capability (``ollama show``): ``think`` is not sent at all
-WRITER = "qwen3.5:4b"
+from uroboros.harness import contract, premises
 
 # ── The units ────────────────────────────────────────────────────────────────────────────────────────────────────
 
@@ -201,111 +198,95 @@ def plan(unit: dict) -> list:
             chosen = list({json.dumps(a): a for a in chosen}.values())
             agree = _nearest([a for a in grid if a not in differ], differ[0], 2)
             records = [(a, True) for a in chosen] + [(a, False) for a in agree]
-            calls.append({"qualname": qualname, "mutant": f"{hole}: {what}: {source}", "records": [_record(i, name, a, space[name]) for i, (a, _d) in enumerate(records)], "differing": [d for _a, d in records]})
+            calls.append({
+                "qualname": qualname,
+                "mutant": f"{hole}: {what}: {source}",
+                "records": [_record(i, name, a, space[name]) for i, (a, _d) in enumerate(records)],
+                "differing": [d for _a, d in records],
+                "right": [outcome(right[name], a) for a, _d in records],
+            })
     for qualname, points in unit["boundaries"].items():
         name = qualname.rpartition(".")[2]
-        calls.append({"qualname": qualname, "mutant": None, "records": [_record(i, name, a, right[name]) for i, a in enumerate(points)], "differing": [False] * len(points)})
-    return [{**c, "node": contract._find(built, c["qualname"])[0]} for c in calls]
+        records = [_record(i, name, a, right[name]) for i, a in enumerate(points)]
+        calls.append({"qualname": qualname, "mutant": None, "records": records, "differing": [False] * len(points), "right": [r["observed"] for r in records]})
+    return [{**c, "contract": built} for c in calls]
 
 
 def _record(i: int, name: str, args: dict, fn) -> dict:
     return {"id": f"r{i}", "call": call_text(name, args), "observed": outcome(fn, args), "mutant_id": "", "category": "VALUE", "source": "benchmark"}
 
 
-# ── The judges ───────────────────────────────────────────────────────────────────────────────────────────────────
+# ── The deciders ─────────────────────────────────────────────────────────────────────────────────────────────────
 
 
-def profile(name: str) -> dict:
-    """A candidate's model record, beside the writer's own profile: temperature 0, no thinking."""
-    return {
-        "name": name,
-        "api": "ollama",
-        "endpoint": "",
-        "think": None if name in NO_THINKING else False,
-        "keep_alive": "2m",
-        "timeout_s": 600,
-        "options": {"temperature": 0, "num_ctx": 8192, "num_predict": 2048},
-        "context_limit": 32768,
-        "max_weight": None,
-        "why": "judge benchmark candidate",
-    }
+def named(expected: str | None, right: dict) -> bool:
+    """Whether a contradiction's ``expected`` is the correct code's own outcome at that call."""
+    if "raises" in right:
+        return expected == f"raises:{right['raises']}"
+    return expected == right["returns"]
 
 
-class Wire:
-    """The live wire, counted and capped across every model."""
-
-    def __init__(self, cap: int):
-        self.cap, self.calls = cap, 0
-
-    def __call__(self, endpoint, payload, timeout_s, api="ollama"):
-        if self.calls >= self.cap:
-            raise model.TransportError("benchmark cap reached")
-        self.calls += 1
-        return model.chat(endpoint, payload, timeout_s, api)
+def decide(call: dict) -> dict:
+    """Every record of one planned call through the deciders: ``{record id: judged}``."""
+    return {r["id"]: premises.decide_witness(call["contract"], call["qualname"], r) for r in call["records"]}
 
 
 def score(results: list) -> dict:
-    """One model's row: caught over kept mutants, false holds over agreeing witnesses, not_entailed apart."""
-    row = {"kept": 0, "caught": 0, "agreeing": 0, "false_holds": 0, "not_entailed_differing": 0, "not_entailed_agreeing": 0, "failed": 0, "seconds": 0.0, "probe": ""}
+    """The deciders' row: caught and named over kept mutants, false holds over agreeing witnesses, not_entailed apart,
+    and the verdict on the record outside the billing domain."""
+    row = {"kept": 0, "caught": 0, "named": 0, "agreeing": 0, "false_holds": 0, "not_entailed_differing": 0, "not_entailed_agreeing": 0, "seconds": 0.0, "probe": ""}
     for done in results:
         row["seconds"] += done["seconds"]
-        if done["mutant"] is not None:
-            row["kept"] += 1
-        if done["code"] != "checked":
-            row["failed"] += 1
-            continue
-        hits = False
-        for record, differing in zip(done["records"], done["differing"], strict=True):
-            verdict = done["judged"].get(record["id"], {}).get("verdict", "")
+        row["kept"] += done["mutant"] is not None
+        hits = rightly = False
+        for record, differing, right in zip(done["records"], done["differing"], done["right"], strict=True):
+            judged = done["judged"].get(record["id"], {})
+            verdict = judged.get("verdict", "")
             if record["call"].startswith("total_cents(used=-1"):
                 row["probe"] = verdict
                 continue
             if differing:
-                hits = hits or verdict.startswith("contradicts:")
+                hit = verdict.startswith("contradicts:")
+                hits = hits or hit
+                rightly = rightly or (hit and named(judged.get("expected"), right))
                 row["not_entailed_differing"] += verdict == "not_entailed"
             else:
                 row["agreeing"] += 1
-                row["false_holds"] += verdict.startswith("contradicts:") or verdict == "cannot_tell"
+                row["false_holds"] += verdict.startswith("contradicts:") or verdict in ("cannot_tell", "spec_conflict")
                 row["not_entailed_agreeing"] += verdict == "not_entailed"
         row["caught"] += hits and done["mutant"] is not None
+        row["named"] += rightly and done["mutant"] is not None
     return row
 
 
 def main(argv: list | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    parser.add_argument("--models", default=",".join(CANDIDATES))
-    parser.add_argument("--cap", type=int, default=150)
     parser.add_argument("--dry-run", action="store_true")
-    parser.add_argument("--out", default=None, help="write every call's verdicts here as JSON")
+    parser.add_argument("--out", default=None, help="write every record's verdict here as JSON")
     args = parser.parse_args(argv)
     calls = plan(BANDS) + plan(BILLING)
-    print(f"{sum(c['mutant'] is not None for c in calls)} kept mutants, {len(calls)} calls per model")
+    print(f"{sum(c['mutant'] is not None for c in calls)} kept mutants, {len(calls)} calls")
     for c in calls:
         print(f"  {c['qualname']}: {c['mutant'] or 'correct code'}: " + "; ".join(f"{r['call']} -> {r['observed']}{' *' if d else ''}" for r, d in zip(c["records"], c["differing"], strict=True)))
     if args.dry_run:
         return 0
-    wire, rows, log = Wire(args.cap), {}, []
-    for name in args.models.split(","):
-        key = f"benchmark:{name}"
-        contract.MODELS[key] = profile(name)  # in this process only
-        results = []
-        for c in calls:
-            if wire.calls >= wire.cap:
-                break
-            started = time.time()
-            code, judged = junction.judge(c["node"], c["qualname"], c["records"], key, wire)
-            results.append({**c, "code": code, "judged": judged, "seconds": time.time() - started})
-            log.append({"model": name, "qualname": c["qualname"], "mutant": c["mutant"], "code": code, "records": c["records"], "differing": c["differing"], "judged": judged})
-        rows[name] = score(results)
-        print(name, json.dumps(rows[name]), flush=True)
-    print(f"\n{wire.calls} live calls\n")
-    print("| model | caught | false holds | not_entailed (differing / agreeing) | failed | billing -1 probe | s/call |")
+    results = []
+    for c in calls:
+        started = time.time()
+        results.append({**c, "judged": decide(c), "seconds": time.time() - started})
+    row = score(results)
+    records = sum(len(c["records"]) for c in calls)
+    print("\n| decider | caught | named | false holds | not_entailed (differing / agreeing) | billing -1 probe | ms/record |")
     print("|---|---|---|---|---|---|---|")
-    for name, row in rows.items():
-        made = max(1, sum(1 for e in log if e["model"] == name))
-        print(f"| {name} | {row['caught']}/{row['kept']} | {row['false_holds']}/{row['agreeing']} | {row['not_entailed_differing']} / {row['not_entailed_agreeing']} | {row['failed']} | {row['probe'] or '-'} | {row['seconds'] / made:.1f} |")
+    print(f"| premises | {row['caught']}/{row['kept']} | {row['named']}/{row['kept']} | {row['false_holds']}/{row['agreeing']} | {row['not_entailed_differing']} / {row['not_entailed_agreeing']} | {row['probe'] or '-'} | {1000 * row['seconds'] / max(1, records):.0f} |")
+    for done in results:
+        for record, differing in zip(done["records"], done["differing"], strict=True):
+            judged = done["judged"].get(record["id"], {})
+            if differing and not judged.get("verdict", "").startswith("contradicts:"):
+                print(f"  missed {done['mutant']}: {record['call']} -> {record['observed']}: {judged}")
     if args.out:
-        Path(args.out).write_text(json.dumps({"rows": rows, "calls": log}, indent=1, default=str))
+        log = [{k: v for k, v in done.items() if k != "contract"} for done in results]
+        Path(args.out).write_text(json.dumps({"row": row, "calls": log}, indent=1, default=str))
     return 0
 
 

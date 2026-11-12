@@ -20,46 +20,1345 @@ finding   One authoring-gate result: ``{"function": <qualname>, "code": <code>, 
           ``premises:intent_unsatisfied:<test name>`` (the reference the premises define fails an intent test) ·
           ``premises:uncovered`` (detail names the region; a teacher question before any code) ·
           ``premises:overlap:<id>,<id>`` (two rules decide differently; the author's).
+
+Besides the frozen shapes:
+
+state     ``state(contract, qualname)``: ``known`` when the function's premises compile and their confirmation is of
+          the restatement they compile to now (an edit after confirming unconfirms), else ``premises:missing`` ·
+          ``premises:unconfirmed`` · ``premises:uncompilable:<why>``. Only ``known`` premises decide a witness.
+check     ``decide_records``'s code for one function's records: ``checked`` · ``nothing_to_check`` (no readable
+          record) · a ``state`` other than ``known`` · ``relations_failed:<why>`` (the sandboxed evaluation left no
+          answer: a machine fault, never a verdict).
 """
 
 from __future__ import annotations
 
+import ast
+import builtins
+import copy
+import hashlib
+import json
+import operator
+import subprocess
+import sys
+import tempfile
 from collections.abc import Callable
+from pathlib import Path, PurePosixPath
+
+from . import contract as contracts
+from . import detective, entail
+
+MISSING = "premises:missing"
+UNCONFIRMED = "premises:unconfirmed"
+UNCOMPILABLE = "premises:uncompilable:"
+UNCOVERED = "premises:uncovered"
+INTENT_UNSATISFIED = "premises:intent_unsatisfied:"
+OVERLAP = "premises:overlap:"
+READING_DIFFERS = "premises:reading_differs"
+
+CALL_ID = "@call"  # the record's call, pinned as one known premise (entail's frozen form); never a rule's verdict
+RESULTS_ID = "results"  # the declared ``results`` closing the outcomes, when they alone refute an observed outcome
+OPEN = "open:unstated"  # the outcome no rule names, when ``results`` is not declared: the set stays open
+ANSWER_PREFIX = "answer_"  # the premise a teacher's answer to an ask states (``with_answer``): one call, nothing else
+
+_SCALAR = ("int", "float", "str", "bool")
+_PYTHON = {"int": int, "float": (int, float), "str": str, "bool": bool, "list": list, "tuple": tuple, "dict": dict}
+_WORDS = {"<": "is less than", "<=": "is at most", ">": "is greater than", ">=": "is at least", "==": "is", "!=": "is not"}
+_KINDS = {"int": "an integer", "float": "a number", "str": "a string", "bool": "True or False", "list": "a list", "tuple": "a tuple", "dict": "a dict", "any": "any value"}
+
+
+# ── The call and the declared domain: a tiny interpreter over what contract._domain_ok admits (pure) ──────────────
+
+
+class _Undecided(Exception):
+    """The domain cannot be evaluated at this call, so the record counts as inside it and the deciders read it."""
+
+
+_TYPES = {"int": int, "float": float, "str": str, "bool": bool, "bytes": bytes, "list": list, "tuple": tuple, "dict": dict, "set": set, "frozenset": frozenset}
+_UNARY = {ast.Not: operator.not_, ast.USub: operator.neg, ast.UAdd: operator.pos, ast.Invert: operator.invert}
+_ARITHMETIC = {
+    ast.Add: operator.add, ast.Sub: operator.sub, ast.Mult: operator.mul, ast.Div: operator.truediv, ast.FloorDiv: operator.floordiv,
+    ast.Mod: operator.mod, ast.Pow: operator.pow, ast.LShift: operator.lshift, ast.RShift: operator.rshift,
+    ast.BitAnd: operator.and_, ast.BitOr: operator.or_, ast.BitXor: operator.xor,
+}
+_COMPARE = {
+    ast.Eq: operator.eq, ast.NotEq: operator.ne, ast.Lt: operator.lt, ast.LtE: operator.le, ast.Gt: operator.gt, ast.GtE: operator.ge,
+    ast.Is: operator.is_, ast.IsNot: operator.is_not, ast.In: lambda a, b: a in b, ast.NotIn: lambda a, b: a not in b,
+}
+_LARGEST = 4096  # bits, or items: the largest value a power, a shift or a repetition may build from a witness
+
+
+def _bounded(op: type, left: object, right: object) -> None:
+    """Refuse an operation whose result a witness could make enormous (a power, a shift, a repetition)."""
+    if op is ast.Pow and isinstance(left, int) and isinstance(right, int) and right > 0 and abs(left) > 1 and abs(left).bit_length() * right > _LARGEST:
+        raise _Undecided
+    if op is ast.LShift and isinstance(right, int) and right > _LARGEST:
+        raise _Undecided
+    if op is ast.Mult:
+        for seq, count in ((left, right), (right, left)):
+            if isinstance(seq, str | bytes | list | tuple) and isinstance(count, int) and len(seq) * count > _LARGEST:
+                raise _Undecided
+
+
+def _value(node: ast.AST, env: dict) -> object:
+    """A domain expression's value with the parameters bound in ``env``: names, constants, tuples, boolean operators,
+    ``not`` and unary signs, arithmetic, comparisons, and ``isinstance``/``len`` (``contract._domain_ok``)."""
+    if isinstance(node, ast.Constant):
+        return node.value
+    if isinstance(node, ast.Name):
+        if node.id in env:
+            return env[node.id]
+        if node.id in _TYPES:
+            return _TYPES[node.id]
+        raise _Undecided
+    if isinstance(node, ast.Tuple):
+        return tuple(_value(e, env) for e in node.elts)
+    if isinstance(node, ast.BoolOp):
+        result: object = None
+        for operand in node.values:
+            result = _value(operand, env)
+            if bool(result) == isinstance(node.op, ast.Or):
+                return result
+        return result
+    if isinstance(node, ast.UnaryOp):
+        return _UNARY[type(node.op)](_value(node.operand, env))
+    if isinstance(node, ast.BinOp):
+        left, right = _value(node.left, env), _value(node.right, env)
+        _bounded(type(node.op), left, right)
+        return _ARITHMETIC[type(node.op)](left, right)
+    if isinstance(node, ast.Compare):
+        left = _value(node.left, env)
+        for op, comparator in zip(node.ops, node.comparators, strict=True):
+            right = _value(comparator, env)
+            if not _COMPARE[type(op)](left, right):
+                return False
+            left = right
+        return True
+    if isinstance(node, ast.Call) and isinstance(node.func, ast.Name) and not node.keywords:
+        args = [_value(a, env) for a in node.args]
+        if node.func.id == "len" and len(args) == 1:
+            return len(args[0])
+        if node.func.id == "isinstance" and len(args) == 2:
+            return isinstance(args[0], args[1])
+    raise _Undecided
+
+
+def parameters(node: dict) -> ast.arguments | None:
+    """The function's parameters, from its filled signature or else its template's."""
+    signature = node.get("signature") or (node.get("ast_template") or {}).get("signature") if isinstance(node, dict) else None
+    if not isinstance(signature, dict):
+        return None
+    status, args = contracts.ast_from_json(signature.get("args"), "arguments")
+    return args if status == "ok" else None
+
+
+def bound(call: str, args: ast.arguments) -> dict:
+    """A record's call bound to the parameters as Python would bind it, each argument read as a literal: ``{name:
+    value}``. A call whose arguments are not literals, or that does not bind, is ``_Undecided``."""
+    tree = ast.parse(call, mode="eval").body
+    if not isinstance(tree, ast.Call):
+        raise _Undecided
+    positional = [*args.posonlyargs, *args.args]
+    given = [ast.literal_eval(a) for a in tree.args]
+    if len(given) > len(positional) and args.vararg is None:
+        raise _Undecided
+    env = {p.arg: v for p, v in zip(positional, given, strict=False)}
+    if args.vararg is not None:
+        env[args.vararg.arg] = tuple(given[len(positional):])
+    by_name = {p.arg for p in [*args.args, *args.kwonlyargs]}
+    extra = {}
+    for keyword in tree.keywords:
+        if keyword.arg is None or keyword.arg in env:
+            raise _Undecided
+        if keyword.arg in by_name:
+            env[keyword.arg] = ast.literal_eval(keyword.value)
+        elif args.kwarg is not None:
+            extra[keyword.arg] = ast.literal_eval(keyword.value)
+        else:
+            raise _Undecided
+    if args.kwarg is not None:
+        env[args.kwarg.arg] = extra
+    names = [p.arg for p in positional]
+    defaults = dict(zip(names[len(names) - len(args.defaults):], args.defaults, strict=True))
+    defaults.update({p.arg: d for p, d in zip(args.kwonlyargs, args.kw_defaults, strict=True) if d is not None})
+    for name in [*names, *(p.arg for p in args.kwonlyargs)]:
+        if name not in env:
+            if name not in defaults:
+                raise _Undecided
+            env[name] = ast.literal_eval(defaults[name])
+    return env
+
+
+_UNEVALUABLE = (_Undecided, SyntaxError, TypeError, ValueError, ArithmeticError, KeyError, RecursionError, MemoryError)
+
+
+def _outside(node: dict, env: dict) -> bool:
+    """Whether bound values lie outside the function's declared ``domain``: False when none is declared, or when it
+    cannot be evaluated at these values."""
+    domain = node.get("domain") if isinstance(node, dict) else None
+    if not contracts._domain_ok(domain):
+        return False
+    try:
+        return not _value(ast.parse(domain, mode="eval").body, env)
+    except _UNEVALUABLE:
+        return False
+
+
+def outside_domain(node: dict, record: dict) -> bool:
+    """Whether a record's call lies outside the function's declared ``domain`` (False when none is declared).
+
+    The domain is evaluated by a small interpreter, never ``eval``, over the call's arguments bound to the function's
+    parameters. Only a domain that evaluates, and is false, puts a record outside: one that cannot be evaluated at
+    this call (an argument that is not a literal, a call that does not bind, an operation that fails or would build an
+    enormous value) leaves the record inside, so the deciders read it."""
+    call = record.get("call") if isinstance(record, dict) else None
+    args = parameters(node) if isinstance(node, dict) else None
+    if not isinstance(call, str) or args is None:
+        return False
+    try:
+        env = bound(call, args)
+    except _UNEVALUABLE:
+        return False
+    return _outside(node, env)
+
+
+# ── Compiling a function's premises (pure) ───────────────────────────────────────────────────────────────────────
+
+
+def _canonical(outcome: str) -> str:
+    """An outcome in one spelling: ``returns:<repr of the literal>`` or ``raises:<Name>`` (``returns:"a"`` is
+    ``returns:'a'``)."""
+    kind, _, rest = outcome.partition(":")
+    return f"returns:{ast.literal_eval(rest)!r}" if kind == "returns" else outcome
+
+
+def _observed(observed: object) -> str:
+    """A record's observed outcome as an outcome: ``returns:<repr>``, its text kept when it is no literal, or
+    ``raises:<Name>``."""
+    observed = observed if isinstance(observed, dict) else {}
+    if "raises" in observed:
+        return f"raises:{observed['raises']}"
+    text = str(observed.get("returns"))
+    try:
+        return f"returns:{ast.literal_eval(text)!r}"
+    except _UNEVALUABLE:
+        return f"returns:{text}"
+
+
+def _expected(outcome: str) -> str:
+    """An outcome as a derived test's ``expected``: the literal, or ``raises:<Name>``."""
+    kind, _, rest = outcome.partition(":")
+    return rest if kind == "returns" else outcome
+
+
+def _statable(expected: str) -> bool:
+    """Whether a derived test can state ``expected`` (``contract._derived_ok``'s reading)."""
+    plain = expected.removeprefix("!=")
+    if contracts._derived_raises(plain) is not None:
+        return True
+    try:
+        ast.literal_eval(plain)
+    except _UNEVALUABLE:
+        return False
+    return True
+
+
+def _entail_type(kind: object) -> object:
+    """A declared input's type as ``entail`` reads it, or None for one rules cannot read (a collection, ``any``)."""
+    if kind in _SCALAR:
+        return kind
+    if isinstance(kind, dict) and isinstance(kind.get("enum"), list):
+        return ("enum", tuple(kind["enum"]))
+    return None
+
+
+def _reads(tree: ast.AST) -> set:
+    return {n.id for n in ast.walk(tree) if isinstance(n, ast.Name)}
+
+
+def _equality(tree: ast.AST) -> tuple | None:
+    """``<left> == <right>`` as ``(left, right)``, or None."""
+    if isinstance(tree, ast.Compare) and len(tree.ops) == 1 and isinstance(tree.ops[0], ast.Eq):
+        return tree.left, tree.comparators[0]
+    return None
+
+
+def _defines(holds: str) -> tuple:
+    """What a defining relation gives the result: ``(expression, open)``, or ``(None, None)`` for a property.
+
+    Two forms define, and only these (the integrator, 2026-11-12: one form, the guarded ``raised is not None or
+    result == <e>`` stays a property): ``result == <e>`` (either way round), defining it everywhere its ``when``
+    holds; and ``SILENT if <open> else result == <e>``, defining it except where ``<open>`` holds, a region the premises
+    leave open on purpose. Neither ``<e>`` nor ``<open>`` reads ``result`` or ``raised``. Where a refusal relation's
+    condition holds, no definition applies."""
+    tree = ast.parse(holds, mode="eval").body
+    opened = None
+    if isinstance(tree, ast.IfExp) and isinstance(tree.body, ast.Name) and tree.body.id == "SILENT" and not _reads(tree.test) & {"result", "raised"}:
+        opened, tree = ast.unparse(tree.test), tree.orelse
+    pair = _equality(tree)
+    for named, other in (pair, pair[::-1]) if pair else ():
+        if isinstance(named, ast.Name) and named.id == "result" and not _reads(other) & {"result", "raised"}:
+            return ast.unparse(other), opened
+    return None, None
+
+
+def _refusal(holds: str, conditions: list) -> dict | None:
+    """A refusal relation, ``(raised == '<Exception>') == <condition>`` (either way round) with no ``when``: the call is
+    refused with that exception exactly where the condition holds. ``{"exception", "cond"}``, or None."""
+    pair = _equality(ast.parse(holds, mode="eval").body)
+    if conditions or pair is None:
+        return None
+    for named, other in (pair, pair[::-1]):
+        inner = _equality(named)
+        if inner is None or _reads(other) & {"result", "raised"}:
+            continue
+        for raised, exception in (inner, inner[::-1]):
+            if isinstance(raised, ast.Name) and raised.id == "raised" and isinstance(exception, ast.Constant) and contracts._derived_raises(f"raises:{exception.value}"):
+                return {"exception": exception.value, "cond": ast.unparse(other)}
+    return None
+
+
+def _when(qualname: str, conditions: list, types: dict) -> object:
+    """A conjunction of ``[parameter, comparison, constant]`` as an entail formula, None for always; ``""`` when a
+    condition reads an input rules cannot read."""
+    literals = [entail.Literal(f"{qualname}.{name}", op, value) for name, op, value in conditions]
+    if any(literal.key not in types for literal in literals):
+        return ""
+    return entail.AllOf(tuple(literals)) if literals else None
+
+
+def _signature(node: dict, inputs: dict) -> dict:
+    """How the function binds its arguments, for the references: its parameters by position and by keyword only,
+    and each default as its source; from its signature, or the premises' inputs in their order when it has none."""
+    args = parameters(node)
+    if args is None:
+        return {"positional": list(inputs), "keyword": [], "defaults": {}}
+    positional = [a.arg for a in [*args.posonlyargs, *args.args]]
+    defaults = {name: ast.unparse(d) for name, d in zip(positional[len(positional) - len(args.defaults):], args.defaults, strict=True)}
+    defaults.update({a.arg: ast.unparse(d) for a, d in zip(args.kwonlyargs, args.kw_defaults, strict=True) if d is not None})
+    return {"positional": positional, "keyword": [a.arg for a in args.kwonlyargs], "defaults": defaults}
 
 
 def compile_premises(contract: dict, qualname: str) -> dict | str:
     """A function's premises compiled for both deciders: its ``entail.Premise`` rules with integer-normalised
     comparisons and one joint result enumeration, its relations as checked expressions, its types; or a refusal code
-    (``premises:missing`` · ``premises:uncompilable:<why>``)."""
-    raise NotImplementedError
+    (``premises:missing`` · ``premises:uncompilable:<why>``).
+
+    The compiled form: ``qualname``, ``function``; ``inputs`` as declared and ``signature`` (how a call binds);
+    ``types``, each input rules can read under its key ``<qualname>.<parameter>``; ``result_key``
+    (``<qualname>.result``); ``results``, the declared outcomes in one spelling, ``[]`` when the set is open; ``rules``,
+    each ``{"id", "when", "then", "clause", "premise"}`` (the condition triples, the outcome, and the entail premise
+    ``when -> result == then``; entail normalises integer comparisons, ``x <= 12`` being ``x < 13``); ``relations``,
+    each ``{"id", "when", "holds", "defines", "open", "refusal", "clause", "formula"}`` (``defines`` the expression a
+    defining relation gives the result and ``open`` where it leaves the result open, ``_defines``; ``refusal`` the
+    exception a refusal relation raises and its condition, ``_refusal``; ``formula`` its ``when`` for entail, ``""``
+    when it reads a collection); ``status`` and
+    ``confirmation`` as written. The declared domain stays the function's own (``domain``), read where it is needed by
+    the one interpreter that evaluates it (``outside_domain``), in any form ``contract._domain_ok`` admits.
+
+    Why a structurally valid set of premises can still be refused (``<why>``): ``structure`` (the contract's own check
+    fails), ``inputs`` (the inputs are not the function's parameters), ``rule:<id>:not_scalar`` (a condition reads a
+    collection), ``rule:<id>:<entail's formula problem>`` (``op_not_for_type`` for an ordering on a str, bool or
+    enumerated input; ``value_not_of_type`` for a constant of another type), the same for ``relation:<id>`` conditions.
+    """
+    node = contracts._find(contract, qualname)[0] if isinstance(contract, dict) else None
+    if not isinstance(node, dict) or "premises" not in node:
+        return MISSING
+    premises = node["premises"]
+    if not contracts._premises_ok(premises, contracts._function_names_of(node)):
+        return f"{UNCOMPILABLE}structure"
+    inputs = dict(premises["inputs"])
+    signature = _signature(node, inputs)
+    if parameters(node) is not None and set(signature["positional"] + signature["keyword"]) != set(inputs):
+        return f"{UNCOMPILABLE}inputs"
+    types = {f"{qualname}.{name}": _entail_type(kind) for name, kind in inputs.items() if _entail_type(kind) is not None}
+    result_key = f"{qualname}.result"
+    rules = []
+    for rule in premises.get("rules") or []:
+        when = _when(qualname, rule["when"], types)
+        if when == "":
+            return f"{UNCOMPILABLE}rule:{rule['id']}:not_scalar"
+        problem = entail.formula_problem(when, types) if when is not None else "ok"
+        if problem != "ok":
+            return f"{UNCOMPILABLE}rule:{rule['id']}:{problem.partition(':')[0]}"
+        then = _canonical(rule["then"])
+        premise = entail.Premise(rule["id"], when, entail.Literal(result_key, "==", then), "known")
+        rules.append({"id": rule["id"], "when": [list(c) for c in rule["when"]], "then": then, "clause": rule["clause"], "premise": premise})
+    relations = []
+    for relation in premises.get("relations") or []:
+        formula = _when(qualname, relation["when"], types)
+        problem = entail.formula_problem(formula, types) if formula not in (None, "") else "ok"
+        if problem != "ok":
+            return f"{UNCOMPILABLE}relation:{relation['id']}:{problem.partition(':')[0]}"
+        defines, opened = _defines(relation["holds"])
+        relations.append({
+            "id": relation["id"], "when": [list(c) for c in relation["when"]], "holds": relation["holds"], "defines": defines, "open": opened,
+            "refusal": _refusal(relation["holds"], relation["when"]), "clause": relation["clause"], "formula": formula,
+        })
+    return {
+        "qualname": qualname,
+        "function": node["function"],
+        "inputs": inputs,
+        "signature": signature,
+        "types": types,
+        "result_key": result_key,
+        "results": [_canonical(r) for r in premises.get("results") or []],
+        "rules": rules,
+        "relations": relations,
+        "status": premises["status"],
+        "confirmation": premises.get("confirmation"),
+    }
+
+
+# ── The restatement and its confirmation ─────────────────────────────────────────────────────────────────────────
+
+
+def _kind_words(kind: object) -> str:
+    if isinstance(kind, dict):
+        return "one of " + ", ".join(repr(v) for v in kind["enum"])
+    return _KINDS.get(str(kind), str(kind))
+
+
+def _outcome_words(outcome: str) -> str:
+    kind, _, rest = outcome.partition(":")
+    return f"it returns {rest}" if kind == "returns" else f"it raises {rest}"
+
+
+def _conditions_words(conditions: list) -> str:
+    return " and ".join(f"{name} {_WORDS[op]} {value!r}" for name, op, value in conditions) if conditions else ""
 
 
 def restatement(compiled: dict) -> str:
-    """The premises in plain words, generated from the compiled form, for the teacher to confirm or correct."""
-    raise NotImplementedError
+    """The premises in plain words, generated from the compiled form, for the teacher to confirm or correct.
+
+    Every line is built from the compiled premises: the inputs and their types, whether the outcomes are closed and
+    which they are, each rule as its conditions and outcome, each relation as its condition and its expression. The
+    author's wording appears only quoted, as each premise's clause. The status, the confirmation and the declared
+    domain are not part of it, so confirming changes nothing it says, and an answer that declares a domain does not
+    unconfirm the premises."""
+    lines = [f"{compiled['qualname']}({', '.join(compiled['inputs'])})"]
+    lines += [f"  {name} is {_kind_words(kind)}." for name, kind in compiled["inputs"].items()]
+    if compiled["results"]:
+        lines.append("  Its outcome is exactly one of these, and nothing else: " + "; ".join(_outcome_words(o) for o in compiled["results"]) + ".")
+    elif compiled["rules"]:
+        lines.append("  Its outcomes are open: where no rule applies, nothing is decided.")
+    for rule in compiled["rules"]:
+        when = _conditions_words(rule["when"])
+        lines.append(f"  Rule {rule['id']}: {'when ' + when if when else 'always'}, {_outcome_words(rule['then'])}. The brief: {json.dumps(rule['clause'], ensure_ascii=False)}")
+    for relation in compiled["relations"]:
+        when = _conditions_words(relation["when"])
+        lines.append(f"  Relation {relation['id']}: {'when ' + when if when else 'always'}, {_relation_words(relation)}. The brief: {json.dumps(relation['clause'], ensure_ascii=False)}")
+    if compiled["relations"]:
+        lines.append("  In a relation, result is the value returned (None when it raises) and raised is the name of the exception raised (None when it returns).")
+    if any(_reads(ast.parse(r["holds"], mode="eval")) & set(contracts.RELATION_NAMES) for r in compiled["relations"]):
+        lines.append("  SILENT marks a case the premises leave open, a question for the teacher; refuses(f, ...) is whether f's premises refuse that call.")
+    return "\n".join(lines) + "\n"
+
+
+def _relation_words(relation: dict) -> str:
+    """What one relation says, in the restatement: a refusal, a definition (with the region it leaves open), or a
+    property as its expression."""
+    if relation["refusal"] is not None:
+        refused = relation["refusal"]
+        return f"it raises {refused['exception']} exactly when {refused['cond']}, and then no definition applies"
+    if relation["defines"] is not None and relation["open"] is not None:
+        return f"the result is {relation['defines']}, except where {relation['open']}, which the premises leave open"
+    if relation["defines"] is not None:
+        return f"the result is {relation['defines']}"
+    return f"this holds: {relation['holds']}"
+
+
+def digest(compiled: dict) -> str:
+    """The sha256 of the restatement, as a confirmation records it."""
+    return hashlib.sha256(restatement(compiled).encode("utf-8")).hexdigest()
+
+
+def _state(compiled: dict | str) -> str:
+    if isinstance(compiled, str):
+        return compiled
+    confirmation = compiled["confirmation"]
+    if compiled["status"] == "known" and isinstance(confirmation, dict) and confirmation.get("restatement") == digest(compiled):
+        return "known"
+    return UNCONFIRMED
+
+
+def _explained(compiled: dict | str) -> str:
+    if isinstance(compiled, str):
+        return {MISSING: "the function states no premises: nothing can decide its witnesses"}.get(compiled, "the premises do not compile")
+    now = digest(compiled)
+    if _state(compiled) == "known":
+        return f"confirmed by {compiled['confirmation']['by']} (sha256 {now})"
+    confirmation = compiled["confirmation"]
+    if isinstance(confirmation, dict):
+        return f"the confirmation by {confirmation.get('by')} is stale: it confirmed the restatement with sha256 {confirmation.get('restatement')}, and the premises now restate as sha256 {now}"
+    return f"the teacher has not confirmed this restatement (sha256 {now})"
+
+
+def explain(contract: dict, qualname: str) -> str:
+    """Why a function's premises are in the ``state`` they are, in a sentence: who confirmed them; that the teacher has
+    not; or that the confirmation is stale (it names a restatement the premises no longer compile to)."""
+    return _explained(compile_premises(contract, qualname))
+
+
+def state(contract: dict, qualname: str) -> str:
+    """Whether a function's premises can decide its witnesses: ``known`` when they compile and their confirmation is of
+    the restatement they compile to now, else ``premises:missing`` · ``premises:unconfirmed`` (never confirmed, or
+    edited since: the digest no longer matches) · ``premises:uncompilable:<why>``."""
+    return _state(compile_premises(contract, qualname))
 
 
 def confirm(contract: dict, qualname: str, by: str) -> tuple:
     """``("confirmed", contract)`` with the function's premises' status ``known`` and the confirmation recorded
-    (who, and the digest of the restatement confirmed), or ``(code, contract)``."""
-    raise NotImplementedError
+    (who, and the digest of the restatement confirmed), or ``(code, contract)``.
+
+    The codes: ``bad_confirmer`` (no one named) and ``compile_premises``'s. The contract given is never changed."""
+    if not isinstance(by, str) or not by.strip():
+        return "bad_confirmer", contract
+    compiled = compile_premises(contract, qualname)
+    if isinstance(compiled, str):
+        return compiled, contract
+    new = copy.deepcopy(contract)
+    premises = contracts._find(new, qualname)[0]["premises"]
+    premises["status"] = "known"
+    premises["confirmation"] = {"by": by.strip(), "restatement": digest(compiled)}
+    return "confirmed", new
+
+
+# ── The evaluator: references and relations, in a sandboxed interpreter ─────────────────────────────────────────
+#
+# Run as ``python -I -B -c _EVALUATOR`` with a JSON spec on stdin, under ``detective.sandboxed``; or written as the
+# module an intent-test file imports, for the authoring gate. Every function is a reference computed from its premises
+# (its refusals, its rules, then its defining relations), so a relation that names another function reads that
+# function's definition, recursively, and never written code; ``refuses(f, ...)`` reads only f's refusals. Its own names start with ``_premise`` so that no contract's
+# function shadows one.
+
+_EVALUATOR = r'''
+import ast as _premise_ast
+import builtins as _premise_builtins
+import json as _premise_json
+import sys as _premise_sys
+
+
+class PremisesUndecided(Exception):
+    """No premise decides the result at this call: a region the premises leave undecided."""
+
+
+class PremisesSilent(Exception):
+    """The premises leave the result open here on purpose (``SILENT``): a question for the teacher."""
+
+
+class PremisesConflict(Exception):
+    """Two premises decide different outcomes at this call."""
+
+
+class PremisesDefineNoResult(Exception):
+    """The function's premises state properties only, or it has none: they define no result to compute."""
+
+
+class PremisesNotBoolean(Exception):
+    """A relation or a refusal's condition evaluated to something other than True, False or SILENT."""
+
+
+class _PremiseSilent:
+    """``SILENT``: what a relation evaluates to where the premises leave the case open."""
+
+    def __repr__(self):
+        return "SILENT"
+
+
+_PREMISE_SILENT = _PremiseSilent()
+_PREMISE_OPS = {
+    "<": lambda a, b: a < b, "<=": lambda a, b: a <= b, ">": lambda a, b: a > b,
+    ">=": lambda a, b: a >= b, "==": lambda a, b: a == b, "!=": lambda a, b: a != b,
+}
+
+
+def _premise_when(conditions, env):
+    return all(_PREMISE_OPS[op](env[name], value) for name, op, value in conditions)
+
+
+def _premise_truth(value, what):
+    if value is not True and value is not False:
+        raise PremisesNotBoolean(f"{what} gave {type(value).__name__}")
+    return value
+
+
+def _premise_bind(params, args, kwargs):
+    names, keywords, defaults = params["positional"], params["keyword"], params["defaults"]
+    if len(args) > len(names):
+        raise TypeError(f"{len(args)} arguments for {len(names)} parameters")
+    env = dict(zip(names, args))
+    for key, value in kwargs.items():
+        if key in env or key not in names + keywords:
+            raise TypeError(f"unexpected argument {key}")
+        env[key] = value
+    for name in names + keywords:
+        if name not in env:
+            if name not in defaults:
+                raise TypeError(f"missing argument {name}")
+            env[name] = _premise_ast.literal_eval(defaults[name])
+    return env
+
+
+def _premise_fired(name, function, env):
+    fired = sorted({outcome for when, outcome in function["rules"] if _premise_when(when, env)})
+    if len(fired) > 1:
+        raise PremisesConflict(f"{name}: {', '.join(fired)}")
+    return fired[0] if fired else None
+
+
+def _premise_refusal(name, function, env, space):
+    """The exception the function's premises refuse this call with, or None: a refusal relation whose condition holds,
+    else a rule that fires with a raise."""
+    names = {**space, **env}
+    for exception, cond in function["refusals"]:
+        value = eval(cond, names)
+        if value is _PREMISE_SILENT:
+            raise PremisesSilent(f"{name}: the premises leave {env} open")
+        if _premise_truth(value, f"{name}: the refusal condition {cond}"):
+            return exception
+    fired = _premise_fired(name, function, env)
+    return fired.partition(":")[2] if fired and fired.startswith("raises:") else None
+
+
+def _premise_reference(name, function, space):
+    def reference(*args, **kwargs):
+        env = _premise_bind(function["params"], args, kwargs)
+        refused = _premise_refusal(name, function, env, space)
+        if refused is not None:
+            raise space[refused]()
+        fired = _premise_fired(name, function, env)
+        if fired:
+            return _premise_ast.literal_eval(fired.partition(":")[2])
+        names, silent = {**space, **env}, False
+        for when, expression, opened in function["defines"]:
+            if not _premise_when(when, env):
+                continue
+            if opened is not None and _premise_truth(eval(opened, names), f"{name}: where {opened}"):
+                silent = True
+                continue
+            return eval(expression, names)
+        if silent:
+            raise PremisesSilent(f"{name}: the premises leave {env} open")
+        if not function["rules"] and not function["defines"]:
+            raise PremisesDefineNoResult(name)
+        raise PremisesUndecided(f"{name}: no premise decides {env}")
+
+    def refusal(*args, **kwargs):
+        return _premise_refusal(name, function, _premise_bind(function["params"], args, kwargs), space)
+
+    reference.__name__ = name
+    reference._premise_refusal = refusal
+    return reference
+
+
+def _premise_refuses(function, *args, **kwargs):
+    """``refuses(f, *args)``: whether f's premises refuse that call, by its refusal relations and its raising rules,
+    never by computing its result."""
+    return function._premise_refusal(*args, **kwargs) is not None
+
+
+def _premise_scope(spec):
+    allowed = {name: getattr(_premise_builtins, name) for name in spec["builtins"] if hasattr(_premise_builtins, name)}
+    space = {"__builtins__": allowed}
+    given = {"SILENT": _PREMISE_SILENT, "refuses": _premise_refuses}
+    space.update({name: given[name] for name in spec["names"]})
+    for name in spec["exceptions"]:
+        found = getattr(_premise_builtins, name, None)
+        space[name] = found if isinstance(found, type) and issubclass(found, BaseException) else type(name, (Exception,), {})
+    for name, function in spec["functions"].items():
+        space[name] = _premise_reference(name, function, space)
+    return space
+
+
+def _premise_failed(error):
+    kind = "not_boolean" if isinstance(error, PremisesNotBoolean) else type(error).__name__
+    return {"applies": True, "holds": None, "error": f"relations_failed:{kind}", "detail": f"{type(error).__name__}: {error}"[:300]}
+
+
+def _premise_case(relations, names):
+    """Every relation at one call. A refusal relation first gives its condition; where one holds, no definition
+    applies, and where one is SILENT neither it nor any definition applies (whether the call is refused is open, so
+    its value is too). A refusal decides only whether the call raises: where its condition fails and the call did not raise its
+    exception, it says nothing of the value, so it does not apply. A relation that evaluates to SILENT does not apply;
+    True holds, False refutes, anything else fails."""
+    refusing, silenced, broken, conds = False, False, None, {}
+    for relation in relations:
+        if relation["refusal"] is not None:
+            try:
+                value = eval(relation["refusal"]["cond"], dict(names))
+                conds[relation["id"]] = value if value is _PREMISE_SILENT else _premise_truth(value, "the refusal condition")
+                silenced = silenced or value is _PREMISE_SILENT
+                refusing = refusing or conds[relation["id"]] is True
+            except Exception as error:
+                conds[relation["id"]], broken = error, broken or error
+    verdicts = {}
+    for relation in relations:
+        try:
+            if not _premise_when(relation["when"], names):
+                verdicts[relation["id"]] = {"applies": False}
+                continue
+            if relation["refusal"] is not None:
+                cond = conds[relation["id"]]
+                if isinstance(cond, Exception):
+                    raise cond
+                if cond is _PREMISE_SILENT:
+                    verdicts[relation["id"]] = {"applies": False, "silent": True}
+                    continue
+                exception = relation["refusal"]["exception"]
+                holds = (names["raised"] == exception) == cond
+                if holds and not cond:
+                    verdicts[relation["id"]] = {"applies": False}  # not refused, and not raised: it says nothing of the value
+                    continue
+                verdicts[relation["id"]] = {"applies": True, "holds": holds, "forces": cond, "expected": None if holds or not cond else f"raises:{exception}"}
+                continue
+            if relation["defines"] is not None:
+                if broken is not None:
+                    raise broken
+                if refusing:
+                    verdicts[relation["id"]] = {"applies": False}
+                    continue
+                if silenced:
+                    verdicts[relation["id"]] = {"applies": False, "silent": True}
+                    continue
+            value = eval(relation["holds"], dict(names))
+            if value is _PREMISE_SILENT:
+                verdicts[relation["id"]] = {"applies": False, "silent": True}
+                continue
+            holds = _premise_truth(value, "the relation")
+            expected = repr(eval(relation["defines"], dict(names))) if not holds and relation["defines"] is not None else None
+            verdicts[relation["id"]] = {"applies": True, "holds": holds, "forces": relation["defines"] is not None, "expected": expected}
+        except Exception as error:  # a relation that cannot be evaluated at this call
+            verdicts[relation["id"]] = _premise_failed(error)
+    return verdicts
+
+
+def _premise_relations(spec, space):
+    out = []
+    for case in spec["cases"]:
+        names = dict(space)
+        names.update({key: _premise_ast.literal_eval(value) for key, value in case["env"].items()})
+        names["raised"] = case["raised"]
+        if case["raised"] is not None:
+            names["result"] = None
+        else:
+            try:
+                names["result"] = _premise_ast.literal_eval(case["result"])
+            except (ValueError, TypeError, SyntaxError, MemoryError, RecursionError):
+                pass  # no literal returned: a relation that reads the result cannot be evaluated
+        out.append(_premise_case(spec["relations"], names))
+    return out
+
+
+def _premise_call(spec, space):
+    args = [_premise_ast.literal_eval(a) for a in spec["args"]]
+    kwargs = {key: _premise_ast.literal_eval(value) for key, value in spec["kwargs"].items()}
+    try:
+        value = space[spec["function"]](*args, **kwargs)
+    except Exception as error:
+        return {"raises": type(error).__name__, "message": str(error)[:300]}
+    return {"returns": repr(value)}
+
+
+if __name__ == "__main__":
+    _premise_spec = _premise_json.loads(_premise_sys.stdin.read())
+    _premise_task = {"relations": _premise_relations, "call": _premise_call}[_premise_spec["task"]]
+    print(_premise_json.dumps(_premise_task(_premise_spec, _premise_scope(_premise_spec))))
+'''
+
+
+def _definition(compiled: dict | str, node: dict) -> dict:
+    """One function as the evaluator builds its reference: how it binds, its refusal relations, its rules, and its
+    defining relations (each with the region it leaves open); none of any for a function whose premises cannot be used,
+    so that calling it is ``PremisesDefineNoResult``."""
+    if isinstance(compiled, str):
+        inputs = (node.get("premises") or {}).get("inputs") if isinstance(node.get("premises"), dict) else None
+        return {"params": _signature(node, inputs if isinstance(inputs, dict) else {}), "refusals": [], "rules": [], "defines": []}
+    relations = compiled["relations"]
+    return {
+        "params": compiled["signature"],
+        "refusals": [[r["refusal"]["exception"], r["refusal"]["cond"]] for r in relations if r["refusal"] is not None],
+        "rules": [[rule["when"], rule["then"]] for rule in compiled["rules"]],
+        "defines": [[r["when"], r["defines"], r["open"]] for r in relations if r["defines"] is not None],
+    }
+
+
+def _spec(contract: dict, confirmed: bool) -> dict:
+    """What the evaluator reads for a contract: the allowlisted builtins and the relation names
+    (``contract.RELATION_NAMES``), every exception a premise raises, and every module-level function's definition by
+    its name. ``confirmed``: only premises the teacher confirmed define a result (the deciders); otherwise every set
+    that compiles does (the authoring gate, before confirmation)."""
+    functions: dict = {}
+    exceptions: set = set()
+    for qualname in contracts.call_order(contract):
+        node, _kind, lineage = contracts._find(contract, qualname)
+        if any(contracts._find(contract, parent)[1] == "class" for parent in lineage):
+            continue  # a method has no module-level reference
+        compiled = compile_premises(contract, qualname)
+        usable = compiled if isinstance(compiled, dict) and (not confirmed or _state(compiled) == "known") else MISSING
+        functions.setdefault(node["function"], _definition(usable, node))
+        if isinstance(compiled, dict):
+            exceptions |= {r["then"].partition(":")[2] for r in compiled["rules"] if r["then"].startswith("raises:")}
+            exceptions |= {r["refusal"]["exception"] for r in compiled["relations"] if r["refusal"] is not None}
+    return {"builtins": sorted(contracts.RELATION_BUILTINS), "names": sorted(contracts.RELATION_NAMES), "exceptions": sorted(exceptions), "functions": functions}
+
+
+def _python(eng: dict | None) -> str:
+    return (eng or {}).get("python") or sys.executable
+
+
+def _evaluate(spec: dict, eng: dict | None = None, timeout_s: float = 120) -> tuple:
+    """One run of the evaluator under the sandbox, in a scratch folder it alone may write: ``("ok", its answer)`` or
+    ``(why, None)``: ``timeout`` · ``os:<error>`` · ``exit_<code>`` · ``unreadable``."""
+    with tempfile.TemporaryDirectory(prefix="uroboros-premises-") as folder:
+        command = detective.sandboxed([_python(eng), "-I", "-B", "-c", _EVALUATOR], Path(folder))
+        try:
+            done = subprocess.run(command, input=json.dumps(spec), cwd=folder, text=True, capture_output=True, check=False, timeout=timeout_s)
+        except subprocess.TimeoutExpired:
+            return "timeout", None
+        except OSError as exc:
+            return f"os:{type(exc).__name__}", None
+    if done.returncode != 0:
+        return f"exit_{done.returncode}", None
+    try:
+        return "ok", json.loads(done.stdout)
+    except ValueError:
+        return "unreadable", None
+
+
+# ── Deciding a witness ───────────────────────────────────────────────────────────────────────────────────────────
+
+
+def _judged(verdict: str, expected: str | None = None, clause: str | None = None, by: list | tuple = ()) -> dict:
+    return {"verdict": verdict, "expected": expected, "clause": clause, "by": list(by)}
+
+
+def _typed(compiled: dict, env: dict) -> bool:
+    """Whether each argument is of its declared input type (an int is not a bool; an enumerated input one of its
+    values, by type and value): a call outside the declared types is outside the domain."""
+    for name, kind in compiled["inputs"].items():
+        if name not in env:
+            return False
+        value = env[name]
+        if isinstance(kind, dict):
+            if not any(type(value) is type(member) and value == member for member in kind["enum"]):
+                return False
+        elif kind != "any" and (isinstance(value, bool) and kind != "bool" or not isinstance(value, _PYTHON[kind])):
+            return False
+    return True
+
+
+def _rules_say(compiled: dict, env: dict, observed: str) -> dict | None:
+    """What the rules decide at the call, by ``entail.decide`` with the call pinned: ``{"say": "force" | "refute" |
+    "conflict" | "cannot", "by", "expected", "clause"}``; None when no rule decides it."""
+    if not compiled["rules"]:
+        return None
+    result_key = compiled["result_key"]
+    pins = tuple(entail.Literal(key, "==", env[key.rpartition(".")[2]]) for key in compiled["types"])
+    premises = [entail.Premise(CALL_ID, None, entail.AllOf(pins), "known"), *(rule["premise"] for rule in compiled["rules"])]
+    outcomes = compiled["results"] or list(dict.fromkeys([*(rule["then"] for rule in compiled["rules"]), observed, OPEN]))
+    types = {**compiled["types"], result_key: ("enum", tuple(outcomes))}
+    clauses = {rule["id"]: rule["clause"] for rule in compiled["rules"]}
+
+    def ids(decision: entail.Decision) -> list:
+        return [i for i in decision.proof if i != CALL_ID]
+
+    asked = entail.decide(premises, entail.Literal(result_key, "==", observed), types)
+    if asked.result == entail.INCONSISTENT:
+        return {"say": "conflict", "by": ids(asked), "expected": None, "clause": None}
+    if asked.result == entail.ENTAILED:
+        found = ids(asked)
+        return {"say": "force", "by": found, "expected": None, "clause": clauses.get(found[0]) if found else None}
+    if asked.result == entail.UNSUPPORTED:
+        return {"say": "cannot", "by": [], "expected": None, "clause": None}
+    if asked.result != entail.REFUTED:
+        return None
+    for outcome in (o for o in outcomes if o not in (observed, OPEN)):
+        decided = entail.decide(premises, entail.Literal(result_key, "==", outcome), types)
+        if decided.result == entail.ENTAILED:
+            found = ids(decided)
+            return {"say": "refute", "by": found, "expected": _expected(outcome), "clause": clauses.get(found[0]) if found else None}
+    found = ids(asked) or [RESULTS_ID]
+    clause = clauses.get(found[0]) or "the declared outcomes: " + "; ".join(_outcome_words(o) for o in compiled["results"])
+    return {"say": "refute", "by": found, "expected": None, "clause": clause}
+
+
+def _relations_say(compiled: dict, evaluated: dict) -> list:
+    """What each relation decides at the call, from the evaluator's answer. One that does not apply there (its
+    ``when`` fails, it evaluates to ``SILENT``, or it is a definition where a refusal's condition holds) decides
+    nothing. A definition that holds, or a refusal whose condition holds and was obeyed, forces the observed outcome;
+    any other relation that holds only agrees with it. One that fails refutes it, with the value a definition computes
+    there, or ``raises:<Exception>`` for a refusal whose condition holds. One that cannot be evaluated, or evaluates to
+    anything but True, False or SILENT, cannot tell, its why ``relations_failed:<why>``."""
+    out = []
+    for relation in compiled["relations"]:
+        said = evaluated.get(relation["id"]) or {"applies": True, "holds": None, "error": "relations_failed:unanswered"}
+        if not said.get("applies"):
+            continue
+        rid, clause = relation["id"], relation["clause"]
+        if said.get("holds") is None:
+            out.append({"say": "cannot", "by": [rid], "expected": None, "clause": clause, "why": said.get("error") or "relations_failed:unanswered"})
+        elif said["holds"]:
+            out.append({"say": "force" if said.get("forces") else "agree", "by": [rid], "expected": None, "clause": clause})
+        else:
+            expected = said.get("expected")
+            out.append({"say": "refute", "by": [rid], "expected": expected if isinstance(expected, str) and _statable(expected) else None, "clause": clause})
+    return out
+
+
+def _verdict(says: list, observed: str) -> dict:
+    """The record's verdict from what each premise decides at its call (pure).
+
+    Two premises that cannot both hold there are ``spec_conflict``: rules inconsistent at the call, an outcome one
+    premise forces and another refutes, or two refutations naming different values. Otherwise any refutation is a
+    contradiction, cited by the first that names the value the premises give (rules before relations), its expected
+    that value, or ``!=<observed>`` when none names one. Then a premise that cannot be evaluated is ``cannot_tell``,
+    its ``clause`` naming why (``relations_failed:<why>``); a premise that forces or agrees with the outcome makes it
+    ``entailed``; and with none deciding it is ``not_entailed``."""
+    by_say = {kind: [s for s in says if s["say"] == kind] for kind in ("conflict", "refute", "force", "agree", "cannot")}
+    if by_say["conflict"]:
+        return _judged("spec_conflict", by=[i for s in by_say["conflict"] for i in s["by"]])
+    refutes = by_say["refute"]
+    if refutes:
+        values = {s["expected"] for s in refutes if s["expected"] is not None}
+        if by_say["force"] or len(values) > 1:
+            return _judged("spec_conflict", by=[i for s in [*by_say["force"], *refutes] for i in s["by"]])
+        chosen = next((s for s in refutes if s["expected"] is not None), refutes[0])
+        expected = chosen["expected"] if chosen["expected"] is not None else "!=" + _expected(observed)
+        if not _statable(expected):
+            return _judged("cannot_tell", by=chosen["by"])
+        return _judged(f"contradicts:{chosen.get('kind', 'relation')}:{chosen['by'][0]}", expected, chosen["clause"], chosen["by"])
+    if by_say["cannot"]:
+        return _judged("cannot_tell", None, by_say["cannot"][0].get("why"), [i for s in by_say["cannot"] for i in s["by"]])
+    agreeing = [*by_say["force"], *by_say["agree"]]
+    if agreeing:
+        return _judged("entailed", None, agreeing[0]["clause"], [i for s in agreeing for i in s["by"]])
+    return _judged("not_entailed")
+
+
+def decide_records(contract: dict, qualname: str, records: list, eng: dict | None = None) -> tuple:
+    """Each readable record of one function decided by its confirmed premises: ``(check, {"r<i>": judged})``.
+
+    The check is ``nothing_to_check`` when no record is readable; else the premises' ``state`` when it is not
+    ``known`` (nothing is decided by unconfirmed premises); else ``relations_failed:<why>`` when the sandboxed
+    evaluation of the relations left no answer; else ``checked``, with every readable record judged: ``outside_domain``
+    for a call whose arguments are not of the declared input types or that lies outside the declared domain,
+    ``cannot_tell`` for one that does not bind to the parameters, and otherwise ``_verdict`` over the rules (through
+    ``entail``) and the relations (all of one function's records in one sandboxed run)."""
+    readable = [r for r in records if isinstance(r, dict) and "unread" not in r and isinstance(r.get("call"), str) and isinstance(r.get("id"), str)]
+    if not readable:
+        return "nothing_to_check", {}
+    node = contracts._find(contract, qualname)[0]
+    compiled = compile_premises(contract, qualname)
+    if _state(compiled) != "known":
+        return _state(compiled), {}
+    args = parameters(node) or ast.parse(f"def f({', '.join(compiled['inputs'])}): pass").body[0].args
+    judged: dict = {}
+    pending: list = []
+    for record in readable:
+        try:
+            env = bound(record["call"], args)
+        except _UNEVALUABLE:
+            judged[record["id"]] = _judged("cannot_tell")
+            continue
+        if not _typed(compiled, env) or _outside(node, env):
+            judged[record["id"]] = _judged("outside_domain")
+            continue
+        pending.append((record, env))
+    evaluated: list = [{} for _ in pending]
+    if compiled["relations"] and pending:
+        cases = []
+        for record, env in pending:
+            observed = record.get("observed") if isinstance(record.get("observed"), dict) else {}
+            cases.append({"env": {k: repr(v) for k, v in env.items()}, "raised": observed.get("raises"), "result": observed.get("returns")})
+        relations = [{key: r[key] for key in ("id", "when", "holds", "defines", "open", "refusal")} for r in compiled["relations"]]
+        code, answer = _evaluate({**_spec(contract, confirmed=True), "task": "relations", "relations": relations, "cases": cases}, eng)
+        if code != "ok" or not isinstance(answer, list) or len(answer) != len(pending):
+            return f"relations_failed:{code if code != 'ok' else 'shape'}", {}
+        evaluated = answer
+    for (record, env), relation_answer in zip(pending, evaluated, strict=True):
+        observed = _observed(record.get("observed"))
+        said = _rules_say(compiled, env, observed)
+        says = [{**said, "kind": "rule"}] if said is not None else []
+        says += [{**s, "kind": "relation"} for s in _relations_say(compiled, relation_answer)]
+        judged[record["id"]] = _verdict(says, observed)
+    return "checked", judged
 
 
 def decide_witness(contract: dict, qualname: str, record: dict, eng: dict | None = None) -> dict:
     """One junction record (``junction`` record shape) decided by the function's confirmed premises: its rules through
-    ``entail``, its relations evaluated in the sandbox at the record's call. Returns a ``judged`` shape."""
-    raise NotImplementedError
+    ``entail``, its relations evaluated in the sandbox at the record's call. Returns a ``judged`` shape.
+
+    ``decide_records`` for this one record. A record its premises cannot decide at all (they are not ``known``, or
+    the sandboxed evaluation failed) is ``cannot_tell``, its ``by`` empty: the junction names why, by its check."""
+    _code, judged = decide_records(contract, qualname, [record], eng)
+    return judged.get(record.get("id") if isinstance(record, dict) else None) or _judged("cannot_tell")
+
+
+# ── The reference the premises define ────────────────────────────────────────────────────────────────────────────
+
+
+class ReferenceRaised(Exception):
+    """The reference raised an exception that is not a builtin one: its name and message, as the evaluator gave
+    them."""
+
+
+def _defines_result(compiled: dict) -> bool:
+    """Rules over a closed outcome set, or a defining relation: the premises compute a result. A teacher's answer
+    defines one call only (``with_answer``), so it alone does not make the premises define the function."""
+    defining = [r for r in compiled["relations"] if r["defines"] is not None and not r["id"].startswith(ANSWER_PREFIX)]
+    return bool(compiled["results"] and compiled["rules"]) or bool(defining)
 
 
 def reference(contract: dict, qualname: str) -> Callable | None:
     """The function the premises define, where they define one (rules over a closed outcome set, or a defining
     relation ``result == <expression>``), for running the intent tests against the premises; None when they only
-    state properties."""
-    raise NotImplementedError
+    state properties.
+
+    Each call runs the evaluator under the sandbox, with every function of the contract defined by its premises,
+    confirmed or not (the reference is the author's check, before the teacher's). Its arguments must be literals. It
+    returns the value the premises give, or raises: the builtin exception they name, ``ReferenceRaised`` for another
+    (``PremisesUndecided`` where no premise decides the call, ``PremisesConflict`` where two do differently), or
+    ``RuntimeError`` when the evaluation itself failed."""
+    compiled = compile_premises(contract, qualname)
+    if isinstance(compiled, str) or not _defines_result(compiled):
+        return None
+    spec = _spec(contract, confirmed=False)
+    name = compiled["function"]
+
+    def defined(*args: object, **kwargs: object) -> object:
+        code, out = _evaluate({**spec, "task": "call", "function": name, "args": [repr(a) for a in args], "kwargs": {k: repr(v) for k, v in kwargs.items()}})
+        if code != "ok" or not isinstance(out, dict):
+            raise RuntimeError(f"premises reference {qualname}: {code}")
+        if "raises" in out:
+            builtin = getattr(builtins, out["raises"], None)
+            if isinstance(builtin, type) and issubclass(builtin, Exception):
+                raise builtin(out.get("message") or "")
+            raise ReferenceRaised(out["raises"], out.get("message"))
+        return ast.literal_eval(out["returns"])
+
+    defined.__name__ = name
+    return defined
 
 
-def authoring_gate(contract: dict) -> list:
+# ── A teacher's answer, as a premise ─────────────────────────────────────────────────────────────────────────────
+
+
+def with_answer(contract: dict, qualname: str, name: str, call: str, outcome: str, clause: str) -> tuple:
+    """The premise a teacher's answer to an ask states, added to the function's premises (pure): ``("added",
+    contract)``, or ``(code, contract)`` unchanged: ``premises:missing`` · ``premises:uncompilable:<why>`` ·
+    ``unbound`` (the call does not bind to the parameters as literals of their declared types).
+
+    The answer decides one call and nothing else, so the premise pins every argument. Over inputs a rule can read,
+    it is a point rule: ``when`` each argument ``==`` its value, ``then`` the outcome (added to a closed ``results``
+    when they do not name it). Otherwise it is a relation that leaves every other call open, ``SILENT if not
+    (<p> == <v> and ...) else result == <value>`` (or ``raised == '<Name>'``), never one that holds vacuously
+    elsewhere and so would entail what nothing decides. Its id is ``answer_<name>``, made unique. ``outcome`` is
+    ``returns:<literal>`` or ``raises:<Name>``. Confirming the premises again is the caller's (``answer``), since the
+    answer is the teacher's own word."""
+    compiled = compile_premises(contract, qualname)
+    if isinstance(compiled, str):
+        return compiled, contract
+    node = contracts._find(contract, qualname)[0]
+    args = parameters(node) or ast.parse(f"def f({', '.join(compiled['inputs'])}): pass").body[0].args
+    try:
+        env = bound(call, args)
+    except _UNEVALUABLE:
+        return "unbound", contract
+    if not _typed(compiled, env):
+        return "unbound", contract
+    new = copy.deepcopy(contract)
+    held = contracts._find(new, qualname)[0]["premises"]
+    taken = {item["id"] for key in ("rules", "relations") for item in held.get(key) or []}
+    pid, k = f"{ANSWER_PREFIX}{name}", 2
+    while pid in taken:
+        pid, k = f"{ANSWER_PREFIX}{name}_{k}", k + 1
+    inputs = held["inputs"]
+    if all(_entail_type(kind) is not None for kind in inputs.values()):
+        if held.get("results") and outcome not in [_canonical(r) for r in held["results"]]:
+            held["results"].append(outcome)
+        held.setdefault("rules", []).append({"id": pid, "when": [[p, "==", env[p]] for p in inputs], "then": outcome, "clause": clause})
+    else:
+        pins = " and ".join(f"{p} == {env[p]!r}" for p in inputs)
+        kind, _, rest = outcome.partition(":")
+        said = f"result == {rest}" if kind == "returns" else f"raised == {rest!r}"
+        held.setdefault("relations", []).append({"id": pid, "when": [], "holds": f"SILENT if not ({pins}) else {said}", "clause": clause})
+    return "added", new
+
+
+# ── The authoring gate ───────────────────────────────────────────────────────────────────────────────────────────
+
+
+def _finding(qualname: str, code: str, detail: str) -> dict:
+    return {"function": qualname, "code": code, "detail": detail}
+
+
+def _implication(rule: dict) -> object:
+    """A compiled rule as one formula, ``not when or then``, for asking whether other premises entail it."""
+    then = rule["premise"].then
+    return then if rule["premise"].when is None else entail.AnyOf((entail.Not(rule["premise"].when), then))
+
+
+def _meet(one: dict, other: dict, types: dict) -> bool:
+    """Whether two compiled rules' conditions hold together somewhere (``entail.decide``: one's condition entails the
+    other's negation exactly when they never do)."""
+    if one["premise"].when is None or other["premise"].when is None:
+        return True
+    apart = entail.decide([entail.Premise("one", None, one["premise"].when)], entail.Not(other["premise"].when), types)
+    return apart.result not in (entail.ENTAILED, entail.INCONSISTENT)
+
+
+def _reading(contract: dict, qualname: str, node: dict, compiled: dict) -> list:
+    """The brief reader's cross-check (docs/ARCHITECTURE.md, item 10): where ``brief.read`` reads the function's prose
+    into rules and the author wrote rules, the two translations must agree (``entail``). Every rule the brief, as
+    read, states must be entailed by the premises, so they may not drop or move what the brief says. No rule of the
+    premises may meet a rule of the reading that decides another outcome; where the brief says nothing, the premises
+    may say more, as a teacher's answer does. Each rule that fails is a ``premises:reading_differs`` finding naming it,
+    the author's to reconcile. A brief the reader refuses, or premises stated only as relations, are the author's
+    alone, and nothing is compared."""
+    from . import brief
+
+    prose = (node.get("doc") or {}).get("prose")
+    if not compiled["rules"] or not isinstance(prose, str):
+        return []
+    outcome, read = brief.read(prose, compiled["inputs"])
+    if outcome != "read":
+        return []
+    twin = copy.deepcopy(contract)
+    contracts._find(twin, qualname)[0]["premises"] = read
+    other = compile_premises(twin, qualname)
+    if isinstance(other, str):
+        return [_finding(qualname, READING_DIFFERS, f"the brief reader's reading does not compile ({other})")]
+    outcomes = tuple(dict.fromkeys([*compiled["results"], *other["results"], *(r["then"] for r in [*compiled["rules"], *other["rules"]])]))
+    types = {**compiled["types"], compiled["result_key"]: ("enum", outcomes)}
+    given = [rule["premise"] for rule in compiled["rules"]]
+    out = []
+    for rule in other["rules"]:
+        if entail.decide(given, _implication(rule), types).result != entail.ENTAILED:
+            out.append(_finding(qualname, READING_DIFFERS, f"the brief, as read, says {rule['clause']!r} ({rule['id']}), which the premises do not entail"))
+    for rule in compiled["rules"]:
+        clash = next((read_rule for read_rule in other["rules"] if read_rule["then"] != rule["then"] and _meet(rule, read_rule, types)), None)
+        if clash is not None:
+            out.append(_finding(qualname, READING_DIFFERS, f"the premises say {rule['clause']!r} ({rule['id']}), where the brief, as read, says {clash['clause']!r}"))
+    return out
+
+
+def _point(assignment: dict, qualname: str) -> str:
+    return ", ".join(f"{key.removeprefix(qualname + '.')}={value!r}" for key, value in assignment.items())
+
+
+def _coverage(compiled: dict, node: dict) -> list:
+    """The coverage findings for one function's rules (``entail.cover`` over a sample from their thresholds), inside
+    its declared domain: each region no premise decides (one ``premises:uncovered`` naming the points) and each set
+    of premises deciding differently at one point (``premises:overlap:<ids>``). A conditional defining relation
+    decides where its condition holds; an unconditional one decides everywhere, and then there is nothing to cover."""
+    rules = compiled["rules"]
+    defining = [r for r in compiled["relations"] if r["defines"] is not None]
+    if not rules or any(not r["when"] for r in defining):
+        return []
+    qualname, result_key = compiled["qualname"], compiled["result_key"]
+    pseudo = [r for r in defining if r["formula"] not in ("", None)]
+    premises = [rule["premise"] for rule in rules] + [entail.Premise(r["id"], r["formula"], entail.Literal(result_key, "==", f"relation:{r['id']}"), "known") for r in pseudo]
+    outcomes = compiled["results"] or [*(rule["then"] for rule in rules), OPEN]
+    types = {**compiled["types"], result_key: ("enum", tuple(dict.fromkeys([*outcomes, *(f"relation:{r['id']}" for r in pseudo)])))}
+    keys = tuple(dict.fromkeys(f"{qualname}.{name}" for p in [*rules, *pseudo] for name, _op, _value in p["when"]))
+    try:
+        found = entail.cover(premises, keys, types, result_key)
+    except ValueError as problem:
+        return [_finding(qualname, f"{UNCOMPILABLE}cover:{problem}", "the rules could not be checked for coverage")]
+
+    def inside(assignment: dict) -> bool:
+        return not _outside(node, {key.removeprefix(qualname + "."): value for key, value in assignment.items()})
+
+    out = []
+    seen: set = set()
+    for *ids, assignment in found["overlaps"]:
+        if inside(assignment) and tuple(ids) not in seen:
+            seen.add(tuple(ids))
+            out.append(_finding(qualname, OVERLAP + ",".join(ids), f"{' and '.join(ids)} decide different outcomes at {_point(assignment, qualname)}"))
+    uncovered = [a for a in found["uncovered"] if inside(a)]
+    if uncovered:
+        shown = "; ".join(_point(a, qualname) for a in uncovered[:8])
+        more = f" (and {len(uncovered) - 8} more)" if len(uncovered) > 8 else ""
+        out.append(_finding(qualname, UNCOVERED, f"no premise decides the outcome at {shown}{more}"))
+    if found["blockers"]:
+        out.append(_finding(qualname, UNCOVERED, "the coverage sample passed the resource bound: " + ", ".join(found["blockers"])))
+    return out
+
+
+# Records each intent test's outcome where the gate runs them, in the scratch folder: a conftest pytest loads there.
+_RECORDER = '''
+import json
+
+_SEEN = []
+
+
+def _said(report):
+    crash = getattr(getattr(report, "longrepr", None), "reprcrash", None)
+    return (getattr(crash, "message", None) or str(report.longrepr))[-600:]
+
+
+def pytest_runtest_logreport(report):
+    if report.when == "call" or report.failed:
+        _SEEN.append({"test": report.nodeid.rpartition("::")[2].partition("[")[0], "passed": report.passed, "detail": "" if report.passed else _said(report)})
+
+
+def pytest_collectreport(report):
+    if report.failed:
+        _SEEN.append({"test": "", "passed": False, "detail": _said(report)})
+
+
+def pytest_sessionfinish(session, exitstatus):
+    with open("outcomes.json", "w", encoding="utf-8") as fh:
+        json.dump(_SEEN, fh)
+'''
+
+
+def _owned(contract: dict) -> dict:
+    """Each intent test of the contract, authored or derived, by name: the function whose contract states it."""
+    owners: dict = {}
+    for qualname in contracts.call_order(contract):
+        node = contracts._find(contract, qualname)[0]
+        test = node.get("intent_test") if isinstance(node.get("intent_test"), dict) else {}
+        try:
+            tree = ast.parse(test.get("source") or "")
+        except SyntaxError:
+            continue
+        names = [n.name for n in tree.body if isinstance(n, ast.FunctionDef) and n.name.startswith("test_")]
+        names += [f"test_{node['function']}_derived_{i}" for i in range(len(test.get("derived") or []))]
+        owners.update(dict.fromkeys(names, qualname))
+    return owners
+
+
+def _run_intent_tests(contract: dict, eng: dict | None) -> tuple:
+    """The contract's intent tests run under pytest, in the sandbox, against a module that defines every function by
+    its premises: ``("ran", [{"test", "passed", "detail"}])`` or ``(why, [])``."""
+    status, tests = contracts.render_tests(contract)
+    if status != "ok":
+        return f"tests:{status}", []
+    module = PurePosixPath(contract["path"])
+    spec = json.dumps(_spec(contract, confirmed=False))
+    source = _EVALUATOR + f"\n\nglobals().update({{_n: _v for _n, _v in _premise_scope(_premise_json.loads({spec!r})).items() if _n != '__builtins__'}})\n"
+    with tempfile.TemporaryDirectory(prefix="uroboros-premises-gate-") as folder:
+        root = Path(folder)
+        (root / module).parent.mkdir(parents=True, exist_ok=True)
+        (root / module).write_text(source)
+        (root / "tests").mkdir(exist_ok=True)
+        test_path = root / "tests" / f"test_{module.stem}.py"
+        test_path.write_text(tests)
+        (root / "pytest.ini").write_text("[pytest]\npythonpath = .\n")
+        (root / "conftest.py").write_text(_RECORDER)
+        command = detective.sandboxed([_python(eng), "-I", "-B", "-m", "pytest", "-q", "-p", "no:cacheprovider", "-c", str(root / "pytest.ini"), str(test_path)], root)
+        try:
+            done = subprocess.run(command, cwd=root, text=True, capture_output=True, check=False, timeout=600)
+        except subprocess.TimeoutExpired:
+            return "timeout", []
+        except OSError as exc:
+            return f"os:{type(exc).__name__}", []
+        try:
+            seen = json.loads((root / "outcomes.json").read_text())
+        except (OSError, ValueError):
+            return f"exit_{done.returncode}:{done.stderr.strip()[-300:]}", []
+    return ("ran", seen) if isinstance(seen, list) else ("unreadable", [])
+
+
+def _intent_findings(contract: dict, checked: dict, eng: dict | None) -> list:
+    """One ``premises:intent_unsatisfied:<test>`` for each intent test the premises' reference fails, among the tests
+    of the functions in ``checked`` whose premises define a result; a test that fails only because it reaches a case
+    the premises leave open on purpose (``SILENT``) is ``premises:uncovered`` instead, a teacher question. A run that
+    could not be made, or a module the tests could not be collected against, fails every one of those tests, the
+    detail naming why."""
+    owners = {test: q for test, q in _owned(contract).items() if q in checked and _defines_result(checked[q])}
+    if not owners:
+        return []
+    why, seen = _run_intent_tests(contract, eng)
+    unrun = why if why != "ran" else next((f"collection: {s['detail']}" for s in seen if not s["test"] and not s["passed"]), "")
+    failed: dict = {}
+    if unrun:
+        failed = {test: f"the intent tests could not be run against the reference: {unrun}" for test in owners}
+    else:
+        for outcome in seen:
+            if outcome["test"] in owners and not outcome["passed"]:
+                failed.setdefault(outcome["test"], outcome["detail"])
+    return [
+        _finding(owners[test], UNCOVERED, f"{test} reaches a case the premises leave open: {detail}") if "PremisesSilent" in detail else _finding(owners[test], INTENT_UNSATISFIED + test, detail)
+        for test, detail in failed.items()
+    ]
+
+
+def authoring_gate(contract: dict, eng: dict | None = None) -> list:
     """Every finding for the contract, before any code: missing or unconfirmed premises, premises that do not
     compile, intent tests the premises' reference fails, regions of the declared domain the premises leave
-    undecided, and rules that overlap with different outcomes."""
-    raise NotImplementedError
+    undecided, and rules that overlap with different outcomes.
+
+    Function by function in the call order: ``premises:missing`` or ``premises:uncompilable:<why>`` (and nothing more
+    for it); ``premises:unconfirmed`` for premises never confirmed or edited since, which are then checked as the
+    teacher would confirm them; its overlaps and its uncovered region (``entail.cover``, inside the declared domain).
+    Then the intent tests of every function whose premises compile and define a result, run in the sandbox against
+    the module those premises define (``premises:intent_unsatisfied:<test>``). ``[]`` is a contract whose premises are
+    ready for the teacher's confirmation, or confirmed."""
+    findings: list = []
+    checked: dict = {}
+    for qualname in contracts.call_order(contract):
+        node = contracts._find(contract, qualname)[0]
+        compiled = compile_premises(contract, qualname)
+        if compiled == MISSING:
+            findings.append(_finding(qualname, MISSING, "the function states no premises: nothing can decide its witnesses"))
+            continue
+        if isinstance(compiled, str):
+            findings.append(_finding(qualname, compiled, "the premises do not compile"))
+            continue
+        if _state(compiled) != "known":
+            findings.append(_finding(qualname, UNCONFIRMED, f"{_explained(compiled)}:\n{restatement(compiled)}"))
+        findings += _coverage(compiled, node)
+        findings += _reading(contract, qualname, node, compiled)
+        checked[qualname] = compiled
+    return findings + _intent_findings(contract, checked, eng)
+
+
+# ── The command ──────────────────────────────────────────────────────────────────────────────────────────────────
+
+
+def premises_command(contract_path: Path, confirm_by: str | None = None, out_path: Path | None = None) -> int:
+    """``premises CONTRACT [--confirm --by WHO] [--out NEXT]``: each function's premises restated in plain words, its
+    state, and the authoring gate's findings. With ``--confirm --by WHO``, every function's premises are confirmed
+    as WHO, for the teacher, and the contract is written to NEXT (CONTRACT itself when no ``--out`` is given), but
+    only when the gate finds nothing but premises awaiting confirmation: premises that fail an intent test, leave a
+    region undecided or overlap are corrected first. Exit codes: 0 shown, or confirmed and written · 1 findings (and,
+    with ``--confirm``, nothing written) · 2 unreadable (not JSON, or not a contract the harness can play)."""
+    try:
+        current = json.loads(Path(contract_path).read_text())
+    except (OSError, ValueError):
+        print("unreadable")
+        return 2
+    verdict = contracts.contract_verdict(current)
+    if verdict != "ok":
+        print(f"unreadable: {verdict}")
+        return 2
+    for qualname in contracts.call_order(current):
+        compiled = compile_premises(current, qualname)
+        if isinstance(compiled, dict):
+            print(restatement(compiled), end="")
+        print(f"  state: {_state(compiled)}\n")
+    findings = authoring_gate(current)
+    for finding in findings:
+        print(f"{finding['code']}\t{finding['function']}\t{finding['detail'].splitlines()[0]}")
+    blocking = [f for f in findings if f["code"] != UNCONFIRMED]
+    if confirm_by is None:
+        print("ready" if not findings else "findings")
+        return 1 if findings else 0
+    if blocking:
+        print("not confirmed: the findings above come first")
+        return 1
+    confirmed = current
+    for qualname in contracts.call_order(current):
+        if state(confirmed, qualname) != "known":
+            code, confirmed = confirm(confirmed, qualname, confirm_by)
+            if code != "confirmed":
+                print(f"not confirmed: {code}: {qualname}")
+                return 1
+    target = Path(out_path) if out_path is not None else Path(contract_path)
+    target.parent.mkdir(parents=True, exist_ok=True)
+    target.write_text(json.dumps(confirmed, indent=1, ensure_ascii=False))
+    print(f"confirmed by {confirm_by.strip()}: {target}")
+    return 0

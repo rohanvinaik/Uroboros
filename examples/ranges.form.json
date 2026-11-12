@@ -327,6 +327,48 @@
             "Store"
           ]
         }
+      },
+      "premises": {
+        "status": "known",
+        "inputs": {
+          "ranges": "list"
+        },
+        "relations": [
+          {
+            "id": "refuses_reversed",
+            "when": [],
+            "holds": "(raised == 'ValueError') == any(s > e for s, e in ranges)",
+            "clause": "A pair with start greater than end is refused with ValueError"
+          },
+          {
+            "id": "tuples",
+            "when": [],
+            "holds": "raised is not None or (isinstance(result, list) and all(isinstance(p, tuple) and len(p) == 2 for p in result))",
+            "clause": "Return a new list of (start, end) tuples"
+          },
+          {
+            "id": "same_cover",
+            "when": [],
+            "holds": "raised is not None or all(any(s <= x < e for s, e in ranges) == any(s <= x < e for s, e in result) for pairs in (ranges, result) for pair in pairs for x in pair)",
+            "clause": "covers exactly the same integers"
+          },
+          {
+            "id": "apart",
+            "when": [],
+            "holds": "raised is not None or all(a[1] < b[0] for a, b in zip(result, result[1:]))",
+            "clause": "sorted by start ... with no two output ranges overlapping or touching: ranges that overlap, or that meet end-to-start like (1, 3) and (3, 5), are merged into one"
+          },
+          {
+            "id": "nonempty",
+            "when": [],
+            "holds": "raised is not None or all(s < e for s, e in result)",
+            "clause": "Empty ranges (start == end) cover nothing and do not appear in the output."
+          }
+        ],
+        "confirmation": {
+          "by": "the example author, for the teacher",
+          "restatement": "1a50af33852b0a76378dcddc232af6aba9ab22bab8bfadbad357f0746f81cbac"
+        }
       }
     }
   ]

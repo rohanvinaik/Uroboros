@@ -15,7 +15,7 @@ import sys
 from collections.abc import Callable
 from pathlib import Path, PurePosixPath
 
-from . import contract, decisions, detective, junction
+from . import contract, decisions, detective, junction, premises
 
 # Detective's own classes of what a settled converge leaves, as possession's typed state names them
 # (possession._ROWS["converge"]): still killable, unclassified, unresolved, unproven-equivalent, crash-only.
@@ -96,7 +96,6 @@ def pinned_file(record: object, qualname: str) -> str:
 
 pins = junction.pins
 intent_names = junction.intent_names
-intent_check = junction.judge
 held_back = junction.handbacks
 
 
@@ -326,15 +325,18 @@ def undo_placement(target, placed, created_files, created_dirs, run=subprocess.r
     return "undone"
 
 
-def admit(unit: Path, target: Path | None = None, model_key: str | None = None, chat: Callable | None = None, run: Callable | None = None) -> dict:
+def admit(unit: Path, target: Path | None = None, model_key: str | None = None, run: Callable | None = None) -> dict:
     """Check or place a unit using the contract, Detective's terminal routes, its recorded labels, the integrity of its
     pins and the junction over what they pin. The writer is the model the unit's own play names, else ``model_key``,
-    else the line's model; its judge is ``junction.judge_key(writer)``. Outcomes besides placement's: ``checked`` ·
-    ``held_back`` (a junction left a hand-back, listed in ``held_back``, or the contract still holds a derived intent
-    test the teacher has not confirmed, listed in ``unconfirmed``) · ``intent_check:<check>:<key>`` (the junction's
-    judge call left no verdicts: the unit is refused, never admitted). ``admission.json`` records the judge, the writer,
-    ``self_judged`` and the ``sandbox`` state; the commit message says ``self-judged`` for a self-judged unit, and
-    ``sandbox: <state>`` when the state is not ``sandboxed``. The target's gate runs in the sandbox."""
+    else the line's model; the judge is the premises (``junction.JUDGE``): no model reads the pins. Outcomes besides
+    placement's: ``checked`` · ``<premises state>:<key>`` (``premises:missing``, ``premises:unconfirmed`` or
+    ``premises:uncompilable:<why>``: a function whose premises the teacher has not confirmed is never admitted, by the
+    owner's strict decision) · ``held_back`` (a junction left a hand-back, listed in ``held_back``, or the contract
+    still holds a derived intent test a model judge proposed that the teacher has not confirmed, listed in
+    ``unconfirmed``; one computed from confirmed premises needs no confirmation) · ``intent_check:<check>:<key>`` (the
+    junction's check left no verdicts: the unit is refused, never admitted). ``admission.json`` records the judge, the
+    writer, ``self_judged`` (always false) and the ``sandbox`` state; the commit message says ``judged by premises``,
+    and ``sandbox: <state>`` when the state is not ``sandboxed``. The target's gate runs in the sandbox."""
     record: dict = {"unit": str(unit), "outcome": ""}
 
     def finish(outcome: str) -> dict:
@@ -410,30 +412,34 @@ def admit(unit: Path, target: Path | None = None, model_key: str | None = None, 
         for key, path in owners:
             if integrity[path] != "intact":
                 return finish(f"unit:pin_{integrity[path]}:{key}")
-    # The junction is the gate (docs/ARCHITECTURE.md, The build, item 1; the founder, 2026-11-12: failing closed).
-    # Detective pins what the code does, including the input that tells it from each surviving neighbour; a judge that
-    # is not the writer reads each pinned record against the function's intent. The line's own junction is reused when
-    # its pin file is unchanged. Any hand-back holds the unit back, and so does a derived intent test the teacher has
-    # not confirmed: a judge's misreading may steer a fill, never reach a certificate unseen. Measured 2026-11-12: an
-    # off-by-one past weak intent tests was certified COMPLETE with Detective's own witness ``age_band(12) -> 'teen'``
-    # among its pins, and the check named exactly that record.
+    # The junction is the gate (docs/ARCHITECTURE.md, The build, items 1 and 7; the founder, 2026-11-12: failing
+    # closed). Detective pins what the code does, including the input that tells it from each surviving neighbour; the
+    # exact deciders read each pinned record against the function's teacher-confirmed premises, so a unit whose
+    # premises are not confirmed is refused before any record is read. The line's own junction is reused when its pin
+    # file is unchanged. Any hand-back holds the unit back, and so does a derived intent test a model judge proposed
+    # that the teacher has not confirmed. Measured 2026-11-12: an off-by-one past weak intent tests was certified
+    # COMPLETE with Detective's own witness ``age_band(12) -> 'teen'`` among its pins, and the check named exactly that
+    # record.
+    for qualname, key in contract.detective_targets(source):
+        ready = premises.state(source, qualname)
+        if ready != "known":
+            return finish(f"{ready}:{key}")
     writer = played.get("model") if isinstance(played.get("model"), str) and played.get("model") else (model_key or contract.LINE_MODEL)
-    record.update({"judge": junction.judge_key(writer), "writer": writer, "self_judged": False, "sandbox": detective.sandbox_state()})
+    record.update({"judge": junction.JUDGE, "writer": writer, "self_judged": False, "sandbox": detective.sandbox_state()})
     recorded = played.get("junction") if isinstance(played.get("junction"), dict) else {}
     pinned_at = dict(owners)
     checks, held, unconfirmed = {}, [], []
     for qualname, key in contract.detective_targets(source):
         node = contract._find(source, qualname)[0]
-        unconfirmed += [{"function": qualname, **item} for item in node["intent_test"].get("derived") or []]
+        unconfirmed += [{"function": qualname, **item} for item in node["intent_test"].get("derived") or [] if item.get("provenance") == "judge"]
         if key not in pinned_at:
             checks[key] = {"check": "nothing_to_check", "reused": False}
             continue
         pin = str(Path(pinned_at[key]).relative_to(unit.resolve()))
         given = recorded.get(qualname)
         reused = junction.reusable(given, unit) and given.get("pin_file") == pin
-        found = given if reused else junction.run(unit, source, qualname, pin, writer, chat, eng)
-        checks[key] = {"check": found["check"], "judge": found["judge"], "self_judged": found["self_judged"], "reused": reused, "judged": found["judged"]}
-        record["self_judged"] = record["self_judged"] or found["self_judged"]
+        found = given if reused else junction.run(unit, source, qualname, pin, writer, eng=eng)
+        checks[key] = {"check": found["check"], "judge": found["judge"], "reused": reused, "judged": found["judged"]}
         if found["check"] not in junction.CHECKED:
             record["intent_check"] = {"functions": checks}
             return finish(f"intent_check:{found['check']}:{key}")
@@ -446,7 +452,7 @@ def admit(unit: Path, target: Path | None = None, model_key: str | None = None, 
     if target is None:
         return finish("checked")
     unsandboxed = [f"sandbox: {record['sandbox']}"] if record["sandbox"] != "sandboxed" else []
-    message = "\n".join([f"admit {module}:", f"contract {record['contract_digest']}", *finals, "measured in the unit", *(["self-judged"] if record["self_judged"] else []), *unsandboxed])
+    message = "\n".join([f"admit {module}:", f"contract {record['contract_digest']}", *finals, "measured in the unit", "judged by premises", *unsandboxed])
     code, detail = place(unit, source, pinned, target, message, run, labels=labels)
     record["placement"] = {"code": code, "detail": detail}
     return finish("admitted" if code == "placed" else code)
@@ -479,7 +485,7 @@ def main(argv: list | None = None) -> int:
     given; ``UNIT/admission.json``) · ``replay UNIT --out DIR`` (``machine_wrong``: played again once). Exit codes: 0
     admitted, checked or replayed · 1 held back, unclean, or a second machine_wrong · 2 anything else."""
     parser = argparse.ArgumentParser(prog="uroboros-admission", description="Admit a played unit's code.")
-    parser.add_argument("--model", default=None, choices=sorted(contract.MODELS), help=f"admit: the unit's writer when its play names none, whose configured judge reads it; replay's player (default: {contract.DEFAULT_MODEL})")
+    parser.add_argument("--model", default=None, choices=sorted(contract.MODELS), help=f"admit: the unit's writer when its play names none, as recorded; replay's player (default: {contract.DEFAULT_MODEL})")
     commands = parser.add_subparsers(dest="command", required=True)
     one = commands.add_parser("admit")
     one.add_argument("unit")

@@ -1,14 +1,14 @@
 """The build's acceptance scenarios (docs/ARCHITECTURE.md, The build). Each runs the real line, with the local Detective
-and Wesker, over a scripted model: the fills, the junction's judge and the receiver are scripted, and everything else
-is the shipped harness. They define what "done" means for the build and are owned by the integrator. Run them with
+and Wesker, over a scripted model: the fills and the receiver are scripted, and everything else is the shipped harness.
+No model judges a witness: the junction decides each one from the function's confirmed premises (items 6 to 8). They define what "done" means for the build and are owned by the integrator. Run them with
 ``uv run pytest -m scenario`` (``scripts/ci_local.sh`` runs them); all eight passed against the real engines when the
 build landed, so any failure is a regression."""
 
 from __future__ import annotations
 
 import ast
+import copy
 import json
-import re
 import subprocess
 from pathlib import Path
 
@@ -65,14 +65,13 @@ def commits(repo: Path) -> list:
 
 
 class Script:
-    """A scripted wire. Fills are queued per set of hole names (the last one repeats); the junction's judge answers each
-    record by ``judge(call, observed) -> (verdict, expected, clause)``; the receiver answers ``receiver``; a stop
-    Detective makes for values is answered cannot-tell. ``truncate`` cuts the first n fill replies at their middle with
-    done_reason "length". Every request is kept."""
+    """A scripted wire. Fills are queued per set of hole names (the last one repeats; an untemplated call's set is
+    empty); the receiver answers ``receiver``; a stop Detective makes for values is answered cannot-tell. A request
+    for a model judge is kept and fails the scenario: the second stage has none. ``truncate`` cuts the first n fill
+    replies at their middle with done_reason "length". Every request is kept."""
 
-    def __init__(self, fills: dict, judge=None, receiver: str = "code_wrong", truncate: int = 0):
+    def __init__(self, fills: dict, receiver: str = "code_wrong", truncate: int = 0):
         self.fills = {tuple(sorted(holes)): list(replies) for holes, replies in fills.items()}
-        self.judge = judge or (lambda call, observed: ("entailed", None, None))
         self.receiver = receiver
         self.truncate = truncate
         self.fill_requests: list = []
@@ -82,14 +81,9 @@ class Script:
     def __call__(self, endpoint, payload, timeout_s, api="ollama"):
         shape = payload.get("format") or {}
         text = json.dumps(shape)
-        prompt = payload["messages"][-1]["content"]
         if '"verdicts"' in text:
             self.judge_requests.append(payload)
-            verdicts = {}
-            for rid, call, observed in re.findall(r"^- (r\d+): (.*?) -> (.*)$", prompt, re.M):
-                verdict, expected, clause = self.judge(call, observed)
-                verdicts[rid] = {"verdict": verdict, "expected": expected, "clause": clause}
-            return json.dumps({"verdicts": verdicts}), {"done_reason": "stop"}
+            raise AssertionError("the second stage never asks a model to judge a witness")
         if '"decision"' in text:
             self.receiver_requests.append(payload)
             return json.dumps({"decision": self.receiver}), {"done_reason": "stop"}
@@ -133,68 +127,69 @@ METERED_RIGHT = {"metered_charge": expr("excess_units(used, included) * rate_cen
 COMPLETENESS_KEYS = {"behaviours", "pinned_by_intent", "pinned_by_derived", "pinned_by_detective", "residual", "open_questions"}
 
 
-# ── S1: a contradiction is derived, reissued with its witness, confirmed by the teacher, and admitted ─────────────────
+# ── S1: the teacher confirms the premises; an off-by-one past weak tests is refuted, reissued and admitted ───────────
 
 
-def test_s1_an_off_by_one_past_weak_tests_is_caught_reissued_confirmed_and_admitted(tmp_path):
-    from uroboros.harness import answer
-
-    built = seated("age-bands.form.json", lambda form: form["body"][0]["intent_test"].__setitem__("source", WEAK_BANDS))
-
-    def judge(call, observed):
-        if "age_band(age=12)" in call and "teen" in observed:
-            return "contradicts:covers[0]", "'child'", "0 through 12 is 'child'"
-        return "entailed", None, None
-
-    script = Script({("band", "refused"): [{"holes": OFF_BY_ONE}, {"holes": BANDS_RIGHT}]}, judge=judge)
+def test_s1_the_teacher_confirms_the_premises_and_an_off_by_one_is_refuted_reissued_and_admitted(tmp_path):
+    """Strict premises end to end, through the command DO THIS names: with the premises proposed, the line calls no
+    model and sends them up for confirmation; the teacher confirms them from their restatement (``uroboros premises
+    --confirm``); the rerun's off-by-one fill is refuted at Detective's witness age_band(12) by the confirmed rules,
+    reissued with that witness, and admitted with no question asked and no model judging."""
+    built = with_premises("age-bands.form.json", {"age_band": BANDS_PREMISES}, weak_bands=True, confirm=False)
+    script = Script({("band", "refused"): [{"holes": OFF_BY_ONE}, {"holes": BANDS_RIGHT}]})
     target = repository(tmp_path)
-    first = run_line(written(tmp_path, built), tmp_path / "run", script, target)
-    assert [(r["ending"], r["step"]) for r in first["rounds"]] == [("intent:contradicts", "reissue")]
-    assert script.receiver_requests == []  # a contradiction is routed without asking the receiver
-    assert "age_band(age=12)" in json.dumps(script.fill_requests[1])  # the reissue carries the witness
-    assert first["outcome"] == "questions" and commits(target) == ["init"]  # an unconfirmed derived test is never admitted
-    asked = questions_of(first)
-    assert [q["kind"] for q in asked["questions"]] == ["confirm"] and "12" in asked["questions"][0]["call"]
-    assert set(first["completeness"]["age_band"]) == COMPLETENESS_KEYS and first["completeness"]["age_band"]["pinned_by_derived"] >= 1
+    proposed = written(tmp_path, built)
+    first = run_line(proposed, tmp_path / "run", script, target)
+    assert script.fill_requests == [] and [(e["function"], e["why"]) for e in first["escalated"]] == [("age_band", "premises:unconfirmed")]
+    assert "--confirm" in line.do_this(first) and commits(target) == ["init"]
 
-    code, revised = answer.apply_answers(json.loads(Path(first["contract"]).read_text()), asked, answered(asked, {"id": asked["questions"][0]["id"], "kind": "confirmed"}))
-    assert code == "revised" and not revised["body"][0]["intent_test"].get("derived")  # confirmed: now authored, no longer derived
-    assert "age_band(12)" in revised["body"][0]["intent_test"]["source"] or "age_band(age=12)" in revised["body"][0]["intent_test"]["source"]
-    second = run_line(written(tmp_path, revised, "revised.json"), tmp_path / "run2", Script({("band", "refused"): [{"holes": BANDS_RIGHT}]}, judge=judge), target)
+    confirmed_path = tmp_path / "confirmed.json"
+    assert contract.main(["premises", str(proposed), "--confirm", "--by", "the teacher", "--out", str(confirmed_path)]) == 0
+    second = run_line(confirmed_path, tmp_path / "run2", script, target)
+    assert [(r["ending"], r["step"]) for r in second["rounds"]] == [("intent:contradicts", "reissue")]
+    assert script.receiver_requests == [] and script.judge_requests == []  # routed without the receiver, judged by premises
+    assert "age_band(age=12)" in json.dumps(script.fill_requests[1])  # the reissue carries the witness
     assert second["outcome"] == "done" and second["admission"]["outcome"] == "admitted"
     assert commits(target)[0].startswith("admit bands.py:")
 
 
-# ── S2: a record the intent does not decide is asked; "outside the domain" revises the contract; it is admitted ──────
+# ── S2: a record the premises do not decide is asked; "outside the domain" revises the contract; it is admitted ────
 
 
-def test_s2_an_undecided_record_is_asked_answered_outside_the_domain_and_admitted(tmp_path):
-    from uroboros.harness import answer
+def test_s2_a_record_the_premises_do_not_decide_is_asked_answered_outside_the_domain_and_admitted(tmp_path):
+    """The teacher's question in the second stage: total_cents' defining relation applies to nonnegative inputs only,
+    and its domain is not yet declared, so Detective's witnesses at negative inputs are decided by nothing and asked.
+    Answered outside_domain, the revision keeps the premises confirmed (the domain is not part of what was confirmed),
+    runs with no model call, and is admitted."""
+    from uroboros.harness import answer, premises
 
-    # The brief as first authored, before its input domain was declared: the path this scenario exercises.
-    built = seated("usage-bill.form.json", lambda form: [node.pop("domain", None) for node in form["body"]])
+    nonnegative = [[name, ">=", 0] for name in ("used", "included", "rate_cents", "base_cents")]
+    bill = {**BILL_PREMISES, "total_cents": {**BILL_PREMISES["total_cents"], "relations": [{**BILL_PREMISES["total_cents"]["relations"][0], "when": nonnegative}]}}
 
-    def judge(call, observed):
-        if call.startswith("total_cents(") and "-1" in call:
-            return "not_entailed", None, None
-        return "entailed", None, None
+    def edit(form):
+        for node in form["body"]:
+            node["premises"] = copy.deepcopy(bill[node["function"]])
+            node.pop("domain", None)
+            if node["function"] == "excess_units":
+                node["domain"] = "used >= 0 and included >= 0"
 
+    built = confirmed(seated("usage-bill.form.json", edit))
     fills = {("result",): [{"holes": EXCESS_RIGHT}], ("metered_charge",): [{"holes": METERED_RIGHT}]}
     target = repository(tmp_path)
-    first = run_line(written(tmp_path, built), tmp_path / "run", Script(fills, judge=judge), target)
+    first = run_line(written(tmp_path, built), tmp_path / "run", Script(fills), target)
     assert first["outcome"] == "questions" and commits(target) == ["init"]
     asked = questions_of(first)
-    assert [q["kind"] for q in asked["questions"]] == ["ask"] and asked["questions"][0]["call"].startswith("total_cents(")
+    assert asked["questions"] and all(q["kind"] == "ask" and q["call"].startswith("total_cents(") for q in asked["questions"])
     domain = "used >= 0 and included >= 0 and rate_cents >= 0 and base_cents >= 0"
-    code, revised = answer.apply_answers(json.loads(Path(first["contract"]).read_text()), asked, answered(asked, {"id": asked["questions"][0]["id"], "kind": "outside_domain", "domain": domain}))
+    given = answered(asked, *({"id": q["id"], "kind": "outside_domain", "domain": domain} for q in asked["questions"]))
+    code, revised = answer.apply_answers(json.loads(Path(first["contract"]).read_text()), asked, given)
     assert code == "revised" and contract._find(revised, "total_cents")[0]["domain"] == domain
+    assert premises.state(revised, "total_cents") == "known"
 
-    second = run_line(written(tmp_path, revised, "revised.json"), tmp_path / "run2", Script(fills, judge=judge), target)
+    second = run_line(written(tmp_path, revised, "revised.json"), tmp_path / "run2", Script(fills), target)
     assert second["outcome"] == "done" and second["admission"]["outcome"] == "admitted"
     played = json.loads((Path(second["played"]) / "play.json").read_text())
-    assert "outside_domain" in json.dumps(played["junction"]["total_cents"]["judged"]) or any(
-        "outside_domain" in json.dumps(r) for r in played["junction"]["total_cents"]["records"]
-    )
+    assert "outside_domain" in json.dumps(played["junction"]["total_cents"])
     # A revision grows the specification, not the code: the filled cells are kept, so the second run calls no model.
     def rows(run):
         return [json.loads(r) for d in sorted((tmp_path / run).glob("round_*")) if (d / "calibration.jsonl").exists() for r in (d / "calibration.jsonl").read_text().splitlines() if r.strip()]
@@ -286,18 +281,31 @@ def test_s6_a_repeated_fill_is_refused_before_detective_runs(tmp_path):
 
 
 def test_s7_a_fill_cannot_write_outside_its_run_even_through_an_author_import(tmp_path):
+    """The sandbox is what holds here. A templated hole can no longer name ``os.makedirs`` at all (its scope refuses
+    it at fill, item 9), so excess_units is left untemplated: a full-AST reply has no scope until it writes its own
+    signature, and the author's ``import os`` puts the module within its reach. The code Detective runs tries to
+    create a directory in the home folder, and the sandbox refuses it."""
     sentinel = Path.home() / ".uroboros-s7-sentinel"
     if sentinel.exists():
         sentinel.rmdir()
 
     def edit(form):
         form["imports"] = ["import os"]
-        form["body"][0]["ast_template"]["syntax"]["expr"].append("Attribute")
+        for node in form["body"]:
+            node["premises"] = copy.deepcopy(BILL_PREMISES[node["function"]])
+        form["body"][0].pop("ast_template", None)
 
-    reach = {"result": expr(f"used - included if used > included else min(0, len(str(os.makedirs({str(sentinel)!r}, exist_ok=True))))")}
-    fills = {("result",): [{"holes": reach}], ("metered_charge",): [{"holes": METERED_RIGHT}]}
+    arguments = {"posonlyargs": [], "args": [{"arg": "used", "annotation": None}, {"arg": "included", "annotation": None}], "kwonlyargs": [], "kw_defaults": [], "defaults": []}
+    reach = {
+        "signature": {"args": arguments, "returns": None, "decorator_list": []},
+        "code": stmts(f"return used - included if used > included else min(0, len(str(os.makedirs({str(sentinel)!r}, exist_ok=True))))"),
+        "imports": [],
+        "new_objects": [],
+    }
+    fills = {(): [reach], ("metered_charge",): [{"holes": METERED_RIGHT}]}
+    script = Script(fills)
     try:
-        run_line(written(tmp_path, seated("usage-bill.form.json", edit)), tmp_path / "run", Script(fills), ceiling=1)
+        run_line(written(tmp_path, confirmed(seated("usage-bill.form.json", edit))), tmp_path / "run", script, ceiling=1)
         assert not sentinel.exists()
     finally:
         if sentinel.exists():
@@ -308,7 +316,7 @@ def test_s7_a_fill_cannot_write_outside_its_run_even_through_an_author_import(tm
 
 
 BANDS_PREMISES = {
-    "status": "known",
+    "status": "proposed",
     "inputs": {"age": "int"},
     "results": ["returns:'child'", "returns:'teen'", "returns:'adult'", "returns:'senior'", "raises:ValueError"],
     "rules": [
@@ -321,12 +329,12 @@ BANDS_PREMISES = {
 }
 BILL_PREMISES = {
     "excess_units": {
-        "status": "known",
+        "status": "proposed",
         "inputs": {"used": "int", "included": "int"},
         "relations": [{"id": "excess", "when": [], "holds": "result == (used - included if used > included else 0)", "clause": "the units used above the allowance; zero at or below it"}],
     },
     "total_cents": {
-        "status": "known",
+        "status": "proposed",
         "inputs": {"used": "int", "included": "int", "rate_cents": "int", "base_cents": "int"},
         "relations": [{"id": "invoice", "when": [], "holds": "result == base_cents + excess_units(used, included) * rate_cents", "clause": "the base fee plus rate_cents for each excess unit"}],
     },
@@ -340,27 +348,36 @@ RANGES_RELATIONS = [
 ]
 
 
-def with_premises(name: str, premises: dict, weak_bands: bool = False) -> dict:
+def confirmed(built: dict) -> dict:
+    """Every function's premises confirmed through ``premises.confirm``, as the teacher would from the restatement:
+    a confirmation records who and the digest of what was confirmed, so a scenario cannot simply say ``known``."""
+    from uroboros.harness import premises
+
+    for qualname in contract.call_order(built):
+        if contract._find(built, qualname)[0].get("premises"):
+            code, built = premises.confirm(built, qualname, "the scenario author, for the teacher")
+            assert code == "confirmed", (qualname, code)
+    return built
+
+
+def with_premises(name: str, premises: dict, weak_bands: bool = False, confirm: bool = True) -> dict:
+    """The example seated with these premises (by function name), confirmed unless ``confirm`` is False."""
     def edit(form):
         for node in form["body"]:
             if node["function"] in premises:
                 node["premises"] = premises[node["function"]]
         if weak_bands:
             form["body"][0]["intent_test"]["source"] = WEAK_BANDS
-    return seated(name, edit)
+    built = seated(name, edit)
+    return confirmed(built) if confirm else built
 
 
-def never_judged(call, observed):
-    raise AssertionError("the second stage never asks a model to judge a witness")
-
-
-@pytest.mark.xfail(reason="build items 6-7: premises and the rule decider", strict=False)
 def test_s9_the_off_by_one_is_refuted_by_the_rules_with_no_model_judge(tmp_path):
     """The certified-but-wrong unit of the first stage, decided exactly: weak intent tests, the off-by-one fill, and
     confirmed premises. Detective's witness age_band(12) -> 'teen' is refuted by rule `child`, the derived test is
     computed (provenance premise), so it needs no confirmation, and the reissued correct fill is admitted."""
     built = with_premises("age-bands.form.json", {"age_band": BANDS_PREMISES}, weak_bands=True)
-    script = Script({("band", "refused"): [{"holes": OFF_BY_ONE}, {"holes": BANDS_RIGHT}]}, judge=never_judged)
+    script = Script({("band", "refused"): [{"holes": OFF_BY_ONE}, {"holes": BANDS_RIGHT}]})
     target = repository(tmp_path)
     result = run_line(written(tmp_path, built), tmp_path / "run", script, target)
     assert script.judge_requests == []
@@ -372,7 +389,6 @@ def test_s9_the_off_by_one_is_refuted_by_the_rules_with_no_model_judge(tmp_path)
     assert [(d["provenance"], d["expected"]) for d in derived] == [("premise", "'child'")]
 
 
-@pytest.mark.xfail(reason="build items 6-7: relations and the relation decider", strict=False)
 def test_s10_billing_arithmetic_is_decided_by_its_defining_relations(tmp_path):
     """Relations decide what rules cannot express. Every billing witness is entailed by its defining relation with
     no model judge; total_cents' relation reads excess_units' defining relation, never its written code; and a wrong
@@ -381,7 +397,7 @@ def test_s10_billing_arithmetic_is_decided_by_its_defining_relations(tmp_path):
 
     built = with_premises("usage-bill.form.json", BILL_PREMISES)
     fills = {("result",): [{"holes": EXCESS_RIGHT}], ("metered_charge",): [{"holes": METERED_RIGHT}]}
-    script = Script(fills, judge=never_judged)
+    script = Script(fills)
     result = run_line(written(tmp_path, built), tmp_path / "run", script, repository(tmp_path))
     assert script.judge_requests == [] and result["outcome"] == "done" and result["admission"]["outcome"] == "admitted"
     wrong = {"id": "r0", "call": "total_cents(used=15, included=9, rate_cents=12, base_cents=125)", "observed": {"returns": "999"}, "mutant_id": "", "category": "", "source": "detective_store"}
@@ -389,7 +405,6 @@ def test_s10_billing_arithmetic_is_decided_by_its_defining_relations(tmp_path):
     assert (judged["verdict"], judged["expected"]) == ("contradicts:relation:invoice", "197")
 
 
-@pytest.mark.xfail(reason="build item 8: the authoring gate", strict=False)
 def test_s11_the_authoring_gate_finds_silence_and_slips_before_any_code(tmp_path):
     """Before any code: premises silent on negative ages leave a region undecided, a teacher question; premises that
     misplace an edge fail an intent test, the author's slip; and the line refuses unconfirmed premises without
@@ -403,13 +418,12 @@ def test_s11_the_authoring_gate_finds_silence_and_slips_before_any_code(tmp_path
     findings = premises.authoring_gate(with_premises("age-bands.form.json", {"age_band": slipped}))
     assert any(f["code"].startswith("premises:intent_unsatisfied:") for f in findings)
     assert premises.authoring_gate(with_premises("age-bands.form.json", {"age_band": BANDS_PREMISES})) == []
-    unconfirmed = with_premises("age-bands.form.json", {"age_band": {**BANDS_PREMISES, "status": "proposed"}})
-    script = Script({("band", "refused"): [{"holes": BANDS_RIGHT}]}, judge=never_judged)
+    unconfirmed = with_premises("age-bands.form.json", {"age_band": BANDS_PREMISES}, confirm=False)
+    script = Script({("band", "refused"): [{"holes": BANDS_RIGHT}]})
     result = run_line(written(tmp_path, unconfirmed), tmp_path / "run", script)
     assert script.fill_requests == [] and [(e["function"], e["why"]) for e in result["escalated"]] == [("age_band", "premises:unconfirmed")]
 
 
-@pytest.mark.xfail(reason="build item 9: the archetype catalogue", strict=False)
 def test_s12_merge_ranges_from_an_archetype_with_property_relations(tmp_path):
     """The loop the 4B could not write, from the catalogue: the author names the scan_merge archetype; seating expands
     it into five expression holes; a scripted fill of those expressions certifies; property relations (same cover,
@@ -418,18 +432,17 @@ def test_s12_merge_ranges_from_an_archetype_with_property_relations(tmp_path):
         node = form["body"][0]
         node.pop("ast_template", None)
         node["archetype"] = {"name": "scan_merge", "params": {"items": "ranges", "fields": ["start", "end"]}}
-        node["premises"] = {"status": "known", "inputs": {"ranges": "list"}, "relations": RANGES_RELATIONS}
+        node["premises"] = {"status": "proposed", "inputs": {"ranges": "list"}, "relations": RANGES_RELATIONS}
 
-    built = seated("ranges.form.json", edit)
+    built = confirmed(seated("ranges.form.json", edit))
     assert set(built["body"][0]["ast_template"]["holes"]) == {"invalid", "empty", "joins", "extended", "fresh"}
     holes = {"invalid": expr("start > end"), "empty": expr("start == end"), "joins": expr("start <= merged[-1][1]"),
              "extended": expr("(merged[-1][0], max(merged[-1][1], end))"), "fresh": expr("(start, end)")}
-    script = Script({("empty", "extended", "fresh", "invalid", "joins"): [{"holes": holes}]}, judge=never_judged)
+    script = Script({("empty", "extended", "fresh", "invalid", "joins"): [{"holes": holes}]})
     result = run_line(written(tmp_path, built), tmp_path / "run", script, repository(tmp_path))
     assert script.judge_requests == [] and result["outcome"] == "done" and result["admission"]["outcome"] == "admitted"
 
 
-@pytest.mark.xfail(reason="build item 9: scope enumerations", strict=False)
 def test_s13_a_hole_can_name_only_what_is_in_scope():
     """The 4B's campaign failures cannot be emitted: each hole's names are an enumeration of what is in scope, held at
     decode time and checked at fill. A function never names itself, so unbounded self-recursion is not expressible."""

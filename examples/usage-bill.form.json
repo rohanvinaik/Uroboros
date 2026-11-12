@@ -89,7 +89,26 @@
           ]
         }
       },
-      "domain": "used >= 0 and included >= 0"
+      "domain": "used >= 0 and included >= 0",
+      "premises": {
+        "status": "known",
+        "inputs": {
+          "used": "int",
+          "included": "int"
+        },
+        "relations": [
+          {
+            "id": "excess",
+            "when": [],
+            "holds": "result == (used - included if used > included else 0)",
+            "clause": "the units used above the allowance; zero at or below it"
+          }
+        ],
+        "confirmation": {
+          "by": "the example author, for the teacher",
+          "restatement": "250a75e86acad12d70ef51fa1713b3616a69cd8bd9c1ca432d53791026b760c8"
+        }
+      }
     },
     {
       "function": "total_cents",
@@ -180,7 +199,28 @@
           ]
         }
       },
-      "domain": "used >= 0 and included >= 0 and rate_cents >= 0 and base_cents >= 0"
+      "domain": "used >= 0 and included >= 0 and rate_cents >= 0 and base_cents >= 0",
+      "premises": {
+        "status": "known",
+        "inputs": {
+          "used": "int",
+          "included": "int",
+          "rate_cents": "int",
+          "base_cents": "int"
+        },
+        "relations": [
+          {
+            "id": "invoice",
+            "when": [],
+            "holds": "result == base_cents + excess_units(used, included) * rate_cents",
+            "clause": "the base fee plus rate_cents for each excess unit"
+          }
+        ],
+        "confirmation": {
+          "by": "the example author, for the teacher",
+          "restatement": "a9d021a4e31940cee3dc835e4f6422451f0e4643bdc8ce56f0e2ceb08bf82fda"
+        }
+      }
     }
   ]
 }

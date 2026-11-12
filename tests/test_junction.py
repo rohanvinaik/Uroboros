@@ -1,66 +1,33 @@
-"""Intent-authored tests for the junction (``uroboros/harness/junction.py``; docs/ARCHITECTURE.md, The build, item 1):
-where Detective's pins meet the function's intent. The judge is driven with a scripted ``chat``, so no model is needed;
-the records are read through the real Detective store in its own interpreter where a test says so."""
+"""Intent-authored tests for the junction (``uroboros/harness/junction.py``; docs/ARCHITECTURE.md, The build, items 1
+and 7): where Detective's pins meet the function's teacher-confirmed premises. The records are decided by the real
+deciders (``premises``: rules through ``entail``, relations in the sandbox), and no model is ever called; the records
+are read through the real Detective store in its own interpreter where a test says so."""
 
 from __future__ import annotations
 
 import hashlib
 import json
 import os
-import re
 import subprocess
+import sys
 from pathlib import Path
 
 import pytest
 
-from uroboros.harness import contract, decisions, detective, junction
-from uroboros.harness.cassette import find_cassette
+from tests.test_premises import BANDS as BAND_PREMISES
+from tests.test_premises import BILL, RANGES, confirmed
+from tests.test_premises import seated as premised
+from uroboros.harness import contract, decisions, detective, junction, premises
 
-EXAMPLES = Path(__file__).resolve().parent.parent / "examples"
-
-
-def undeclared(form: dict) -> dict:
-    """The usage-billing brief as first authored, before its input domain was declared: these tests exercise the
-    path where the intent does not decide negative inputs, so the shipped example's domain is removed."""
-    for node in form.get("body") or []:
-        node.pop("domain", None)
-    return form
 WRITER = contract.LINE_MODEL
+ENG = {"state": "detective_unset", "python": sys.executable, "pythonpath": ""}  # read_records is scripted where it is used
+EVERY = list(decisions.RECEIVER_DECISIONS)
 
 
-class FakeChat:
-    """Replays scripted replies; records every payload it was sent."""
-
-    def __init__(self, *replies):
-        self.replies = list(replies)
-        self.calls = 0
-        self.payloads: list = []
-
-    def __call__(self, endpoint, payload, timeout_s, api="ollama"):
-        self.calls += 1
-        self.payloads.append(payload)
-        return self.replies.pop(0), {"done_reason": "stop"}
-
-
-def reply(**verdicts) -> str:
-    """The judge's reply: each named record ``entailed`` unless given ``(verdict, expected, clause)``."""
-    out = {}
-    for rid, given in verdicts.items():
-        verdict, expected, clause = given if isinstance(given, tuple) else (given, None, None)
-        out[rid] = {"verdict": verdict, "expected": expected, "clause": clause}
-    return json.dumps({"verdicts": out})
-
-
-def seated(name: str) -> dict:
-    form = json.loads((EXAMPLES / name).read_text())
-    code, built = contract.seat_contract(undeclared(form) if name == "usage-bill.form.json" else form)
-    assert code == "ok"
-    return built
-
-
-def bands_node(domain: str | None = None) -> dict:
-    node = contract._find(seated("age-bands.form.json"), "age_band")[0]
-    return {**node, **({"domain": domain} if domain else {})}
+def bands(rules: list | None = None, domain: str | None = None, confirm: bool = True) -> dict:
+    """The age bands with these rules (the brief's own by default), confirmed unless ``confirm`` is False."""
+    built = premised("age-bands.form.json", {"age_band": {**BAND_PREMISES, **({"rules": rules} if rules is not None else {})}}, {"age_band": domain} if domain else {})
+    return confirmed(built) if confirm else built
 
 
 def returns(rid: str, call: str, value: str) -> dict:
@@ -185,93 +152,7 @@ def test_file_records_number_every_pin_and_name_its_category():
     assert junction.file_records("def test_x(:\n") == [{"id": "r0", "unread": "syntax", "source": "test_file"}]
 
 
-# ── The declared domain ──────────────────────────────────────────────────────────────────────────────────────────
-
-
-def test_a_record_outside_the_declared_domain_is_found_without_eval():
-    """The domain is evaluated by a small interpreter over the call's arguments bound to the parameters, by position or
-    by name. Only a domain that evaluates false puts a record outside; one that cannot be evaluated at this call leaves
-    it inside, where the judge reads it."""
-    bill = contract._find(seated("usage-bill.form.json"), "total_cents")[0]
-    node = {**bill, "domain": "used >= 0 and included >= 0 and rate_cents >= 0 and base_cents >= 0"}
-    outside = {"call": "total_cents(used=-1, included=-1, rate_cents=-1, base_cents=-1)"}
-    assert junction.outside_domain(node, outside) is True
-    assert junction.outside_domain(node, {"call": "total_cents(5, 0, 5, 0)"}) is False
-    assert junction.outside_domain(node, {"call": "total_cents(5, 0, rate_cents=-5, base_cents=0)"}) is True
-    assert junction.outside_domain(bill, outside) is False  # no domain declared
-    for unknown in ("total_cents(x, 0, 5, 0)", "total_cents(5, 0, 5)", "total_cents(5, 0, 5, 0, 9)", "total_cents(5, 0, 5, used=1)", "total_cents(*a)", "nonsense("):
-        assert junction.outside_domain(node, {"call": unknown}) is False, unknown
-    assert junction.outside_domain(node, {"id": "r0", "unread": "form"}) is False
-    typed = bands_node("isinstance(age, int) and 0 <= age <= 150 and len((age,)) == 1")
-    assert [junction.outside_domain(typed, {"call": f"age_band(age={a})"}) for a in ("12", "-1", "151", "'x'", "1.5")] == [False, True, True, True, True]
-    for undecidable in ("age ** 100000 > 0", "age // 0 > 0", "nothing > 0", "(age << 100000) > 0"):
-        assert junction.outside_domain(bands_node(undecidable), {"call": "age_band(age=7)"}) is False, undecidable
-    assert junction.outside_domain(bands_node("__import__('os')"), {"call": "age_band(age=7)"}) is False  # never evaluated
-
-
-# ── The judge ────────────────────────────────────────────────────────────────────────────────────────────────────
-
-
-def test_the_judge_is_a_profile_other_than_the_writer_where_one_is_configured(monkeypatch):
-    """Falsifiability: a judge that cannot disagree with the writer certifies nothing. The writer's profile names its
-    judge; the writer judges itself only when no other profile is named, and the junction then records it."""
-    models = {"w": {"judge": "j"}, "j": {}, "self": {"judge": "self"}, "lost": {"judge": "nowhere"}, "plain": {}}
-    monkeypatch.setattr(contract, "MODELS", models)
-    assert [junction.judge_key(k) for k in ("w", "self", "lost", "plain", "unknown")] == ["j", "self", "lost", "plain", "unknown"]
-
-
-def test_the_judge_is_one_call_held_to_the_four_verdicts():
-    """One call per function reads its prose, intent tests and coverage lines and each readable, in-domain record, one
-    line each by the record's own id; its reply is held at decode time to one entry per record sent: a verdict that
-    cites nothing, with expected and clause null, or a contradiction citing one of the function's intent tests or
-    coverage lines, with both. Unread and out-of-domain records are never sent."""
-    node = bands_node("age >= -1")
-    records = [returns("r0", "age_band(age=12)", "'teen'"), {"id": "r1", "unread": "form", "source": "test_file"}, returns("r2", "age_band(age=-5)", "'child'"), returns("r3", "age_band(age=20)", "'adult'")]
-    chat = FakeChat(reply(r0=("contradicts:covers[0]", "'child'", "0 through 12 is 'child'"), r3="entailed"))
-    code, judged = junction.judge(node, "age_band", records, WRITER, chat)
-    assert (code, chat.calls) == ("checked", 1)
-    assert judged == {"r0": {"verdict": "contradicts:covers[0]", "expected": "'child'", "clause": "0 through 12 is 'child'"}, "r3": {"verdict": "entailed", "expected": None, "clause": None}}
-    sent = chat.payloads[0]
-    citations = junction.cited(node)
-    assert citations == ["contradicts:test_age_band_each_band_over_its_stated_range", "contradicts:test_age_band_at_each_edge", "contradicts:test_age_band_has_no_upper_limit", "contradicts:test_age_band_depends_on_the_age", "contradicts:test_age_band_refuses_a_negative_age", "contradicts:test_age_band_does_not_refuse_zero"] + [f"contradicts:covers[{j}]" for j in range(7)]
-    assert sent["format"]["properties"]["verdicts"] == junction.judge_form(["r0", "r3"], citations)
-    message = sent["messages"][-1]["content"]
-    assert re.findall(r"^- (r\d+): (.*?) -> (.*)$", message, re.MULTILINE) == [("r0", "age_band(age=12)", '{"returns": "\'teen\'"}'), ("r3", "age_band(age=20)", '{"returns": "\'adult\'"}')]
-    assert "0 through 12 is 'child'" in message and "- covers[0]:" in message and "age >= -1" in message
-    assert not re.findall(r"^- r\d+: ", find_cassette("intent-check").template, re.MULTILINE)  # the template itself holds no record line
-
-
-def test_the_harness_not_the_judge_compares_the_intents_value_with_the_calls():
-    """The judge reads what the intent decides; whether that differs from what the call gave is mechanical, and the
-    harness makes the comparison. Measured 2026-11-12 with Qwen3.5 4B judging the off-by-one bands: it called
-    ``age_band(age=0) -> 'child'`` a contradiction with expected ``'child'``. By its own reading that is entailed. Equal
-    means one literal of one type: ``1`` is not ``True`` or ``1.0``, and a raise is never equal to a value."""
-    node = bands_node()
-    records = [returns("r0", "age_band(age=0)", "'child'"), returns("r1", "age_band(age=12)", "'teen'"), returns("r2", "f(1)", "True"), {**returns("r3", "age_band(age=-1)", ""), "observed": {"raises": "ValueError", "message": "-1"}}]
-    said = {rid: ("contradicts:covers[0]", value, "0 through 12 is 'child'") for rid, value in (("r0", "'child'"), ("r1", "'child'"), ("r2", "1"), ("r3", "'child'"))}
-    code, judged = junction.judge(node, "age_band", records, WRITER, FakeChat(reply(**said)))
-    assert code == "checked" and {rid: j["verdict"] for rid, j in judged.items()} == {"r0": "entailed", "r1": "contradicts:covers[0]", "r2": "contradicts:covers[0]", "r3": "contradicts:covers[0]"}
-    assert judged["r0"] == {"verdict": "entailed", "expected": None, "clause": None}
-
-
-def test_a_judge_call_that_cannot_be_acted_on_is_named_and_leaves_no_verdicts():
-    """Nothing readable in the domain makes no call; an unknown profile makes none either. A failed call, and a reply
-    whose contradiction cites what the function does not state, gives no clause, or gives an expected value that is
-    not a Python literal (a derived test could not be written from it), are the call's own codes, with no verdicts."""
-    node, records = bands_node(), [returns("r0", "age_band(age=12)", "'teen'")]
-    chat = FakeChat()
-    assert junction.judge(node, "age_band", [{"id": "r0", "unread": "form", "source": "test_file"}], WRITER, chat) == ("nothing_to_check", {})
-    assert junction.judge(node, "age_band", records, "nowhere", chat) == ("unknown_model", {}) and chat.calls == 0
-    code, judged = junction.judge(node, "age_band", records, WRITER, FakeChat("not json", "not json"))
-    assert code.startswith("call_") and judged == {}
-    for bad in (("contradicts:test_elsewhere", "'child'", "x"), ("contradicts:covers[0]", "child", "x"), ("contradicts:covers[0]", "'child'", "")):
-        assert junction.judge(node, "age_band", records, WRITER, FakeChat(reply(r0=bad))) == ("call_admitted:bad_verdict:r0", {}), bad
-    assert junction.judge(node, "age_band", records, WRITER, FakeChat(reply(r0="entailed", r9="entailed"))) == ("call_admitted:bad_verdict:r9", {})
-    assert junction.verdicts({"r0": {"verdict": "not_entailed", "expected": "x", "clause": "y"}}, ["r0"], []) == ("ok", {"r0": {"verdict": "not_entailed", "expected": None, "clause": None}})
-    assert junction.verdicts({}, ["r0"], [])[0] == "bad_verdict:r0"
-
-
-# ── The junction ─────────────────────────────────────────────────────────────────────────────────────────────────
+# ── The junction: records decided by the premises, never by a model ─────────────────────────────────────────────
 
 
 def pinned_unit(tmp_path: Path, records: list, monkeypatch) -> tuple:
@@ -284,146 +165,74 @@ def pinned_unit(tmp_path: Path, records: list, monkeypatch) -> tuple:
     return unit, str(pin)
 
 
-def test_each_verdict_is_its_own_sign_and_routes_to_its_own_receiver(tmp_path, monkeypatch):
-    """Five signs, five remedies. A contradiction proposes a derived intent test (the judge's reading, not the
-    teacher's word) and goes back with it to be reissued; a record the intent does not decide is the contract author's
-    question; one the judge cannot tell is the founder's; an unreadable pin is the harness's; an out-of-domain witness
-    is recorded and never asked or handed back."""
-    records = [
-        returns("r0", "age_band(age=12)", "'teen'"),
-        returns("r1", "age_band(age=20)", "'adult'"),
-        returns("r2", "age_band(age=200)", "'senior'"),
-        returns("r3", "age_band(age=7)", "'child'"),
-        {"id": "r4", "unread": "form", "source": "test_file"},
-        returns("r5", "age_band(age=-3)", "'child'"),
-    ]
-    unit, pin = pinned_unit(tmp_path, records, monkeypatch)
-    built = seated("age-bands.form.json")
-    contract._find(built, "age_band")[0]["domain"] = "age >= 0"
-    chat = FakeChat(reply(r0=("contradicts:covers[0]", "'child'", "0 through 12 is 'child'"), r1="entailed", r2="not_entailed", r3="cannot_tell"))
-    found = junction.run(unit, built, "age_band", pin, WRITER, chat)
-    assert chat.calls == 1 and "r5" not in chat.payloads[0]["messages"][-1]["content"]
-    assert set(found) == {"judge", "writer", "self_judged", "pin_file", "pin_digest", "check", "sandbox", "records", "judged", "derived", "handbacks"}
-    assert found["sandbox"] == detective.sandbox_state()
-    assert (found["judge"], found["writer"], found["self_judged"], found["check"]) == (WRITER, WRITER, True, "checked")
-    assert found["pin_file"] == "tests/detective/test_x_synth.py" and found["pin_digest"] == hashlib.sha256(b"# pinned\n").hexdigest()
-    assert {rid: j["verdict"] for rid, j in found["judged"].items()} == {"r0": "contradicts:covers[0]", "r1": "entailed", "r2": "not_entailed", "r3": "cannot_tell", "r4": "unread", "r5": "outside_domain"}
-    assert found["derived"] == [{"call": "age_band(age=12)", "expected": "'child'", "clause": "0 through 12 is 'child'", "provenance": "judge", "witness": records[0]}]
-    assert contract._derived_ok(found["derived"])
-    every = list(decisions.RECEIVER_DECISIONS)
-    assert found["handbacks"] == [
-        {"function": "age_band", "ending": "intent:contradicts", "evidence": {"record": records[0], "judged": found["judged"]["r0"], "derived": found["derived"][0]}, "receivers": ["lead", "sol"], "decisions": every},
-        {"function": "age_band", "ending": "intent:not_entailed", "evidence": {"record": records[2], "judged": found["judged"]["r2"]}, "receivers": ["contract_author"], "decisions": every},
-        {"function": "age_band", "ending": "intent:cannot_tell", "evidence": {"record": records[3], "judged": found["judged"]["r3"]}, "receivers": ["founder"], "decisions": every},
-        {"function": "age_band", "ending": "intent:unread", "evidence": {"record": records[4], "judged": found["judged"]["r4"]}, "receivers": ["harness"], "decisions": every},
-    ]
-
-
-def test_a_derived_test_written_from_a_contradiction_renders_as_intent(tmp_path, monkeypatch):
-    """The derived test a contradiction proposes is one the contract accepts and renders beside the authored tests, so
-    Detective holds the next fill to it until the teacher confirms or rejects it."""
-    unit, pin = pinned_unit(tmp_path, [returns("r0", "age_band(age=12)", "'teen'")], monkeypatch)
-    built = seated("age-bands.form.json")
-    found = junction.run(unit, built, "age_band", pin, WRITER, FakeChat(reply(r0=("contradicts:test_age_band_at_each_edge", "'child'", "assert age_band(12) == 'child'"))))
-    contract._find(built, "age_band")[0]["intent_test"]["derived"] = found["derived"]
-    status, source = contract.render_tests(built)
-    assert status == "ok" and "assert age_band(age=12) == 'child'" in source
-
-
-def test_a_failed_judge_call_hands_the_function_back_unchecked_and_is_never_reused(tmp_path, monkeypatch):
-    """With no verdict there is nothing to pass: the function goes back once, ``intent:unchecked`` with the call's code
-    (a machine fault, replayed once by the line), beside the harness's own unread records; nothing is derived, and
-    admission makes the check again rather than reuse it."""
-    records = [returns("r0", "age_band(age=12)", "'teen'"), {"id": "r1", "unread": "form", "source": "test_file"}]
-    unit, pin = pinned_unit(tmp_path, records, monkeypatch)
-    found = junction.run(unit, seated("age-bands.form.json"), "age_band", pin, WRITER, FakeChat("not json", "not json"))
-    assert found["check"].startswith("call_") and found["derived"] == []
-    assert found["judged"] == {"r1": {"verdict": "unread", "expected": None, "clause": None}}
-    every = list(decisions.RECEIVER_DECISIONS)
-    assert found["handbacks"] == [
-        {"function": "age_band", "ending": "intent:unread", "evidence": {"record": records[1], "judged": found["judged"]["r1"]}, "receivers": ["harness"], "decisions": every},
-        {"function": "age_band", "ending": "intent:unchecked", "evidence": {"check": found["check"]}, "receivers": ["founder"], "decisions": every},
-    ]
-    assert not junction.reusable(found, unit)
-    assert junction.run(unit, seated("age-bands.form.json"), "age_band", pin, "nowhere")["handbacks"][-1]["evidence"] == {"check": "unknown_model"}
-
-
-def test_a_billing_input_the_prose_never_describes_is_a_teacher_question_or_outside_the_domain(tmp_path, monkeypatch):
-    """Detective pins ``total_cents`` at negative inputs the billing prose never mentions. Read against the intent that
-    is ``not_entailed``: a question for the contract author, with nothing derived. Once the teacher declares the domain,
-    the same record is outside it: recorded, never asked, never handed back."""
-    record = returns("r0", "total_cents(used=-1, included=-1, rate_cents=-1, base_cents=-1)", "-1")
-    unit, pin = pinned_unit(tmp_path, [record], monkeypatch)
-    built = seated("usage-bill.form.json")
-    found = junction.run(unit, built, "total_cents", pin, WRITER, FakeChat(reply(r0="not_entailed")))
-    assert [(h["ending"], h["receivers"]) for h in found["handbacks"]] == [("intent:not_entailed", ["contract_author"])] and found["derived"] == []
-    contract._find(built, "total_cents")[0]["domain"] = "used >= 0 and included >= 0 and rate_cents >= 0 and base_cents >= 0"
-    chat = FakeChat()
-    found = junction.run(unit, built, "total_cents", pin, WRITER, chat)
-    assert chat.calls == 0 and found["check"] == "nothing_to_check" and found["handbacks"] == []
-    assert found["judged"] == {"r0": {"verdict": "outside_domain", "expected": None, "clause": None}}
-
-
-def test_a_recorded_junction_is_reused_only_while_its_pin_file_is_unchanged(tmp_path, monkeypatch):
-    """Admission reuses the loop's verdicts when the pin file's digest is unchanged and the record is consistent about
-    who judged: a judge other than the writer, or the writer recorded as self-judged. An edited or missing pin file,
-    or a record claiming independence it does not have, is judged again."""
-    unit, pin = pinned_unit(tmp_path, [returns("r0", "age_band(age=12)", "'teen'")], monkeypatch)
-    found = junction.run(unit, seated("age-bands.form.json"), "age_band", pin, WRITER, FakeChat(reply(r0="entailed")))
-    assert junction.reusable(found, unit)
-    assert junction.reusable({**found, "judge": "other", "self_judged": False}, unit)
-    assert not junction.reusable({**found, "self_judged": False}, unit)  # judged by the writer, recorded as independent
-    assert not junction.reusable({**found, "judge": "other", "self_judged": True}, unit)
-    assert not junction.reusable({**found, "pin_file": "tests/detective/absent.py"}, unit)
-    assert not junction.reusable(None, unit) and not junction.reusable({}, unit)
-    (unit / found["pin_file"]).write_text("# pinned, then edited\n")
-    assert not junction.reusable(found, unit)
-
-
-# ── Refusals: the intent may decide a raise as well as a value ───────────────────────────────────────────────────
-
-
 def raised(rid: str, call: str, name: str, message: str = "") -> dict:
     return {"id": rid, "call": call, "observed": {"raises": name, "message": message}, "mutant_id": "", "category": "VALUE", "source": "detective_store"}
 
 
-def test_a_contradiction_may_expect_a_refusal_as_raises_and_its_exception():
-    """A derived test can state a refusal (``raises:<ExceptionName>``, one identifier) as well as a value, so the judge's
-    form accepts both for a contradiction's expected, and the prompt tells the judge which to write. A bare exception
-    name, or anything that is neither, is a reply the junction cannot act on."""
-    for good in ("raises:ValueError", "raises:ZeroDivisionError", "'child'", "13"):
-        assert junction.expected_ok(good), good
-    for bad in ("ValueError", "raises:", "raises:Value Error", "raises:a.b", "raises:ValueError()", "child", ""):
-        assert not junction.expected_ok(bad), bad
-    cite = ["contradicts:covers[2]"]
-    given = {"r0": {"verdict": "contradicts:covers[2]", "expected": "raises:ValueError", "clause": "refused with ValueError"}}
-    assert junction.verdicts(given, ["r0"], cite) == ("ok", given)
-    assert junction.verdicts({"r0": {**given["r0"], "expected": "ValueError"}}, ["r0"], cite) == ("bad_verdict:r0", {})
-    assert "raises:<ExceptionName>" in find_cassette("intent-check").template
+def harness(verdict: str) -> dict:
+    return {"verdict": verdict, "expected": None, "clause": None, "by": []}
 
 
-def test_the_harness_compares_a_refusal_by_the_exception_raised():
-    """``raises:<Name>`` agrees with a record that raised exactly that class and disagrees with a returned value or
-    another exception: the first is entailed by the judge's own reading, the others stand as contradictions."""
-    records = [raised("r0", "age_band(age=-1)", "ValueError", "-1"), raised("r1", "age_band(age=-2)", "TypeError"), returns("r2", "age_band(age=-3)", "'child'")]
-    said = {rid: ("contradicts:covers[2]", "raises:ValueError", "A negative age is refused with ValueError") for rid in ("r0", "r1", "r2")}
-    code, judged = junction.judge(bands_node(), "age_band", records, WRITER, FakeChat(reply(**said)))
-    assert code == "checked" and {rid: j["verdict"] for rid, j in judged.items()} == {"r0": "entailed", "r1": "contradicts:covers[2]", "r2": "contradicts:covers[2]"}
+def test_each_verdict_is_its_own_sign_and_routes_to_its_own_receiver(tmp_path, monkeypatch):
+    """Each sign has its own remedy. A contradiction gives a derived intent test computed from the confirmed premises
+    (provenance ``premise``, no confirmation needed) and goes back with it to be reissued; a record no premise decides is
+    the contract author's question; one that cannot be told is the founder's; an unreadable pin is the harness's; an
+    out-of-domain witness is recorded and never asked or handed back. The judge is the premises, never the writer."""
+    records = [
+        returns("r0", "age_band(age=12)", "'teen'"),
+        returns("r1", "age_band(age=20)", "'adult'"),
+        returns("r2", "age_band(age=-1)", "'child'"),
+        returns("r3", "age_band(age=x)", "'child'"),
+        {"id": "r4", "unread": "form", "source": "test_file"},
+        returns("r5", "age_band(age=-9)", "'child'"),
+    ]
+    unit, pin = pinned_unit(tmp_path, records, monkeypatch)
+    built = bands(rules=BAND_PREMISES["rules"][:4], domain="age >= -5")
+    found = junction.run(unit, built, "age_band", pin, WRITER, eng=ENG)
+    assert set(found) == {"judge", "writer", "self_judged", "pin_file", "pin_digest", "check", "sandbox", "records", "judged", "derived", "handbacks"}
+    assert found["sandbox"] == detective.sandbox_state()
+    assert (found["judge"], found["writer"], found["self_judged"], found["check"]) == ("premises", WRITER, False, "checked")
+    assert found["pin_file"] == "tests/detective/test_x_synth.py" and found["pin_digest"] == hashlib.sha256(b"# pinned\n").hexdigest()
+    assert {rid: j["verdict"] for rid, j in found["judged"].items()} == {"r0": "contradicts:rule:child", "r1": "entailed", "r2": "not_entailed", "r3": "cannot_tell", "r4": "unread", "r5": "outside_domain"}
+    assert found["judged"]["r0"] == {"verdict": "contradicts:rule:child", "expected": "'child'", "clause": "0 through 12 is 'child'", "by": ["child"]}
+    assert found["derived"] == [{"call": "age_band(age=12)", "expected": "'child'", "clause": "0 through 12 is 'child'", "provenance": "premise", "witness": records[0]}]
+    assert contract._derived_ok(found["derived"])
+    assert found["handbacks"] == [
+        {"function": "age_band", "ending": "intent:contradicts", "evidence": {"record": records[0], "judged": found["judged"]["r0"], "derived": found["derived"][0]}, "receivers": ["lead", "sol"], "decisions": EVERY},
+        {"function": "age_band", "ending": "intent:not_entailed", "evidence": {"record": records[2], "judged": found["judged"]["r2"]}, "receivers": ["contract_author"], "decisions": EVERY},
+        {"function": "age_band", "ending": "intent:cannot_tell", "evidence": {"record": records[3], "judged": found["judged"]["r3"]}, "receivers": ["founder"], "decisions": EVERY},
+        {"function": "age_band", "ending": "intent:unread", "evidence": {"record": records[4], "judged": harness("unread")}, "receivers": ["harness"], "decisions": EVERY},
+    ]
 
 
-def test_a_negative_age_that_returns_a_band_derives_a_refusal_not_an_unchecked_call(tmp_path, monkeypatch):
-    """The bands case: ``age_band(-1)`` returning 'child' where the prose says a negative age is refused with
-    ValueError. The judge's reading becomes a derived intent test expecting ``raises:ValueError``, handed back to be
-    reissued; the call is checked, never ``intent:unchecked``. The rendered test fails on the returned band and passes
-    on the refusal."""
+def test_premises_deciding_differently_at_a_witness_go_to_the_author_as_a_spec_conflict(tmp_path, monkeypatch):
+    record = returns("r0", "age_band(age=13)", "'teen'")
+    unit, pin = pinned_unit(tmp_path, [record], monkeypatch)
+    built = bands(rules=[{**BAND_PREMISES["rules"][0], "when": [["age", ">=", 0], ["age", "<=", 13]]}, *BAND_PREMISES["rules"][1:]])
+    found = junction.run(unit, built, "age_band", pin, WRITER, eng=ENG)
+    assert (found["check"], found["derived"]) == ("checked", [])
+    assert [(h["ending"], h["receivers"], sorted(h["evidence"]["judged"]["by"])) for h in found["handbacks"]] == [("intent:spec_conflict", ["contract_author"], ["child", "teen"])]
+
+
+def test_a_derived_test_computed_from_a_contradiction_renders_as_intent(tmp_path, monkeypatch):
+    """The derived test is one the contract accepts and renders beside the authored tests, so Detective holds the next
+    fill to it; computed from confirmed premises, it says so."""
+    unit, pin = pinned_unit(tmp_path, [returns("r0", "age_band(age=12)", "'teen'")], monkeypatch)
+    built = bands()
+    found = junction.run(unit, built, "age_band", pin, WRITER, eng=ENG)
+    contract._find(built, "age_band")[0]["intent_test"]["derived"] = found["derived"]
+    status, source = contract.render_tests(built)
+    assert status == "ok" and "assert age_band(age=12) == 'child'" in source and "Computed from the confirmed premise: 0 through 12 is 'child'" in source
+
+
+def test_a_negative_age_that_returns_a_band_derives_a_refusal(tmp_path, monkeypatch):
+    """The bands case: ``age_band(-1)`` returning 'child' where rule ``negative`` decides a refusal. The derived test
+    expects ``raises:ValueError``, fails on the returned band and passes on the refusal."""
     record = returns("r0", "age_band(age=-1)", "'child'")
     unit, pin = pinned_unit(tmp_path, [record], monkeypatch)
-    built = seated("age-bands.form.json")
-    chat = FakeChat(reply(r0=("contradicts:covers[2]", "raises:ValueError", "A negative age is refused with ValueError.")))
-    found = junction.run(unit, built, "age_band", pin, WRITER, chat)
-    assert found["check"] == "checked"
-    assert found["derived"] == [{"call": "age_band(age=-1)", "expected": "raises:ValueError", "clause": "A negative age is refused with ValueError.", "provenance": "judge", "witness": record}]
-    assert contract._derived_ok(found["derived"])
+    built = bands()
+    found = junction.run(unit, built, "age_band", pin, WRITER, eng=ENG)
+    assert found["derived"] == [{"call": "age_band(age=-1)", "expected": "raises:ValueError", "clause": "A negative age is refused with ValueError", "provenance": "premise", "witness": record}]
     assert [(h["ending"], h["evidence"]["derived"]["expected"]) for h in found["handbacks"]] == [("intent:contradicts", "raises:ValueError")]
     contract._find(built, "age_band")[0]["intent_test"]["derived"] = found["derived"]
     status, source = contract.render_tests(built)
@@ -440,44 +249,86 @@ def test_a_negative_age_that_returns_a_band_derives_a_refusal_not_an_unchecked_c
         assert outcome is passes, band
 
 
-# ── A judge that echoes the record's own shape ───────────────────────────────────────────────────────────────────
-
-
-def test_an_expected_value_echoed_in_the_records_shape_is_read_as_the_value_it_names(tmp_path, monkeypatch):
-    """Measured 2026-11-12 on the live billing line: Qwen3.5 4B, self-judging, answered a correct record with the
-    record's own shape as ``expected``. Read literally, that is a dict unequal to 11, and the derived test
-    ``assert total_cents(...) == {"returns": "11"}`` reissued correct code until it escalated. Read as the value it
-    names, it is 11, the value the call gave: entailed, nothing derived, nothing handed back."""
-    record = returns("r2", "total_cents(used=50, included=9, rate_cents=0, base_cents=11)", "11")
+def test_a_property_the_witness_breaks_derives_what_it_must_not_be(tmp_path, monkeypatch):
+    """merge_ranges' premises state properties: a witness that leaves two ranges overlapping is refuted with no value
+    named, so the derived test is negative, and it fails on exactly that output."""
+    record = returns("r0", "merge_ranges([(1, 3), (2, 5)])", "[(1, 3), (2, 5)]")
     unit, pin = pinned_unit(tmp_path, [record], monkeypatch)
-    built = seated("usage-bill.form.json")
+    built = confirmed(premised("ranges.form.json", {"merge_ranges": RANGES}))
+    found = junction.run(unit, built, "merge_ranges", pin, WRITER, eng=ENG)
+    assert [(d["expected"], d["provenance"]) for d in found["derived"]] == [("!=[(1, 3), (2, 5)]", "premise")]
+    contract._find(built, "merge_ranges")[0]["intent_test"]["derived"] = found["derived"]
+    status, source = contract.render_tests(built)
+    assert status == "ok" and "assert merge_ranges([(1, 3), (2, 5)]) != [(1, 3), (2, 5)]" in source
+
+
+def test_a_function_whose_premises_cannot_decide_goes_back_whole_to_the_author(tmp_path, monkeypatch):
+    """Strict: without confirmed premises nothing is decided and nothing passes. The function goes back once, to the
+    contract author, ``premises:missing`` (none, or none that compile) or ``premises:unconfirmed``, beside the harness's
+    own unread records; and a junction left so is never reused. With nothing to decide, no premise is read."""
+    records = [returns("r0", "age_band(age=12)", "'teen'"), {"id": "r1", "unread": "form", "source": "test_file"}]
+    unit, pin = pinned_unit(tmp_path, records, monkeypatch)
+    for built, ending in ((bands(confirm=False), "premises:unconfirmed"), (premised("age-bands.form.json", {}), "premises:missing")):
+        found = junction.run(unit, built, "age_band", pin, WRITER, eng=ENG)
+        assert (found["check"], found["derived"], found["judged"]) == (ending, [], {"r1": harness("unread")})
+        assert found["handbacks"] == [
+            {"function": "age_band", "ending": "intent:unread", "evidence": {"record": records[1], "judged": harness("unread")}, "receivers": ["harness"], "decisions": EVERY},
+            {"function": "age_band", "ending": ending, "evidence": {"check": ending}, "receivers": ["contract_author"], "decisions": EVERY},
+        ]
+        assert not junction.reusable(found, unit)
+    uncompilable = premised("age-bands.form.json", {"age_band": {**BAND_PREMISES, "inputs": {"age": "list"}}})
+    assert junction.run(unit, uncompilable, "age_band", pin, WRITER, eng=ENG)["handbacks"][-1]["ending"] == "premises:missing"
+    monkeypatch.setattr(junction, "read_records", lambda *_a, **_k: records[1:])
+    assert junction.run(unit, bands(confirm=False), "age_band", pin, WRITER, eng=ENG)["check"] == "nothing_to_check"
+    assert junction.unchecked_ending("premises:uncompilable:inputs") == "premises:missing"
+
+
+def test_a_relation_evaluation_that_leaves_no_answer_is_a_machine_fault_never_a_verdict(tmp_path, monkeypatch):
+    record = returns("r0", "total_cents(used=15, included=9, rate_cents=12, base_cents=125)", "197")
+    unit, pin = pinned_unit(tmp_path, [record], monkeypatch)
+    monkeypatch.setattr(premises, "_evaluate", lambda *_a, **_k: ("timeout", None))
+    found = junction.run(unit, confirmed(premised("usage-bill.form.json", BILL, {})), "total_cents", pin, WRITER, eng=ENG)
+    assert (found["check"], found["judged"], found["derived"]) == ("relations_failed:timeout", {}, [])
+    assert found["handbacks"] == [{"function": "total_cents", "ending": "intent:unchecked", "evidence": {"check": "relations_failed:timeout"}, "receivers": ["founder"], "decisions": EVERY}]
+    assert not junction.reusable(found, unit)
+
+
+def test_a_billing_input_outside_the_declared_domain_is_recorded_and_never_asked(tmp_path, monkeypatch):
+    """Detective pins ``total_cents`` at negative inputs the billing prose never describes. With no domain declared,
+    the relations decide it (here it agrees with them); once the teacher declares the domain, the same record is outside
+    it: recorded, never decided, never handed back."""
+    record = returns("r0", "total_cents(used=-1, included=-1, rate_cents=-1, base_cents=-1)", "-1")
+    unit, pin = pinned_unit(tmp_path, [record], monkeypatch)
+    built = confirmed(premised("usage-bill.form.json", BILL, {}))
+    found = junction.run(unit, built, "total_cents", pin, WRITER, eng=ENG)
+    assert (found["check"], found["judged"]["r0"]["verdict"], found["handbacks"]) == ("checked", "entailed", [])
     contract._find(built, "total_cents")[0]["domain"] = "used >= 0 and included >= 0 and rate_cents >= 0 and base_cents >= 0"
-    echoed = json.dumps({"verdicts": {"r2": {"verdict": "contradicts:test_total_cents", "expected": "{\"returns\": \"11\"}", "clause": "assert total_cents(50, 9, 0, 11) == 11"}}})
-    found = junction.run(unit, built, "total_cents", pin, WRITER, FakeChat(echoed))
-    assert found["check"] == "checked"
-    assert found["judged"] == {"r2": {"verdict": "entailed", "expected": None, "clause": None}}
-    assert found["derived"] == [] and found["handbacks"] == []
+    found = junction.run(unit, built, "total_cents", pin, WRITER, eng=ENG)
+    assert found["check"] == "nothing_to_check" and found["handbacks"] == [] and found["judged"] == {"r0": harness("outside_domain")}
+    wrong = returns("r0", "total_cents(used=15, included=9, rate_cents=12, base_cents=125)", "999")
+    monkeypatch.setattr(junction, "read_records", lambda *_a, **_k: [wrong])
+    found = junction.run(unit, built, "total_cents", pin, WRITER, eng=ENG)
+    assert [(d["expected"], d["clause"]) for d in found["derived"]] == [("197", "the base fee plus rate_cents per excess unit")]
 
 
-def test_a_records_shape_is_never_an_expected_value():
-    """``{"returns": X}`` names the value X, whether X is a literal's repr (as records store it), a plain string, or
-    a value; ``{"raises": <Name>}``, with or without its message, names the refusal. A dict that still speaks of
-    ``returns`` or ``raises`` after that is the record's form, not a value, and the reply cannot be acted on."""
-    named = {
-        '{"returns": "11"}': "11",
-        "{'returns': \"'child'\"}": "'child'",
-        '{"returns": "child"}': "'child'",
-        '{"returns": 11}': "11",
-        '{"raises": "ValueError", "message": "-1"}': "raises:ValueError",
-        '{"raises": "ValueError"}': "raises:ValueError",
-        "'child'": "'child'",
-        "raises:ValueError": "raises:ValueError",
-        "{'band': 'child'}": "{'band': 'child'}",
-    }
-    assert {given: junction.outcome_named(given) for given in named} == named
-    for unusable in ('{"returns": 1, "type": "int"}', '{"raises": "Value Error"}', '{"raises": 3}'):
-        assert not junction.expected_ok(junction.outcome_named(unusable)), unusable
-    assert junction.expected_ok("{'band': 'child'}")  # a dict is a value when it is not a record's shape
-    cite = ["contradicts:test_total_cents"]
-    stray = {"r0": {"verdict": "contradicts:test_total_cents", "expected": '{"returns": 1, "type": "int"}', "clause": "x"}}
-    assert junction.verdicts(stray, ["r0"], cite) == ("bad_verdict:r0", {})
+def test_a_recorded_junction_is_reused_only_while_its_pin_file_is_unchanged_and_the_premises_decided_it(tmp_path, monkeypatch):
+    """Admission reuses the loop's verdicts when the pin file's digest is unchanged and the premises decided them. A
+    junction a first-stage model judge left (any other judge, or self-judged), an edited or missing pin file, is decided
+    again."""
+    unit, pin = pinned_unit(tmp_path, [returns("r0", "age_band(age=12)", "'child'")], monkeypatch)
+    found = junction.run(unit, bands(), "age_band", pin, WRITER, eng=ENG)
+    assert found["check"] == "checked" and junction.reusable(found, unit)
+    assert not junction.reusable({**found, "judge": WRITER, "self_judged": True}, unit)
+    assert not junction.reusable({**found, "judge": "other", "self_judged": False}, unit)
+    assert not junction.reusable({**found, "self_judged": True}, unit)
+    assert not junction.reusable({**found, "pin_file": "tests/detective/absent.py"}, unit)
+    assert not junction.reusable(None, unit) and not junction.reusable({}, unit)
+    (unit / found["pin_file"]).write_text("# pinned, then edited\n")
+    assert not junction.reusable(found, unit)
+
+
+def test_the_junction_reads_the_domain_through_the_premises_one_interpreter():
+    """One owner: the junction asks ``premises`` whether a call lies outside the declared domain."""
+    node = contract._find(bands(domain="age >= 0"), "age_band")[0]
+    assert junction.outside_domain is premises.outside_domain
+    assert junction.asked(node, [returns("r0", "age_band(age=-1)", "'child'"), returns("r1", "age_band(age=3)", "'child'"), {"id": "r2", "unread": "form"}]) == [returns("r1", "age_band(age=3)", "'child'")]

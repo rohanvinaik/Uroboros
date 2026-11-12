@@ -190,7 +190,7 @@ def test_discharge_code():
 def test_every_bundled_cassette_passes_its_gate():
     """A shipped cartridge that the gate refuses is a broken build, not a runtime surprise."""
     bundled = [load_cassette(d) for _, d in list_cassettes()]
-    assert {c.id for c in bundled} >= {"example", "test-input", "intent-check", "contract-write"}
+    assert {c.id for c in bundled} >= {"example", "test-input", "contract-write"}
     assert {c.id: c.verdict() for c in bundled} == {c.id: "ok" for c in bundled}
 
 
@@ -1459,6 +1459,69 @@ def test_a_form_the_seat_refuses_is_kept_beside_the_contract_and_named(tmp_path,
     assert Path(f"{standing}.refused.json").exists()  # one left by an earlier refusal is not this command's to delete
 
 
+def _bands_form(rules: list | None = None) -> dict:
+    """The age-bands example form with the scenarios' premises (proposed), its child rule replaced when ``rules`` is
+    given: the authoring gate's subject, independent of the premises the shipped example carries."""
+    from tests.test_build_scenarios import BANDS_PREMISES
+
+    form = json.loads((Path(__file__).resolve().parents[1] / "examples" / "age-bands.form.json").read_text())
+    form["body"][0]["premises"] = {**copy.deepcopy(BANDS_PREMISES), **({"rules": rules} if rules is not None else {})}
+    form["body"][0].pop("domain", None)
+    return form
+
+
+def test_seat_and_check_refuse_premises_the_authoring_gate_finds_a_slip_in(tmp_path, capsys):
+    """The authoring gate at the seat (docs/ARCHITECTURE.md, item 8): premises with a child band written 0..11 leave
+    age 12 undecided and fail an intent test, the author's slips, refused as ``authoring`` with each printed beneath
+    and the built contract kept in ``CONTRACT.refused.json``; ``check`` prints the same slip and exits 1. Premises
+    awaiting confirmation are a state, not a slip: the seat writes them and ``check`` exits 0."""
+    from tests.test_build_scenarios import BANDS_PREMISES
+
+    child = {**BANDS_PREMISES["rules"][0], "when": [["age", ">=", 0], ["age", "<", 12]]}
+    slipped, out = tmp_path / "slipped.json", tmp_path / "slipped" / "contract.json"
+    slipped.write_text(json.dumps(_bands_form([child, *BANDS_PREMISES["rules"][1:]])))
+    capsys.readouterr()
+    assert contract.main(["seat", str(slipped), "--out", str(out)]) == 1
+    printed = capsys.readouterr().out.splitlines()
+    slips = [line.strip() for line in printed[1:]]
+    assert printed[0] == "authoring" and not out.exists()
+    assert "premises:uncovered\tage_band\tno premise decides the outcome at age=12" in slips
+    assert any(line.startswith("premises:intent_unsatisfied:") for line in slips)
+    kept = Path(f"{out}.refused.json")
+    assert kept.exists() and contract.contract_verdict(json.loads(kept.read_text())) == "ok"
+    assert contract.main(["check", str(kept)]) == 1
+    assert capsys.readouterr().out.splitlines()[-len(slips):] == slips
+    sound, out = tmp_path / "sound.json", tmp_path / "sound" / "contract.json"
+    sound.write_text(json.dumps(_bands_form()))
+    assert contract.main(["seat", str(sound), "--out", str(out)]) == 0 and contract.main(["check", str(out)]) == 0
+
+
+def test_the_premises_command_restates_and_confirms_for_the_teacher(tmp_path, capsys):
+    """``uroboros premises CONTRACT`` restates each function's premises in plain words with its state and exits 1
+    while they await confirmation; ``--confirm --by WHO --out NEXT`` writes them confirmed (the digest of the
+    restatement shown), after which the command exits 0. ``--confirm`` without ``--by``, or ``--by`` alone, is a usage
+    error."""
+    from uroboros.harness import premises
+
+    form, seated = tmp_path / "form.json", tmp_path / "contract.json"
+    form.write_text(json.dumps(_bands_form()))
+    assert contract.main(["seat", str(form), "--out", str(seated)]) == 0
+    capsys.readouterr()
+    assert contract.main(["premises", str(seated)]) == 1
+    shown = capsys.readouterr().out
+    assert "premises:unconfirmed" in shown and "'child'" in shown
+    for bad in (["--confirm"], ["--by", "the teacher"]):
+        with pytest.raises(SystemExit):
+            contract.main(["premises", str(seated), *bad])
+    nxt = tmp_path / "next.json"
+    assert contract.main(["premises", str(seated), "--confirm", "--by", "the teacher", "--out", str(nxt)]) == 0
+    confirmed = json.loads(nxt.read_text())
+    assert premises.state(confirmed, "age_band") == "known"
+    assert confirmed["body"][0]["premises"]["confirmation"]["by"] == "the teacher"
+    capsys.readouterr()
+    assert contract.main(["premises", str(nxt)]) == 0
+
+
 def test_the_runbooks_worked_example_seats(tmp_path, capsys):
     form = Path(__file__).resolve().parents[1] / "examples" / "pairs.form.json"
     out = tmp_path / "contract.json"
@@ -1574,7 +1637,7 @@ def test_every_other_cassettes_request_still_ends_with_its_answer_block():
     assert {cid for cid, _ in list_cassettes() if find_cassette(cid).answer == "none"} == seats
     others = [find_cassette(cid) for cid, _ in list_cassettes() if cid not in seats]
     typed = [c for c in others if c.seat == "typed_hole"]
-    assert {c.id for c in typed} >= {"intent-check", "test-input"}
+    assert {c.id for c in typed} >= {"test-input"}
     for cassette in typed:
         evidence = {name: f"<{name}>" for name in schema.template_fields(cassette.template)}
         built = plan(cassette, evidence)
@@ -2237,6 +2300,33 @@ def test_a_derived_test_can_expect_a_refusal():
         assert contract.contract_verdict({**opened, "body": [{**node, "intent_test": {**node["intent_test"], "derived": [{**item, "expected": bad}]}}]}) == "bad_derived:polarity", bad
 
 
+def test_a_derived_test_can_refute_an_outcome_without_naming_one():
+    """Premises can refute the observed outcome yet entail none (a property relation, item 7), so a derived test may
+    expect ``!=<literal>`` or ``!=raises:<Name>``: the first fails on exactly that value, the second on exactly that
+    class raised, and both pass on anything else. Its docstring names the premise it was computed from."""
+    opened, _reply = _open_contract()
+    node = opened["body"][0]
+    for expected, wrong, right in (("!='teen'", lambda clause_sign: "teen", lambda clause_sign: "child"), ("!=raises:ValueError", None, lambda clause_sign: 1)):
+        item = {"call": "polarity(12)", "expected": expected, "clause": "same_cover", "provenance": "premise", "witness": {"call": "polarity(clause_sign=12)"}}
+        derived = {**opened, "body": [{**node, "intent_test": {**node["intent_test"], "derived": [item]}}]}
+        assert contract.contract_verdict(derived) == "ok", expected
+        status, source = contract.render_tests(derived)
+        assert status == "ok" and repr("Computed from the confirmed premise: same_cover") in source
+        namespace: dict = {}
+        exec(compile("def test_polarity_derived_0" + source.split("def test_polarity_derived_0")[1], "<t>", "exec"), namespace)
+        namespace["polarity"] = right
+        namespace["test_polarity_derived_0"]()
+        if wrong is None:
+            def wrong(clause_sign):
+                raise ValueError(clause_sign)
+        namespace["polarity"] = wrong
+        with pytest.raises(AssertionError):
+            namespace["test_polarity_derived_0"]()
+    for bad in ("!=", "!=child", "!=raises:", "!=!='teen'"):
+        item = {"call": "polarity(12)", "expected": bad, "clause": "c", "provenance": "premise", "witness": {}}
+        assert contract.contract_verdict({**opened, "body": [{**node, "intent_test": {**node["intent_test"], "derived": [item]}}]}) == "bad_derived:polarity", bad
+
+
 def test_a_domain_and_a_derived_test_survive_the_round_trip_through_the_seat():
     """A revision is seated from the contract writer's form (``seat --revises``), so the form must carry what the
     teacher's answers wrote: a function's declared domain and its derived intent tests. Losing either would silently
@@ -2268,7 +2358,12 @@ AGE_PREMISES = {
     ("change", "verdict"),
     [
         (lambda p: p, "ok"),
-        (lambda p: {**p, "status": "known"}, "ok"),
+        (lambda p: {**p, "status": "known", "confirmation": {"by": "the teacher", "restatement": "0f" * 32}}, "ok"),
+        (lambda p: {**p, "status": "known"}, "bad"),
+        (lambda p: {**p, "confirmation": {"by": "the teacher", "restatement": "0f" * 32}}, "bad"),
+        (lambda p: {**p, "status": "known", "confirmation": {"by": " ", "restatement": "0f" * 32}}, "bad"),
+        (lambda p: {**p, "status": "known", "confirmation": {"by": "the teacher", "restatement": "0F" * 32}}, "bad"),
+        (lambda p: {**p, "status": "known", "confirmation": {"by": "the teacher", "restatement": "0f" * 32, "when": "now"}}, "bad"),
         (lambda p: {**p, "relations": [{"id": "nonneg", "when": [], "holds": "raised is not None or result in ('child', 'teen', 'adult', 'senior')", "clause": "c"}]}, "ok"),
         (lambda p: {**p, "relations": [{"id": "sorted", "when": [], "holds": "all(a <= b for a, b in zip(result, result[1:]))", "clause": "c"}]}, "ok"),
         (lambda p: {**p, "status": "maybe"}, "bad"),
@@ -2291,7 +2386,9 @@ def test_premises_are_checked_for_structure_never_for_truth(change, verdict):
     declared inputs and types, outcomes as returns:<literal> or raises:<Name>, rules over declared inputs with known
     comparisons and declared outcomes, ids unique, relations reading only inputs, result, raised, allowlisted
     builtins and functions it may name, with no dunder, forbidden name or lambda; and at least one rule or relation.
-    Whether they are true, consistent or complete is the authoring gate's question, not this one's."""
+    ``known`` premises record their confirmation (who, and the sha256 of the restatement confirmed), and ``proposed``
+    ones record none. Whether they are true, consistent or complete, or whether a confirmation is still the
+    premises' own, is the premises module's question, not this one's."""
     opened, _reply = _open_contract()
     node = {**opened["body"][0], "premises": change(copy.deepcopy(AGE_PREMISES))}
     node["premises"]["inputs"] = node["premises"]["inputs"] if "age" not in node["premises"]["inputs"] else {"clause_sign": "int", **{k: v for k, v in node["premises"]["inputs"].items()}, }

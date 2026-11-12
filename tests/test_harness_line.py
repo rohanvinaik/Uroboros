@@ -390,3 +390,12 @@ def test_in_escalate_mode_a_waiting_hand_back_follows_its_owner():
     w = World([res("p0", [hb("callee"), hb("caller")])])
     got = run_line("c.json", "escalate", 3, w.play, never, never, never, never, never, waits_on=waits({"callee": ["caller"]}))
     assert got["escalated"] == [{"function": "caller", "why": "mode"}, {"function": "callee", "why": "blocked_by:caller"}]
+
+
+def test_a_fill_refused_for_naming_what_its_scope_does_not_hold_is_reissued_as_code_wrong():
+    """Item 9: a hole can name only what is in its scope, and fill refuses any other name (``bad_reply:scope:<name>``).
+    Only the model wrote that name, so the ending itself routes the reissue; the receiver is not asked."""
+    from uroboros.harness.line import route_handback
+
+    assert route_handback("bad_reply:scope:merge_ranges", {}) == "code_wrong"
+    assert route_handback("bad_reply:policy", {}) == ""

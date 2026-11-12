@@ -29,7 +29,7 @@ import re
 from pathlib import Path
 
 from . import contract as contracts
-from . import decisions
+from . import decisions, premises
 
 QUESTIONS_FORMAT = "uroboros.questions/1"
 ANSWERS_FORMAT = "uroboros.answers/1"
@@ -74,10 +74,10 @@ def _clauses(node: dict) -> list:
 
 
 def _asks(qualname: str, junction: dict, records: list, clauses: list) -> list:
-    """One ``ask`` per call the judge found the intent not to decide (``intent:not_entailed``), in hand-back order;
-    a second record at the same call is the same question. Only a junction whose judge call left verdicts
-    (``check`` ``checked``) asks: one that failed hands its records back ``intent:unchecked``, which is not a question
-    for the teacher."""
+    """One ``ask`` per call no confirmed premise decides (``intent:not_entailed``), in hand-back order; a second record
+    at the same call is the same question. Only a junction whose check left verdicts (``check`` ``checked``) asks: one
+    that did not hands the function back as a whole (premises missing or unconfirmed, for the contract author; a
+    failed evaluation, ``intent:unchecked``), which is not a question for the teacher."""
     out: list = []
     asked: set = set()
     if junction.get("check") != "checked":
@@ -99,12 +99,14 @@ def _asks(qualname: str, junction: dict, records: list, clauses: list) -> list:
 
 
 def _confirms(qualname: str, node: dict, records: list, clauses: list) -> list:
-    """One ``confirm`` per derived intent test the function holds, each once; its observed value is the witness's (what
-    the code returned when the judge read the intent otherwise), and the clause the judge cited comes first."""
+    """One ``confirm`` per derived intent test the first stage's model judge proposed (provenance ``judge``), each
+    once; its observed value is the witness's (what the code returned when the judge read the intent otherwise), and
+    the clause the judge cited comes first. A derived test computed from confirmed premises (provenance ``premise``) is
+    never a question: the teacher confirmed the premises it was computed from."""
     out: list = []
     seen: list = []
     for item in (node.get("intent_test") or {}).get("derived") or []:
-        if item in seen:
+        if item in seen or item.get("provenance") != "judge":
             continue
         seen.append(item)
         witness = item["witness"]
@@ -118,7 +120,8 @@ def _confirms(qualname: str, node: dict, records: list, clauses: list) -> list:
 
 def questions(contract: dict, contract_path: str, junctions: dict) -> dict:
     """The questions a played unit leaves: an ``ask`` for each ``intent:not_entailed`` record and a ``confirm`` for each
-    derived intent test the contract holds, in the ``questions`` shape. ``junctions`` is play.json["junction"].
+    derived intent test a model judge proposed (``_confirms``), in the ``questions`` shape. ``junctions`` is
+    play.json["junction"].
 
     ``contract`` is the snapshot the answers will revise (a contract ``contract_verdict`` passes), and its digest is
     the one the answers must carry. ``mutant_id`` is the witness's as recorded, and may be empty (Detective's store
@@ -269,9 +272,27 @@ def _authored(question: dict, answer: dict, call: str) -> tuple:
     return lines, f"The teacher's answer to {qid}: {call} should return {value}, not {read} as the judge read {clause!r}."
 
 
-def _apply(new: dict, question: dict, answer: dict, added: dict) -> str:
-    """One answer written into ``new`` (changed in place): ``ok``, ``bad_domain``, ``bad_value``, or
-    ``unknown_question`` (a confirm whose derived test the contract does not hold)."""
+def _taught(question: dict, answer: dict) -> str | None:
+    """The outcome an answer to an ask states, as a premise's outcome (``returns:<literal>`` or ``raises:<Name>``), or
+    None for any other answer."""
+    if question["kind"] != "ask" or answer["kind"] not in ("intended", "expected"):
+        return None
+    if answer["kind"] == "expected":
+        value = _literal(answer.get("value"))
+        return f"returns:{value}" if value is not None else None
+    observed = question.get("observed") if isinstance(question.get("observed"), dict) else {}
+    if "raises" in observed:
+        short = str(observed["raises"]).rpartition(".")[2]
+        return f"raises:{short}" if contracts._derived_raises(f"raises:{short}") else None
+    value = _literal(observed.get("returns"))
+    return f"returns:{value}" if value is not None else None
+
+
+def _apply(new: dict, question: dict, answer: dict, added: dict, taught: dict) -> str:
+    """One answer written into ``new`` (changed in place): ``ok``, ``bad_domain``, ``bad_value``, ``unbound`` (an
+    answered call that cannot be stated as a premise), or ``unknown_question`` (a confirm whose derived test the
+    contract does not hold). An answer to an ask also becomes a premise of the function (``premises.with_answer``),
+    recorded in ``taught``, so the witness it answers is decided from then on."""
     node = contracts._find(new, question["function"])[0]
     test = node["intent_test"]
     if question["kind"] == "confirm" and question.get("derived") not in (test.get("derived") or []):
@@ -288,6 +309,13 @@ def _apply(new: dict, question: dict, answer: dict, added: dict) -> str:
             return "bad_value"
         name = _free_name(f"test_{node['function']}_answer_{question['id']}", _test_names(new))
         test["source"] = test["source"].rstrip() + "\n\n\n" + _test_source(name, doc, lines) + "\n"
+        outcome = _taught(question, answer)
+        if outcome is not None and isinstance(node.get("premises"), dict):
+            code, stated = premises.with_answer(new, question["function"], question["id"], call, outcome, doc)
+            if code != "added":
+                return "unbound" if code == "unbound" else "bad_value"
+            node["premises"] = contracts._find(stated, question["function"])[0]["premises"]
+            taught.setdefault(question["function"], []).append(question["id"])
     if question["kind"] == "confirm":
         _drop_derived(test, question["derived"])
     return "ok"
@@ -322,7 +350,11 @@ def apply_answers(contract: dict, questions: dict, answers: dict) -> tuple:
       intended, expected  an authored intent test appended to the function's ``intent_test.source``, named
                           ``test_<function>_answer_<qid>`` (with ``_<k>`` when that name is taken), asserting the call's
                           value as observed or given, or the exception it raised as observed (its class by name, and
-                          its message when one was observed);
+                          its message when one was observed); and the premise the answer states, for that call alone
+                          (``premises.with_answer``: a point rule, or a relation silent everywhere else). Premises the
+                          teacher had confirmed are confirmed again, ``by`` the prior confirmer followed by
+                          ``; answer <qid> by the teacher``: the answer is the teacher's word, and the rest was already
+                          confirmed;
       confirmed           the derived test, written as such an authored test, leaves ``derived``;
       rejected            the derived test leaves ``derived``, replaced by an authored test of the teacher's value;
       outside_domain      the function's ``domain`` becomes the one given, or ``(<old>) and (<given>)`` when one is
@@ -334,7 +366,9 @@ def apply_answers(contract: dict, questions: dict, answers: dict) -> tuple:
 
     Codes, checked in this order: ``bad_questions`` / ``bad_answers`` (not in their shape: a format, a question
     without an id ``q<i>``, a kind, a function of this contract or a call, a confirm without its derived test) ·
-    ``digest_mismatch`` (the questions or the answers were not asked of this snapshot) · ``unknown_question:<id>`` (an
+    ``digest_mismatch`` (the questions or the answers were not asked of this snapshot) · ``unbound:<id>`` (an answered
+    call that cannot be stated as a premise: it does not bind to the parameters as literals of their declared types) ·
+    ``unknown_question:<id>`` (an
     answer to no question, or a confirm of a derived test the contract does not hold) · ``unanswered:<id>`` (no
     single answer of a kind the question takes, ``TAKES``) · ``bad_value:<id>`` (a value that is not a Python literal,
     an observed outcome that cannot be asserted, or a call that is not of the question's function) ·
@@ -358,10 +392,18 @@ def apply_answers(contract: dict, questions: dict, answers: dict) -> tuple:
             return f"unanswered:{question['id']}", contract
     new = copy.deepcopy(contract)
     added: dict = {}
+    taught: dict = {}
     for question in questions["questions"]:
-        code = _apply(new, question, given[question["id"]][0], added)
+        code = _apply(new, question, given[question["id"]][0], added, taught)
         if code != "ok":
             return f"{code}:{question['id']}", contract
+    for function, qids in taught.items():
+        if premises.state(contract, function) != "known":
+            continue  # nothing else was confirmed: the teacher confirms the whole when they confirm it
+        prior = contracts._find(contract, function)[0]["premises"]["confirmation"]["by"]
+        code, new = premises.confirm(new, function, prior + "".join(f"; answer {qid} by the teacher" for qid in qids))
+        if code != "confirmed":
+            return f"{code}:{qids[0]}", contract
     new["revises"] = digest
     verdict = contracts.contract_verdict(new)
     if verdict != "ok":

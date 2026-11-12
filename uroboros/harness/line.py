@@ -10,9 +10,11 @@ reissue the affected function under the same contract, never while a function it
 callee goes up, its dependents go up with it (``blocked_by:``). Contract faults return to the contract author. Machine
 faults have a replay route. Abstention, repeated evidence and the configured bound preserve the remaining question.
 
-When the final state leaves a question for the teacher, the line writes ``questions.json`` and stops before admission.
-``line.json`` carries each function's completeness map, and ``do_this`` names the next command and who runs it. The
-terminal record is the input to optional Git admission. See ``docs/ARCHITECTURE.md``.
+Before any write call, a function whose premises the teacher has not confirmed (missing, unconfirmed or uncompilable)
+goes up to the contract author, and no model is called for the unit (``premises_unready``). When the final state
+leaves a question for the teacher, the line writes ``questions.json`` and stops before admission. ``line.json`` carries
+each function's completeness map, and ``do_this`` names the next command and who runs it. The terminal record is the
+input to optional Git admission. See ``docs/ARCHITECTURE.md``.
 """
 
 from __future__ import annotations
@@ -27,8 +29,11 @@ from .decisions import (
     INTENT_CANNOT_TELL,
     INTENT_CONTRADICTS,
     INTENT_NOT_ENTAILED,
+    INTENT_SPEC_CONFLICT,
     INTENT_UNCHECKED,
     INTENT_UNREAD,
+    PREMISES_MISSING,
+    PREMISES_UNCONFIRMED,
     REPEATED,
     REPLY_BUDGET,
 )
@@ -42,22 +47,29 @@ from .decisions import (
 # takes no round.
 
 ROUTES = {
-    INTENT_CONTRADICTS: "code_wrong",  # the judge read the intent as deciding another value: reissued with the witness
+    INTENT_CONTRADICTS: "code_wrong",  # the confirmed premises decide another value: reissued with the witness
     REPEATED: "code_wrong",  # a fill identical to a rejected one, refused before Detective: asked again, as a round
     INTENT_NOT_ENTAILED: "escalate:question",  # the intent does not decide the record: the teacher's to answer
-    INTENT_CANNOT_TELL: f"escalate:{INTENT_CANNOT_TELL}",  # the judge could not decide the record
+    INTENT_CANNOT_TELL: f"escalate:{INTENT_CANNOT_TELL}",  # a relation could not be evaluated at the record
     INTENT_UNREAD: f"escalate:{INTENT_UNREAD}",  # a pin the harness cannot read: the harness's to repair
-    INTENT_UNCHECKED: "machine_wrong",  # the judge's call left no verdict: replayed once, then up as "intent_unchecked"
+    INTENT_UNCHECKED: "machine_wrong",  # the deciders' evaluation left no verdict: replayed once, then up as "intent_unchecked"
+    INTENT_SPEC_CONFLICT: f"escalate:{INTENT_SPEC_CONFLICT}",  # two confirmed premises disagree at a witness: the author's
+    PREMISES_MISSING: f"escalate:{PREMISES_MISSING}",  # nothing can decide the function's witnesses: the author's
+    PREMISES_UNCONFIRMED: f"escalate:{PREMISES_UNCONFIRMED}",  # premises the teacher has not confirmed decide nothing
     REPLY_BUDGET: f"escalate:{REPLY_BUDGET}",  # truncated after its one larger retry
     DECOMPOSE: f"escalate:{DECOMPOSE}",  # a form the model has measurably never completed
 }
+# A fill that names what is not in its hole's scope (``contract.fill``: ``bad_reply:scope:<name>``, item 9), refused
+# before Detective: only the model wrote that name, so it is reissued as code_wrong.
+SCOPE_REFUSED = "bad_reply:scope:"
 # Observer failures only the model's code can cause: it recursed without bound while Detective observed it. Any other
 # observer failure may be the machine's, and the receiver reads it.
 MODEL_OBSERVER_FAULTS = ("RecursionError",)
 _OBSERVER_FAILED = re.compile(r"observer_failed:([A-Za-z_][A-Za-z0-9_]*)")
-# Escalations the contract writer receives: the contract is wrong or cannot be asked, a question for the teacher, or a
-# hole to split.
-_WRITER_WHYS = ("contract_wrong", "context_over_capacity", "question", DECOMPOSE)
+# Escalations the contract writer receives: the contract is wrong or cannot be asked, a question for the teacher, a
+# hole to split, or premises that are missing, unconfirmed or in conflict with each other.
+_WRITER_WHYS = ("contract_wrong", "context_over_capacity", "question", DECOMPOSE, INTENT_SPEC_CONFLICT, PREMISES_MISSING, PREMISES_UNCONFIRMED)
+_PREMISES = "premises:"  # every premises state but "known" (premises.state) is the contract writer's
 
 
 def observer_fault(decision: object) -> str:
@@ -78,11 +90,15 @@ def route_handback(ending: object, decision: object) -> str:
 
     Returns, in this order: ``ROUTES[ending]`` (``code_wrong``: ``intent:contradicts``, ``bad_reply:repeated``;
     ``machine_wrong``: ``intent:unchecked``; ``escalate:question``: ``intent:not_entailed``; ``escalate:<the
-    ending>``: ``intent:cannot_tell``, ``intent:unread``, ``reply_budget``, ``decompose``) · ``code_wrong`` for an observer failure in the model's code
+    ending>``: ``intent:cannot_tell``, ``intent:unread``, ``intent:spec_conflict``, ``premises:missing``,
+    ``premises:unconfirmed``, ``reply_budget``, ``decompose``) · ``code_wrong`` for a fill refused for naming what its
+    hole's scope does not hold (``SCOPE_REFUSED``) · ``code_wrong`` for an observer failure in the model's code
     (``observer_fault`` names one of ``MODEL_OBSERVER_FAULTS``) · ``""``: the evidence is ambiguous, and the receiver
     decides."""
     if isinstance(ending, str) and ending in ROUTES:
         return ROUTES[ending]
+    if isinstance(ending, str) and ending.startswith(SCOPE_REFUSED):
+        return "code_wrong"
     if observer_fault(decision) in MODEL_OBSERVER_FAULTS:
         return "code_wrong"
     return ""
@@ -157,10 +173,11 @@ def repair_order(records: list, order: list, deferred: set) -> list:
 
 def escalation_receivers(why: str, handed_to: object, writer: list, earlier: dict) -> list:
     """Who receives an escalation (pure): ``writer`` (the contract writer) for a contract fault, a request the window
-    cannot hold, a question or a hole to split (``_WRITER_WHYS``); the founder for a second machine fault; for
+    cannot hold, a question, a hole to split, or premises missing, unconfirmed, uncompilable or in conflict
+    (``_WRITER_WHYS``, and every ``premises:`` why); the founder for a second machine fault; for
     ``blocked_by:<callee>``, whoever receives that callee's escalation (``earlier``, by function); else the receivers
     its hand-back was routed to (``handed_to``), the founder when it names none."""
-    if why in _WRITER_WHYS:
+    if why in _WRITER_WHYS or why.startswith(_PREMISES):
         return list(writer)
     if why == "second_machine_fault":
         return ["founder"]
@@ -472,11 +489,13 @@ def completeness(audit: object, converge: object, test_file: str, derived_names:
 
 def open_questions(node: object, junction: object) -> int:
     """The teacher's questions one function holds (pure): an ask for each ``intent:not_entailed`` hand-back its junction
-    left, and a confirm for each derived intent test its contract node holds (I_solve)."""
+    left, and a confirm for each derived intent test a model judge proposed (provenance ``judge``) that its contract
+    node holds (I_solve). A derived test computed from confirmed premises (``premise``) asks nothing."""
     tests = node.get("intent_test") if isinstance(node, dict) else None
     derived = (tests.get("derived") or []) if isinstance(tests, dict) else []
     handbacks = (junction.get("handbacks") or []) if isinstance(junction, dict) else []
-    return len(derived) + sum(1 for h in handbacks if isinstance(h, dict) and h.get("ending") == INTENT_NOT_ENTAILED)
+    proposed = sum(1 for item in derived if isinstance(item, dict) and item.get("provenance") == "judge")
+    return proposed + sum(1 for h in handbacks if isinstance(h, dict) and h.get("ending") == INTENT_NOT_ENTAILED)
 
 
 def completeness_map(final: object, measured: dict, junctions: dict) -> dict:
@@ -508,6 +527,21 @@ def completeness_map(final: object, measured: dict, junctions: dict) -> dict:
 # ── The production line ──────────────────────────────────────────────────────────────────────────────────────────────
 
 
+def premises_unready(unit: object) -> list:
+    """Each function whose premises cannot decide its witnesses yet, in the call order (pure): ``[{"function", "why",
+    "detail"}]``, ``detail`` saying why in a sentence (``premises.explain``: a stale confirmation says so), ``why`` its
+    premises state (``premises.state``: ``premises:missing``, ``premises:unconfirmed``, or
+    ``premises:uncompilable:<why>``). Strict, by the owner's decision (2026-11-12): there is no fallback, so the line
+    calls no model for a unit that holds one. ``[]`` for a contract the harness cannot play, which the play refuses on
+    its own verdict."""
+    from . import contract, premises
+
+    if contract.contract_verdict(unit) != "ok":
+        return []
+    found = ((qualname, premises.state(unit, qualname)) for qualname in contract.call_order(unit))
+    return [{"function": qualname, "why": state, "detail": premises.explain(unit, qualname)} for qualname, state in found if state != "known"]
+
+
 def execute_line(source, out, model_key, mode, ceiling, *, contract_writer=None, target=None, chat=None, runner=None):
     """Run the production adapters and write the rounds, escalations, completeness map, and the questions or the
     optional placement result, to ``out/line.json``.
@@ -518,10 +552,13 @@ def execute_line(source, out, model_key, mode, ceiling, *, contract_writer=None,
     intent test its contradictions propose into the function's node (``with_derived``), and its repair record carries
     each witness (``witness``) and every reply rejected for the function, so the play refuses a repeat.
 
-    When the final state leaves an ``intent:not_entailed`` hand-back or a derived intent test (``open_questions``), the
-    questions (``answer.questions``) are written to ``out/questions.json``, the outcome is ``questions``, ``contract`` is
-    the filled snapshot they were asked of, and no admission is attempted. Otherwise a ``done`` line is admitted
-    (``admission.admit``), and ``admission_failed`` names an admission that did not pass."""
+    Before any play, each function whose premises are not confirmed (``premises_unready``) goes up to the contract
+    writer with its premises state as its why, the outcome is ``escalated``, and no model is called.
+
+    When the final state leaves an ``intent:not_entailed`` hand-back or a derived intent test a model judge proposed
+    (``open_questions``), the questions (``answer.questions``) are written to ``out/questions.json``, the outcome is
+    ``questions``, ``contract`` is the filled snapshot they were asked of, and no admission is attempted. Otherwise a
+    ``done`` line is admitted (``admission.admit``), and ``admission_failed`` names an admission that did not pass."""
     import ast
     import hashlib
     import json
@@ -541,6 +578,14 @@ def execute_line(source, out, model_key, mode, ceiling, *, contract_writer=None,
     except (OSError, ValueError):
         seated = {}
     seated = seated if isinstance(seated, dict) else {}
+    unready = premises_unready(seated)
+    if unready:
+        writer = [contract_writer or "contract_author"]
+        escalated = [{**entry, "receivers": escalation_receivers(entry["why"], None, writer, {})} for entry in unready]
+        result = {"outcome": "escalated", "contract": str(source), "rounds": [], "escalated": escalated, "played": None}
+        result.update({"contract_writer": contract_writer, "sandbox": detective.sandbox_state(), "completeness": {}})
+        (out / "line.json").write_text(json.dumps(result, indent=1, ensure_ascii=False))
+        return result
     nesting = {q: [f"{q}.{name}" for name in names] for q, names in contract.callees(seated).items()}
     folder = None
     count = 0
@@ -766,7 +811,7 @@ def execute_line(source, out, model_key, mode, ceiling, *, contract_writer=None,
         path.write_text(json.dumps(asked, indent=1, ensure_ascii=False))
         result.update({"outcome": "questions", "questions": str(path), "contract": str(snapshot)})
     elif result["outcome"] == "done":
-        checked = admission.admit(folder, target, model_key, chat=chat)
+        checked = admission.admit(folder, target, model_key)
         result["admission"] = checked
         if checked["outcome"] != ("checked" if target is None else "admitted"):
             result["outcome"] = "admission_failed"
@@ -783,8 +828,15 @@ def _escalation_steps(escalation: dict, run: str, snapshot: str) -> list:
     function, why = escalation.get("function") or "(the unit)", str(escalation.get("why"))
     who = ", ".join(escalation.get("receivers") or ["founder"])
     line = "uv run uroboros line NEXT.json --out NEW_RUN"
+    confirm = "uv run uroboros premises NEXT.json --confirm --by WHO"
     if why == DECOMPOSE:
         step = f"split its hole into smaller functions in the form; uv run uroboros seat FORM.json --out NEXT.json --revises {snapshot}; {line}"
+    elif why == PREMISES_UNCONFIRMED:
+        step = f"read its premises in plain words, then confirm them for the teacher: uv run uroboros premises {snapshot}; uv run uroboros premises {snapshot} --confirm --by WHO --out NEXT.json; {line}"
+    elif why == PREMISES_MISSING or why.startswith(_PREMISES):
+        step = f"write its premises in the form; uv run uroboros seat FORM.json --out NEXT.json --revises {snapshot}; {confirm}; {line}"
+    elif why == INTENT_SPEC_CONFLICT:
+        step = f"two of its premises decide different outcomes at one witness (its hand-back in {run}/line.json names them): correct them in the form; uv run uroboros seat FORM.json --out NEXT.json --revises {snapshot}; {confirm}; {line}"
     elif why in ("contract_wrong", "context_over_capacity"):
         step = f"revise its contract in the form; uv run uroboros seat FORM.json --out NEXT.json --revises {snapshot}; {line}"
     elif why == REPLY_BUDGET:
@@ -806,9 +858,11 @@ def do_this(result: object) -> str:
       done              admitted: nothing to do; checked (no target): whoever holds admission places it;
       admission_failed  admission's own outcome, for whoever holds admission: ``admission.json`` names why;
       escalated         each escalated function: a hole to split or a contract fault goes to the contract writer
-                        (re-seated with ``--revises`` the last play's filled snapshot), a spent reply budget to a larger
-                        allowance from that snapshot, a blocked function waits on its callee, and every other why goes
-                        to its receivers with its hand-back in ``line.json``;
+                        (re-seated with ``--revises`` the last play's filled snapshot), and so do premises: unconfirmed
+                        ones are read in plain words and confirmed (``uroboros premises``), missing or uncompilable
+                        ones written in the form, and conflicting ones corrected, each then confirmed; a spent reply
+                        budget goes to a larger allowance from that snapshot, a blocked function waits on its callee,
+                        and every other why goes to its receivers with its hand-back in ``line.json``;
       out_exists        a new ``--out``.
     Anything else, including a result that is not a dict: the outcome as given, for the founder. A ``sandbox`` state
     other than ``sandboxed`` is named on a line of its own: model code ran uncontained."""
