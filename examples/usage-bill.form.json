@@ -88,12 +88,13 @@
             "Load"
           ]
         }
-      }
+      },
+      "domain": "used >= 0 and included >= 0"
     },
     {
       "function": "total_cents",
       "doc": {
-        "prose": "The invoice is the base fee plus the metered charge. The open charge is the price at rate_cents for each excess unit. The lower function computes excess_units(used, included). The base fee is independent of the metered charge.",
+        "prose": "The invoice is the base fee plus the metered charge. The open charge is the price at rate_cents for each excess unit. The lower function computes excess_units(used, included). The base fee is independent of the metered charge. All four inputs are nonnegative integers.",
         "operations": [
           {
             "category": "ARITHMETIC",
@@ -178,7 +179,8 @@
             "Load"
           ]
         }
-      }
+      },
+      "domain": "used >= 0 and included >= 0 and rate_cents >= 0 and base_cents >= 0"
     }
   ]
 }
