@@ -1,4 +1,16 @@
 {
+  "uroboros/harness/archetypes.py::expand": {
+    "cut_reasons": [],
+    "function_digest": "b3ef3326330c7070",
+    "refusal": "",
+    "standing": "complete"
+  },
+  "uroboros/harness/contract.py::_tuple_index": {
+    "cut_reasons": [],
+    "function_digest": "0220be169ac01878",
+    "refusal": "",
+    "standing": "complete"
+  },
   "uroboros/harness/entail.py::_domain": {
     "cut_reasons": [],
     "function_digest": "319b0d76ead2bc22",

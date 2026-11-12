@@ -161,6 +161,11 @@
           "digit_value": "expr",
           "is_last_x": "expr"
         },
+        "results": {
+          "is_digit": "condition",
+          "digit_value": "int",
+          "is_last_x": "condition"
+        },
         "syntax": {
           "expr": [
             "Name",
@@ -660,6 +665,11 @@
           "is_last": "expr",
           "weight": "expr"
         },
+        "results": {
+          "wrong_length": "condition",
+          "is_last": "condition",
+          "weight": "int"
+        },
         "syntax": {
           "expr": [
             "Name",
@@ -867,6 +877,10 @@
         "holes": {
           "without_hyphens": "expr",
           "divisible": "expr"
+        },
+        "results": {
+          "without_hyphens": "str",
+          "divisible": "condition"
         },
         "syntax": {
           "expr": [

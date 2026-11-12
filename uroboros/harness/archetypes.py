@@ -7,16 +7,23 @@ one and its parameters, and seating expands it into the function's ``ast_templat
 Frozen shapes (change only with the integrator):
 
 form      A function entry may carry ``"archetype": {"name": <catalogue name>, "params": {<name>: <value>}}`` in place
-          of an ``ast_template``. Seating expands it (``expand``) into an ``ast_template`` whose holes are ``expr`` and
-          whose ``syntax`` is the archetype's; the original ``archetype`` entry is kept beside it for the record.
+          of an ``ast_template``. Seating expands it (``expand``) into an ``ast_template`` whose holes are ``expr``,
+          whose ``results`` are the archetype's typed holes' kinds (a ``value`` hole is left out, untyped) and whose
+          ``syntax`` is the archetype's; the original ``archetype`` entry is kept beside it for the record.
 catalogue ``CATALOG[name] = {"doc": str, "params": {<name>: <kind>}, "source": "<Python with HOLE_<slot> names and
-          {param} placeholders>", "holes": {<slot>: "<what the hole computes>"}, "syntax": {...}}``.
+          {param} placeholders>", "holes": {<slot>: "<what the hole computes>"}, "results": {<slot>: <result kind>},
+          "syntax": {...}}``.
 
 A parameter's kind says what its value is and how it is written into the source (``PARAM_KINDS``). One parameter every
 archetype takes besides its own: ``args``, the function's parameters in order. Without it they are the premises'
 declared inputs, else the archetype's ``arg`` parameters in catalogue order. Every ``arg`` parameter names one of them,
 and no name the archetype binds may be one of them. A hole's description is written with the parameters substituted
 (``notes``), for the call to show beside the template.
+
+Each hole states its result kind (``contract.RESULT_KINDS``): ``condition`` where the scaffold tests it (an ``if``),
+``value`` where the scaffold returns, stores or iterates it. The kind holds the hole's root while the reply is generated
+and again at fill (``contract._hole_scopes``, ``bad_reply:result_type:<hole>``), so a condition cannot be written as
+arithmetic, a tuple or a text, nor as a call of a builtin or a method known to return no truth value.
 """
 
 from __future__ import annotations
@@ -82,6 +89,7 @@ CATALOG: dict = {
             "extended": "the last merged pair, merged[-1], widened to cover the pair ({fields}) as well",
             "fresh": "the pair ({fields}) as a new entry of merged",
         },
+        "results": {"invalid": "condition", "empty": "condition", "joins": "condition", "extended": "value", "fresh": "value"},
         "syntax": {**_ARITHMETIC, "operator": ["Add", "Sub"]},
     },
     "fold": {
@@ -93,6 +101,7 @@ CATALOG: dict = {
             "step": "the next value of {acc}, from {acc} so far and the current {item}",
             "result": "the value returned, read from the final {acc}",
         },
+        "results": {"step": "value", "result": "value"},
         "syntax": _TEXT,
     },
     "filter_map": {
@@ -103,6 +112,7 @@ CATALOG: dict = {
             "keep": "True when the current {item} is kept",
             "value": "what is kept for the current {item}",
         },
+        "results": {"keep": "condition", "value": "value"},
         "syntax": _TEXT,
     },
     "guard_then_compute": {
@@ -113,6 +123,7 @@ CATALOG: dict = {
             "refused": "True when the inputs must be refused; the function raises ValueError({subject})",
             "result": "the value returned for inputs that are not refused",
         },
+        "results": {"refused": "condition", "result": "value"},
         "syntax": _TEXT,
     },
     "decision_table": {
@@ -132,6 +143,7 @@ CATALOG: dict = {
             "refused": "True when {subject} must be refused; the function raises ValueError({subject})",
             "within": "True when {subject} falls within the row whose edge is edge, so its outcome is returned",
         },
+        "results": {"refused": "condition", "within": "condition"},
         "syntax": {**_ARITHMETIC, "operator": ["Add", "Sub"]},
     },
     "search_first": {
@@ -142,6 +154,7 @@ CATALOG: dict = {
             "found": "True when the current {item} is the one sought",
             "result": "the value returned for the first {item} found",
         },
+        "results": {"found": "condition", "result": "value"},
         "syntax": _TEXT,
     },
     "regex_parse": {
@@ -161,6 +174,7 @@ CATALOG: dict = {
             "refused": "True when a text the pattern matched must still be refused, read from groups (a tuple of str or None)",
             "result": "the value returned, computed from groups (a tuple of str or None, one for each group of the pattern)",
         },
+        "results": {"refused": "condition", "result": "value"},
         "syntax": _TEXT,
     },
     "collect_mapping": {
@@ -183,6 +197,7 @@ CATALOG: dict = {
             "skip": "True when the current {item} holds no entry and is skipped",
             "entry": "the pair ({key}, {value}) read from the current {item}",
         },
+        "results": {"lines": "value", "skip": "condition", "entry": "value"},
         "syntax": _TEXT,
     },
 }
@@ -294,6 +309,14 @@ def notes(archetype: dict) -> dict:
     return holes if status == "ok" else {}
 
 
+def _results_hold(results: object, holes: set, syntax: dict) -> bool:
+    """Whether a catalogue entry's ``results`` give every hole one kind of ``contract.RESULT_KINDS``, each a kind some
+    root can be under the entry's ``syntax`` (``contract._rootable``) (pure)."""
+    if not isinstance(results, dict) or set(results) != holes:
+        return False
+    return all(kind in contract.RESULT_KINDS and contract._rootable(kind, syntax) for kind in results.values())
+
+
 def expand(archetype: dict, function: dict) -> tuple:
     """``("expanded", ast_template)`` for a function entry's archetype, or ``(code, None)``: ``unknown:<name>`` ·
     ``params:<what>`` · ``bad_source:<why>``.
@@ -302,7 +325,8 @@ def expand(archetype: dict, function: dict) -> tuple:
     ``bad:<param>`` (not its kind's value) · ``missing:args`` (no parameter list can be found) · ``not_an_argument:<param>``
     (an ``arg`` naming no parameter) · ``clash:<name>`` (a name the archetype binds is a parameter's).
     ``bad_source:<why>``: ``placeholder:<name>`` · ``syntax`` · ``holes`` (the source's holes are not the catalogue's) ·
-    ``template`` (the expansion is not a template the contract accepts)."""
+    ``results`` (a hole's result kind is missing, unknown, or one no root under the archetype's syntax can be:
+    ``_results_hold``) · ``template`` (the expansion is not a template the contract accepts)."""
     if not isinstance(archetype, dict) or set(archetype) != {"name", "params"} or not isinstance(archetype.get("params"), dict):
         return "params:form", None
     name = archetype["name"]
@@ -330,6 +354,8 @@ def expand(archetype: dict, function: dict) -> tuple:
     holes = {mark.partition("_")[2] for mark in marks if mark.startswith("HOLE_")}
     if holes != set(entry["holes"]) or any(n.id in marks and not isinstance(n.ctx, ast.Load) for n in ast.walk(tree) if isinstance(n, ast.Name)):
         return "bad_source:holes", None
+    if not _results_hold(entry.get("results"), set(entry["holes"]), entry["syntax"]):
+        return "bad_source:results", None
     status, code = contract.json_from_ast(tree.body)
     if status != "ok":
         return "bad_source:syntax", None
@@ -343,9 +369,10 @@ def expand(archetype: dict, function: dict) -> tuple:
         "code": _slotted(code, marks),
         "choices": choices,
         "holes": {slot: "expr" for slot in entry["holes"]},
+        "results": {slot: kind for slot, kind in entry["results"].items() if kind in contract.TYPED_RESULTS},
         "syntax": copy.deepcopy(entry["syntax"]),
     }
-    status, _rules, _excluded = contract._template_rules(template)
+    status, _holes, _excluded, _results = contract._template_rules(template)
     if status != "ok" or contract._expand_template(template, None)[0] != "expanded":
         return "bad_source:template", None
     return "expanded", json.loads(json.dumps(template))

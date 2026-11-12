@@ -1314,9 +1314,10 @@ def judgment_dispatch(reply, kind, items, params):
 
 
 def expand_ast_template(template, selection, subtrees=None):
-    """Substitute declared labels and typed subtree values into a signature and body."""
+    """Substitute declared labels and typed subtree values into a signature and body. A template's ``syntax`` and
+    ``results`` (its holes' constructor limits and result kinds, ``contract._template_rules``) are not substituted."""
     required = {"signature", "code", "choices"}
-    if not isinstance(template, dict) or not required <= template.keys() <= required | {"holes", "syntax"}:
+    if not isinstance(template, dict) or not required <= template.keys() <= required | {"holes", "syntax", "results"}:
         return "invalid_template", {}
     choices, holes = template["choices"], template.get("holes", {})
     if not isinstance(choices, dict) or not isinstance(holes, dict) or not (choices or holes):

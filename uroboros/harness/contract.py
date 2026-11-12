@@ -610,7 +610,263 @@ def _scoped_defs(scope: dict, exclude: tuple, root: str, prefix: str) -> dict:
     for ctor, field in _BINDING_FIELDS:
         quantifier = next(q for f, _k, q in fields[ctor] if f == field)
         defs[prefix + ctor]["properties"][field] = _quantified({"enum": sorted(scope["write"])}, quantifier)
+    if scope.get("sequences") and "Subscript" not in exclude and "Tuple" not in exclude:
+        defs.update(_indexed(defs, sorted(scope["sequences"]), prefix))
     return _reachable(defs, prefix + root)
+
+
+# ── Result kinds: what a hole's root may be (docs/ARCHITECTURE.md, The build, item 9) ──────────────────────────────────
+#
+# The second stage's live runs (2026-11-12): the 4B filled scan_merge's ``joins`` with ``merged[-1,] + start``, an
+# addition where a condition belongs, and ``extended`` with ``(merged[-1,], end)``, a tuple as a list's index; and
+# isbn_digit's ``is_digit`` with ``str('0123456789X')``. A template's ``results`` give an expression hole its result
+# kind (an archetype's come from its catalogue entry), and the hole is held to that kind while the reply is generated
+# (``call_schema``) and again at fill (``bad_reply:result_type:<hole>``), from the one table ``_hole_scopes`` builds.
+# ``value`` holds nothing, and is the kind of a hole ``results`` does not name. For each other kind, ``RESULT_KINDS``
+# names the constructors its root may be, each mapped to None (any of it), to the operators it may use, or to the JSON
+# type of its constant. A condition's operands are conditions too (``_TYPED_OPERANDS``: each value of an ``and`` or an
+# ``or``, the operand of a ``not``), so a truthiness idiom is written out (``len(x) > 0``) and arithmetic cannot hide
+# under an ``and``. A call is held by what its callee is known to return (``_RETURNS``): a builtin, or a method of str,
+# list, dict, set or tuple, known to return another kind is refused, and a callee whose result is unknown (a function
+# the hole may call, a module's member) is admitted. Apart from any kind, a list or tuple local of the scaffold is never
+# indexed by a tuple: a hole can write ``merged[-1]``, never ``merged[-1,]``.
+
+RESULT_KINDS: dict = {
+    "value": None,
+    "condition": {"Compare": None, "BoolOp": None, "UnaryOp": ("Not",), "Name": None, "Constant": "boolean", "Call": None},
+    "int": {
+        "BinOp": ("Add", "Sub", "Mult", "FloorDiv", "Mod", "Pow", "LShift", "RShift", "BitOr", "BitXor", "BitAnd"),
+        "UnaryOp": ("USub", "UAdd", "Invert"),
+        "Name": None,
+        "Constant": "integer",
+        "Subscript": None,
+        "IfExp": None,
+        "Call": None,
+    },
+    "str": {"BinOp": ("Add", "Mod", "Mult"), "Name": None, "Constant": "string", "Subscript": None, "IfExp": None, "JoinedStr": None, "Call": None},
+}
+# The kinds a template's ``results`` may give a hole: every kind that holds something.
+TYPED_RESULTS = tuple(kind for kind, roots in RESULT_KINDS.items() if roots is not None)
+# The fields whose values are themselves of the kind: a condition's operands.
+_TYPED_OPERANDS = {"condition": {"BoolOp": "values", "UnaryOp": "operand"}}
+# The least each list field of a typed root holds, as Python's compiler requires (``Compare with no comparators``):
+# measured live (2026-11-12), the 4B wrote isbn's ``divisible`` as a comparison with none, its arithmetic left alone.
+_LEAST = {"Compare": {"ops": 1, "comparators": 1}, "BoolOp": {"values": 2}}
+# What a builtin (``SCOPE_BUILTINS``, called by name) or a container method (``SCOPE_ATTRIBUTES``, called as an
+# attribute) returns, by name; a method name shared by several containers returns the same kind on each.
+_RETURNS: dict = {
+    "truth": frozenset({
+        "all", "any", "bool", "isinstance",
+        "endswith", "isalnum", "isalpha", "isascii", "isdecimal", "isdigit", "isdisjoint", "isidentifier", "islower",
+        "isnumeric", "isprintable", "isspace", "issubset", "issuperset", "istitle", "isupper", "startswith",
+    }),
+    "int": frozenset({"int", "len", "ord", "count", "find", "index", "rfind", "rindex"}),
+    "number": frozenset({"abs", "pow", "round", "sum"}),
+    "str": frozenset({
+        "bin", "chr", "hex", "oct", "repr", "str",
+        "capitalize", "casefold", "center", "expandtabs", "join", "ljust", "lower", "lstrip", "removeprefix",
+        "removesuffix", "replace", "rjust", "rstrip", "strip", "swapcase", "title", "translate", "upper", "zfill",
+    }),
+    "any": frozenset({"max", "min", "next", "copy", "get", "pop", "setdefault"}),
+    "other": frozenset({
+        "dict", "divmod", "enumerate", "filter", "float", "frozenset", "iter", "list", "map", "range", "reversed", "set",
+        "sorted", "tuple", "zip", "ArithmeticError", "Exception", "IndexError", "KeyError", "LookupError", "OverflowError",
+        "TypeError", "ValueError", "ZeroDivisionError",
+        "encode", "maketrans", "partition", "rpartition", "rsplit", "split", "splitlines", "append", "clear", "extend",
+        "insert", "remove", "reverse", "sort", "fromkeys", "items", "keys", "popitem", "update", "values", "add",
+        "difference", "difference_update", "discard", "intersection", "intersection_update", "symmetric_difference",
+        "symmetric_difference_update", "union",
+    }),
+}
+# The returns each kind's root admits from a known callee.
+_ADMITS = {"condition": ("truth",), "int": ("int", "number", "any"), "str": ("str", "any")}
+_CONSTANT_TYPES = {"boolean": bool, "integer": int, "string": str}
+# What binds a scaffold's local as a list or a tuple: a display, a comprehension, or a call of one of these.
+_SEQUENCE_CALLS = frozenset({"list", "sorted", "tuple"})
+_SEQUENCE_METHODS = frozenset({"groups", "partition", "rpartition", "rsplit", "split", "splitlines"})
+
+
+def _callee_admits(kind: str, name: object, method: bool) -> bool:
+    """Whether a call of ``name`` can give a result of ``kind`` (pure): a builtin (``method`` False) or a container
+    method (``method`` True) is admitted only where ``_RETURNS`` says it returns what the kind admits (``_ADMITS``); any
+    other callee's result is unknown, and admitted."""
+    known = SCOPE_ATTRIBUTES if method else SCOPE_BUILTINS
+    if name not in known:
+        return True
+    returns = next((what for what, names in _RETURNS.items() if name in names), None)
+    return returns is None or returns in _ADMITS.get(kind, tuple(_RETURNS))
+
+
+def _rootable(kind: str, syntax: dict) -> bool:
+    """Whether some root of ``kind`` can be written under a template's ``syntax`` (pure): one of its constructors is
+    allowed, and for an operation one of its operators. ``value`` always can."""
+    roots = RESULT_KINDS.get(kind)
+    if roots is None:
+        return True
+    ops = {"UnaryOp": syntax.get("unaryop", ENUMS["unaryop"]), "BinOp": syntax.get("operator", ENUMS["operator"])}
+    return any(ctor in syntax.get("expr", SUMS["expr"]) and (ctor not in ops or set(held) & set(ops[ctor])) for ctor, held in roots.items())
+
+
+def _root_admits(kind: str, node: object) -> bool:
+    """Whether a hole's root, as the reply's JSON gives it, can be a result of ``kind`` (pure; ``RESULT_KINDS``): its
+    constructor is one the kind admits; a unary or binary operation uses one of the kind's operators; a constant's value
+    is of the kind's JSON type (a boolean is not an integer); a call's callee is admitted (``_callee_admits``); a
+    comparison compares and a boolean operation joins at least two (``_LEAST``); and each operand the kind types
+    (``_TYPED_OPERANDS``) is itself admitted. A ``value``, or a kind the table does not name, admits any root; a callee
+    neither a name nor an attribute is the scope check's to refuse."""
+    roots = RESULT_KINDS.get(kind)
+    if roots is None:
+        return True
+    ctor = node.get("_type") if isinstance(node, dict) else None
+    if ctor not in roots:
+        return False
+    held = roots[ctor]
+    if any(not isinstance(node.get(f), list) or len(node[f]) < least for f, least in _LEAST.get(ctor, {}).items()):
+        return False
+    field = _TYPED_OPERANDS.get(kind, {}).get(ctor)
+    if field is not None:
+        operands = node.get(field)
+        if not all(_root_admits(kind, operand) for operand in (operands if isinstance(operands, list) else [operands])):
+            return False
+    if ctor in ("UnaryOp", "BinOp"):
+        return node.get("op") in held
+    if ctor == "Constant":
+        value = node.get("value")
+        return isinstance(value, _CONSTANT_TYPES[held]) and (held == "boolean" or not isinstance(value, bool))
+    if ctor == "Call":
+        func = node.get("func") if isinstance(node.get("func"), dict) else {}
+        if func.get("_type") == "Name":
+            return _callee_admits(kind, func.get("id"), method=False)
+        if func.get("_type") == "Attribute":
+            return _callee_admits(kind, func.get("attr"), method=True)
+    return True
+
+
+def _tuple_index(node: object, sequences: frozenset) -> bool:
+    """Whether a reply's JSON indexes one of ``sequences`` (the list and tuple locals its scaffold binds) by a tuple
+    anywhere inside it: ``merged[-1,]``, which a list or a tuple refuses with TypeError (pure)."""
+    if isinstance(node, list):
+        return any(_tuple_index(item, sequences) for item in node)
+    if not isinstance(node, dict):
+        return False
+    value, index = node.get("value"), node.get("slice")
+    if (
+        node.get("_type") == "Subscript"
+        and isinstance(value, dict) and value.get("_type") == "Name" and value.get("id") in sequences
+        and isinstance(index, dict) and index.get("_type") == "Tuple"
+    ):
+        return True
+    return any(_tuple_index(child, sequences) for child in node.values())
+
+
+def _result_breach(kind: str, sequences: frozenset, reply: object) -> bool:
+    """Whether one hole's reply, as JSON, breaks its result type (pure; ``fill``'s check of the table ``call_schema``
+    holds while generating): its root is not one ``kind`` admits (``_root_admits``), or it indexes a list or tuple local
+    of its scaffold by a tuple (``_tuple_index``). A statement or body hole is a ``value``: only the index is held."""
+    return not _root_admits(kind, reply) or _tuple_index(reply, sequences)
+
+
+def _sequence_value(value: ast.AST) -> bool:
+    """Whether an assigned value is a list or a tuple: a display, a list comprehension, or a call of ``list``,
+    ``sorted``, ``tuple`` or a method that returns one (``match.groups()``, ``text.split()``)."""
+    if isinstance(value, ast.List | ast.Tuple | ast.ListComp):
+        return True
+    func = value.func if isinstance(value, ast.Call) else None
+    return (isinstance(func, ast.Name) and func.id in _SEQUENCE_CALLS) or (isinstance(func, ast.Attribute) and func.attr in _SEQUENCE_METHODS)
+
+
+def _sequence_locals(code: list, args: object) -> frozenset:
+    """The locals a scaffold binds only as a list or a tuple (pure): every binding of the name is an assignment of it
+    alone (``_sequence_value``). A parameter, or a name bound any other way anywhere in the scaffold (a loop's target,
+    an unpacking, an augmented assignment, an except clause), is not one."""
+    tree = ast.Module(body=list(code or []), type_ignores=[])
+    sequenced = {id(target) for node in ast.walk(tree) if isinstance(node, ast.Assign) and _sequence_value(node.value) for target in node.targets if isinstance(target, ast.Name)}
+    found, other = set(), set(_arg_names(args)) if isinstance(args, ast.arguments) else set()
+    for node in ast.walk(tree):
+        if isinstance(node, ast.Name) and not isinstance(node.ctx, ast.Load):
+            (found if id(node) in sequenced else other).add(node.id)
+        for ctor, field in _BINDING_FIELDS:
+            value = getattr(node, field, None) if type(node).__name__ == ctor else None
+            other.update(n for n in (value if isinstance(value, list) else [value]) if isinstance(n, str))
+    return frozenset(found - other)
+
+
+def _indexed(defs: dict, sequences: list, prefix: str) -> dict:
+    """The scoped grammar's ``Subscript`` remade so a list or tuple local of the scaffold (``sequences``) is never
+    indexed by a tuple (pure; ``_tuple_index`` at fill): one branch for a subscript of such a name, its index any
+    expression but a ``Tuple``, and one for a subscript of any other expression. ``{}`` when the grammar reads no name."""
+    ctors = [option["$ref"] for option in defs[f"{prefix}expr"]["anyOf"]]
+    subscript, name = defs[f"{prefix}Subscript"], defs[f"{prefix}Name"]
+    names = name.get("anyOf", [name])
+    load = next((n for n in names if "Load" in n["properties"]["ctx"]["enum"]), None)
+    if load is None:
+        return {}
+    sequence = {**load, "properties": {**load["properties"], "id": {"enum": sequences}, "ctx": {"enum": ["Load"]}}}
+    others = [{**n, "properties": {**n["properties"], "id": {"enum": [i for i in n["properties"]["id"]["enum"] if i not in sequences]}}} for n in names]
+    return {
+        f"{prefix}Subscript": {"anyOf": [
+            {**subscript, "properties": {**subscript["properties"], "value": sequence, "slice": {"$ref": f"#/$defs/{prefix}_index"}}},
+            {**subscript, "properties": {**subscript["properties"], "value": {"$ref": f"#/$defs/{prefix}_indexed"}}},
+        ]},
+        f"{prefix}_index": {"anyOf": [{"$ref": ref} for ref in ctors if ref != f"#/$defs/{prefix}Tuple"]},
+        f"{prefix}_indexed": {"anyOf": [{"$ref": ref} for ref in ctors if ref != f"#/$defs/{prefix}Name"] + [n for n in others if n["properties"]["id"]["enum"]]},
+    }
+
+
+def _callee_schema(kind: str, func: dict, defs: dict) -> dict | None:
+    """A scoped call's function (``_scoped_defs``) narrowed to the callees whose result ``kind`` admits
+    (``_callee_admits``), or None when none is left (pure)."""
+    options = []
+    for option in func["anyOf"]:
+        if "$ref" in option:
+            attribute = defs[option["$ref"].removeprefix("#/$defs/")]
+            attrs = [a for a in attribute["properties"]["attr"]["enum"] if _callee_admits(kind, a, method=True)]
+            options += [{**attribute, "properties": {**attribute["properties"], "attr": {"enum": attrs}}}] if attrs else []
+        else:
+            ids = [n for n in option["properties"]["id"]["enum"] if _callee_admits(kind, n, method=False)]
+            options += [{**option, "properties": {**option["properties"], "id": {"enum": ids}}}] if ids else []
+    return {"anyOf": options} if options else None
+
+
+def _result_def(kind: str, prefix: str) -> str:
+    """The name of the schema definition a typed hole's root is generated under, in the grammar copy ``prefix``."""
+    return f"{prefix}result_{kind}"
+
+
+def _result_root(kind: str, defs: dict, prefix: str) -> dict:
+    """The schema of a typed hole's root (pure; ``_root_admits`` while generating), to stand as ``_result_def(kind,
+    prefix)``: each ``RESULT_KINDS`` constructor of the kind that the scoped grammar ``defs`` holds under ``prefix``,
+    narrowed as ``_root_admits`` narrows it, each list ``_LEAST`` names held to its least length, and each operand the
+    kind types (``_TYPED_OPERANDS``) referring back to that definition. A ``value`` is any expression."""
+    roots = RESULT_KINDS.get(kind)
+    if roots is None:
+        return {"$ref": f"#/$defs/{prefix}expr"}
+    branches: list = []
+    for ctor, held in roots.items():
+        base = defs.get(prefix + ctor)
+        if base is None:
+            continue
+        properties = base.get("properties", {})
+        field = _TYPED_OPERANDS.get(kind, {}).get(ctor)
+        if field is not None:
+            typed = {"$ref": f"#/$defs/{_result_def(kind, prefix)}"}
+            properties = {**properties, field: _quantified(typed, next(q for f, _k, q in SUMS["expr"][ctor] if f == field))}
+        properties = {**properties, **{f: {**properties[f], "minItems": least} for f, least in _LEAST.get(ctor, {}).items()}}
+        required = [*base.get("required", []), *(f for f in _LEAST.get(ctor, {}) if f not in base.get("required", []))]
+        base = {**base, "properties": properties, "required": required} if "properties" in base else base
+        if ctor in ("UnaryOp", "BinOp"):
+            ops = [op for op in properties["op"]["enum"] if op in held]
+            branches += [{**base, "properties": {**properties, "op": {"enum": ops}}}] if ops else []
+        elif ctor == "Constant":
+            branches.append({**base, "properties": {**properties, "value": {"type": held}}})
+        elif ctor == "Call":
+            func = _callee_schema(kind, properties["func"], defs)
+            branches += [{**base, "properties": {**properties, "func": func}}] if func else []
+        elif field is not None or ctor in _LEAST:
+            branches.append(base)
+        else:
+            branches.append({"$ref": f"#/$defs/{prefix}{ctor}"})
+    return {"anyOf": branches}
 
 
 # ── JSON to syntax tree ──────────────────────────────────────────────────────────────────────────────────────────────
@@ -934,15 +1190,18 @@ _AST_HOLE_KINDS = {
 
 
 def _template_rules(template: object) -> tuple:
-    """Read slot kinds and authored constructor limits, shared by decode and admission."""
+    """Read slot kinds, authored constructor limits and result kinds, shared by decode and admission:
+    ``("ok", holes, excluded, results)`` or ``("invalid_template", {}, (), {})``. ``results``, optional, gives an
+    expression hole its result kind (``TYPED_RESULTS``); every kind must be one some root can be under the template's
+    syntax (``_rootable``). A hole it does not name is an untyped expression."""
     if not isinstance(template, dict):
-        return "invalid_template", {}, ()
-    holes, syntax = template.get("holes", {}), template.get("syntax", {})
+        return "invalid_template", {}, (), {}
+    holes, syntax, results = template.get("holes", {}), template.get("syntax", {}), template.get("results", {})
     if not isinstance(holes, dict) or not isinstance(syntax, dict) or (syntax and not holes):
-        return "invalid_template", {}, ()
+        return "invalid_template", {}, (), {}
     for name, kind in holes.items():
         if not isinstance(name, str) or not re.fullmatch(_IDENT, name) or not isinstance(kind, str) or kind not in _AST_HOLE_KINDS:
-            return "invalid_template", {}, ()
+            return "invalid_template", {}, (), {}
     excluded = list(BODY_EXCLUDES)
     for kind, names in syntax.items():
         available = SUMS.get(kind) or ENUMS.get(kind)
@@ -951,13 +1210,15 @@ def _template_rules(template: object) -> tuple:
             or any(not isinstance(name, str) or name not in available or name in BODY_EXCLUDES for name in names)
             or len(names) != len(set(names))
         ):
-            return "invalid_template", {}, ()
+            return "invalid_template", {}, (), {}
         excluded.extend(name for name in available if name not in names)
-    return "ok", holes, tuple(excluded)
+    if not isinstance(results, dict) or any(holes.get(n) != "expr" or k not in TYPED_RESULTS or not _rootable(k, syntax) for n, k in results.items()):
+        return "invalid_template", {}, (), {}
+    return "ok", holes, tuple(excluded), dict(results)
 
 
 def _expand_template(template: dict, reply: dict | None) -> tuple:
-    status, holes, excluded = _template_rules(template)
+    status, holes, excluded, _results = _template_rules(template)
     if status != "ok":
         return status, {}
     if reply is None:
@@ -1374,6 +1635,7 @@ def contract_schema() -> dict:
                     "code": {"anyOf": [{"type": "array", "items": {"type": "object"}}, {"type": "object"}]},
                     "choices": {"type": "object"},
                     "holes": {"type": "object", "additionalProperties": {"enum": list(_AST_HOLE_KINDS)}},
+                    "results": {"type": "object", "additionalProperties": {"enum": list(TYPED_RESULTS)}, "description": "optional: an expr hole's result kind"},
                     "syntax": {"type": "object", "additionalProperties": {"type": "array", "items": text}},
                 },
                 "required": ["signature", "code", "choices"],
@@ -1929,18 +2191,21 @@ def _object_callable(node: dict) -> bool:
 
 
 def _hole_scopes(contract: dict, qualname: str) -> dict:
-    """What each hole of a templated function may name, by hole (pure; the one table ``call_schema`` and ``fill`` both
-    read): ``{hole: {"read", "write", "call", "attr": frozenset, "binds": bool}}``. ``read``: the parameters and the
+    """What each hole of a templated function may name and be, by hole (pure; the one table ``call_schema`` and
+    ``fill`` both read): ``{hole: {"read", "write", "call", "attr": frozenset, "binds": bool, "result": str,
+    "sequences": frozenset}}``. ``read``: the parameters and the
     locals the scaffold binds before the hole (``_scope_walk``; where a hole stands twice, what both places have), the
     function's own objects, the functions it combines, the module's objects and imports, and ``SCOPE_BUILTINS``.
     ``write``: those parameters and locals, and ``FRESH_NAMES`` apart from the module's names. ``call``: the callables
     among ``read`` that no local shadows. ``attr``: ``SCOPE_ATTRIBUTES`` and the imported allowlisted modules' names;
     a method's class members are attributes (read through ``self``), never names. ``binds``: whether the hole's
-    allowed constructors can bind a name of its own. The function's own name is in none of them. ``{}`` for a function
+    allowed constructors can bind a name of its own. The function's own name is in none of them. ``result``: the
+    expression hole's result kind, from its template's ``results`` (``_template_rules``), else ``value``. ``sequences``: the list and tuple locals of the
+    scaffold (``_sequence_locals``) bound before the hole, which it never indexes by a tuple. ``{}`` for a function
     without template holes."""
     node, _element, lineage = _find(contract, qualname)
     template = node.get("ast_template") if isinstance(node, dict) else None
-    status, holes, excluded = _template_rules(template)
+    status, holes, excluded, results = _template_rules(template)
     if status != "ok" or not holes:
         return {}
     status, cells = decisions.expand_ast_template(template, None, {name: _hole_mark(kind, name) for name, kind in holes.items()})
@@ -1964,6 +2229,7 @@ def _hole_scopes(contract: dict, qualname: str) -> dict:
     callables = SCOPE_BUILTINS | imported_calls | {o["object"] for o in objects if _object_callable(o)} | (set() if owner else below)
     attributes |= SCOPE_ATTRIBUTES | (set(_emitted_names(_find(contract, owner)[0].get("members") or [])) if owner else set())
     own = {node["function"]}
+    sequences = _sequence_locals(code or [], args)
     out = {}
     for name, kind in holes.items():
         bound = at.get(name, frozenset())
@@ -1974,6 +2240,8 @@ def _hole_scopes(contract: dict, qualname: str) -> dict:
             "call": frozenset(callables - bound) - own,
             "attr": frozenset(attributes),
             "binds": any(c not in excluded for c in allowed),
+            "result": results.get(name, "value") if kind == "expr" else "value",
+            "sequences": frozenset(sequences & bound),
         }
     return out
 
@@ -1994,14 +2262,32 @@ def _scope_offender(contract: dict, qualname: str, given: dict) -> str:
     return ""
 
 
+def _result_offender(contract: dict, qualname: str, given: dict) -> str:
+    """The first hole, in the template's order, whose reply breaks its result type (``_result_breach``, from the
+    table ``_hole_scopes`` builds), or ``""`` (pure). A hole the grammar cannot read, or a reply's malformed shape, is
+    left to the grammar's check."""
+    node = _find(contract, qualname)[0]
+    subtrees = given.get("holes")
+    if not isinstance(subtrees, dict):
+        return ""
+    scopes = _hole_scopes(contract, qualname)
+    for name, kind in (node["ast_template"].get("holes") or {}).items():
+        readable = ast_from_json(subtrees.get(name), *_AST_HOLE_KINDS[kind][:2])[0] == "ok"
+        if readable and name in scopes and _result_breach(scopes[name]["result"], scopes[name]["sequences"], subtrees[name]):
+            return name
+    return ""
+
+
 def call_schema(contract: dict, qualname: str) -> dict | str:
     """Derive the decode-time schema for the function's open cells.
 
     A template supplies finite choices and typed subtrees over its allowed constructors, each hole held to its scope
     (``_hole_scopes``): the names it may read, bind and call and the attributes it may name are enumerations, so a
-    name nothing binds, a module called as a function or the function itself cannot be generated. Holes standing in
-    different scopes are generated under copies of the grammar named apart (``scope<i>_``). An untemplated call opens
-    the signature, body, imports and available object cells over the supported AST grammar.
+    name nothing binds, a module called as a function or the function itself cannot be generated. A hole with a
+    result kind has its root held to it (``_result_root``: a condition cannot be arithmetic, a tuple or a text), and
+    no hole indexes a list or tuple local of the scaffold by a tuple. Holes standing in different scopes are generated
+    under copies of the grammar named apart (``scope<i>_``). An untemplated call opens the signature, body, imports
+    and available object cells over the supported AST grammar.
     Codes: a contract verdict · ``unknown_target``.
     """
     verdict = contract_verdict(contract)
@@ -2012,7 +2298,7 @@ def call_schema(contract: dict, qualname: str) -> dict | str:
         return "unknown_target"
     if "ast_template" in node:
         template = node["ast_template"]
-        _status, holes, excluded = _template_rules(template)
+        _status, holes, excluded, _results = _template_rules(template)
         properties = {}
         choices = template["choices"]
         if choices:
@@ -2023,16 +2309,23 @@ def call_schema(contract: dict, qualname: str) -> dict | str:
             groups: dict = {}
             for name, hole_kind in holes.items():
                 scope = scopes[name]
-                key = (_AST_HOLE_KINDS[hole_kind][0], scope["read"], scope["write"], scope["call"], scope["binds"])
+                key = (_AST_HOLE_KINDS[hole_kind][0], scope["read"], scope["write"], scope["call"], scope["binds"], scope["sequences"])
                 groups.setdefault(key, []).append(name)
             prefix = {}
             for i, (key, names) in enumerate(groups.items()):
                 group_prefix = "" if len(groups) == 1 else f"scope{i}_"
                 defs.update(_scoped_defs(scopes[names[0]], excluded, key[0], group_prefix))
                 prefix.update(dict.fromkeys(names, group_prefix))
-            properties["holes"] = _required_object({
-                name: _field_schema(*_AST_HOLE_KINDS[hole_kind][:2], prefix=prefix[name]) for name, hole_kind in holes.items()
-            })
+            shapes = {}
+            for name, hole_kind in holes.items():
+                result = scopes[name]["result"]
+                if result == "value":
+                    shapes[name] = _field_schema(*_AST_HOLE_KINDS[hole_kind][:2], prefix=prefix[name])
+                    continue
+                root = _result_def(result, prefix[name])
+                defs.setdefault(root, _result_root(result, defs, prefix[name]))
+                shapes[name] = {"$ref": f"#/$defs/{root}"}
+            properties["holes"] = _required_object(shapes)
         reply = _required_object(properties)
         if holes:
             reply["$defs"] = defs
@@ -2071,7 +2364,8 @@ def fill(contract: dict, qualname: str, reply: object) -> tuple:
     as ``bad_reply:final:<cell>``, apart from an answer that is malformed (``bad_reply:<cell>``), since the two need
     different remedies. A templated reply's holes are read first for what they reach (``bad_reply:policy:<breach>``),
     then for what they name (``bad_reply:scope:<name>``, the first name outside the hole's scope: the same table
-    ``call_schema`` held the reply to), then for the grammar."""
+    ``call_schema`` held the reply to), then for what they are (``bad_reply:result_type:<hole>``, the first hole whose
+    root its result kind does not admit, or that indexes a list or tuple local by a tuple), then for the grammar."""
     verdict = contract_verdict(contract)
     if verdict != "ok":
         return verdict, contract
@@ -2090,6 +2384,9 @@ def fill(contract: dict, qualname: str, reply: object) -> tuple:
         offender = _scope_offender(contract, qualname, given)
         if offender:
             return f"bad_reply:scope:{offender}", contract
+        mistyped = _result_offender(contract, qualname, given)
+        if mistyped:
+            return f"bad_reply:result_type:{mistyped}", contract
         status, reply = _expand_template(node["ast_template"], reply)
         if status == "invalid_template_reply" and not node["ast_template"].get("holes"):
             return "bad_reply:choices", contract

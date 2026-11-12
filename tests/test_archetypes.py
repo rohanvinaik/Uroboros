@@ -142,19 +142,31 @@ CASES = {
     ),
     "collect_mapping": (
         {"args": ["text"], "item": ["line"], "key": "key", "value": "value"},
-        {"lines": "text.splitlines()", "skip": "not line.strip()", "entry": "(line.split('=')[0].strip(), line.split('=')[1].strip())"}, (),
+        {"lines": "text.splitlines()", "skip": "line.strip() == ''", "entry": "(line.split('=')[0].strip(), line.split('=')[1].strip())"}, (),
         lambda f: f("a = 1\n\nb=2") == {"a": "1", "b": "2"} and raises(f, "a=1\na=2"),
     ),
 }
 
 
+def if_tested(source: str) -> set:
+    """The holes a scaffold tests: each standing as an ``if``'s test, or as an operand of the ``and`` that is one."""
+    tree = ast.parse(re.sub(r"\{[A-Za-z_]+\}", "x", source))
+    tests = [node.test for node in ast.walk(tree) if isinstance(node, ast.If)]
+    operands = [o for test in tests for o in (test.values if isinstance(test, ast.BoolOp) else [test])]
+    return {o.id.removeprefix("HOLE_") for o in operands if isinstance(o, ast.Name) and o.id.startswith("HOLE_")}
+
+
 def test_the_catalogue_is_complete_and_each_entry_is_well_formed():
     assert set(CATALOG_NAMES) == set(archetypes.CATALOG) and 6 <= len(archetypes.CATALOG) <= 8
     for name, entry in archetypes.CATALOG.items():
-        assert set(entry) == {"doc", "params", "source", "holes", "syntax"}, name
+        assert set(entry) == {"doc", "params", "source", "holes", "results", "syntax"}, name
         assert set(entry["params"].values()) <= set(archetypes.PARAM_KINDS) and "args" not in entry["params"], name
         assert set(re.findall(r"HOLE_([A-Za-z0-9_]+)", entry["source"])) == set(entry["holes"]), name
         assert all(isinstance(what, str) and what for what in entry["holes"].values()), name
+        # Each hole states its result kind: a condition exactly where the scaffold tests it, else a value.
+        assert {hole for hole, kind in entry["results"].items() if kind == "condition"} == if_tested(entry["source"]), name
+        assert set(entry["results"]) == set(entry["holes"]) and set(entry["results"].values()) <= {"condition", "value"}, name
+        assert archetypes._results_hold(entry["results"], set(entry["holes"]), entry["syntax"]), name
 
 
 CATALOG_NAMES = sorted(CASES)
@@ -206,6 +218,52 @@ def test_a_pattern_is_fixed_or_a_choice_and_never_written_by_the_model():
 )
 def test_expand_names_each_fault(archetype, function, code):
     assert archetypes.expand(archetype, function) == (code, None)
+
+
+BROKEN = {"doc": "A broken entry.", "params": {"subject": "arg"}, "source": "if HOLE_test:\n    return {subject}\nreturn HOLE_value\n",
+          "holes": {"test": "the test", "value": "the value"}, "results": {"test": "condition", "value": "value"},
+          "syntax": {"expr": ["Name", "Constant", "Compare"], "cmpop": ["Eq"], "expr_context": ["Load"]}}
+
+
+@pytest.mark.parametrize(
+    ("change", "code"),
+    [
+        ({}, "expanded"),
+        ({"source": "if HOLE_test\n    return {subject}\nreturn HOLE_value\n"}, "bad_source:syntax"),
+        ({"source": "if HOLE_test:\n    return {subject}\nreturn HOLE_value + len(t'{subject}')\n"}, "bad_source:syntax"),  # no grammar node
+        ({"source": "if HOLE_test:\n    return {subject}\nreturn HOLE_other\n"}, "bad_source:holes"),
+        ({"source": "HOLE_test = 1\nif HOLE_test:\n    return {subject}\nreturn HOLE_value\n"}, "bad_source:holes"),
+        ({"source": "if HOLE_test:\n    return {absent}\nreturn HOLE_value\n"}, "bad_source:placeholder:absent"),
+        ({"results": {"test": "condition"}}, "bad_source:results"),
+        ({"results": {"test": "boolean", "value": "value"}}, "bad_source:results"),
+        ({"results": {"test": "condition", "value": "str"}, "syntax": {"expr": ["Compare", "Tuple"], "cmpop": ["Eq"], "expr_context": ["Load"]}},
+         "bad_source:results"),  # no root a str can be under that syntax
+        ({"syntax": {"expr": ["Name", "Constant", "Compare", "Nope"], "cmpop": ["Eq"], "expr_context": ["Load"]}}, "bad_source:template"),
+    ],
+)
+def test_a_broken_catalogue_entry_is_named_and_never_expands(monkeypatch, change, code):
+    monkeypatch.setitem(archetypes.CATALOG, "broken", {**BROKEN, **change})
+    status, template = archetypes.expand({"name": "broken", "params": {"subject": "x"}}, {})
+    assert status == code and (template is None) == (code != "expanded")
+
+
+@pytest.mark.parametrize(
+    ("results", "syntax", "holds"),
+    [
+        ({"a": "condition"}, {"expr": ["Compare"]}, True),
+        ({"a": "condition"}, {"expr": ["Tuple"]}, False),
+        ({"a": "condition"}, {"expr": ["UnaryOp"], "unaryop": ["USub"]}, False),  # a not is the only unary condition
+        ({"a": "condition"}, {"expr": ["UnaryOp"], "unaryop": ["Not"]}, True),
+        ({"a": "condition"}, {"expr": ["UnaryOp"]}, True),  # an operator family the syntax leaves open
+        ({"a": "int"}, {"expr": ["BinOp"], "operator": ["Div"]}, False),
+        ({"a": "value"}, {"expr": ["Tuple"]}, True),
+        ({"a": "condition"}, {}, True),
+        ({"a": "condition", "b": "value"}, {"expr": ["Compare"]}, False),
+        (["condition"], {"expr": ["Compare"]}, False),
+    ],
+)
+def test_each_hole_has_one_kind_some_root_can_be(results, syntax, holds):
+    assert archetypes._results_hold(results, {"a"}, syntax) is holds
 
 
 def test_the_signature_comes_from_args_then_the_premises_then_the_arg_parameters():
