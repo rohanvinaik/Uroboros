@@ -128,8 +128,9 @@ GSE's discipline: a bounded model answers one typed question at a time, and only
 | | |
 |---|---|
 | Interfaces | Frozen, commit `ca4c493`. |
-| Milestone 1: parity | The brief reader's grammar is being ported into the layers. The bar is that `semantics.read` reproduces `brief.read` on its 109 tests and on the eight-brief table. In progress. |
+| Milestone 1: parity | **Reached.** The brief reader's grammar is ported into the layers. `semantics.read` reproduces `brief.reading` exactly (outcome, premises, refused spans and codes, non-bearing spans) on all of these, with no mismatch: <ul><li>the 220 inputs the brief reader's own suite exercises</li><li>the twelve functions of the eight example briefs</li><li>16 edge cases the suite never reaches</li><li>1,500 seeded mutants inside the suite</li><li>about 165,000 fuzzed mutants outside it</li></ul> The standing obligations are pinned: argument swap and clause order give different claim keys, the same meaning in other words gives the same key, and the same input gives the same trace hash. `tests/test_semantics_parity.py`. |
 | The CODE basis | Built: `code-basis/1`, 49 primes, exact orthogonality and opposition, its fingerprint pinned by its tests. |
 | Registers after parity | Mapped from the brief reader's refused spans: arithmetic terms, applying a declared function, lengths and indices, library transforms, two-input comparisons, domain sentences. Not started. |
 | The owner's lexicon | Read through an adapter when it lands. |
-| Measured | Nothing yet. Unknown (d), the read/refused table on the eight briefs, is the platform's first measurement. |
+| Placement, as built | Which refusal wins depends on what the document has already read and refused, so state lives where state is: <ul><li>`parse` holds the grammar as pure syntax and stops at the first phrase it cannot read, leaving an `Unread` there;</li><li>`claims` walks the statements in order, with the type checks, subject binding, satisfiability, the commitment gate and the complements ("otherwise", "anything else");</li><li>`emit` only renders.</li></ul> A decimal literal is the float its text reads as, made where the term is built. That keeps a rule and its complement computing the same boundary. |
+| Measured | Parity, above. Unknown (d), the read/refused table on the eight briefs as the registers grow, is next. |

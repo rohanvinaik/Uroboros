@@ -421,3 +421,11 @@ GSE_READ = [
 def test_gse_probe_sentences_read_as_intended_or_refuse_by_name(sentence, inputs, expected):
     kind, want = expected
     assert (rules(sentence, inputs) if kind == "read" else refusal(sentence, inputs)) == want
+
+
+def test_an_outcome_beyond_float_range_is_refused_not_crashed_on():
+    """A decimal outcome too large for a float renders as ``inf``, which is no Python literal: the reader refuses it
+    as ``outcome_not_literal``, naming the span, rather than raising. The platform's reader does the same (parity)."""
+    big = "9" * 400 + ".5"
+    got = brief.reading(f"0 through 12 is {big}.", {"age": "int"})
+    assert got["outcome"] == "refused" and got["refused"] == [{"span": big, "why": "outcome_not_literal"}]

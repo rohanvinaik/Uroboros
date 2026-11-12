@@ -708,7 +708,11 @@ def _outcome(cur: _Cursor, kind: str) -> str:
         raise _Unread(cur.rest() or cur.toks, "outcome_not_literal")
     cur.take()
     rendered = f"returns:{_value_of(tok)!r}"
-    if ast.literal_eval(rendered.partition(":")[2]) != _value_of(tok):
+    try:
+        same = ast.literal_eval(rendered.partition(":")[2]) == _value_of(tok)
+    except (ValueError, SyntaxError):  # a decimal beyond float range renders as ``inf``, which is no literal
+        same = False
+    if not same:
         raise _Unread([tok], "outcome_not_literal")
     return rendered
 

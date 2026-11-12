@@ -1,20 +1,31 @@
 """uroboros.semantics.tokens — L2, prose to typed tokens (docs/ARCHITECTURE.md, item 11).
 
-Frozen shapes (change only with the integrator):
+Frozen shapes (change only with the integrator; PUNCT widened with the integrator, 2026-11-12):
 
 Token       ``Token(text, kind, span, value)``: ``text`` exactly as in the prose; ``span`` ``(start, end)`` offsets
             into it; ``kind`` one of ``WORD`` · ``NUMBER`` (``value`` an int or a Fraction, negatives included) ·
             ``STRING`` (a quoted literal; ``value`` the str) · ``BOOL`` (True/False) · ``NONE`` · ``EXCEPTION`` (a
             CamelCase exception name; ``value`` the name) · ``INPUT`` (a declared parameter or its plural; ``value``
-            the parameter's name) · ``FUNCTION`` (a declared function name) · ``PUNCT`` (``,`` ``;`` ``:`` ``.``
-            ``(`` ``)``).
+            the parameter's name) · ``FUNCTION`` (a declared function name) · ``PUNCT`` (any other symbol: ``,``
+            ``;`` ``:`` ``.`` ``(`` ``)`` and every other mark, the two-character comparisons ``<=`` ``>=`` ``==``
+            ``!=`` as one token).
 tokenize(prose, frame) -> list   ``frame`` is ``{"inputs": {name: type}, "functions": [name, ...]}``. Deterministic; a
                                  possessive apostrophe never opens a string; hyphenated words stay one word.
+
+Ported from ``uroboros.harness.brief._TOKEN`` and ``_classify``. A NUMBER's value is exact: an int, or a Fraction
+exactly when the numeral has a decimal point ("5.0" stays a Fraction), made through Decimal so that no length of
+numeral is refused here. A WORD's ``value`` is the word lowercased, a FUNCTION's its name, a PUNCT's its text. An INPUT
+is the parameter's name as written, the same with its first letter capitalised, or its plural (the name lowercased,
+then "s"); a plural reads, wherever a word is expected, as the word it is.
 """
 
 from __future__ import annotations
 
+import builtins
 import dataclasses
+import re
+from decimal import Decimal
+from fractions import Fraction
 
 
 @dataclasses.dataclass(frozen=True)
@@ -25,5 +36,70 @@ class Token:
     value: object = None
 
 
+_TOKEN = re.compile(
+    r"(?P<str>(?<![\w'\"])'[^'\n]*'(?![\w'])|(?<![\w'\"])\"[^\"\n]*\"(?![\w\"]))"
+    r"|(?P<num>(?<![\w.])-?\d+(?:\.\d+)?(?!\w))"
+    r"|(?P<word>[A-Za-z_][A-Za-z0-9_]*(?:-[A-Za-z0-9_]+)*)"
+    r"|(?P<sym><=|>=|==|!=)"
+    r"|(?P<punct>\S)"
+)
+_LITERALS = {"True": ("BOOL", True), "False": ("BOOL", False), "None": ("NONE", None)}
+
+
+def is_exception(word: str) -> bool:
+    """A CamelCase name that is a builtin exception or is named like one (pure)."""
+    if not re.fullmatch(r"[A-Z][a-z0-9]*(?:[A-Z][a-z0-9]*)+", word):
+        return False
+    known = getattr(builtins, word, None)
+    return (isinstance(known, type) and issubclass(known, BaseException)) or word.endswith(("Error", "Exception", "Warning"))
+
+
+def _name(text: str, inputs: dict, functions: list) -> tuple:
+    """An identifier's kind and value: a literal, an input as written or capitalised, an exception, an input's plural,
+    a declared function, or a word (pure)."""
+    if text in _LITERALS:
+        return _LITERALS[text]
+    if text in inputs:
+        return "INPUT", text
+    if text[:1].isupper() and text[:1].lower() + text[1:] in inputs:
+        return "INPUT", text[:1].lower() + text[1:]
+    if is_exception(text):
+        return "EXCEPTION", text
+    lowered = text.lower()
+    plural = next((name for name in inputs if lowered == name.lower() + "s"), None)
+    if plural is not None:
+        return "INPUT", plural
+    if text in functions:
+        return "FUNCTION", text
+    return "WORD", lowered
+
+
+def _classify(group: str, text: str, inputs: dict, functions: list) -> tuple:
+    """A raw match's kind and value (pure)."""
+    if group == "str":
+        return "STRING", text[1:-1]
+    if group == "num":
+        return "NUMBER", Fraction(Decimal(text)) if "." in text else int(text)
+    if group in ("sym", "punct"):
+        return "PUNCT", text
+    return _name(text, inputs, functions)
+
+
+def word(token: Token) -> str | None:
+    """The token as the word it is, lowercased: a WORD, a FUNCTION, or an input's plural; else None (pure). An input
+    as written or capitalised is a name, never a word."""
+    if token.kind in ("WORD", "FUNCTION"):
+        return token.text.lower()
+    if token.kind == "INPUT" and token.text.lower() != token.value.lower():
+        return token.text.lower()
+    return None
+
+
 def tokenize(prose: str, frame: dict) -> list:
-    raise NotImplementedError
+    """The prose's tokens with exact offsets, in order (pure)."""
+    inputs, functions = frame.get("inputs") or {}, list(frame.get("functions") or [])
+    out = []
+    for match in _TOKEN.finditer(prose):
+        kind, value = _classify(match.lastgroup, match.group(), inputs, functions)
+        out.append(Token(match.group(), kind, (match.start(), match.end()), value))
+    return out

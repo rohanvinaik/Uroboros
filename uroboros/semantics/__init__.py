@@ -21,3 +21,8 @@ The layers, each a module, each with its frozen shapes in its docstring (change 
     emit       L6  committed claims → a function's contract parts (premises, domain, frame), refusals by span
     read       the platform's entry: ``read(prose, frame) -> Reading``
 """
+
+# The platform's entry, as ``semantics.read(prose, frame)``.
+from .read import Reading, read
+
+__all__ = ["Reading", "read"]
