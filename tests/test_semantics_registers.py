@@ -711,6 +711,30 @@ def test_each_check_refuses_a_brief_it_does_not_hold_for():
         assert why in [r["why"] for r in read(prose, MONEY_FRAME).refused], (why, prose)
 
 
+def test_a_definition_called_exact_is_refused_when_its_term_is_not():
+    """"The exact portion is …" is checked against its operators: exact is the exact rational value, a term built from
+    int constants and int inputs by ``+ - * /`` and negation, a quotient of exact terms exact ("/ 10000 / 2"). ``//``,
+    ``%``, a float constant or input, or a non-number is ``exact_inexact``. The floor-division case once read at face
+    value, its rounding sentence rounding nothing; the same term not called exact still does."""
+    def codes(prose: str, inputs: dict = MONEY) -> set:
+        return {r["why"] for r in read(prose, {"inputs": inputs, "functions": ["percent_of"]}).refused}
+
+    exact = "basis_points / 10000"
+    # exact: no exact_inexact. "/ 10000 / 2" halves the whole amount (unit_inconsistent, rightly), and emit writes a
+    # rounded quotient only over one positive int constant (division_inexact); "* 2 / 20000" reads whole
+    assert codes(PERCENT.replace(exact, "basis_points / 10000 / 2")) == {"division_inexact", "unit_inconsistent"}
+    assert codes(PERCENT.replace(exact, "basis_points / (10000 * 2)")) == {"division_inexact", "unit_inconsistent"}
+    assert codes(PERCENT.replace(exact, "basis_points / 100 / 100")) == {"division_inexact"}
+    assert codes(PERCENT.replace(exact, "basis_points * 2 / 20000")) == set()
+    # not exact
+    assert codes(PERCENT.replace(exact, "basis_points // 10000")) == {"exact_inexact"}
+    assert "exact_inexact" in codes(PERCENT.replace(exact, "basis_points / 10000.5"))
+    assert "exact_inexact" in codes(PERCENT.replace(exact, "basis_points % 10000"))
+    assert "exact_inexact" in codes(PERCENT, {"amount_cents": "float", "basis_points": "int"})
+    # the check is the word's: the same term not called exact reads
+    assert codes(PERCENT.replace("The exact portion is", "The portion is").replace(exact, "basis_points // 10000")) == set()
+
+
 def test_the_whole_binds_only_as_the_one_other_input_of_the_units_type():
     """"the whole amount" is amount_cents by its noun only while it is the one input besides the unit of the unit's
     type: with a second int input the unit equation is refused, both candidates recorded; an input of another type
@@ -809,9 +833,10 @@ def test_a_constant_that_is_no_number_or_a_zero_in_a_discourse_check_is_refused_
         ("so 10000", "so 0", {"no_outcome", "subject_unread"}),
         ("1/100", "1/0", {"no_outcome", "subject_unread"}),
         ("nearest cent,", "nearest 0,", {"definition_unused", "no_outcome", "rounding_unstated"}),
-        ("basis_points / 10000", "basis_points / None", {"constant_type", "unit_inconsistent"}),
-        ("basis_points / 10000", "basis_points / 'x'", {"constant_type", "unit_inconsistent"}),
+        ("basis_points / 10000", "basis_points / None", {"constant_type", "exact_inexact", "unit_inconsistent"}),
+        ("basis_points / 10000", "basis_points / 'x'", {"constant_type", "exact_inexact", "unit_inconsistent"}),
         ("basis_points / 10000", "basis_points / 0", {"division_inexact", "unit_inconsistent"}),
+        ("basis_points / 10000", "basis_points / (10000 - 0)", {"division_inexact"}),  # a zero right operand of "-"
     ]
     for old, new, codes in cases:
         reading = read(PERCENT.replace(old, new), MONEY_FRAME)

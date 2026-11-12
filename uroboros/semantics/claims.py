@@ -84,7 +84,11 @@ The registers beyond the first, each read only where ``frame["registers"]`` name
                   what a declared function gives holds only where the function does not refuse. Every binding is the
                   claim's provenance (``{"bound": {"portion": "exact portion", …}}``). Once the brief is read, a
                   definition or rounding sentence some statement used is set aside (``definition``, ``rounding``);
-                  one none used is refused. Three sentence kinds are read by a check, never assumed, and bear nothing
+                  one none used is refused, and one called exact whose term is not is ``exact_inexact``: exact is
+                  the exact rational value, a term built from int constants and int inputs by ``+ - * /`` and
+                  negation (so "/ 10000 / 2" is), never ``//``, ``%``, ``floor``, a rounding, or a float or
+                  non-number constant or input. Three sentence kinds are read by a
+                  check, never assumed, and bear nothing
                   of their own: a permission ("Amounts may be negative (refunds)", "can be larger than a float
                   represents exactly") is set aside as ``permission`` only when the domain the brief states allows it,
                   its subject the one input it names (else ``permission_conflict``); a unit equation ("One basis point
@@ -121,6 +125,9 @@ Refusal codes beyond the first register's (``uroboros.harness.brief``'s, which e
     permission_conflict      discourse: a permission the stated domain does not allow
     unit_inconsistent        discourse: a unit equation whose numbers, input or whole disagree with the formula it
                              restates
+    exact_inexact            discourse: a definition the brief calls exact ("The exact portion is …") whose term is
+                             not the exact rational value: anything but int constants and int inputs under ``+ - * /``
+                             and negation (``//``, ``%``, ``floor``, a rounding, a float or non-number operand)
 """
 
 from __future__ import annotations
@@ -129,6 +136,7 @@ import dataclasses
 import hashlib
 import json
 import math
+import operator
 from fractions import Fraction
 
 from uroboros.semantics import lexicon, operators, parse, tokens
@@ -959,6 +967,9 @@ def _number(value: object) -> bool:
     return isinstance(value, (int, Fraction)) and not isinstance(value, bool)
 
 
+_ARITHMETIC = {"+": operator.add, "-": operator.sub, "*": operator.mul, "/": operator.truediv, "//": operator.floordiv, "%": operator.mod}
+
+
 def _value(term: object, env: dict) -> object:
     """A term's exact value where its inputs take ``env``'s values (pure; Fraction for exact division), or None where
     it has none: a constant that is no number, a division by zero, or a part with no value."""
@@ -977,7 +988,7 @@ def _value(term: object, env: dict) -> object:
     if len(values) != 2 or term.op not in ("+", "-", "*", "/", "//", "%") or term.op in ("/", "//", "%") and values[1] == 0:
         return None  # a count's sum, or a division by zero: no value here
     left, right = values
-    return {"+": left + right, "-": left - right, "*": left * right, "/": Fraction(left) / right, "//": left // right, "%": left % right}[term.op]
+    return _ARITHMETIC[term.op](Fraction(left) if term.op == "/" else left, right)  # only the op asked for is computed
 
 
 def _named_input(word: str, st: _State) -> object:
@@ -1076,18 +1087,38 @@ def _judge_those(op: Op, span: tuple, st: _State) -> None:
         st.refuse(span, "definition_unused", {"bound": {"those": competing[0]}})
 
 
+_EXACT = frozenset({"+", "-", "*", "/", "neg"})  # what keeps an exact rational value exact
+
+
+def _exact(term: object) -> bool:
+    """Whether a term's value is the exact rational one, as ``_value`` computes it with Fraction (pure): built from int
+    constants and int inputs by ``+ - * /`` and negation, a quotient of exact terms exact. ``//``, ``%``, ``floor``, a
+    rounding, a float or non-number constant or input, or anything else is not."""
+    if isinstance(term, Literal):
+        return term.type == "int" and type(term.value) is int
+    if isinstance(term, Var):
+        return term.type == "int"
+    return isinstance(term, Arithmetic) and term.op in _EXACT and all(_exact(o) for o in term.operands)
+
+
 def _judge_discourse(st: _State) -> None:
     """Once every statement is read: a definition another statement used is set aside (its meaning is in that
     statement's claim, bound by provenance), one no statement used is refused (``definition_unused``: it may be the
-    author's missing link); a rounding instruction likewise, after its examples are checked (``example_contradicts``)
-    and its "it" resolved (``anaphor_ambiguous``, ``reference_unresolved``)."""
+    author's missing link), and one the brief calls exact ("The exact portion is …") is refused when its term is not
+    (``exact_inexact``: anything but int constants and inputs under ``+ - * /`` and negation); a rounding instruction
+    likewise, after its examples are checked (``example_contradicts``) and its "it" resolved (``anaphor_ambiguous``,
+    ``reference_unresolved``)."""
     for d in st.definitions:
         if not d.used:
             st.refuse(d.span, "definition_unused")
             continue
         term = operators.evaluate(_resolved(d.term, st))  # it resolved where it was used, so it resolves here
+        typed = _typed_any(term, st.inputs)
+        if "exact" in d.name.lower().split() and not _exact(typed):
+            st.refuse(d.span, "exact_inexact")
+            continue
         st.bound = {}
-        st.claim(Claim(Equality(Var(d.name, "definition"), _typed_any(term, st.inputs)), "non_bearing", d.span, {"why": "definition"}))
+        st.claim(Claim(Equality(Var(d.name, "definition"), typed), "non_bearing", d.span, {"why": "definition"}))
     for r in st.roundings:
         if r.target is None or r.target == "ambiguous":
             st.refuse(r.what.span, "reference_unresolved" if r.target is None else "anaphor_ambiguous")
