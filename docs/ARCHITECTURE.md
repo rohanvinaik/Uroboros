@@ -424,12 +424,17 @@ Unknowns, each with the observation that settles it:
 - **Sequence.** A function certifies, and that version is admitted first. Then the harness runs `detective plan <module> --json`, the first consumer of `STYLE_VERBS`. The certified version is always the fallback, so the pass never costs the line a delivery.
 - **Per region:**
   - SILENT: nothing.
-  - AMBIGUOUS: a question is asked only if its answer can change something, that is, where proceed would make the region admissible (a recognised template with a gate). A question no answer can change is recorded and passed over: its value of information is zero (SSL), and CD warns against a question that cannot move the outcome.
+  - AMBIGUOUS: a question is asked only if its answer can change something. A question no answer can change is recorded and passed over: its value of information is zero (SSL), and CD warns against a question that cannot move the outcome. With the widening below, proceed always leads to a guided rewrite, so every AMBIGUOUS region is askable within the budget.
     - A local-model call other than the writer's answers it, as a binary choice enforced in decoding. Its identity is recorded as a confirmation's is (`kind`, `model`, `call`) and checked against the writer's call with `premises.independence`.
     - The harness records the answer with `flag --style`, so it reopens when the code or the verdict moves.
   - CONSTRUCTIVE and admissible, or answered proceed: until #146 lands, the harness takes a `receipt` and reissues the function to the 4B. The reissue's prompt carries the template's evidence and the lenses that objected, as guidance.
     - The rewrite lands, as its own admission, only if `verify-rewrite` reads PRESERVED, the function certifies again (a new body is a new digest, so the earlier certificate does not carry over), and the recogniser no longer fires (the discharge property).
     - Otherwise the certified version stands.
+  - **Widened beyond the five templates** (2026-11-12, from a side review, under the owner's answer 2). Detective's `plan` admits a move only with a recognised template, because Detective applies moves itself and has transforms for none yet. In Uroboros the 4B writes every body, and `receipt` plus `verify-rewrite` proves any rewrite, not only a template's; DETERMINISTIC_SICP §8 lists them as the gate for extract, inline and hoist. So a region with no template gets the same guided rewrite:
+    - Its guidance is each lens that objects, with its measured value beside its zero: for example, a cognitive complexity above the norm, two independent computations sharing one body, or more parameters than the clean bound. The AMBIGUOUS region's single lens is guidance the same way, once proceed is answered.
+    - It is accepted only if `verify-rewrite` reads PRESERVED, the function certifies again, strictly fewer lenses object, and none newly objects.
+    - The lens thresholds are provisional (law 8). They decide only which of two versions proven to behave the same is kept, never a delivery.
+  - A seam or cohesion smell that Detective's `decompose --apply` would split deterministically adds functions the contract does not declare, and that have no premises. That makes it a contract change, so it is recorded for the contract writer, not taken here.
 - **Budget.** At most one rewrite and one question per function per run, recorded.
 - **Frozen interfaces, in `uroboros/harness/taste.py`** (pure over `plan --json`'s record): `regions(record) -> {qualname: read}` and `next_move(read) -> leave | ask | rewrite | report`.
 
