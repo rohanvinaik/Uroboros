@@ -720,11 +720,11 @@ def test_a_definition_called_exact_is_refused_when_its_term_is_not():
         return {r["why"] for r in read(prose, {"inputs": inputs, "functions": ["percent_of"]}).refused}
 
     exact = "basis_points / 10000"
-    # exact: no exact_inexact. "/ 10000 / 2" halves the whole amount (unit_inconsistent, rightly), and emit writes a
-    # rounded quotient only over one positive int constant (division_inexact); "* 2 / 20000" reads whole
-    assert codes(PERCENT.replace(exact, "basis_points / 10000 / 2")) == {"division_inexact", "unit_inconsistent"}
-    assert codes(PERCENT.replace(exact, "basis_points / (10000 * 2)")) == {"division_inexact", "unit_inconsistent"}
-    assert codes(PERCENT.replace(exact, "basis_points / 100 / 100")) == {"division_inexact"}
+    # exact: no exact_inexact. "/ 10000 / 2" halves the whole amount, so the unit equation refuses it, rightly;
+    # "* 2 / 20000" and "/ 100 / 100" (emit's one form of a quotient) read whole
+    assert codes(PERCENT.replace(exact, "basis_points / 10000 / 2")) == {"unit_inconsistent"}
+    assert codes(PERCENT.replace(exact, "basis_points / (10000 * 2)")) == {"unit_inconsistent"}
+    assert codes(PERCENT.replace(exact, "basis_points / 100 / 100")) == set()
     assert codes(PERCENT.replace(exact, "basis_points * 2 / 20000")) == set()
     # not exact
     assert codes(PERCENT.replace(exact, "basis_points // 10000")) == {"exact_inexact"}
@@ -733,6 +733,26 @@ def test_a_definition_called_exact_is_refused_when_its_term_is_not():
     assert "exact_inexact" in codes(PERCENT, {"amount_cents": "float", "basis_points": "int"})
     # the check is the word's: the same term not called exact reads
     assert codes(PERCENT.replace("The exact portion is", "The portion is").replace(exact, "basis_points // 10000")) == set()
+
+
+def test_a_nested_quotient_is_written_in_one_form_and_agrees_as_the_authored_one_does():
+    """emit writes ``(a / b) / c`` as ``a / (b * c)``, a divisor of constants folded: "/ 100 / 100" and "/ (100 * 100)"
+    are "/ 10000", the same relation word for word, and it agrees with the authored premises at every point both ways.
+    "/ 10000 / 2" is "/ 20000", written, and refused by the unit equation (half the amount at 10000 basis points); a
+    divisor that folds to zero has no form (``division_inexact``)."""
+    exact = "basis_points / 10000"
+    authored = read(PERCENT, MONEY_FRAME).premises
+    for nested in ("basis_points / 100 / 100", "basis_points / (100 * 100)", "basis_points / 10 / 10 / 100"):
+        reading = read(PERCENT.replace(exact, nested), MONEY_FRAME)
+        assert reading.refused == () and reading.premises["relations"] == authored["relations"], nested
+    reading = read(PERCENT.replace(exact, "basis_points / 100 / 100"), MONEY_FRAME)
+    result = agreement("money.form.json", "percent_of", reading.premises, reading.domain)
+    assert result["ours_at_authored"] == {"entailed": 320} and result["authored_at_ours"] == {"entailed": 320}, result
+    halved = read(PERCENT.replace(exact, "basis_points / 10000 / 2"), MONEY_FRAME)
+    assert [r["why"] for r in halved.refused] == ["unit_inconsistent"]
+    assert halved.refused[0]["span"].startswith("One basis point is 1/100 of a percent")
+    zero = read(PERCENT.replace(exact, "basis_points / (100 - 100) / 100"), MONEY_FRAME)
+    assert "division_inexact" in [r["why"] for r in zero.refused]
 
 
 def test_the_whole_binds_only_as_the_one_other_input_of_the_units_type():
@@ -836,8 +856,10 @@ def test_a_constant_that_is_no_number_or_a_zero_in_a_discourse_check_is_refused_
         ("basis_points / 10000", "basis_points / None", {"constant_type", "exact_inexact", "unit_inconsistent"}),
         ("basis_points / 10000", "basis_points / 'x'", {"constant_type", "exact_inexact", "unit_inconsistent"}),
         ("basis_points / 10000", "basis_points / 0", {"division_inexact", "unit_inconsistent"}),
-        ("basis_points / 10000", "basis_points / (10000 - 0)", {"division_inexact"}),  # a zero right operand of "-"
     ]
     for old, new, codes in cases:
         reading = read(PERCENT.replace(old, new), MONEY_FRAME)
         assert reading.premises is None and {r["why"] for r in reading.refused} == codes, new
+    # a zero right operand of "-" once raised in the evaluator; its divisor folds to 10000, and it reads as "/ 10000"
+    folded = read(PERCENT.replace("basis_points / 10000", "basis_points / (10000 - 0)"), MONEY_FRAME)
+    assert folded.refused == () and folded.premises["relations"] == read(PERCENT, MONEY_FRAME).premises["relations"]

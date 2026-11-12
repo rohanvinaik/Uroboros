@@ -46,7 +46,9 @@ transforms: a library transform is written as the Python it names (``len(x)``, `
 
 discourse: a quotient rounded to whole units by the brief's tie rule is written in integer arithmetic alone, n/d half
 away from zero as ``(1 if n >= 0 else -1) * ((2 * abs(n) + d) // (2 * d))`` (a half toward zero likewise; a half to
-even has no such form here and is refused). An obligation that the result be exact is ``isinstance(result, int) and not isinstance(result, bool)``, and
+even has no such form here and is refused). Its quotients are put in one form first, the same exact value: ``(a / b)
+/ c`` is ``a / (b * c)`` and a divisor of int constants alone is folded to one, so "/ 100 / 100" is written as "/
+10000"; a divisor that is not then a positive int constant is ``division_inexact``. An obligation that the result be exact is ``isinstance(result, int) and not isinstance(result, bool)``, and
 how it is computed ("integer arithmetic only, never a float"), which no premise observes, is an ``unexpressed`` entry
 ``{"clause", "held_by"}`` of the premises, ``held_by`` saying honestly what is decided instead. Definitions, rounding
 sentences, unit equations and permissions read by their checks are listed among the non-bearing spans, each with its
@@ -177,10 +179,42 @@ _ROUNDINGS = {
 }
 
 
+def _folded(term: object) -> int | None:
+    """A term of int constants alone under ``+ - *`` and negation, as its value (pure); None for any other term."""
+    if isinstance(term, Literal):
+        return term.value if term.type == "int" and type(term.value) is int else None
+    if not isinstance(term, Arithmetic) or term.op not in ("+", "-", "*", "neg"):
+        return None
+    values = [_folded(o) for o in term.operands]
+    if None in values:
+        return None
+    if term.op == "neg":
+        return -values[0]
+    left, right = values
+    return left + right if term.op == "+" else left - right if term.op == "-" else left * right
+
+
+def _normal(term: object) -> object:
+    """A term with its quotients in one form (pure, the same exact value): ``(a / b) / c`` is ``a / (b * c)``, and a
+    divisor of int constants alone is folded to one constant, so "/ 100 / 100" is "/ 10000"."""
+    if not isinstance(term, Arithmetic) or term.op == "sum":
+        return term
+    term = Arithmetic(term.op, tuple(_normal(o) for o in term.operands))
+    if term.op != "/":
+        return term
+    left, right = term.operands
+    if isinstance(left, Arithmetic) and left.op == "/":
+        return _normal(Arithmetic("/", (left.operands[0], Arithmetic("*", (left.operands[1], right)))))
+    value = _folded(right)
+    return term if value is None or isinstance(right, Literal) else Arithmetic("/", (left, Literal(value, "int")))
+
+
 def _rounding(term: Arithmetic) -> str:
-    """A rounded term as Python: a quotient by a positive whole number in integer arithmetic; any other term, whole
-    already, as itself. ``round_half_even`` of a quotient has no such form here, and is refused by emit."""
+    """A rounded term as Python: a quotient by a positive whole number in integer arithmetic (its quotients in one form
+    first, ``_normal``); any other term, whole already, as itself. ``round_half_even`` of a quotient has no such form
+    here, and is refused by emit."""
     (inner,) = term.operands
+    inner = _normal(inner)
     if isinstance(inner, Arithmetic) and inner.op == "/" and isinstance(inner.operands[1], Literal) and inner.operands[1].type == "int" and inner.operands[1].value > 0 and term.op in _ROUNDINGS:
         return _ROUNDINGS[term.op].format(n=python(inner.operands[0]), d=python(inner.operands[1]))
     if _divides(inner):
@@ -215,6 +249,7 @@ def _divides(term: object) -> bool:
     whole units by a positive whole number is computed exactly in integers, so it is not one."""
     if isinstance(term, Arithmetic) and term.op in _ROUNDINGS:
         (inner,) = term.operands
+        inner = _normal(inner)
         whole = isinstance(inner, Arithmetic) and inner.op == "/" and isinstance(inner.operands[1], Literal) and inner.operands[1].type == "int" and inner.operands[1].value > 0
         return _divides(inner.operands[0]) if whole else _divides(inner)
     if isinstance(term, Arithmetic):
