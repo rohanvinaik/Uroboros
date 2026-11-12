@@ -11,6 +11,12 @@
     "refusal": "",
     "standing": "complete"
   },
+  "uroboros/harness/entail.py::_literal": {
+    "cut_reasons": [],
+    "function_digest": "9b235db07adcd04c",
+    "refusal": "",
+    "standing": "incomplete"
+  },
   "uroboros/harness/entail.py::_proof": {
     "cut_reasons": [],
     "function_digest": "a91d34ce9c49c84e",
@@ -32,6 +38,33 @@
   "uroboros/harness/entail.py::decide": {
     "cut_reasons": [],
     "function_digest": "715ccc918a0f785d",
+    "refusal": "",
+    "standing": "incomplete"
+  },
+  "uroboros/harness/premises.py::_refusal": {
+    "cut_reasons": [
+      "budget_exhausted",
+      "coverage_truncated"
+    ],
+    "function_digest": "04d81332bc7dba8a",
+    "refusal": "",
+    "standing": "ungateable"
+  },
+  "uroboros/harness/premises.py::_relations_say": {
+    "cut_reasons": [],
+    "function_digest": "fe07456de8b470c4",
+    "refusal": "",
+    "standing": "incomplete"
+  },
+  "uroboros/harness/premises.py::_rules_say": {
+    "cut_reasons": [],
+    "function_digest": "90bf07869c5cd312",
+    "refusal": "",
+    "standing": "incomplete"
+  },
+  "uroboros/harness/premises.py::_verdict": {
+    "cut_reasons": [],
+    "function_digest": "fb485e04e7d55b23",
     "refusal": "",
     "standing": "incomplete"
   },

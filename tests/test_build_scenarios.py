@@ -284,7 +284,10 @@ def test_s7_a_fill_cannot_write_outside_its_run_even_through_an_author_import(tm
     """The sandbox is what holds here. A templated hole can no longer name ``os.makedirs`` at all (its scope refuses
     it at fill, item 9), so excess_units is left untemplated: a full-AST reply has no scope until it writes its own
     signature, and the author's ``import os`` puts the module within its reach. The code Detective runs tries to
-    create a directory in the home folder, and the sandbox refuses it."""
+    create a directory in the home folder. The reach must have been played through Detective (its first ending is
+    Detective's own, ``audit:...``), not refused before it ran, or the absent sentinel would prove nothing. That the
+    sandbox is what refused the write is an inference: an unrefused ``makedirs`` returns None, the function would then
+    return 0 at the allowance as the intent tests require, and instead they fail there."""
     sentinel = Path.home() / ".uroboros-s7-sentinel"
     if sentinel.exists():
         sentinel.rmdir()
@@ -305,7 +308,8 @@ def test_s7_a_fill_cannot_write_outside_its_run_even_through_an_author_import(tm
     fills = {(): [reach], ("metered_charge",): [{"holes": METERED_RIGHT}]}
     script = Script(fills)
     try:
-        run_line(written(tmp_path, confirmed(seated("usage-bill.form.json", edit))), tmp_path / "run", script, ceiling=1)
+        result = run_line(written(tmp_path, confirmed(seated("usage-bill.form.json", edit))), tmp_path / "run", script, ceiling=1)
+        assert script.fill_requests and result["rounds"] and result["rounds"][0]["ending"].startswith("audit:")
         assert not sentinel.exists()
     finally:
         if sentinel.exists():

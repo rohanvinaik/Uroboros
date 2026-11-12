@@ -193,6 +193,21 @@ Live, through the whole line on Qwen3.5 4B with the deciders and no model judge:
 - **Usage billing**, the README's example, was admitted in 72 seconds. The first `excess_units` fill, `(used <= included) - max(0, used - included)`, failed an intent test, and Detective's hand-back reissued it. The second fill was right. The premises decided every pinned record: each was entailed, and the negative billing record read `outside_domain`. Both functions certified COMPLETE, and the commit says `judged by premises`.
 - **`merge_ranges` as `scan_merge`** escalated as `no_new_evidence` after 89 seconds. The model wrote the same fill three times: `invalid`, `empty` and `fresh` right; `joins` as `merged[-1,] + start`, an addition where a comparison belongs; `extended` as `(merged[-1,], end)`. At temperature 0 the reissue's evidence did not change its reply, and the line refused the repeats before Detective ran. The archetype and the scope removed the campaign's failure classes, but the model's reading of the hole is the limit here.
 
+Every example, live on Qwen3.5 4B through the second stage (`uroboros line`, temperature 0, each with a disposable Git target, one at a time):
+
+| Example | Outcome | Seconds | What the 4B wrote |
+|---|---|---|---|
+| usage bill | admitted | 72 | One wrong `excess_units`, reissued by Detective's hand-back, then right |
+| age bands | admitted | 23 | Both holes right on the first fill; 352 of 352 held-out acceptance cases pass |
+| settings parser | admitted | 16 | Two finite choices, right; it has no held-out oracle |
+| money | escalated, `ceiling` | 39 | `percent_of`'s rounding wrong in three fills |
+| slug | escalated, `ceiling` | 26 | `repr(title.encode, encoding='utf-8')`, three times |
+| ISBN-10 | escalated, `ceiling` | 191 | `isbn_digit`'s holes nonsense in three fills; its dependents blocked, never reissued |
+| duration | escalated, `reply_budget` | 217 | The reply truncated twice |
+| ranges, as `scan_merge` | escalated, `no_new_evidence` | 89 | The same fill three times, three of five holes right |
+
+Three of eight reach a certificate. On the six campaign briefs that is unchanged from the first stage: only the age bands certify. The bill, which the first stage also certified live, certifies again, now with no model judge. What changed is the kind of failure. Every name the model wrote was in scope, and none of the campaign's code that cannot run appeared. What remains is semantic: the model's reading of the holes, and at temperature 0 its repetition. Only `merge_ranges` was moved onto an archetype here; the other forms keep their authored templates.
+
 The engine. Detective measured `entail`'s six core functions after converging their suites (`tests/detective`). Each is complete modulo the survivors it keeps listed as unproven-equivalent or crash-only: `decide` 88.4%, `cover` 91.8%, `_integer` 90.9%, `_domain` 97.9%, `_sample` 96.3%, `_proof` 88.2%. `_sample`'s unlisted string had been chosen by an unbounded loop, which made three mutants unmeasurable; it is now chosen without one.
 
 Open after the second stage:
@@ -200,13 +215,41 @@ Open after the second stage:
 - **A reissue that changes nothing.** At temperature 0 the 4B repeats a rejected fill, and the line ends `no_new_evidence`, correctly but without progress.
 - **The full gate on the line.** Before any call, the line checks that the premises are confirmed. It does not rerun the authoring gate on a contract edited after `seat`; `check` does.
 - **No contract field allows recursion.** Not built either: re-seating a statement or body hole that reaches its ceiling as an archetype.
-- **Live runs.** Five of the eight examples have not run live through the second stage.
+- **The 4B's reading of a hole.** The line routed each of the five live failures above to its ending, and nothing wrong was admitted, but five of the eight examples did not reach a certificate.
 
 Open teacher questions the premises leave as `SILENT`, for `read_settings`:
 - Is a line of only spaces or tabs blank (skipped), or a line `read_pair` refuses?
 - Does a line end only at `\n`, or also at `\r\n`, `\r` and the other separators `str.splitlines` knows?
 
 `read_pair`'s brief says a line "with nothing before" the `=` is refused, while its tests also refuse `'   = value'`; the brief should say "nothing but spaces". Not expressible in premises: `merge_ranges`' "a new list" and "the input is not modified", and `percent_of`'s "integer arithmetic only" beyond an exact integer result.
+
+### Second stage: the engineering packet
+
+The final packet of the owner's process (`PROFESSIONAL_CODING_PERFORMANCE_ENGINEERING.md`, section 10), for the pass from `41f79d9` to its last commit. The commits are `41f79d9` (the plan), `c6db9e9` (the interface freeze), `b4bffaf` (the entailment port), `7bf4ef3` (the brief reader), `e7b2e71` (items 6 to 9 and the examples), `d4de1ba` (the README), `2ec69dd` (the engine's Detective suites), `7c3d6e7` (the results), and the commit that adds this packet with the deciders' Detective suites and S7's stronger assertion.
+
+**Setup.** The receipt: `scripts/ci_local.sh` from a clean checkout with Detective and Wesker as editable siblings, `uv sync --locked`, Python 3.14 (uv-managed), the sandbox `sandboxed`, Ollama with qwen3.5:4b for the live runs only. The gate needs no network and no model. There is no missing prerequisite. The machine was loaded throughout (load 6 to 11, another session's 27B model resident), so timings are indicative.
+
+**Path.** `uroboros seat FORM` → `contract.seat_contract` (expanding archetypes) → `premises.authoring_gate` (entail, the sandboxed intent tests, `brief.read`) → `uroboros premises --confirm` → `uroboros line` → `line.premises_unready` (no model call when unconfirmed) → `contract.play`: `call_payload` with each hole's scope enumeration → the 4B → `fill` (policy, then scope, then grammar) → Detective over Wesker → `junction.run` → `premises.decide_records` (rules through `entail.decide`, relations in the sandbox) → derived tests or questions or hand-backs → `line` routing → `admission.admit` → a Git commit that says `judged by premises`.
+
+**Code shape, reconciled.** The module table above holds, with these edges it did not name: `premises` reads `brief` (the gate's cross-check); `contract` reads `premises` lazily (the gate in `seat` and `check`); `answer` (an answer becomes a premise), `line` (the pre-check) and `admission` (the state refusal) read `premises`. Nothing reads the model judge; it is removed.
+
+**Test suite.** The fast suite holds 787 tests, with 13 scenarios beside it. New: `test_entail` (49), `test_premises` (36), `test_brief` (109), `test_scope` and `test_archetypes` (48), and Detective's converged suites for `entail` and the deciders in `tests/detective`. Obligations changed: S1, S2 and S7 are re-expressed for the second stage (S7 now has to show its reach was played through Detective). The scripted model judge is gone from the scenario harness. `test_loop`'s recursion test now asserts the fill is refused at fill, which drops its real-engine coverage of `observer_failed:RecursionError`; the routing of that ending is still pinned on a recorded decision.
+
+| Candidate | Finding | Change | Behaviour and evidence | Status | Residual and next action |
+|---|---|---|---|---|---|
+| The model judge | The writer judged its own witnesses: 9 of 11 seeded bugs, 7 false holds on 39 correct records | Premises, confirmed by digest, decided exactly (items 6 to 8). The judge removed, with no fallback | The benchmark: 11 of 11 caught, 11 with the right expected value, 0 of 39 false holds, about 8 ms a record. S1, S2, S9 to S11. Live: the bill admitted, judged by premises | Implemented and verified | Measured against premises their author confirmed on the teacher's behalf, not a teacher's reading. Next: a teacher confirms one example's premises from the restatement alone |
+| The rule decider | Rules needed exact entailment over integers and closed outcomes | `entail`, ported from TrialLedger `4716ee6` | 49 authored tests; Detective: the six core functions complete modulo listed survivors (88 to 98%); `_literal` 97.2%, two killable mutants left | Implemented and verified | `decide`'s further decision, pruning 15 tests redundant to it, is declined, and so is the same decision for `_relations_say` and `_state`: each is redundancy relative to one function's mutants, and `_literal` alone is reached by 37 tests |
+| The relation decider and verdicts | The deciders now decide every witness; their own functions had not been measured | `premises`: relations in the sandbox, refusal relations, `SILENT`, `refuses`, the verdict mapping | 36 authored tests, the examples' decide sweep. Detective, before converging: `_verdict` 87.5%, `_rules_say` 82%, `_relations_say` 78.9%, `_defines` 77.5%, `_refusal` 67.5%, `_state` 87% | Implemented and verified by tests and scenarios; measured by Detective in part | After converging: `_relations_say` 82.5% and `_state` 91.3% complete modulo listed survivors. `_verdict` 88.4% and `_rules_say` 83.6% are incomplete, each with a one-line gap. `_defines` and `_refusal` were cut by the deadline twice: their input is relation source text, which Detective cannot synthesize in time. Next: `converge --input` with distinguishing relation strings |
+| The authoring gate | Slips in premises reached code | `seat` refuses, `check` exits 1: uncompilable, failing an intent test, uncovered, overlapping, or disagreeing with the brief reader | `test_harness` and `test_premises` pins; all eight examples pass it | Implemented and verified | The line checks confirmation before any call but does not rerun the gate on a contract edited after `seat` |
+| Scope enumerations | The 4B called modules, read undefined names, recursed | Each templated hole's names are its scope, in the schema and at fill | A live request whose schema omits `start` returns no `start`: enforced while decoding. No live fill named anything out of scope | Implemented and verified | Untemplated calls have no scope until the reply's signature; no contract field allows recursion |
+| Archetypes | The 4B could not write loops | Eight archetypes, expanded on every seat, with hole notes in the request | Live `merge_ranges`: three of five holes right, escalated `no_new_evidence` | Implemented; its live payoff not shown | Next: per-hole result types (a condition hole admits only comparisons), an owner decision |
+| The brief reader | GSE asserted conditional results as facts | `brief`, a controlled register with a refusal gate, and the gate's cross-check | Reads 1 of 12 example functions, exactly; 12 GSE sentences pinned; a moved edge is caught | Implemented and verified | Its register is narrow by construction; it moves into GSE when GSE's rebuild lands |
+| Answers | Only `outside_domain` answers converged | An `expected` or `intended` answer becomes a point premise, re-confirmed with the teacher named | `test_answer`: the answered witness is decided from then on | Implemented and verified | A raise answer over a collection input stays a property |
+| A repeated reissue | At temperature 0 the 4B repeats a rejected fill | None | Live: ranges and slug repeated themselves | Hypothesis | Owner decision: whether a reissue may vary decoding |
+
+**Overview.** Setup and integration gaps: none open (the stale engines and the outside folder were fixed in the first stage). Implemented gains: seven rows. Reviewable opportunities: per-hole result types, and a varied reissue. Measurement limits: the benchmark's premises are author-confirmed; five of eight examples do not certify live on the 4B; `junction`'s path, the scope tables in `contract`, `archetypes` and `brief` are covered by tests and scenarios but not measured by Detective. The pass covered the eight example briefs, the benchmark's two units, and the scenarios; it did not cover briefs beyond them.
+
+**Disclosures.** `e7b2e71` bundles items 6 to 9 with the examples' premises, against one reviewable change per item: the scope tables, the premises structure and the CLI interleave in `contract.py`, and strict premises need the examples confirmed in the same tree. `main` was not rewritten to split it. `b4bffaf` and `7bf4ef3` were committed on the reasoning that each was a leaf module, without running the gate on the exact commit. Each was checked afterwards, exported as committed. `b4bffaf` passes its fast suite (565). `7bf4ef3` fails one test, `test_the_age_band_brief_reads_into_the_authors_five_rules_exactly`, because the scenario fixture it imports still said `known` until `e7b2e71`. Every code commit from `e7b2e71` on was gated on its exact tree.
 
 The [legacy crawler architecture](LEGACY_ARCHITECTURE.md) describes the input-only predecessor.
 
