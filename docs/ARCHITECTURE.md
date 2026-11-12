@@ -251,6 +251,30 @@ The final packet of the owner's process (`PROFESSIONAL_CODING_PERFORMANCE_ENGINE
 
 **Disclosures.** `e7b2e71` bundles items 6 to 9 with the examples' premises, against one reviewable change per item: the scope tables, the premises structure and the CLI interleave in `contract.py`, and strict premises need the examples confirmed in the same tree. `main` was not rewritten to split it. `b4bffaf` and `7bf4ef3` were committed on the reasoning that each was a leaf module, without running the gate on the exact commit. Each was checked afterwards, exported as committed. `b4bffaf` passes its fast suite (565). `7bf4ef3` fails one test, `test_the_age_band_brief_reads_into_the_authors_five_rules_exactly`, because the scenario fixture it imports still said `known` until `e7b2e71`. Every code commit from `e7b2e71` on was gated on its exact tree.
 
+## The third stage: the contract written locally
+
+The owner's top-line goal (2026-11-12): the local model writes the whole contract, and as much of it as possible is not written by any model at all. It is derived, deterministically, from the brief through GSE. The frontier author's role shrinks to nothing, and the person's stays what the theory says it must be: the teacher who confirms.
+
+The brief's prose already fixes most of a contract once its premises are read. The stage takes each part of the contract writer's form from the most deterministic source that can supply it:
+
+11. **Premises from the prose, through GSE.** The brief reader (item 10) is the register's floor. GSE, with the lexicon the owner is landing, widens it: formulas, string shapes, collections and domain sentences, each read or refused by name. What GSE cannot read is the only part a model translates, and it is proposed like everything else, for the teacher to confirm.
+12. **Intent tests derived from confirmed premises.** Both signs, generated, never written:
+    - each rule's outcome at its thresholds and their neighbours (`entail.cover`'s sample);
+    - each refusal raised where its condition holds, and not raised beside it;
+    - each defining relation's reference value at the sample points;
+    - each property checked over generated inputs.
+
+    The `covers` and `never` operation lines come from the same premises.
+13. **The scaffold chosen, not written.** Signatures come from the premises' inputs, and `combines` from the functions their relations name. The template comes from the premises' shape where it settles it: a case split is a decision table, a refusal beside a definition is a guard then a computation, a definition alone is one expression hole. Otherwise the local model chooses an archetype and its parameters as a finite choice from the catalogue, held to an enumeration while decoding.
+14. **The local model in the contract writer's seat.** What remains for it is measured the way the judge was: on the eight briefs, against the authored forms, with the authoring gate and the teacher's confirmation as the checks. A contract the local model writes is held to exactly the gate a frontier author's is.
+
+Unknowns, each with the observation that settles it:
+- (d) How much of the eight briefs GSE reads, once the lexicon lands: its read and refusal table, as item 10's.
+- (e) Whether derived intent tests are as strong as authored ones: Detective's kill rate on each example's reference, under derived tests and under the authored ones.
+- (f) What the local 4B gets right in the contract writer's seat today: a baseline on the eight briefs.
+
+The second stage's mechanical leftovers run beside it: per-hole result types, the failing forms moved onto archetypes where one fits, σ-routing calibrated from the live runs, the authoring gate rerun by the line, and the deciders' measurement completed.
+
 The [legacy crawler architecture](LEGACY_ARCHITECTURE.md) describes the input-only predecessor.
 
 Detective's [Communicating Determinism](https://github.com/rohanvinaik/Detective/blob/main/docs/theory/COMMUNICATING_DETERMINISM.md) supplies the record design. Distinct remedies have distinct typed states. The loop consumes Detective's decision and keeps its evidence and qualifications through reissue and admission.
