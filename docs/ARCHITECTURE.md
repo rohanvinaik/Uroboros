@@ -419,9 +419,14 @@ Unknowns, each with the observation that settles it:
   - `merge_ranges`' first fill named `current`, which is not in its cell's scope, so it was refused before Detective (`bad_reply:scope:current`). Both reissues returned it byte for byte (`bad_reply:repeated`), and it escalated `decompose`.
   - `slugify`'s first fill failed eight authored intent tests (`audit:fix_failing_test`). Both reissues returned the same AST, and it escalated `ceiling`.
   - So arm B, as written around witnesses, would have nothing to render.
-- **Arms, amended after step 0 and before any arm B run:**
-  - B carries exactly what A carries, rendered as a prompt, so the render is the only difference. The rejection's reason is put in plain words: a name outside the cell's scope, with the names that are in scope, which the request's schema already holds; or the failing intent tests, by name. B has one imperative and a flat prohibition naming the rejected body. It drops the codes, the decision records, and the instruction to use tests the call cannot see. Witnesses are rendered where a record has them. The decision rule applies to B.
-  - C is exploratory: the imperative and the prohibition alone, without the reason. It separates "the reason, rendered" from "the prohibition alone".
+- **Arms, amended after step 0 and before any arm B run.** The owner chose the fuller render (2026-11-12): «We're building out the WHOLE project, why not put in the work».
+  - **B, the channel being built (the decision rule applies to it).** One imperative, and a flat prohibition naming the rejected body. The rejection's reason is made actionable:
+    - for a scope refusal: the undefined name, where it appears in the rejected body, the names in scope, and the cell's result type;
+    - for a failed audit: each failing intent test by name, with its failing assertion and the value observed, as the audit reports it;
+    - for a witness: the call, the value observed, and the premise it broke, by its clause.
+    - No ending codes, decision records, or instructions the call cannot carry out.
+  - **B0, the control.** Exactly A's information, rendered as a prompt. B0 against A isolates the render; B against B0 isolates the added information.
+  - **C, exploratory.** The imperative and the prohibition alone.
 - **Held fixed.** The first fill is replayed from a cassette in both arms, so the reissue's render is the only variable. Also fixed: qwen3.5:4b at temperature 0, with the model digest, the tree hash and each contract's digest recorded.
 - **Measured.** Whether the reissue repeats a rejected fill (the same AST); whether the function certifies; and the calls it takes.
 - **Decision rule, stated before the run.** If B stops the repeat on both functions, varied decoding is not needed for this case. If not, it stays open.
