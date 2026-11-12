@@ -312,6 +312,18 @@ Unknowns, each with the observation that settles it:
 - (e) Whether derived intent tests are as strong as authored ones: Detective's kill rate on each example's reference, under derived tests and under the authored ones.
 - (f) What the local 4B gets right in the contract writer's seat today: a baseline on the eight briefs.
 
+**(e), measured 2026-11-12** (`uroboros/harness/teaching.py`, `scripts/teaching_measure.py`): yes, derived tests are as strong as authored ones.
+- **The method.** Intent tests are derived from each function's confirmed premises alone. Points come from the premises' own constants; each test names the premise it comes from; and every expected value is computed by the premises' reference in the sandbox.
+- **Detection matches.** On all ten example functions that have a reference, the derived tests detect exactly the mutants the authored tests detect, under Detective's two-sign audit. The suites ran on implementations written to a different shape from the tuned ones, and no mutant is detected by one suite and not the other.
+- **Value pinning favours the derived suites.** They pin by value at least as many mutants on nine of the ten. The exception is `isbn_digit`, where an authored test pins a non-ASCII digit that no premise names.
+- **What survives both suites** is premise silence on a result's type (`excess_units`, `total_cents`, `isbn_checksum` and `isbn_digit` state no int type), and mutants equivalent within the domain.
+- **Limits.**
+  - Beside a refusal, a derived test asserts that the refusal's exception is not raised, not that nothing is raised. Where a rule or definition decides the value there, its own test asserts that value.
+  - `merge_ranges` and `slugify` state properties only, so they have no reference to measure against.
+  - The held-out implementations implement the same eight premise sets; new briefs would be a stronger test.
+- **Code shape.** `teaching` drives the relation evaluator and the coverage sample through private names in `premises` and `entail`. Public interfaces for both are owed.
+- **Next.** Whether to state integer result types is the owner's decision. Where derived tests land in a contract is item 13's to settle.
+
 **(f), measured 2026-11-12** (`scripts/author_benchmark.py`): Qwen3.5 4B in today's contract writer's seat, one call per brief at temperature 0, given each form's module path, function names, parameters and prose.
 - **Seated 0 of 8.** Every reply was refused before the gate. The causes:
   - `combines` named the parameters or the function itself;
