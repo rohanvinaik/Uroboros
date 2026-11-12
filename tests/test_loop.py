@@ -624,3 +624,56 @@ def test_a_junction_that_hands_back_its_own_unchecked_is_not_handed_back_twice(t
     record = contract.play(written(tmp_path, case["contract"]), out, WRITER, chat=FakeChat(), runner=Replay.of(case, os.path.realpath(out)))
     assert [(h["ending"], h["evidence"]) for h in jsonl(out / "handbacks.jsonl")] == [("intent:unchecked", {"check": "call_failed:transport"})]
     assert record["done"] is False
+
+
+# ── Blame follows the owner of the failing test, derived tests included ───────────────────────────────────────────
+
+TC_DERIVED = {"call": "total_cents(10, 9, 3, 19)", "expected": "23", "clause": "the metered charge", "provenance": "judge", "witness": {"record": "r0"}}
+
+
+def test_a_functions_own_tests_include_its_derived_ones_by_the_names_they_render_under():
+    node = contract._find(line.with_derived(seated("usage-bill.form.json"), "total_cents", [TC_DERIVED]), "total_cents")[0]
+    assert line.test_names(node) == ["test_total_cents", "test_total_cents_derived_0"]
+    assert line.derived_names(node) == ["test_total_cents_derived_0"] and line.derived_names({"function": "f"}) == []
+
+
+def test_who_waits_on_whom_for_the_tests_they_report():
+    owned = {"caller": {"t.py::test_caller", "t.py::test_caller_derived_0"}, "callee": {"t.py::test_callee"}}
+    assert line.waiting_on({"callee": {"t.py::test_caller_derived_0"}, "caller": {"t.py::test_caller_derived_0"}}, owned) == {"callee": ["caller"]}
+    assert line.waiting_on({"callee": {"t.py::test_caller_derived_0", "t.py::test_callee"}}, owned) == {}
+    assert line.waiting_on({"callee": {"t.py::test_nobodys"}}, owned) == {} and line.waiting_on({"callee": set()}, owned) == {}
+    assert line.test_id("legacy:tests/t.py::test_x[1-2]") == "tests/t.py::test_x"
+
+
+def test_a_callee_failing_only_on_its_callers_derived_test_is_never_blamed(tmp_path, monkeypatch):
+    """The live billing revision: the judge gave total_cents a derived test that fails, and Detective's audit of the
+    callee excess_units reports it too, since it runs the whole file. The caller owns the test, so it is the one received
+    and reissued. The callee is never received or reissued; it goes up only behind its owner, and the owner's
+    escalation is its own."""
+    from types import SimpleNamespace
+
+    unit = seated("usage-bill.form.json")
+    for qualname, reply in (("total_cents.excess_units", EXCESS), ("total_cents", METERED)):
+        code, unit = contract.fill(unit, qualname, json.loads(reply))
+        assert code == "filled"
+    unit = line.with_derived(unit, "total_cents", [TC_DERIVED])
+    failing = {"failing_tests": ["tests/test_usage_bill.py::test_total_cents_derived_0"]}
+    repaired = []
+
+    def play(path, folder, model, **options):
+        repaired.append(set(options["repairs"]))
+        folder.mkdir()
+        (folder / "contract.json").write_text(path.read_text())
+        rows = [{"function": q, "ending": "audit:fix_failing_test", "decision": {"code": "fix_failing_test"}, "doctor": None, "receivers": ["lead", "sol"]} for q in ("total_cents.excess_units", "total_cents")]
+        (folder / "handbacks.jsonl").write_text("".join(json.dumps(row) + "\n" for row in rows))
+        return {"done": False, "skipped": [], "detective": {"functions": {q: {"runs": [failing]} for q in ("total_cents.excess_units", "total_cents")}}}
+
+    monkeypatch.setattr(contract, "play", play)
+    monkeypatch.setattr(run, "invoke", lambda *args, **kwargs: SimpleNamespace(status="admitted", values={"decision": "code_wrong"}, to_dict=dict))
+    monkeypatch.setattr(answer, "questions", lambda unit, path, junctions: {"format": "uroboros.questions/1", "contract": path, "questions": []})
+    out = tmp_path / "line"
+    got = line.execute_line(written(tmp_path, unit), out, WRITER, "local", 2)
+    assert [r["function"] for r in got["rounds"]] == ["total_cents", "total_cents"]
+    assert [row["function"] for row in jsonl(out / "receiver.jsonl")] == ["total_cents", "total_cents"]
+    assert repaired == [set(), {"total_cents"}, {"total_cents"}]
+    assert [(e["function"], e["why"]) for e in got["escalated"]] == [("total_cents", "ceiling"), ("total_cents.excess_units", "blocked_by:total_cents")]

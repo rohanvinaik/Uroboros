@@ -352,3 +352,41 @@ def test_the_caller_names_why_a_function_at_its_ceiling_goes_up():
     w = World([res("p0", [hb("f")])])
     got = run_line("c.json", "local", 3, w.play, lambda h: "code_wrong", step_is("escalate:ceiling"), w.revise, w.reissue, w.replay, ceiling_why=lambda f: "decompose")
     assert got["escalated"] == [{"function": "f", "why": "decompose"}]
+
+
+# ── A hand-back that only reports another function's failing test waits on that owner ─────────────────────────────
+
+
+def waits(table):
+    return lambda h: table.get(h["function"], ())
+
+
+def test_a_hand_back_that_waits_on_an_open_owner_is_never_received_and_the_owner_is_repaired():
+    """The callee reports only the caller's failing test: the caller, its owner, is received and reissued; the callee
+    never is."""
+    received = []
+    w = World([res("p0", [hb("callee"), hb("caller")]), res("p1")])
+    got = run_line("c.json", "local", 3, w.play, lambda h: received.append(h["function"]) or "code_wrong", step_is("reissue"), w.revise, w.reissue, w.replay, callees={"caller": ["callee"]}, waits_on=waits({"callee": ["caller"]}))
+    assert received == ["caller"] and [r["function"] for r in got["rounds"]] == ["caller"]
+    assert ("reissue", "p0/contract.json", "caller") in w.calls and got["outcome"] == "done"
+
+
+def test_a_waiting_hand_back_goes_up_behind_its_owner_and_never_the_owner_behind_it():
+    """The owner reaches its ceiling and goes up on its own account; the callee that only shared its failing test follows
+    as blocked_by the owner. The owner is never blocked_by the callee, though it calls it."""
+    w = World([res(f"p{i}", [hb("callee", evidence=f"e{i}"), hb("caller", evidence=f"e{i}")]) for i in range(4)])
+    got = run_line("c.json", "local", 2, w.play, lambda h: "code_wrong", step_is("reissue"), w.revise, w.reissue, w.replay, callees={"caller": ["callee"]}, waits_on=waits({"callee": ["caller"]}))
+    assert got["escalated"] == [{"function": "caller", "why": "ceiling"}, {"function": "callee", "why": "blocked_by:caller"}]
+    assert {r["function"] for r in got["rounds"]} == {"caller"}
+
+
+def test_a_hand_back_whose_owner_is_not_handed_back_waits_on_no_one():
+    w = World([res("p0", [hb("callee")]), res("p1")])
+    got = run_line("c.json", "local", 3, w.play, lambda h: "code_wrong", step_is("reissue"), w.revise, w.reissue, w.replay, waits_on=waits({"callee": ["caller"]}))
+    assert [r["function"] for r in got["rounds"]] == ["callee"]
+
+
+def test_in_escalate_mode_a_waiting_hand_back_follows_its_owner():
+    w = World([res("p0", [hb("callee"), hb("caller")])])
+    got = run_line("c.json", "escalate", 3, w.play, never, never, never, never, never, waits_on=waits({"callee": ["caller"]}))
+    assert got["escalated"] == [{"function": "caller", "why": "mode"}, {"function": "callee", "why": "blocked_by:caller"}]

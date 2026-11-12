@@ -46,13 +46,13 @@ Uroboros is exact specification learning run as a production line. The theory is
 
 The loop closes at two scales. Within a brief, the measurement produces exactly the questions whose answers become the next round's teaching set. Across briefs, certified fills train the learner that writes the next ones.
 
-**The guarantee.** Suppose a written Q passes the intent tests and differs from the intended P* by one Wesker operator. Then Detective's converge contains a witness separating Q from P*, unless that mutant is one Detective could not distinguish. A judge that can disagree with the writer, reading that witness against the intent, catches Q. A certified-but-wrong unit therefore needs one of three things: an error more than one mutation from correct, a failed distinguishing search, or a misread by the judge. The line reports which of these it cannot rule out.
+**The guarantee.** Suppose a written Q passes the intent tests and differs from the intended P* by one Wesker operator. Then Detective's converge contains a witness separating Q from P*, unless that mutant is one Detective could not distinguish. A judge that can disagree with the writer, reading that witness against the intent, catches Q. A certified-but-wrong unit therefore needs one of three things: an error more than one mutation from correct, a failed distinguishing search, or a misread by the judge. The line reports which of these it cannot rule out. As built, the judge is the writer itself, recorded on every unit as `self_judged`. The benchmark found no other small local model that reads the intent better (docs/CODING.md). So the third escape, a misread by the judge, is the expected failure for errors the writer itself makes: a model that wrote `age < 12` believing it correct is the likeliest to read `age_band(12) -> 'teen'` as entailed. The falsifiability law is therefore not yet met. Configuring a judge that can disagree (`MODELS[writer]["judge"]`) meets it.
 
 ## The build
 
 Each item reuses components that already exist. Items 1 to 3 close the loop; 4 and 5 complete the substrate.
 
-1. **The junction, inside the loop.** Every record Detective pins for a function is read against its intent by a judge that is not the writer. Four verdicts, each a distinct sign:
+1. **The junction, inside the loop.** Every record Detective pins for a function is read against its intent by a judge, which by design is not the writer. Until a model that judges better is measured, it is the writer, recorded as `self_judged`. Four verdicts, each a distinct sign:
    - `entailed`: the pin stands.
    - `contradicts:<intent test or covers[j]>`: the judge reads the intent as deciding another value. That reading is an inference from the prose, not the teacher's word. So it becomes a **derived intent test**: the call with the value the judge reads, its cited clause, and the provenance `judge`. The function is reissued against it at once, carrying the witness.
    - `not_entailed`: a teacher question.
@@ -79,7 +79,7 @@ Each item reuses components that already exist. Items 1 to 3 close the loop; 4 a
    - a statement or body hole that reaches the ceiling escalates as `decompose`.
 
    The receiver is asked only where the evidence is ambiguous. `line.json` carries a completeness map per function: behaviours (H₀), pinned by authored intent, pinned by derived intent, pinned by Detective, residual classes, and open questions (I_solve). `line` prints a DO THIS block that names the next command and who runs it.
-4. **σ-routing and the curriculum.** Every fill writes a calibration row: model, form, score, output tokens, ending, and the function's measured σ. `uroboros calibrate` merges reviewed rows into the shipped profile data. Before a call, a form the model has measurably never completed is handed back as `decompose`. `uroboros harvest` collects verified (request, fill) pairs as the learner's training set.
+4. **σ-routing and the curriculum.** Every fill writes a calibration row: model, form, score, output tokens, ending, and the function's measured σ. `uroboros calibrate` merges reviewed rows into the shipped profile data. Before a call, a form the model has measurably never completed is handed back as `decompose`. The shipped data (`calibration.json`) starts empty, so this route fires only once reviewed runs have been merged with `uroboros calibrate --write`. `uroboros harvest` collects verified (request, fill) pairs as the learner's training set.
 5. **The substrate.** Each function may declare its input domain. Every subprocess that runs model-written code runs under an operating-system sandbox (`detective.sandboxed`; macOS `sandbox-exec`). That covers Detective's runs, the pin reads and certificate placement, and the target's admission gate.
 
    The sandbox denies the network and denies file writes everywhere except the run folder, the system temp directory, `/dev` and Detective's telemetry file. Its limits, as measured:

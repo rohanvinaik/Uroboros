@@ -429,3 +429,46 @@ def test_a_negative_age_that_returns_a_band_derives_a_refusal_not_an_unchecked_c
         except AssertionError:
             outcome = False
         assert outcome is passes, band
+
+
+# ── A judge that echoes the record's own shape ───────────────────────────────────────────────────────────────────
+
+
+def test_an_expected_value_echoed_in_the_records_shape_is_read_as_the_value_it_names(tmp_path, monkeypatch):
+    """Measured 2026-11-12 on the live billing line: Qwen3.5 4B, self-judging, answered a correct record with the
+    record's own shape as ``expected``. Read literally, that is a dict unequal to 11, and the derived test
+    ``assert total_cents(...) == {"returns": "11"}`` reissued correct code until it escalated. Read as the value it
+    names, it is 11, the value the call gave: entailed, nothing derived, nothing handed back."""
+    record = returns("r2", "total_cents(used=50, included=9, rate_cents=0, base_cents=11)", "11")
+    unit, pin = pinned_unit(tmp_path, [record], monkeypatch)
+    built = seated("usage-bill.form.json")
+    contract._find(built, "total_cents")[0]["domain"] = "used >= 0 and included >= 0 and rate_cents >= 0 and base_cents >= 0"
+    echoed = json.dumps({"verdicts": {"r2": {"verdict": "contradicts:test_total_cents", "expected": "{\"returns\": \"11\"}", "clause": "assert total_cents(50, 9, 0, 11) == 11"}}})
+    found = junction.run(unit, built, "total_cents", pin, WRITER, FakeChat(echoed))
+    assert found["check"] == "checked"
+    assert found["judged"] == {"r2": {"verdict": "entailed", "expected": None, "clause": None}}
+    assert found["derived"] == [] and found["handbacks"] == []
+
+
+def test_a_records_shape_is_never_an_expected_value():
+    """``{"returns": X}`` names the value X, whether X is a literal's repr (as records store it), a plain string, or
+    a value; ``{"raises": <Name>}``, with or without its message, names the refusal. A dict that still speaks of
+    ``returns`` or ``raises`` after that is the record's form, not a value, and the reply cannot be acted on."""
+    named = {
+        '{"returns": "11"}': "11",
+        "{'returns': \"'child'\"}": "'child'",
+        '{"returns": "child"}': "'child'",
+        '{"returns": 11}': "11",
+        '{"raises": "ValueError", "message": "-1"}': "raises:ValueError",
+        '{"raises": "ValueError"}': "raises:ValueError",
+        "'child'": "'child'",
+        "raises:ValueError": "raises:ValueError",
+        "{'band': 'child'}": "{'band': 'child'}",
+    }
+    assert {given: junction.outcome_named(given) for given in named} == named
+    for unusable in ('{"returns": 1, "type": "int"}', '{"raises": "Value Error"}', '{"raises": 3}'):
+        assert not junction.expected_ok(junction.outcome_named(unusable)), unusable
+    assert junction.expected_ok("{'band': 'child'}")  # a dict is a value when it is not a record's shape
+    cite = ["contradicts:test_total_cents"]
+    stray = {"r0": {"verdict": "contradicts:test_total_cents", "expected": '{"returns": 1, "type": "int"}', "clause": "x"}}
+    assert junction.verdicts(stray, ["r0"], cite) == ("bad_verdict:r0", {})

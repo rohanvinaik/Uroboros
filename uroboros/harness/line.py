@@ -103,12 +103,54 @@ def blocked_by(function: str, escalated: tuple, callees: dict) -> str:
     return next((callee for callee in callees.get(function, ()) if callee in escalated), "")
 
 
+def derived_names(node: object) -> list:
+    """The derived intent tests one function's contract node holds, by the names they render under
+    (``contract._derived_tests``: ``test_<function>_derived_<i>``; pure); ``[]`` for none or a malformed list."""
+    from . import contract
+    from .admission import intent_names
+
+    tests = node.get("intent_test") if isinstance(node, dict) else None
+    derived = tests.get("derived") if isinstance(tests, dict) else None
+    if not derived or not contract._derived_ok(derived) or not isinstance(node.get("function"), str):
+        return []
+    return intent_names(contract._derived_tests(node))
+
+
+def test_names(node: object) -> list:
+    """The intent tests one function owns, by name (pure): its authored tests (its ``intent_test.source``), then its
+    derived ones (``derived_names``)."""
+    from .admission import intent_names
+
+    tests = node.get("intent_test") if isinstance(node, dict) else None
+    return intent_names(tests.get("source") if isinstance(tests, dict) else None) + derived_names(node)
+
+
+def test_id(raw: object) -> str:
+    """A Detective test id as ``<path>::<name>`` (pure): a ``legacy:`` prefix and a parameter suffix read through."""
+    path, _, name = str(raw).removeprefix("legacy:").partition("::")
+    return f"{path}::{name.partition('[')[0]}"
+
+
+def waiting_on(reported: dict, owned: dict) -> dict:
+    """Who each handed-back function waits on (pure). ``reported``: each function's failing and errored tests;
+    ``owned``: each function's own intent tests, authored and derived (both as ``<path>::<name>``). Detective audits a
+    function over the whole test file, so a function can report only tests another one owns. Such a function is not at
+    fault: it waits on those owners (``{function: [owners, sorted]}``). A function that reports none, or one test no
+    other handed-back function owns, waits on no one and is absent."""
+    found = {}
+    for name, tests in reported.items():
+        owners = {other: held & tests for other, held in owned.items() if other != name}
+        if tests and tests <= set().union(*owners.values(), set()):
+            found[name] = sorted(other for other, held in owners.items() if held)
+    return found
+
+
 def repair_order(records: list, order: list, deferred: set) -> list:
     """The order the line repairs a play's hand-backs in (pure): each function after the functions it calls (``order``,
     the contract's call order, bottom-up; the unit ``""`` and any name it does not hold first), so a function is never
     reissued against a callee still handed back. The exception is a hand-back in ``deferred``, one that reports only
-    failing tests another handed-back function owns. It goes last: the owner of the test is repaired first and Detective
-    remeasures."""
+    tests another handed-back function owns (``waiting_on``). It goes last: the owner of the test is repaired first and
+    Detective remeasures."""
     position = {name: i for i, name in enumerate(order)}
     return sorted(records, key=lambda row: (row["function"] in deferred, position.get(row["function"], -1)))
 
@@ -130,7 +172,7 @@ def escalation_receivers(why: str, handed_to: object, writer: list, earlier: dic
 # ── The driver ───────────────────────────────────────────────────────────────────────────────────────────────────────
 
 
-def run_line(contract, mode, ceiling, play, receive, next_step, revise, reissue, replay, *, route=None, callees=None, ceiling_why=None):
+def run_line(contract, mode, ceiling, play, receive, next_step, revise, reissue, replay, *, route=None, callees=None, ceiling_why=None, waits_on=None):
     """Drive one unit through the line until every function is done or escalated.
 
     contract: the contract's path (a str). mode: "local" or "escalate". ceiling: an int >= 1 (not a bool).
@@ -152,6 +194,8 @@ def run_line(contract, mode, ceiling, play, receive, next_step, revise, reissue,
           "escalate:<why>". Default: always "".
       callees: {function: [the functions it calls, by qualname]}. Default: none.
       ceiling_why(function) -> the why a function at its ceiling escalates with. Default: "ceiling".
+      waits_on(handback) -> the functions whose failure this hand-back only reports (``waiting_on``): it is not at
+          fault while one of them has an open hand-back. Default: none.
 
     The loop:
       1. result = play(contract, <the escalated functions so far>).
@@ -159,13 +203,17 @@ def run_line(contract, mode, ceiling, play, receive, next_step, revise, reissue,
          "invalid_play", and stop. When "done" is True but hand-backs remain, or "done" is False and none remain,
          escalate the unit with why "inconsistent_play", and stop.
       3. The open hand-backs are those whose function is not escalated, in order.
-         - A function with an open hand-back, one of whose callees is escalated, is escalated, why "blocked_by:<the
-           first such callee>", with no round; again until none is left (its own dependents follow it).
+         - A function with an open hand-back, one of whose callees (or of the functions its hand-back waits on) is
+           escalated, is escalated, why "blocked_by:<the first such callee, else the first such owner>", with no
+           round; again until none is left (its own dependents follow it).
          - None open: stop.
-         - mode "escalate": escalate the function of every open hand-back, in order, why "mode"; stop.
-      4. mode "local": h is the first open hand-back. The order is the caller's repair priority: the line's play puts
-         each function after the functions it calls (``repair_order``), so a function is not reissued while a callee
-         is still handed back.
+         - mode "escalate": escalate the function of every open hand-back that waits on no open one, in order, why
+           "mode"; the rest follow their owners as "blocked_by:<owner>" (any left after that, "mode"); stop.
+      4. mode "local": h is the first open hand-back that waits on no open hand-back (the first open one when every
+         one does). A hand-back that waits is never received, routed, reissued or escalated on its own account: the
+         next play remeasures it once its owner is repaired, and it goes up behind its owner. The order is the
+         caller's repair priority: the line's play puts each function after the functions it calls
+         (``repair_order``), so a function is not reissued while a callee is still handed back.
          - r = route(h). "escalate:<why>": escalate the function, why <why>, with no round; go to 3. Anything other
            than "" or a decision of DECISIONS: escalate it, why "invalid_route"; go to 3.
          - When h's function already has `ceiling` recorded rounds, escalate it, why ceiling_why(function); go to 3.
@@ -200,6 +248,7 @@ def run_line(contract, mode, ceiling, play, receive, next_step, revise, reissue,
     route = route or (lambda handback: "")
     callees = callees or {}
     ceiling_why = ceiling_why or (lambda function: "ceiling")
+    waits_on = waits_on or (lambda handback: ())
 
     rounds = []
     escalated = []
@@ -233,11 +282,11 @@ def run_line(contract, mode, ceiling, play, receive, next_step, revise, reissue,
         return "ok"
 
     def open_handbacks():
-        """Step 3's open hand-backs, after every blocked function has gone up behind its callee."""
+        """Step 3's open hand-backs, after every blocked function has gone up behind its callee or its owner."""
         while True:
             gone = excluded()
             found = [handback for handback in result["handbacks"] if handback["function"] not in gone]
-            blocked = [(h["function"], blocked_by(h["function"], gone, callees)) for h in found]
+            blocked = [(h["function"], blocked_by(h["function"], gone, callees) or next((o for o in waits_on(h) if o in gone), "")) for h in found]
             blocked = [(function, callee) for function, callee in blocked if callee]
             if not blocked:
                 return found
@@ -254,12 +303,16 @@ def run_line(contract, mode, ceiling, play, receive, next_step, revise, reissue,
         found = open_handbacks()  # 3
         if not found:
             break
+        pending = {handback["function"] for handback in found}
+        free = [handback for handback in found if not pending.intersection(waits_on(handback))]
         if mode == "escalate":
-            for handback in found:
+            for handback in free:
+                escalate(handback["function"], "mode")
+            for handback in open_handbacks():  # a waiting one has followed its owner; none should be left
                 escalate(handback["function"], "mode")
             break
 
-        h = found[0]  # 4, mode "local"
+        h = (free or found)[0]  # 4, mode "local"
         function = h["function"]
         routed = route(h)
         if isinstance(routed, str) and routed.startswith("escalate:"):
@@ -436,10 +489,9 @@ def completeness_map(final: object, measured: dict, junctions: dict) -> dict:
     if contract.contract_verdict(final) != "ok":
         return {}
     test_file = f"tests/test_{PurePosixPath(final['path']).stem}.py"
-    derived_names: set = set()
+    derived: set = set()
     for qualname in contract.call_order(final):
-        node = contract._find(final, qualname)[0]
-        derived_names.update(f"test_{node['function']}_derived_{i}" for i in range(len((node.get("intent_test") or {}).get("derived") or [])))
+        derived.update(derived_names(contract._find(final, qualname)[0]))
     read: dict = {}
     found = {}
     for qualname, key in contract.detective_targets(final):
@@ -449,7 +501,7 @@ def completeness_map(final: object, measured: dict, junctions: dict) -> dict:
         audits, converges = read[folder] if folder is not None else ({}, {})
         audit, converge = (audits.get(key) or [None])[0], (converges.get(key) or [None])[-1]
         asked = open_questions(contract._find(final, qualname)[0], junctions.get(qualname))
-        found[qualname] = completeness(audit, converge, test_file, derived_names, asked)
+        found[qualname] = completeness(audit, converge, test_file, derived, asked)
     return found
 
 
@@ -497,6 +549,7 @@ def execute_line(source, out, model_key, mode, ceiling, *, contract_writer=None,
     replies = {}  # each function's last reply that parsed: rejected when the function is reissued
     measured = {}  # each function's last play folder that measured it; None when its last fill went unmeasured
     junctions = {}  # each play folder's junction records
+    waits = {}  # the last play's waiting hand-backs: {function: [the owners of the tests it reports]}
 
     def play(path, excluded, replay_of=None):
         nonlocal folder, count
@@ -566,23 +619,18 @@ def execute_line(source, out, model_key, mode, ceiling, *, contract_writer=None,
                 stable["junction"] = read  # the witnesses the junction read: the same ones again are no new evidence
             basis = json.dumps(stable, ensure_ascii=False, sort_keys=True).replace(str(folder.resolve()), "<round>").replace(str(folder), "<round>")
             records.append({"function": name, "ending": handback["ending"], "evidence": hashlib.sha256(basis.encode()).hexdigest()})
-        # Detective runs the full suite. Prioritize the owner of a shared failing intent test.
+        # Detective audits each function over the whole test file. A function that reports only tests another
+        # handed-back function owns (authored or derived) waits on that owner, which is repaired first.
         # This orders repairs and preserves every Detective hand-back and its target.
         test_file = f"tests/test_{Path(unit.get('path', '')).stem}.py"
         reported = {
-            name: set(entry["observations"].get("failing_tests", ()))
+            name: {test_id(test) for key in ("failing_tests", "errored_tests") for test in entry["observations"].get(key, ())}
             for name, entry in backs.items()
         }
-        owned = {
-            name: reported[name] & {
-                f"{test_file}::{test}"
-                for test in admission.intent_names((entry["contract_entry"] or {}).get("intent_test", {}).get("source"))
-            }
-            for name, entry in backs.items()
-        }
-        recognized = set().union(*owned.values())
-        deferred = {name for name in backs if reported[name] & recognized and not owned[name]}
-        records = repair_order(records, contract.call_order(unit) if unit else [], deferred)
+        owned = {name: {f"{test_file}::{test}" for test in test_names(entry["contract_entry"])} for name, entry in backs.items()}
+        waits.clear()
+        waits.update(waiting_on(reported, owned))
+        records = repair_order(records, contract.call_order(unit) if unit else [], set(waits))
         return {"played": str(folder), "contract": str(snapshot if snapshot.exists() else path), "done": result["done"] and not records, "handbacks": records}
 
     def candidate_source(node, name):
@@ -690,7 +738,10 @@ def execute_line(source, out, model_key, mode, ceiling, *, contract_writer=None,
         snapshot = Path(played) / "contract.json"
         return play(str(snapshot if snapshot.exists() else source), excluded, replay_of=played)
 
-    result = run_line(str(source), mode, ceiling, play, receive, next_step, None, reissue, replay, route=route, callees=nesting, ceiling_why=at_ceiling)
+    result = run_line(
+        str(source), mode, ceiling, play, receive, next_step, None, reissue, replay,
+        route=route, callees=nesting, ceiling_why=at_ceiling, waits_on=lambda handback: waits.get(handback["function"], ()),
+    )
     result["played"] = str(folder)
     result["contract_writer"] = contract_writer
     result["sandbox"] = detective.sandbox_state()

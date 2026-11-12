@@ -489,25 +489,58 @@ def judge_form(ids: list, citations: list) -> dict:
     return {"type": "object", "properties": {rid: entry for rid in ids}, "required": list(ids), "additionalProperties": False}
 
 
+_UNREADABLE = (ValueError, TypeError, SyntaxError, MemoryError, RecursionError)
+
+
+def outcome_named(expected: object) -> object:
+    """A contradiction's ``expected`` read as the outcome it names (pure). A judge may echo a record's own shape instead
+    of a value: measured 2026-11-12 on the live billing line, Qwen3.5 4B answered ``{"returns": "11"}`` for a call that
+    returned 11, and the derived test ``assert total_cents(...) == {"returns": "11"}`` reissued correct code. So
+    ``{"returns": X}`` is the value X (a string holding a literal, as records store values, is that literal; any
+    other string is itself), written as its ``repr``; ``{"raises": <Name>}``, with or without its message, is
+    ``raises:<Name>``. Anything else is returned as given."""
+    try:
+        value = ast.literal_eval(expected) if isinstance(expected, str) else None
+    except _UNREADABLE:
+        return expected
+    if not isinstance(value, dict):
+        return expected
+    if set(value) == {"returns"}:
+        named = value["returns"]
+        if isinstance(named, str):
+            try:
+                named = ast.literal_eval(named)
+            except _UNREADABLE:
+                pass
+        return repr(named)
+    raised = value.get("raises")
+    if set(value) in ({"raises"}, {"raises", "message"}) and isinstance(raised, str) and contracts._derived_raises(f"raises:{raised}"):
+        return f"raises:{raised}"
+    return expected
+
+
 def expected_ok(text: object) -> bool:
     """Whether a contradiction's ``expected`` is one a derived intent test can state (pure): a Python literal, or
-    ``raises:<ExceptionName>``, one identifier, read by the contract's own reader (``contract._derived_raises``)."""
+    ``raises:<ExceptionName>``, one identifier, read by the contract's own reader (``contract._derived_raises``). A
+    literal shaped like a record's outcome (a dict naming ``returns`` or ``raises``), left after ``outcome_named``,
+    is not: it is the record's form, never a value the intent decides."""
     if not isinstance(text, str) or not text.strip():
         return False
     if contracts._derived_raises(text) is not None:
         return True
     try:
-        ast.literal_eval(text)
-    except (ValueError, TypeError, SyntaxError, MemoryError, RecursionError):
+        value = ast.literal_eval(text)
+    except _UNREADABLE:
         return False
-    return True
+    return not (isinstance(value, dict) and {"returns", "raises"} & set(value))
 
 
 def verdicts(given: object, ids: list, citations: list) -> tuple:
     """A decoded reply as verdicts the junction can act on (pure): ``("ok", {"r<i>": judged})``, every id sent answered
     and nothing else, a verdict that cites nothing carried with ``expected`` and ``clause`` null, a contradiction only
-    with one of ``citations``, a non-empty clause and an ``expected`` a derived test can state (``expected_ok``); or
-    ``("bad_verdict:<r<i>>", {})`` naming the first entry that is not one (an id, absent or extra)."""
+    with one of ``citations``, a non-empty clause and an ``expected`` a derived test can state (``expected_ok``),
+    read first as the outcome it names (``outcome_named``); or ``("bad_verdict:<r<i>>", {})`` naming the first entry
+    that is not one (an id, absent or extra)."""
     if not isinstance(given, dict):
         return "bad_verdict:", {}
     extra = sorted(set(given) - set(ids))
@@ -517,10 +550,11 @@ def verdicts(given: object, ids: list, citations: list) -> tuple:
     for rid in ids:
         entry = given.get(rid)
         verdict = entry.get("verdict") if isinstance(entry, dict) else None
+        expected = outcome_named(entry.get("expected")) if isinstance(entry, dict) else None
         if verdict in decisions.JUNCTION_VERDICTS:
             out[rid] = {"verdict": verdict, "expected": None, "clause": None}
-        elif verdict in citations and isinstance(entry.get("clause"), str) and entry["clause"].strip() and expected_ok(entry.get("expected")):
-            out[rid] = {"verdict": verdict, "expected": entry["expected"], "clause": entry["clause"]}
+        elif verdict in citations and isinstance(entry.get("clause"), str) and entry["clause"].strip() and expected_ok(expected):
+            out[rid] = {"verdict": verdict, "expected": expected, "clause": entry["clause"]}
         else:
             return f"bad_verdict:{rid}", {}
     return "ok", out
