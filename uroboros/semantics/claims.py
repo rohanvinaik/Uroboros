@@ -1057,7 +1057,12 @@ def _judge_unit(op: Op, span: tuple, st: _State) -> None:
         st.refuse(span, "unit_inconsistent")
         return
     for d in restated:
-        term = operators.evaluate(_resolved(d.term, st))
+        try:
+            term = operators.evaluate(_resolved(d.term, st))
+        except _Refused as refused:  # a definition with no reading gives no whole: refused by its own code
+            st.refuse(d.span, refused.why)
+            st.refuse(span, "unit_inconsistent")
+            return
         if _inputs_of(d.term) != {unit, total} or any(_value(term, {unit: n.token.value, total: value}) != value for value in _SAMPLE):
             st.refuse(span, "unit_inconsistent")
             return
@@ -1104,7 +1109,7 @@ def _exact(term: object) -> bool:
 def _judge_discourse(st: _State) -> None:
     """Once every statement is read: a definition another statement used is set aside (its meaning is in that
     statement's claim, bound by provenance), one no statement used is refused (``definition_unused``: it may be the
-    author's missing link), and one the brief calls exact ("The exact portion is …") is refused when its term is not
+    author's missing link), one whose own term has no reading is refused by that code, and one the brief calls exact ("The exact portion is …") is refused when its term is not
     (``exact_inexact``: anything but int constants and inputs under ``+ - * /`` and negation); a rounding instruction
     likewise, after its examples are checked (``example_contradicts``) and its "it" resolved (``anaphor_ambiguous``,
     ``reference_unresolved``)."""
@@ -1112,7 +1117,11 @@ def _judge_discourse(st: _State) -> None:
         if not d.used:
             st.refuse(d.span, "definition_unused")
             continue
-        term = operators.evaluate(_resolved(d.term, st))  # it resolved where it was used, so it resolves here
+        try:
+            term = operators.evaluate(_resolved(d.term, st))
+        except _Refused as refused:  # used, but its term has no reading (a reference in it unresolved): refused
+            st.refuse(d.span, refused.why)
+            continue
         typed = _typed_any(term, st.inputs)
         if "exact" in d.name.lower().split() and not _exact(typed):
             st.refuse(d.span, "exact_inexact")

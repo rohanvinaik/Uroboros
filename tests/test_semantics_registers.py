@@ -863,3 +863,16 @@ def test_a_constant_that_is_no_number_or_a_zero_in_a_discourse_check_is_refused_
     # a zero right operand of "-" once raised in the evaluator; its divisor folds to 10000, and it reads as "/ 10000"
     folded = read(PERCENT.replace("basis_points / 10000", "basis_points / (10000 - 0)"), MONEY_FRAME)
     assert folded.refused == () and folded.premises["relations"] == read(PERCENT, MONEY_FRAME).premises["relations"]
+
+
+def test_a_used_definition_whose_own_term_has_no_reading_is_refused_by_its_code_never_raised():
+    """Found by the fuzz: "the number of basis_points" in the exact portion's term has no antecedent. The statement
+    using the definition refuses it there; once the brief is read the definition is refused by the same code, and the
+    unit equation it would restate gives no whole (``unit_inconsistent``), where the refusal once escaped as an error."""
+    prose = PERCENT.replace("amount_cents * basis_points / 10000", "amount_cents * the number of basis_points / 10000")
+    refused = [(r["span"], r["why"]) for r in read(prose, MONEY_FRAME).refused]
+    assert refused == [
+        ("One basis point is 1/100 of a percent, so 10000 basis points is the whole amount", "unit_inconsistent"),
+        ("The exact portion is amount_cents * the number of basis_points / 10000", "reference_unresolved"),
+        ("the number of basis_points", "reference_unresolved"),
+    ]
