@@ -615,6 +615,9 @@ INTENT_CANNOT_TELL = "intent:cannot_tell"  # the judge could not decide the reco
 INTENT_UNREAD = "intent:unread"  # a pinned record the harness cannot read: a format fault, the harness's to repair
 INTENT_OUTSIDE_DOMAIN = "intent:outside_domain"  # a witness outside the declared domain: recorded, never handed back
 INTENT_UNCHECKED = "intent:unchecked"  # the judge's call failed or broke its form: no verdict exists, so nothing is passed
+INTENT_SPEC_CONFLICT = "intent:spec_conflict"  # two confirmed premises decide different outcomes at one witness: the author's
+PREMISES_MISSING = "premises:missing"  # a function with no premises: nothing can decide its witnesses (second stage)
+PREMISES_UNCONFIRMED = "premises:unconfirmed"  # premises the teacher has not confirmed: they decide nothing yet
 REPLY_BUDGET = "reply_budget"  # a reply truncated after its one larger retry (not the daemon's step "budget")
 DECOMPOSE = "decompose"  # a hole beyond the learner's measured ceiling: the contract author splits it
 REPEATED = "bad_reply:repeated"  # a fill identical to one already rejected, refused before Detective runs
@@ -634,7 +637,7 @@ def handback_receivers(ending: object) -> list:
     and the receiver decides."""
     if ending in ("audit:fix_failing_test", INTENT_CONTRADICTS):
         return ["lead", "sol"]
-    if ending in (INTENT_NOT_ENTAILED, DECOMPOSE):
+    if ending in (INTENT_NOT_ENTAILED, DECOMPOSE, INTENT_SPEC_CONFLICT, PREMISES_MISSING, PREMISES_UNCONFIRMED):
         return ["contract_author"]
     if ending == INTENT_UNREAD:
         return ["harness"]

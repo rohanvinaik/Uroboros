@@ -146,7 +146,7 @@ This follows the owner's engineering process (`PROFESSIONAL_CODING_PERFORMANCE_E
 |---|---|
 | Objective | Witnesses are decided by exact deciders over teacher-confirmed premises, with no model judge. Control flow is out of the model's reach. A brief's prose compiles to premises where it can. |
 | Protected behaviour | All first-stage behaviour: the endings, routing, questions and answers, admission and its gate, the sandbox, and the eight acceptance scenarios S1 to S8 (rewritten where the model judge appeared). The fast suite stays green at every commit. |
-| Permitted change | The junction's judge is replaced. Contracts gain `premises` and an optional `archetype`. Templated holes gain scope enumerations. The model judge is removed. |
+| Permitted change | The junction's judge is replaced. Contracts gain `premises` and an optional `archetype`. Templated holes gain scope enumerations. The model judge is removed. Strict, by the owner's decision (2026-11-12): there is no fallback for a function without confirmed premises, and the build writes and confirms premises for all eight examples. A shipped example's confirmation is recorded as made by the example author on the teacher's behalf. Derived tests computed from confirmed premises carry provenance `premise` and need no confirmation. |
 | Workload | The eight example forms. The judge benchmark's 11 first-order mutants (`scripts/judge_benchmark.py`). A live line run per example on qwen3.5:4b. |
 | Entry points | `uroboros seat`, `check`, `line`, `answer`; `uroboros-admission admit`. |
 | Gate | `scripts/ci_local.sh`: the receipt, the locked sync, the fast suite, the entry points, every scenario. |

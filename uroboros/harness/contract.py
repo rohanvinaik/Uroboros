@@ -782,7 +782,7 @@ def _domain_ok(domain: object) -> bool:
     return True
 
 
-PREMISE_TYPES = ("int", "float", "str", "bool")
+PREMISE_TYPES = ("int", "float", "str", "bool", "list", "tuple", "dict", "any")  # rules read only the scalar ones
 PREMISE_OPS = ("<", "<=", ">", ">=", "==", "!=")
 PREMISE_KEYS = ("status", "inputs", "results", "rules", "relations")
 RELATION_BUILTINS = frozenset({"abs", "all", "any", "bool", "dict", "enumerate", "float", "frozenset", "int", "isinstance", "len", "list", "max", "min", "range", "reversed", "round", "set", "sorted", "str", "sum", "tuple", "zip", "ValueError", "TypeError", "KeyError", "IndexError"})
@@ -874,6 +874,9 @@ def _premises_ok(premises: object, function_names: set) -> bool:
 
 
 DERIVED_KEYS = ("call", "expected", "clause", "provenance", "witness")
+# "premise": computed from teacher-confirmed premises, so it needs no confirmation (second stage). "judge": read by the
+# first stage's model judge, a proposal the teacher must confirm.
+DERIVED_PROVENANCE = ("premise", "judge")
 
 
 def _derived_ok(derived: object) -> bool:
@@ -885,7 +888,7 @@ def _derived_ok(derived: object) -> bool:
     if not isinstance(derived, list):
         return False
     for item in derived:
-        if not isinstance(item, dict) or set(item) != set(DERIVED_KEYS) or item["provenance"] != "judge":
+        if not isinstance(item, dict) or set(item) != set(DERIVED_KEYS) or item["provenance"] not in DERIVED_PROVENANCE:
             return False
         if not all(isinstance(item[k], str) and item[k] for k in ("call", "expected", "clause")) or not isinstance(item["witness"], dict):
             return False
@@ -1223,6 +1226,28 @@ def _seat_scope(members: list, scope: str) -> tuple:
     return "ok", out
 
 
+def _expand_archetypes(members: list) -> str:
+    """Each function entry naming an ``archetype`` and no ``ast_template`` gets the template its archetype expands to
+    (``archetypes.expand``; docs/ARCHITECTURE.md, item 9), in place; the archetype entry stays beside it. ``ok`` or
+    ``archetype:<code>:<function>``."""
+    for member in members:
+        if not isinstance(member, dict):
+            continue
+        if isinstance(member.get("function"), str) and "archetype" in member and "ast_template" not in member:
+            from . import archetypes
+
+            status, template = archetypes.expand(member["archetype"], member)
+            if status != "expanded":
+                return f"archetype:{status}:{member['function']}"
+            member["ast_template"] = template
+        for key in ("members", "functions"):
+            if isinstance(member.get(key), list):
+                status = _expand_archetypes(member[key])
+                if status != "ok":
+                    return status
+    return "ok"
+
+
 def seat_contract(reply: object) -> tuple:
     """The stored contract built from a reply in the seat's form (pure; the founder, 2026-10-07, separation [7]): each
     function placed below the one that names it in ``combines``, its two coverage lists, what it must do and what
@@ -1235,7 +1260,11 @@ def seat_contract(reply: object) -> tuple:
     (``pass_rate.passes``). What it does not read it leaves to ``contract_verdict``."""
     if not isinstance(reply, dict) or not isinstance(reply.get("body"), list):
         return "ok", reply
-    status, body = _seat_scope(copy.deepcopy(reply["body"]), "")
+    body = copy.deepcopy(reply["body"])
+    status = _expand_archetypes(body)
+    if status != "ok":
+        return status, None
+    status, body = _seat_scope(body, "")
     if status != "ok":
         return status, None
     built = {**copy.deepcopy(reply), "body": body, "detective": list(DETECTIVE_ORDER)}

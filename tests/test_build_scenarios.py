@@ -302,3 +302,140 @@ def test_s7_a_fill_cannot_write_outside_its_run_even_through_an_author_import(tm
     finally:
         if sentinel.exists():
             sentinel.rmdir()
+
+
+# ── The second stage (docs/ARCHITECTURE.md, items 6 to 10): premises, exact deciders, control flow out of reach ──────
+
+
+BANDS_PREMISES = {
+    "status": "known",
+    "inputs": {"age": "int"},
+    "results": ["returns:'child'", "returns:'teen'", "returns:'adult'", "returns:'senior'", "raises:ValueError"],
+    "rules": [
+        {"id": "child", "when": [["age", ">=", 0], ["age", "<=", 12]], "then": "returns:'child'", "clause": "0 through 12 is 'child'"},
+        {"id": "teen", "when": [["age", ">=", 13], ["age", "<=", 19]], "then": "returns:'teen'", "clause": "13 through 19 is 'teen'"},
+        {"id": "adult", "when": [["age", ">=", 20], ["age", "<=", 64]], "then": "returns:'adult'", "clause": "20 through 64 is 'adult'"},
+        {"id": "senior", "when": [["age", ">=", 65]], "then": "returns:'senior'", "clause": "65 or older is 'senior'"},
+        {"id": "negative", "when": [["age", "<", 0]], "then": "raises:ValueError", "clause": "A negative age is refused with ValueError"},
+    ],
+}
+BILL_PREMISES = {
+    "excess_units": {
+        "status": "known",
+        "inputs": {"used": "int", "included": "int"},
+        "relations": [{"id": "excess", "when": [], "holds": "result == (used - included if used > included else 0)", "clause": "the units used above the allowance; zero at or below it"}],
+    },
+    "total_cents": {
+        "status": "known",
+        "inputs": {"used": "int", "included": "int", "rate_cents": "int", "base_cents": "int"},
+        "relations": [{"id": "invoice", "when": [], "holds": "result == base_cents + excess_units(used, included) * rate_cents", "clause": "the base fee plus rate_cents for each excess unit"}],
+    },
+}
+RANGES_RELATIONS = [
+    {"id": "refuses_reversed", "when": [], "holds": "(raised == 'ValueError') == any(s > e for s, e in ranges)", "clause": "A pair with start greater than end is refused with ValueError"},
+    {"id": "same_cover", "when": [], "holds": "raised is not None or set(x for s, e in ranges for x in range(s, e)) == set(x for s, e in result for x in range(s, e))", "clause": "covers exactly the same integers"},
+    {"id": "apart", "when": [], "holds": "raised is not None or all(a[1] < b[0] for a, b in zip(result, result[1:]))", "clause": "sorted, with no two output ranges overlapping or touching"},
+    {"id": "nonempty", "when": [], "holds": "raised is not None or all(s < e for s, e in result)", "clause": "empty ranges do not appear in the output"},
+    {"id": "tuples", "when": [], "holds": "raised is not None or (isinstance(result, list) and all(isinstance(p, tuple) for p in result))", "clause": "a new list of (start, end) tuples"},
+]
+
+
+def with_premises(name: str, premises: dict, weak_bands: bool = False) -> dict:
+    def edit(form):
+        for node in form["body"]:
+            if node["function"] in premises:
+                node["premises"] = premises[node["function"]]
+        if weak_bands:
+            form["body"][0]["intent_test"]["source"] = WEAK_BANDS
+    return seated(name, edit)
+
+
+def never_judged(call, observed):
+    raise AssertionError("the second stage never asks a model to judge a witness")
+
+
+@pytest.mark.xfail(reason="build items 6-7: premises and the rule decider", strict=False)
+def test_s9_the_off_by_one_is_refuted_by_the_rules_with_no_model_judge(tmp_path):
+    """The certified-but-wrong unit of the first stage, decided exactly: weak intent tests, the off-by-one fill, and
+    confirmed premises. Detective's witness age_band(12) -> 'teen' is refuted by rule `child`, the derived test is
+    computed (provenance premise), so it needs no confirmation, and the reissued correct fill is admitted."""
+    built = with_premises("age-bands.form.json", {"age_band": BANDS_PREMISES}, weak_bands=True)
+    script = Script({("band", "refused"): [{"holes": OFF_BY_ONE}, {"holes": BANDS_RIGHT}]}, judge=never_judged)
+    target = repository(tmp_path)
+    result = run_line(written(tmp_path, built), tmp_path / "run", script, target)
+    assert script.judge_requests == []
+    assert [(r["ending"], r["step"]) for r in result["rounds"]] == [("intent:contradicts", "reissue")]
+    assert "age_band(age=12)" in json.dumps(script.fill_requests[1])
+    assert result["outcome"] == "done" and result["admission"]["outcome"] == "admitted"
+    final = json.loads((Path(result["played"]) / "contract.json").read_text())
+    derived = final["body"][0]["intent_test"]["derived"]
+    assert [(d["provenance"], d["expected"]) for d in derived] == [("premise", "'child'")]
+
+
+@pytest.mark.xfail(reason="build items 6-7: relations and the relation decider", strict=False)
+def test_s10_billing_arithmetic_is_decided_by_its_defining_relations(tmp_path):
+    """Relations decide what rules cannot express. Every billing witness is entailed by its defining relation with
+    no model judge; total_cents' relation reads excess_units' defining relation, never its written code; and a wrong
+    record is contradicted with the expected value computed from the premises."""
+    from uroboros.harness import premises
+
+    built = with_premises("usage-bill.form.json", BILL_PREMISES)
+    fills = {("result",): [{"holes": EXCESS_RIGHT}], ("metered_charge",): [{"holes": METERED_RIGHT}]}
+    script = Script(fills, judge=never_judged)
+    result = run_line(written(tmp_path, built), tmp_path / "run", script, repository(tmp_path))
+    assert script.judge_requests == [] and result["outcome"] == "done" and result["admission"]["outcome"] == "admitted"
+    wrong = {"id": "r0", "call": "total_cents(used=15, included=9, rate_cents=12, base_cents=125)", "observed": {"returns": "999"}, "mutant_id": "", "category": "", "source": "detective_store"}
+    judged = premises.decide_witness(built, "total_cents", wrong)
+    assert (judged["verdict"], judged["expected"]) == ("contradicts:relation:invoice", "197")
+
+
+@pytest.mark.xfail(reason="build item 8: the authoring gate", strict=False)
+def test_s11_the_authoring_gate_finds_silence_and_slips_before_any_code(tmp_path):
+    """Before any code: premises silent on negative ages leave a region undecided, a teacher question; premises that
+    misplace an edge fail an intent test, the author's slip; and the line refuses unconfirmed premises without
+    calling the model."""
+    from uroboros.harness import premises
+
+    silent = {**BANDS_PREMISES, "rules": [r for r in BANDS_PREMISES["rules"] if r["id"] != "negative"], "results": BANDS_PREMISES["results"][:4]}
+    findings = premises.authoring_gate(with_premises("age-bands.form.json", {"age_band": silent}))
+    assert any(f["code"] == "premises:uncovered" and "age" in f["detail"] for f in findings)
+    slipped = {**BANDS_PREMISES, "rules": [{**BANDS_PREMISES["rules"][0], "when": [["age", ">=", 0], ["age", "<", 12]]}, *BANDS_PREMISES["rules"][1:]]}
+    findings = premises.authoring_gate(with_premises("age-bands.form.json", {"age_band": slipped}))
+    assert any(f["code"].startswith("premises:intent_unsatisfied:") for f in findings)
+    assert premises.authoring_gate(with_premises("age-bands.form.json", {"age_band": BANDS_PREMISES})) == []
+    unconfirmed = with_premises("age-bands.form.json", {"age_band": {**BANDS_PREMISES, "status": "proposed"}})
+    script = Script({("band", "refused"): [{"holes": BANDS_RIGHT}]}, judge=never_judged)
+    result = run_line(written(tmp_path, unconfirmed), tmp_path / "run", script)
+    assert script.fill_requests == [] and [(e["function"], e["why"]) for e in result["escalated"]] == [("age_band", "premises:unconfirmed")]
+
+
+@pytest.mark.xfail(reason="build item 9: the archetype catalogue", strict=False)
+def test_s12_merge_ranges_from_an_archetype_with_property_relations(tmp_path):
+    """The loop the 4B could not write, from the catalogue: the author names the scan_merge archetype; seating expands
+    it into five expression holes; a scripted fill of those expressions certifies; property relations (same cover,
+    apart, nonempty, tuples, refusal) decide every witness without a model."""
+    def edit(form):
+        node = form["body"][0]
+        node.pop("ast_template", None)
+        node["archetype"] = {"name": "scan_merge", "params": {"items": "ranges", "fields": ["start", "end"]}}
+        node["premises"] = {"status": "known", "inputs": {"ranges": "list"}, "relations": RANGES_RELATIONS}
+
+    built = seated("ranges.form.json", edit)
+    assert set(built["body"][0]["ast_template"]["holes"]) == {"invalid", "empty", "joins", "extended", "fresh"}
+    holes = {"invalid": expr("start > end"), "empty": expr("start == end"), "joins": expr("start <= merged[-1][1]"),
+             "extended": expr("(merged[-1][0], max(merged[-1][1], end))"), "fresh": expr("(start, end)")}
+    script = Script({("empty", "extended", "fresh", "invalid", "joins"): [{"holes": holes}]}, judge=never_judged)
+    result = run_line(written(tmp_path, built), tmp_path / "run", script, repository(tmp_path))
+    assert script.judge_requests == [] and result["outcome"] == "done" and result["admission"]["outcome"] == "admitted"
+
+
+@pytest.mark.xfail(reason="build item 9: scope enumerations", strict=False)
+def test_s13_a_hole_can_name_only_what_is_in_scope():
+    """The 4B's campaign failures cannot be emitted: each hole's names are an enumeration of what is in scope, held at
+    decode time and checked at fill. A function never names itself, so unbounded self-recursion is not expressible."""
+    built = seated("age-bands.form.json")
+    shape = json.dumps(contract.call_schema(built, "age_band"))
+    assert '"age"' in shape and '"age_band"' not in shape.replace('"age_band.', "")
+    for bad, name in ((expr("last"), "last"), (expr("is_digit(age)"), "is_digit"), (expr("age_band(age)"), "age_band")):
+        code, _same = contract.fill(built, "age_band", {"holes": {"refused": expr("age < 0"), "band": bad}})
+        assert code == f"bad_reply:scope:{name}", (code, name)

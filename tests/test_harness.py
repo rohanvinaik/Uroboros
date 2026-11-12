@@ -2209,6 +2209,7 @@ def test_a_derived_intent_test_renders_as_an_intent_test_and_is_checked():
         assert contract.contract_verdict(quoted) == "ok", clause
         status, rendered = contract.render_tests(quoted)
         assert status == "ok" and repr("Derived by the judge from: " + clause) in rendered, clause
+    assert contract.contract_verdict({**opened, "body": [{**node, "intent_test": {**node["intent_test"], "derived": [{**item, "provenance": "premise"}]}}]}) == "ok"
     for bad in ({**item, "provenance": "teacher"}, {**item, "expected": "child"}, {**item, "call": "12"}, {k: v for k, v in item.items() if k != "clause"}):
         changed = {**opened, "body": [{**node, "intent_test": {**node["intent_test"], "derived": [bad]}}]}
         assert contract.contract_verdict(changed) == "bad_derived:polarity", bad
@@ -2250,6 +2251,55 @@ def test_a_domain_and_a_derived_test_survive_the_round_trip_through_the_seat():
     code, seated = contract.seat_contract(form)
     assert code == "ok" and seated["body"][0]["domain"] == "clause_sign >= 0" and seated["body"][0]["intent_test"]["derived"] == [item]
     assert "domain" in contract.contract_schema()["$defs"]["function"]["properties"] if "$defs" in contract.contract_schema() else True
+
+
+AGE_PREMISES = {
+    "status": "proposed",
+    "inputs": {"age": "int"},
+    "results": ["returns:'child'", "returns:'teen'", "returns:'adult'", "returns:'senior'", "raises:ValueError"],
+    "rules": [
+        {"id": "child", "when": [["age", ">=", 0], ["age", "<=", 12]], "then": "returns:'child'", "clause": "0 through 12 is 'child'"},
+        {"id": "negative", "when": [["age", "<", 0]], "then": "raises:ValueError", "clause": "A negative age is refused with ValueError"},
+    ],
+}
+
+
+@pytest.mark.parametrize(
+    ("change", "verdict"),
+    [
+        (lambda p: p, "ok"),
+        (lambda p: {**p, "status": "known"}, "ok"),
+        (lambda p: {**p, "relations": [{"id": "nonneg", "when": [], "holds": "raised is not None or result in ('child', 'teen', 'adult', 'senior')", "clause": "c"}]}, "ok"),
+        (lambda p: {**p, "relations": [{"id": "sorted", "when": [], "holds": "all(a <= b for a, b in zip(result, result[1:]))", "clause": "c"}]}, "ok"),
+        (lambda p: {**p, "status": "maybe"}, "bad"),
+        (lambda p: {**p, "inputs": {}}, "bad"),
+        (lambda p: {**p, "inputs": {"age": "integer"}}, "bad"),
+        (lambda p: {**p, "results": ["child"]}, "bad"),
+        (lambda p: {**p, "rules": [{**p["rules"][0], "when": [["height", ">=", 0]]}]}, "bad"),
+        (lambda p: {**p, "rules": [{**p["rules"][0], "when": [["age", "=>", 0]]}]}, "bad"),
+        (lambda p: {**p, "rules": [{**p["rules"][0], "then": "returns:'toddler'"}]}, "bad"),
+        (lambda p: {**p, "rules": [p["rules"][0], p["rules"][0]]}, "bad"),
+        (lambda p: {**p, "relations": [{"id": "r", "when": [], "holds": "open('x')", "clause": "c"}]}, "bad"),
+        (lambda p: {**p, "relations": [{"id": "r", "when": [], "holds": "result.__class__", "clause": "c"}]}, "bad"),
+        (lambda p: {**p, "relations": [{"id": "r", "when": [], "holds": "undefined_name > 0", "clause": "c"}]}, "bad"),
+        (lambda p: {**p, "relations": [{"id": "r", "when": [], "holds": "(lambda: 1)()", "clause": "c"}]}, "bad"),
+        (lambda p: {"status": "known", "inputs": {"age": "int"}}, "bad"),
+    ],
+)
+def test_premises_are_checked_for_structure_never_for_truth(change, verdict):
+    """A function's premises (docs/ARCHITECTURE.md, item 6) are checked for structure by the contract's own verdict:
+    declared inputs and types, outcomes as returns:<literal> or raises:<Name>, rules over declared inputs with known
+    comparisons and declared outcomes, ids unique, relations reading only inputs, result, raised, allowlisted
+    builtins and functions it may name, with no dunder, forbidden name or lambda; and at least one rule or relation.
+    Whether they are true, consistent or complete is the authoring gate's question, not this one's."""
+    opened, _reply = _open_contract()
+    node = {**opened["body"][0], "premises": change(copy.deepcopy(AGE_PREMISES))}
+    node["premises"]["inputs"] = node["premises"]["inputs"] if "age" not in node["premises"]["inputs"] else {"clause_sign": "int", **{k: v for k, v in node["premises"]["inputs"].items()}, }
+    got = contract.contract_verdict({**opened, "body": [node]})
+    assert (got == "ok") == (verdict == "ok"), (got, node["premises"])
+    if verdict == "ok":
+        form = contract.seat_form({**opened, "body": [node]})
+        assert form["body"][0]["premises"] == node["premises"]
 
 
 def test_a_reply_answers_only_for_the_names_it_brings():
