@@ -415,6 +415,13 @@ Unknowns, each with the observation that settles it:
 - **Arms.**
   - A is the repair record as sent today.
   - B is a prompt: one imperative; each witness as the call, the value observed, and the premise it broke, by clause, since these two functions state properties only and have no reference value; a flat prohibition naming the rejected body; no ending codes or decision records.
+- **Step 0's result** (export of `e670d2a`; qwen3.5:4b digest `d8b0f5e9…`, temperature 0). The repeat reproduces on both functions, but neither first rejection is a witness.
+  - `merge_ranges`' first fill named `current`, which is not in its cell's scope, so it was refused before Detective (`bad_reply:scope:current`). Both reissues returned it byte for byte (`bad_reply:repeated`), and it escalated `decompose`.
+  - `slugify`'s first fill failed eight authored intent tests (`audit:fix_failing_test`). Both reissues returned the same AST, and it escalated `ceiling`.
+  - So arm B, as written around witnesses, would have nothing to render.
+- **Arms, amended after step 0 and before any arm B run:**
+  - B carries exactly what A carries, rendered as a prompt, so the render is the only difference. The rejection's reason is put in plain words: a name outside the cell's scope, with the names that are in scope, which the request's schema already holds; or the failing intent tests, by name. B has one imperative and a flat prohibition naming the rejected body. It drops the codes, the decision records, and the instruction to use tests the call cannot see. Witnesses are rendered where a record has them. The decision rule applies to B.
+  - C is exploratory: the imperative and the prohibition alone, without the reason. It separates "the reason, rendered" from "the prohibition alone".
 - **Held fixed.** The first fill is replayed from a cassette in both arms, so the reissue's render is the only variable. Also fixed: qwen3.5:4b at temperature 0, with the model digest, the tree hash and each contract's digest recorded.
 - **Measured.** Whether the reissue repeats a rejected fill (the same AST); whether the function certifies; and the calls it takes.
 - **Decision rule, stated before the run.** If B stops the repeat on both functions, varied decoding is not needed for this case. If not, it stays open.
