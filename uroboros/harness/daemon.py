@@ -143,7 +143,7 @@ def drive(
         res = run_detective(argv)
         (Path(root) / f"step_{counter[0]:02d}_{argv[0]}.txt").write_text(str(res.get("stdout") or "") + "\n--- stderr ---\n" + str(res.get("stderr") or ""))
         counter[0] += 1
-        entry: dict = {"argv": argv, "exit": res["exit"], "seconds": res.get("seconds"), "stage": stage, "decision": None, "move": None}
+        entry: dict = {"argv": argv, "exit": res["exit"], "seconds": res.get("seconds"), "stage": stage, "decision": None, "move": None, "sandbox": res.get("sandbox")}
         payload = res.get("payload")
         if argv[0] == "converge" and isinstance(payload, dict):
             entry["written_path"] = payload.get("written_path")
@@ -153,7 +153,7 @@ def drive(
                 if payload.get(key):
                     entry[key] = payload[key]
         runs.append(entry)
-        note({"act": "detective", "target": target, "argv": argv, "exit": res["exit"], "seconds": res.get("seconds"), "stage": stage})
+        note({"act": "detective", "target": target, "argv": argv, "exit": res["exit"], "seconds": res.get("seconds"), "stage": stage, "sandbox": res.get("sandbox")})
         return res, entry
 
     def judged(move: dict, stop: dict, res: dict, target: str, qualname: str, params: list | str, stage: str, abstained: list, written: list, runs: list) -> tuple:

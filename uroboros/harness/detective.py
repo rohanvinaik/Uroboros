@@ -8,20 +8,138 @@ recorded code is the run's own is Detective's decision, ``ledger.outcome_disposi
 and given the partition its docstring asks the caller for; the harness keeps no copy of the rule. It also reads the text
 of Wesker's ``engine.py`` from the same path, for its categories (``wesker_categories``). It decides nothing else;
 ``decisions`` and ``daemon`` do.
+
+Every subprocess here that can run model-written code (``run``, ``pins_integrity``, ``place_certificates``, and any
+caller of ``sandboxed``) runs under an operating-system sandbox that denies the network and every file write outside its
+own folder, the system temporary directory, ``/dev`` and Detective's telemetry file (``sandbox_profile``). The rule
+that keeps model code out of dunders and imports (``decisions.FORBIDDEN_NAMES``) is a guard against direct reach; a
+module the contract author imported (``os``) reaches past it, and this is what stops the write. Where there is no
+sandbox the run goes ahead unsandboxed and says so: ``sandbox_state`` names why, and ``run`` records it.
 """
 
 from __future__ import annotations
 
+import functools
 import importlib.util
 import json
 import os
 import subprocess
 import sys
+import tempfile
 import time
 from pathlib import Path
 from types import ModuleType
 
 from . import decisions
+
+# ── Containment: the operating-system sandbox around every subprocess that runs model-written code ───────────────────
+#
+# What a contained run may write was measured, not assumed (2026-11-12): the billing line, run under a profile that
+# allowed writes to its own folder and /dev alone, certified both functions, and the kernel's denials (``log show
+# --predicate 'sender == "Sandbox"'``) named everything else it wrote. Two things:
+#   - the system temporary directory, which Python's ``tempfile`` and pytest's ``tmp_path`` use (denied, ``tempfile``
+#     fell back to the working directory, which is why it was not fatal);
+#   - Detective's per-machine telemetry, ``~/.detective/telemetry.json``, written through ``telemetry.json.tmp-<pid>``
+#     and renamed (``cli._update_per_mutant_ms``, best effort: denied, it is skipped).
+# Wesker wrote only inside the run (``.wesker/``), and neither engine uses the network, a socket or ``multiprocessing``.
+# Bytecode for the engines' own checkouts is deliberately not writable: a ``.pyc`` model code could plant in
+# ``Detective/__pycache__`` would run in the harness, outside any sandbox (``_detective_module`` loads Detective's
+# modules from that checkout). A denied ``.pyc`` write is silent in Python and only costs a compile.
+#
+# What it does not contain: reads (model code can read what the user can, but has no network to send it on), other
+# processes it asks to act for it over IPC (``(allow default)`` leaves Mach services open), and the system temporary
+# directory as a whole, which another run living there shares.
+
+SANDBOX_EXEC = "/usr/bin/sandbox-exec"
+SANDBOX_SETTING = "UROBOROS_SANDBOX"  # "0" opts out, explicitly and on the record; any other value keeps the sandbox
+# The probe: a profile with a deny rule in it, applied to a program that does nothing, so a parent that will not let a
+# sandbox be applied (a sandbox already around the harness) is found before Detective runs rather than read as its exit.
+_PROBE = '(version 1)(allow default)(deny file-write*)(allow file-write* (subpath "/dev"))'
+
+
+def sandbox_disposition(platform: str, setting: str, present: bool, applies: bool) -> str:
+    """Whether a run that may execute model-written code is contained, from the four facts that decide it. Codes:
+    ``sandboxed`` (macOS, ``sandbox-exec`` present and applied by the probe) · ``opted_out`` (``UROBOROS_SANDBOX=0``:
+    the person chose an unsandboxed run, and it says so first) · ``unavailable:platform`` (not macOS: no sandbox is
+    built for it) · ``unavailable:no_sandbox_exec`` (macOS without ``/usr/bin/sandbox-exec``) · ``unavailable:refused``
+    (present, but the probe could not apply a sandbox, as under a sandbox already around the harness). Every code but
+    ``sandboxed`` means the run goes ahead unsandboxed, with that code on its record."""
+    if setting == "0":
+        return "opted_out"
+    if platform != "darwin":
+        return "unavailable:platform"
+    if not present:
+        return "unavailable:no_sandbox_exec"
+    if not applies:
+        return "unavailable:refused"
+    return "sandboxed"
+
+
+def _sbpl(path: str) -> str:
+    """``path`` as an SBPL string literal: a quote or a backslash in it is escaped, so no path can close the string and
+    write a rule of its own."""
+    return '"' + path.replace("\\", "\\\\").replace('"', '\\"') + '"'
+
+
+def sandbox_profile(workspace: str, temps: list, home: str) -> str:
+    """The ``sandbox-exec`` profile (SBPL) for one run, pure over resolved paths. Everything is allowed except the
+    network (``(deny network*)``: sockets of every family, a local Unix socket and a localhost bind among them) and a
+    file write anywhere but:
+
+    - ``workspace`` and everything beneath it (the run folder; ``""`` for a run that writes nothing of its own);
+    - each of ``temps`` and everything beneath it (the system temporary directory, and ``/tmp``);
+    - ``/dev`` (``/dev/null``, the terminal);
+    - Detective's telemetry under ``home``: the folder ``.detective`` itself, ``telemetry.json``, and the staging files
+      ``telemetry.json.tmp-<pid>`` its atomic write renames from. Nothing else of ``home``.
+
+    Every path must already be resolved (``os.path.realpath``): the kernel matches the real path of what is written,
+    after symlinks and ``..``, so ``/var/...`` spelled for ``/private/var/...`` would match nothing. In SBPL a later rule
+    wins, so the closing allow carves these out of the deny above it. Each path is written as an escaped literal
+    (``_sbpl``)."""
+    telemetry = home.rstrip("/") + "/.detective"
+    rules = [f"(subpath {_sbpl(root)})" for root in dict.fromkeys([workspace, *temps, "/dev"]) if root]
+    rules += [f"(literal {_sbpl(telemetry)})", f"(literal {_sbpl(telemetry + '/telemetry.json')})"]
+    rules += [f"(prefix {_sbpl(telemetry + '/telemetry.json.tmp-')})"]
+    allowed = "\n  ".join(rules)
+    return f"(version 1)\n(allow default)\n(deny network*)\n(deny file-write*)\n(allow file-write*\n  {allowed})\n"
+
+
+@functools.lru_cache(maxsize=1)
+def _sandbox_applies() -> bool:
+    """Whether this machine applies a sandbox to a child of this process: the probe profile around ``/usr/bin/true``.
+    Asked once per process."""
+    try:
+        return subprocess.run([SANDBOX_EXEC, "-p", _PROBE, "/usr/bin/true"], capture_output=True, check=False, timeout=30).returncode == 0
+    except (OSError, subprocess.TimeoutExpired):
+        return False
+
+
+def sandbox_state() -> str:
+    """This process's ``sandbox_disposition``, read now: the platform, ``UROBOROS_SANDBOX``, whether
+    ``/usr/bin/sandbox-exec`` is there, and (only when it would be used) the probe."""
+    setting = os.environ.get(SANDBOX_SETTING, "")
+    present = sys.platform == "darwin" and os.access(SANDBOX_EXEC, os.X_OK)
+    applies = present and setting != "0" and _sandbox_applies()
+    return sandbox_disposition(sys.platform, setting, present, applies)
+
+
+def _contained(argv: list, workspace: Path | None) -> tuple[list, str]:
+    """``argv`` as it is run, and the ``sandbox_state`` it ran under: inside ``sandbox-exec`` with the profile for
+    ``workspace`` (``None``: no folder of its own to write) when sandboxed, else ``argv`` as it was."""
+    state = sandbox_state()
+    if state != "sandboxed":
+        return list(argv), state
+    temps = [os.path.realpath(tempfile.gettempdir()), os.path.realpath("/tmp")]
+    profile = sandbox_profile(os.path.realpath(workspace) if workspace is not None else "", temps, os.path.realpath(os.path.expanduser("~")))
+    return [SANDBOX_EXEC, "-p", profile, *argv], state
+
+
+def sandboxed(argv: list, workspace: Path) -> list:
+    """The command to run in place of ``argv`` so that it, and every process it starts, writes nowhere outside
+    ``workspace``, the system temporary directory, ``/dev`` and Detective's telemetry, and reaches no network
+    (``sandbox_profile``). ``argv`` unchanged when there is no sandbox; record ``sandbox_state()`` beside the run, so an
+    unsandboxed one says why."""
+    return _contained(argv, workspace)[0]
 
 
 _ENGINE_ROOTS = """
@@ -170,16 +288,18 @@ def run(argv: list, workspace: Path, eng: dict, timeout_s: int = 900) -> dict:
     """One Detective invocation and what Detective recorded about it. ``exit`` 124 marks the wall. Every ``regime``,
     ``audit``, ``converge``, ``doctor`` and ``flag`` is run with ``--json`` (``decisions.json_argv``); ``argv`` is what
     ran, and ``payload`` its stdout read as the one JSON object it prints, ``None`` when it is not one. Detective writes
-    its progress to stderr in both modes, so ``--json`` stdout is the payload alone."""
+    its progress to stderr in both modes, so ``--json`` stdout is the payload alone. It runs contained to ``workspace``
+    (``sandboxed``), and ``sandbox`` is the ``sandbox_state`` it ran under: ``sandboxed``, or the code naming why not."""
     sent = decisions.json_argv(argv)
     if isinstance(sent, str):
         raise ValueError(f"not a Detective command: {argv!r}")
     env = dict(os.environ)
     env["PYTHONPATH"] = eng["pythonpath"]
     before = _last_json_line(workspace / ".detective" / "ledger.jsonl")
+    command, contained = _contained([eng["python"], "-m", "Detective", *sent], workspace)
     started = time.time()
     try:
-        done = subprocess.run([eng["python"], "-m", "Detective", *sent], cwd=workspace, env=env, capture_output=True, text=True, timeout=timeout_s)
+        done = subprocess.run(command, cwd=workspace, env=env, capture_output=True, text=True, timeout=timeout_s)
         stdout, stderr, code = done.stdout, done.stderr, done.returncode
     except subprocess.TimeoutExpired:
         stdout, stderr, code = "", f"wall: no answer in {timeout_s}s", 124
@@ -196,6 +316,7 @@ def run(argv: list, workspace: Path, eng: dict, timeout_s: int = 900) -> dict:
         "outcome": outcome(entry, sent[0], eng),
         "certificates": _json_file(workspace / "tests" / "detective" / "certificates.json"),
         "samples": samples(workspace, eng),
+        "sandbox": contained,
     }
 
 
@@ -215,8 +336,9 @@ def archived_converge(unit: Path) -> dict:
 def pins_integrity(paths: list, eng: dict) -> dict | str:
     """Whether each test file Detective wrote is still the one it wrote, by Detective's own reading of the content digest
     it stamps on the file (``certify._content_digest_status`` and ``content_edited``), run under the same package and
-    interpreter as the CLI. Returns ``{path: "intact" | "edited" | "unstamped"}`` for every path given, or
-    ``"unavailable"`` when Detective could not answer for each of them."""
+    interpreter as the CLI, and contained with no folder of its own to write: it only reads. Returns ``{path: "intact" |
+    "edited" | "unstamped"}`` for every path given, or ``"unavailable"`` when Detective could not answer for each of
+    them."""
     program = r"""
 import json
 import sys
@@ -230,7 +352,8 @@ print(json.dumps(out))
 """
     env = {**os.environ, "PYTHONPATH": eng["pythonpath"], "PYTHONDONTWRITEBYTECODE": "1"}
     try:
-        result = subprocess.run([eng["python"], "-c", program], input=json.dumps(paths), env=env, text=True, capture_output=True, check=False, timeout=60)
+        command = _contained([eng["python"], "-c", program], None)[0]
+        result = subprocess.run(command, input=json.dumps(paths), env=env, text=True, capture_output=True, check=False, timeout=60)
         read = json.loads(result.stdout) if result.returncode == 0 else None
     except (OSError, subprocess.TimeoutExpired, ValueError):
         read = None
@@ -238,7 +361,8 @@ print(json.dumps(out))
 
 
 def place_certificates(target: Path, module: str, labels: dict, eng: dict) -> str:
-    """Write the unit's certificates using the same Detective package and interpreter that produced them."""
+    """Write the unit's certificates using the same Detective package and interpreter that produced them, contained to
+    ``target`` (``sandboxed``)."""
     # The certificate store imports Detective's package, so load it under the same environment as the CLI.
     program = r"""
 import json
@@ -267,7 +391,8 @@ if stale:
         sys.exit(1)
 """
     env = {**os.environ, "PYTHONPATH": eng["pythonpath"], "PYTHONDONTWRITEBYTECODE": "1"}
-    result = subprocess.run([eng["python"], "-c", program, str(target), module], input=json.dumps(labels), env=env, text=True, capture_output=True, check=False)
+    command = sandboxed([eng["python"], "-c", program, str(target), module], target)
+    result = subprocess.run(command, input=json.dumps(labels), env=env, text=True, capture_output=True, check=False)
     if result.returncode == 0:
         return "placed"
     code = result.stdout.strip()
