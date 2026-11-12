@@ -23,6 +23,49 @@ Uroboros puts a checked contract between the frontier author and a local build d
 
 `harness.admission` checks terminal routes, source and intent-test identity, certificate identity and the reported generated tests. It asks Detective whether each generated test file is still the one it wrote, by the content digest Detective stamps, and refuses one edited since or never stamped. It then reads each record Detective pinned against the function's stated intent, using the model that wrote the unit. A record the check contradicts or cannot tell holds the unit back (`held_back`) with that record as evidence, and a check that cannot be made refuses the unit. With a Git target, it runs the target's gate, writes the certificate with Detective, and commits the admitted files. Failed placement restores the paths it touched. A replacement must reference the exact contract snapshot of the previous admission.
 
+## The design in the theory's terms
+
+Uroboros is exact specification learning run as a production line. The theory is the author's: Specification Complexity (σ(P, μ), the least evidence that identifies a program among its first-order alternatives, proved equal to the teaching dimension and to Angluin query complexity, T5.17, T6.6), Detective's automation boundary (Negative Specification, Theorem 6.2: the two-sign teaching set Σ± needs a teacher, and everything below it is computable without one), Semantic Specification Learning and its code-domain sibling, Exact Specification Learning. The homology below is argued from those proved identities; it is not separately proved for the line.
+
+| Theory | Uroboros |
+|---|---|
+| The artifact: one function's specification, a closed object inside the open field of programming | One unit's contract |
+| Target concept P* | The program the person means |
+| Concept class Mut_μ, the degree-of-freedom universe | Wesker's first-order alternatives to the written program |
+| Teacher, and the facts that must be told (I_solve) | The person, through the contract author; the intent tests of both signs |
+| What structure resolves without a teacher | The fixed scaffold, and Detective's mechanical residual (DOF⁰) |
+| Exact learner, a pure function from residual to candidate ("agency is the bug") | The local model, filling typed holes |
+| Near misses, where learning happens | Detective's distinguishing witnesses, each separating the written Q from a neighbour Q′ |
+| Surprise | Q's value at a witness against what the intent says |
+| Three information regimes | At each witness the intent entails Q's value, contradicts it, or does not entail it (certified non-membership) |
+| Falsifiability (`self_confirming_cannot_certify`, `falsifiability_pivot`) | The judge must be able to disagree with the writer |
+| Completeness equation dH/dt = −Σ(1 + κ), highest-coverage facts first | Each answer becomes an intent test that kills many neighbours; questions go out in order of coverage |
+| Composition gap σ(A∘B) ≤ σ(A) + σ(B) + γ: decompose, do not drill | An entangled or over-ceiling hole goes back to be split |
+| σ is a computable Blum measure; Kolmogorov K is not | Holes are routed by σ, which Detective measures |
+| Forward and backward duality: the σ-gap ranks a learner and trains it | The line's verified fills are its learner's curriculum |
+
+The loop closes at two scales. Within a brief, the measurement produces exactly the questions whose answers become the next round's teaching set. Across briefs, certified fills train the learner that writes the next ones.
+
+**The guarantee.** Suppose a written Q passes the intent tests and differs from the intended P* by one Wesker operator. Then Detective's converge contains a witness separating Q from P*, unless that mutant is one Detective could not distinguish. A judge that can disagree with the writer, reading that witness against the intent, catches Q. A certified-but-wrong unit therefore needs one of three things: an error more than one mutation from correct, a failed distinguishing search, or a misread by the judge. The line reports which of these it cannot rule out.
+
+## The build
+
+Each item reuses components that already exist. Items 1 to 3 close the loop; 4 and 5 complete the substrate.
+
+1. **The junction, inside the loop.** Every record Detective pins for a function is read against its intent by a judge that is not the writer. Four verdicts, each a distinct sign: `entailed` (the pin stands); `contradicts:<intent test or covers[j]>` (a code fault: reissue, carrying the witness); `not_entailed` (a teacher question); `cannot_tell` (the judge could not decide). A pin the harness cannot read is a fifth sign, `unread`, a format fault for the harness and never a question. Records come from Detective's own reader where it has one, so the test format has a single owner. A witness whose call lies outside the function's declared domain is `outside_domain` and is recorded, not asked. Admission keeps the junction as its gate and reuses the loop's verdicts when the pin file's digest is unchanged.
+2. **Teacher questions and answers.** A `not_entailed` witness becomes a typed question in `RUN/questions.json`: the function, the call, the observed value, and the intent clauses the judge read. The line stops there. `uroboros answer` turns each answer into the next contract revision. An answer is either "the observed value is intended", "the value should be X" (both become intent tests), or "outside the domain" (it extends the function's domain). The revision references the exact snapshot it revises, and the line resumes from it.
+3. **Deterministic routing and the completeness map.** Each ending the line can type, it routes without asking a model:
+   - `intent:contradicts` reissues;
+   - `truncated` is retried once with a larger reply budget, then escalates as `budget`;
+   - an observer failure in model code (for example `RecursionError`) is `code_wrong`;
+   - a function whose dependency escalated is `blocked_by:<dependency>`;
+   - a hole fill identical to a rejected one is refused before Detective runs;
+   - a statement or body hole that reaches the ceiling escalates as `decompose`.
+
+   The receiver is asked only where the evidence is ambiguous. `line.json` carries a completeness map per function: behaviours (H₀), pinned by intent, pinned by Detective, residual classes, and open questions (I_solve). `line` prints a DO THIS block that names the next command and who runs it.
+4. **σ-routing and the curriculum.** Every fill writes a calibration row: model, form, score, output tokens, ending, and the function's measured σ. `uroboros calibrate` merges reviewed rows into the shipped profile data. Before a call, a form the model has measurably never completed is handed back as `decompose`. `uroboros harvest` collects verified (request, fill) pairs as the learner's training set.
+5. **The substrate.** Each function may declare its input domain. Detective's subprocesses run under an operating-system sandbox that limits writes to the run folder and its caches. `scripts/ci_local.sh` is the one gate: the test suite, the entry points, and a scripted line run.
+
 The [legacy crawler architecture](LEGACY_ARCHITECTURE.md) describes the input-only predecessor.
 
 Detective's [Communicating Determinism](https://github.com/rohanvinaik/Detective/blob/main/docs/theory/COMMUNICATING_DETERMINISM.md) supplies the record design. Distinct remedies have distinct typed states. The loop consumes Detective's decision and keeps its evidence and qualifications through reissue and admission.
