@@ -247,8 +247,10 @@ def calibrate(rows, margin):
 #
 # The shipped measurements live in calibration.json beside this module: {<model key>: {<form>: {"margin": <number>,
 # "rows": [<harvest row>, ...]}}}. A model's profile in contract.MODELS may also carry its own "write_calibration";
-# the two are merged per form. The routing threshold is data, not a guess: a form is handed back for decomposition
-# only when the model has at least DECOMPOSE_AFTER measured attempts at it and none was correct.
+# the two are merged per form. The routing threshold is data, not a guess: a function is handed back for
+# decomposition only when the model has at least DECOMPOSE_AFTER measured attempts at its form on functions at least as
+# hard, by the σ of their references (``sigma_reference``, under the same ``sigma_regime``), and none was correct. A
+# function whose σ is unmeasured is routed by its form alone, on the same threshold.
 
 
 DECOMPOSE_AFTER = 3
@@ -354,9 +356,27 @@ def profile_calibration(model_key, record):
     return {form: entry for form, entry in merged.items() if any(_measure(row) is not None for row in entry["rows"])}
 
 
-def route(model_key, record, form):
-    """``"call"`` or ``"decompose"``: decompose only when the measured rows for (model, form) number at least
-    ``DECOMPOSE_AFTER`` and none is correct.
+def _as_hard(rows, sigma, regime):
+    """The rows whose function was measured at least as hard as ``sigma`` under the same regime: an int
+    ``sigma_reference`` (σ of the function's reference, ``sigma.measure``) ``>= sigma`` and a ``sigma_regime`` equal to
+    ``regime``. A row without them says nothing about σ, and σ of another regime is never compared."""
+    return [
+        row for row in rows
+        if isinstance(row, dict) and _is_count(row.get("sigma_reference")) and row["sigma_reference"] >= sigma and row.get("sigma_regime") == regime
+    ]
+
+
+def route(model_key, record, form, *, sigma=None, regime=None):
+    """``"call"`` or ``"decompose"`` for one function, before its call.
+
+    With ``sigma``, the function's measured σ (an int >= 0, ``sigma.measure``) under ``regime`` (its sample source,
+    ``sigma.TEACHING`` or ``sigma.INTENT_CALLS``), the route reads σ: decompose only when this model's measured
+    attempts at this form, at ``sigma_reference >= sigma`` under the same ``sigma_regime``, number at least
+    ``DECOMPOSE_AFTER`` and none is correct. The model has measurably never completed a function this hard. One correct
+    attempt at least this hard keeps it a call, and failures only on easier functions never decompose it. A row without
+    ``sigma_reference`` (rows recorded before σ was measured), or of another regime, does not count. With ``sigma``
+    None, or anything else not a count, σ is unmeasured and the form decides: decompose only when the measured rows for
+    (model, form) number at least ``DECOMPOSE_AFTER`` and none is correct. The caller records which one decided.
 
     The rows are the merged ones (``profile_calibration``'s, before it leaves out forms calibrate cannot measure). A
     measured row is one attempt the model replied to and the line typed: an int ``output_tokens``, a bool ``correct``,
@@ -368,7 +388,8 @@ def route(model_key, record, form):
     merged = _model_calibration(model_key, record)
     if isinstance(merged, str):
         return "call"
-    return _decision((merged.get(form) or {}).get("rows", []), record.get("think") is True)
+    rows = (merged.get(form) or {}).get("rows", [])
+    return _decision(_as_hard(rows, sigma, regime) if _is_count(sigma) else rows, record.get("think") is True)
 
 
 def merge_rows(shipped, model_key, rows):

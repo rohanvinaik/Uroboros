@@ -1218,6 +1218,142 @@ def reference(contract: dict, qualname: str) -> Callable | None:
     return defined
 
 
+def _reference_names(contract: dict) -> dict:
+    """Each module-level function's name to its qualname, in call order; a method has no module-level reference."""
+    names: dict = {}
+    for qualname in contracts.call_order(contract):
+        node, _kind, lineage = contracts._find(contract, qualname)
+        if not any(contracts._find(contract, parent)[1] == "class" for parent in lineage):
+            names.setdefault(node["function"], qualname)
+    return names
+
+
+def _reference_expression(text: str, names: dict, reads: set) -> str | None:
+    """One premise expression as source, ``refuses(f, *args)`` read as ``_refuses_f(*args)``, each function it reads
+    added to ``reads`` as ``(name, "reference" | "refusal")``; None when it reads ``SILENT``."""
+    tree = ast.parse(text, mode="eval")
+    for call in [n for n in ast.walk(tree) if isinstance(n, ast.Call)]:
+        first = call.args[0] if call.args else None
+        if isinstance(call.func, ast.Name) and call.func.id == "refuses" and isinstance(first, ast.Name) and first.id in names:
+            call.func, call.args = ast.Name(f"_refuses_{first.id}", ast.Load()), call.args[1:]
+    for name in (n.id for n in ast.walk(tree) if isinstance(n, ast.Name)):
+        if name == "SILENT":
+            return None
+        if name in names:
+            reads.add((name, "reference"))
+        elif name.startswith("_refuses_") and name.removeprefix("_refuses_") in names:
+            reads.add((name.removeprefix("_refuses_"), "refusal"))
+    return ast.unparse(ast.fix_missing_locations(tree).body)
+
+
+def _reference_guarded(conditions: list, then: str) -> str:
+    """One statement of a function body, under its conjunction of ``[parameter, comparison, constant]`` conditions."""
+    if not conditions:
+        return f"    {then}"
+    return "    if " + " and ".join(f"{name} {op} {value!r}" for name, op, value in conditions) + f":\n        {then}"
+
+
+def _reference_premises(contract: dict, qualname: str, kind: str) -> dict | str:
+    """One function's compiled premises, or the code they cannot render as ``kind`` under: a reference must define the
+    result everywhere; a refusal predicate reads only refusals."""
+    compiled = compile_premises(contract, qualname)
+    if isinstance(compiled, str) or kind == "refusal":
+        return compiled
+    defining = [r for r in compiled["relations"] if r["defines"] is not None]
+    if not _defines_result(compiled):
+        return "reference:properties"
+    if any(r["open"] is not None for r in defining):
+        return "reference:silent"
+    if not compiled["rules"] and all(r["when"] for r in defining):
+        return "reference:partial"
+    for finding in _coverage(compiled, contracts._find(contract, qualname)[0]):
+        return "reference:overlap" if finding["code"].startswith(OVERLAP) else "reference:uncovered"
+    return compiled
+
+
+def _reference_parameters(signature: dict) -> str:
+    """A compiled signature as a ``def``'s parameter list, defaults and keyword-only parameters included."""
+    def one(name: str) -> str:
+        return name + (f"={signature['defaults'][name]}" if name in signature["defaults"] else "")
+
+    params = [one(p) for p in signature["positional"]]
+    if signature["keyword"]:
+        params += ["*", *(one(p) for p in signature["keyword"])]
+    return ", ".join(params)
+
+
+def _reference_function(contract: dict, names: dict, name: str, kind: str, reads: set, raised: set) -> tuple:
+    """One function's reference (``kind`` ``reference``), or the predicate of its refusals (``refusal``), as source:
+    ``("ok", source)`` or ``(code, "")``. Each function its expressions read is added to ``reads``, each exception it
+    raises to ``raised``."""
+    compiled = _reference_premises(contract, names[name], kind)
+    if isinstance(compiled, str):
+        return compiled, ""
+    refusing = kind == "refusal"
+    body = []
+    for refusal in (r["refusal"] for r in compiled["relations"] if r["refusal"] is not None):
+        raised.add(refusal["exception"])
+        cond = _reference_expression(refusal["cond"], names, reads)
+        if cond is None:
+            return "reference:silent", ""
+        body.append(f"    if {cond}:\n        " + ("return True" if refusing else f"raise {refusal['exception']}"))
+    for rule in compiled["rules"]:
+        outcome, _, value = rule["then"].partition(":")
+        if outcome == "raises":
+            raised.add(value)
+            body.append(_reference_guarded(rule["when"], "return True" if refusing else f"raise {value}"))
+        elif not refusing:
+            body.append(_reference_guarded(rule["when"], f"return {value}"))
+    if refusing:
+        body.append("    return False")
+    for relation in (r for r in compiled["relations"] if r["defines"] is not None and not refusing):
+        value = _reference_expression(relation["defines"], names, reads)
+        if value is None:
+            return "reference:silent", ""
+        body.append(_reference_guarded(relation["when"], f"return {value}"))
+    head = f"def {'_refuses_' if refusing else ''}{name}({_reference_parameters(compiled['signature'])}):\n"
+    return "ok", head + "\n".join(body) + "\n"
+
+
+def reference_source(contract: dict, qualname: str) -> tuple:
+    """The reference the premises define, as plain Python (pure): ``("ok", source)`` or ``(code, "")``.
+
+    The source is one module defining the function, and every function its premises read, each as the evaluator
+    computes it (``_premise_reference``): its refusal relations first, each ``if <condition>: raise <Exception>``; then
+    its rules in rule order, a guarded if-chain, each ``if <conditions>: return <literal>`` or ``raise <Exception>``;
+    then its defining relations in order, each ``return <expression>``, guarded by its ``when``. The parameters bind as
+    the function's signature does. A function the premises read is defined by its own reference source, and
+    ``refuses(f, ...)`` reads f's refusals (its refusal conditions and raising rules) through a predicate
+    ``_refuses_<f>``, never by computing f. An exception that is not a builtin one is declared as a class. The
+    functions follow the contract's call order.
+
+    Only premises that define the result everywhere render: rules that cover their region with no overlap (the
+    authoring gate's ``_coverage``), or an unconditional definition, and nothing left ``SILENT``. Codes, with
+    ``@<qualname>`` appended when the code is about a function the premises read: ``compile_premises``'s
+    (``premises:missing`` · ``premises:uncompilable:<why>``) · ``reference:method`` (a method has no module-level
+    reference) · ``reference:properties`` (the premises state properties only, so they define no result) ·
+    ``reference:silent`` (a region is left open on purpose) · ``reference:uncovered`` (a region no premise decides) ·
+    ``reference:overlap`` (two rules decide one point differently) · ``reference:partial`` (only conditional
+    definitions, and no rules to cover the rest)."""
+    node, _kind, lineage = contracts._find(contract, qualname) if isinstance(contract, dict) else (None, "", ())
+    if not isinstance(node, dict) or any(contracts._find(contract, parent)[1] == "class" for parent in lineage):
+        return "reference:method", ""
+    names, target = _reference_names(contract), node["function"]
+    pending, done, raised = [(target, "reference")], {}, set()
+    while pending:
+        item = pending.pop()
+        if item in done:
+            continue
+        reads: set = set()
+        code, done[item] = _reference_function(contract, names, *item, reads, raised)
+        if code != "ok":
+            return code + ("" if item[0] == target else f"@{names[item[0]]}"), ""
+        pending.extend(reads - set(done))
+    parts = [f"class {e}(Exception):\n    pass\n" for e in sorted(raised) if not isinstance(getattr(builtins, e, None), type)]
+    parts += [done[(name, kind)] for name in names for kind in ("reference", "refusal") if (name, kind) in done]
+    return "ok", "\n\n".join(parts)
+
+
 # ── A teacher's answer, as a premise ─────────────────────────────────────────────────────────────────────────────
 
 

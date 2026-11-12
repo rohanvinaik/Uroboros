@@ -264,6 +264,18 @@ Open after the second stage:
   - The rows record that σ.
   - A function is decomposed when the model has failed at least three times on functions at least that hard and never succeeded there.
   - A function whose premises define no reference falls back to the reply form, and the run records that.
+  - **Built and measured** (`uroboros/harness/sigma.py`). Detective converges the reference with no authored tests, sampling from teaching's derived calls (`examples:teaching`), or from the intent tests' literal calls where teaching refuses (`examples:intent_calls`). Rows record the σ and the regime it was measured under, and the route compares only rows of the same regime. σ of P, against the 4B's live outcomes:
+
+    | Function | σ | 4B live |
+    |---|---|---|
+    | `excess_units` | 4 | certified |
+    | `total_cents` | 5 | certified |
+    | `percent_of` | 7 | failed |
+    | `age_band` | 13 | certified |
+    | `isbn_digit` | 14 | failed |
+
+    **σ of P does not separate them.** `age_band` certified at 13 while `percent_of` failed at 7. σ measures P's specification complexity, the evidence needed to pin the whole function down. The model fills only the open holes of a scaffold that already fixes most of P: `age_band`'s σ comes from its four edges, which its template settles, and its holes were easy. The theory's composition bound points at what to route by instead: the σ of what is left open, measured over the holes' own mutants. Routing by that is an owner decision. With five attempted functions, this is an observation, not a claim.
+  - **A line finding.** A reference that raises a bare exception lets Detective plan a pin that tells a mutant apart only by its exception's message. The premises read refusals by class, so they cannot tell such a mutant from P. The line hands it back as `converge:close_the_gap:same_type_mutant_message`, again on every reissue. That can block certifying a correct `parse_duration` or `read_pair`, and it leaves `parse_duration`'s σ unmeasured. Open.
 - **The 4B's reading of a hole.** The line routed each of the five live failures above to its ending, and nothing wrong was admitted, but five of the eight examples did not reach a certificate.
 
 Open teacher questions the premises leave as `SILENT`, for `read_settings`:

@@ -198,7 +198,7 @@ def test_s2_a_record_the_premises_do_not_decide_is_asked_answered_outside_the_do
         return [json.loads(r) for d in sorted((tmp_path / run).glob("round_*")) if (d / "calibration.jsonl").exists() for r in (d / "calibration.jsonl").read_text().splitlines() if r.strip()]
 
     assert rows("run2") == []
-    row_keys = {"model", "form", "qualname", "score", "prompt_chars", "thinking", "output_tokens", "prompt_tokens", "done_reason", "fill", "route", "ending", "sigma", "correct"}
+    row_keys = {"model", "form", "qualname", "score", "prompt_chars", "thinking", "output_tokens", "prompt_tokens", "done_reason", "fill", "route", "ending", "sigma", "sigma_reference", "sigma_regime", "route_by", "correct"}
     first_rows = rows("run")
     assert first_rows and all(set(row) == row_keys for row in first_rows)
     verdicts = {(row["qualname"], row["correct"]) for row in first_rows}

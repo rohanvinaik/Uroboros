@@ -3429,16 +3429,26 @@ def _fates(outcome: str, skipped: list, driven: object, junctions: dict, sigmas:
     return fates
 
 
-def _calibration_rows(model_key: str, calls: list, fates: dict, outcome: str) -> list:
+def _calibration_rows(model_key: str, calls: list, fates: dict, outcome: str, references: dict | None = None) -> list:
     """One calibration row per write call, in the order the calls were made and logged (``harvest.py``, ``row``; pure):
     the call's own fields from its ``calls.jsonl`` record (its form, score and prompt size from its budget, its tokens and
     done reason from its telemetry, its fill code: ``transport`` for a call that never answered), and what became of its
     function (``_fates``; ``skipped`` under ``outcome`` for a function Detective never ran). ``correct``: this call's
-    own reply was filled, its function routed ``done``, and its junction is clear."""
+    own reply was filled, its function routed ``done``, and its junction is clear.
+
+    Two σ, two quantities. ``sigma`` is Detective's measure of the code the model wrote, under the suite the line built
+    for it, from the function's final converge. ``sigma_reference`` is σ of P, the program the premises define,
+    measured before the call (``sigma.measure``, from ``references``: ``{qualname: measured}``), an int or None when
+    unmeasured, with ``sigma_regime``, the samples it was measured on (None when unmeasured): σ of two regimes is never
+    compared. The route reads only these two. ``route_by`` says what decided the call's route: ``sigma``, or ``form``
+    when σ of P was unmeasured."""
     rows = []
     for entry in calls:
         report, telemetry = entry.get("write_budget") or {}, entry.get("telemetry") or {}
         fate = fates.get(entry["qualname"]) or {"route": "skipped", "ending": outcome, "sigma": {key: None for key in _SIGMA_KEYS}, "clear": False}
+        reference = (references or {}).get(entry["qualname"]) or {}
+        measured = reference.get("sigma") if isinstance(reference.get("sigma"), int) and not isinstance(reference.get("sigma"), bool) else None
+        regime = reference.get("regime") if measured is not None else None
         code = "transport" if "transport" in entry else entry.get("fill", "")
         rows.append(
             {
@@ -3455,6 +3465,9 @@ def _calibration_rows(model_key: str, calls: list, fates: dict, outcome: str) ->
                 "route": fate["route"],
                 "ending": fate["ending"],
                 "sigma": fate["sigma"],
+                "sigma_reference": measured,
+                "sigma_regime": regime,
+                "route_by": "form" if measured is None else "sigma",
                 "correct": code == "filled" and fate["route"] == "done" and fate["clear"],
             }
         )
@@ -3484,8 +3497,10 @@ def play(
     wrote): its record is ``junction[<qualname>]`` and its hand-backs join the routed ones.
 
     The write calibration is the profile's merged with the shipped measurements (``budget.profile_calibration``; one
-    that cannot be read refuses the run as ``budget_calibration:<code>``). Before a call, a form the model has
-    measurably never completed is not asked (``budget.route`` over the profile: ``decompose``). A
+    that cannot be read refuses the run as ``budget_calibration:<code>``). Before a function's first call, σ of its
+    reference is measured (``sigma.measure``, kept in ``RUN/sigma.json`` by the restatement digest; not measured when a
+    ``runner`` stands in for Detective). A function is not asked when the model has measurably never completed one at
+    least as hard in its form (``budget.route`` with that σ, or by its form alone when σ is unmeasured: ``decompose``). A
     reply truncated at its allowance is asked once more with a larger one (``_ask``), and a second truncation is
     ``reply_budget``. A reply identical to one the line already rejected for the function (its repair's ``rejected``)
     is refused as ``bad_reply:repeated`` before it is filled. Every write call is logged whole in
@@ -3511,6 +3526,7 @@ def play(
     record: dict = {"contract": str(contract_path), "model": model_key, "grant": grant, "out": str(out_dir), "sandbox": detective.sandbox_state(), "calls": 0, "skipped": [], "outcome": "", "done": False}
     routed: list = []
     calls: list = []  # every write call's calls.jsonl record, in order: the calibration rows' source
+    references: dict = {}  # each called function's σ of its reference (sigma.measure), measured before its call
     targets: dict = {}  # each function's key in Detective, once the contract is read
 
     def hand_back(qualname: str, ending: str, evidence: dict | None = None) -> None:
@@ -3546,7 +3562,7 @@ def play(
             converged = _step_payloads(out_dir, "converge") if outcome == "written" else {}
             sigmas = {q: _sigma(converged[key][-1]) for q, key in targets.items() if key in converged}
             fates = _fates(outcome, record["skipped"], record.get("detective"), record.get("junction") or {}, sigmas)
-            rows = _calibration_rows(model_key, calls, fates, outcome)
+            rows = _calibration_rows(model_key, calls, fates, outcome, references)
             (out_dir / "calibration.jsonl").write_text("".join(json.dumps(row, ensure_ascii=False) + "\n" for row in rows))
         (out_dir / "play.json").write_text(json.dumps(record, indent=1, ensure_ascii=False))
         return record
@@ -3582,8 +3598,15 @@ def play(
         if node.get("signature") is not None and node.get("code") is not None:
             continue  # written: a filled cell is never asked again
         form = _reply_form(node.get("ast_template"))
-        if budget.route(model_key, profile, form) == "decompose":  # measured never to complete: no call is made
-            skip(qualname, decisions.DECOMPOSE, {"form": form})
+        # σ of the function's reference (P), measured before its first call and kept in RUN/sigma.json; a runner standing
+        # in for Detective cannot measure it, so the form decides then. Imported here, as sigma reads premises.
+        from . import sigma
+
+        references[qualname] = sigma.measure(contract, qualname, cache=sigma.cache_path(out_dir)) if runner is None else {"sigma": None, "why": sigma.STAND_IN, "digest": None, "regime": None}
+        measured, regime = references[qualname]["sigma"], references[qualname].get("regime")
+        if budget.route(model_key, profile, form, sigma=measured, regime=regime) == "decompose":  # measured never to complete: no call is made
+            evidence = {"form": form, "sigma_reference": measured, "sigma_regime": regime, "route_by": "form" if measured is None else "sigma", "why": references[qualname]["why"]}
+            skip(qualname, decisions.DECOMPOSE, evidence)
             continue
         repair = (repairs or {}).get(qualname)
         request = call_payload(contract, qualname, model, api, repair)

@@ -39,12 +39,13 @@ from uroboros.harness import (
     junction,
     line,
     run,
+    sigma,
 )
 from uroboros.harness.model import TransportError
 
 WRITER = contract.LINE_MODEL
 EXAMPLES = Path(__file__).resolve().parent.parent / "examples"
-ROW_KEYS = {"model", "form", "qualname", "score", "prompt_chars", "thinking", "output_tokens", "prompt_tokens", "done_reason", "fill", "route", "ending", "sigma", "correct"}
+ROW_KEYS = {"model", "form", "qualname", "score", "prompt_chars", "thinking", "output_tokens", "prompt_tokens", "done_reason", "fill", "route", "ending", "sigma", "sigma_reference", "sigma_regime", "route_by", "correct"}
 PIN = "tests/detective/test_clamp_clamp_99f11e24e7_synth.py"
 
 
@@ -53,10 +54,12 @@ PIN = "tests/detective/test_clamp_clamp_99f11e24e7_synth.py"
 
 @pytest.fixture(autouse=True)
 def asked_forms(monkeypatch):
-    """The σ-router (another builder's) says ``call`` for every form; each question it is asked is kept."""
+    """The σ-router says ``call`` for every form; each question it is asked is kept. σ is not measured here
+    (``sigma.measure`` stubbed to unmeasured): these tests replay Detective, and σ-routing has its own tests."""
     asked = []
+    monkeypatch.setattr(sigma, "measure", lambda *args, **kwargs: {"sigma": None, "why": "stubbed", "digest": ""})
 
-    def route(model_key, record, form):
+    def route(model_key, record, form, *, sigma=None, regime=None):
         assert record is contract.MODELS[model_key]  # the profile itself, not the copy with the merged calibration
         asked.append((model_key, form))
         return "call"
@@ -291,7 +294,7 @@ def test_a_reply_identical_to_a_rejected_one_is_refused_before_it_is_filled_and_
 
 
 def test_a_form_measured_never_to_complete_is_handed_back_to_be_split_and_never_asked(tmp_path, monkeypatch):
-    monkeypatch.setattr(budget, "route", lambda model_key, record, form: "decompose" if form == "holes:body" else "call")
+    monkeypatch.setattr(budget, "route", lambda model_key, record, form, *, sigma=None, regime=None: "decompose" if form == "holes:body" else "call")
     wire = Wire()
     out = tmp_path / "play"
     record = contract.play(written(tmp_path, seated("ranges.form.json")), out, WRITER, chat=wire)

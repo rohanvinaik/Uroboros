@@ -9,7 +9,12 @@ row      One per write call, appended to RUN/round_NN/calibration.jsonl:
           "prompt_tokens": int | None, "done_reason": str | None, "fill": "<fill code>",
           "route": "done" | "handback" | "skipped", "ending": str,
           "sigma": {"total_mutants": int | None, "killed": int | None, "minimal_test_count": int | None},
+          "sigma_reference": int | None, "sigma_regime": str | None, "route_by": "sigma" | "form",
           "correct": bool}
+         ``sigma`` is Detective's measure of the WRITTEN code; ``sigma_reference`` is σ of P, the intended program,
+         measured on the premises' reference before any code (``harness.sigma``), under ``sigma_regime``
+         (``examples:teaching`` or ``examples:intent_calls``; σ values of different regimes are never compared).
+         ``route_by`` says whether the route read σ or, with σ unmeasured, only the reply form.
          ``correct``: the fill was admitted, its function routed done, and every junction verdict on it was entailed
          or outside_domain. The write call's own fields are known when it returns; route, ending, sigma and correct
          when Detective and the junction have read the function.
