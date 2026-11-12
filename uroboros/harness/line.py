@@ -528,18 +528,23 @@ def completeness_map(final: object, measured: dict, junctions: dict) -> dict:
 
 
 def premises_unready(unit: object) -> list:
-    """Each function whose premises cannot decide its witnesses yet, in the call order (pure): ``[{"function", "why",
-    "detail"}]``, ``detail`` saying why in a sentence (``premises.explain``: a stale confirmation says so), ``why`` its
-    premises state (``premises.state``: ``premises:missing``, ``premises:unconfirmed``, or
-    ``premises:uncompilable:<why>``). Strict, by the owner's decision (2026-11-12): there is no fallback, so the line
-    calls no model for a unit that holds one. ``[]`` for a contract the harness cannot play, which the play refuses on
-    its own verdict."""
+    """Each function whose premises cannot decide its witnesses yet, in the call order: ``[{"function", "why",
+    "detail"}]``. First its premises state (``premises.state``: ``premises:missing``, ``premises:unconfirmed``, or
+    ``premises:uncompilable:<why>``), ``detail`` saying why in a sentence (``premises.explain``: a stale confirmation
+    says so). When every function's premises are confirmed, the authoring gate's slips (``contract._authoring_slips``,
+    run in the sandbox): a contract edited after ``seat`` can carry premises that fail an intent test, leave a region
+    undecided, overlap or disagree with the brief as read, and no reissue can repair those. Strict, by the owner's
+    decision (2026-11-12): there is no fallback, so the line calls no model for a unit that holds one. ``[]`` for a
+    contract the harness cannot play, which the play refuses on its own verdict."""
     from . import contract, premises
 
     if contract.contract_verdict(unit) != "ok":
         return []
     found = ((qualname, premises.state(unit, qualname)) for qualname in contract.call_order(unit))
-    return [{"function": qualname, "why": state, "detail": premises.explain(unit, qualname)} for qualname, state in found if state != "known"]
+    unready = [{"function": qualname, "why": state, "detail": premises.explain(unit, qualname)} for qualname, state in found if state != "known"]
+    if unready:
+        return unready
+    return [{"function": slip["function"], "why": slip["code"], "detail": slip["detail"]} for slip in contract._authoring_slips(unit)]
 
 
 def execute_line(source, out, model_key, mode, ceiling, *, contract_writer=None, target=None, chat=None, runner=None):
@@ -552,8 +557,9 @@ def execute_line(source, out, model_key, mode, ceiling, *, contract_writer=None,
     intent test its contradictions propose into the function's node (``with_derived``), and its repair record carries
     each witness (``witness``) and every reply rejected for the function, so the play refuses a repeat.
 
-    Before any play, each function whose premises are not confirmed (``premises_unready``) goes up to the contract
-    writer with its premises state as its why, the outcome is ``escalated``, and no model is called.
+    Before any play, each function whose premises are not confirmed, or hold an authoring slip (``premises_unready``),
+    goes up to the contract writer with its premises state or slip as its why, the outcome is ``escalated``, and no
+    model is called.
 
     When the final state leaves an ``intent:not_entailed`` hand-back or a derived intent test a model judge proposed
     (``open_questions``), the questions (``answer.questions``) are written to ``out/questions.json``, the outcome is

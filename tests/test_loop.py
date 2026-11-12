@@ -553,6 +553,20 @@ def test_premises_the_teacher_has_not_confirmed_stop_the_line_before_any_call(tm
     assert line.premises_unready(seated("usage-bill.form.json")) == [] and line.premises_unready({"body": []}) == []
 
 
+def test_confirmed_premises_that_slip_against_an_edited_contract_stop_the_line_before_any_call(tmp_path, monkeypatch):
+    """The authoring gate reruns on the line. A contract edited after ``seat`` (here an intent test now expecting the
+    wrong total) keeps its confirmation, since the intent tests are not in the restatement, but its premises' own
+    reference now fails that test: the slip goes up to the contract writer before any call, and nothing is played."""
+    monkeypatch.setattr(contract, "play", lambda *args, **kwargs: pytest.fail("a unit with an authoring slip was played"))
+    unit = seated("usage-bill.form.json")
+    node = contract._find(unit, "total_cents")[0]
+    node["intent_test"]["source"] = node["intent_test"]["source"] + "\n\ndef test_total_cents_edited():\n    assert total_cents(15, 9, 12, 125) == 999\n"
+    out = tmp_path / "line"
+    got = line.execute_line(written(tmp_path, unit), out, WRITER, "local", 2, contract_writer="frontier", chat=Wire())
+    assert [(e["function"], e["why"], e["receivers"]) for e in got["escalated"]] == [("total_cents", "premises:intent_unsatisfied:test_total_cents_edited", ["frontier"])]
+    assert (got["outcome"], got["rounds"], got["played"]) == ("escalated", [], None) and not list(out.glob("round_*"))
+
+
 def test_model_code_that_recursed_forever_is_reissued_without_the_receiver_and_admitted(tmp_path, monkeypatch, no_receiver):
     """Round 0's audit cannot observe the fill (observer_failed:RecursionError, as the real engine prints it). The line
     reissues it as code_wrong, round 1 reaches done with its junction clear, and the unit goes to admission."""
@@ -707,7 +721,9 @@ def test_a_junction_that_hands_back_its_own_unchecked_is_not_handed_back_twice(t
 
 # ── Blame follows the owner of the failing test, derived tests included ───────────────────────────────────────────
 
-TC_DERIVED = {"call": "total_cents(10, 9, 3, 19)", "expected": "23", "clause": "the metered charge", "provenance": "judge", "witness": {"record": "r0"}}
+# The confirmed premises give 22 here. The first live run's judge had said 23, an impossible test the authoring gate
+# now stops before any call; this one is possible, and the scripted plays below report the written code failing it.
+TC_DERIVED = {"call": "total_cents(10, 9, 3, 19)", "expected": "22", "clause": "the metered charge", "provenance": "judge", "witness": {"record": "r0"}}
 
 
 def test_a_functions_own_tests_include_its_derived_ones_by_the_names_they_render_under():
@@ -725,8 +741,8 @@ def test_who_waits_on_whom_for_the_tests_they_report():
 
 
 def test_a_callee_failing_only_on_its_callers_derived_test_is_never_blamed(tmp_path, monkeypatch):
-    """The live billing revision: the judge gave total_cents a derived test that fails, and Detective's audit of the
-    callee excess_units reports it too, since it runs the whole file. The caller owns the test, so it is the one received
+    """The live billing revision's shape: total_cents' written code fails its own derived test, and Detective's audit of
+    the callee excess_units reports it too, since it runs the whole file. The caller owns the test, so it is the one received
     and reissued. The callee is never received or reissued; it goes up only behind its owner, and the owner's
     escalation is its own."""
     from types import SimpleNamespace
