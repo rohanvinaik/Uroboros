@@ -1204,9 +1204,11 @@ def _function_verdict(node: dict, qualname: str) -> str:
     if not isinstance(test, dict) or not isinstance(test.get("source"), str) or not test["source"].strip():
         return f"missing_intent_test:{qualname}"
     try:
-        ast.parse(test["source"])
+        tests = ast.parse(test["source"])
     except SyntaxError:
         return f"bad_test:{qualname}"
+    if not any(isinstance(n, ast.FunctionDef | ast.AsyncFunctionDef) and n.name.startswith("test_") for n in tests.body):
+        return f"no_test_function:{qualname}"  # a source that tests nothing is no intent test (measured: a 4B seat, 2026-11-12)
     if "derived" in test and not _derived_ok(test["derived"]):
         return f"bad_derived:{qualname}"
     covers = test.get("covers")
@@ -1259,7 +1261,9 @@ def contract_verdict(contract: object) -> str:
     """Is this a contract the harness can play (pure)? ``ok``, or the first defect:
     ``invalid:<field>`` · ``bad_import:<index>`` · ``bad_element:<where>`` · ``bad_name:<qualname>`` ·
     ``duplicate:<qualname>`` · ``name_clash:<name>`` · ``missing_doc:<qualname>`` · ``missing_intent_test:<qualname>`` ·
-    ``bad_test:<qualname>`` · ``missing_coverage:<qualname>`` (no coverage of what it must do) ·
+    ``bad_test:<qualname>`` · ``no_test_function:<qualname>`` (an intent test source with no ``test_`` function tests
+    nothing) · ``bad_test_import:<index>`` (a test import line that is not an import) · ``missing_coverage:<qualname>``
+    (no coverage of what it must do) ·
     ``missing_negative:<qualname>`` (no OUTPUT coverage: nothing of what it must never do) ·
     ``unknown_output_operator:<qualname>`` · ``bad_intent:<qualname>`` · ``bad_cell:<qualname>`` ·
     ``unknown_user:<qualname>``."""
@@ -1281,6 +1285,9 @@ def contract_verdict(contract: object) -> str:
     for i, line in enumerate(contract["imports"]):
         if _parse_import(line) is None:
             return f"bad_import:{i}"
+    for i, line in enumerate(contract.get("test_imports", [])):
+        if not isinstance(line, str) or _parse_import(line) is None:
+            return f"bad_test_import:{i}"
     for i, node in enumerate(contract.get("added_imports", [])):
         status, imp = ast_from_json(node, "stmt")
         if status != "ok" or not isinstance(imp, ast.Import | ast.ImportFrom):

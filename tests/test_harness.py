@@ -2666,3 +2666,18 @@ def test_coding_seat_sizes_its_rendered_request_with_its_own_reply_cap():
     oversized = {"record": "x" * profile["context_limit"]}
     refused = invoke(seat, oversized, {"decision": decisions.DECISIONS}, chat=chat)
     assert (refused.status, refused.reason, len(calls)) == ("refused", "context_over_capacity", 1)
+
+
+def test_an_intent_test_that_tests_nothing_and_a_test_import_that_imports_nothing_are_refused():
+    """Measured on a 4B in the contract writer's seat (2026-11-12): intent test sources of bare expressions, with no
+    ``test_`` function, and test import lines such as ``pytest`` or ``excess_units``. Either would seat a contract
+    whose intent tests test nothing, so the contract's own verdict refuses both."""
+    opened, _reply = _open_contract()
+    node = opened["body"][0]
+    bare = {**opened, "body": [{**node, "intent_test": {**node["intent_test"], "source": "polarity(1)\n"}}]}
+    assert contract.contract_verdict(bare) == "no_test_function:polarity"
+    helper_only = {**opened, "body": [{**node, "intent_test": {**node["intent_test"], "source": "def check():\n    assert polarity(1)\n"}}]}
+    assert contract.contract_verdict(helper_only) == "no_test_function:polarity"
+    for bad in (["pytest"], ["excess_units"], ["import pytest", "re"], [3]):
+        assert contract.contract_verdict({**opened, "test_imports": bad}) == f"bad_test_import:{len(bad) - 1}", bad
+    assert contract.contract_verdict({**opened, "test_imports": ["import pytest", "from unit import polarity"]}) == "ok"

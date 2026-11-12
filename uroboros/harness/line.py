@@ -62,6 +62,9 @@ ROUTES = {
 # A fill that names what is not in its hole's scope (``contract.fill``: ``bad_reply:scope:<name>``, item 9), refused
 # before Detective: only the model wrote that name, so it is reissued as code_wrong.
 SCOPE_REFUSED = "bad_reply:scope:"
+# A fill whose hole result is not of the kind the template declares (``bad_reply:result_type:<hole>``, item 9: a
+# condition hole that computes a sum), refused before Detective for the same reason.
+RESULT_REFUSED = "bad_reply:result_type:"
 # Observer failures only the model's code can cause: it recursed without bound while Detective observed it. Any other
 # observer failure may be the machine's, and the receiver reads it.
 MODEL_OBSERVER_FAULTS = ("RecursionError",)
@@ -92,12 +95,13 @@ def route_handback(ending: object, decision: object) -> str:
     ``machine_wrong``: ``intent:unchecked``; ``escalate:question``: ``intent:not_entailed``; ``escalate:<the
     ending>``: ``intent:cannot_tell``, ``intent:unread``, ``intent:spec_conflict``, ``premises:missing``,
     ``premises:unconfirmed``, ``reply_budget``, ``decompose``) · ``code_wrong`` for a fill refused for naming what its
-    hole's scope does not hold (``SCOPE_REFUSED``) · ``code_wrong`` for an observer failure in the model's code
+    hole's scope does not hold (``SCOPE_REFUSED``) or not of its hole's declared result kind (``RESULT_REFUSED``) ·
+    ``code_wrong`` for an observer failure in the model's code
     (``observer_fault`` names one of ``MODEL_OBSERVER_FAULTS``) · ``""``: the evidence is ambiguous, and the receiver
     decides."""
     if isinstance(ending, str) and ending in ROUTES:
         return ROUTES[ending]
-    if isinstance(ending, str) and ending.startswith(SCOPE_REFUSED):
+    if isinstance(ending, str) and ending.startswith((SCOPE_REFUSED, RESULT_REFUSED)):
         return "code_wrong"
     if observer_fault(decision) in MODEL_OBSERVER_FAULTS:
         return "code_wrong"

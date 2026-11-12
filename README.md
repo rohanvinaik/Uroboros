@@ -120,6 +120,17 @@ A certificate also says what it could not prove. In the billing example, Qwen3.5
 
 ---
 
+## Where it is going
+
+Today a chat model writes the contract and the person confirms its premises. The next stage moves the whole contract onto the local machine, and as little of it as possible is written by any model.
+- **The prose is read deterministically.** A brief is read by [GSE for code](docs/SEMANTICS.md), the owner's geometric semantic encoding re-instantiated for programs, into the function's premises.
+- **The rest of the contract follows from the premises:** the dependencies, the signatures, the scaffold, and intent tests of both signs.
+- **The local model is held to small choices.** It answers only the finite, typed questions the reading leaves open, under the same schema-enforced decoding it already writes code with. The person stays exactly what the theory says they must be: the teacher who confirms.
+
+The design and its measurements are in [ARCHITECTURE.md](docs/ARCHITECTURE.md), under the third stage.
+
+---
+
 ## Run it
 
 You need Git, [uv](https://docs.astral.sh/uv/) and a running [Ollama](https://ollama.com) server. Not yet on PyPI. The trilogy builds as one: check out Detective and Wesker beside this repository (`../Detective`, `../Wesker`), then run from the Uroboros checkout:

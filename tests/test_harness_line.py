@@ -398,4 +398,5 @@ def test_a_fill_refused_for_naming_what_its_scope_does_not_hold_is_reissued_as_c
     from uroboros.harness.line import route_handback
 
     assert route_handback("bad_reply:scope:merge_ranges", {}) == "code_wrong"
+    assert route_handback("bad_reply:result_type:joins", {}) == "code_wrong"  # a hole's declared result kind, likewise
     assert route_handback("bad_reply:policy", {}) == ""

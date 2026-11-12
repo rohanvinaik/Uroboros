@@ -1,14 +1,22 @@
 # Architecture
 
-Uroboros puts a checked contract between the frontier author and a local build driven by Detective over Wesker. The contract records the intended interfaces, dependencies, and executable obligations. It can fix AST structure and declare which values or subtrees remain open.
+Uroboros puts a checked contract between the person's intent and a local build driven by Detective over Wesker. The contract records the intended interfaces, dependencies and executable obligations, and the function's premises: the brief, typed, as the teacher confirmed it. It can fix AST structure and declare which values or subtrees remain open.
+
+**Reading guide.** This document is the design and its build record, and it grew in stages:
+- [Authority](#authority) and [Execution](#execution): who decides what, and the path a contract takes from seat to admission, as it runs today.
+- [The design in the theory's terms](#the-design-in-the-theorys-terms): why it is shaped this way. Specification complexity is a teaching dimension, the teaching set needs a teacher, and a judge must be able to disagree with the writer.
+- [The build](#the-build): items 1 to 10, the first stage (the junction, questions, routing, σ, the sandbox) and the second (premises, exact deciders, the authoring gate, scope and archetypes, the brief reader). Each stage has its pass brief, results and engineering packet.
+- [The third stage](#the-third-stage-the-contract-written-locally): items 11 to 14, the contract written by the local model, deterministically wherever the brief allows. Item 11 is GSE for code, the semantic platform, described in full in [SEMANTICS.md](SEMANTICS.md).
+
+[CODING.md](CODING.md) is the runbook for turning a brief into a run, and the record of every trial. The [README](../README.md) is the outside view.
 
 ## Authority
 
 | Component | Authority |
 |---|---|
-| Person | Chooses what the program should do and which failures it should expose |
-| Frontier author | Defines the functions and dependencies, writes intent tests of both signs, and checks the contract |
-| Local model | Fills open AST cells, supplies a scoped witness when Detective asks, classifies an ambiguous hand-back, or, as the junction's judge, reads a pinned record against the intent. A reading is only ever a proposal: a contradiction becomes a derived test that the teacher must confirm |
+| Person (the teacher) | Chooses what the program should do and which failures it should expose; confirms each function's premises from their plain-words restatement, and answers the questions the premises leave open |
+| Frontier author (today) | Defines the functions and dependencies, writes intent tests of both signs and the premises, and checks the contract. The third stage moves this seat to the local model, with as much as possible derived rather than written |
+| Local model | Fills open AST cells, supplies a scoped witness when Detective asks, and classifies an ambiguous hand-back. It never judges a witness: the premises' exact deciders do (item 7) |
 | Harness | Validates and renders ASTs, bounds repair, follows Detective's typed decisions, and controls placement |
 | Wesker | Generates the AST mutations for the declared regime |
 | Detective | Measures the alternatives, verifies pins, and emits the typed next action or residual |
@@ -303,6 +311,19 @@ Unknowns, each with the observation that settles it:
 - (d) How much of the eight briefs the platform reads: its read and refusal table, as item 10's, before and after the owner's lexicon lands. Its readings must agree with the authored premises by mutual entailment, and keep argument swaps and clause orders distinct.
 - (e) Whether derived intent tests are as strong as authored ones: Detective's kill rate on each example's reference, under derived tests and under the authored ones.
 - (f) What the local 4B gets right in the contract writer's seat today: a baseline on the eight briefs.
+
+**(f), measured 2026-11-12** (`scripts/author_benchmark.py`): Qwen3.5 4B in today's contract writer's seat, one call per brief at temperature 0, given each form's module path, function names, parameters and prose.
+- **Seated 0 of 8.** Every reply was refused before the gate. The causes:
+  - `combines` named the parameters or the function itself;
+  - objects were named after AST node types, read from the seat's own record;
+  - signatures were free-form.
+- **No test function anywhere.** Intent test sources were bare expressions, and test import lines were not imports. The contract verdict had accepted both; it now refuses them (`no_test_function`, `bad_test_import`).
+- **What derives instead:**
+  - `combines`, from which functions a brief mentions: right on 8 of 8 briefs, where the 4B got 0 of 7;
+  - the path, the names, the parameters and the test imports, which the brief already holds;
+  - the scaffold, where the premises' shape settles it: a definition alone is one expression hole, 3 of 3.
+
+So the seat is not re-measured as it stands. It is rebuilt as item 13 says: derive what derives, and hold the model to finite choices for the rest.
 
 The second stage's mechanical leftovers run beside it: per-hole result types, the failing forms moved onto archetypes where one fits, σ-routing calibrated from the live runs, the authoring gate rerun by the line, and the deciders' measurement completed.
 
