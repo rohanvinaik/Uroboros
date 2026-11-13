@@ -1,0 +1,69 @@
+{
+ "stage": "17-executable-inquiry-r2",
+ "commit": "38ac336858dd6ee822b53cd806b76b0435b55ff0",
+ "tree": "85fb5c1ba3289b9630384be514dd81b3dcfe7430",
+ "started_utc": "2026-11-13T05:23:38.909000+00:00",
+ "outcome": "passed",
+ "checks": [
+  {
+   "argv": [
+    "uvx",
+    "ruff",
+    "check",
+    "tests/test_budget_inquiry.py",
+    "tests/test_inquiry.py",
+    "tests/test_inquiry_line.py",
+    "tests/test_inquiry_progress.py",
+    "uroboros/harness/inquiry.py"
+   ],
+   "exit": 0,
+   "required": true,
+   "log": "ruff.log"
+  },
+  {
+   "argv": [
+    "bash",
+    "scripts/ci_local.sh"
+   ],
+   "exit": 0,
+   "required": true,
+   "log": "gate.log"
+  },
+  {
+   "argv": [
+    "uv",
+    "run",
+    "--no-sync",
+    "python",
+    "-c",
+    "import pathlib,uroboros; assert pathlib.Path(uroboros.__file__).resolve().parent == pathlib.Path.cwd()/'uroboros'; print(uroboros.__file__)"
+   ],
+   "exit": 0,
+   "required": true,
+   "log": "import-origin.log"
+  },
+  {
+   "argv": [
+    "uvx",
+    "ty",
+    "check",
+    "uroboros/harness"
+   ],
+   "exit": 1,
+   "required": false,
+   "log": "types.log"
+  },
+  {
+   "argv": [
+    "git",
+    "diff",
+    "--check"
+   ],
+   "exit": 0,
+   "required": true,
+   "log": "diff-check.log"
+  }
+ ],
+ "source_unchanged": true,
+ "finished_utc": "2026-11-13T05:30:50.547409+00:00"
+}

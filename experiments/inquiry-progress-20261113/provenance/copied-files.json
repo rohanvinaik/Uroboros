@@ -1,0 +1,54 @@
+{
+  "helpers/followup.py": {
+    "source": "/Users/rohanvinaik/tools/Uroboros/.detective/completion-drafts/live-followup/run_followup.py",
+    "sha256": "3bfd3920182cb037e4445c383b9e659e5e1ac045a9c73fbcc55aa2be2dd42a38"
+  },
+  "helpers/PLAN.md": {
+    "source": "/Users/rohanvinaik/tools/Uroboros/.detective/completion-drafts/live-followup/PLAN.md",
+    "sha256": "c47f3b50646f79f6621488177746fd0a0c2b469eca4f5b7b43463c70021bc373"
+  },
+  "helpers/retained.py": {
+    "source": "/Users/rohanvinaik/tools/Uroboros/.detective/completion-drafts/retained-followup/run_retained.py",
+    "sha256": "1c802c76ab34f7591a7142cd5d13e6a20e3b309e18cf9fe667101a28034f91c9"
+  },
+  "helpers/postfix.py": {
+    "source": "/Users/rohanvinaik/tools/Uroboros/.detective/completion-drafts/postfix-followup/run_postfix.py",
+    "sha256": "9146eaec2917730506a2ed885f3d366eaef7247c9ec6bcf187fa530a59e53d80"
+  },
+  "helpers/campaign.py": {
+    "source": "/Users/rohanvinaik/tools/Uroboros/experiments/fresh-campaign-20261113/run_campaign.py",
+    "sha256": "bfe15ec765919cb80fdb4b702a3c1999fdb0c52e18d6e5b1dea8364782a334e6"
+  },
+  "provenance/previous-basis.json": {
+    "source": "/Users/rohanvinaik/tools/Uroboros/.detective/fresh-campaign/local4b-followup-01/basis.json",
+    "sha256": "6db2bcfe0f254103d2aee1a82055e34a23be0491c596f4b9f0c5fa156e00b966"
+  },
+  "provenance/seed-preparation.json": {
+    "source": "/Users/rohanvinaik/tools/Uroboros/.detective/completion-drafts/retained-followup/preparation.json",
+    "sha256": "a7fd1e5ab1258dce4f6824b7a8b565a99789bd3e203caa7c1df738762a0861ce"
+  },
+  "seed.learning.json": {
+    "source": "/Users/rohanvinaik/tools/Uroboros/.detective/completion-drafts/retained-followup/seed.learning.json",
+    "sha256": "6625f2840571a081340aa04e5c02043ed57266ef5fd3fdc13e943c8602aca423"
+  },
+  "provenance/run_length_encode.confirmation.json": {
+    "source": "/Users/rohanvinaik/tools/Uroboros/.detective/fresh-campaign/live-20261113-pilot-01/controlled/run_length_encode/confirmation/confirmation.json",
+    "sha256": "6f7ec5f3fa43cb90fb2230737e2f7098f29ced9c009ebc67d7f48659ce411c71"
+  },
+  "provenance/split_escaped.confirmation.json": {
+    "source": "/Users/rohanvinaik/tools/Uroboros/.detective/fresh-campaign/live-20261113-pilot-01/controlled/split_escaped/confirmation/confirmation.json",
+    "sha256": "a79ba7ab52eb75a8c1ba23c3b543873fc2f250246f9b1c90b6fc3f52d803eabb"
+  },
+  "preparation/acceptance/run_length_encode.py": {
+    "source": "/Users/rohanvinaik/tools/Uroboros/experiments/fresh-campaign-20261113/preparation/acceptance/run_length_encode.py",
+    "sha256": "58bddd45d7eb2edae192698693085f5904abb75916af8617a6773970036c173a"
+  },
+  "preparation/acceptance/split_escaped.py": {
+    "source": "/Users/rohanvinaik/tools/Uroboros/experiments/fresh-campaign-20261113/preparation/acceptance/split_escaped.py",
+    "sha256": "d3383692eabeab8d27454bd5378375b544f1fb9c9a0dbc4253bd7353552c0bf8"
+  },
+  "preparation/acceptance/acceptance_common.py": {
+    "source": "/Users/rohanvinaik/tools/Uroboros/experiments/fresh-campaign-20261113/preparation/acceptance/acceptance_common.py",
+    "sha256": "b84e4122e901f27e1474c3a4264410f8456dcc8c237ff6f8155a755a58576681"
+  }
+}

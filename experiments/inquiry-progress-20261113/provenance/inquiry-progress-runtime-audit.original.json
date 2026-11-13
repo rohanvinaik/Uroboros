@@ -1,0 +1,532 @@
+{
+  "format": "uroboros.runtime-path-audit/1",
+  "observed_utc": "2026-11-13T05:46:16.956421+00:00",
+  "status": "diagnosed_without_live_calls",
+  "cause": "Original helper adds the repository root to sys.path, exposing root egg-info plus installed editable dist-info. Portable direct-script adapter restores the caller path, which omits the repository root and exposes only dist-info. Prepending root to python -c retains its empty-string cwd entry and exposes egg-info twice. Replacing that entry exposes it once.",
+  "metadata": [
+    {
+      "directory": "/Users/rohanvinaik/tools/Uroboros/.venv/lib/python3.14/site-packages/uroboros_refactor-0.1.0.dist-info",
+      "files": {
+        "INSTALLER": "e6184ce10e266134fdcfa401e8f1a95005bcd4f18d16b62b757323e2833fe9a9",
+        "METADATA": "c783b1651b067fdc8f9d6ab9d09ad044129293ae89bf0422d953b102ccf97887",
+        "RECORD": "4c3ab8c6566441793507f7a9566eda63cac6728c6de54a2164bd3685dc7b2cdb",
+        "REQUESTED": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "WHEEL": "98e75747d0b7c0c568bfb71263c3d8f970b3a374a6996087bc642be5cb09a1aa",
+        "direct_url.json": "97b36951c92bf8482d7a65be06a0507b9864bb13e4085054af1155a16bb7bd65",
+        "entry_points.txt": "3f60c5eb124de86f9b256fccac1f0a7b530c00921269715c414d6f70b3947a5e",
+        "top_level.txt": "0db77de4ab5101f48786f103446a4acc4eac5bc63cb1a5f8120ff00bb3667d5f",
+        "uv_build.json": "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a",
+        "uv_cache.json": "88e60fca78af9627d990eabfbdb9c4d542b6ed40513a9cd8d2a4a511f967e46d"
+      }
+    },
+    {
+      "directory": "/Users/rohanvinaik/tools/Uroboros/uroboros_refactor.egg-info",
+      "files": {
+        "PKG-INFO": "c783b1651b067fdc8f9d6ab9d09ad044129293ae89bf0422d953b102ccf97887",
+        "SOURCES.txt": "7cea06bb26da671722d83482fc28c7b5d4688050d7ad49fcb422ef88d9783dc5",
+        "dependency_links.txt": "01ba4719c80b6fe911b091a7c05124b64eeece964e09c058ef8f9805daca546b",
+        "entry_points.txt": "3f60c5eb124de86f9b256fccac1f0a7b530c00921269715c414d6f70b3947a5e",
+        "requires.txt": "6a9fbb1b5fa2a74dbd22d920fae941c46bdb9eddd26352bc9db1c5d4cec6c54d",
+        "top_level.txt": "0db77de4ab5101f48786f103446a4acc4eac5bc63cb1a5f8120ff00bb3667d5f"
+      }
+    }
+  ],
+  "same_current_core_metadata_bytes": true,
+  "scenarios": {
+    "direct_script": {
+      "sys_path": [
+        "/Users/rohanvinaik/tools/Uroboros/.detective/completion-drafts/inquiry-progress-01",
+        "/Users/rohanvinaik/.local/share/uv/python/cpython-3.14.7-macos-aarch64-none/lib/python314.zip",
+        "/Users/rohanvinaik/.local/share/uv/python/cpython-3.14.7-macos-aarch64-none/lib/python3.14",
+        "/Users/rohanvinaik/.local/share/uv/python/cpython-3.14.7-macos-aarch64-none/lib/python3.14/lib-dynload",
+        "/Users/rohanvinaik/tools/Uroboros/.venv/lib/python3.14/site-packages",
+        "__editable__.uroboros_refactor-0.1.0.finder.__path_hook__",
+        "/Users/rohanvinaik/tools/Detective",
+        "/Users/rohanvinaik/tools/Wesker"
+      ],
+      "uroboros_records": [
+        {
+          "name": "uroboros-refactor",
+          "version": "0.1.0",
+          "path": "/Users/rohanvinaik/tools/Uroboros/.venv/lib/python3.14/site-packages/uroboros_refactor-0.1.0.dist-info",
+          "resolved_path": "/Users/rohanvinaik/tools/Uroboros/.venv/lib/python3.14/site-packages/uroboros_refactor-0.1.0.dist-info"
+        }
+      ],
+      "changed_runtime_fields_from_original": [
+        "packages"
+      ],
+      "runtime": {
+        "python": "3.14.7 (main, Sep  1 2026, 14:05:28) [Clang 22.1.3 ]",
+        "executable": "/Users/rohanvinaik/.local/share/uv/python/cpython-3.14.7-macos-aarch64-none/bin/python3.14",
+        "executable_sha256": "e925fab5e8f595817ff36ff28e214b91520c040d5b7d47249b0199bc5f68015e",
+        "platform": "macOS-27.2-arm64-arm-64bit-Mach-O",
+        "packages": [
+          [
+            "Pygments",
+            "2.20.0"
+          ],
+          [
+            "Wesker",
+            "1.2.2"
+          ],
+          [
+            "detective-spec",
+            "1.2.2"
+          ],
+          [
+            "iniconfig",
+            "2.3.0"
+          ],
+          [
+            "packaging",
+            "26.3"
+          ],
+          [
+            "pluggy",
+            "1.6.0"
+          ],
+          [
+            "pytest",
+            "9.1.1"
+          ],
+          [
+            "ruff",
+            "0.16.1"
+          ],
+          [
+            "uroboros-refactor",
+            "0.1.0"
+          ]
+        ],
+        "import_origins": {
+          "uroboros": "/Users/rohanvinaik/tools/Uroboros/uroboros/__init__.py",
+          "Detective": "/Users/rohanvinaik/tools/Detective/Detective/__init__.py",
+          "Wesker": "/Users/rohanvinaik/tools/Wesker/Wesker/__init__.py"
+        },
+        "cassette_libraries": [
+          "/Users/rohanvinaik/tools/Uroboros/uroboros/harness/cassettes"
+        ]
+      }
+    },
+    "prepend_explicit_root": {
+      "sys_path": [
+        "/Users/rohanvinaik/tools/Uroboros",
+        "/Users/rohanvinaik/tools/Uroboros/.detective/completion-drafts/inquiry-progress-01",
+        "",
+        "/Users/rohanvinaik/.local/share/uv/python/cpython-3.14.7-macos-aarch64-none/lib/python314.zip",
+        "/Users/rohanvinaik/.local/share/uv/python/cpython-3.14.7-macos-aarch64-none/lib/python3.14",
+        "/Users/rohanvinaik/.local/share/uv/python/cpython-3.14.7-macos-aarch64-none/lib/python3.14/lib-dynload",
+        "/Users/rohanvinaik/tools/Uroboros/.venv/lib/python3.14/site-packages",
+        "__editable__.uroboros_refactor-0.1.0.finder.__path_hook__",
+        "/Users/rohanvinaik/tools/Detective",
+        "/Users/rohanvinaik/tools/Wesker"
+      ],
+      "uroboros_records": [
+        {
+          "name": "uroboros-refactor",
+          "version": "0.1.0",
+          "path": "/Users/rohanvinaik/tools/Uroboros/uroboros_refactor.egg-info",
+          "resolved_path": "/Users/rohanvinaik/tools/Uroboros/uroboros_refactor.egg-info"
+        },
+        {
+          "name": "uroboros-refactor",
+          "version": "0.1.0",
+          "path": "uroboros_refactor.egg-info",
+          "resolved_path": "/Users/rohanvinaik/tools/Uroboros/uroboros_refactor.egg-info"
+        },
+        {
+          "name": "uroboros-refactor",
+          "version": "0.1.0",
+          "path": "/Users/rohanvinaik/tools/Uroboros/.venv/lib/python3.14/site-packages/uroboros_refactor-0.1.0.dist-info",
+          "resolved_path": "/Users/rohanvinaik/tools/Uroboros/.venv/lib/python3.14/site-packages/uroboros_refactor-0.1.0.dist-info"
+        }
+      ],
+      "changed_runtime_fields_from_original": [
+        "packages"
+      ],
+      "runtime": {
+        "python": "3.14.7 (main, Sep  1 2026, 14:05:28) [Clang 22.1.3 ]",
+        "executable": "/Users/rohanvinaik/.local/share/uv/python/cpython-3.14.7-macos-aarch64-none/bin/python3.14",
+        "executable_sha256": "e925fab5e8f595817ff36ff28e214b91520c040d5b7d47249b0199bc5f68015e",
+        "platform": "macOS-27.2-arm64-arm-64bit-Mach-O",
+        "packages": [
+          [
+            "Pygments",
+            "2.20.0"
+          ],
+          [
+            "Wesker",
+            "1.2.2"
+          ],
+          [
+            "detective-spec",
+            "1.2.2"
+          ],
+          [
+            "iniconfig",
+            "2.3.0"
+          ],
+          [
+            "packaging",
+            "26.3"
+          ],
+          [
+            "pluggy",
+            "1.6.0"
+          ],
+          [
+            "pytest",
+            "9.1.1"
+          ],
+          [
+            "ruff",
+            "0.16.1"
+          ],
+          [
+            "uroboros-refactor",
+            "0.1.0"
+          ],
+          [
+            "uroboros-refactor",
+            "0.1.0"
+          ],
+          [
+            "uroboros-refactor",
+            "0.1.0"
+          ]
+        ],
+        "import_origins": {
+          "uroboros": "/Users/rohanvinaik/tools/Uroboros/uroboros/__init__.py",
+          "Detective": "/Users/rohanvinaik/tools/Detective/Detective/__init__.py",
+          "Wesker": "/Users/rohanvinaik/tools/Wesker/Wesker/__init__.py"
+        },
+        "cassette_libraries": [
+          "/Users/rohanvinaik/tools/Uroboros/uroboros/harness/cassettes"
+        ]
+      }
+    },
+    "replace_cwd_entry": {
+      "sys_path": [
+        "/Users/rohanvinaik/tools/Uroboros",
+        "/Users/rohanvinaik/tools/Uroboros/.detective/completion-drafts/inquiry-progress-01",
+        "/Users/rohanvinaik/.local/share/uv/python/cpython-3.14.7-macos-aarch64-none/lib/python314.zip",
+        "/Users/rohanvinaik/.local/share/uv/python/cpython-3.14.7-macos-aarch64-none/lib/python3.14",
+        "/Users/rohanvinaik/.local/share/uv/python/cpython-3.14.7-macos-aarch64-none/lib/python3.14/lib-dynload",
+        "/Users/rohanvinaik/tools/Uroboros/.venv/lib/python3.14/site-packages",
+        "__editable__.uroboros_refactor-0.1.0.finder.__path_hook__",
+        "/Users/rohanvinaik/tools/Detective",
+        "/Users/rohanvinaik/tools/Wesker"
+      ],
+      "uroboros_records": [
+        {
+          "name": "uroboros-refactor",
+          "version": "0.1.0",
+          "path": "/Users/rohanvinaik/tools/Uroboros/uroboros_refactor.egg-info",
+          "resolved_path": "/Users/rohanvinaik/tools/Uroboros/uroboros_refactor.egg-info"
+        },
+        {
+          "name": "uroboros-refactor",
+          "version": "0.1.0",
+          "path": "/Users/rohanvinaik/tools/Uroboros/.venv/lib/python3.14/site-packages/uroboros_refactor-0.1.0.dist-info",
+          "resolved_path": "/Users/rohanvinaik/tools/Uroboros/.venv/lib/python3.14/site-packages/uroboros_refactor-0.1.0.dist-info"
+        }
+      ],
+      "changed_runtime_fields_from_original": [],
+      "runtime": {
+        "python": "3.14.7 (main, Sep  1 2026, 14:05:28) [Clang 22.1.3 ]",
+        "executable": "/Users/rohanvinaik/.local/share/uv/python/cpython-3.14.7-macos-aarch64-none/bin/python3.14",
+        "executable_sha256": "e925fab5e8f595817ff36ff28e214b91520c040d5b7d47249b0199bc5f68015e",
+        "platform": "macOS-27.2-arm64-arm-64bit-Mach-O",
+        "packages": [
+          [
+            "Pygments",
+            "2.20.0"
+          ],
+          [
+            "Wesker",
+            "1.2.2"
+          ],
+          [
+            "detective-spec",
+            "1.2.2"
+          ],
+          [
+            "iniconfig",
+            "2.3.0"
+          ],
+          [
+            "packaging",
+            "26.3"
+          ],
+          [
+            "pluggy",
+            "1.6.0"
+          ],
+          [
+            "pytest",
+            "9.1.1"
+          ],
+          [
+            "ruff",
+            "0.16.1"
+          ],
+          [
+            "uroboros-refactor",
+            "0.1.0"
+          ],
+          [
+            "uroboros-refactor",
+            "0.1.0"
+          ]
+        ],
+        "import_origins": {
+          "uroboros": "/Users/rohanvinaik/tools/Uroboros/uroboros/__init__.py",
+          "Detective": "/Users/rohanvinaik/tools/Detective/Detective/__init__.py",
+          "Wesker": "/Users/rohanvinaik/tools/Wesker/Wesker/__init__.py"
+        },
+        "cassette_libraries": [
+          "/Users/rohanvinaik/tools/Uroboros/uroboros/harness/cassettes"
+        ]
+      }
+    },
+    "original_direct_helper": {
+      "sys_path": [
+        "/Users/rohanvinaik/tools/Uroboros",
+        "/Users/rohanvinaik/tools/Detective",
+        "/Users/rohanvinaik/tools/Wesker",
+        "/Users/rohanvinaik/tools/Uroboros/.detective/completion-drafts/live-followup",
+        "/Users/rohanvinaik/.local/share/uv/python/cpython-3.14.7-macos-aarch64-none/lib/python314.zip",
+        "/Users/rohanvinaik/.local/share/uv/python/cpython-3.14.7-macos-aarch64-none/lib/python3.14",
+        "/Users/rohanvinaik/.local/share/uv/python/cpython-3.14.7-macos-aarch64-none/lib/python3.14/lib-dynload",
+        "/Users/rohanvinaik/tools/Uroboros/.venv/lib/python3.14/site-packages",
+        "__editable__.uroboros_refactor-0.1.0.finder.__path_hook__",
+        "/Users/rohanvinaik/tools/Detective",
+        "/Users/rohanvinaik/tools/Wesker"
+      ],
+      "uroboros_records": [
+        {
+          "name": "uroboros-refactor",
+          "version": "0.1.0",
+          "path": "/Users/rohanvinaik/tools/Uroboros/uroboros_refactor.egg-info",
+          "resolved_path": "/Users/rohanvinaik/tools/Uroboros/uroboros_refactor.egg-info"
+        },
+        {
+          "name": "uroboros-refactor",
+          "version": "0.1.0",
+          "path": "/Users/rohanvinaik/tools/Uroboros/.venv/lib/python3.14/site-packages/uroboros_refactor-0.1.0.dist-info",
+          "resolved_path": "/Users/rohanvinaik/tools/Uroboros/.venv/lib/python3.14/site-packages/uroboros_refactor-0.1.0.dist-info"
+        }
+      ],
+      "changed_runtime_fields_from_original": [],
+      "runtime": {
+        "python": "3.14.7 (main, Sep  1 2026, 14:05:28) [Clang 22.1.3 ]",
+        "executable": "/Users/rohanvinaik/.local/share/uv/python/cpython-3.14.7-macos-aarch64-none/bin/python3.14",
+        "executable_sha256": "e925fab5e8f595817ff36ff28e214b91520c040d5b7d47249b0199bc5f68015e",
+        "platform": "macOS-27.2-arm64-arm-64bit-Mach-O",
+        "packages": [
+          [
+            "Pygments",
+            "2.20.0"
+          ],
+          [
+            "Wesker",
+            "1.2.2"
+          ],
+          [
+            "detective-spec",
+            "1.2.2"
+          ],
+          [
+            "iniconfig",
+            "2.3.0"
+          ],
+          [
+            "packaging",
+            "26.3"
+          ],
+          [
+            "pluggy",
+            "1.6.0"
+          ],
+          [
+            "pytest",
+            "9.1.1"
+          ],
+          [
+            "ruff",
+            "0.16.1"
+          ],
+          [
+            "uroboros-refactor",
+            "0.1.0"
+          ],
+          [
+            "uroboros-refactor",
+            "0.1.0"
+          ]
+        ],
+        "import_origins": {
+          "uroboros": "/Users/rohanvinaik/tools/Uroboros/uroboros/__init__.py",
+          "Detective": "/Users/rohanvinaik/tools/Detective/Detective/__init__.py",
+          "Wesker": "/Users/rohanvinaik/tools/Wesker/Wesker/__init__.py"
+        },
+        "cassette_libraries": [
+          "/Users/rohanvinaik/tools/Uroboros/uroboros/harness/cassettes"
+        ]
+      }
+    }
+  },
+  "launches": [
+    {
+      "campaign": "/Users/rohanvinaik/tools/Uroboros/.detective/fresh-campaign/local4b-inquiry-progress-01",
+      "launch_mode": "direct_script",
+      "python_invocation": [
+        ".venv/bin/python",
+        "-B",
+        ".detective/completion-drafts/inquiry-progress-01/run_progress.py",
+        "--out",
+        ".detective/fresh-campaign/local4b-inquiry-progress-01",
+        "--expected-head",
+        "83ed6c98789d4ba3e4e0c377fa4d6b955773706e"
+      ],
+      "invocation_provenance": "Parent supplied launch strategy; common arguments match the saved campaign receipt. Owned-run label is not captured here.",
+      "status_observed": "drifted",
+      "code": "progress:original_basis_drift:runtime",
+      "comparison_drift": [
+        "runtime"
+      ],
+      "completed_arm_receipts": 0,
+      "progress_receipt_sha256": "13ef58fea62cf1961b15a69d7bad985e520b6c710800067ff898535d9315bf9a",
+      "basis_sha256": "579280006d68768fbcf3818bd4050e31a298710940c3cf02308ef5512685793a",
+      "runtime_changed_fields_from_original": [
+        "packages"
+      ],
+      "uroboros_package_rows": 1,
+      "package_rows_removed": [
+        [
+          "uroboros-refactor",
+          "0.1.0"
+        ]
+      ],
+      "package_rows_added": [],
+      "all_other_runtime_fields_equal": {
+        "python": true,
+        "executable": true,
+        "executable_sha256": true,
+        "platform": true,
+        "import_origins": true,
+        "cassette_libraries": true
+      },
+      "model_wire_files": 0,
+      "wire_count_scope": "Closed preflight only"
+    },
+    {
+      "campaign": "/Users/rohanvinaik/tools/Uroboros/.detective/fresh-campaign/local4b-inquiry-progress-02",
+      "launch_mode": "prepend_explicit_root",
+      "python_invocation": [
+        ".venv/bin/python",
+        "-B",
+        "-c",
+        "import runpy, sys; from pathlib import Path; root=Path.cwd(); package=root/\".detective/completion-drafts/inquiry-progress-01\"; sys.path[:0]=[str(root),str(package)]; runpy.run_path(str(package/\"run_progress.py\"),run_name=\"__main__\")",
+        "--out",
+        ".detective/fresh-campaign/local4b-inquiry-progress-02",
+        "--expected-head",
+        "83ed6c98789d4ba3e4e0c377fa4d6b955773706e"
+      ],
+      "invocation_provenance": "Parent supplied launch strategy; common arguments match the saved campaign receipt. Owned-run label is not captured here.",
+      "status_observed": "drifted",
+      "code": "progress:original_basis_drift:runtime",
+      "comparison_drift": [
+        "runtime"
+      ],
+      "completed_arm_receipts": 0,
+      "progress_receipt_sha256": "7edd720c560a3526edc00697fa44cbfbea2ddb00159f7356fcfdee127a6d3236",
+      "basis_sha256": "63f0eb0a6707f659732be5b945d33476443da8ac5db7a85438cac5b7b00ee92b",
+      "runtime_changed_fields_from_original": [
+        "packages"
+      ],
+      "uroboros_package_rows": 3,
+      "package_rows_removed": [],
+      "package_rows_added": [
+        [
+          "uroboros-refactor",
+          "0.1.0"
+        ]
+      ],
+      "all_other_runtime_fields_equal": {
+        "python": true,
+        "executable": true,
+        "executable_sha256": true,
+        "platform": true,
+        "import_origins": true,
+        "cassette_libraries": true
+      },
+      "model_wire_files": 0,
+      "wire_count_scope": "Closed preflight only"
+    },
+    {
+      "campaign": "/Users/rohanvinaik/tools/Uroboros/.detective/fresh-campaign/local4b-inquiry-progress-03",
+      "launch_mode": "replace_cwd_entry",
+      "python_invocation": [
+        ".venv/bin/python",
+        "-B",
+        "-c",
+        "import runpy, sys; from pathlib import Path; root=Path.cwd(); package=root/\".detective/completion-drafts/inquiry-progress-01\"; sys.path[:1]=[str(root),str(package)]; runpy.run_path(str(package/\"run_progress.py\"),run_name=\"__main__\")",
+        "--out",
+        ".detective/fresh-campaign/local4b-inquiry-progress-03",
+        "--expected-head",
+        "83ed6c98789d4ba3e4e0c377fa4d6b955773706e"
+      ],
+      "invocation_provenance": "Parent supplied launch strategy; common arguments match the saved campaign receipt. Owned-run label is not captured here.",
+      "status_observed": "running",
+      "code": null,
+      "comparison_drift": [],
+      "completed_arm_receipts": 0,
+      "progress_receipt_sha256": "7ea5111df667cc9f58787f346e18595d6d97b5d1e2dab4ca5dab54f1c8f67ab6",
+      "basis_sha256": "ef26a07e6419c1644953f8b7e3ffccd59c6ec9ec06e62881a2b00210c9d36e01",
+      "runtime_changed_fields_from_original": [],
+      "uroboros_package_rows": 2,
+      "package_rows_removed": [],
+      "package_rows_added": [],
+      "all_other_runtime_fields_equal": {
+        "python": true,
+        "executable": true,
+        "executable_sha256": true,
+        "platform": true,
+        "import_origins": true,
+        "cassette_libraries": true
+      },
+      "model_wire_files": null,
+      "wire_count_scope": "Live run not censused by this audit"
+    }
+  ],
+  "sources": [
+    {
+      "file": "/Users/rohanvinaik/tools/Uroboros/.detective/completion-drafts/inquiry-progress-01/helpers/campaign.py",
+      "function": "runtime_snapshot",
+      "line": 237
+    },
+    {
+      "file": "/Users/rohanvinaik/tools/Uroboros/.detective/completion-drafts/inquiry-progress-01/helpers/followup.py",
+      "function": "instrument",
+      "line": 63
+    },
+    {
+      "file": "/Users/rohanvinaik/tools/Uroboros/.detective/completion-drafts/inquiry-progress-01/helpers/followup.py",
+      "function": "snapshot",
+      "line": 233
+    },
+    {
+      "file": "/Users/rohanvinaik/tools/Uroboros/.detective/completion-drafts/inquiry-progress-01/bundle.py",
+      "function": "helpers",
+      "line": 74
+    }
+  ],
+  "scope": [
+    "Frozen runner and comparison unchanged; no model, metadata endpoint, Detective or acceptance calls.",
+    "Current metadata paths and bytes measured; historical runtime snapshots record name/version pairs, not metadata byte hashes.",
+    "Saved interpreter hash, import origins, platform and cassette paths match exactly. Other package name/version rows match.",
+    "No claim that historical third-party installed file bytes are equal: those bytes were not included in the saved runtime schema.",
+    "Source-byte comparison still records the expected design.py, inquiry.py, line.py and observer relocation changes."
+  ]
+}

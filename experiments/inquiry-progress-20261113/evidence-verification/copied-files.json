@@ -1,0 +1,290 @@
+{
+  "format": "uroboros.inquiry-progress-evidence-copies/1",
+  "files": {
+    "gates/16-public-design-locals-r2/diff-check.log": {
+      "original_path": "/Users/rohanvinaik/tools/Uroboros/.detective/landing/gates/16-public-design-locals-r2/diff-check.log",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "byte_identical": true,
+      "classification": "original_gate_evidence"
+    },
+    "gates/16-public-design-locals-r2/gate.log": {
+      "original_path": "/Users/rohanvinaik/tools/Uroboros/.detective/landing/gates/16-public-design-locals-r2/gate.log",
+      "bytes": 5166,
+      "sha256": "f1a93d68aa3535802fe8c6d9ef3bee261bd8601cd231e5082c30d1a90bcc4689",
+      "byte_identical": true,
+      "classification": "original_gate_evidence"
+    },
+    "gates/16-public-design-locals-r2/import-origin.log": {
+      "original_path": "/Users/rohanvinaik/tools/Uroboros/.detective/landing/gates/16-public-design-locals-r2/import-origin.log",
+      "bytes": 118,
+      "sha256": "d7a3e530a29c8524098afd47ae035077195a5f768660159ed6200d684b79df9c",
+      "byte_identical": true,
+      "classification": "original_gate_evidence"
+    },
+    "gates/16-public-design-locals-r2/receipt.json": {
+      "original_path": "/Users/rohanvinaik/tools/Uroboros/.detective/landing/gates/16-public-design-locals-r2/receipt.json",
+      "bytes": 1231,
+      "sha256": "2cf55f76fb4fbc440b9a9028e030e627328d61c7245d7fc33c709302cb0e0cfa",
+      "byte_identical": true,
+      "classification": "original_gate_evidence"
+    },
+    "gates/16-public-design-locals-r2/ruff.log": {
+      "original_path": "/Users/rohanvinaik/tools/Uroboros/.detective/landing/gates/16-public-design-locals-r2/ruff.log",
+      "bytes": 19,
+      "sha256": "82b3e6a6c090a57601d22943bd23fca9218d1031dbe5a7b754092f9a156b4f18",
+      "byte_identical": true,
+      "classification": "original_gate_evidence"
+    },
+    "gates/16-public-design-locals-r2/source.json": {
+      "original_path": "/Users/rohanvinaik/tools/Uroboros/.detective/landing/gates/16-public-design-locals-r2/source.json",
+      "bytes": 48800,
+      "sha256": "bae4853a546313a0b7299aca974ebb841005cb755eed100766fe455cbf920381",
+      "byte_identical": true,
+      "classification": "original_gate_evidence"
+    },
+    "gates/16-public-design-locals-r2/types.log": {
+      "original_path": "/Users/rohanvinaik/tools/Uroboros/.detective/landing/gates/16-public-design-locals-r2/types.log",
+      "bytes": 89617,
+      "sha256": "c585485e6ea65421e96f25c2e12d6e7e4d24a06cad554bc440208313bb8e1629",
+      "byte_identical": true,
+      "classification": "original_gate_evidence"
+    },
+    "gates/17-executable-inquiry/gate.log": {
+      "original_path": "/Users/rohanvinaik/tools/Uroboros/.detective/landing/gates/17-executable-inquiry/gate.log",
+      "bytes": 10067,
+      "sha256": "b593451616a28f52dadd94536e46825af203c031f8a647b9f19718a1606b33b6",
+      "byte_identical": true,
+      "classification": "original_gate_evidence"
+    },
+    "gates/17-executable-inquiry/receipt.json": {
+      "original_path": "/Users/rohanvinaik/tools/Uroboros/.detective/landing/gates/17-executable-inquiry/receipt.json",
+      "bytes": 694,
+      "sha256": "5f8b45df7505b9a51f7e9d735f2d0eb4b6c1679179785fbd3da22fda39868fe1",
+      "byte_identical": true,
+      "classification": "original_gate_evidence"
+    },
+    "gates/17-executable-inquiry/ruff.log": {
+      "original_path": "/Users/rohanvinaik/tools/Uroboros/.detective/landing/gates/17-executable-inquiry/ruff.log",
+      "bytes": 19,
+      "sha256": "82b3e6a6c090a57601d22943bd23fca9218d1031dbe5a7b754092f9a156b4f18",
+      "byte_identical": true,
+      "classification": "original_gate_evidence"
+    },
+    "gates/17-executable-inquiry/source.json": {
+      "original_path": "/Users/rohanvinaik/tools/Uroboros/.detective/landing/gates/17-executable-inquiry/source.json",
+      "bytes": 49058,
+      "sha256": "6610b1f84fe287b4fdce4b9d227377b9e57e83f32394135f86897999a61e9d1c",
+      "byte_identical": true,
+      "classification": "original_gate_evidence"
+    },
+    "gates/17-executable-inquiry-r2/diff-check.log": {
+      "original_path": "/Users/rohanvinaik/tools/Uroboros/.detective/landing/gates/17-executable-inquiry-r2/diff-check.log",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "byte_identical": true,
+      "classification": "original_gate_evidence"
+    },
+    "gates/17-executable-inquiry-r2/gate.log": {
+      "original_path": "/Users/rohanvinaik/tools/Uroboros/.detective/landing/gates/17-executable-inquiry-r2/gate.log",
+      "bytes": 5147,
+      "sha256": "9c974612b16b7467fbe3084fcae4de83f9cf842f4943498e5db21ee3935f94e4",
+      "byte_identical": true,
+      "classification": "original_gate_evidence"
+    },
+    "gates/17-executable-inquiry-r2/import-origin.log": {
+      "original_path": "/Users/rohanvinaik/tools/Uroboros/.detective/landing/gates/17-executable-inquiry-r2/import-origin.log",
+      "bytes": 116,
+      "sha256": "b9f101ef87351dd525ca3a3cffa2911ba96075e8e5ef8897c761445a307c11c2",
+      "byte_identical": true,
+      "classification": "original_gate_evidence"
+    },
+    "gates/17-executable-inquiry-r2/receipt.json": {
+      "original_path": "/Users/rohanvinaik/tools/Uroboros/.detective/landing/gates/17-executable-inquiry-r2/receipt.json",
+      "bytes": 1302,
+      "sha256": "f3ec111122a9124a84bb60c33eab532a1cc8b91de8fb600fc57103ceb13644d3",
+      "byte_identical": true,
+      "classification": "original_gate_evidence"
+    },
+    "gates/17-executable-inquiry-r2/ruff.log": {
+      "original_path": "/Users/rohanvinaik/tools/Uroboros/.detective/landing/gates/17-executable-inquiry-r2/ruff.log",
+      "bytes": 19,
+      "sha256": "82b3e6a6c090a57601d22943bd23fca9218d1031dbe5a7b754092f9a156b4f18",
+      "byte_identical": true,
+      "classification": "original_gate_evidence"
+    },
+    "gates/17-executable-inquiry-r2/source.json": {
+      "original_path": "/Users/rohanvinaik/tools/Uroboros/.detective/landing/gates/17-executable-inquiry-r2/source.json",
+      "bytes": 49058,
+      "sha256": "76c80f1db03cd2c7ad119db622e3f8e8730f650c9aaf305edc46386f5725af41",
+      "byte_identical": true,
+      "classification": "original_gate_evidence"
+    },
+    "gates/17-executable-inquiry-r2/types.log": {
+      "original_path": "/Users/rohanvinaik/tools/Uroboros/.detective/landing/gates/17-executable-inquiry-r2/types.log",
+      "bytes": 89617,
+      "sha256": "c585485e6ea65421e96f25c2e12d6e7e4d24a06cad554bc440208313bb8e1629",
+      "byte_identical": true,
+      "classification": "original_gate_evidence"
+    },
+    "gates/18-bounded-value-error/diff-check.log": {
+      "original_path": "/Users/rohanvinaik/tools/Uroboros/.detective/landing/gates/18-bounded-value-error/diff-check.log",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "byte_identical": true,
+      "classification": "original_gate_evidence"
+    },
+    "gates/18-bounded-value-error/gate.log": {
+      "original_path": "/Users/rohanvinaik/tools/Uroboros/.detective/landing/gates/18-bounded-value-error/gate.log",
+      "bytes": 5206,
+      "sha256": "451bce8b7a5125adb74b2e54005afc6c9d7f98af56653277333a3afe70a16b0d",
+      "byte_identical": true,
+      "classification": "original_gate_evidence"
+    },
+    "gates/18-bounded-value-error/import-origin.log": {
+      "original_path": "/Users/rohanvinaik/tools/Uroboros/.detective/landing/gates/18-bounded-value-error/import-origin.log",
+      "bytes": 114,
+      "sha256": "0120a0b7a4b48504e511202d2f6c834102c14c207528513ed74a6abc2d8c6119",
+      "byte_identical": true,
+      "classification": "original_gate_evidence"
+    },
+    "gates/18-bounded-value-error/receipt.json": {
+      "original_path": "/Users/rohanvinaik/tools/Uroboros/.detective/landing/gates/18-bounded-value-error/receipt.json",
+      "bytes": 1241,
+      "sha256": "774c32e374b029ac6829aebeee4d0c4ad33ba546e461cfaa053e2545d3d10872",
+      "byte_identical": true,
+      "classification": "original_gate_evidence"
+    },
+    "gates/18-bounded-value-error/ruff.log": {
+      "original_path": "/Users/rohanvinaik/tools/Uroboros/.detective/landing/gates/18-bounded-value-error/ruff.log",
+      "bytes": 19,
+      "sha256": "82b3e6a6c090a57601d22943bd23fca9218d1031dbe5a7b754092f9a156b4f18",
+      "byte_identical": true,
+      "classification": "original_gate_evidence"
+    },
+    "gates/18-bounded-value-error/source.json": {
+      "original_path": "/Users/rohanvinaik/tools/Uroboros/.detective/landing/gates/18-bounded-value-error/source.json",
+      "bytes": 49164,
+      "sha256": "deec96a14bdc6bb8e6f34131ae276d15a9477d7e31a6f2622f3a65d6156e6398",
+      "byte_identical": true,
+      "classification": "original_gate_evidence"
+    },
+    "gates/18-bounded-value-error/types.log": {
+      "original_path": "/Users/rohanvinaik/tools/Uroboros/.detective/landing/gates/18-bounded-value-error/types.log",
+      "bytes": 89617,
+      "sha256": "c585485e6ea65421e96f25c2e12d6e7e4d24a06cad554bc440208313bb8e1629",
+      "byte_identical": true,
+      "classification": "original_gate_evidence"
+    },
+    "provenance/progress-launch.original.json": {
+      "original_path": "/Users/rohanvinaik/tools/Uroboros/.detective/landing/progress-launch.json",
+      "bytes": 7967,
+      "sha256": "549070985304e1578f3487a509bbf160b212141dfeb6b6fcb56a607725ef2c7c",
+      "byte_identical": true,
+      "classification": "original_launch_receipt"
+    },
+    "provenance/inquiry-progress-runtime-audit.original.json": {
+      "original_path": "/Users/rohanvinaik/tools/Uroboros/.detective/completion-drafts/inquiry-progress-runtime-audit.json",
+      "bytes": 20584,
+      "sha256": "154f74d001bbc63b642401ab4b261ea2aa92357ce412db4a0c84767d9c62985a",
+      "byte_identical": true,
+      "classification": "original_runtime_path_audit"
+    },
+    "regression/replay_retained_rle.py": {
+      "original_path": "/Users/rohanvinaik/tools/Uroboros/.detective/inquiry-progress-regression/replay_retained_rle.py",
+      "bytes": 10212,
+      "sha256": "cb576785cd3510174128f596d0f6f1f3ae915845c4a8a6111ee57da7970a2d06",
+      "byte_identical": true,
+      "classification": "original_bounded_regression_evidence"
+    },
+    "regression/receipt.json": {
+      "original_path": "/Users/rohanvinaik/tools/Uroboros/.detective/inquiry-progress-regression/receipt.json",
+      "bytes": 30400,
+      "sha256": "221d9c1dd52588c9c1e6a3573d4ad47ae3a64e6a16be12dac402b05a55abc4b8",
+      "byte_identical": true,
+      "classification": "original_bounded_regression_evidence"
+    },
+    "detective/converge__source_contract.txt": {
+      "original_path": "/Users/rohanvinaik/tools/Uroboros/.detective/reports/converge__source_contract.txt",
+      "bytes": 17937,
+      "sha256": "249e1681c7c2b76c7a3faf7541517c57e05ddc5a8600cbd1252513641741a19a",
+      "byte_identical": true,
+      "classification": "qualified_detective_report_preserved"
+    },
+    "detective/decompose__source_contract.txt": {
+      "original_path": "/Users/rohanvinaik/tools/Uroboros/.detective/reports/decompose__source_contract.txt",
+      "bytes": 19185,
+      "sha256": "85c611324c4f6cc46db93bf9a0b1cf560fb4a4cd01a1e3479bc1e9707b1bad69",
+      "byte_identical": true,
+      "classification": "qualified_detective_report_preserved"
+    },
+    "detective/plan_uroboros_harness_inquiry_py.txt": {
+      "original_path": "/Users/rohanvinaik/tools/Uroboros/.detective/reports/plan_uroboros_harness_inquiry_py.txt",
+      "bytes": 10763,
+      "sha256": "34e3231673fce49d12c061ff2ed77f5a880a994b1957705831e458419ae384f7",
+      "byte_identical": true,
+      "classification": "qualified_detective_report_preserved"
+    },
+    "detective/stale-invalid/source-contract-stale.txt": {
+      "original_path": "/Users/rohanvinaik/tools/Uroboros/.detective/landing/source-contract-stale.txt",
+      "bytes": 17642,
+      "sha256": "f88b00af6e7eaf2ba44560e904873ea26726d7e173bf00b426334c7a8a8ba1d7",
+      "byte_identical": true,
+      "classification": "stale_invalid_historical_report_owner_qualified"
+    },
+    "primary/local4b-inquiry-progress-03/progress.json": {
+      "original_path": "/Users/rohanvinaik/tools/Uroboros/.detective/fresh-campaign/local4b-inquiry-progress-03/progress.json",
+      "bytes": 173713,
+      "sha256": "0bbe208780641f007e2dbccffd385232947997193ba6ce3addb35cec73b9cc23",
+      "byte_identical": true,
+      "classification": "original_closed_run_primary_receipt"
+    },
+    "primary/local4b-inquiry-progress-03/00-split_escaped-inquiry-2/result.json": {
+      "original_path": "/Users/rohanvinaik/tools/Uroboros/.detective/fresh-campaign/local4b-inquiry-progress-03/00-split_escaped-inquiry-2/result.json",
+      "bytes": 65543,
+      "sha256": "b43db38b13ebd2b075ea19e84d0b7669421cd91be220741796e8eef9de8d46ad",
+      "byte_identical": true,
+      "classification": "original_closed_run_primary_receipt"
+    },
+    "primary/local4b-inquiry-progress-03/01-run_length_encode-inquiry-2/result.json": {
+      "original_path": "/Users/rohanvinaik/tools/Uroboros/.detective/fresh-campaign/local4b-inquiry-progress-03/01-run_length_encode-inquiry-2/result.json",
+      "bytes": 93312,
+      "sha256": "7c0be28c3dedb5542ba23b29a9b9bdb92995f30a8341a2265bb8ee581e7cf30c",
+      "byte_identical": true,
+      "classification": "original_closed_run_primary_receipt"
+    }
+  },
+  "source_bytes_unchanged": true,
+  "preserved_existing_files": {
+    "seed.learning.json": "6625f2840571a081340aa04e5c02043ed57266ef5fd3fdc13e943c8602aca423",
+    "bundle.py": "cd0b8fdd0c967903c5ff494a02cc4e9e71407467684838c29708a06849bb550d",
+    "archive_run.py": "90a6e5beccac9b0c7c1fe5a27c5f0b6a483cc15d2e5e3db3291b2dd7d0a9e132",
+    "archival-manifest.json": "b9c01efe36cbe64150abf8bde98cf7524cc4c72b75d2763fda726b1ea923999c",
+    "test_progress.py": "5f65679cb46b29856f19296ed83058aa2354cceb15a3d914dff37db2badf46c0",
+    "README.md": "c9d6d8df887abcc7147137d1ee03ca22224ae2b94099b444fc42d7219b679dd3",
+    "verify_archive.py": "845dc8e7b9142ddb79e8815d40eab5952aed65b1819765200fc781752fc03d86",
+    "INDEX.md": "10471b1f82e6785de8f2e3624e2d830dfec8a9281ec8ac6963fd6ddcd5b7251e",
+    "wire_cli.py": "3d7b3d7e0ed81126dce61f6d55a3a6735294a645b432ef92dbab0f72f5302e02",
+    "manifest.json": "58f06742b53fccdd7a3cd930989571b1324a46c2c9c2a7acd508c6b6fa9d2d77",
+    "PLAN.md": "6cd67821301831181b1194fc4ad05a6dd34d9f091910777a3d580d9c12f8c1be",
+    "verification.json": "dd727a99df80b04ac785b0dfbfa6967bb326586ff188d9f6887a5778b5c15288",
+    "run_progress.py": "cea518519489a1ed938cb27e9a5cc7fa628b01b47068ac7c5e5f73620f787354",
+    "provenance/run_length_encode.confirmation.json": "6f7ec5f3fa43cb90fb2230737e2f7098f29ced9c009ebc67d7f48659ce411c71",
+    "provenance/split_escaped.confirmation.json": "a79ba7ab52eb75a8c1ba23c3b543873fc2f250246f9b1c90b6fc3f52d803eabb",
+    "provenance/copied-files.json": "29ca6352aa80fecac03dadd255a27ae0457b98e7c244d582034ef2ec6a55065a",
+    "provenance/inputs.json": "64cd37f0cfde529a75047825298d468e58c3b34b53675f3967e848f45df6e17a",
+    "provenance/seed-preparation.json": "a7fd1e5ab1258dce4f6824b7a8b565a99789bd3e203caa7c1df738762a0861ce",
+    "provenance/previous-inquiry-runtime.json": "64d465c5ff8b3f85f4ef55538b6b31a8e881f7742777396341154db72fcfcc19",
+    "provenance/previous-basis.json": "6db2bcfe0f254103d2aee1a82055e34a23be0491c596f4b9f0c5fa156e00b966",
+    "helpers/retained.py": "1c802c76ab34f7591a7142cd5d13e6a20e3b309e18cf9fe667101a28034f91c9",
+    "helpers/postfix.py": "9146eaec2917730506a2ed885f3d366eaef7247c9ec6bcf187fa530a59e53d80",
+    "helpers/campaign.py": "bfe15ec765919cb80fdb4b702a3c1999fdb0c52e18d6e5b1dea8364782a334e6",
+    "helpers/followup.py": "3bfd3920182cb037e4445c383b9e659e5e1ac045a9c73fbcc55aa2be2dd42a38",
+    "helpers/PLAN.md": "c47f3b50646f79f6621488177746fd0a0c2b469eca4f5b7b43463c70021bc373",
+    "inputs/split_escaped.json": "68593fcf4379bae7aea804df9d81dd065b6bbc811c3560bea3b291062318bc08",
+    "inputs/run_length_encode.json": "0343c0a87d02984f683621708b4a246ea3d4b907cbee682883e11696efcff4b4",
+    "preparation/acceptance/acceptance_common.py": "b84e4122e901f27e1474c3a4264410f8456dcc8c237ff6f8155a755a58576681",
+    "preparation/acceptance/run_length_encode.py": "58bddd45d7eb2edae192698693085f5904abb75916af8617a6773970036c173a",
+    "preparation/acceptance/split_escaped.py": "d3383692eabeab8d27454bd5378375b544f1fb9c9a0dbc4253bd7353552c0bf8"
+  }
+}

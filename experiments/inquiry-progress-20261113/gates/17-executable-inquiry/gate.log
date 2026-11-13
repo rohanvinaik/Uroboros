@@ -1,0 +1,157 @@
+
+== receipt
+revision 70005e8
+uv 0.13.8 (3d97a6aad 2026-11-12 aarch64-apple-darwin)
+
+== sync (frozen)
+Using CPython 3.14.7
+Creating virtual environment at: .venv
+Resolved 10 packages in 6ms
+   Building detective-spec @ file:///Users/rohanvinaik/tools/Uroboros/.detective/landing/exports/17-executable-inquiry/Detective
+   Building wesker @ file:///Users/rohanvinaik/tools/Uroboros/.detective/landing/exports/17-executable-inquiry/Wesker
+   Building uroboros-refactor @ file:///Users/rohanvinaik/tools/Uroboros/.detective/landing/exports/17-executable-inquiry/Uroboros
+      Built wesker @ file:///Users/rohanvinaik/tools/Uroboros/.detective/landing/exports/17-executable-inquiry/Wesker
+      Built detective-spec @ file:///Users/rohanvinaik/tools/Uroboros/.detective/landing/exports/17-executable-inquiry/Detective
+      Built uroboros-refactor @ file:///Users/rohanvinaik/tools/Uroboros/.detective/landing/exports/17-executable-inquiry/Uroboros
+Prepared 3 packages in 628ms
+Installed 9 packages in 14ms
+ + detective-spec==1.2.2 (from file:///Users/rohanvinaik/tools/Uroboros/.detective/landing/exports/17-executable-inquiry/Detective)
+ + iniconfig==2.3.0
+ + packaging==26.3
+ + pluggy==1.6.0
+ + pygments==2.20.0
+ + pytest==9.1.1
+ + ruff==0.16.1
+ + uroboros-refactor==0.1.0 (from file:///Users/rohanvinaik/tools/Uroboros/.detective/landing/exports/17-executable-inquiry/Uroboros)
+ + wesker==1.2.2 (from file:///Users/rohanvinaik/tools/Uroboros/.detective/landing/exports/17-executable-inquiry/Wesker)
+
+== receipt (environment)
+python 3.14.7 /Users/rohanvinaik/tools/Uroboros/.detective/landing/exports/17-executable-inquiry/Uroboros/.venv/bin/python
+engines ok
+  /Users/rohanvinaik/tools/Detective 91cc3fb +uncommitted
+  /Users/rohanvinaik/tools/Wesker 2fbd029 +uncommitted
+sandbox sandboxed
+
+== fast suite
+........................................................................ [  2%]
+........................................................................ [  5%]
+........................................................................ [  8%]
+........................................................................ [ 10%]
+........................................................................ [ 13%]
+........................................................................ [ 16%]
+........................................................................ [ 18%]
+........................................................................ [ 21%]
+........................................................................ [ 24%]
+........................................................................ [ 27%]
+........................................................................ [ 29%]
+........................................................................ [ 32%]
+........................................................................ [ 35%]
+........................................................................ [ 37%]
+........................................................................ [ 40%]
+..............................FF........................................ [ 43%]
+........................................................................ [ 46%]
+........................................................................ [ 48%]
+........................................................................ [ 51%]
+........................................................................ [ 54%]
+........................................................................ [ 56%]
+........................................................................ [ 59%]
+........................................................................ [ 62%]
+........................................................................ [ 64%]
+........................................................................ [ 67%]
+........................................................................ [ 70%]
+........................................................................ [ 73%]
+........................................................................ [ 75%]
+........................................................................ [ 78%]
+........................................................................ [ 81%]
+........................................................................ [ 83%]
+........................................................................ [ 86%]
+........................................................................ [ 89%]
+........................................................................ [ 92%]
+........................................................................ [ 94%]
+........................................................................ [ 97%]
+...................................................................      [100%]
+=================================== FAILURES ===================================
+_ test_real_experiments_reach_the_next_writer_without_becoming_verdicts[record] _
+
+tmp_path = PosixPath('/private/var/folders/y3/9hy3l65d7xvdl89kh19dnlf40000gp/T/pytest-of-rohanvinaik/pytest-23534/test_real_experiments_reach_th0')
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x10b4d4210>
+render = 'record'
+
+    @pytest.mark.parametrize("render", ["record", "prompt"])
+    def test_real_experiments_reach_the_next_writer_without_becoming_verdicts(tmp_path, monkeypatch, render):
+        out = tmp_path / "run"
+        selections = [
+            {"operation": "compile", "source": "def broken(:\n    pass", "claim": "This candidate parses.", "revision_of": None},
+            {"operation": "execute", "source": "def clamp(x, lo, hi):\n    return min(max(x, lo), hi)\nassert clamp(0, 1, 3) == 1\nresult = clamp(0, 1, 3)", "claim": "This alternative handles the observed lower boundary.", "revision_of": None},
+        ]
+        chat = FakeChat(WRONG_CLAMP, json.dumps({"decision": "code_wrong"}),
+                        *(json.dumps({"answer": value}) for value in selections), clamp_reply())
+        monkeypatch.setattr(junction, "run", Junctions(False))
+        checked_admission(monkeypatch)
+        result = line.execute_line(
+            written(tmp_path, reissued_clamp()), out, WRITER, "local", 2,
+            chat=chat, runner=Rounds(out, replay_round(fixture("clamp_failing")), replay_round(fixture("clamp"))),
+            repair_render=render, inquiry_budget=2,
+        )
+        assert result["outcome"] == "done"
+        context, _ = writer_request(out, 1)
+        inquiry = context["repair"]["inquiry"] if render == "record" else context["inquiry"]
+        knowledge = inquiry["knowledge"]
+        assert [row["observation"]["status"] for row in knowledge["facts"]] == ["compile_error", "returned"]
+        assert knowledge["facts"][1]["observation"]["value"] == {"type": "int", "value": "1"}
+        assert all(row["standing"] == "proposed" for row in knowledge["hypotheses"])
+        assert [row["disposition"] for row in knowledge["checks"]] == ["compiler_rejected_source", "compatible_with_this_check"]
+        saved = json.loads((out / "inquiry_01" / "inquiry.json").read_text())
+        assert saved["knowledge"] == knowledge
+>       assert saved["format"] == "uroboros.inquiry/2"
+E       AssertionError: assert 'uroboros.inquiry/3' == 'uroboros.inquiry/2'
+E         
+E         - uroboros.inquiry/2
+E         ?                  ^
+E         + uroboros.inquiry/3
+E         ?                  ^
+
+tests/test_inquiry_line.py:47: AssertionError
+_ test_real_experiments_reach_the_next_writer_without_becoming_verdicts[prompt] _
+
+tmp_path = PosixPath('/private/var/folders/y3/9hy3l65d7xvdl89kh19dnlf40000gp/T/pytest-of-rohanvinaik/pytest-23534/test_real_experiments_reach_th1')
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x109f61ef0>
+render = 'prompt'
+
+    @pytest.mark.parametrize("render", ["record", "prompt"])
+    def test_real_experiments_reach_the_next_writer_without_becoming_verdicts(tmp_path, monkeypatch, render):
+        out = tmp_path / "run"
+        selections = [
+            {"operation": "compile", "source": "def broken(:\n    pass", "claim": "This candidate parses.", "revision_of": None},
+            {"operation": "execute", "source": "def clamp(x, lo, hi):\n    return min(max(x, lo), hi)\nassert clamp(0, 1, 3) == 1\nresult = clamp(0, 1, 3)", "claim": "This alternative handles the observed lower boundary.", "revision_of": None},
+        ]
+        chat = FakeChat(WRONG_CLAMP, json.dumps({"decision": "code_wrong"}),
+                        *(json.dumps({"answer": value}) for value in selections), clamp_reply())
+        monkeypatch.setattr(junction, "run", Junctions(False))
+        checked_admission(monkeypatch)
+        result = line.execute_line(
+            written(tmp_path, reissued_clamp()), out, WRITER, "local", 2,
+            chat=chat, runner=Rounds(out, replay_round(fixture("clamp_failing")), replay_round(fixture("clamp"))),
+            repair_render=render, inquiry_budget=2,
+        )
+        assert result["outcome"] == "done"
+        context, _ = writer_request(out, 1)
+        inquiry = context["repair"]["inquiry"] if render == "record" else context["inquiry"]
+        knowledge = inquiry["knowledge"]
+        assert [row["observation"]["status"] for row in knowledge["facts"]] == ["compile_error", "returned"]
+        assert knowledge["facts"][1]["observation"]["value"] == {"type": "int", "value": "1"}
+        assert all(row["standing"] == "proposed" for row in knowledge["hypotheses"])
+        assert [row["disposition"] for row in knowledge["checks"]] == ["compiler_rejected_source", "compatible_with_this_check"]
+        saved = json.loads((out / "inquiry_01" / "inquiry.json").read_text())
+        assert saved["knowledge"] == knowledge
+>       assert saved["format"] == "uroboros.inquiry/2"
+E       AssertionError: assert 'uroboros.inquiry/3' == 'uroboros.inquiry/2'
+E         
+E         - uroboros.inquiry/2
+E         ?                  ^
+E         + uroboros.inquiry/3
+E         ?                  ^
+
+tests/test_inquiry_line.py:47: AssertionError
+2 failed, 2657 passed, 13 deselected in 237.90s (0:03:57)
+gate: FAIL at fast suite

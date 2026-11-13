@@ -1,0 +1,67 @@
+{
+ "stage": "18-bounded-value-error",
+ "commit": "83ed6c98789d4ba3e4e0c377fa4d6b955773706e",
+ "tree": "69260255bd71c312a46b527d3d5393e4264cdcb0",
+ "started_utc": "2026-11-13T05:31:25.241413+00:00",
+ "outcome": "passed",
+ "checks": [
+  {
+   "argv": [
+    "uvx",
+    "ruff",
+    "check",
+    "tests/test_design_learning.py",
+    "tests/test_inquiry_value_error.py",
+    "uroboros/harness/inquiry.py"
+   ],
+   "exit": 0,
+   "required": true,
+   "log": "ruff.log"
+  },
+  {
+   "argv": [
+    "bash",
+    "scripts/ci_local.sh"
+   ],
+   "exit": 0,
+   "required": true,
+   "log": "gate.log"
+  },
+  {
+   "argv": [
+    "uv",
+    "run",
+    "--no-sync",
+    "python",
+    "-c",
+    "import pathlib,uroboros; assert pathlib.Path(uroboros.__file__).resolve().parent == pathlib.Path.cwd()/'uroboros'; print(uroboros.__file__)"
+   ],
+   "exit": 0,
+   "required": true,
+   "log": "import-origin.log"
+  },
+  {
+   "argv": [
+    "uvx",
+    "ty",
+    "check",
+    "uroboros/harness"
+   ],
+   "exit": 1,
+   "required": false,
+   "log": "types.log"
+  },
+  {
+   "argv": [
+    "git",
+    "diff",
+    "--check"
+   ],
+   "exit": 0,
+   "required": true,
+   "log": "diff-check.log"
+  }
+ ],
+ "source_unchanged": true,
+ "finished_utc": "2026-11-13T05:38:35.197983+00:00"
+}

@@ -1,0 +1,87 @@
+{
+  "format": "uroboros.inquiry-progress-evidence-verification/1",
+  "status": "verified",
+  "manifest": {
+    "file": "evidence-manifest.json",
+    "sha256": "55453a483be212b97d204f585094537f0a43c50b7e556b86dd2591075a649732"
+  },
+  "added_manifest_files": 73,
+  "byte_identical_support_files": 37,
+  "original_archive_members_compared": 239,
+  "original_archive_sidecars_compared": 7,
+  "excluded_original_files_preserved": 11,
+  "frozen_instrument": {
+    "status": "verified",
+    "immutable_files": 26,
+    "original_package_files": 25,
+    "original_manifest_pins": 23,
+    "original_files_compared": 25,
+    "scope": "static bytes and receipt consistency only; no model, product or generated-code execution"
+  },
+  "preserved_existing_files": 30,
+  "commands": [
+    {
+      "argv": [
+        "/Users/rohanvinaik/tools/Uroboros/.venv/bin/python",
+        "-B",
+        "/Users/rohanvinaik/tools/Uroboros/.detective/completion-drafts/inquiry-progress-evidence/package/verify_archive.py",
+        "/Users/rohanvinaik/tools/Uroboros/.detective/completion-drafts/inquiry-progress-evidence/package",
+        "--original",
+        "/Users/rohanvinaik/tools/Uroboros/.detective/completion-drafts/inquiry-progress-01"
+      ],
+      "cwd": "/Users/rohanvinaik/tools/Uroboros",
+      "exit": 0,
+      "stdout": "evidence-verification/static.verify.stdout.json",
+      "stderr": "evidence-verification/static.verify.stderr.txt"
+    },
+    {
+      "argv": [
+        "/Users/rohanvinaik/tools/Uroboros/.venv/bin/python",
+        "-B",
+        "/Users/rohanvinaik/tools/Uroboros/.detective/completion-drafts/inquiry-progress-evidence/package/archive_run.py",
+        "verify",
+        "/Users/rohanvinaik/tools/Uroboros/.detective/completion-drafts/inquiry-progress-evidence/package/evidence/local4b-inquiry-progress-01"
+      ],
+      "cwd": "/Users/rohanvinaik/tools/Uroboros",
+      "exit": 0,
+      "stdout": "evidence-verification/local4b-inquiry-progress-01.verify.stdout.json",
+      "stderr": "evidence-verification/local4b-inquiry-progress-01.verify.stderr.txt"
+    },
+    {
+      "argv": [
+        "/Users/rohanvinaik/tools/Uroboros/.venv/bin/python",
+        "-B",
+        "/Users/rohanvinaik/tools/Uroboros/.detective/completion-drafts/inquiry-progress-evidence/package/archive_run.py",
+        "verify",
+        "/Users/rohanvinaik/tools/Uroboros/.detective/completion-drafts/inquiry-progress-evidence/package/evidence/local4b-inquiry-progress-02"
+      ],
+      "cwd": "/Users/rohanvinaik/tools/Uroboros",
+      "exit": 0,
+      "stdout": "evidence-verification/local4b-inquiry-progress-02.verify.stdout.json",
+      "stderr": "evidence-verification/local4b-inquiry-progress-02.verify.stderr.txt"
+    },
+    {
+      "argv": [
+        "/Users/rohanvinaik/tools/Uroboros/.venv/bin/python",
+        "-B",
+        "/Users/rohanvinaik/tools/Uroboros/.detective/completion-drafts/inquiry-progress-evidence/package/archive_run.py",
+        "verify",
+        "/Users/rohanvinaik/tools/Uroboros/.detective/completion-drafts/inquiry-progress-evidence/package/evidence/local4b-inquiry-progress-03"
+      ],
+      "cwd": "/Users/rohanvinaik/tools/Uroboros",
+      "exit": 0,
+      "stdout": "evidence-verification/local4b-inquiry-progress-03.verify.stdout.json",
+      "stderr": "evidence-verification/local4b-inquiry-progress-03.verify.stderr.txt"
+    }
+  ],
+  "scope": "Static byte equality, archived member census, immutable instrument and receipt consistency only. Original evidence statuses and qualifications are preserved. No new model, engine, acceptance, product execution or gate measurement.",
+  "final_support_addition": {
+    "file": "regression/live03-trace.json",
+    "original_path": "/Users/rohanvinaik/tools/Uroboros/.detective/inquiry-progress-regression/live03-trace.json",
+    "bytes": 103672,
+    "sha256": "5b0f80fb9d4faab5daac67a62288ae2006b29a297e20be6489a4cc7be244218c",
+    "byte_identical": true,
+    "classification": "original_closed_run_trace",
+    "verification": "All outer inventory hashes, all copied support source bytes, frozen instrument bytes, all archive members and sidecar source bytes rechecked after this addition."
+  }
+}

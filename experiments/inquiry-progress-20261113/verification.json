@@ -1,0 +1,107 @@
+{
+  "format": "uroboros.inquiry-progress-preparation/1",
+  "status": "verified_no_live_calls",
+  "timestamp_utc": "2026-11-13T05:11:48.061963+00:00",
+  "package": "/Users/rohanvinaik/tools/Uroboros/.detective/completion-drafts/inquiry-progress-01",
+  "manifest_sha256": "58f06742b53fccdd7a3cd930989571b1324a46c2c9c2a7acd508c6b6fa9d2d77",
+  "pinned_files": 23,
+  "checks": [
+    {
+      "command": ".venv/bin/python -B -m pytest -o addopts= .detective/completion-drafts/inquiry-progress-01/test_progress.py",
+      "exit_code": 0,
+      "passed": 35,
+      "seconds": 1.39,
+      "evidence": "observed tool output"
+    },
+    {
+      "command": ".venv/bin/ruff check bundle.py run_progress.py wire_cli.py test_progress.py",
+      "exit_code": 0,
+      "evidence": "All checks passed!"
+    },
+    {
+      "command": "ty check bundle.py run_progress.py wire_cli.py test_progress.py",
+      "executable": "/Users/rohanvinaik/.local/bin/ty",
+      "exit_code": 0,
+      "evidence": "All checks passed!"
+    },
+    {
+      "command": "owned-run --label inquiry-progress-help -- .venv/bin/python -B run_progress.py --help",
+      "exit_code": 0,
+      "evidence": "help displayed required --out and --expected-head plus optional filesystem bindings"
+    }
+  ],
+  "copied_artifacts": {
+    "helpers/followup.py": {
+      "matches_frozen_sha256": true,
+      "matches_original_bytes": true
+    },
+    "helpers/PLAN.md": {
+      "matches_frozen_sha256": true,
+      "matches_original_bytes": true
+    },
+    "helpers/retained.py": {
+      "matches_frozen_sha256": true,
+      "matches_original_bytes": true
+    },
+    "helpers/postfix.py": {
+      "matches_frozen_sha256": true,
+      "matches_original_bytes": true
+    },
+    "helpers/campaign.py": {
+      "matches_frozen_sha256": true,
+      "matches_original_bytes": true
+    },
+    "provenance/previous-basis.json": {
+      "matches_frozen_sha256": true,
+      "matches_original_bytes": true
+    },
+    "provenance/seed-preparation.json": {
+      "matches_frozen_sha256": true,
+      "matches_original_bytes": true
+    },
+    "seed.learning.json": {
+      "matches_frozen_sha256": true,
+      "matches_original_bytes": true
+    },
+    "provenance/run_length_encode.confirmation.json": {
+      "matches_frozen_sha256": true,
+      "matches_original_bytes": true
+    },
+    "provenance/split_escaped.confirmation.json": {
+      "matches_frozen_sha256": true,
+      "matches_original_bytes": true
+    },
+    "preparation/acceptance/run_length_encode.py": {
+      "matches_frozen_sha256": true,
+      "matches_original_bytes": true
+    },
+    "preparation/acceptance/split_escaped.py": {
+      "matches_frozen_sha256": true,
+      "matches_original_bytes": true
+    },
+    "preparation/acceptance/acceptance_common.py": {
+      "matches_frozen_sha256": true,
+      "matches_original_bytes": true
+    }
+  },
+  "seed": {
+    "sha256": "6625f2840571a081340aa04e5c02043ed57266ef5fd3fdc13e943c8602aca423",
+    "bytes": 44228,
+    "rules": 3,
+    "validation": "accepted",
+    "scope": "unchanged same-task RLE donor; acceptance supplied no seed"
+  },
+  "files": {
+    "run_progress.py": "cea518519489a1ed938cb27e9a5cc7fa628b01b47068ac7c5e5f73620f787354",
+    "bundle.py": "cd0b8fdd0c967903c5ff494a02cc4e9e71407467684838c29708a06849bb550d",
+    "wire_cli.py": "3d7b3d7e0ed81126dce61f6d55a3a6735294a645b432ef92dbab0f72f5302e02",
+    "PLAN.md": "6cd67821301831181b1194fc4ad05a6dd34d9f091910777a3d580d9c12f8c1be",
+    "test_progress.py": "5f65679cb46b29856f19296ed83058aa2354cceb15a3d914dff37db2badf46c0"
+  },
+  "limitations": [
+    "No live generation, metadata, Detective or acceptance measurement during preparation.",
+    "Synthetic verification tests orchestration; expected gated HEAD is supplied by the parent at execution.",
+    "Source changes are explicit; old inquiry worker/policy observations receive no identical-scope assumption.",
+    "Manifest pins measurement files; verification receipt itself is outside its self-referential hash domain."
+  ]
+}
