@@ -4,6 +4,15 @@ This controller never imports candidate code. A bounded worker loads the exact
 module inside the existing OS sandbox. Missing sandbox, timeout, load failure or
 malformed worker output is unresolved. Acceptance is finite observational evidence,
 not mutation admission, and is never sent to a model or used to create seed rules.
+
+``validated_result(result, expected)`` checks passed/failed worker counts against
+the controller's frozen ``description`` census. Every count is an exact
+nonnegative int, each declared class is present with its expected checked count,
+totals aggregate exactly, and the outcome agrees with the failed count. A bad
+response is named unresolved and retained only as ``worker_result`` diagnostics;
+no case results are invented. Named unresolved worker outcomes need no census.
+Expected exceptions use exact built-in class identity, including on negative
+cases: a same-name user class or a subclass cannot satisfy that obligation.
 """
 
 from __future__ import annotations
@@ -22,6 +31,9 @@ from datetime import UTC, datetime
 from pathlib import Path
 
 import cases as independent
+
+EXPECTED_EXCEPTIONS = {'ValueError': ValueError}
+COUNTS = ('checked', 'passed', 'failed')
 
 
 def sha(path):
@@ -52,7 +64,7 @@ def check(task, function, cases):
         if independent.typed(arguments) != independent.typed(before):
             issues.append('input_modified')
         if case.get('raises'):
-            if type(error).__name__ != case['raises']:
+            if type(error) is not EXPECTED_EXCEPTIONS.get(case['raises']):
                 issues.append('expected_' + case['raises'])
         elif error is not None:
             issues.append('unexpected_exception')
@@ -64,8 +76,9 @@ def check(task, function, cases):
         if issues and len(failures) < 20:
             failures.append({'index': index, 'class': case['class'], 'issues': issues, 'args': repr(before),
                              'expected': repr(case.get('expected')), 'expected_exception': case.get('raises'),
-                             'actual': repr(actual), 'exception': type(error).__name__ if error else None,
-                             'detail': str(error) if error else None})
+                             'actual': repr(actual), 'exception': type(error).__name__ if error is not None else None,
+                             'exception_module': type(error).__module__ if error is not None else None,
+                             'detail': str(error) if error is not None else None})
     failed = sum(group['failed'] for group in groups.values())
     return {'outcome': 'passed' if not failed else 'failed', 'classes': groups,
             'total': {'checked': len(cases), 'passed': len(cases) - failed, 'failed': failed},
@@ -85,19 +98,72 @@ def worker(task, source, cases):
         return {'outcome': 'unresolved', 'code': 'candidate_load_failed', 'exception': type(error).__name__, 'detail': str(error)}
 
 
-def isolated(task, source, script):
+def _invalid_result(result, reason):
+    return {'outcome': 'unresolved', 'code': 'acceptance_worker_result_invalid',
+            'reason': reason, 'worker_result': result}
+
+
+def _count_error(counts):
+    if not isinstance(counts, dict) or set(counts) != set(COUNTS):
+        return 'count_fields'
+    if any(type(counts[key]) is not int or counts[key] < 0 for key in COUNTS):
+        return 'count_type_or_range'
+    if counts['checked'] != counts['passed'] + counts['failed']:
+        return 'count_arithmetic'
+    return None
+
+
+def validated_result(result, expected):
+    """Validate observed case counts, leaving malformed payloads as diagnostics, never a passing result."""
+    if not isinstance(result, dict):
+        return _invalid_result(result, 'result_shape')
+    outcome = result.get('outcome')
+    if outcome == 'unresolved':
+        return result if isinstance(result.get('code'), str) and result['code'] else _invalid_result(result, 'unresolved_code')
+    if outcome not in ('passed', 'failed'):
+        return _invalid_result(result, 'outcome')
+    if not isinstance(expected, dict) or type(expected.get('case_count')) is not int or expected['case_count'] <= 0:
+        return _invalid_result(result, 'expected_census')
+    census = expected.get('classes')
+    if (not isinstance(census, dict) or not census or
+            any(not isinstance(name, str) or not name or type(count) is not int or count <= 0 for name, count in census.items()) or
+            sum(census.values()) != expected['case_count']):
+        return _invalid_result(result, 'expected_census')
+    total, classes = result.get('total'), result.get('classes')
+    reason = _count_error(total)
+    if reason:
+        return _invalid_result(result, 'total_' + reason)
+    if not isinstance(classes, dict) or set(classes) != set(census):
+        return _invalid_result(result, 'class_names')
+    for name, count in census.items():
+        reason = _count_error(classes[name])
+        if reason:
+            return _invalid_result(result, 'class_' + reason)
+        if classes[name]['checked'] != count:
+            return _invalid_result(result, 'class_census')
+    if total['checked'] != expected['case_count']:
+        return _invalid_result(result, 'total_census')
+    if any(total[key] != sum(group[key] for group in classes.values()) for key in COUNTS):
+        return _invalid_result(result, 'class_aggregation')
+    if outcome != ('passed' if total['failed'] == 0 else 'failed'):
+        return _invalid_result(result, 'outcome_counts')
+    return result
+
+
+def isolated(task, source, script, expected=None):
     from uroboros.harness import detective
 
     if detective.sandbox_state() != 'sandboxed':
         return {'outcome': 'unresolved', 'code': 'sandbox_unavailable'}
+    expected = description(task, list(independent.cases(task))) if expected is None else expected
     with tempfile.TemporaryDirectory(prefix='uroboros-transfer-acceptance-') as temporary:
         command = detective.sandboxed([sys.executable, '-B', str(script), task, str(source), '--worker'], Path(temporary))
         try:
             done = subprocess.run(command, cwd=temporary, text=True, capture_output=True, timeout=60, check=False)
             result = json.loads(done.stdout)
-            if done.returncode or not isinstance(result, dict) or result.get('outcome') not in ('passed', 'failed', 'unresolved'):
+            if done.returncode:
                 raise ValueError('worker_result_invalid')
-            return {**result, 'worker': {'returncode': done.returncode, 'stderr': done.stderr}}
+            return {**validated_result(result, expected), 'worker': {'returncode': done.returncode, 'stderr': done.stderr}}
         except subprocess.TimeoutExpired:
             return {'outcome': 'unresolved', 'code': 'acceptance_timeout'}
         except (OSError, ValueError) as error:
@@ -133,7 +199,7 @@ def main(argv=None):
                'cases_source_sha256': sha(independent.__file__), 'training_points_sha256': sha(script.parents[1] / 'training_points.json'),
                'runtime': {'executable': sys.executable, 'version': sys.version}, 'sandbox': detective.sandbox_state(),
                'invocation': {'argv': sys.orig_argv, 'cwd': str(Path.cwd())}}
-    receipt.update(isolated(args.task, source, script))
+    receipt.update(isolated(args.task, source, script, described))
     if sha(source) != receipt['source_sha256']:
         receipt.update(outcome='unresolved', code='source_changed_during_acceptance')
     args.receipt.parent.mkdir(parents=True, exist_ok=True)

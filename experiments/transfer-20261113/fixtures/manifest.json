@@ -330,7 +330,7 @@
   "acceptance": {
     "acceptance.py": {
       "path": "acceptance/acceptance.py",
-      "sha256": "5df7d8555a35955bf41e697a026a9f0f86eb0a1e27a2b09cab5a58ec38668f5b"
+      "sha256": "2991781393583421a937720da86cd7f5a3113d3492f5b3edb4608beb5ceb9c33"
     },
     "cases.py": {
       "path": "acceptance/cases.py",

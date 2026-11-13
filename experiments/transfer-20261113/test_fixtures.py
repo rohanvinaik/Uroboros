@@ -13,13 +13,16 @@ import itertools
 import json
 import subprocess
 import sys
+from collections import Counter
 from pathlib import Path
+from types import SimpleNamespace
 
 import pytest
 
 from uroboros.harness import contract, learning, local_calls, model, premises
 
 HERE = Path(__file__).parent
+ACCEPTANCE_SOURCE = HERE / 'fixtures/acceptance/acceptance.py'
 
 
 def load(name, path):
@@ -185,6 +188,139 @@ def test_acceptance_cli_runs_in_sandbox_and_rejects_bool_result(tmp_path):
     failed = json.loads(receipt.read_text())
     assert failed['outcome'] == 'failed' and failed['total']['failed'] == failed['total']['checked']
     assert all('result_type' in row['issues'] for row in failed['failures'])
+
+
+@pytest.fixture
+def acceptance_module(monkeypatch):
+    monkeypatch.setitem(sys.modules, 'cases', CASES)
+    return load('transfer_acceptance_boundaries', ACCEPTANCE_SOURCE)
+
+
+@pytest.mark.parametrize('kind', ['builtin', 'same_name_unrelated', 'same_name_subclass', 'subclass'])
+def test_acceptance_exception_identity(acceptance_module, kind):
+    errors = {'builtin': ValueError, 'same_name_unrelated': type('ValueError', (Exception,), {}),
+              'same_name_subclass': type('ValueError', (ValueError,), {}),
+              'subclass': type('MoreSpecificValueError', (ValueError,), {})}
+
+    def candidate(_text):
+        raise errors[kind]('fixture')
+
+    result = acceptance_module.check('field_count', candidate, [{'class': 'invalid_escape', 'args': ('\\q',), 'raises': 'ValueError'}])
+    assert result['outcome'] == ('passed' if kind == 'builtin' else 'failed')
+    assert result['total'] == {'checked': 1, 'passed': int(kind == 'builtin'), 'failed': int(kind != 'builtin')}
+
+
+def census_result(failed=False):
+    groups = dict(Counter(case['class'] for case in CASES.cases('character_count')))
+    first = next(iter(groups))
+    classes = {name: {'checked': count, 'passed': count - int(failed and name == first), 'failed': int(failed and name == first)}
+               for name, count in groups.items()}
+    count = sum(groups.values())
+    return {'outcome': 'failed' if failed else 'passed', 'classes': classes,
+            'total': {'checked': count, 'passed': count - int(failed), 'failed': int(failed)},
+            'failures': [{'arbitrary': 'diagnostic'}] if failed else [], 'omitted_failure_details': 0}
+
+
+@pytest.mark.parametrize('defect', ['missing_total', 'missing_classes', 'boolean_total', 'boolean_class',
+                                   'negative_count', 'total_arithmetic', 'class_arithmetic', 'missing_class',
+                                   'extra_class', 'class_redistribution', 'class_aggregation', 'wrong_census', 'wrong_outcome'])
+def test_acceptance_worker_census(acceptance_module, monkeypatch, defect):
+    from uroboros.harness import detective
+
+    result = census_result()
+    first, second, *_ = result['classes']
+    if defect == 'missing_total':
+        result.pop('total')
+    elif defect == 'missing_classes':
+        result.pop('classes')
+    elif defect == 'boolean_total':
+        result['total']['failed'] = False
+    elif defect == 'boolean_class':
+        result['classes'][first]['failed'] = False
+    elif defect == 'negative_count':
+        result['total']['failed'] = -1
+        result['total']['passed'] += 1
+    elif defect == 'total_arithmetic':
+        result['total']['passed'] -= 1
+    elif defect == 'class_arithmetic':
+        result['classes'][first]['passed'] -= 1
+    elif defect == 'missing_class':
+        result['classes'].pop(first)
+    elif defect == 'extra_class':
+        result['classes']['invented'] = {'checked': 0, 'passed': 0, 'failed': 0}
+    elif defect == 'class_redistribution':
+        for name, delta in [(first, -1), (second, 1)]:
+            result['classes'][name]['checked'] += delta
+            result['classes'][name]['passed'] += delta
+    elif defect == 'class_aggregation':
+        result['classes'][first]['passed'] -= 1
+        result['classes'][first]['failed'] += 1
+    elif defect == 'wrong_census':
+        for key in ('checked', 'passed'):
+            result['total'][key] -= 1
+            result['classes'][first][key] -= 1
+    else:
+        result = census_result(failed=True)
+        result['outcome'] = 'passed'
+    before = copy.deepcopy(result)
+    monkeypatch.setattr(detective, 'sandbox_state', lambda: 'sandboxed')
+    monkeypatch.setattr(detective, 'sandboxed', lambda command, _root: command)
+    monkeypatch.setattr(acceptance_module.subprocess, 'run', lambda *_args, **_kwargs: SimpleNamespace(returncode=0, stdout=json.dumps(result), stderr='fixture diagnostic'))
+    found = acceptance_module.isolated('character_count', Path('not-executed.py'), ACCEPTANCE_SOURCE)
+    assert found['outcome'] == 'unresolved'
+    assert found['code'] == 'acceptance_worker_result_invalid'
+    assert found['worker_result'] == before
+    assert result == before
+
+
+@pytest.mark.parametrize('outcome', ['passed', 'failed', 'unresolved'])
+def test_acceptance_valid_worker_census_preserves_outcome_and_diagnostics(acceptance_module, monkeypatch, outcome):
+    from uroboros.harness import detective
+
+    result = ({'outcome': 'unresolved', 'code': 'candidate_load_failed', 'detail': 'fixture'}
+              if outcome == 'unresolved' else census_result(failed=outcome == 'failed'))
+    monkeypatch.setattr(detective, 'sandbox_state', lambda: 'sandboxed')
+    monkeypatch.setattr(detective, 'sandboxed', lambda command, _root: command)
+    monkeypatch.setattr(acceptance_module.subprocess, 'run', lambda *_args, **_kwargs: SimpleNamespace(returncode=0, stdout=json.dumps(result), stderr='fixture diagnostic'))
+    found = acceptance_module.isolated('character_count', Path('not-executed.py'), ACCEPTANCE_SOURCE)
+    assert found == {**result, 'worker': {'returncode': 0, 'stderr': 'fixture diagnostic'}}
+
+
+def test_acceptance_cli_rejects_same_named_nonbuiltin_exception(tmp_path):
+    source = tmp_path / 'field_count.py'
+    source.write_text('class ValueError(Exception):\n    pass\ndef field_count(text):\n    raise ValueError("fixture")\n')
+    receipt = tmp_path / 'exception.json'
+    completed = subprocess.run([sys.executable, '-B', str(ACCEPTANCE_SOURCE), 'field_count', str(source), '--receipt', str(receipt)], text=True, capture_output=True, check=False)
+    assert completed.returncode == 1, completed.stdout + completed.stderr
+    result = json.loads(receipt.read_text())
+    for name in ('invalid_escape', 'trailing_escape', 'odd_trailing_escape_run'):
+        assert result['classes'][name]['checked'] > 0
+        assert result['classes'][name]['failed'] == result['classes'][name]['checked']
+
+
+def test_acceptance_cli_missing_worker_census(tmp_path):
+    source = tmp_path / 'character_count.py'
+    source.write_text('def character_count(text):\n    return len(text)\n')
+    receipt = tmp_path / 'malformed.json'
+    driver = '''
+import importlib.util, json, sys
+from pathlib import Path
+from types import SimpleNamespace
+script = Path(sys.argv[1]).resolve()
+sys.path.insert(0, str(script.parent))
+spec = importlib.util.spec_from_file_location("acceptance_boundary_cli", script)
+module = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(module)
+module.subprocess.run = lambda *a, **k: SimpleNamespace(returncode=0, stdout='{"outcome":"passed"}', stderr="fixture malformed worker")
+raise SystemExit(module.main(["character_count", sys.argv[2], "--receipt", sys.argv[3]]))
+'''
+    completed = subprocess.run([sys.executable, '-B', '-c', driver, str(ACCEPTANCE_SOURCE), str(source), str(receipt)], text=True, capture_output=True, check=False)
+    assert completed.returncode == 1, completed.stdout + completed.stderr
+    result = json.loads(receipt.read_text())
+    assert result['outcome'] == 'unresolved'
+    assert result['code'] == 'acceptance_worker_result_invalid'
+    assert result['worker_result'] == {'outcome': 'passed'}
+    assert 'total' not in result
 
 
 def test_declared_training_points_have_no_expected_values():
