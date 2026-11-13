@@ -13,8 +13,8 @@ from tests.test_loop import WRITER
 from uroboros.harness import inquiry, inquiry_candidate
 
 
-def test_next_actual_request_locates_raise_and_both_join_sites_without_execution(tmp_path, monkeypatch):
-    body = "if value < low:\n        raise TypeError('lower')\n    text = ''.join([])\n    return ''.join([])"
+def test_next_actual_request_locates_raise_and_both_split_sites_without_execution(tmp_path, monkeypatch):
+    body = "if value < low:\n        raise TypeError('lower')\n    text = ''.split([])\n    return ''.split([])"
     selection = experiment(body, operation="compile")
     source = json.loads(selection)["answer"]["source"]
     chat = FakeChat(selection, experiment("return value", operation="compile"))
@@ -30,7 +30,7 @@ def test_next_actual_request_locates_raise_and_both_join_sites_without_execution
     assert located["coverage"] == "complete" and located["omitted"] == 0
     sites = located["diagnostics"]
     assert [(site["line"], site["snippet"]) for site in sites if site["node_type"] == "Raise"] == [(3, "raise TypeError('lower')")]
-    assert [(site["line"], site["snippet"]) for site in sites if site["code"] == "inquiry:attribute_not_allowed"] == [(4, "''.join"), (5, "''.join")]
+    assert [(site["line"], site["snippet"]) for site in sites if site["code"] == "inquiry:attribute_not_allowed"] == [(4, "''.split"), (5, "''.split")]
     assert all(site["reason"] for site in sites)
     assert any("direct list.append" in site["reason"] for site in sites)
     assert all(fact["observation"] == {"status": "compiled", "executed": False} for fact in report["knowledge"]["facts"])
@@ -98,13 +98,13 @@ def test_distinct_sites_are_bounded_and_omissions_are_counted():
 
 
 def test_source_segments_are_exact_and_columns_are_utf8_bytes():
-    source = "label = 'é'; result = ''.join([])"
+    source = "label = 'é'; result = ''.split([])"
     result = inquiry.execution_diagnostics(source)
     site = next(site for site in result["diagnostics"] if site["node_type"] == "Call")
-    assert site["snippet"] == "''.join([])"
+    assert site["snippet"] == "''.split([])"
     assert site["column"] == len("label = 'é'; result = ".encode())
     assert site["end_column"] == len(source.encode())
-    assert source == "label = 'é'; result = ''.join([])"
+    assert source == "label = 'é'; result = ''.split([])"
     long = inquiry.execution_diagnostics("raise TypeError('" + "a" * 257 + "')")
     site = long["diagnostics"][0]
     assert site["snippet"] is None and site["snippet_status"] == "omitted_size"
@@ -158,9 +158,9 @@ def test_malformed_nested_site_is_not_exposed_as_located_evidence(field, value):
 
 
 def test_locations_match_original_ast_not_unparsed_text():
-    source = "result = (  '').join( [ ] )"
+    source = "result = (  '').split( [ ] )"
     result = inquiry.execution_diagnostics(source)
     tree = ast.parse(source)
     call = next(node for node in ast.walk(tree) if isinstance(node, ast.Call))
     site = next(site for site in result["diagnostics"] if site["node_type"] == "Call")
-    assert site["snippet"] == ast.get_source_segment(source, call) == "(  '').join( [ ] )"
+    assert site["snippet"] == ast.get_source_segment(source, call) == "(  '').split( [ ] )"
