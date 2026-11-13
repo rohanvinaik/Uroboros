@@ -48,3 +48,6 @@ Deterministic experiments establish the finite-family mechanism; a live consumpt
 ## Later live evidence
 
 [The 2026-11-13 packet](BUILD_2026_11_13.md) adds a frozen same-task comparison using constraints retained by a local model's own inquiry and junction observations. The ledger reached generation and fresh checking of an admitted candidate. It did not demonstrate a productive elimination or efficiency gain. A reconstructed scaffold exposed an observer refusal on compiler-generated private names; that is a distinct integration obligation. Bridge-candidate checks are recorded separately from older round-level counters. This measurement does not change the destination-authority rule or establish cross-problem transfer.
+
+
+[Stage 22](INQUIRY_PROGRESS.md) corrects compiler-owned local spelling at the producer. Regenerated designs use public, collision-free names. A fold reaches real observation; scan_merge now exposes the separate unsupported Raise operation. The latter remains unobserved until that capability is implemented and checked. Neither a name refusal nor an unsupported statement supplies a behavioral elimination.

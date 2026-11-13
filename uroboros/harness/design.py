@@ -16,7 +16,10 @@ abstention. Other shapes come only from the current archetypes.CATALOG. An arg
 parameter chooses an actual function parameter; a names parameter chooses a
 bounded unpacking arity (1..3, scan_merge fields fixed at 2); a literal parameter
 chooses one typed label for None/False/True/-1/0/1/empty str/list/dict. All local
-names are deterministic harness allocations, never model choices. Catalogue
+names are deterministic public ``design_<parameter>_<index>`` harness allocations,
+never model choices. The allocation policy is included in the design basis;
+indices select the first unused nonnegative value among protected/current names.
+Existing private names and historical constructions are never renamed. Catalogue
 patterns/rows and unknown kinds are explicitly unsupported; fixed catalogue
 locals that collide with protected bindings are unavailable, never renamed.
 The whole finite selection is enforced by an enum, with at most 256 alternatives.
@@ -56,6 +59,8 @@ ARITIES = (1, 2, 3)
 MAX_CHOICES = 256
 CHANGED_FIELDS = ('signature', 'code', 'ast_template', 'archetype')
 ABSTAIN = {'shape': 'abstain', 'params': {}}
+ALLOCATION_POLICY = {'format': 'uroboros.design-local-allocation/1', 'prefix': 'design_',
+                     'collision': 'first_unused_nonnegative_index'}
 
 
 def _digest(value):
@@ -138,7 +143,8 @@ def _context(unit, qualname):
         arguments = [argument.arg for argument in [*args.posonlyargs, *args.args, args.vararg, *args.kwonlyargs, args.kwarg] if argument is not None]
         basis = _digest({'format': 'uroboros.design-basis/1', 'contract': unit, 'target': qualname,
                          'catalogue': archetypes.CATALOG, 'supported': list(SUPPORTED), 'literals': LITERALS,
-                         'arities': list(ARITIES), 'max_choices': MAX_CHOICES})
+                         'arities': list(ARITIES), 'max_choices': MAX_CHOICES,
+                         'allocation_policy': ALLOCATION_POLICY})
         findings = _readiness(unit)
         if findings:
             return _refused('design:unready', basis, findings=findings)
@@ -228,11 +234,12 @@ def _parameters(selection, context):
         else:
             width = chosen[parameter] if kind == 'names' else 1
             names = []
+            stem = ALLOCATION_POLICY['prefix'] + parameter + '_'
             for _ in range(width):
                 index = 0
-                while '_design_' + parameter + '_' + str(index) in used:
+                while stem + str(index) in used:
                     index += 1
-                local = '_design_' + parameter + '_' + str(index)
+                local = stem + str(index)
                 names.append(local)
                 used.add(local)
             parameters[parameter] = names if kind == 'names' else names[0]

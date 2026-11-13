@@ -666,3 +666,8 @@ The second stage's mechanical leftovers run beside it: per-hole result types, th
 The [legacy crawler architecture](LEGACY_ARCHITECTURE.md) describes the input-only predecessor.
 
 Detective's [Communicating Determinism](https://github.com/rohanvinaik/Detective/blob/main/docs/theory/COMMUNICATING_DETERMINISM.md) supplies the record design. Distinct remedies have distinct typed states. The loop consumes Detective's decision and keeps its evidence and qualifications through reissue and admission.
+
+
+### Stage 22 — executable inquiry and compatible compiler bindings
+
+The [pass contract](INQUIRY_PROGRESS.md) addresses the measured stage 21 residuals. Compiler-owned locals now use collision-free public names, with allocation policy in the design basis; historical artifacts remain unchanged. Real fold observation succeeds. The scan_merge regression now exposes a separate unsupported Raise statement, planned as a bounded direct ValueError operation rather than a successful learned check. Inquiry will distinguish inline executable source from a file reference, retain exact deterministic tool refusals with their policy basis, and consume them when choosing the next bounded experiment. Refusals constrain the experiment channel, never program behavior or intent. Full repair transcripts remain evidence while the selection request receives relevant diagnostic context. Each mechanism receives its own exact-tree gate before the frozen local 4B campaign.

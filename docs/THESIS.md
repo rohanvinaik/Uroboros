@@ -44,6 +44,8 @@ Transfer has two steps. Compatible argument roles and declared types suggest a d
 
 For a represented finite family, runtime observations partition candidates by typed outcomes at possible inputs. A question asks which of those behaviors the premises permit. The number of pairs separated by that partition is computable; actual elimination still requires a contradiction from the decider. A partition of `True` and `1` records distinct observations without declaring them unequal under Python's `==`. After an answer, selection uses the surviving family again. Unsupported observations, silence and budget exhaustion retain their own states.
 
+Representation compatibility is an obligation of the whole arrangement. A compiler-owned local must be expressible to the observer that checks it; failure at that boundary supplies no behavioral distinction. Regenerating a scaffold with compatible binding names changes its construction identity while preserving its parent intent. A second unsupported capability remains a separate residual.
+
 This is persistent structural learning within the available representation. It requires neither weight updates nor an external teacher for a question the substrate can decide. It does not yet assert that every useful question can be generated, that arbitrary AST spaces can be enumerated, or that an unresolved semantic obligation has been learned.
 
 ### From experiment to construction

@@ -7,7 +7,7 @@ import json
 
 import pytest
 
-from uroboros.harness import contract, design, local_calls, model, premises
+from uroboros.harness import archetypes, contract, design, local_calls, model, premises
 
 
 def encoded(node):
@@ -162,14 +162,59 @@ def test_bool_int_literals_and_arity_have_distinct_typed_identities():
 
 
 def test_harness_allocates_locals_and_refuses_fixed_catalogue_collisions():
-    supplied = unit(arguments=('_design_item_0', '_design_acc_0'))
-    result = design.apply(supplied, 'f', fold(items='_design_item_0'))
+    supplied = unit(arguments=('design_item_0', 'design_acc_0'))
+    result = design.apply(supplied, 'f', fold(items='design_item_0'))
     assert result['outcome'] == 'proposed'
     params = result['contract']['body'][0]['archetype']['params']
-    assert params['item'] == ['_design_item_1'] and params['acc'] == '_design_acc_1'
+    assert params['item'] == ['design_item_1'] and params['acc'] == 'design_acc_1'
     clash = unit(arguments=('kept',))
     assert all(value['shape'] != 'filter_map' for value in design.choice_form(clash, 'f')['enum'])
     assert code(design.apply(clash, 'f', {'shape': 'filter_map', 'params': {'items': 'kept', 'item': 1}})) == 'design:local_collision'
+
+
+def test_allocations_skip_import_aliases_as_well_as_parameters():
+    supplied = unit(arguments=('design_item_0', 'design_acc_0'))
+    supplied['imports'] = ['import math as design_item_1', 'import math as design_acc_1']
+    before = copy.deepcopy(supplied)
+    result = design.apply(supplied, 'f', fold(items='design_item_0'))
+    assert result['outcome'] == 'proposed'
+    params = result['contract']['body'][0]['archetype']['params']
+    assert params['item'] == ['design_item_2'] and params['acc'] == 'design_acc_2'
+    assert result['contract']['imports'] == supplied['imports'] and supplied == before
+
+
+@pytest.mark.parametrize('shape', design.SUPPORTED)
+def test_all_supported_shapes_allocate_public_unique_locals(shape):
+    supplied = unit()
+    selections = [choice for choice in design.choice_form(supplied, 'f')['enum'] if choice['shape'] == shape]
+    selected = selections[-1]  # includes maximal supported unpacking arity where the shape allocates it
+    result = design.apply(supplied, 'f', selected)
+    assert result['outcome'] == 'proposed'
+    node = result['contract']['body'][0]
+    params = node['archetype']['params']
+    allocated = []
+    for parameter, kind in archetypes.CATALOG[shape]['params'].items():
+        if kind == 'name':
+            allocated.append(params[parameter])
+        elif kind == 'names':
+            allocated.extend(params[parameter])
+            assert len(params[parameter]) == selected['params'][parameter]
+    assert all(name.startswith('design_') and '__' not in name for name in allocated)
+    assert len(allocated) == len(set(allocated)) and not set(allocated).intersection(params['args'])
+    assert node['ast_template']['signature'] == supplied['body'][0]['ast_template']['signature']
+    assert node['premises'] == supplied['body'][0]['premises']
+
+
+def test_allocation_policy_identity_changes_basis_without_claiming_new_construction(monkeypatch):
+    supplied = unit()
+    original = design.apply(supplied, 'f', fold())
+    monkeypatch.setitem(design.ALLOCATION_POLICY, 'format', 'uroboros.design-local-allocation/next-test-policy')
+    changed = design.apply(supplied, 'f', fold())
+    assert original['outcome'] == changed['outcome'] == 'proposed'
+    assert original['basis'] != changed['basis']
+    assert original['revision']['id'] != changed['revision']['id']
+    assert original['revision']['to'] == changed['revision']['to']
+    assert original['contract'] == changed['contract']
 
 
 @pytest.mark.parametrize('selection', [None, {}, [], '', {'shape': 'fold'}, {'shape': 'fold', 'params': None},
