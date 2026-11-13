@@ -15,6 +15,10 @@ record    One pinned behaviour, read through Detective's own pinned-property sto
           observer, numbered "r<i>.0" and "r<i>.1", source "detective_observation". Their "provenance" retains the
           original relation, module source/hash, pin hash, source/canonical call and observer limits. The relation
           supplies no expected value; each actual return is decided independently by the existing premises.
+          Property provenance projects Detective's eight current executable fields: category, setup_code,
+          assertion_code, preconditions, needs_oracle, function_key, mutant_id and golden_case. Retired confidence
+          and source_lenses metadata are neither observations nor intent verdicts; historical store bytes remain
+          untouched and Detective's own loader handles their older shape.
 judged    The deciders' answer for one record, ``premises``'s ``judged`` shape:
           {"verdict": "entailed" | "contradicts:rule:<id>" | "contradicts:relation:<id>" | "not_entailed" |
           "cannot_tell" | "outside_domain" | "spec_conflict", "expected": "<Python literal>" | "raises:<Name>" |
@@ -323,7 +327,7 @@ def read():
     body = text.partition("\n")[2] if text.startswith(_CONTENT_DIGEST_PREFIX) else text
     backend = numeric_backend_for(source_bytes.decode("utf-8")) if held else ""
     rendered = render_module(owner, held, function_digest=digest, numeric_backend=backend) if held else ""
-    fields = ("category", "setup_code", "assertion_code", "preconditions", "confidence", "source_lenses", "needs_oracle", "function_key", "mutant_id", "golden_case")
+    fields = ("category", "setup_code", "assertion_code", "preconditions", "needs_oracle", "function_key", "mutant_id", "golden_case")
     properties = [{f: getattr(p, f) for f in fields} for p in held]
     corresponds = bool(held) and rendered == body and (not text.startswith(_CONTENT_DIGEST_PREFIX) or _stamp_content_digest(rendered) == text)
     observations = [None] * len(properties)

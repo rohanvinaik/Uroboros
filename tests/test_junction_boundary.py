@@ -27,8 +27,7 @@ RELATION = (
 )
 PROPERTY = {
     "category": "BOUNDARY", "setup_code": "from bands import age_band", "assertion_code": RELATION,
-    "preconditions": ["boundary at age=12 (<)"], "confidence": 0.85,
-    "source_lenses": ["mutation", "diff_analysis"], "needs_oracle": False,
+    "preconditions": ["boundary at age=12 (<)"], "needs_oracle": False,
     "function_key": KEY, "mutant_id": "BOUNDARY_db67ab82", "golden_case": None,
 }
 
@@ -119,6 +118,25 @@ def test_recorded_boundary_is_observed_then_refuted_by_the_existing_premises(tmp
     assert len(memory["rules"]) == 2
     assert all(rule["origin"] == origin for rule in memory["rules"])
     assert memory["rules"][0]["record"] == {"id": "r0.0", "call": "age_band(age=12)", "observed": {"returns": "'teen'"}}
+
+
+def test_historical_metadata_does_not_block_observations_or_rewrite_the_old_store(tmp_path):
+    unit, _pin, prop = fixture(tmp_path)
+    store = unit / ".detective" / "pins.json"
+    historical = {**prop, "confidence": 0.85, "source_lenses": ["mutation", "diff_analysis"]}
+    store.write_text(json.dumps({f"{KEY}::{DIGEST}": [historical]}, indent=2))
+    stored_bytes, pin_bytes = store.read_bytes(), (unit / PIN).read_bytes()
+    rows = junction.read_records(unit, "age_band", PIN, detective.engine())
+    assert [(row["source"], row["call"], row["observed"]) for row in rows] == [
+        ("detective_observation", "age_band(age=12)", {"returns": "'teen'"}),
+        ("detective_observation", "age_band(age=11)", {"returns": "'child'"}),
+    ]
+    for row in rows:
+        projected = row["provenance"]["property"]
+        assert projected == prop
+        assert set(projected) == {"category", "setup_code", "assertion_code", "preconditions", "needs_oracle", "function_key", "mutant_id", "golden_case"}
+    assert store.read_bytes() == stored_bytes
+    assert (unit / PIN).read_bytes() == pin_bytes
 
 
 @pytest.mark.parametrize("change", ["body", "stamp", "store"])
