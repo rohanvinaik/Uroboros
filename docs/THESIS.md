@@ -12,6 +12,8 @@ SSL's Socratic mechanism is self-answering against an existing substrate and wri
 
 The compiler is a participant in this process. Syntax acceptance, name and type diagnostics where available, evaluation, exceptions and differential examples provide independent observations. Detective contributes mutation questions, witnesses and typed next moves. The model may propose and interpret experiments; it does not manufacture their results. A compiler observation has the scope of the compiler operation performed, and a concrete execution has the scope of its input and environment.
 
+A relational witness can identify useful inputs without stating either call's return value. Materializing those points requires fresh bounded execution, with ordered calls, immediate snapshots and the exact source and witness identities retained. The original relation and the resulting point observations remain separate evidence. Confirmed premises decide each point; neither the inequality nor its successful execution supplies an invented expected answer.
+
 K'mon and Code illustrates how a person can organize this inquiry and accumulate competence. Its particular levels, exercise bank, grading options and mastery thresholds are not Uroboros's architecture. Uroboros's questions arise from the current residual problem. A Python beginner's guide similarly supplies concepts and possible distinctions, not executable authority merely because its prose is present in a prompt.
 
 ## The state that learns

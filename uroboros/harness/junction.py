@@ -8,8 +8,13 @@ it finds. The shapes below are frozen for the build; change them only with the i
 record    One pinned behaviour, read through Detective's own pinned-property store where it can be (one owner of the
           format), else from the pin file:
           {"id": "r<i>", "call": "<f(a=1, b=2)>", "observed": {"returns": "<repr>"} | {"raises": "<Type>", "message":
-          str | None}, "mutant_id": str, "category": str, "source": "detective_store" | "test_file"}
+          str | None}, "mutant_id": str, "category": str,
+          "source": "detective_store" | "test_file" | "detective_observation"}
           A pin the harness cannot read: {"id": "r<i>", "unread": "<why>", "source": ...}.
+          A verified two-call boundary relation may yield two FRESH point observations through Detective's bounded
+          observer, numbered "r<i>.0" and "r<i>.1", source "detective_observation". Their "provenance" retains the
+          original relation, module source/hash, pin hash, source/canonical call and observer limits. The relation
+          supplies no expected value; each actual return is decided independently by the existing premises.
 judged    The deciders' answer for one record, ``premises``'s ``judged`` shape:
           {"verdict": "entailed" | "contradicts:rule:<id>" | "contradicts:relation:<id>" | "not_entailed" |
           "cannot_tell" | "outside_domain" | "spec_conflict", "expected": "<Python literal>" | "raises:<Name>" |
@@ -43,7 +48,7 @@ import subprocess
 from pathlib import Path
 
 from . import contract as contracts
-from . import decisions, detective, premises
+from . import decisions, detective, junction_observer, premises
 
 # The two verdicts the harness gives a record itself, before any premise is read.
 HARNESS_VERDICTS = ("unread", "outside_domain")
@@ -191,15 +196,63 @@ def _assertion(code: str) -> dict:
     return read[0] if len(read) == 1 else {"unread": "form"}
 
 
-def store_records(properties: list) -> list:
+def _materialized(prop: dict, result: object) -> list:
+    """Read the worker's optional boundary observations; malformed evidence stays named unread."""
+    if not isinstance(result, dict):
+        return [{"unread": "boundary:observation_invalid"}]
+    if result.get("status") == "unread" and isinstance(result.get("code"), str):
+        return [{"unread": result["code"], "observation": result}]
+    rows = result.get("records")
+    if result.get("status") != "observed" or not isinstance(rows, list) or len(rows) != 2:
+        return [{"unread": "boundary:observation_invalid"}]
+    for index, row in enumerate(rows):
+        if not isinstance(row, dict) or not isinstance(row.get("provenance"), dict):
+            return [{"unread": "boundary:observation_invalid"}]
+        provenance, observed = row["provenance"], row.get("observed")
+        parsed = junction_observer.boundary_calls(prop.get("assertion_code"), provenance.get("owner"))
+        if not (
+            parsed["status"] == "recognized"
+            and provenance.get("format") == junction_observer.FORMAT
+            and provenance.get("kind") == "fresh_engine_observation"
+            and provenance.get("property") == prop
+            and type(provenance.get("call_index")) is int
+            and provenance.get("call_index") == index
+            and provenance.get("source_call") == parsed["calls"][index]["source_call"]
+            and isinstance(row.get("call"), str)
+            and row["call"] == provenance.get("canonical_call")
+            and isinstance(observed, dict)
+            and set(observed) == {"returns"}
+            and isinstance(observed["returns"], str)
+            and len(observed["returns"]) <= junction_observer.MAX_LITERAL
+            and provenance.get("engine_outcome") == observed["returns"]
+        ):
+            return [{"unread": "boundary:observation_invalid"}]
+        try:
+            value = ast.literal_eval(observed["returns"])
+        except (ValueError, TypeError, SyntaxError, RecursionError):
+            return [{"unread": "boundary:observation_invalid"}]
+        if junction_observer._literal_code(value):
+            return [{"unread": "boundary:observation_invalid"}]
+    return rows
+
+
+def store_records(properties: list, observations: list | None = None) -> list:
     """Detective's stored properties as records (pure), in the store's order. Each is read from Detective's own fields:
     the call from the property's assertion, as the test it renders states it, and the value from its golden case where
     it carries one, else from that assertion. A property that does not read, or that needs an oracle (Detective
-    renders it skipped: it pins nothing), is ``unread``."""
+    renders it skipped: it pins nothing), is ``unread``. Optional ``observations`` are aligned with properties and
+    come from the verified sandbox worker, never inferred here. Only a relation this pure reader cannot read is
+    expanded, with fresh-observation provenance and one point record per ordered call. Without runtime evidence a
+    relation remains unread, including the direct file-reader fallback."""
     out: list = []
     for i, prop in enumerate(properties):
         read = _assertion(str(prop.get("assertion_code") or ""))
         why = "needs_oracle" if prop.get("needs_oracle") else read.get("unread")
+        observation = observations[i] if isinstance(observations, list) and i < len(observations) else None
+        if why and why != "needs_oracle" and observation is not None:
+            for index, row in enumerate(_materialized(prop, observation)):
+                out.append({**row, "id": f"r{i}.{index}", "mutant_id": str(prop.get("mutant_id") or ""), "category": str(prop.get("category") or ""), "source": "detective_observation"})
+            continue
         if why:
             out.append({"id": f"r{i}", "unread": why, "source": "detective_store"})
             continue
@@ -238,37 +291,82 @@ def file_records(source: str) -> list:
 # render, through Detective's own renderer, to exactly the file's bytes. Measured 2026-11-12 on the bands line: the
 # store's properties carry no mutant_id (""), so the correspondence cannot be matched by mutant; it is checked whole.
 _STORE_READER = r"""
+import hashlib
+import importlib.util
 import json
 import os
 import sys
+import tempfile
 
 from Detective import pins
-from Detective.certify import _CONTENT_DIGEST_PREFIX, generated_function_digest, generated_owner
+from Detective.certify import _CONTENT_DIGEST_PREFIX, _stamp_content_digest, generated_function_digest, generated_owner
 from Detective.converge import property_holds
+from Detective.synthesis.oracle_light import importable_module
 from Detective.synthesis.writer import numeric_backend_for, render_module
 
-root, pin_path = sys.argv[1:]
-owner, digest = generated_owner(pin_path), generated_function_digest(pin_path)
-held = pins.load(root, owner, digest, verify=lambda setup, check, at: property_holds(setup, check, at, timeout_s=5.0)) if owner and digest else []
-with open(pin_path, encoding="utf-8") as fh:
-    text = fh.read()
-body = text.partition("\n")[2] if text.startswith(_CONTENT_DIGEST_PREFIX) else text
-backend = ""
-if held:
-    with open(os.path.join(root, owner.partition("::")[0]), encoding="utf-8") as fh:
-        backend = numeric_backend_for(fh.read())
-rendered = render_module(owner, held, function_digest=digest, numeric_backend=backend) if held else ""
-fields = ("category", "assertion_code", "golden_case", "mutant_id", "needs_oracle")
-print(json.dumps({"owner": owner, "corresponds": bool(held) and rendered == body, "properties": [{f: getattr(p, f) for f in fields} for p in held]}))
+root, pin_path, helper_path, expected_target = sys.argv[1:]
+
+def read():
+    owner, digest = generated_owner(pin_path), generated_function_digest(pin_path)
+    with open(pin_path, "rb") as fh:
+        pin_bytes = fh.read()
+    text = pin_bytes.decode("utf-8")
+    source_path = os.path.join(root, owner.partition("::")[0]) if owner else ""
+    source_bytes = b""
+    if source_path:
+        with open(source_path, "rb") as fh:
+            source_bytes = fh.read()
+    source_digest = hashlib.sha256(source_bytes).hexdigest()
+    module_name = importable_module(owner.partition("::")[0], root) if owner else ""
+    preloaded = module_name in sys.modules
+    held = pins.load(root, owner, digest, verify=lambda setup, check, at: property_holds(setup, check, at, timeout_s=5.0)) if owner and digest else []
+    body = text.partition("\n")[2] if text.startswith(_CONTENT_DIGEST_PREFIX) else text
+    backend = numeric_backend_for(source_bytes.decode("utf-8")) if held else ""
+    rendered = render_module(owner, held, function_digest=digest, numeric_backend=backend) if held else ""
+    fields = ("category", "setup_code", "assertion_code", "preconditions", "confidence", "source_lenses", "needs_oracle", "function_key", "mutant_id", "golden_case")
+    properties = [{f: getattr(p, f) for f in fields} for p in held]
+    corresponds = bool(held) and rendered == body and (not text.startswith(_CONTENT_DIGEST_PREFIX) or _stamp_content_digest(rendered) == text)
+    observations = [None] * len(properties)
+    if corresponds and owner.rpartition("::")[2] == expected_target:
+        spec = importlib.util.spec_from_file_location("_uroboros_junction_observer", helper_path)
+        helper = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(helper)
+        pin = {"path": os.path.relpath(pin_path, root), "sha256": hashlib.sha256(pin_bytes).hexdigest(), "source_sha256": source_digest}
+        observations = [
+            ({"status": "unread", "code": "boundary:owner_preloaded"} if preloaded else helper.observe(root, owner, prop, pin))
+            if prop["category"] == "BOUNDARY" else None for prop in properties
+        ]
+        with open(source_path, "rb") as fh:
+            same_source = hashlib.sha256(fh.read()).hexdigest() == source_digest
+        with open(pin_path, "rb") as fh:
+            same_pin = fh.read() == pin_bytes
+        if not same_source or not same_pin:
+            code = "boundary:source_changed" if not same_source else "boundary:pin_changed"
+            observations = [{"status": "unread", "code": code} if prop["category"] == "BOUNDARY" else None for prop in properties]
+    return {"owner": owner, "corresponds": corresponds, "properties": properties, "observations": observations}
+
+# An empty owned cache prefix prevents even timestamp-valid stale project pyc reads.
+# The ordinary loader compiles source; no existing cache is deleted or rewritten.
+with tempfile.TemporaryDirectory(prefix=".uroboros-junction-", dir=root) as cache:
+    previous_prefix, previous_writes = sys.pycache_prefix, sys.dont_write_bytecode
+    sys.pycache_prefix, sys.dont_write_bytecode = cache, True
+    try:
+        result = read()
+    finally:
+        sys.pycache_prefix, sys.dont_write_bytecode = previous_prefix, previous_writes
+print(json.dumps(result))
 """
 
 
-def _stored(unit: Path, pin_path: Path, eng: dict) -> dict | None:
+def _stored(unit: Path, pin_path: Path, eng: dict, qualname: str) -> dict | None:
     """What Detective's store holds for the function a pin file belongs to, read in the engine's interpreter under the
-    sandbox: ``{"owner", "corresponds", "properties"}``, or ``None`` when the engine could not answer."""
+    sandbox: ``{"owner", "corresponds", "properties", "observations"}``, or ``None`` when the engine could not
+    answer. The absolute helper path selects this installed harness's exact observer even if the engine interpreter
+    has no Uroboros installation. Only a byte-corresponding pin for ``qualname`` permits fresh observations."""
     if eng.get("state") != "ok":
         return None
-    command = detective.sandboxed([eng["python"], "-c", _STORE_READER, str(unit.resolve()), str(pin_path.resolve())], unit)
+    helper = Path(junction_observer.__file__).resolve()
+    command = detective.sandboxed([eng["python"], "-c", _STORE_READER, str(unit.resolve()), str(pin_path.resolve()), str(helper), qualname], unit)
     env = {**os.environ, "PYTHONPATH": eng["pythonpath"], "PYTHONDONTWRITEBYTECODE": "1"}
     try:
         done = subprocess.run(command, cwd=unit, env=env, text=True, capture_output=True, check=False, timeout=300)
@@ -284,9 +382,12 @@ def read_records(unit: Path, qualname: str, pin_file: str, eng: dict) -> list:
     process); a record that cannot be read is ``unread``.
 
     The store is used when its verified properties render to the pin file byte for byte (``source``
-    ``detective_store``); otherwise, or when the engine cannot answer, the records are read from the file itself
-    (``test_file``). A pin file that cannot be read is one record, ``unread: "pin_file:<error>"``; one whose header
-    names another function is ``unread: "owner:<func_key>"``.
+    ``detective_store``). Only the recognized two-call boundary form is expanded by fresh bounded engine calls
+    (``detective_observation``), retaining the original relation and source/pin provenance; these returns were
+    observed now, not contained as expected values in the assertion. Otherwise, or when the engine cannot answer,
+    the records are read from the file itself (``test_file``), where a relation remains unread. A pin file that cannot
+    be read is one record, ``unread: "pin_file:<error>"``; one whose header names another function is
+    ``unread: "owner:<func_key>"``.
 
     Why a byte-for-byte render and not a match by mutant: measured 2026-11-12 on the bands line, every property in
     Detective's store has an empty ``mutant_id`` and an empty ``function_key``, so nothing in a stored property names
@@ -297,12 +398,12 @@ def read_records(unit: Path, qualname: str, pin_file: str, eng: dict) -> list:
         source = path.read_text(encoding="utf-8")
     except (OSError, UnicodeDecodeError) as exc:
         return [{"id": "r0", "unread": f"pin_file:{type(exc).__name__}", "source": "test_file"}]
-    stored = _stored(unit, path, eng)
+    stored = _stored(unit, path, eng, qualname)
     owner = stored["owner"] if stored else ""
     if owner and owner.rpartition("::")[2].rpartition(".")[2] != qualname.rpartition(".")[2]:
         return [{"id": "r0", "unread": f"owner:{owner}", "source": "detective_store"}]
     if stored and stored.get("corresponds") is True:
-        return store_records(stored["properties"])
+        return store_records(stored["properties"], stored.get("observations"))
     return file_records(source)
 
 
