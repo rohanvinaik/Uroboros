@@ -28,8 +28,13 @@ Seeds use only actual parseable writer replies or compiler-bridge proposals from
 donor artifacts, including failed donors. Fixed declared training inputs are
 freshly observed and retained only after exact current-premise judgments. Relevant
 and unrelated ledgers are deterministically matched to the smaller available rule
-count, with shortage and mapped input exposure reported. Each cell receives its
-own frozen seed bytes; no recipient or prior arm result changes another seed.
+count, with shortage and mapped input exposure reported. Before any recipient
+generation, all three families must have three distinct rules in both nonempty
+arms and three mapped calls per confirmed recipient. The pure donor_readiness
+instrument decides applicability, never behavior; missing exposure refuses the
+comparison. Frozen seed hashes are verified before this decision and each copy.
+Each cell receives its own frozen seed bytes; no recipient or prior arm result
+changes another seed.
 
 Independent acceptance is inaccessible to confirmation, writing and seed workers.
 It runs only after a hash-checked, attempt-owned project selection with checked or
@@ -177,7 +182,7 @@ def plan(manifest: Path, expected_head: str) -> dict:
             'model': MODEL, 'temperature': 0, 'design_budget': 2, 'options': dict(OPTIONS),
             'confirmations': list(data['tasks']), 'donors': donors, 'cells': cells,
             'inverse_probes': list(data['inverse_probes']),
-            'seed_policy': 'first resolved actual candidate per declared point; matched distinct rule count; no inter-arm learning',
+            'seed_policy': 'first resolved actual candidate per declared point; three distinct applicable rules per nonempty arm required; no inter-arm learning',
             'environment_policy': instruments()[2].POLICY}
 
 
@@ -773,21 +778,56 @@ def matched_memories(relevant, sham):
                          'sham': {**sham, 'rules': sham['rules'][:count]}}}
 
 
-def _recipient_cell(planned, cell, confirmed, seeds, out):
+def _recipient_cell(planned, cell, confirmed, seeds, out, readiness):
     folder = out / 'recipients' / f"{cell['index']:02d}-{cell['task']}-{cell['arm']}"
     folder.mkdir(parents=True)
     source = seeds[cell['family']]['files'][cell['arm']]
+    payload = Path(source).read_bytes()
+    if hashlib.sha256(payload).hexdigest() != seeds[cell['family']]['hashes'][cell['arm']]:
+        raise ValueError('transfer:frozen_seed_changed')
     memory = folder / 'seed.json'
-    memory.write_bytes(Path(source).read_bytes())
+    memory.write_bytes(payload)
     record = {'cell': cell, 'initial_memory': str(memory), 'initial_memory_sha256': digest(memory),
               'matched_seed_status': seeds[cell['family']]['status']}
     if confirmed is None:
         return {**record, 'status': 'not_run', 'code': 'transfer:recipient_unconfirmed'}
-    result = _project(cell['task'], confirmed, memory, folder)
+    contract_bytes = Path(confirmed).read_bytes()
+    contract_hash = hashlib.sha256(contract_bytes).hexdigest()
+    if contract_hash != readiness['recipient_contracts'][cell['task']]['sha256']:
+        raise ValueError('transfer:recipient_contract_changed')
+    contract_file = folder / 'confirmed.contract.json'
+    contract_file.write_bytes(contract_bytes)
+    record.update(initial_contract=str(contract_file), initial_contract_sha256=contract_hash)
+    result = _project(cell['task'], contract_file, memory, folder)
     result['acceptance'] = acceptance(planned['manifest'], cell['task'], result['selection'], folder / 'acceptance')
     if digest(memory) != record['initial_memory_sha256']:
         raise ValueError('transfer:initial_seed_changed')
+    if digest(contract_file) != contract_hash:
+        raise ValueError('transfer:recipient_contract_changed')
     return {**record, 'status': 'completed', **result}
+
+
+def _seed_readiness(families, seeds, confirmed):
+    """Read frozen, hash-checked seeds and confirmed recipient frames; do not run code."""
+    memories = {}
+    for family, row in seeds.items():
+        checked = {}
+        for arm, path in row['files'].items():
+            payload = Path(path).read_bytes()
+            if hashlib.sha256(payload).hexdigest() != row['hashes'][arm]:
+                return {'status': 'unready', 'code': 'transfer:frozen_seed_changed',
+                        'residuals': [{'family': family, 'arm': arm, 'code': 'transfer:frozen_seed_changed'}]}
+            checked[arm] = json.loads(payload)
+        memories[family] = {arm: checked[arm] for arm in ('relevant', 'sham')}
+    recipients, bindings = {}, {}
+    for group in families.values():
+        for task in group['recipients']:
+            if task in confirmed:
+                payload = Path(confirmed[task]).read_bytes()
+                recipients[task] = json.loads(payload)
+                bindings[task] = {'path': str(confirmed[task]), 'sha256': hashlib.sha256(payload).hexdigest()}
+    result = _module('_transfer_donor_readiness', PACKAGE / 'donor_readiness.py').assess(families, memories, recipients)
+    return {**result, 'recipient_contracts': bindings}
 
 
 def run(plan_file: Path, out: Path, *, clearance: Path) -> dict:
@@ -854,6 +894,13 @@ def run(plan_file: Path, out: Path, *, clearance: Path) -> dict:
                 files[arm] = str(path)
             state['seeds'][family] = {k: v for k, v in matched.items() if k != 'memories'}
             state['seeds'][family].update(files=files, hashes={arm: digest(path) for arm, path in files.items()})
+        state['readiness'] = _stage(runtime, baseline, state, out, 'seed-readiness',
+                                    lambda: _seed_readiness(data['families'], state['seeds'], confirmed))
+        if state['status'] != 'running':
+            return state
+        if (state['readiness'] or {}).get('status') != 'ready':
+            state.update(status='refused', code='transfer:seeds_unready')
+            return state
         for task in planned['inverse_probes']:
             family = data['tasks'][task]['family']
             memory = read(state['seeds'][family]['files']['relevant'])
@@ -864,7 +911,7 @@ def run(plan_file: Path, out: Path, *, clearance: Path) -> dict:
                 'declared_limitation': data['inverse_probes'][task]}
         for cell in planned['cells']:
             result = _stage(runtime, baseline, state, out, f"recipient-{cell['index']:02d}",
-                            lambda cell=cell: _recipient_cell(planned, cell, confirmed.get(cell['task']), state['seeds'], out))
+                            lambda cell=cell: _recipient_cell(planned, cell, confirmed.get(cell['task']), state['seeds'], out, state['readiness']))
             state['cells'].append({'cell': cell, 'result': result})
             if state['status'] != 'running':
                 return state

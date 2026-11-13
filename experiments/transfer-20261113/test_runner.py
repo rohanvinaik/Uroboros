@@ -259,7 +259,8 @@ def test_unchecked_delivery_never_executes_acceptance(runner, tmp_path, monkeypa
     assert result['outcome'] == 'no_code'
 
 
-def test_whole_run_keeps_counterbalanced_cells_and_independent_seed_copies(runner, tmp_path, monkeypatch):
+@pytest.mark.parametrize("exposed", [False, True])
+def test_run_entry_consumes_readiness_before_recipient_calls(runner, tmp_path, monkeypatch, exposed):
     plan_path = tmp_path / 'plan.json'
     runner.save(plan_path, runner.plan(runner.PACKAGE / 'fixtures/manifest.json', 'a' * 40))
     clearance = tmp_path / 'clearance.json'
@@ -269,9 +270,11 @@ def test_whole_run_keeps_counterbalanced_cells_and_independent_seed_copies(runne
                                                         'engine_basis': engines['basis']})
     before = baseline(runner)
     monkeypatch.setattr(runner, 'snapshot', lambda _: before)
+    helper = runner._module('_readiness_test_fixtures', runner.PACKAGE / 'test_donor_readiness.py')
+    _, memories, recipients = helper.ready_inputs(confirmed_recipients=True)
     def confirm(_planned, task, out):
         path = out / 'test-confirmed' / (task + '.json')
-        runner.save(path, unit(runner, task))
+        runner.save(path, recipients.get(task, unit(runner, task)))
         return {'confirmation': {'status': 'confirmed', 'contract': str(path)}}
     monkeypatch.setattr(runner, '_confirmation_cell', confirm)
     calls = []
@@ -279,15 +282,33 @@ def test_whole_run_keeps_counterbalanced_cells_and_independent_seed_copies(runne
         calls.append((task, str(memory), Path(memory).read_bytes()))
         return {'project': str(out / 'project'), 'selection': {'status': 'unavailable'}}
     monkeypatch.setattr(runner, '_project', project)
-    monkeypatch.setattr(runner, '_seed_cell', lambda *_: {'memory': runner.learning.empty(), 'status': 'not_exposed'})
-    result = runner.run(plan_path, tmp_path / 'run', clearance=clearance)
-    assert result['status'] == 'completed'
-    assert len(result['cells']) == 18 and len(calls) == 23
-    assert len({path for _, path, _ in calls}) == 23
-    assert len({value for _, _, value in calls}) == 1
-    assert all(row['result']['acceptance']['outcome'] == 'no_code' for row in result['cells'])
-    assert all(value['status'] == 'not_exposed' for value in result['seeds'].values())
-    assert result['inverse_probes']['join_escaped']['mapped_calls'] == []
+    def acquire(*args):
+        folder = args[-1]
+        memory = memories[folder.parent.name][folder.name] if exposed else runner.learning.empty()
+        return {'memory': memory, 'status': 'ready' if exposed else 'not_exposed'}
+    monkeypatch.setattr(runner, '_seed_cell', acquire)
+    code = runner.main(['run', '--plan', str(plan_path), '--out', str(tmp_path / 'run'), '--clearance', str(clearance)])
+    result = runner.read(tmp_path / 'run/campaign.json')
+    assert code == (0 if exposed else 1)
+    assert result['status'] == ('completed' if exposed else 'refused')
+    assert result['readiness']['status'] == ('ready' if exposed else 'unready')
+    assert len(result['cells']) == (18 if exposed else 0)
+    assert len(calls) == (23 if exposed else 5)
+    assert len({path for _, path, _ in calls}) == len(calls)
+    if exposed:
+        assert [row['cell'] for row in result['cells']] == runner.read(plan_path)['cells']
+        assert all(row['result']['acceptance']['outcome'] == 'no_code' for row in result['cells'])
+        assert all(value['matched_rules'] == 3 for value in result['seeds'].values())
+        for row in result['cells']:
+            cell, observed = row['cell'], row['result']
+            seed = result['seeds'][cell['family']]
+            assert observed['initial_memory_sha256'] == seed['hashes'][cell['arm']]
+            assert Path(observed['initial_memory']).read_bytes() == Path(seed['files'][cell['arm']]).read_bytes()
+            assert observed['initial_contract_sha256'] == result['readiness']['recipient_contracts'][cell['task']]['sha256']
+    else:
+        assert result['code'] == 'transfer:seeds_unready'
+        assert 'inverse_probes' not in result
+        assert all(value['status'] == 'not_exposed' for value in result['seeds'].values())
 
 
 @pytest.mark.parametrize('raises', [False, True])
@@ -380,6 +401,42 @@ def test_matched_seeds_truncate_real_rules_and_keep_unexposed_status(runner, tmp
     assert len(matched['memories']['relevant']['rules']) == 1
     assert len(relevant['rules']) == 2
     assert runner.matched_memories(relevant, runner.learning.empty())['status'] == 'not_exposed'
+
+
+def test_readiness_rejects_changed_seed_before_mapping(runner, tmp_path):
+    path = tmp_path / 'seed.json'
+    runner.save(path, runner.learning.empty())
+    row = {'files': {'relevant': str(path)}, 'hashes': {'relevant': runner.digest(path)}}
+    path.write_text('{}')
+    result = runner._seed_readiness({}, {'runs': row}, {})
+    assert result['status'] == 'unready'
+    assert result['code'] == 'transfer:frozen_seed_changed'
+
+
+def test_recipient_rechecks_frozen_seed_hash_before_generation(runner, tmp_path, monkeypatch):
+    source = tmp_path / 'seed.json'
+    runner.save(source, runner.learning.empty())
+    seeds = {'runs': {'files': {'relevant': str(source)}, 'hashes': {'relevant': runner.digest(source)}}}
+    source.write_text('{}')
+    monkeypatch.setattr(runner, '_project', lambda *_: pytest.fail('generated after seed changed'))
+    with pytest.raises(ValueError, match='transfer:frozen_seed_changed'):
+        runner._recipient_cell({}, {'index': 0, 'task': 'run_lengths', 'family': 'runs', 'arm': 'relevant'},
+                               'unused', seeds, tmp_path / 'run', {})
+
+
+def test_changed_recipient_frame_refuses_before_generation(runner, tmp_path, monkeypatch):
+    source, confirmed = tmp_path / 'seed.json', tmp_path / 'confirmed.json'
+    runner.save(source, runner.learning.empty())
+    runner.save(confirmed, unit(runner, 'run_lengths'))
+    binding = {'recipient_contracts': {'run_lengths': {'sha256': runner.digest(confirmed)}}}
+    seeds = {'runs': {'status': 'matched', 'files': {'relevant': str(source)},
+                       'hashes': {'relevant': runner.digest(source)}}}
+    helper = runner._module('_readiness_test_fixtures', runner.PACKAGE / 'test_donor_readiness.py')
+    runner.save(confirmed, helper.synthetic_contract('run_lengths', confirm=True))
+    monkeypatch.setattr(runner, '_project', lambda *_: pytest.fail('generated from an unchecked frame'))
+    with pytest.raises(ValueError, match='transfer:recipient_contract_changed'):
+        runner._recipient_cell({}, {'index': 0, 'task': 'run_lengths', 'family': 'runs', 'arm': 'relevant'},
+                               confirmed, seeds, tmp_path / 'run', binding)
 
 
 def test_whole_run_stops_when_first_cell_snapshot_fails(runner, tmp_path, monkeypatch):
