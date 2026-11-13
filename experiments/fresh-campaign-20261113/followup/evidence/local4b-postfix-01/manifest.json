@@ -1,0 +1,315 @@
+{
+  "format": "uroboros.campaign-archive/1",
+  "original_root": "/Users/rohanvinaik/tools/Uroboros/.detective/fresh-campaign/local4b-postfix-01",
+  "closed_receipt": "run/postfix.json",
+  "recorded_status": "completed",
+  "proposed_tracked_root": "experiments/fresh-campaign-20261113/followup/evidence/local4b-postfix-01",
+  "archive": {
+    "file": "evidence.tar.gz",
+    "bytes": 109294,
+    "sha256": "6eaba3ee596aab1b3efd7eb4fbabf8c04234ca2808a8cc1e784dfeecc590a282",
+    "tar": "sorted regular members; uid/gid=0; uname/gname empty; mode=0644; mtime=0",
+    "gzip": "empty filename; mtime=0",
+    "tar_sha256": "0f68bd5a94ff48951ae485fc56abb9e314c03a0ad95c9d71e2a2baca18841ddd",
+    "compression_runtime": {
+      "python": "3.14.7 (main, Sep  1 2026, 14:05:28) [Clang 22.1.3 ]",
+      "zlib": "1.2.12"
+    }
+  },
+  "members": {
+    "run/PLAN.md": {
+      "original_path": "/Users/rohanvinaik/tools/Uroboros/.detective/fresh-campaign/local4b-postfix-01/PLAN.md",
+      "bytes": 3652,
+      "sha256": "cb1b0a3c482d4a71dc54cbede28ce11351b5717f556c5b297d36684be4c032a8"
+    },
+    "run/basis.after.json": {
+      "original_path": "/Users/rohanvinaik/tools/Uroboros/.detective/fresh-campaign/local4b-postfix-01/basis.after.json",
+      "bytes": 37455,
+      "sha256": "a7b7f6d4d0b3ee10a7c31f124c2035de97a98c053a2175d25bd6bb43e690142c"
+    },
+    "run/basis.before.json": {
+      "original_path": "/Users/rohanvinaik/tools/Uroboros/.detective/fresh-campaign/local4b-postfix-01/basis.before.json",
+      "bytes": 37455,
+      "sha256": "a7b7f6d4d0b3ee10a7c31f124c2035de97a98c053a2175d25bd6bb43e690142c"
+    },
+    "run/comparison.json": {
+      "original_path": "/Users/rohanvinaik/tools/Uroboros/.detective/fresh-campaign/local4b-postfix-01/comparison.json",
+      "bytes": 819,
+      "sha256": "fbad58ed44f1093e03435aad3a7981474b26e080dbeee4cbb558b5d17faeffd5"
+    },
+    "run/git/after/process.json": {
+      "original_path": "/Users/rohanvinaik/tools/Uroboros/.detective/fresh-campaign/local4b-postfix-01/git/after/process.json",
+      "bytes": 802,
+      "sha256": "9252d18de07c598d2b56176a3e3e019ce7bcf50b782a0ca94e9445b6451ab27a"
+    },
+    "run/git/after/stderr.txt": {
+      "original_path": "/Users/rohanvinaik/tools/Uroboros/.detective/fresh-campaign/local4b-postfix-01/git/after/stderr.txt",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "run/git/after/stdout.txt": {
+      "original_path": "/Users/rohanvinaik/tools/Uroboros/.detective/fresh-campaign/local4b-postfix-01/git/after/stdout.txt",
+      "bytes": 41,
+      "sha256": "af01eb5a405a54fed20c95b4e1ab431f2a302308a70ed6609b1ab5e099a08d5b"
+    },
+    "run/git/after-status/process.json": {
+      "original_path": "/Users/rohanvinaik/tools/Uroboros/.detective/fresh-campaign/local4b-postfix-01/git/after-status/process.json",
+      "bytes": 819,
+      "sha256": "4d1a519557433c4771efa3afda06b3904693726ecb601e73a4eb4339bdce43f1"
+    },
+    "run/git/after-status/stderr.txt": {
+      "original_path": "/Users/rohanvinaik/tools/Uroboros/.detective/fresh-campaign/local4b-postfix-01/git/after-status/stderr.txt",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "run/git/after-status/stdout.txt": {
+      "original_path": "/Users/rohanvinaik/tools/Uroboros/.detective/fresh-campaign/local4b-postfix-01/git/after-status/stdout.txt",
+      "bytes": 81,
+      "sha256": "d7fa4268d82f2131be46db12a252ace3354d980922757adcae22416e99332f93"
+    },
+    "run/git/before/process.json": {
+      "original_path": "/Users/rohanvinaik/tools/Uroboros/.detective/fresh-campaign/local4b-postfix-01/git/before/process.json",
+      "bytes": 805,
+      "sha256": "d4ac0ec1ce96382fa14f7ef8bbd3b762676afb6ccd7c13b392ad5a37343c9e36"
+    },
+    "run/git/before/stderr.txt": {
+      "original_path": "/Users/rohanvinaik/tools/Uroboros/.detective/fresh-campaign/local4b-postfix-01/git/before/stderr.txt",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "run/git/before/stdout.txt": {
+      "original_path": "/Users/rohanvinaik/tools/Uroboros/.detective/fresh-campaign/local4b-postfix-01/git/before/stdout.txt",
+      "bytes": 41,
+      "sha256": "af01eb5a405a54fed20c95b4e1ab431f2a302308a70ed6609b1ab5e099a08d5b"
+    },
+    "run/git/before-status/process.json": {
+      "original_path": "/Users/rohanvinaik/tools/Uroboros/.detective/fresh-campaign/local4b-postfix-01/git/before-status/process.json",
+      "bytes": 822,
+      "sha256": "ef89b052412d02247b5fd79ed1cb9ce24981bab924ffa16ff4786220cf305f80"
+    },
+    "run/git/before-status/stderr.txt": {
+      "original_path": "/Users/rohanvinaik/tools/Uroboros/.detective/fresh-campaign/local4b-postfix-01/git/before-status/stderr.txt",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "run/git/before-status/stdout.txt": {
+      "original_path": "/Users/rohanvinaik/tools/Uroboros/.detective/fresh-campaign/local4b-postfix-01/git/before-status/stdout.txt",
+      "bytes": 81,
+      "sha256": "d7fa4268d82f2131be46db12a252ace3354d980922757adcae22416e99332f93"
+    },
+    "run/inputs/run_length_encode.json": {
+      "original_path": "/Users/rohanvinaik/tools/Uroboros/.detective/fresh-campaign/local4b-postfix-01/inputs/run_length_encode.json",
+      "bytes": 9174,
+      "sha256": "0343c0a87d02984f683621708b4a246ea3d4b907cbee682883e11696efcff4b4"
+    },
+    "run/inputs/split_escaped.json": {
+      "original_path": "/Users/rohanvinaik/tools/Uroboros/.detective/fresh-campaign/local4b-postfix-01/inputs/split_escaped.json",
+      "bytes": 9109,
+      "sha256": "68593fcf4379bae7aea804df9d81dd065b6bbc811c3560bea3b291062318bc08"
+    },
+    "run/inputs.json": {
+      "original_path": "/Users/rohanvinaik/tools/Uroboros/.detective/fresh-campaign/local4b-postfix-01/inputs.json",
+      "bytes": 2143,
+      "sha256": "d386c7afc974508576dbd90cdf2a5da1798cf6d328d68400151da0fbd813b461"
+    },
+    "run/postfix.json": {
+      "original_path": "/Users/rohanvinaik/tools/Uroboros/.detective/fresh-campaign/local4b-postfix-01/postfix.json",
+      "bytes": 15810,
+      "sha256": "fb7348935dcd8cafa1bdd3ecab07f9eec420b4fc6c5d58a67aa0fdc797984292"
+    },
+    "run/preflight/project/process.json": {
+      "original_path": "/Users/rohanvinaik/tools/Uroboros/.detective/fresh-campaign/local4b-postfix-01/preflight/project/process.json",
+      "bytes": 1815,
+      "sha256": "afa3225a6bb7b0cd7509a049ead7d840f04dfde38191bcca94a645cf80454251"
+    },
+    "run/preflight/project/stderr.txt": {
+      "original_path": "/Users/rohanvinaik/tools/Uroboros/.detective/fresh-campaign/local4b-postfix-01/preflight/project/stderr.txt",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "run/preflight/project/stdout.txt": {
+      "original_path": "/Users/rohanvinaik/tools/Uroboros/.detective/fresh-campaign/local4b-postfix-01/preflight/project/stdout.txt",
+      "bytes": 880,
+      "sha256": "38a737f50c36331fead261b73da7d9e11620a9b9edba9f2806601f694f82c36d"
+    },
+    "run/preflight/project/wire/capture.json": {
+      "original_path": "/Users/rohanvinaik/tools/Uroboros/.detective/fresh-campaign/local4b-postfix-01/preflight/project/wire/capture.json",
+      "bytes": 288,
+      "sha256": "290d084dde9379f30c8c271eea90f9848392d7aa1b5a3ee558ab1aff8392380f"
+    },
+    "run/preflight/root/process.json": {
+      "original_path": "/Users/rohanvinaik/tools/Uroboros/.detective/fresh-campaign/local4b-postfix-01/preflight/root/process.json",
+      "bytes": 1704,
+      "sha256": "a3a73bbb58235885977a5ec3ebcaa93d5c2485837a49a6ef0d633af50372f32a"
+    },
+    "run/preflight/root/stderr.txt": {
+      "original_path": "/Users/rohanvinaik/tools/Uroboros/.detective/fresh-campaign/local4b-postfix-01/preflight/root/stderr.txt",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "run/preflight/root/stdout.txt": {
+      "original_path": "/Users/rohanvinaik/tools/Uroboros/.detective/fresh-campaign/local4b-postfix-01/preflight/root/stdout.txt",
+      "bytes": 1660,
+      "sha256": "fef0341bf5f5e40876f5238a0706421528239c4293326229d8485730cdbbd0f2"
+    },
+    "run/preflight/root/wire/capture.json": {
+      "original_path": "/Users/rohanvinaik/tools/Uroboros/.detective/fresh-campaign/local4b-postfix-01/preflight/root/wire/capture.json",
+      "bytes": 288,
+      "sha256": "fa9d14d6327bf8727553a7251f89c054d9474ec9c53a937846492f99ba9f7f0b"
+    },
+    "run/preflight/sandbox.json": {
+      "original_path": "/Users/rohanvinaik/tools/Uroboros/.detective/fresh-campaign/local4b-postfix-01/preflight/sandbox.json",
+      "bytes": 28,
+      "sha256": "d45c4d86d8ff798196da2568bc922cd98a611c4eaac686f0c83ff5595efe0340"
+    },
+    "run/process/process.json": {
+      "original_path": "/Users/rohanvinaik/tools/Uroboros/.detective/fresh-campaign/local4b-postfix-01/process/process.json",
+      "bytes": 2593,
+      "sha256": "ef1fb40a7f5c3508a41470990bfe8c287eae058540f59d8b9ee387e883f2d292"
+    },
+    "run/process/stderr.txt": {
+      "original_path": "/Users/rohanvinaik/tools/Uroboros/.detective/fresh-campaign/local4b-postfix-01/process/stderr.txt",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "run/process/stdout.txt": {
+      "original_path": "/Users/rohanvinaik/tools/Uroboros/.detective/fresh-campaign/local4b-postfix-01/process/stdout.txt",
+      "bytes": 455,
+      "sha256": "aa6c3e4862ada462344eaa04be1225a8a9876658e575165d3340bf93938773f3"
+    },
+    "run/process/wire/call_0000.json": {
+      "original_path": "/Users/rohanvinaik/tools/Uroboros/.detective/fresh-campaign/local4b-postfix-01/process/wire/call_0000.json",
+      "bytes": 101839,
+      "sha256": "0658a12d2136a9ebe2d57c87b4cea863b432279297eff23f23d1c92ab95e6935"
+    },
+    "run/process/wire/call_0001.json": {
+      "original_path": "/Users/rohanvinaik/tools/Uroboros/.detective/fresh-campaign/local4b-postfix-01/process/wire/call_0001.json",
+      "bytes": 115194,
+      "sha256": "a13257cbe405e4cbf97f8e45ce325450772afef0c07745742d3dca40fdacaea9"
+    },
+    "run/process/wire/call_0002.json": {
+      "original_path": "/Users/rohanvinaik/tools/Uroboros/.detective/fresh-campaign/local4b-postfix-01/process/wire/call_0002.json",
+      "bytes": 33590,
+      "sha256": "cc25064c8f9867fe59a25d2ace40e3df4d969826a1e67233fef9d540351ea417"
+    },
+    "run/process/wire/call_0003.json": {
+      "original_path": "/Users/rohanvinaik/tools/Uroboros/.detective/fresh-campaign/local4b-postfix-01/process/wire/call_0003.json",
+      "bytes": 36288,
+      "sha256": "4256680f99092c164074a2e886a3aafda868decd594c68db0955c55257263462"
+    },
+    "run/process/wire/capture.json": {
+      "original_path": "/Users/rohanvinaik/tools/Uroboros/.detective/fresh-campaign/local4b-postfix-01/process/wire/capture.json",
+      "bytes": 288,
+      "sha256": "add1fb9b7bfac1c8e3c8e2e5e43d5017439e0ee9efadd01e28ada0fc93736a8b"
+    },
+    "run/project/attempt_00/controller-result.json": {
+      "original_path": "/Users/rohanvinaik/tools/Uroboros/.detective/fresh-campaign/local4b-postfix-01/project/attempt_00/controller-result.json",
+      "bytes": 25041,
+      "sha256": "f32608d61eb99cd306ee99192f365e38f47f7ef133bea0b1f88068cfaec6156a"
+    },
+    "run/project/attempt_00/inquiry_01/candidate.json": {
+      "original_path": "/Users/rohanvinaik/tools/Uroboros/.detective/fresh-campaign/local4b-postfix-01/project/attempt_00/inquiry_01/candidate.json",
+      "bytes": 156,
+      "sha256": "f37be92f80101657d5ff1f0b852c17adab2c3e7654debfa95d2d40dd63fd9774"
+    },
+    "run/project/attempt_00/inquiry_01/inquiry.json": {
+      "original_path": "/Users/rohanvinaik/tools/Uroboros/.detective/fresh-campaign/local4b-postfix-01/project/attempt_00/inquiry_01/inquiry.json",
+      "bytes": 93070,
+      "sha256": "8256b006750414a936d125bd4592f334e7e0b3d8ca456d1c875d6fe80030372b"
+    },
+    "run/project/attempt_00/learning-events.json": {
+      "original_path": "/Users/rohanvinaik/tools/Uroboros/.detective/fresh-campaign/local4b-postfix-01/project/attempt_00/learning-events.json",
+      "bytes": 2,
+      "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "run/project/attempt_00/learning-memory.json": {
+      "original_path": "/Users/rohanvinaik/tools/Uroboros/.detective/fresh-campaign/local4b-postfix-01/project/attempt_00/learning-memory.json",
+      "bytes": 50,
+      "sha256": "9fe5c3cc3314b1119217b9a72eacc272a2df7e46e01b25bd2ae11f67b5a0b9f1"
+    },
+    "run/project/attempt_00/line.json": {
+      "original_path": "/Users/rohanvinaik/tools/Uroboros/.detective/fresh-campaign/local4b-postfix-01/project/attempt_00/line.json",
+      "bytes": 23647,
+      "sha256": "e8e5bed0062c5cddfb02d2d61f48b42c7b144cd13a009f7b6da442152ab556c8"
+    },
+    "run/project/attempt_00/repair-memory.json": {
+      "original_path": "/Users/rohanvinaik/tools/Uroboros/.detective/fresh-campaign/local4b-postfix-01/project/attempt_00/repair-memory.json",
+      "bytes": 2,
+      "sha256": "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a"
+    },
+    "run/project/attempt_00/round_00/calibration.jsonl": {
+      "original_path": "/Users/rohanvinaik/tools/Uroboros/.detective/fresh-campaign/local4b-postfix-01/project/attempt_00/round_00/calibration.jsonl",
+      "bytes": 862,
+      "sha256": "ded33bbe6f0aebc5302edd9b457a5e0680869946abcdc5f06658c4c7d751dc41"
+    },
+    "run/project/attempt_00/round_00/calls.jsonl": {
+      "original_path": "/Users/rohanvinaik/tools/Uroboros/.detective/fresh-campaign/local4b-postfix-01/project/attempt_00/round_00/calls.jsonl",
+      "bytes": 96097,
+      "sha256": "275b0c3574ea9179eec711f6e871d65db89885aaeb57414f5a9c917b1922bcfe"
+    },
+    "run/project/attempt_00/round_00/contract.json": {
+      "original_path": "/Users/rohanvinaik/tools/Uroboros/.detective/fresh-campaign/local4b-postfix-01/project/attempt_00/round_00/contract.json",
+      "bytes": 8225,
+      "sha256": "cf6a7da8ee131ee610088bd6ccfebbdad330897dac15c33b8f98445f368cae25"
+    },
+    "run/project/attempt_00/round_00/handbacks.jsonl": {
+      "original_path": "/Users/rohanvinaik/tools/Uroboros/.detective/fresh-campaign/local4b-postfix-01/project/attempt_00/round_00/handbacks.jsonl",
+      "bytes": 51591,
+      "sha256": "c92e2facb34098b753ab16416fcd3975fc2ca2e5d67a9a13063904afb6bfe4ca"
+    },
+    "run/project/attempt_00/round_00/learning-memory.json": {
+      "original_path": "/Users/rohanvinaik/tools/Uroboros/.detective/fresh-campaign/local4b-postfix-01/project/attempt_00/round_00/learning-memory.json",
+      "bytes": 50,
+      "sha256": "9fe5c3cc3314b1119217b9a72eacc272a2df7e46e01b25bd2ae11f67b5a0b9f1"
+    },
+    "run/project/attempt_00/round_00/learning.json": {
+      "original_path": "/Users/rohanvinaik/tools/Uroboros/.detective/fresh-campaign/local4b-postfix-01/project/attempt_00/round_00/learning.json",
+      "bytes": 584,
+      "sha256": "9e260fbe4485818de0e9bd5a35347ecf452df8f9d9bfcbb59381382b70ccb267"
+    },
+    "run/project/attempt_00/round_00/play.json": {
+      "original_path": "/Users/rohanvinaik/tools/Uroboros/.detective/fresh-campaign/local4b-postfix-01/project/attempt_00/round_00/play.json",
+      "bytes": 1142,
+      "sha256": "156fd2982c9dbf30585bad961536f131b594c5708cb102ec74865ec326991bca"
+    },
+    "run/project/contract_00.json": {
+      "original_path": "/Users/rohanvinaik/tools/Uroboros/.detective/fresh-campaign/local4b-postfix-01/project/contract_00.json",
+      "bytes": 9109,
+      "sha256": "68593fcf4379bae7aea804df9d81dd065b6bbc811c3560bea3b291062318bc08"
+    },
+    "run/project/original.json": {
+      "original_path": "/Users/rohanvinaik/tools/Uroboros/.detective/fresh-campaign/local4b-postfix-01/project/original.json",
+      "bytes": 9109,
+      "sha256": "68593fcf4379bae7aea804df9d81dd065b6bbc811c3560bea3b291062318bc08"
+    },
+    "run/project/project.json": {
+      "original_path": "/Users/rohanvinaik/tools/Uroboros/.detective/fresh-campaign/local4b-postfix-01/project/project.json",
+      "bytes": 86416,
+      "sha256": "deb0f3c54a2e63b70e4be845e4bccc8dc7178ac69eaf2c517ab39e502e8afb69"
+    },
+    "run/result.json": {
+      "original_path": "/Users/rohanvinaik/tools/Uroboros/.detective/fresh-campaign/local4b-postfix-01/result.json",
+      "bytes": 13178,
+      "sha256": "931287388c0d9997a1ed51150547e8c297d92c305077c7d6a4e051e39bcd5ca1"
+    }
+  },
+  "excluded": {
+    "project/.controller.lock": {
+      "original_path": "/Users/rohanvinaik/tools/Uroboros/.detective/fresh-campaign/local4b-postfix-01/project/.controller.lock",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "excluded": "controller_lock"
+    }
+  },
+  "sidecars": {
+    "context/parent-manifest.original.json": {
+      "original_path": "/Users/rohanvinaik/tools/Uroboros/experiments/fresh-campaign-20261113/manifest.json",
+      "bytes": 11068,
+      "sha256": "4ec145732ee7a238d6e153d7e243d4f3a08014bf210323d8d5f0bc1564fe96bc",
+      "byte_identical": true
+    }
+  },
+  "source_inventory_sha256": "583c5d2e28cdb0375a8f9aa9e66438640465526986f5aa674e48558644d74b93",
+  "provenance": "Every receipt/member and selected sidecar is byte-identical. Original absolute paths remain historical; archive extraction is not a resumed execution.",
+  "verification_scope": "Static byte equality, exact member census and stable archive metadata only. No model, engine, acceptance or generated-code execution."
+}

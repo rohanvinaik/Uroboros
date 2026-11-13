@@ -1,0 +1,34 @@
+{
+  "status": "ready_for_parent_review",
+  "scope": "One-run post-fix diagnostic wrapper. 15 pure/mock tests only; no live process/model/metadata/Detective/acceptance calls. Parent supplies gated expected HEAD and owns execution.",
+  "checks": [
+    {
+      "command": ".venv/bin/python -B -m pytest .detective/completion-drafts/postfix-followup/test_postfix.py -p no:cacheprovider --tb=short",
+      "exit": 0,
+      "result": "15 passed in 0.64s"
+    },
+    {
+      "command": "ruff check .detective/completion-drafts/postfix-followup",
+      "exit": 0,
+      "result": "All checks passed!"
+    },
+    {
+      "command": "ty check .detective/completion-drafts/postfix-followup",
+      "exit": 0,
+      "result": "All checks passed!"
+    }
+  ],
+  "files": {
+    "run_postfix.py": "9146eaec2917730506a2ed885f3d366eaef7247c9ec6bcf187fa530a59e53d80",
+    "PLAN.md": "cb1b0a3c482d4a71dc54cbede28ce11351b5717f556c5b297d36684be4c032a8",
+    "test_postfix.py": "b65e627a68e9b9acb0b47031d566293e8e2ba42b3e520e9b849304e248cb60dd"
+  },
+  "frozen_retained_files": {
+    "run_retained.py": "1c802c76ab34f7591a7142cd5d13e6a20e3b309e18cf9fe667101a28034f91c9",
+    "PLAN.md": "3c462243a3377afee50a6d15c29f15a16e71aee47a392af4a8831a84bf1d483f",
+    "seed.learning.json": "6625f2840571a081340aa04e5c02043ed57266ef5fd3fdc13e943c8602aca423",
+    "preparation.json": "a7fd1e5ab1258dce4f6824b7a8b565a99789bd3e203caa7c1df738762a0861ce"
+  },
+  "required_execution_argument": "--expected-head <full 40-character lowercase gated commit hash>",
+  "new_output_example": ".detective/fresh-campaign/local4b-postfix-01"
+}

@@ -1,0 +1,25 @@
+I001 [*] Import block is un-sorted or un-formatted
+  --> tests/test_budget_inquiry.py:6:1
+   |
+ 4 |   model capability or new mutation-adequacy claim follows from these tests.
+ 5 |   """
+ 6 | / import copy
+ 7 | | import json
+ 8 | |
+ 9 | | import pytest
+10 | |
+11 | | from tests.detective_replay import FakeChat, Replay, fixture
+12 | | from tests.test_inquiry_candidate_line import experiment, whole_body
+13 | | from tests.test_loop import WRITER, Junctions, Rounds, written
+14 | | from tests.test_repair_line import checked_admission, replay_round
+15 | | from uroboros.harness import admission, contract, decisions, junction, line, repair
+   | |___________________________________________________________________________________^
+help: Organize imports
+   |
+16 |
+   -
+17 | PARTIALS = ('{"holes":{"body":[', '{"holes":{"body":[{"_type":"Return","value":')
+   |
+
+Found 1 error.
+[*] 1 fixable with `--fix`.

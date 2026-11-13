@@ -1,0 +1,86 @@
+
+== receipt
+revision 8bf5eee
+uv 0.13.8 (3d97a6aad 2026-11-12 aarch64-apple-darwin)
+
+== sync (frozen)
+Using CPython 3.14.7
+Creating virtual environment at: .venv
+Resolved 10 packages in 11ms
+   Building uroboros-refactor @ file:///Users/rohanvinaik/tools/Uroboros/.detective/landing/exports/13-project-controller/Uroboros
+   Building detective-spec @ file:///Users/rohanvinaik/tools/Uroboros/.detective/landing/exports/13-project-controller/Detective
+   Building wesker @ file:///Users/rohanvinaik/tools/Uroboros/.detective/landing/exports/13-project-controller/Wesker
+      Built wesker @ file:///Users/rohanvinaik/tools/Uroboros/.detective/landing/exports/13-project-controller/Wesker
+      Built detective-spec @ file:///Users/rohanvinaik/tools/Uroboros/.detective/landing/exports/13-project-controller/Detective
+      Built uroboros-refactor @ file:///Users/rohanvinaik/tools/Uroboros/.detective/landing/exports/13-project-controller/Uroboros
+Prepared 3 packages in 596ms
+Installed 9 packages in 11ms
+ + detective-spec==1.2.2 (from file:///Users/rohanvinaik/tools/Uroboros/.detective/landing/exports/13-project-controller/Detective)
+ + iniconfig==2.3.0
+ + packaging==26.3
+ + pluggy==1.6.0
+ + pygments==2.20.0
+ + pytest==9.1.1
+ + ruff==0.16.1
+ + uroboros-refactor==0.1.0 (from file:///Users/rohanvinaik/tools/Uroboros/.detective/landing/exports/13-project-controller/Uroboros)
+ + wesker==1.2.2 (from file:///Users/rohanvinaik/tools/Uroboros/.detective/landing/exports/13-project-controller/Wesker)
+
+== receipt (environment)
+python 3.14.7 /Users/rohanvinaik/tools/Uroboros/.detective/landing/exports/13-project-controller/Uroboros/.venv/bin/python
+engines ok
+  /Users/rohanvinaik/tools/Detective 91cc3fb +uncommitted
+  /Users/rohanvinaik/tools/Wesker 2fbd029 +uncommitted
+sandbox sandboxed
+
+== fast suite
+........................................................................ [  2%]
+........................................................................ [  5%]
+........................................................................ [  8%]
+........................................................................ [ 11%]
+........................................................................ [ 13%]
+........................................................................ [ 16%]
+........................................................................ [ 19%]
+........................................................................ [ 22%]
+........................................................................ [ 24%]
+........................................................................ [ 27%]
+........................................................................ [ 30%]
+........................................................................ [ 33%]
+........................................................................ [ 35%]
+........................................................................ [ 38%]
+........................................................................ [ 41%]
+........................................................................ [ 44%]
+........................................................................ [ 46%]
+........................................................................ [ 49%]
+........................................................................ [ 52%]
+........................................................................ [ 55%]
+........................................................................ [ 58%]
+........................................................................ [ 60%]
+........................................................................ [ 63%]
+........................................................................ [ 66%]
+........................................................................ [ 69%]
+........................................................................ [ 71%]
+........................................................................ [ 74%]
+........................................................................ [ 77%]
+........................................................................ [ 80%]
+........................................................................ [ 82%]
+........................................................................ [ 85%]
+........................................................................ [ 88%]
+........................................................................ [ 91%]
+........................................................................ [ 93%]
+........................................................................ [ 96%]
+........................................................................ [ 99%]
+..............                                                           [100%]
+2606 passed, 13 deselected in 233.36s (0:03:53)
+
+== entry points
+uroboros --help: ok
+uroboros-admission --help: ok
+uroboros-cassette --help: ok
+uroboros-crawl --help: ok
+uroboros-launch --help: ok
+
+== scenarios
+.............                                                            [100%]
+13 passed, 2606 deselected in 151.89s (0:02:31)
+
+gate: pass

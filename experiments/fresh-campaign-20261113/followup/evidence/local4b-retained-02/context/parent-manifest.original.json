@@ -1,0 +1,201 @@
+{
+  "format": "uroboros.campaign-package/1",
+  "scope": "Frozen three-task diagnostic pilot inputs and instrument, with dated outcome report and campaign/append-replay receipts; raw live traces remain in the original ignored run.",
+  "proposed_tracked_root": "experiments/fresh-campaign-20261113",
+  "original_run": "/Users/rohanvinaik/tools/Uroboros/.detective/fresh-campaign/live-20261113-pilot-01",
+  "original_basis": {
+    "source_sha256": "e90225bb4a5cd1848f5e1094658de0fa3528f980f1ea5256b0f80e724fb70144",
+    "input_manifest_sha256": "502eb3f845a55704fe036543f807ba641bb03451d96c40070f2b6aa092974999",
+    "runner_sha256": "bfe15ec765919cb80fdb4b702a3c1999fdb0c52e18d6e5b1dea8364782a334e6",
+    "model_digest": "d8b0f5e9760cd1682034f292d7ef72ec46f432149be0df7574bf2d6e92e38c04"
+  },
+  "files": {
+    "preparation/briefs/run_length_encode.txt": {
+      "sha256": "e8f7335a31326fb187e1321a0df42ac18eabe6eda291c55281489efa6af39932",
+      "role": "model_input:original",
+      "original_path": "/Users/rohanvinaik/tools/Uroboros/.detective/fresh-campaign/preparation/briefs/run_length_encode.txt",
+      "byte_identical": true
+    },
+    "preparation/briefs/run_length_encode.json": {
+      "sha256": "db1d4fe6ec5f51cbcca1f3f351f087bcdb8d01165016eff9ae7122d321c4d3db",
+      "role": "model_input:framed",
+      "original_path": "/Users/rohanvinaik/tools/Uroboros/.detective/fresh-campaign/preparation/briefs/run_length_encode.json",
+      "byte_identical": true
+    },
+    "preparation/forms/run_length_encode.form.json": {
+      "sha256": "672acd6f327e687c5d0c8e2871c8d14a5ffdf5714b3310899d903579e60f10d3",
+      "role": "model_input:authored_form",
+      "original_path": "/Users/rohanvinaik/tools/Uroboros/.detective/fresh-campaign/preparation/forms/run_length_encode.form.json",
+      "byte_identical": true
+    },
+    "preparation/acceptance/run_length_encode.py": {
+      "sha256": "58bddd45d7eb2edae192698693085f5904abb75916af8617a6773970036c173a",
+      "role": "held_out_acceptance",
+      "original_path": "/Users/rohanvinaik/tools/Uroboros/.detective/fresh-campaign/preparation/acceptance/run_length_encode.py",
+      "byte_identical": true
+    },
+    "preparation/briefs/split_escaped.txt": {
+      "sha256": "ed4c906c472db19acd1531d250fda9fe1b7ca05619d49840286dbb538244364b",
+      "role": "model_input:original",
+      "original_path": "/Users/rohanvinaik/tools/Uroboros/.detective/fresh-campaign/preparation/briefs/split_escaped.txt",
+      "byte_identical": true
+    },
+    "preparation/briefs/split_escaped.json": {
+      "sha256": "31d9678e24468e7b21d9bc0393dcbe07a2f52dfe9648348a174079e96354b9a8",
+      "role": "model_input:framed",
+      "original_path": "/Users/rohanvinaik/tools/Uroboros/.detective/fresh-campaign/preparation/briefs/split_escaped.json",
+      "byte_identical": true
+    },
+    "preparation/forms/split_escaped.form.json": {
+      "sha256": "1031266e064040382ed1bb233071b5e9cbf14a4858792473b3298f6c4650249f",
+      "role": "model_input:authored_form",
+      "original_path": "/Users/rohanvinaik/tools/Uroboros/.detective/fresh-campaign/preparation/forms/split_escaped.form.json",
+      "byte_identical": true
+    },
+    "preparation/acceptance/split_escaped.py": {
+      "sha256": "d3383692eabeab8d27454bd5378375b544f1fb9c9a0dbc4253bd7353552c0bf8",
+      "role": "held_out_acceptance",
+      "original_path": "/Users/rohanvinaik/tools/Uroboros/.detective/fresh-campaign/preparation/acceptance/split_escaped.py",
+      "byte_identical": true
+    },
+    "preparation/briefs/uncovered_spans.txt": {
+      "sha256": "42cdffb45fb18e0ead477e6bf923bfa8b665e8fce6e31aa78c68de6c3036ae91",
+      "role": "model_input:original",
+      "original_path": "/Users/rohanvinaik/tools/Uroboros/.detective/fresh-campaign/preparation/briefs/uncovered_spans.txt",
+      "byte_identical": true
+    },
+    "preparation/briefs/uncovered_spans.json": {
+      "sha256": "b014805632b40a34a07df9cbf25494d792ba2bc6d253942e0579e3055a787060",
+      "role": "model_input:framed",
+      "original_path": "/Users/rohanvinaik/tools/Uroboros/.detective/fresh-campaign/preparation/briefs/uncovered_spans.json",
+      "byte_identical": true
+    },
+    "preparation/forms/uncovered_spans.form.json": {
+      "sha256": "85780dbe90c17e5d2677930e8616a7baff41770f144f32cafb4a86f64415e69e",
+      "role": "model_input:authored_form",
+      "original_path": "/Users/rohanvinaik/tools/Uroboros/.detective/fresh-campaign/preparation/forms/uncovered_spans.form.json",
+      "byte_identical": true
+    },
+    "preparation/acceptance/uncovered_spans.py": {
+      "sha256": "ca0d54c6302863edb4985fb79eaabef796b12785b004e21c3af6a89ad59c564a",
+      "role": "held_out_acceptance",
+      "original_path": "/Users/rohanvinaik/tools/Uroboros/.detective/fresh-campaign/preparation/acceptance/uncovered_spans.py",
+      "byte_identical": true
+    },
+    "preparation/acceptance/acceptance_common.py": {
+      "sha256": "b84e4122e901f27e1474c3a4264410f8456dcc8c237ff6f8155a755a58576681",
+      "role": "held_out_driver",
+      "original_path": "/Users/rohanvinaik/tools/Uroboros/.detective/fresh-campaign/preparation/acceptance/acceptance_common.py",
+      "byte_identical": true
+    },
+    "run_campaign.py": {
+      "sha256": "bfe15ec765919cb80fdb4b702a3c1999fdb0c52e18d6e5b1dea8364782a334e6",
+      "role": "frozen_executed_runner",
+      "original_path": "/Users/rohanvinaik/tools/Uroboros/.detective/fresh-campaign/run_campaign.py",
+      "byte_identical": true
+    },
+    "PLAN.md": {
+      "sha256": "b8382e7277e10b2f1165166deacfa474b5f8c1ed29298837710f7e2e17bcd082",
+      "role": "narrative_preparation_plan",
+      "original_path": "/Users/rohanvinaik/tools/Uroboros/.detective/fresh-campaign/PLAN.md",
+      "byte_identical": true
+    },
+    "receipts/inputs.original.json": {
+      "sha256": "502eb3f845a55704fe036543f807ba641bb03451d96c40070f2b6aa092974999",
+      "role": "original_absolute_path_input_receipt",
+      "original_path": "/Users/rohanvinaik/tools/Uroboros/.detective/fresh-campaign/preparation/manifest.json",
+      "byte_identical": true
+    },
+    "receipts/plan.original.json": {
+      "sha256": "288f72feeb4d90b35f6192749fcfd1ebaec33e1dd6b938afe53b7261af51b254",
+      "role": "original_immutable_execution_plan",
+      "original_path": "/Users/rohanvinaik/tools/Uroboros/.detective/fresh-campaign/live-20261113-pilot-01/plan.json",
+      "byte_identical": true
+    },
+    "receipts/model.original.json": {
+      "sha256": "0899471fa1ab1d81facd10b7f79ab414f1f60b07a180290a1807ae5e5db3d6f4",
+      "role": "original_model_metadata_receipt",
+      "original_path": "/Users/rohanvinaik/tools/Uroboros/.detective/fresh-campaign/live-20261113-pilot-01/model.json",
+      "byte_identical": true
+    },
+    "inputs.relative.json": {
+      "sha256": "1d8a51fd722ccb671ef4df30415a6e856293194cae697e2f20612786009c107a",
+      "role": "portable_path_manifest",
+      "byte_identical": false,
+      "difference": "Only file path values are package-relative; content hashes and all non-path values are unchanged."
+    },
+    "replay.py": {
+      "sha256": "6c6854f0134bea3f621c84246ed8792323bdaf258a61a08d9ba420443fa11352",
+      "role": "portable_path_rebinding_launcher",
+      "byte_identical": false,
+      "difference": "New packaging-only artifact; not part of the original execution."
+    },
+    "README.md": {
+      "sha256": "d26d195a6a69b4887d6961cb2c9c8b56482aaafb712023d7a3dafdc6c4b1bbbb",
+      "role": "replay_procedure",
+      "byte_identical": false,
+      "difference": "New packaging-only artifact; not part of the original execution."
+    },
+    "RESULTS.md": {
+      "sha256": "9c4e93b8af7df8fadbed12ef4f5450087637e40fc2df5d97dcc027fbc0d2a0d8",
+      "role": "dated completed evidence; not replay input"
+    },
+    "receipts/campaign.original.json": {
+      "sha256": "e12db3388b8349f2dbeba4b5afadcd1291c607e421da0d2d95891a2c600a4ed1",
+      "role": "dated completed evidence; not replay input"
+    },
+    "receipts/append-replay.original.json": {
+      "sha256": "50086f070ed537028bc52bcb7fb6e3419aa1726e886c5c6490fdfee7c5cfd9b6",
+      "role": "dated completed evidence; not replay input"
+    }
+  },
+  "portability": "Original receipts retain exact absolute paths and executed hashes. Portable replay resolves only the manifest paths and rebinds machine paths in a separate launcher; its new basis is never the original execution.",
+  "proposed_tracked_paths": [
+    "experiments/fresh-campaign-20261113/PLAN.md",
+    "experiments/fresh-campaign-20261113/README.md",
+    "experiments/fresh-campaign-20261113/RESULTS.md",
+    "experiments/fresh-campaign-20261113/inputs.relative.json",
+    "experiments/fresh-campaign-20261113/manifest.json",
+    "experiments/fresh-campaign-20261113/preparation/acceptance/acceptance_common.py",
+    "experiments/fresh-campaign-20261113/preparation/acceptance/run_length_encode.py",
+    "experiments/fresh-campaign-20261113/preparation/acceptance/split_escaped.py",
+    "experiments/fresh-campaign-20261113/preparation/acceptance/uncovered_spans.py",
+    "experiments/fresh-campaign-20261113/preparation/briefs/run_length_encode.json",
+    "experiments/fresh-campaign-20261113/preparation/briefs/run_length_encode.txt",
+    "experiments/fresh-campaign-20261113/preparation/briefs/split_escaped.json",
+    "experiments/fresh-campaign-20261113/preparation/briefs/split_escaped.txt",
+    "experiments/fresh-campaign-20261113/preparation/briefs/uncovered_spans.json",
+    "experiments/fresh-campaign-20261113/preparation/briefs/uncovered_spans.txt",
+    "experiments/fresh-campaign-20261113/preparation/forms/run_length_encode.form.json",
+    "experiments/fresh-campaign-20261113/preparation/forms/split_escaped.form.json",
+    "experiments/fresh-campaign-20261113/preparation/forms/uncovered_spans.form.json",
+    "experiments/fresh-campaign-20261113/receipts/append-replay.original.json",
+    "experiments/fresh-campaign-20261113/receipts/campaign.original.json",
+    "experiments/fresh-campaign-20261113/receipts/inputs.original.json",
+    "experiments/fresh-campaign-20261113/receipts/model.original.json",
+    "experiments/fresh-campaign-20261113/receipts/plan.original.json",
+    "experiments/fresh-campaign-20261113/replay.py",
+    "experiments/fresh-campaign-20261113/run_campaign.py"
+  ],
+  "verification": {
+    "method": "Byte equality, SHA-256, complete JSON comparison after reversing path relocation, ast.parse, standard-library-only replay.verify/absolute_inputs.",
+    "byte_identical_files": 18,
+    "input_hashes_checked": 13,
+    "parsed_python_files": [
+      "preparation/acceptance/acceptance_common.py",
+      "preparation/acceptance/run_length_encode.py",
+      "preparation/acceptance/split_escaped.py",
+      "preparation/acceptance/uncovered_spans.py",
+      "replay.py",
+      "run_campaign.py"
+    ],
+    "relative_manifest_changes_only_paths": true,
+    "model_calls": 0,
+    "Detective_calls": 0,
+    "gates": 0,
+    "replay_plan_or_run_executed": false,
+    "packaged_files": 25,
+    "hashed_files": 24,
+    "manifest_self_hash": "omitted to avoid a self-referential digest"
+  }
+}

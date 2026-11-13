@@ -1,0 +1,209 @@
+"""Instrument-only tests: synthetic artifacts and fake CLI, no live inference."""
+import copy
+import importlib.util
+from pathlib import Path
+from types import SimpleNamespace
+
+import pytest
+
+
+SPEC = importlib.util.spec_from_file_location('followup_draft', Path(__file__).with_name('run_followup.py'))
+followup = importlib.util.module_from_spec(SPEC)
+SPEC.loader.exec_module(followup)
+
+
+@pytest.fixture
+def delivery(tmp_path):
+    folder = tmp_path / 'project'
+    played = folder / 'attempt_00/round_00'
+    played.mkdir(parents=True)
+    unit = {'path': 'example.py'}
+    followup.save(played / 'contract.json', unit)
+    (played / 'example.py').write_text('def f():\n    return 1\n')
+    followup.save(folder / 'original.json', {'fixed': True})
+    source = followup.digest(folder / 'original.json')
+    line = {'outcome': 'done', 'admission': {'outcome': 'checked'}, 'played': str(played)}
+    entry = {'index': 0, 'status': 'completed', 'directory': 'attempt_00',
+             'result': line, 'result_file': 'attempt_00/controller-result.json'}
+    state = {'format': 'uroboros.construction/1', 'root': str(folder), 'phase': 'finished',
+             'outcome': 'done', 'code': 'done', 'basis': {'source': source, 'model': followup.MODEL,
+             'design_budget': 2, 'options': followup.OPTIONS}, 'attempts': [entry], 'line': line}
+    def write():
+        followup.save(folder / 'attempt_00/line.json', state['line'])
+        followup.save(folder / 'attempt_00/controller-result.json', state['attempts'][-1]['result'])
+        state['artifacts'] = {p.relative_to(folder).as_posix(): followup.digest(p)
+                              for p in folder.rglob('*') if p.is_file() and p.name != 'project.json'}
+        followup.save(folder / 'project.json', state)
+    write()
+    return folder, played, state, source, write
+
+
+def choose(delivery):
+    folder, _, _, source, _ = delivery
+    return followup.selected_delivery(folder, source, followup.OPTIONS, lambda unit: 'ok')
+
+
+def test_selects_only_owned_checked_delivery(delivery):
+    chosen = choose(delivery)
+    assert chosen['status'] == 'selected'
+    assert chosen['module'] == str(delivery[1] / 'example.py')
+
+
+@pytest.mark.parametrize('mutation,code', [
+    (lambda s: s.update(outcome='unresolved'), 'followup:no_delivered_project'),
+    (lambda s: s.update(root='/foreign'), 'followup:no_delivered_project'),
+    (lambda s: s['line'].update(admission={'outcome': 'refused'}), 'followup:admission_unchecked'),
+    (lambda s: s['line'].update(admission=None), 'followup:delivery_evidence_unavailable'),
+    (lambda s: s['attempts'][0].update(status='running'), 'followup:attempt_invalid'),
+    (lambda s: s['attempts'][0].update(index=False), 'followup:attempt_invalid'),
+    (lambda s: s['line'].update(selected='/tmp/foreign'), 'followup:path_foreign'),
+    (lambda s: s['basis'].update(model='other'), 'followup:project_basis_changed'),
+    (lambda s: s['basis'].update(design_budget=0), 'followup:project_basis_changed'),
+    (lambda s: s['basis'].update(options={**followup.OPTIONS, 'ceiling': True}), 'followup:project_basis_changed'),
+    (lambda s: s['attempts'][0].update(result_file='other.json'), 'followup:line_mismatch'),
+])
+def test_refuses_invalid_delivery(delivery, mutation, code):
+    mutation(delivery[2])
+    delivery[4]()
+    assert choose(delivery)['code'] == code
+
+
+def test_refuses_changed_artifact(delivery):
+    (delivery[1] / 'example.py').write_text('changed')
+    assert choose(delivery)['code'] == 'followup:artifact_changed'
+
+
+def test_refuses_unlisted_attempt_artifact(delivery):
+    (delivery[1] / 'extra.txt').write_text('extra')
+    assert choose(delivery)['code'] == 'followup:attempt_files_changed'
+
+
+def test_refuses_line_copy_disagreement(delivery):
+    delivery[2]['attempts'][0]['result'] = {**delivery[2]['line'], 'outcome': 'escalated'}
+    delivery[4]()
+    assert choose(delivery)['code'] == 'followup:line_mismatch'
+
+
+def test_refuses_parent_escape_in_modulepath(delivery):
+    followup.save(delivery[1] / 'contract.json', {'path': '../escape.py'})
+    delivery[4]()
+    assert choose(delivery)['code'] == 'followup:path_invalid'
+
+
+def test_refuses_symlink_module(delivery):
+    module = delivery[1] / 'example.py'
+    replacement = delivery[0] / 'foreign.py'
+    replacement.write_bytes(module.read_bytes())
+    module.unlink()
+    module.symlink_to(replacement)
+    delivery[4]()
+    assert choose(delivery)['code'] == 'followup:path_symlink'
+
+
+@pytest.mark.parametrize('taste_admitted', [False, True])
+def test_alternate_selection_requires_taste_admission(delivery, taste_admitted):
+    folder, played, state, _, write = delivery
+    selected = folder / 'attempt_00/taste/region_00/candidate'
+    selected.mkdir(parents=True)
+    for name in ('contract.json', 'example.py'):
+        (selected / name).write_bytes((played / name).read_bytes())
+    state['line']['selected'] = str(selected)
+    state['line']['taste'] = {'selected': str(selected), 'admission': {'outcome': 'checked' if taste_admitted else 'refused'}}
+    write()
+    result = choose(delivery)
+    assert result['status'] == ('selected' if taste_admitted else 'unavailable')
+    if not taste_admitted:
+        assert result['code'] == 'followup:taste_unchecked'
+
+
+@pytest.mark.parametrize('content', ['null', '{}', '[]', 'bad json'])
+def test_missing_or_malformed_project_is_named(delivery, content):
+    (delivery[0] / 'project.json').write_text(content)
+    assert choose(delivery)['status'] == 'unavailable'
+
+
+def test_empty_wire_is_unmeasured_not_zero(tmp_path):
+    result = followup.wire_summary(tmp_path)
+    assert result['calls'] == 0
+    assert result['counters']['prompt_tokens'] == {'status': 'no_calls', 'sum': None, 'measured_calls': 0, 'missing_calls': 0}
+
+
+def test_missing_counter_distinct_from_measured_zero(tmp_path):
+    followup.save(tmp_path / 'wire/call_0000.json', {'status': 'returned', 'raw_response': {'eval_count': 0}})
+    result = followup.wire_summary(tmp_path)
+    assert result['counters']['output_tokens']['status'] == 'measured'
+    assert result['counters']['output_tokens']['sum'] == 0
+    assert result['counters']['prompt_tokens']['status'] == 'unmeasured'
+    assert result['counters']['prompt_tokens']['missing_calls'] == 1
+
+
+@pytest.mark.parametrize('outcome', ['passed', 'failed', 'unresolved'])
+def test_acceptance_consumes_original_receipt_schema(tmp_path, monkeypatch, outcome):
+    source = tmp_path / 'module.py'
+    source.write_text('def f():\n    return 1\n')
+    selected = {'status': 'selected', 'module': str(source), 'module_sha256': followup.digest(source)}
+    def fake_process(helper, label, argv, logs, *, timeout):
+        script = Path(argv[2])
+        followup.save(argv[-1], {'outcome': outcome, 'source': str(source), 'source_sha256': followup.digest(source),
+                      'script': str(script), 'script_sha256': followup.digest(script),
+                      'driver_sha256': followup.digest(script.with_name('acceptance_common.py')),
+                      'worker': {'returncode': 0}, 'sandbox': 'sandboxed'})
+        return {'status': 'exited', 'exit_code': 0 if outcome == 'passed' else 1}
+    monkeypatch.setattr(followup, 'process', fake_process)
+    result = followup.accept(SimpleNamespace(PYTHON='python'), 'run_length_encode', selected, tmp_path / 'acceptance')
+    assert result['status'] == ('unavailable' if outcome == 'unresolved' else outcome)
+
+
+def test_no_acceptance_for_undelivered_candidate(tmp_path, monkeypatch):
+    def forbidden(*args, **kwargs):
+        raise AssertionError('must not execute acceptance')
+    monkeypatch.setattr(followup, 'process', forbidden)
+    assert followup.accept(None, 'run_length_encode', {'status': 'unavailable', 'code': 'no_delivery'}, tmp_path) == {'status': 'unavailable', 'code': 'no_delivery'}
+
+
+def test_drift_keeps_actual_model_and_source_distinct():
+    original = {name: {} for name in ('implementation', 'runtime', 'files', 'environment_value_sha256', 'server')}
+    original['model'] = {name: name for name in ('profile_key', 'profile', 'api', 'endpoint', 'digest')}
+    changed = copy.deepcopy(original)
+    changed['model']['digest'] = 'new digest'
+    changed['implementation']['new'] = 'new source'
+    assert followup.drift(original, changed) == ['implementation', 'model.digest']
+
+
+@pytest.mark.parametrize('failure', ['timeout', 'cancel'])
+def test_process_cleanup_retains_named_evidence(tmp_path, monkeypatch, failure):
+    class Child:
+        returncode = None
+        waits = 0
+        terminated = False
+
+        def wait(self, timeout):
+            self.waits += 1
+            if self.waits == 1:
+                if failure == 'cancel':
+                    raise KeyboardInterrupt()
+                raise followup.subprocess.TimeoutExpired(['fake'], timeout)
+            self.returncode = -15
+            return self.returncode
+
+        def poll(self):
+            return self.returncode
+
+        def terminate(self):
+            self.terminated = True
+
+    child = Child()
+    monkeypatch.setattr(followup.subprocess, 'Popen', lambda *a, **k: child)
+    helper = SimpleNamespace(CLI=Path('/fake/uroboros'), OWNED=Path('/fake/owned-run'),
+                             now=lambda: 'test time', environment=lambda: {})
+    folder = tmp_path / 'process'
+    if failure == 'cancel':
+        with pytest.raises(KeyboardInterrupt):
+            followup.process(helper, 'test', ['fake-command'], folder, timeout=1)
+    else:
+        followup.process(helper, 'test', ['fake-command'], folder, timeout=1)
+    receipt = followup.read(folder / 'process.json')
+    assert receipt['status'] == ('interrupted' if failure == 'cancel' else 'timeout')
+    assert receipt['exit_code'] == -15
+    assert receipt['cleanup'] == ['sent_owned_run_terminate']
+    assert child.terminated

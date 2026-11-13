@@ -1,0 +1,38 @@
+{
+  "run_length_encode": {
+    "source": "/Users/rohanvinaik/tools/Uroboros/.detective/fresh-campaign/live-20261113-pilot-01/controlled/run_length_encode/frozen.contract.json",
+    "confirmed": "/Users/rohanvinaik/tools/Uroboros/.detective/fresh-campaign/live-20261113-pilot-01/controlled/run_length_encode/confirmation/confirmed.contract.json",
+    "copy": "/Users/rohanvinaik/tools/Uroboros/.detective/completion-drafts/live-followup/preparation-check/inputs/run_length_encode.json",
+    "sha256": "0343c0a87d02984f683621708b4a246ea3d4b907cbee682883e11696efcff4b4",
+    "functions": {
+      "run_length_encode": {
+        "state": "known",
+        "identity": {
+          "kind": "model",
+          "model": "qwen3.5:4b",
+          "call": "campaign-confirm-run_length_encode:ff966f8949f1422893a20ff5e24f69d4"
+        }
+      }
+    },
+    "confirmation": "/Users/rohanvinaik/tools/Uroboros/.detective/fresh-campaign/live-20261113-pilot-01/controlled/run_length_encode/confirmation/confirmation.json",
+    "confirmation_sha256": "6f7ec5f3fa43cb90fb2230737e2f7098f29ced9c009ebc67d7f48659ce411c71"
+  },
+  "split_escaped": {
+    "source": "/Users/rohanvinaik/tools/Uroboros/.detective/fresh-campaign/live-20261113-pilot-01/controlled/split_escaped/frozen.contract.json",
+    "confirmed": "/Users/rohanvinaik/tools/Uroboros/.detective/fresh-campaign/live-20261113-pilot-01/controlled/split_escaped/confirmation/confirmed.contract.json",
+    "copy": "/Users/rohanvinaik/tools/Uroboros/.detective/completion-drafts/live-followup/preparation-check/inputs/split_escaped.json",
+    "sha256": "68593fcf4379bae7aea804df9d81dd065b6bbc811c3560bea3b291062318bc08",
+    "functions": {
+      "split_escaped": {
+        "state": "known",
+        "identity": {
+          "kind": "model",
+          "model": "qwen3.5:4b",
+          "call": "campaign-confirm-split_escaped:7197d8ec52a24807b1c7c7e2aeeb4440"
+        }
+      }
+    },
+    "confirmation": "/Users/rohanvinaik/tools/Uroboros/.detective/fresh-campaign/live-20261113-pilot-01/controlled/split_escaped/confirmation/confirmation.json",
+    "confirmation_sha256": "a79ba7ab52eb75a8c1ba23c3b543873fc2f250246f9b1c90b6fc3f52d803eabb"
+  }
+}

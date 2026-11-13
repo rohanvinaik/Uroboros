@@ -1,0 +1,16 @@
+# These exact historical instruments are hashed execution evidence. Keep their
+# bytes, including syntax style, unchanged. New adapters receive normal checks.
+target-version = "py312"
+# Keep generated cache bytes outside the manifest-bound evidence package.
+cache-dir = "../../.ruff_cache"
+
+[lint.per-file-ignores]
+# The recorder intentionally captures arbitrary candidate/model exceptions as
+# named evidence. The remaining exceptions preserve original syntax/imports.
+"run_campaign.py" = ["I001", "RUF100", "UP017", "B010", "C408", "BLE001"]
+"followup/run_followup.py" = ["I001", "BLE001"]
+# Arbitrary candidate exceptions and candidate-load failures are observations.
+"preparation/acceptance/acceptance_common.py" = ["BLE001", "UP017"]
+"preparation/acceptance/run_length_encode.py" = ["I001"]
+"preparation/acceptance/split_escaped.py" = ["I001"]
+"preparation/acceptance/uncovered_spans.py" = ["I001"]

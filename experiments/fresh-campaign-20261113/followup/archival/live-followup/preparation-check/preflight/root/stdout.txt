@@ -1,0 +1,28 @@
+usage: uroboros [-h]
+                [--model {gemma4-12b,laguna-xs-2.1,qwen3-coder-next,qwen3.5-35b,qwen3.5-4b,qwen3.8-27b}]
+                {schema,check,request,play,reissue,contract-write,line,project,build,learn,seat,answer,calibrate,harvest,premises} ...
+
+Write a module from its contract, one function per model call.
+
+positional arguments:
+  {schema,check,request,play,reissue,contract-write,line,project,build,learn,seat,answer,calibrate,harvest,premises}
+    schema              print the JSON schema for the contract author
+    project             run or resume bounded construction revisions under a
+                        fixed module contract
+    build               derive and confirm a contract from a brief, then run
+                        the local coding line
+    learn               propagate retained distinctions and select bounded
+                        questions across a declared project
+    answer              write the teacher's answers into the next contract
+                        revision
+    calibrate           summarise the calibration rows of runs; --write merges
+                        them into the shipped profile data
+    harvest             collect the verified (request, fill) pairs of runs as
+                        training examples
+    premises            restate each function's premises with its state and
+                        the authoring gate's findings; --confirm confirms
+                        them, by a confirmer independent of their author
+
+options:
+  -h, --help            show this help message and exit
+  --model {gemma4-12b,laguna-xs-2.1,qwen3-coder-next,qwen3.5-35b,qwen3.5-4b,qwen3.8-27b}

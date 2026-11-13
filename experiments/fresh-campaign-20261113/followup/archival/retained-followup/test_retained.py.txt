@@ -1,0 +1,256 @@
+"""Pure/mock verification. No model, metadata, engine or acceptance calls."""
+
+import copy
+import importlib.util
+import json
+import subprocess
+import sys
+from pathlib import Path
+from types import SimpleNamespace
+import urllib.request
+
+import pytest
+
+HERE = Path(__file__).resolve().parent
+
+
+def _load():
+    spec = importlib.util.spec_from_file_location("retained_draft_test", HERE / "run_retained.py")
+    assert spec is not None and spec.loader is not None
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+@pytest.fixture
+def runner():
+    return _load()
+
+
+@pytest.fixture
+def base(runner):
+    real = runner.followup()
+    return SimpleNamespace(**{name: getattr(real, name) for name in (
+        "read", "save", "digest", "key", "drift", "MODEL", "ORDER", "OPTIONS", "FIXED",
+    )})
+
+
+def _basis():
+    return {"implementation": {"sha256": "frozen"}, "runtime": {"python": "fixture"}, "files": {},
+            "environment_value_sha256": {"PATH": "hash"}, "server": {"version": "fixture"},
+            "model": {"profile_key": "qwen3.5-4b", "profile": {"name": "fixture"},
+                      "api": "ollama", "endpoint": "http://localhost", "digest": "fixture-model"}}
+
+
+def _prior(runner, base, tmp_path, monkeypatch):
+    previous, preparation = tmp_path / "prior", tmp_path / "preparation"
+    base.save(previous / "basis.json", _basis())
+    base.save(preparation / "compared-basis.json", _basis())
+    base.save(previous / "inputs.json", {})
+    monkeypatch.setattr(runner, "COMPARED", previous)
+    monkeypatch.setattr(runner, "HERE", preparation)
+    monkeypatch.setattr(runner, "BASIS_SHA", base.digest(previous / "basis.json"))
+    entries = []
+    for index, (task, budget) in enumerate(base.ORDER):
+        arm = previous / f"{index:02d}-{task}-inquiry-{budget}"
+        entry = {"task": task, "inquiry_budget": budget, "drift": [],
+                 "options": {**base.OPTIONS, "inquiry_budget": budget},
+                 "selection": {"status": "unavailable"}, "wire": {"calls": 1}}
+        entries.append(entry)
+        base.save(arm / "result.json", entry)
+        base.save(arm / "basis.before.json", _basis())
+        base.save(arm / "basis.after.json", _basis())
+    report = {"format": "uroboros.local4b-followup/1", "status": "completed", "model": base.MODEL,
+              "order": base.ORDER, "runs": entries}
+    base.save(previous / "followup.json", report)
+    return previous, report
+
+
+def test_import_and_help_make_no_process_or_network_call(monkeypatch, capsys):
+    def forbidden(*args, **kwargs):
+        pytest.fail("preparation must not call processes or endpoints")
+    monkeypatch.setattr(subprocess, "Popen", forbidden)
+    monkeypatch.setattr(urllib.request, "urlopen", forbidden)
+    module = _load()
+    module.followup()
+    monkeypatch.setattr(sys, "argv", ["run_retained.py", "--help"])
+    with pytest.raises(SystemExit) as stopped:
+        module.main()
+    assert stopped.value.code == 0
+    assert "--out" in capsys.readouterr().out
+
+
+def test_actual_prior_and_seed_are_valid_without_new_measurement(runner):
+    from uroboros.harness import contract
+
+    real = runner.followup()
+    comparison = runner.prior_campaign(real)
+    assert len(comparison["summary"]) == 4
+    checked = runner.seed_record(real, contract.contract_verdict)
+    assert checked["sha256"] == runner.SEED_SHA
+    assert checked["rules"] == 3
+    assert sorted(row["kind"] for row in checked["origins"]) == ["inquiry", "junction", "junction"]
+    assert checked["admission"] == "checked"
+
+
+@pytest.mark.parametrize("status", ["running", "interrupted", "drifted", "refused", None])
+def test_incomplete_prior_is_refused(runner, base, tmp_path, monkeypatch, status):
+    previous, report = _prior(runner, base, tmp_path, monkeypatch)
+    report["status"] = status
+    base.save(previous / "followup.json", report)
+    with pytest.raises(ValueError, match="retained:original_campaign_not_completed"):
+        runner.prior_campaign(base)
+
+
+@pytest.mark.parametrize("mutation", ["missing_arm", "options", "result", "after_basis", "reported_drift"])
+def test_prior_mismatch_is_a_named_refusal(runner, base, tmp_path, monkeypatch, mutation):
+    previous, report = _prior(runner, base, tmp_path, monkeypatch)
+    arm = previous / "00-run_length_encode-inquiry-0"
+    if mutation == "missing_arm":
+        report["runs"].pop()
+    elif mutation == "options":
+        report["runs"][0]["options"]["learning_budget"] = 1
+    elif mutation == "result":
+        saved = base.read(arm / "result.json")
+        saved["wire"]["calls"] = 2
+        base.save(arm / "result.json", saved)
+    elif mutation == "after_basis":
+        saved = base.read(arm / "basis.after.json")
+        saved["model"]["digest"] = "changed"
+        base.save(arm / "basis.after.json", saved)
+    else:
+        report["runs"][0]["drift"] = ["implementation"]
+    base.save(previous / "followup.json", report)
+    with pytest.raises(ValueError, match="retained:"):
+        runner.prior_campaign(base)
+
+
+def _mock_run(runner, base, monkeypatch, snapshots=None):
+    helper = SimpleNamespace(CLI="fixture-uroboros", contract=SimpleNamespace(contract_verdict=lambda unit: "ok"))
+    measured = {**_basis(), "retained": {"files": {"seed": runner.SEED_SHA}}}
+    comparison = {"basis": _basis(), "inputs": {}, "files": {}, "summary": []}
+    calls = []
+    monkeypatch.setattr(runner, "followup", lambda: base)
+    monkeypatch.setattr(runner, "prior_campaign", lambda ignored: comparison)
+    monkeypatch.setattr(runner, "seed_record", lambda *args: {"sha256": runner.SEED_SHA, "rules": 3})
+    monkeypatch.setattr(runner, "git_receipts", lambda *args: None)
+    base.instrument = lambda: helper
+    base.preflight = lambda *args: None
+
+    def inputs(ignored, out):
+        path = out / "inputs/run_length_encode.json"
+        base.save(path, {"fixture": True})
+        return {"run_length_encode": {"copy": str(path), "sha256": base.digest(path)}}
+
+    def process(ignored, label, argv, logs):
+        calls.append(list(argv))
+        return {"status": "exited", "exit_code": 1}
+
+    sequence = iter(snapshots) if snapshots is not None else None
+    monkeypatch.setattr(runner, "extended_snapshot", lambda *args: copy.deepcopy(next(sequence) if sequence is not None else measured))
+    base.fixed_inputs = inputs
+    base.process = process
+    base.wire_summary = lambda logs: {"calls": 0, "scope": "mocked"}
+    base.observations = lambda *args: {"scope": "mocked"}
+    base.accept = lambda ignored, task, selected, folder: {"status": "unavailable", "code": selected["code"]}
+    return calls
+
+
+def test_two_runs_use_the_same_absolute_seed_and_options(runner, base, tmp_path, monkeypatch, capsys):
+    calls = _mock_run(runner, base, monkeypatch)
+    out = tmp_path / "retained"
+    assert runner.run(out) == 0
+    report = base.read(out / "retained.json")
+    assert report["status"] == "completed" and len(report["runs"]) == len(calls) == 2
+    seed = (out / "inputs/learning-seed.json").resolve()
+    assert base.digest(seed) == runner.SEED_SHA
+    assert (out / "PLAN.md").read_bytes() == (HERE / "PLAN.md").read_bytes()
+    for call, entry, budget in zip(calls, report["runs"], (0, 2), strict=True):
+        assert Path(call[call.index("--learning-memory") + 1]) == seed
+        assert entry["options"] == {**base.OPTIONS, "inquiry_budget": budget, "learning_memory_file": str(seed)}
+        assert call[call.index("--design-budget") + 1] == "2"
+        assert call[call.index("--learning-budget") + 1] == "0"
+        assert call[call.index("--inquiry-budget") + 1] == str(budget)
+        assert "--taste" in call
+    assert json.loads(capsys.readouterr().out)["runs"] == 2
+
+
+def test_original_source_drift_prevents_generation(runner, base, tmp_path, monkeypatch):
+    changed = {**_basis(), "retained": {"files": {}}}
+    changed["implementation"] = {"sha256": "different"}
+    calls = _mock_run(runner, base, monkeypatch, [changed])
+    out = tmp_path / "retained"
+    assert runner.run(out) == 1
+    assert calls == []
+    assert base.read(out / "retained.json")["status"] == "drifted"
+
+
+def test_post_run_seed_drift_stops_second_generation(runner, base, tmp_path, monkeypatch):
+    initial = {**_basis(), "retained": {"files": {"seed": runner.SEED_SHA}}}
+    after = copy.deepcopy(initial)
+    after["retained"]["files"]["seed"] = "changed"
+    calls = _mock_run(runner, base, monkeypatch, [initial, initial, after])
+    out = tmp_path / "retained"
+    assert runner.run(out) == 1
+    assert len(calls) == 1
+    report = base.read(out / "retained.json")
+    assert report["status"] == "drifted" and report["runs"][0]["drift"] == ["retained"]
+
+
+@pytest.mark.parametrize("mutation", [None, "initial_digest", "relative_option", "copied_bytes"])
+def test_selected_delivery_requires_the_exact_initial_seed(runner, base, tmp_path, mutation):
+    project = tmp_path / "project"
+    project.mkdir()
+    seed = tmp_path / "seed.json"
+    seed.write_bytes((HERE / "seed.learning.json").read_bytes())
+    (project / "learning-original.json").write_bytes(seed.read_bytes())
+    state = {"basis": {"initial_learning": runner.SEED_SHA}, "artifacts": {"learning-original.json": runner.SEED_SHA}}
+    options = {**base.OPTIONS, "learning_memory_file": str(seed.resolve())}
+    if mutation == "initial_digest":
+        state["basis"]["initial_learning"] = "wrong"
+    elif mutation == "relative_option":
+        options["learning_memory_file"] = "seed.json"
+    elif mutation == "copied_bytes":
+        seed.write_bytes(seed.read_bytes() + b"\n")
+    base.save(project / "project.json", state)
+    helper = SimpleNamespace(contract=SimpleNamespace(contract_verdict=lambda unit: "ok"))
+    base.selected_delivery = lambda folder, sha, supplied, verdict: {"status": "selected", "options": supplied}
+    result = runner.seeded_selection(base, helper, project, {"sha256": "fixture"}, options, seed)
+    assert result["status"] == ("selected" if mutation is None else "unavailable")
+    if mutation is not None:
+        assert result["code"] == "retained:initial_learning_changed"
+
+
+def test_only_cross_run_tool_call_identifier_may_change_and_receipts_stay_actual(runner, base):
+    before, after = _basis(), _basis()
+    before["environment_value_sha256"]["CODEX_TOOL_CALL_ID"] = "a" * 64
+    after["environment_value_sha256"]["CODEX_TOOL_CALL_ID"] = "b" * 64
+    originals = copy.deepcopy((before, after))
+    compared = runner.compare_original(base, before, after)
+    assert compared["drift"] == []
+    assert compared["exceptions"] == [{"code": "environment:invocation_identifier_changed", "key": "CODEX_TOOL_CALL_ID",
+                                      "before_sha256": "a" * 64, "after_sha256": "b" * 64}]
+    assert (before, after) == originals
+    assert runner.drift(base, {**before, "retained": {}}, {**after, "retained": {}}) == ["environment_value_sha256"]
+
+
+@pytest.mark.parametrize("mutation", ["other_env", "added_env", "missing_identifier", "invalid_identifier", "source", "model", "runtime"])
+def test_cross_run_exception_cannot_hide_other_drift(runner, base, mutation):
+    before, after = _basis(), _basis()
+    before["environment_value_sha256"]["CODEX_TOOL_CALL_ID"] = "a" * 64
+    after["environment_value_sha256"]["CODEX_TOOL_CALL_ID"] = "b" * 64
+    if mutation == "other_env":
+        after["environment_value_sha256"]["PATH"] = "different"
+    elif mutation == "added_env":
+        after["environment_value_sha256"]["NEW"] = "c" * 64
+    elif mutation == "missing_identifier":
+        after["environment_value_sha256"].pop("CODEX_TOOL_CALL_ID")
+    elif mutation == "invalid_identifier":
+        after["environment_value_sha256"]["CODEX_TOOL_CALL_ID"] = None
+    elif mutation == "source":
+        after["implementation"] = {"sha256": "changed"}
+    elif mutation == "model":
+        after["model"]["digest"] = "changed"
+    else:
+        after["runtime"] = {"python": "changed"}
+    assert runner.compare_original(base, before, after)["drift"]

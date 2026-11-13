@@ -1,0 +1,25 @@
+usage: uroboros project [-h] --out OUT [--resume]
+                        [--design-budget {0,1,2,3,4,5,6,7,8}]
+                        [--ceiling CEILING]
+                        [--inquiry-budget {0,1,2,3,4,5,6,7,8}]
+                        [--learning-budget {0,1,2,3,4,5,6,7,8}]
+                        [--learning-memory LEARNING_MEMORY]
+                        [--repair-render {record,plain,prompt,prohibition}]
+                        [--taste] [--target TARGET]
+                        CONTRACT
+
+positional arguments:
+  CONTRACT
+
+options:
+  -h, --help            show this help message and exit
+  --out OUT
+  --resume
+  --design-budget {0,1,2,3,4,5,6,7,8}
+  --ceiling CEILING
+  --inquiry-budget {0,1,2,3,4,5,6,7,8}
+  --learning-budget {0,1,2,3,4,5,6,7,8}
+  --learning-memory LEARNING_MEMORY
+  --repair-render {record,plain,prompt,prohibition}
+  --taste
+  --target TARGET

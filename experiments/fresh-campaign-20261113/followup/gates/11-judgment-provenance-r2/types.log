@@ -1,0 +1,1557 @@
+error[invalid-argument-type]: Argument to function `pins_integrity` is incorrect
+   --> uroboros/harness/admission.py:437:79
+    |
+437 |         integrity = detective.pins_integrity([path for _key, path in owners], eng)
+    |                                                                               ^^^ Expected `dict[Unknown, Unknown]`, found `dict[Unknown, Unknown] | None`
+info: element `None` of union `dict[Unknown, Unknown] | None` is not assignable to `dict[Unknown, Unknown]`
+info: Function defined here
+   --> uroboros/harness/detective.py:336:5
+    |
+336 | def pins_integrity(paths: list, eng: dict) -> dict | str:
+    |     ^^^^^^^^^^^^^^              --------- Parameter declared here
+
+error[invalid-argument-type]: Argument to function `reusable` is incorrect
+   --> uroboros/harness/admission.py:470:36
+    |
+470 |         reused = junction.reusable(given, unit) and given.get("pin_file") == pin
+    |                                    ^^^^^ Expected `dict[Unknown, Unknown]`, found `Any | None`
+info: element `None` of union `Any | None` is not assignable to `dict[Unknown, Unknown]`
+info: Function defined here
+   --> uroboros/harness/junction.py:437:5
+    |
+437 | def reusable(junction: dict, unit: Path) -> bool:
+    |     ^^^^^^^^ -------------- Parameter declared here
+
+error[missing-union-attribute]: Attribute `get` is not defined on `None` in union `Any | None`
+   --> uroboros/harness/admission.py:470:53
+    |
+470 |         reused = junction.reusable(given, unit) and given.get("pin_file") == pin
+    |                                                     ^^^^^^^^^
+
+error[not-subscriptable]: Cannot subscript object of type `None` with no `__getitem__` method
+   --> uroboros/harness/admission.py:472:33
+    |
+472 |         checks[key] = {"check": found["check"], "judge": found["judge"], "reused": reused, "judged": found["judged"]}
+    |                                 ^^^^^^^^^^^^^^
+
+error[not-subscriptable]: Cannot subscript object of type `None` with no `__getitem__` method
+   --> uroboros/harness/admission.py:472:58
+    |
+472 |         checks[key] = {"check": found["check"], "judge": found["judge"], "reused": reused, "judged": found["judged"]}
+    |                                                          ^^^^^^^^^^^^^^
+
+error[not-subscriptable]: Cannot subscript object of type `None` with no `__getitem__` method
+   --> uroboros/harness/admission.py:472:102
+    |
+472 |         checks[key] = {"check": found["check"], "judge": found["judge"], "reused": reused, "judged": found["judged"]}
+    |                                                                                                      ^^^^^^^^^^^^^^^
+
+error[not-subscriptable]: Cannot subscript object of type `None` with no `__getitem__` method
+   --> uroboros/harness/admission.py:473:12
+    |
+473 |         if found["check"] not in junction.CHECKED:
+    |            ^^^^^^^^^^^^^^
+
+error[not-subscriptable]: Cannot subscript object of type `None` with no `__getitem__` method
+   --> uroboros/harness/admission.py:475:43
+    |
+475 |             return finish(f"intent_check:{found['check']}:{key}")
+    |                                           ^^^^^^^^^^^^^^
+
+error[not-subscriptable]: Cannot subscript object of type `None` with no `__getitem__` method
+   --> uroboros/harness/admission.py:476:17
+    |
+476 |         held += found["handbacks"]
+    |                 ^^^^^^^^^^^^^^^^^^
+
+error[missing-union-attribute]: Attribute `get` is not defined on `None` in union `Unknown | None | dict[Unknown, Unknown]`
+  --> uroboros/harness/answer.py:74:26
+   |
+74 |     covers = [c for c in test.get("covers") or [] if isinstance(c, dict)]
+   |                          ^^^^^^^^
+
+error[not-subscriptable]: Cannot subscript object of type `None` with no `__getitem__` method
+  --> uroboros/harness/answer.py:75:14
+   |
+75 |     prose = [doc["prose"]] if isinstance(doc.get("prose"), str) else []
+   |              ^^^^^^^^^^^^
+
+error[missing-union-attribute]: Attribute `get` is not defined on `None` in union `Unknown | None | dict[Unknown, Unknown]`
+  --> uroboros/harness/answer.py:75:42
+   |
+75 |     prose = [doc["prose"]] if isinstance(doc.get("prose"), str) else []
+   |                                          ^^^^^^^
+
+error[missing-union-attribute]: Attribute `get` is not defined on `None` in union `Unknown | None | dict[Unknown, Unknown]`
+   --> uroboros/harness/answer.py:139:31
+    |
+139 |         records = [r for r in junction.get("records") or [] if isinstance(r, dict)]
+    |                               ^^^^^^^^^^^^
+
+error[invalid-argument-type]: Argument to function `_asks` is incorrect
+   --> uroboros/harness/answer.py:141:34
+    |
+141 |         found += _asks(qualname, junction, records, clauses) + _confirms(qualname, node, records, clauses)
+    |                                  ^^^^^^^^ Expected `dict[Unknown, Unknown]`, found `Unknown | None | dict[Unknown, Unknown]`
+info: element `None` of union `Unknown | None | dict[Unknown, Unknown]` is not assignable to `dict[Unknown, Unknown]`
+info: Function defined here
+  --> uroboros/harness/answer.py:79:5
+   |
+79 | def _asks(qualname: str, junction: dict, records: list, clauses: list) -> list:
+   |     ^^^^^                -------------- Parameter declared here
+
+error[missing-attribute]: Object of type `object` has no attribute `strip`
+   --> uroboros/harness/answer.py:248:13
+    |
+248 |     given = given.strip()
+    |             ^^^^^^^^^^^
+
+error[unsupported-operator]: Unsupported `in` operation
+   --> uroboros/harness/answer.py:287:8
+    |
+287 |     if "raises" in observed:
+    |        --------^^^^--------
+    |        |           |
+    |        |           Has type `Unknown | None | dict[Unknown, Unknown]`
+    |        Has type `Literal["raises"]`
+info: Operation fails because operator `in` is not supported between objects of type `Literal["raises"]` and `None`
+
+error[not-subscriptable]: Cannot subscript object of type `None` with no `__getitem__` method
+   --> uroboros/harness/answer.py:288:21
+    |
+288 |         short = str(observed["raises"]).rpartition(".")[2]
+    |                     ^^^^^^^^^^^^^^^^^^
+
+error[missing-union-attribute]: Attribute `get` is not defined on `None` in union `Unknown | None | dict[Unknown, Unknown]`
+   --> uroboros/harness/answer.py:290:22
+    |
+290 |     value = _literal(observed.get("returns"))
+    |                      ^^^^^^^^^^^^
+
+error[invalid-argument-type]: Argument to function `with_answer` is incorrect
+   --> uroboros/harness/answer.py:319:92
+    |
+319 |             code, stated = premises.with_answer(new, question["function"], question["id"], call, outcome, doc)
+    |                                                                                            ^^^^ Expected `str`, found `str | None`
+info: element `None` of union `str | None` is not assignable to `str`
+info: Function defined here
+    --> uroboros/harness/premises.py:1494:5
+     |
+1494 | def with_answer(contract: dict, qualname: str, name: str, call: str, outcome: str, clause: str) -> tuple:
+     |     ^^^^^^^^^^^                                           --------- Parameter declared here
+
+error[no-matching-overload]: No overload of function `compile` matches arguments
+   --> uroboros/harness/archetypes.py:226:9
+    |
+226 |         re.compile(value)
+    |         ^^^^^^^^^^^^^^^^^
+info: First overload defined here
+   --> stdlib/re.pyi:460:1
+    |
+460 | / @overload
+461 | | def compile(pattern: AnyStr, flags: _FlagsType = 0) -> Pattern[AnyStr]:
+462 | |     """Compile a regular expression pattern, returning a Pattern object."""
+    | |___________________________________________________________________________^ First overload defined here
+info: Possible overloads for function `compile`:
+info:   [AnyStr](pattern: AnyStr, flags: int = 0) -> Pattern[AnyStr]
+info:   [AnyStr](pattern: Pattern[AnyStr], flags: int = 0) -> Pattern[AnyStr]
+
+error[invalid-explicit-return]: Return type does not match returned value
+   --> uroboros/harness/archetypes.py:235:16
+    |
+232 | def _written(kind: str, name: str, value: object) -> str | None:
+    |                                                      ---------- Expected `str | None` because of return type
+233 |     """A parameter's value as the text its placeholder becomes, or None when the value is not its kind's."""
+234 |     if kind in ("arg", "name"):
+235 |         return value if _identifier(value) else None
+    |                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ expected `str | None`, found `object`
+
+error[invalid-argument-type]: Argument to function `_classify` is incorrect
+   --> uroboros/harness/brief.py:266:33
+    |
+266 |         kind, value = _classify(match.lastgroup, match.group(), inputs)
+    |                                 ^^^^^^^^^^^^^^^ Expected `str`, found `str | None`
+info: element `None` of union `str | None` is not assignable to `str`
+info: Function defined here
+   --> uroboros/harness/brief.py:228:5
+    |
+228 | def _classify(kind: str, text: str, inputs: dict) -> tuple:
+    |     ^^^^^^^^^ --------- Parameter declared here
+
+error[missing-attribute]: Object of type `object` has no attribute `get`
+   --> uroboros/harness/brief.py:283:89
+    |
+283 |     return tok is not None and tok.kind == "op" and tok.cls == cls and (kind is None or tok.value.get("kind") == kind)
+    |                                                                                         ^^^^^^^^^^^^^
+
+error[not-subscriptable]: Cannot subscript object of type `object` with no `__getitem__` method
+   --> uroboros/harness/brief.py:296:92
+    |
+296 |     return tok is not None and (tok.kind in ("num", "str", "lit") or (_op(tok, "SIGN") and tok.value["op"] == "=="))
+    |                                                                                            ^^^^^^^^^^^^^^^
+
+error[not-subscriptable]: Cannot subscript object of type `object` with no `__getitem__` method
+   --> uroboros/harness/brief.py:300:12
+    |
+300 |     return tok.value["value"] if tok.kind == "op" else tok.value
+    |            ^^^^^^^^^^^^^^^^^^
+
+error[missing-union-attribute]: Attribute `value` is not defined on `None` in union `Unknown | None`
+   --> uroboros/harness/brief.py:360:35
+    |
+360 |     if _op(tok, "QUANTIFIER") and tok.value["scope"] in ("none", "some"):
+    |                                   ^^^^^^^^^
+
+error[invalid-explicit-return]: Return type does not match returned value
+   --> uroboros/harness/brief.py:373:16
+    |
+368 | def _kind(spec: object) -> str:
+    |                            --- Expected `str` because of return type
+369 |     """An input's comparable kind: num · str · bool, ``enum:<kind>``, or ``collection`` (pure)."""
+370 |     if spec in ("int", "float"):
+371 |         return "num"
+372 |     if spec in ("str", "bool"):
+373 |         return spec
+    |                ^^^^ expected `str`, found `~Literal["int"] & ~Literal["float"]`
+
+error[not-subscriptable]: Cannot subscript object of type `object` with no `__getitem__` method
+   --> uroboros/harness/brief.py:417:18
+    |
+417 |         stated = cur.take().value["inclusive"]
+    |                  ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+error[unsupported-operator]: Unsupported `>` operation
+   --> uroboros/harness/brief.py:423:8
+    |
+423 |     if lo > hi:
+    |        --^^^--
+    |        |
+    |        Both operands have type `object`
+
+error[not-subscriptable]: Cannot subscript object of type `object` with no `__getitem__` method
+   --> uroboros/harness/brief.py:433:8
+    |
+433 |     if prefix.value["prefix"] == "and" and _op(link, "CONNECTIVE", "and"):
+    |        ^^^^^^^^^^^^^^^^^^^^^^
+
+error[not-subscriptable]: Cannot subscript object of type `object` with no `__getitem__` method
+   --> uroboros/harness/brief.py:436:8
+    |
+436 |     if prefix.value["prefix"] == "to" and _op(link, "RANGE_LINK") and "prefix" not in link.value:
+    |        ^^^^^^^^^^^^^^^^^^^^^^
+
+error[unsupported-operator]: Unsupported `not in` operation
+   --> uroboros/harness/brief.py:436:71
+    |
+436 |     if prefix.value["prefix"] == "to" and _op(link, "RANGE_LINK") and "prefix" not in link.value:
+    |                                                                       --------^^^^^^^^----------
+    |                                                                       |               |
+    |                                                                       |               Has type `object`
+    |                                                                       Has type `Literal["prefix"]`
+
+error[missing-union-attribute]: Attribute `value` is not defined on `None` in union `_Tok | None`
+   --> uroboros/harness/brief.py:436:87
+    |
+436 |     if prefix.value["prefix"] == "to" and _op(link, "RANGE_LINK") and "prefix" not in link.value:
+    |                                                                                       ^^^^^^^^^^
+
+error[missing-union-attribute]: Attribute `value` is not defined on `None` in union `_Tok | None`
+   --> uroboros/harness/brief.py:438:42
+    |
+438 |         return _inclusive_range(cur, lo, link.value["inclusive"])
+    |                                          ^^^^^^^^^^
+
+error[not-subscriptable]: Cannot subscript object of type `object` with no `__getitem__` method
+   --> uroboros/harness/brief.py:438:42
+    |
+438 |         return _inclusive_range(cur, lo, link.value["inclusive"])
+    |                                          ^^^^^^^^^^^^^^^^^^^^^^^
+
+error[missing-union-attribute]: Attribute `value` is not defined on `None` in union `_Tok | None`
+   --> uroboros/harness/brief.py:447:18
+    |
+447 |         return [(tok.value["op"], _constant(cur))], False, None
+    |                  ^^^^^^^^^
+
+error[not-subscriptable]: Cannot subscript object of type `object` with no `__getitem__` method
+   --> uroboros/harness/brief.py:447:18
+    |
+447 |         return [(tok.value["op"], _constant(cur))], False, None
+    |                  ^^^^^^^^^^^^^^^
+
+error[missing-union-attribute]: Attribute `value` is not defined on `None` in union `_Tok | None`
+   --> uroboros/harness/brief.py:450:18
+    |
+450 |         return [(tok.value["op"], tok.value["value"])], False, tok.text.lower()
+    |                  ^^^^^^^^^
+
+error[not-subscriptable]: Cannot subscript object of type `object` with no `__getitem__` method
+   --> uroboros/harness/brief.py:450:18
+    |
+450 |         return [(tok.value["op"], tok.value["value"])], False, tok.text.lower()
+    |                  ^^^^^^^^^^^^^^^
+
+error[missing-union-attribute]: Attribute `value` is not defined on `None` in union `_Tok | None`
+   --> uroboros/harness/brief.py:450:35
+    |
+450 |         return [(tok.value["op"], tok.value["value"])], False, tok.text.lower()
+    |                                   ^^^^^^^^^
+
+error[not-subscriptable]: Cannot subscript object of type `object` with no `__getitem__` method
+   --> uroboros/harness/brief.py:450:35
+    |
+450 |         return [(tok.value["op"], tok.value["value"])], False, tok.text.lower()
+    |                                   ^^^^^^^^^^^^^^^^^^
+
+error[missing-union-attribute]: Attribute `text` is not defined on `None` in union `_Tok | None`
+   --> uroboros/harness/brief.py:450:64
+    |
+450 |         return [(tok.value["op"], tok.value["value"])], False, tok.text.lower()
+    |                                                                ^^^^^^^^
+
+error[unsupported-operator]: Unsupported `in` operation
+   --> uroboros/harness/brief.py:451:35
+    |
+451 |     if _op(tok, "RANGE_LINK") and "prefix" in tok.value:
+    |                                   --------^^^^---------
+    |                                   |           |
+    |                                   |           Has type `object`
+    |                                   Has type `Literal["prefix"]`
+
+error[missing-union-attribute]: Attribute `value` is not defined on `None` in union `_Tok | None`
+   --> uroboros/harness/brief.py:451:47
+    |
+451 |     if _op(tok, "RANGE_LINK") and "prefix" in tok.value:
+    |                                               ^^^^^^^^^
+
+error[missing-union-attribute]: Attribute `value` is not defined on `None` in union `_Tok | None`
+   --> uroboros/harness/brief.py:458:22
+    |
+458 |             return [(link.value["op"], value)], False, None
+    |                      ^^^^^^^^^^
+
+error[not-subscriptable]: Cannot subscript object of type `object` with no `__getitem__` method
+   --> uroboros/harness/brief.py:458:22
+    |
+458 |             return [(link.value["op"], value)], False, None
+    |                      ^^^^^^^^^^^^^^^^
+
+error[unsupported-operator]: Unsupported `not in` operation
+   --> uroboros/harness/brief.py:459:40
+    |
+459 |         if _op(link, "RANGE_LINK") and "prefix" not in link.value:
+    |                                        --------^^^^^^^^----------
+    |                                        |               |
+    |                                        |               Has type `object`
+    |                                        Has type `Literal["prefix"]`
+
+error[missing-union-attribute]: Attribute `value` is not defined on `None` in union `_Tok | None`
+   --> uroboros/harness/brief.py:459:56
+    |
+459 |         if _op(link, "RANGE_LINK") and "prefix" not in link.value:
+    |                                                        ^^^^^^^^^^
+
+error[missing-union-attribute]: Attribute `value` is not defined on `None` in union `_Tok | None`
+   --> uroboros/harness/brief.py:461:49
+    |
+461 |             return _inclusive_range(cur, value, link.value["inclusive"]), True, None
+    |                                                 ^^^^^^^^^^
+
+error[not-subscriptable]: Cannot subscript object of type `object` with no `__getitem__` method
+   --> uroboros/harness/brief.py:461:49
+    |
+461 |             return _inclusive_range(cur, value, link.value["inclusive"]), True, None
+    |                                                 ^^^^^^^^^^^^^^^^^^^^^^^
+
+error[no-matching-overload]: No overload of function `floor` matches arguments
+   --> uroboros/harness/brief.py:572:22
+    |
+572 |         return "lo", math.floor(const) + 1
+    |                      ^^^^^^^^^^^^^^^^^
+info: First overload defined here
+   --> stdlib/math/__init__.pyi:139:1
+    |
+139 | / @overload
+140 | | def floor(x: _SupportsFloor[_T], /) -> _T:
+141 | |     """Return the floor of x as an Integral.
+142 | |
+143 | |     This is the largest integer <= x.
+144 | |     """
+    | |_______^ First overload defined here
+info: Possible overloads for function `floor`:
+info:   [_T](x: _SupportsFloor[_T], /) -> _T
+info:   (x: SupportsFloat | SupportsIndex, /) -> int
+
+error[no-matching-overload]: No overload of function `ceil` matches arguments
+   --> uroboros/harness/brief.py:574:22
+    |
+574 |         return "lo", math.ceil(const)
+    |                      ^^^^^^^^^^^^^^^^
+info: First overload defined here
+  --> stdlib/math/__init__.pyi:62:1
+   |
+62 | / @overload
+63 | | def ceil(x: _SupportsCeil[_T], /) -> _T:
+64 | |     """Return the ceiling of x as an Integral.
+65 | |
+66 | |     This is the smallest integer >= x.
+67 | |     """
+   | |_______^ First overload defined here
+info: Possible overloads for function `ceil`:
+info:   [_T](x: _SupportsCeil[_T], /) -> _T
+info:   (x: SupportsFloat | SupportsIndex, /) -> int
+
+error[no-matching-overload]: No overload of function `ceil` matches arguments
+   --> uroboros/harness/brief.py:576:22
+    |
+576 |         return "hi", math.ceil(const) - 1
+    |                      ^^^^^^^^^^^^^^^^
+info: First overload defined here
+  --> stdlib/math/__init__.pyi:62:1
+   |
+62 | / @overload
+63 | | def ceil(x: _SupportsCeil[_T], /) -> _T:
+64 | |     """Return the ceiling of x as an Integral.
+65 | |
+66 | |     This is the smallest integer >= x.
+67 | |     """
+   | |_______^ First overload defined here
+info: Possible overloads for function `ceil`:
+info:   [_T](x: _SupportsCeil[_T], /) -> _T
+info:   (x: SupportsFloat | SupportsIndex, /) -> int
+
+error[no-matching-overload]: No overload of function `floor` matches arguments
+   --> uroboros/harness/brief.py:577:18
+    |
+577 |     return "hi", math.floor(const)
+    |                  ^^^^^^^^^^^^^^^^^
+info: First overload defined here
+   --> stdlib/math/__init__.pyi:139:1
+    |
+139 | / @overload
+140 | | def floor(x: _SupportsFloor[_T], /) -> _T:
+141 | |     """Return the floor of x as an Integral.
+142 | |
+143 | |     This is the largest integer <= x.
+144 | |     """
+    | |_______^ First overload defined here
+info: Possible overloads for function `floor`:
+info:   [_T](x: _SupportsFloor[_T], /) -> _T
+info:   (x: SupportsFloat | SupportsIndex, /) -> int
+
+error[invalid-argument-type]: Argument to constructor `float.__new__` is incorrect
+   --> uroboros/harness/brief.py:581:44
+    |
+581 |     return isinstance(value, int) or float(value).is_integer()
+    |                                            ^^^^^ Expected `str | Buffer | SupportsFloat | SupportsIndex`, found `~int`
+info: type `~int` is not assignable to any element of the union `str | Buffer | SupportsFloat | SupportsIndex`
+info: ├── no element of intersection `~int` is assignable to `Buffer`
+info: │   └── type `object` is not assignable to protocol `Buffer`
+info: │       └── protocol member `__buffer__` is not defined on type `object`
+info: ├── no element of intersection `~int` is assignable to `SupportsFloat`
+info: │   └── type `object` is not assignable to protocol `SupportsFloat`
+info: │       └── protocol member `__float__` is not defined on type `object`
+info: ├── no element of intersection `~int` is assignable to `SupportsIndex`
+info: │   └── type `object` is not assignable to protocol `SupportsIndex`
+info: │       └── protocol member `__index__` is not defined on type `object`
+info: └── ... omitted 1 union element without additional context
+info: Function defined here
+   --> stdlib/builtins.pyi:676:9
+    |
+676 |     def __new__(cls, x: ConvertibleToFloat = 0, /) -> Self: ...
+    |         ^^^^^^^      ------------------------- Parameter declared here
+
+error[invalid-argument-type]: Argument to function `_value_of` is incorrect
+   --> uroboros/harness/brief.py:710:37
+    |
+710 |     rendered = f"returns:{_value_of(tok)!r}"
+    |                                     ^^^ Expected `_Tok`, found `_Tok | None`
+info: element `None` of union `_Tok | None` is not assignable to `_Tok`
+info: Function defined here
+   --> uroboros/harness/brief.py:299:5
+    |
+299 | def _value_of(tok: _Tok) -> object:
+    |     ^^^^^^^^^ --------- Parameter declared here
+
+error[invalid-argument-type]: Argument to function `_value_of` is incorrect
+   --> uroboros/harness/brief.py:712:74
+    |
+712 |         same = ast.literal_eval(rendered.partition(":")[2]) == _value_of(tok)
+    |                                                                          ^^^ Expected `_Tok`, found `_Tok | None`
+info: element `None` of union `_Tok | None` is not assignable to `_Tok`
+info: Function defined here
+   --> uroboros/harness/brief.py:299:5
+    |
+299 | def _value_of(tok: _Tok) -> object:
+    |     ^^^^^^^^^ --------- Parameter declared here
+
+error[missing-union-attribute]: Attribute `value` is not defined on `None` in union `_Tok | None`
+   --> uroboros/harness/brief.py:754:32
+    |
+754 |     if _op(tok, "OUTCOME") and tok.value["subject"]:
+    |                                ^^^^^^^^^
+
+error[not-subscriptable]: Cannot subscript object of type `object` with no `__getitem__` method
+   --> uroboros/harness/brief.py:754:32
+    |
+754 |     if _op(tok, "OUTCOME") and tok.value["subject"]:
+    |                                ^^^^^^^^^^^^^^^^^^^^
+
+error[missing-union-attribute]: Attribute `value` is not defined on `None` in union `_Tok | None`
+   --> uroboros/harness/brief.py:756:29
+    |
+756 |         out = _outcome(cur, tok.value["kind"])
+    |                             ^^^^^^^^^
+
+error[not-subscriptable]: Cannot subscript object of type `object` with no `__getitem__` method
+   --> uroboros/harness/brief.py:756:29
+    |
+756 |         out = _outcome(cur, tok.value["kind"])
+    |                             ^^^^^^^^^^^^^^^^^
+
+error[missing-union-attribute]: Attribute `value` is not defined on `None` in union `_Tok | None`
+   --> uroboros/harness/brief.py:763:40
+    |
+763 |         if _op(tok, "OUTCOME") and not tok.value["subject"]:
+    |                                        ^^^^^^^^^
+
+error[not-subscriptable]: Cannot subscript object of type `object` with no `__getitem__` method
+   --> uroboros/harness/brief.py:763:40
+    |
+763 |         if _op(tok, "OUTCOME") and not tok.value["subject"]:
+    |                                        ^^^^^^^^^^^^^^^^^^^^
+
+error[missing-union-attribute]: Attribute `value` is not defined on `None` in union `_Tok | None`
+   --> uroboros/harness/brief.py:765:33
+    |
+765 |             out = _outcome(cur, tok.value["kind"])
+    |                                 ^^^^^^^^^
+
+error[not-subscriptable]: Cannot subscript object of type `object` with no `__getitem__` method
+   --> uroboros/harness/brief.py:765:33
+    |
+765 |             out = _outcome(cur, tok.value["kind"])
+    |                                 ^^^^^^^^^^^^^^^^^
+
+error[not-subscriptable]: Cannot subscript object of type `object` with no `__getitem__` method
+   --> uroboros/harness/brief.py:823:25
+    |
+823 |     out = _outcome(cur, cur.take().value["kind"])
+    |                         ^^^^^^^^^^^^^^^^^^^^^^^^
+
+error[missing-union-attribute]: Attribute `value` is not defined on `None` in union `Unknown | None`
+   --> uroboros/harness/brief.py:844:17
+    |
+844 |         scope = head.value["scope"]
+    |                 ^^^^^^^^^^
+
+error[invalid-argument-type]: Argument to bound method `_Ctx.use` is incorrect
+   --> uroboros/harness/brief.py:846:21
+    |
+846 |             ctx.use(head)
+    |                     ^^^^ Expected `_Tok`, found `Unknown | None`
+info: element `None` of union `Unknown | None` is not assignable to `_Tok`
+info: Method defined here
+   --> uroboros/harness/brief.py:202:9
+    |
+202 |     def use(self, *toks: _Tok) -> None:
+    |         ^^^       ----------- Parameter declared here
+
+error[invalid-argument-type]: Argument to bound method `_Ctx.use` is incorrect
+   --> uroboros/harness/brief.py:854:17
+    |
+854 |         ctx.use(head)
+    |                 ^^^^ Expected `_Tok`, found `Unknown | None`
+info: element `None` of union `Unknown | None` is not assignable to `_Tok`
+info: Method defined here
+   --> uroboros/harness/brief.py:202:9
+    |
+202 |     def use(self, *toks: _Tok) -> None:
+    |         ^^^       ----------- Parameter declared here
+
+error[not-subscriptable]: Cannot subscript object of type `object` with no `__getitem__` method
+   --> uroboros/harness/brief.py:883:25
+    |
+883 |     out = _outcome(cur, anchor.value["kind"] if anchor.kind == "op" else "returns")
+    |                         ^^^^^^^^^^^^^^^^^^^^
+
+error[missing-union-attribute]: Attribute `value` is not defined on `None` in union `_Tok | None`
+   --> uroboros/harness/brief.py:981:37
+    |
+981 |     if _op(at(j), "QUANTIFIER") and at(j).value["scope"] in ("every", "count"):
+    |                                     ^^^^^^^^^^^
+
+error[not-subscriptable]: Cannot subscript object of type `object` with no `__getitem__` method
+   --> uroboros/harness/brief.py:981:37
+    |
+981 |     if _op(at(j), "QUANTIFIER") and at(j).value["scope"] in ("every", "count"):
+    |                                     ^^^^^^^^^^^^^^^^^^^^
+
+error[missing-attribute]: Object of type `object` has no attribute `get`
+   --> uroboros/harness/brief.py:982:20
+    |
+982 |         count, j = at(j).value.get("count"), j + 1
+    |                    ^^^^^^^^^^^^^^^
+
+error[missing-union-attribute]: Attribute `value` is not defined on `None` in union `_Tok | None`
+   --> uroboros/harness/brief.py:982:20
+    |
+982 |         count, j = at(j).value.get("count"), j + 1
+    |                    ^^^^^^^^^^^
+
+error[invalid-argument-type]: Method `__getitem__` of type `bound method dict[str, int].__getitem__(key: str, /) -> int` cannot be called with key of type `object` on object of type `dict[str, int]`
+   --> uroboros/harness/brief.py:984:20
+    |
+984 |         count, j = _NUMBER_WORDS[at(j).value], j + 1
+    |                    ^^^^^^^^^^^^^
+
+error[missing-union-attribute]: Attribute `value` is not defined on `None` in union `_Tok | None`
+   --> uroboros/harness/brief.py:984:34
+    |
+984 |         count, j = _NUMBER_WORDS[at(j).value], j + 1
+    |                                  ^^^^^^^^^^^
+
+error[invalid-argument-type]: Method `__getitem__` of type `bound method dict[str, str].__getitem__(key: str, /) -> str` cannot be called with key of type `object` on object of type `dict[str, str]`
+    --> uroboros/harness/brief.py:1002:34
+     |
+1002 |     return names, count, signed, _TYPE_NOUNS[at(j).value]
+     |                                  ^^^^^^^^^^^
+
+error[missing-union-attribute]: Attribute `value` is not defined on `None` in union `_Tok | None`
+    --> uroboros/harness/brief.py:1002:46
+     |
+1002 |     return names, count, signed, _TYPE_NOUNS[at(j).value]
+     |                                              ^^^^^^^^^^^
+
+error[missing-attribute]: Object of type `object` has no attribute `get`
+   --> uroboros/harness/contract.py:736:27
+    |
+736 |     if any(not isinstance(node.get(f), list) or len(node[f]) < least for f, least in _LEAST.get(ctor, {}).items()):
+    |                           ^^^^^^^^
+
+error[not-subscriptable]: Cannot subscript object of type `object` with no `__getitem__` method
+   --> uroboros/harness/contract.py:736:53
+    |
+736 |     if any(not isinstance(node.get(f), list) or len(node[f]) < least for f, least in _LEAST.get(ctor, {}).items()):
+    |                                                     ^^^^^^^
+
+error[missing-attribute]: Object of type `object` has no attribute `get`
+   --> uroboros/harness/contract.py:740:20
+    |
+740 |         operands = node.get(field)
+    |                    ^^^^^^^^
+
+error[missing-attribute]: Object of type `object` has no attribute `get`
+   --> uroboros/harness/contract.py:744:16
+    |
+744 |         return node.get("op") in held
+    |                ^^^^^^^^
+
+error[missing-attribute]: Object of type `object` has no attribute `get`
+   --> uroboros/harness/contract.py:746:17
+    |
+746 |         value = node.get("value")
+    |                 ^^^^^^^^
+
+error[missing-attribute]: Object of type `object` has no attribute `get`
+   --> uroboros/harness/contract.py:749:16
+    |
+749 |         func = node.get("func") if isinstance(node.get("func"), dict) else {}
+    |                ^^^^^^^^
+
+error[missing-attribute]: Object of type `object` has no attribute `get`
+   --> uroboros/harness/contract.py:749:47
+    |
+749 |         func = node.get("func") if isinstance(node.get("func"), dict) else {}
+    |                                               ^^^^^^^^
+
+error[not-iterable]: Object of type `Unknown | int` may not be iterable
+   --> uroboros/harness/contract.py:870:33
+    |
+870 |             ops = [op for op in properties["op"]["enum"] if op in held]
+    |                                 ^^^^^^^^^^^^^^^^^^^^^^^^
+info: It may not have an `__iter__` method or a `__getitem__` method
+info: `int` does not implement `__iter__`
+
+error[missing-union-attribute]: Attribute `get` is not defined on `None` in union `Unknown | None | dict[Unknown, Unknown]`
+    --> uroboros/harness/contract.py:2602:48
+     |
+2602 |         return _policy_breaches([ast_from_json(subtrees.get(name), *_AST_HOLE_KINDS[kind][:2])[1] for name, kind in holes.items()])
+     |                                                ^^^^^^^^^^^^
+
+error[missing-union-attribute]: Attribute `get` is not defined on `None` in union `Unknown | None | dict[Unknown, Unknown]`
+    --> uroboros/harness/contract.py:3464:18
+     |
+3464 |     verdicts = [(judged.get(r.get("id")) or {}).get("verdict") if isinstance(r, dict) else None for r in records]
+     |                  ^^^^^^^^^^
+
+error[not-iterable]: Object of type `Unknown | None | list[Unknown]` may not be iterable
+    --> uroboros/harness/contract.py:3464:106
+     |
+3464 |     verdicts = [(judged.get(r.get("id")) or {}).get("verdict") if isinstance(r, dict) else None for r in records]
+     |                                                                                                          ^^^^^^^
+info: It may not have an `__iter__` method or a `__getitem__` method
+info: `None` does not implement `__iter__`
+
+error[not-subscriptable]: Cannot subscript object of type `object` with no `__getitem__` method
+   --> uroboros/harness/entail.py:163:59
+    |
+163 |     return (False, True) if declared == "bool" else tuple(declared[1])
+    |                                                           ^^^^^^^^^^^
+
+error[invalid-argument-type]: Argument to function `sorted` is incorrect
+   --> uroboros/harness/entail.py:283:23
+    |
+283 |     repeated = sorted({i for i in ids if ids.count(i) > 1})
+    |                       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ Argument type `(Unknown & str) | None` does not satisfy upper bound `SupportsDunderLT[Any] | SupportsDunderGT[Any]` of type variable `SupportsRichComparisonT`
+info: Type variable defined here
+   --> stdlib/_typeshed/__init__.pyi:115:1
+    |
+115 | SupportsRichComparisonT = TypeVar("SupportsRichComparisonT", bound=SupportsRichComparison)  # noqa: Y001
+    | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+error[unsupported-operator]: Unsupported `+` operation
+   --> uroboros/harness/entail.py:483:70
+    |
+483 |         return ("and", (("cmp", key, ">=", value), ("cmp", key, "<", value + 1)))
+    |                                                                      -----^^^-
+    |                                                                      |       |
+    |                                                                      |       Has type `Literal[1]`
+    |                                                                      Has type `object`
+
+error[invalid-argument-type]: Argument to constructor `float.__new__` is incorrect
+   --> uroboros/harness/entail.py:489:18
+    |
+489 |     return float(value) if kind == "float" else value
+    |                  ^^^^^ Expected `str | Buffer | SupportsFloat | SupportsIndex`, found `object`
+info: type `object` is not assignable to any element of the union `str | Buffer | SupportsFloat | SupportsIndex`
+info: ├── type `object` is not assignable to protocol `Buffer`
+info: │   └── protocol member `__buffer__` is not defined on type `object`
+info: ├── type `object` is not assignable to protocol `SupportsFloat`
+info: │   └── protocol member `__float__` is not defined on type `object`
+info: ├── type `object` is not assignable to protocol `SupportsIndex`
+info: │   └── protocol member `__index__` is not defined on type `object`
+info: └── ... omitted 1 union element without additional context
+info: Function defined here
+   --> stdlib/builtins.pyi:676:9
+    |
+676 |     def __new__(cls, x: ConvertibleToFloat = 0, /) -> Self: ...
+    |         ^^^^^^^      ------------------------- Parameter declared here
+
+error[not-subscriptable]: Cannot subscript object of type `None` with no `__getitem__` method
+   --> uroboros/harness/junction.py:372:110
+    |
+372 |             evidence["derived"] = next(d for d in proposed if (d["call"], d["expected"]) == (record["call"], given["expected"]))
+    |                                                                                                              ^^^^^^^^^^^^^^^^^
+
+error[missing-attribute]: Object of type `object` has no attribute `get`
+   --> uroboros/harness/line.py:146:75
+    |
+146 |     if not derived or not contract._derived_ok(derived) or not isinstance(node.get("function"), str):
+    |                                                                           ^^^^^^^^
+
+error[invalid-argument-type]: Argument to function `_derived_tests` is incorrect
+   --> uroboros/harness/line.py:148:49
+    |
+148 |     return intent_names(contract._derived_tests(node))
+    |                                                 ^^^^ Expected `dict[Unknown, Unknown]`, found `object`
+info: Function defined here
+    --> uroboros/harness/contract.py:1509:5
+     |
+1509 | def _derived_tests(node: dict) -> str:
+     |     ^^^^^^^^^^^^^^ ---------- Parameter declared here
+
+error[invalid-argument-type]: Argument to function `blocked_by` is incorrect
+   --> uroboros/harness/line.py:322:72
+    |
+322 | …h["function"], gone, callees) or next((o for o in waits_on(h) if o in gone), "")) for h in found]
+    |                       ^^^^^^^ Expected `dict[Unknown, Unknown]`, found `Unknown | None | dict[Unknown, Unknown]`
+info: element `None` of union `Unknown | None | dict[Unknown, Unknown]` is not assignable to `dict[Unknown, Unknown]`
+info: Function defined here
+   --> uroboros/harness/line.py:132:5
+    |
+132 | def blocked_by(function: str, escalated: tuple, callees: dict) -> str:
+    |     ^^^^^^^^^^                                  ------------- Parameter declared here
+
+error[not-callable]: Object of type `None` is not callable
+   --> uroboros/harness/line.py:322:101
+    |
+322 | …     blocked = [(h["function"], blocked_by(h["function"], gone, callees) or next((o for o in waits_on(h) if o in gone), "")) for h i…
+    |                                                                                               ^^^^^^^^^^^
+info: Union variant `None` is incompatible with this call site
+info: Attempted to call union type `Unknown | None | ((handback) -> tuple[()])`
+
+error[missing-union-attribute]: Attribute `get` is not defined on `None` in union `Unknown | None | dict[Unknown, Unknown]`
+   --> uroboros/harness/line.py:402:14
+    |
+402 |     record = found.get("record") if isinstance(found.get("record"), dict) else {}
+    |              ^^^^^^^^^
+
+error[missing-union-attribute]: Attribute `get` is not defined on `None` in union `Unknown | None | dict[Unknown, Unknown]`
+   --> uroboros/harness/line.py:402:48
+    |
+402 |     record = found.get("record") if isinstance(found.get("record"), dict) else {}
+    |                                                ^^^^^^^^^
+
+error[missing-union-attribute]: Attribute `get` is not defined on `None` in union `Unknown | None | dict[Unknown, Unknown]`
+   --> uroboros/harness/line.py:403:14
+    |
+403 |     judged = found.get("judged") if isinstance(found.get("judged"), dict) else {}
+    |              ^^^^^^^^^
+
+error[missing-union-attribute]: Attribute `get` is not defined on `None` in union `Unknown | None | dict[Unknown, Unknown]`
+   --> uroboros/harness/line.py:403:48
+    |
+403 |     judged = found.get("judged") if isinstance(found.get("judged"), dict) else {}
+    |                                                ^^^^^^^^^
+
+error[missing-union-attribute]: Attribute `get` is not defined on `None` in union `Unknown | None | dict[Unknown, Unknown]`
+   --> uroboros/harness/line.py:404:21
+    |
+404 |     return {"call": record.get("call"), "observed": record.get("observed"), "expected": judged.get("expected"), "clause": judged.get(…
+    |                     ^^^^^^^^^^
+
+error[missing-union-attribute]: Attribute `get` is not defined on `None` in union `Unknown | None | dict[Unknown, Unknown]`
+   --> uroboros/harness/line.py:404:53
+    |
+404 |     return {"call": record.get("call"), "observed": record.get("observed"), "expected": judged.get("expected"), "clause": judged.get(…
+    |                                                     ^^^^^^^^^^
+
+error[missing-union-attribute]: Attribute `get` is not defined on `None` in union `Unknown | None | dict[Unknown, Unknown]`
+   --> uroboros/harness/line.py:404:89
+    |
+404 |     return {"call": record.get("call"), "observed": record.get("observed"), "expected": judged.get("expected"), "clause": judged.get(…
+    |                                                                                         ^^^^^^^^^^
+
+error[missing-union-attribute]: Attribute `get` is not defined on `None` in union `Unknown | None | dict[Unknown, Unknown]`
+   --> uroboros/harness/line.py:404:123
+    |
+404 | …t("observed"), "expected": judged.get("expected"), "clause": judged.get("clause")}
+    |                                                               ^^^^^^^^^^
+
+error[invalid-argument-type]: Argument to function `fix_missing_locations` is incorrect
+   --> uroboros/harness/line.py:484:54
+    |
+484 |         return ast.unparse(ast.fix_missing_locations(tree))
+    |                                                      ^^^^ Argument type `~None & ~Top[list[Unknown]]` does not satisfy upper bound `AST` of type variable `_T`
+info: Type variable defined here
+    --> stdlib/ast.pyi:2173:1
+     |
+2173 | _T = _TypeVar("_T", bound=AST)
+     | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+error[missing-union-attribute]: Attribute `items` is not defined on `None` in union `Unknown | None | dict[Unknown, Unknown]`
+   --> uroboros/harness/line.py:505:83
+    |
+505 |     cells += [(name, _cell_source(value, holes.get(name, ""))) for name, value in filled.items()]
+    |                                                                                   ^^^^^^^^^^^^
+
+error[missing-union-attribute]: Attribute `items` is not defined on `None` in union `Unknown | None | dict[Unknown, Unknown]`
+   --> uroboros/harness/line.py:507:64
+    |
+507 |     cells += [(name, f"{name} = {label!r}") for name, label in chosen.items()]
+    |                                                                ^^^^^^^^^^^^
+
+error[not-subscriptable]: Cannot subscript object of type `None` with no `__getitem__` method
+   --> uroboros/harness/line.py:519:27
+    |
+519 |         return json.loads(call["reply"])
+    |                           ^^^^^^^^^^^^^
+
+error[invalid-argument-type]: Argument to function `_derived_tests` is incorrect
+   --> uroboros/harness/line.py:540:69
+    |
+540 |     for text in (tests.get("source") or "", contract._derived_tests(node) if tests.get("derived") and contract._derived_ok(tests["der…
+    |                                                                     ^^^^ Expected `dict[Unknown, Unknown]`, found `object`
+info: Function defined here
+    --> uroboros/harness/contract.py:1509:5
+     |
+1509 | def _derived_tests(node: dict) -> str:
+     |     ^^^^^^^^^^^^^^ ---------- Parameter declared here
+
+error[missing-union-attribute]: Attribute `items` is not defined on `None` in union `Unknown | None | dict[Unknown, Unknown]`
+   --> uroboros/harness/line.py:596:51
+    |
+596 |     found = next(((hole, kind) for hole, value in filled.items() if hole in scopes for kind in [_breach(name, _cell_tree(value, holes…
+    |                                                   ^^^^^^^^^^^^
+
+error[not-subscriptable]: Cannot subscript object of type `None` with no `__getitem__` method
+   --> uroboros/harness/line.py:609:49
+    |
+609 |     rows = [row.strip() for row in _cell_source(filled[hole], holes.get(hole, "")).splitlines() if pattern.search(row)]
+    |                                                 ^^^^^^^^^^^^
+
+error[invalid-argument-type]: Argument to function `_failure_line` is incorrect
+   --> uroboros/harness/line.py:647:50
+    |
+647 |                 lines.append(_failure_line(test, failure))
+    |                                                  ^^^^^^^ Expected `dict[Unknown, Unknown]`, found `Unknown | None`
+info: element `None` of union `Unknown | None` is not assignable to `dict[Unknown, Unknown]`
+info: Function defined here
+   --> uroboros/harness/line.py:620:5
+    |
+620 | def _failure_line(test: str, failure: dict) -> str:
+    |     ^^^^^^^^^^^^^            ------------- Parameter declared here
+
+error[missing-union-attribute]: Attribute `get` is not defined on `None` in union `Unknown | None | dict[Unknown, Unknown]`
+   --> uroboros/harness/line.py:697:8
+    |
+697 |     if observations.get("load_failed"):
+    |        ^^^^^^^^^^^^^^^^
+
+error[invalid-argument-type]: Argument to function `_audit_reason` is incorrect
+   --> uroboros/harness/line.py:700:32
+    |
+700 |         lines += _audit_reason(observations, failures, sources)
+    |                                ^^^^^^^^^^^^ Expected `dict[Unknown, Unknown]`, found `Unknown | None | dict[Unknown, Unknown]`
+info: element `None` of union `Unknown | None | dict[Unknown, Unknown]` is not assignable to `dict[Unknown, Unknown]`
+info: Function defined here
+   --> uroboros/harness/line.py:634:5
+    |
+634 | def _audit_reason(observations: dict, failures: tuple | None, sources: dict) -> list:
+    |     ^^^^^^^^^^^^^ ------------------ Parameter declared here
+
+error[missing-union-attribute]: Attribute `get` is not defined on `None` in union `Unknown | None | dict[Unknown, Unknown]`
+   --> uroboros/harness/line.py:703:16
+    |
+703 |             if observations.get(key):
+    |                ^^^^^^^^^^^^^^^^
+
+error[not-subscriptable]: Cannot subscript object of type `None` with no `__getitem__` method
+   --> uroboros/harness/line.py:704:72
+    |
+704 |                 lines += [said] + [f"- {_test_name(test)}" for test in observations[key]]
+    |                                                                        ^^^^^^^^^^^^^^^^^
+
+error[not-subscriptable]: Cannot subscript object of type `None` with no `__getitem__` method
+   --> uroboros/harness/line.py:704:72
+    |
+704 |                 lines += [said] + [f"- {_test_name(test)}" for test in observations[key]]
+    |                                                                        ^^^^^^^^^^^^^^^^^
+
+error[invalid-argument-type]: Argument to constructor `Path.__new__` is incorrect
+   --> uroboros/harness/line.py:766:86
+    |
+766 |     if not module or any(Path(f).is_absolute() or ".." in Path(f).parts or not (Path(played) / f).is_file() for f in files):
+    |                                                                                      ^^^^^^ Expected `str | PathLike[str]`, found `object`
+info: type `object` is not assignable to any element of the union `str | PathLike[str]`
+info: ├── type `object` is not assignable to protocol `PathLike[str]`
+info: │   └── protocol member `__fspath__` is not defined on type `object`
+info: └── ... omitted 1 union element without additional context
+info: Function defined here
+   --> stdlib/pathlib/__init__.pyi:322:13
+    |
+322 |         def __new__(cls, *args: StrPath, **kwargs: Unused) -> Self: ...  # pyright: ignore[reportInconsistentConstructor]
+    |             ^^^^^^^      -------------- Parameter declared here
+
+error[invalid-argument-type]: Argument to constructor `Path.__new__` is incorrect
+   --> uroboros/harness/line.py:772:34
+    |
+772 |             shutil.copyfile(Path(played) / f, root / f)
+    |                                  ^^^^^^ Expected `str | PathLike[str]`, found `object`
+info: type `object` is not assignable to any element of the union `str | PathLike[str]`
+info: ├── type `object` is not assignable to protocol `PathLike[str]`
+info: │   └── protocol member `__fspath__` is not defined on type `object`
+info: └── ... omitted 1 union element without additional context
+info: Function defined here
+   --> stdlib/pathlib/__init__.pyi:322:13
+    |
+322 |         def __new__(cls, *args: StrPath, **kwargs: Unused) -> Self: ...  # pyright: ignore[reportInconsistentConstructor]
+    |             ^^^^^^^      -------------- Parameter declared here
+
+error[invalid-argument-type]: Argument expression after ** must be a mapping type
+   --> uroboros/harness/line.py:822:19
+    |
+822 |         return {**handback, "evidence": {key: value for key, value in found.items() if key != "request"}}
+    |                   ^^^^^^^^ Found `object`
+
+error[not-subscriptable]: Cannot subscript object of type `object` with no `__getitem__` method
+   --> uroboros/harness/line.py:912:45
+    |
+912 |     test_file = f"tests/test_{PurePosixPath(final['path']).stem}.py"
+    |                                             ^^^^^^^^^^^^^
+
+error[invalid-argument-type]: Argument to function `call_order` is incorrect
+   --> uroboros/harness/line.py:914:41
+    |
+914 |     for qualname in contract.call_order(final):
+    |                                         ^^^^^ Expected `dict[Unknown, Unknown]`, found `object`
+info: Function defined here
+    --> uroboros/harness/contract.py:1069:5
+     |
+1069 | def call_order(contract: dict) -> list:
+     |     ^^^^^^^^^^ -------------- Parameter declared here
+
+error[invalid-argument-type]: Argument to function `_find` is incorrect
+   --> uroboros/harness/line.py:915:53
+    |
+915 |         derived.update(derived_names(contract._find(final, qualname)[0]))
+    |                                                     ^^^^^ Expected `dict[Unknown, Unknown]`, found `object`
+info: Function defined here
+    --> uroboros/harness/contract.py:1062:5
+     |
+1062 | def _find(contract: dict, qualname: str) -> tuple:
+     |     ^^^^^ -------------- Parameter declared here
+
+error[invalid-argument-type]: Argument to function `detective_targets` is incorrect
+   --> uroboros/harness/line.py:918:53
+    |
+918 |     for qualname, key in contract.detective_targets(final):
+    |                                                     ^^^^^ Expected `dict[Unknown, Unknown]`, found `object`
+info: Function defined here
+    --> uroboros/harness/contract.py:1100:5
+     |
+1100 | def detective_targets(contract: dict) -> list:
+     |     ^^^^^^^^^^^^^^^^^ -------------- Parameter declared here
+
+error[invalid-argument-type]: Argument to function `_find` is incorrect
+   --> uroboros/harness/line.py:924:47
+    |
+924 |         asked = open_questions(contract._find(final, qualname)[0], junctions.get(qualname))
+    |                                               ^^^^^ Expected `dict[Unknown, Unknown]`, found `object`
+info: Function defined here
+    --> uroboros/harness/contract.py:1062:5
+     |
+1062 | def _find(contract: dict, qualname: str) -> tuple:
+     |     ^^^^^ -------------- Parameter declared here
+
+error[invalid-argument-type]: Argument to function `state` is incorrect
+   --> uroboros/harness/line.py:947:40
+    |
+947 |     found = ((qualname, premises.state(unit, qualname)) for qualname in contract.call_order(unit))
+    |                                        ^^^^ Expected `dict[Unknown, Unknown]`, found `object`
+info: Function defined here
+   --> uroboros/harness/premises.py:716:5
+    |
+716 | def state(contract: dict, qualname: str) -> str:
+    |     ^^^^^ -------------- Parameter declared here
+
+error[invalid-argument-type]: Argument to function `call_order` is incorrect
+   --> uroboros/harness/line.py:947:93
+    |
+947 |     found = ((qualname, premises.state(unit, qualname)) for qualname in contract.call_order(unit))
+    |                                                                                             ^^^^ Expected `dict[Unknown, Unknown]`, found `object`
+info: Function defined here
+    --> uroboros/harness/contract.py:1069:5
+     |
+1069 | def call_order(contract: dict) -> list:
+     |     ^^^^^^^^^^ -------------- Parameter declared here
+
+error[invalid-argument-type]: Argument to function `explain` is incorrect
+   --> uroboros/harness/line.py:948:80
+    |
+948 | …hy": state, "detail": premises.explain(unit, qualname)} for qualname, state in found if state != "known"]
+    |                                         ^^^^ Expected `dict[Unknown, Unknown]`, found `object`
+info: Function defined here
+   --> uroboros/harness/premises.py:707:5
+    |
+707 | def explain(contract: dict, qualname: str) -> str:
+    |     ^^^^^^^ -------------- Parameter declared here
+
+error[invalid-argument-type]: Argument to function `_authoring_slips` is incorrect
+   --> uroboros/harness/line.py:951:129
+    |
+951 |     return [{"function": slip["function"], "why": slip["code"], "detail": slip["detail"]} for slip in contract._authoring_slips(unit)]
+    |                                                                                                                                 ^^^^ Expected `dict[Unknown, Unknown]`, found `object`
+info: Function defined here
+    --> uroboros/harness/contract.py:3871:5
+     |
+3871 | def _authoring_slips(built: dict) -> list:
+     |     ^^^^^^^^^^^^^^^^ ----------- Parameter declared here
+
+error[invalid-argument-type]: Method `__getitem__` of type `bound method dict[<class 'Not'> | <class 'USub'> | <class 'UAdd'> | <class 'Invert'>, ((a: object, /) -> bool) | ([_T_co](a: _SupportsNeg[_T_co], /) -> _T_co) | ([_T_co](a: _SupportsPos[_T_co], /) -> _T_co) | ([_T_co](a: _SupportsInversion[_T_co], /) -> _T_co)].__getitem__(key: <class 'Not'> | <class 'USub'> | <class 'UAdd'> | <class 'Invert'>, /) -> ((a: object, /) -> bool) | ((a: _SupportsNeg[_T_co], /) -> _T_co) | ((a: _SupportsPos[_T_co], /) -> _T_co) | ((a: _SupportsInversion[_T_co], /) -> _T_co)` cannot be called with key of type `type[unaryop]` on object of type `dict[<class 'Not'> | <class 'USub'> | <class 'UAdd'> | <class 'Invert'>, ((a: object, /) -> bool) | ([_T_co](a: _SupportsNeg[_T_co], /) -> _T_co) | ([_T_co](a: _SupportsPos[_T_co], /) -> _T_co) | ([_T_co](a: _SupportsInversion[_T_co], /) -> _T_co)]`
+   --> uroboros/harness/premises.py:216:16
+    |
+216 |         return _UNARY[type(node.op)](_value(node.operand, env))
+    |                ^^^^^^
+
+error[invalid-argument-type]: Argument is incorrect
+   --> uroboros/harness/premises.py:216:38
+    |
+216 |         return _UNARY[type(node.op)](_value(node.operand, env))
+    |                                      ^^^^^^^^^^^^^^^^^^^^^^^^^ Expected `_SupportsInversion[Unknown]`, found `object`
+info: type `object` is not assignable to protocol `_SupportsInversion[Unknown]`
+info: └── protocol member `__invert__` is not defined on type `object`
+info: Union variant `[_T_co](a: _SupportsInversion[_T_co], /) -> _T_co` is incompatible with this call site
+info: Attempted to call union type `((a: object, /) -> bool) | ([_T_co](a: _SupportsNeg[_T_co], /) -> _T_co) | ([_T_co](a: _SupportsPos[_T_co], /) -> _T_co) | ([_T_co](a: _SupportsInversion[_T_co], /) -> _T_co)`
+
+error[invalid-argument-type]: Argument is incorrect
+   --> uroboros/harness/premises.py:216:38
+    |
+216 |         return _UNARY[type(node.op)](_value(node.operand, env))
+    |                                      ^^^^^^^^^^^^^^^^^^^^^^^^^ Expected `_SupportsNeg[Unknown]`, found `object`
+info: type `object` is not assignable to protocol `_SupportsNeg[Unknown]`
+info: └── protocol member `__neg__` is not defined on type `object`
+info: Union variant `[_T_co](a: _SupportsNeg[_T_co], /) -> _T_co` is incompatible with this call site
+info: Attempted to call union type `((a: object, /) -> bool) | ([_T_co](a: _SupportsNeg[_T_co], /) -> _T_co) | ([_T_co](a: _SupportsPos[_T_co], /) -> _T_co) | ([_T_co](a: _SupportsInversion[_T_co], /) -> _T_co)`
+
+error[invalid-argument-type]: Argument is incorrect
+   --> uroboros/harness/premises.py:216:38
+    |
+216 |         return _UNARY[type(node.op)](_value(node.operand, env))
+    |                                      ^^^^^^^^^^^^^^^^^^^^^^^^^ Expected `_SupportsPos[Unknown]`, found `object`
+info: type `object` is not assignable to protocol `_SupportsPos[Unknown]`
+info: └── protocol member `__pos__` is not defined on type `object`
+info: Union variant `[_T_co](a: _SupportsPos[_T_co], /) -> _T_co` is incompatible with this call site
+info: Attempted to call union type `((a: object, /) -> bool) | ([_T_co](a: _SupportsNeg[_T_co], /) -> _T_co) | ([_T_co](a: _SupportsPos[_T_co], /) -> _T_co) | ([_T_co](a: _SupportsInversion[_T_co], /) -> _T_co)`
+
+error[invalid-argument-type]: Method `__getitem__` of type `bound method dict[<class 'Add'> | <class 'Sub'> | <class 'Mult'> | ... omitted 9 union elements, Overload[[_T_contra, _T_co](a: SupportsAdd[_T_contra, _T_co], b: _T_contra, /) -> _T_co, [_T_contra, _T_co](a: _T_contra, b: SupportsRAdd[_T_contra, _T_co], /) -> _T_co] | Overload[[_T_contra, _T_co](a: SupportsSub[_T_contra, _T_co], b: _T_contra, /) -> _T_co, [_T_contra, _T_co](a: _T_contra, b: SupportsRSub[_T_contra, _T_co], /) -> _T_co] | Overload[[_T_contra, _T_co](a: SupportsMul[_T_contra, _T_co], b: _T_contra, /) -> _T_co, [_T_contra, _T_co](a: _T_contra, b: SupportsRMul[_T_contra, _T_co], /) -> _T_co] | ((a, b, /) -> Unknown) | Overload[[_T_contra, _T_co](a: SupportsMod[_T_contra, _T_co], b: _T_contra, /) -> _T_co, [_T_contra, _T_co](a: _T_contra, b: SupportsRMod[_T_contra, _T_co], /) -> _T_co]].__getitem__(key: <class 'Add'> | <class 'Sub'> | <class 'Mult'> | ... omitted 9 union elements, /) -> Overload[(a: SupportsAdd[_T_contra, _T_co], b: _T_contra, /) -> _T_co, (a: _T_contra, b: SupportsRAdd[_T_contra, _T_co], /) -> _T_co] | Overload[(a: SupportsSub[_T_contra, _T_co], b: _T_contra, /) -> _T_co, (a: _T_contra, b: SupportsRSub[_T_contra, _T_co], /) -> _T_co] | Overload[(a: SupportsMul[_T_contra, _T_co], b: _T_contra, /) -> _T_co, (a: _T_contra, b: SupportsRMul[_T_contra, _T_co], /) -> _T_co] | ((a, b, /) -> Unknown) | Overload[(a: SupportsMod[_T_contra, _T_co], b: _T_contra, /) -> _T_co, (a: _T_contra, b: SupportsRMod[_T_contra, _T_co], /) -> _T_co]` cannot be called with key of type `type[operator]` on object of type `dict[<class 'Add'> | <class 'Sub'> | <class 'Mult'> | ... omitted 9 union elements, Overload[[_T_contra, _T_co](a: SupportsAdd[_T_contra, _T_co], b: _T_contra, /) -> _T_co, [_T_contra, _T_co](a: _T_contra, b: SupportsRAdd[_T_contra, _T_co], /) -> _T_co] | Overload[[_T_contra, _T_co](a: SupportsSub[_T_contra, _T_co], b: _T_contra, /) -> _T_co, [_T_contra, _T_co](a: _T_contra, b: SupportsRSub[_T_contra, _T_co], /) -> _T_co] | Overload[[_T_contra, _T_co](a: SupportsMul[_T_contra, _T_co], b: _T_contra, /) -> _T_co, [_T_contra, _T_co](a: _T_contra, b: SupportsRMul[_T_contra, _T_co], /) -> _T_co] | ((a, b, /) -> Unknown) | Overload[[_T_contra, _T_co](a: SupportsMod[_T_contra, _T_co], b: _T_contra, /) -> _T_co, [_T_contra, _T_co](a: _T_contra, b: SupportsRMod[_T_contra, _T_co], /) -> _T_co]]`
+   --> uroboros/harness/premises.py:220:16
+    |
+220 |         return _ARITHMETIC[type(node.op)](left, right)
+    |                ^^^^^^^^^^^
+
+error[no-matching-overload]: No overload matches arguments
+   --> uroboros/harness/premises.py:220:16
+    |
+220 |         return _ARITHMETIC[type(node.op)](left, right)
+    |                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+info: Union variant `Overload[[_T_contra, _T_co](a: SupportsAdd[_T_contra, _T_co], b: _T_contra, /) -> _T_co, [_T_contra, _T_co](a: _T_contra, b: SupportsRAdd[_T_contra, _T_co], /) -> _T_co]` is incompatible with this call site
+info: Attempted to call union type `Overload[[_T_contra, _T_co](a: SupportsAdd[_T_contra, _T_co], b: _T_contra, /) -> _T_co, [_T_contra, _T_co](a: _T_contra, b: SupportsRAdd[_T_contra, _T_co], /) -> _T_co] | Overload[[_T_contra, _T_co](a: SupportsSub[_T_contra, _T_co], b: _T_contra, /) -> _T_co, [_T_contra, _T_co](a: _T_contra, b: SupportsRSub[_T_contra, _T_co], /) -> _T_co] | Overload[[_T_contra, _T_co](a: SupportsMul[_T_contra, _T_co], b: _T_contra, /) -> _T_co, [_T_contra, _T_co](a: _T_contra, b: SupportsRMul[_T_contra, _T_co], /) -> _T_co] | ((a, b, /) -> Unknown) | Overload[[_T_contra, _T_co](a: SupportsMod[_T_contra, _T_co], b: _T_contra, /) -> _T_co, [_T_contra, _T_co](a: _T_contra, b: SupportsRMod[_T_contra, _T_co], /) -> _T_co]`
+
+error[no-matching-overload]: No overload matches arguments
+   --> uroboros/harness/premises.py:220:16
+    |
+220 |         return _ARITHMETIC[type(node.op)](left, right)
+    |                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+info: Union variant `Overload[[_T_contra, _T_co](a: SupportsSub[_T_contra, _T_co], b: _T_contra, /) -> _T_co, [_T_contra, _T_co](a: _T_contra, b: SupportsRSub[_T_contra, _T_co], /) -> _T_co]` is incompatible with this call site
+info: Attempted to call union type `Overload[[_T_contra, _T_co](a: SupportsAdd[_T_contra, _T_co], b: _T_contra, /) -> _T_co, [_T_contra, _T_co](a: _T_contra, b: SupportsRAdd[_T_contra, _T_co], /) -> _T_co] | Overload[[_T_contra, _T_co](a: SupportsSub[_T_contra, _T_co], b: _T_contra, /) -> _T_co, [_T_contra, _T_co](a: _T_contra, b: SupportsRSub[_T_contra, _T_co], /) -> _T_co] | Overload[[_T_contra, _T_co](a: SupportsMul[_T_contra, _T_co], b: _T_contra, /) -> _T_co, [_T_contra, _T_co](a: _T_contra, b: SupportsRMul[_T_contra, _T_co], /) -> _T_co] | ((a, b, /) -> Unknown) | Overload[[_T_contra, _T_co](a: SupportsMod[_T_contra, _T_co], b: _T_contra, /) -> _T_co, [_T_contra, _T_co](a: _T_contra, b: SupportsRMod[_T_contra, _T_co], /) -> _T_co]`
+
+error[no-matching-overload]: No overload matches arguments
+   --> uroboros/harness/premises.py:220:16
+    |
+220 |         return _ARITHMETIC[type(node.op)](left, right)
+    |                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+info: Union variant `Overload[[_T_contra, _T_co](a: SupportsMul[_T_contra, _T_co], b: _T_contra, /) -> _T_co, [_T_contra, _T_co](a: _T_contra, b: SupportsRMul[_T_contra, _T_co], /) -> _T_co]` is incompatible with this call site
+info: Attempted to call union type `Overload[[_T_contra, _T_co](a: SupportsAdd[_T_contra, _T_co], b: _T_contra, /) -> _T_co, [_T_contra, _T_co](a: _T_contra, b: SupportsRAdd[_T_contra, _T_co], /) -> _T_co] | Overload[[_T_contra, _T_co](a: SupportsSub[_T_contra, _T_co], b: _T_contra, /) -> _T_co, [_T_contra, _T_co](a: _T_contra, b: SupportsRSub[_T_contra, _T_co], /) -> _T_co] | Overload[[_T_contra, _T_co](a: SupportsMul[_T_contra, _T_co], b: _T_contra, /) -> _T_co, [_T_contra, _T_co](a: _T_contra, b: SupportsRMul[_T_contra, _T_co], /) -> _T_co] | ((a, b, /) -> Unknown) | Overload[[_T_contra, _T_co](a: SupportsMod[_T_contra, _T_co], b: _T_contra, /) -> _T_co, [_T_contra, _T_co](a: _T_contra, b: SupportsRMod[_T_contra, _T_co], /) -> _T_co]`
+
+error[no-matching-overload]: No overload matches arguments
+   --> uroboros/harness/premises.py:220:16
+    |
+220 |         return _ARITHMETIC[type(node.op)](left, right)
+    |                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+info: Union variant `Overload[[_T_contra, _T_co](a: SupportsMod[_T_contra, _T_co], b: _T_contra, /) -> _T_co, [_T_contra, _T_co](a: _T_contra, b: SupportsRMod[_T_contra, _T_co], /) -> _T_co]` is incompatible with this call site
+info: Attempted to call union type `Overload[[_T_contra, _T_co](a: SupportsAdd[_T_contra, _T_co], b: _T_contra, /) -> _T_co, [_T_contra, _T_co](a: _T_contra, b: SupportsRAdd[_T_contra, _T_co], /) -> _T_co] | Overload[[_T_contra, _T_co](a: SupportsSub[_T_contra, _T_co], b: _T_contra, /) -> _T_co, [_T_contra, _T_co](a: _T_contra, b: SupportsRSub[_T_contra, _T_co], /) -> _T_co] | Overload[[_T_contra, _T_co](a: SupportsMul[_T_contra, _T_co], b: _T_contra, /) -> _T_co, [_T_contra, _T_co](a: _T_contra, b: SupportsRMul[_T_contra, _T_co], /) -> _T_co] | ((a, b, /) -> Unknown) | Overload[[_T_contra, _T_co](a: SupportsMod[_T_contra, _T_co], b: _T_contra, /) -> _T_co, [_T_contra, _T_co](a: _T_contra, b: SupportsRMod[_T_contra, _T_co], /) -> _T_co]`
+
+error[invalid-argument-type]: Method `__getitem__` of type `bound method dict[<class 'Eq'> | <class 'NotEq'> | <class 'Lt'> | ... omitted 7 union elements, ((a: _SupportsDunderLE | _SupportsDunderGE | _SupportsDunderGT | _SupportsDunderLT, b: _SupportsDunderLE | _SupportsDunderGE | _SupportsDunderGT | _SupportsDunderLT, /) -> Any) | ((a: object, b: object, /) -> bool) | ((a, b) -> bool)].__getitem__(key: <class 'Eq'> | <class 'NotEq'> | <class 'Lt'> | ... omitted 7 union elements, /) -> ((a: _SupportsDunderLE | _SupportsDunderGE | _SupportsDunderGT | _SupportsDunderLT, b: _SupportsDunderLE | _SupportsDunderGE | _SupportsDunderGT | _SupportsDunderLT, /) -> Any) | ((a: object, b: object, /) -> bool) | ((a, b) -> bool)` cannot be called with key of type `type[cmpop]` on object of type `dict[<class 'Eq'> | <class 'NotEq'> | <class 'Lt'> | ... omitted 7 union elements, ((a: _SupportsDunderLE | _SupportsDunderGE | _SupportsDunderGT | _SupportsDunderLT, b: _SupportsDunderLE | _SupportsDunderGE | _SupportsDunderGT | _SupportsDunderLT, /) -> Any) | ((a: object, b: object, /) -> bool) | ((a, b) -> bool)]`
+   --> uroboros/harness/premises.py:225:20
+    |
+225 |             if not _COMPARE[type(op)](left, right):
+    |                    ^^^^^^^^
+
+error[invalid-argument-type]: Argument is incorrect
+   --> uroboros/harness/premises.py:225:39
+    |
+225 |             if not _COMPARE[type(op)](left, right):
+    |                                       ^^^^ Expected `_SupportsDunderLE | _SupportsDunderGE | _SupportsDunderGT | _SupportsDunderLT`, found `object`
+info: type `object` is not assignable to any element of the union `_SupportsDunderLE | _SupportsDunderGE | _SupportsDunderGT | _SupportsDunderLT`
+info: ├── type `object` is not assignable to protocol `_SupportsDunderLE`
+info: │   └── protocol member `__le__` is not defined on type `object`
+info: ├── type `object` is not assignable to protocol `_SupportsDunderGE`
+info: │   └── protocol member `__ge__` is not defined on type `object`
+info: ├── type `object` is not assignable to protocol `_SupportsDunderGT`
+info: │   └── protocol member `__gt__` is not defined on type `object`
+info: └── type `object` is not assignable to protocol `_SupportsDunderLT`
+info:     └── protocol member `__lt__` is not defined on type `object`
+info: Union variant `(a: _SupportsDunderLE | _SupportsDunderGE | _SupportsDunderGT | _SupportsDunderLT, b: _SupportsDunderLE | _SupportsDunderGE | _SupportsDunderGT | _SupportsDunderLT, /) -> Any` is incompatible with this call site
+info: Attempted to call union type `((a: _SupportsDunderLE | _SupportsDunderGE | _SupportsDunderGT | _SupportsDunderLT, b: _SupportsDunderLE | _SupportsDunderGE | _SupportsDunderGT | _SupportsDunderLT, /) -> Any) | ((a: object, b: object, /) -> bool) | ((a, b) -> bool)`
+
+error[invalid-argument-type]: Argument is incorrect
+   --> uroboros/harness/premises.py:225:45
+    |
+225 |             if not _COMPARE[type(op)](left, right):
+    |                                             ^^^^^ Expected `_SupportsDunderLE | _SupportsDunderGE | _SupportsDunderGT | _SupportsDunderLT`, found `object`
+info: type `object` is not assignable to any element of the union `_SupportsDunderLE | _SupportsDunderGE | _SupportsDunderGT | _SupportsDunderLT`
+info: ├── type `object` is not assignable to protocol `_SupportsDunderLE`
+info: │   └── protocol member `__le__` is not defined on type `object`
+info: ├── type `object` is not assignable to protocol `_SupportsDunderGE`
+info: │   └── protocol member `__ge__` is not defined on type `object`
+info: ├── type `object` is not assignable to protocol `_SupportsDunderGT`
+info: │   └── protocol member `__gt__` is not defined on type `object`
+info: └── type `object` is not assignable to protocol `_SupportsDunderLT`
+info:     └── protocol member `__lt__` is not defined on type `object`
+info: Union variant `(a: _SupportsDunderLE | _SupportsDunderGE | _SupportsDunderGT | _SupportsDunderLT, b: _SupportsDunderLE | _SupportsDunderGE | _SupportsDunderGT | _SupportsDunderLT, /) -> Any` is incompatible with this call site
+info: Attempted to call union type `((a: _SupportsDunderLE | _SupportsDunderGE | _SupportsDunderGT | _SupportsDunderLT, b: _SupportsDunderLE | _SupportsDunderGE | _SupportsDunderGT | _SupportsDunderLT, /) -> Any) | ((a: object, b: object, /) -> bool) | ((a, b) -> bool)`
+
+error[invalid-argument-type]: Argument to function `len` is incorrect
+   --> uroboros/harness/premises.py:234:24
+    |
+234 |             return len(args[0])
+    |                        ^^^^^^^ Expected `Sized`, found `object`
+info: type `object` is not assignable to protocol `Sized`
+info: └── protocol member `__len__` is not defined on type `object`
+info: Function defined here
+    --> stdlib/builtins.pyi:4201:5
+     |
+4201 | def len(obj: Sized, /) -> int:
+     |     ^^^ ---------- Parameter declared here
+
+error[invalid-argument-type]: Argument to function `isinstance` is incorrect
+   --> uroboros/harness/premises.py:236:40
+    |
+236 |             return isinstance(args[0], args[1])
+    |                                        ^^^^^^^ Expected `_ClassInfo`, found `object`
+info: Function defined here
+    --> stdlib/builtins.pyi:4185:5
+     |
+4185 | def isinstance(obj: object, class_or_tuple: _ClassInfo, /) -> bool:
+     |     ^^^^^^^^^^              -------------------------- Parameter declared here
+
+error[no-matching-overload]: No overload of function `parse` matches arguments
+   --> uroboros/harness/premises.py:296:27
+    |
+296 |         return not _value(ast.parse(domain, mode="eval").body, env)
+    |                           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+info: First overload defined here
+    --> stdlib/ast.pyi:2371:5
+     |
+2371 | /     @overload
+2372 | |     def parse(
+2373 | |         source: _T,
+2374 | |         filename: str | bytes | os.PathLike[Any] = "<unknown>",
+2375 | |         mode: Literal["exec", "eval", "func_type", "single"] = "exec",
+2376 | |         *,
+2377 | |         type_comments: bool = False,
+2378 | |         feature_version: int | tuple[int, int] | None = None,
+2379 | |     ) -> _T:
+2380 | |         """
+2381 | |         Parse the source into an AST node.
+2382 | |         Equivalent to compile(source, filename, mode, PyCF_ONLY_AST).
+2383 | |         Pass type_comments=True to get back type comments where the syntax allows.
+2384 | |         """
+     | |___________^ First overload defined here
+info: Possible overloads for function `parse`:
+info:   [_T](source: _T, filename: str | bytes | PathLike[Any] = "<unknown>", mode: Literal["exec", "eval", "func_type", "single"] = "exec", *, type_comments: bool = False, feature_version: int | tuple[int, int] | None = None) -> _T
+info:   (source: str | Buffer, filename: str | bytes | PathLike[Any] = "<unknown>", mode: Literal["exec"] = "exec", *, type_comments: bool = False, feature_version: int | tuple[int, int] | None = None) -> Module
+info:   (source: str | Buffer, filename: str | bytes | PathLike[Any], mode: Literal["eval"], *, type_comments: bool = False, feature_version: int | tuple[int, int] | None = None) -> Expression
+info:   (source: str | Buffer, filename: str | bytes | PathLike[Any], mode: Literal["func_type"], *, type_comments: bool = False, feature_version: int | tuple[int, int] | None = None) -> FunctionType
+info:   (source: str | Buffer, filename: str | bytes | PathLike[Any], mode: Literal["single"], *, type_comments: bool = False, feature_version: int | tuple[int, int] | None = None) -> Interactive
+info:   (source: str | Buffer, *, mode: Literal["eval"], type_comments: bool = False, feature_version: int | tuple[int, int] | None = None) -> Expression
+info:   (source: str | Buffer, *, mode: Literal["func_type"], type_comments: bool = False, feature_version: int | tuple[int, int] | None = None) -> FunctionType
+info:   (source: str | Buffer, *, mode: Literal["single"], type_comments: bool = False, feature_version: int | tuple[int, int] | None = None) -> Interactive
+info:   (source: str | Buffer, filename: str | bytes | PathLike[Any] = "<unknown>", mode: str = "exec", *, type_comments: bool = False, feature_version: int | tuple[int, int] | None = None) -> mod
+
+error[not-subscriptable]: Cannot subscript object of type `object` with no `__getitem__` method
+   --> uroboros/harness/premises.py:655:15
+    |
+655 |     return f"{identity['kind']}:{identity['call'].strip()}" if contracts._identity_ok(identity) else "unrecorded"
+    |               ^^^^^^^^^^^^^^^^
+
+error[not-subscriptable]: Cannot subscript object of type `object` with no `__getitem__` method
+   --> uroboros/harness/premises.py:655:34
+    |
+655 |     return f"{identity['kind']}:{identity['call'].strip()}" if contracts._identity_ok(identity) else "unrecorded"
+    |                                  ^^^^^^^^^^^^^^^^
+
+error[not-subscriptable]: Cannot subscript object of type `object` with no `__getitem__` method
+   --> uroboros/harness/premises.py:668:17
+    |
+668 |     same = all((authored[key] or "").strip() == (confirmer[key] or "").strip() for key in ("model", "call"))
+    |                 ^^^^^^^^^^^^^
+
+error[not-subscriptable]: Cannot subscript object of type `object` with no `__getitem__` method
+   --> uroboros/harness/premises.py:668:17
+    |
+668 |     same = all((authored[key] or "").strip() == (confirmer[key] or "").strip() for key in ("model", "call"))
+    |                 ^^^^^^^^^^^^^
+
+error[not-subscriptable]: Cannot subscript object of type `object` with no `__getitem__` method
+   --> uroboros/harness/premises.py:668:50
+    |
+668 |     same = all((authored[key] or "").strip() == (confirmer[key] or "").strip() for key in ("model", "call"))
+    |                                                  ^^^^^^^^^^^^^^
+
+error[not-subscriptable]: Cannot subscript object of type `object` with no `__getitem__` method
+   --> uroboros/harness/premises.py:668:50
+    |
+668 |     same = all((authored[key] or "").strip() == (confirmer[key] or "").strip() for key in ("model", "call"))
+    |                                                  ^^^^^^^^^^^^^^
+
+error[not-subscriptable]: Cannot subscript object of type `None` with no `__getitem__` method
+   --> uroboros/harness/premises.py:696:40
+    |
+696 | …     same = f", the author's model {authored['model']} in another call" if confirmer["kind"] == "model" and confirmer["model"] == au…
+    |                                      ^^^^^^^^^^^^^^^^^
+
+error[not-subscriptable]: Cannot subscript object of type `None` with no `__getitem__` method
+   --> uroboros/harness/premises.py:696:134
+    |
+696 | …f confirmer["kind"] == "model" and confirmer["model"] == authored["model"] else ""
+    |                                                           ^^^^^^^^^^^^^^^^^
+
+error[missing-attribute]: Object of type `stmt` has no attribute `args`
+    --> uroboros/harness/premises.py:1240:32
+     |
+1240 |     args = parameters(node) or ast.parse(f"def f({', '.join(compiled['inputs'])}): pass").body[0].args
+     |                                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+error[invalid-argument-type]: Method `__getitem__` of type `bound method str.__getitem__(key: SupportsIndex | slice[SupportsIndex | None, SupportsIndex | None, SupportsIndex | None], /) -> str` cannot be called with key of type `Literal["inputs"]` on object of type `str`
+    --> uroboros/harness/premises.py:1240:61
+     |
+1240 |     args = parameters(node) or ast.parse(f"def f({', '.join(compiled['inputs'])}): pass").body[0].args
+     |                                                             ^^^^^^^^
+
+error[invalid-argument-type]: Argument to function `_typed` is incorrect
+    --> uroboros/harness/premises.py:1249:23
+     |
+1249 |         if not _typed(compiled, env) or _outside(node, env):
+     |                       ^^^^^^^^ Expected `dict[Unknown, Unknown]`, found `dict[Unknown, Unknown] | str`
+info: element `str` of union `dict[Unknown, Unknown] | str` is not assignable to `dict[Unknown, Unknown]`
+info: Function defined here
+    --> uroboros/harness/premises.py:1104:5
+     |
+1104 | def _typed(compiled: dict, env: dict) -> bool:
+     |     ^^^^^^ -------------- Parameter declared here
+
+error[invalid-argument-type]: Argument to function `effects` is incorrect
+    --> uroboros/harness/premises.py:1254:60
+     |
+1254 |     unobserved = {rid: dict(UNOBSERVED) for rid in effects(compiled)}
+     |                                                            ^^^^^^^^ Expected `dict[Unknown, Unknown]`, found `dict[Unknown, Unknown] | str`
+info: element `str` of union `dict[Unknown, Unknown] | str` is not assignable to `dict[Unknown, Unknown]`
+info: Function defined here
+   --> uroboros/harness/premises.py:383:5
+    |
+383 | def effects(compiled: dict) -> list:
+    |     ^^^^^^^ -------------- Parameter declared here
+
+error[invalid-argument-type]: Method `__getitem__` of type `bound method str.__getitem__(key: SupportsIndex | slice[SupportsIndex | None, SupportsIndex | None, SupportsIndex | None], /) -> str` cannot be called with key of type `Literal["relations"]` on object of type `str`
+    --> uroboros/harness/premises.py:1255:30
+     |
+1255 |     observable = [r for r in compiled["relations"] if not r.get("effect")]
+     |                              ^^^^^^^^
+
+error[invalid-argument-type]: Argument to function `_rules_say` is incorrect
+    --> uroboros/harness/premises.py:1269:27
+     |
+1269 |         said = _rules_say(compiled, env, observed)
+     |                           ^^^^^^^^ Expected `dict[Unknown, Unknown]`, found `dict[Unknown, Unknown] | str`
+info: element `str` of union `dict[Unknown, Unknown] | str` is not assignable to `dict[Unknown, Unknown]`
+info: Function defined here
+    --> uroboros/harness/premises.py:1119:5
+     |
+1119 | def _rules_say(compiled: dict, env: dict, observed: str) -> dict | None:
+     |     ^^^^^^^^^^ -------------- Parameter declared here
+
+error[invalid-argument-type]: Argument to function `_relations_say` is incorrect
+    --> uroboros/harness/premises.py:1271:68
+     |
+1271 |         says += [{**s, "kind": "relation"} for s in _relations_say(compiled, relation_answer)]
+     |                                                                    ^^^^^^^^ Expected `dict[Unknown, Unknown]`, found `dict[Unknown, Unknown] | str`
+info: element `str` of union `dict[Unknown, Unknown] | str` is not assignable to `dict[Unknown, Unknown]`
+info: Function defined here
+    --> uroboros/harness/premises.py:1154:5
+     |
+1154 | def _relations_say(compiled: dict, evaluated: dict) -> list:
+     |     ^^^^^^^^^^^^^^ -------------- Parameter declared here
+
+error[invalid-argument-type]: Argument to function `_closure_say` is incorrect
+    --> uroboros/harness/premises.py:1272:32
+     |
+1272 |         closure = _closure_say(compiled, relation_answer, observed)
+     |                                ^^^^^^^^ Expected `dict[Unknown, Unknown]`, found `dict[Unknown, Unknown] | str`
+info: element `str` of union `dict[Unknown, Unknown] | str` is not assignable to `dict[Unknown, Unknown]`
+info: Function defined here
+    --> uroboros/harness/premises.py:1177:5
+     |
+1177 | def _closure_say(compiled: dict, evaluated: dict, observed: str) -> dict | None:
+     |     ^^^^^^^^^^^^ -------------- Parameter declared here
+
+error[missing-attribute]: Object of type `stmt` has no attribute `args`
+    --> uroboros/harness/premises.py:1510:32
+     |
+1510 |     args = parameters(node) or ast.parse(f"def f({', '.join(compiled['inputs'])}): pass").body[0].args
+     |                                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+error[invalid-argument-type]: Argument to function `confirm` is incorrect
+    --> uroboros/harness/premises.py:1824:72
+     |
+1824 |             code, confirmed = confirm(confirmed, qualname, confirm_by, confirmer)
+     |                                                                        ^^^^^^^^^ Expected `dict[Unknown, Unknown]`, found `dict[Unknown, Unknown] | None`
+info: element `None` of union `dict[Unknown, Unknown] | None` is not assignable to `dict[Unknown, Unknown]`
+info: Function defined here
+   --> uroboros/harness/premises.py:734:5
+    |
+734 | def confirm(contract: dict, qualname: str, by: str, confirmer: dict) -> tuple:
+    |     ^^^^^^^                                         --------------- Parameter declared here
+
+error[invalid-argument-type]: Argument to function `run` is incorrect
+   --> uroboros/harness/sigma.py:202:29
+    |
+202 |         res = detective.run(argv, Path(root), eng, TIMEOUT_S)
+    |                             ^^^^ Expected `list[Unknown]`, found `list[Unknown] | str`
+info: element `str` of union `list[Unknown] | str` is not assignable to `list[Unknown]`
+info: Function defined here
+   --> uroboros/harness/detective.py:287:5
+    |
+287 | def run(argv: list, workspace: Path, eng: dict, timeout_s: int = 900) -> dict:
+    |     ^^^ ---------- Parameter declared here
+
+error[invalid-argument-type]: Argument to function `_only_these_left` is incorrect
+   --> uroboros/harness/sigma.py:209:84
+    |
+209 |         if aside and len(aside) == len(read["plan"]["items"]) and _only_these_left(payload, read, aside):
+    |                                                                                    ^^^^^^^ Expected `dict[Unknown, Unknown]`, found `Unknown | None`
+info: element `None` of union `Unknown | None` is not assignable to `dict[Unknown, Unknown]`
+info: Function defined here
+   --> uroboros/harness/sigma.py:176:5
+    |
+176 | def _only_these_left(payload: dict, read: dict, aside: list) -> bool:
+    |     ^^^^^^^^^^^^^^^^ ------------- Parameter declared here
+
+error[invalid-argument-type]: Argument to function `_count` is incorrect
+   --> uroboros/harness/sigma.py:210:27
+    |
+210 |             return _count(payload, f"converge:{read['code']}:message_only")
+    |                           ^^^^^^^ Expected `dict[Unknown, Unknown]`, found `Unknown | None`
+info: element `None` of union `Unknown | None` is not assignable to `dict[Unknown, Unknown]`
+info: Function defined here
+   --> uroboros/harness/sigma.py:185:5
+    |
+185 | def _count(payload: dict, why: str) -> tuple:
+    |     ^^^^^^ ------------- Parameter declared here
+
+error[invalid-argument-type]: Argument to function `_count` is incorrect
+   --> uroboros/harness/sigma.py:216:27
+    |
+216 |             return _count(payload, move["code"])
+    |                           ^^^^^^^ Expected `dict[Unknown, Unknown]`, found `Unknown | None`
+info: element `None` of union `Unknown | None` is not assignable to `dict[Unknown, Unknown]`
+info: Function defined here
+   --> uroboros/harness/sigma.py:185:5
+    |
+185 | def _count(payload: dict, why: str) -> tuple:
+    |     ^^^^^^ ------------- Parameter declared here
+
+error[no-matching-overload]: No overload of function `parse` matches arguments
+   --> uroboros/harness/teaching.py:126:22
+    |
+126 |         trees.append(ast.parse(domain, mode="eval"))
+    |                      ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+info: First overload defined here
+    --> stdlib/ast.pyi:2371:5
+     |
+2371 | /     @overload
+2372 | |     def parse(
+2373 | |         source: _T,
+2374 | |         filename: str | bytes | os.PathLike[Any] = "<unknown>",
+2375 | |         mode: Literal["exec", "eval", "func_type", "single"] = "exec",
+2376 | |         *,
+2377 | |         type_comments: bool = False,
+2378 | |         feature_version: int | tuple[int, int] | None = None,
+2379 | |     ) -> _T:
+2380 | |         """
+2381 | |         Parse the source into an AST node.
+2382 | |         Equivalent to compile(source, filename, mode, PyCF_ONLY_AST).
+2383 | |         Pass type_comments=True to get back type comments where the syntax allows.
+2384 | |         """
+     | |___________^ First overload defined here
+info: Possible overloads for function `parse`:
+info:   [_T](source: _T, filename: str | bytes | PathLike[Any] = "<unknown>", mode: Literal["exec", "eval", "func_type", "single"] = "exec", *, type_comments: bool = False, feature_version: int | tuple[int, int] | None = None) -> _T
+info:   (source: str | Buffer, filename: str | bytes | PathLike[Any] = "<unknown>", mode: Literal["exec"] = "exec", *, type_comments: bool = False, feature_version: int | tuple[int, int] | None = None) -> Module
+info:   (source: str | Buffer, filename: str | bytes | PathLike[Any], mode: Literal["eval"], *, type_comments: bool = False, feature_version: int | tuple[int, int] | None = None) -> Expression
+info:   (source: str | Buffer, filename: str | bytes | PathLike[Any], mode: Literal["func_type"], *, type_comments: bool = False, feature_version: int | tuple[int, int] | None = None) -> FunctionType
+info:   (source: str | Buffer, filename: str | bytes | PathLike[Any], mode: Literal["single"], *, type_comments: bool = False, feature_version: int | tuple[int, int] | None = None) -> Interactive
+info:   (source: str | Buffer, *, mode: Literal["eval"], type_comments: bool = False, feature_version: int | tuple[int, int] | None = None) -> Expression
+info:   (source: str | Buffer, *, mode: Literal["func_type"], type_comments: bool = False, feature_version: int | tuple[int, int] | None = None) -> FunctionType
+info:   (source: str | Buffer, *, mode: Literal["single"], type_comments: bool = False, feature_version: int | tuple[int, int] | None = None) -> Interactive
+info:   (source: str | Buffer, filename: str | bytes | PathLike[Any] = "<unknown>", mode: str = "exec", *, type_comments: bool = False, feature_version: int | tuple[int, int] | None = None) -> mod
+
+error[unsupported-operator]: Unary operator `-` is not supported for object of type `str | bytes | complex | EllipsisType | None`
+   --> uroboros/harness/teaching.py:157:32
+    |
+157 |                 numbers.append(-sub.operand.value)
+    |                                ^^^^^^^^^^^^^^^^^^
+info: `str` does not implement `__neg__`
+info: `bytes` does not implement `__neg__`
+info: `EllipsisType` does not implement `__neg__`
+info: `None` does not implement `__neg__`
+
+error[invalid-argument-type]: Argument to function `_collections` is incorrect
+   --> uroboros/harness/teaching.py:292:36
+    |
+292 |         return _collections(param, kind, trees, constants, rng)
+    |                                    ^^^^ Expected `str`, found `~Top[dict[Unknown, Unknown]] & ~Literal["bool"] & ~Literal["int"] & ~Literal["float"] & ~Literal["str"]`
+info: Function defined here
+   --> uroboros/harness/teaching.py:265:5
+    |
+265 | def _collections(param: str, kind: str, trees: list, constants: dict, rng: random.Random) -> list | None:
+    |     ^^^^^^^^^^^^             --------- Parameter declared here
+
+error[invalid-argument-type]: Argument to function `literal_eval` is incorrect
+   --> uroboros/harness/teaching.py:335:47
+    |
+335 |         return True, _render(ast.literal_eval(text))
+    |                                               ^^^^ Expected `str | AST`, found `object`
+info: Function defined here
+    --> stdlib/ast.pyi:2455:5
+     |
+2455 | def literal_eval(node_or_string: str | AST) -> Any:
+     |     ^^^^^^^^^^^^ ------------------------- Parameter declared here
+
+error[missing-union-attribute]: Attribute `join` is not defined on `None` in union `str | None`
+   --> uroboros/harness/teaching.py:655:16
+    |
+655 |         return seam.join(values)
+    |                ^^^^^^^^^
+
+error[invalid-assignment]: Object of type `dict[Unknown, Unknown] | str` is not assignable to `dict[Unknown, Unknown] | None`
+    --> uroboros/harness/teaching.py:1177:14
+     |
+1174 | def operations(contract: dict, qualname: str, taught: dict | None = None, eng: dict | None = None) -> tuple:
+     |                                                       ----------- Declared type
+1175 |     """The ``covers`` and ``never`` lines derived from the same premises and points as the intent tests: ``("ok",
+1176 |     {"covers": [...], "never": [...]})`` or ``(code, {})``. ``taught`` reuses a teaching set already derived."""
+1177 |     taught = taught if taught is not None else derive(contract, qualname, eng)
+     |              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ Incompatible value of type `dict[Unknown, Unknown] | str`
+info: element `str` of union `dict[Unknown, Unknown] | str` is not assignable to `dict[Unknown, Unknown] | None`
+
+error[invalid-argument-type]: Argument to function `_covers` is incorrect
+    --> uroboros/harness/teaching.py:1181:22
+     |
+1181 |     covers = _covers(taught, compiled)
+     |                      ^^^^^^ Expected `dict[Unknown, Unknown]`, found `dict[Unknown, Unknown] | None`
+info: element `None` of union `dict[Unknown, Unknown] | None` is not assignable to `dict[Unknown, Unknown]`
+info: Function defined here
+    --> uroboros/harness/teaching.py:1143:5
+     |
+1143 | def _covers(taught: dict, compiled: dict) -> list:
+     |     ^^^^^^^ ------------ Parameter declared here
+
+error[invalid-argument-type]: Argument to function `_covers` is incorrect
+    --> uroboros/harness/teaching.py:1181:30
+     |
+1181 |     covers = _covers(taught, compiled)
+     |                              ^^^^^^^^ Expected `dict[Unknown, Unknown]`, found `dict[Unknown, Unknown] | str`
+info: element `str` of union `dict[Unknown, Unknown] | str` is not assignable to `dict[Unknown, Unknown]`
+info: Function defined here
+    --> uroboros/harness/teaching.py:1143:5
+     |
+1143 | def _covers(taught: dict, compiled: dict) -> list:
+     |     ^^^^^^^               -------------- Parameter declared here
+
+error[invalid-argument-type]: Argument to function `_never` is incorrect
+    --> uroboros/harness/teaching.py:1182:20
+     |
+1182 |     never = _never(taught, compiled)
+     |                    ^^^^^^ Expected `dict[Unknown, Unknown]`, found `dict[Unknown, Unknown] | None`
+info: element `None` of union `dict[Unknown, Unknown] | None` is not assignable to `dict[Unknown, Unknown]`
+info: Function defined here
+    --> uroboros/harness/teaching.py:1091:5
+     |
+1091 | def _never(taught: dict, compiled: dict) -> list:
+     |     ^^^^^^ ------------ Parameter declared here
+
+error[invalid-argument-type]: Argument to function `_never` is incorrect
+    --> uroboros/harness/teaching.py:1182:28
+     |
+1182 |     never = _never(taught, compiled)
+     |                            ^^^^^^^^ Expected `dict[Unknown, Unknown]`, found `dict[Unknown, Unknown] | str`
+info: element `str` of union `dict[Unknown, Unknown] | str` is not assignable to `dict[Unknown, Unknown]`
+info: Function defined here
+    --> uroboros/harness/teaching.py:1091:5
+     |
+1091 | def _never(taught: dict, compiled: dict) -> list:
+     |     ^^^^^^               -------------- Parameter declared here
+
+Found 178 diagnostics

@@ -1,0 +1,15 @@
+{
+  "path": "uncovered_spans.py",
+  "doc": "Implement uncovered_spans(start: int, stop: int, spans: list[tuple[int, int]]) -> list[tuple[int, int]]. The inputs start and stop are integers, and spans is a list of integer (lo, hi) tuples denoting half-open intervals. Return the sorted maximal nonempty half-open gaps in [start, stop) after removing the union of spans. Treat overlapping or touching covered spans as one covered region, and clip spans that extend outside [start, stop). Empty covered spans cover nothing. Raise ValueError when start is greater than stop or when any input span has lo greater than hi, including an invalid span outside the target interval. When start equals stop, return an empty list only after validating all spans. Do not modify the input list.",
+  "functions": [
+    {
+      "name": "uncovered_spans",
+      "prose": "The inputs start and stop are integers, and spans is a list of integer (lo, hi) tuples denoting half-open intervals. Return the sorted maximal nonempty half-open gaps in [start, stop) after removing the union of spans. Treat overlapping or touching covered spans as one covered region, and clip spans that extend outside [start, stop). Empty covered spans cover nothing. Raise ValueError when start is greater than stop or when any input span has lo greater than hi, including an invalid span outside the target interval. When start equals stop, return an empty list only after validating all spans. Do not modify the input list.",
+      "inputs": {
+        "start": "int",
+        "stop": "int",
+        "spans": "list"
+      }
+    }
+  ]
+}

@@ -1,0 +1,217 @@
+{
+  "format": "uroboros.contract/1",
+  "path": "uncovered_spans.py",
+  "doc": "Implement uncovered_spans(start: int, stop: int, spans: list[tuple[int, int]]) -> list[tuple[int, int]]. The inputs start and stop are integers, and spans is a list of integer (lo, hi) tuples denoting half-open intervals. Return the sorted maximal nonempty half-open gaps in [start, stop) after removing the union of spans. Treat overlapping or touching covered spans as one covered region, and clip spans that extend outside [start, stop). Empty covered spans cover nothing. Raise ValueError when start is greater than stop or when any input span has lo greater than hi, including an invalid span outside the target interval. When start equals stop, return an empty list only after validating all spans. Do not modify the input list.",
+  "imports": [],
+  "objects": [],
+  "test_imports": [
+    "import pytest",
+    "from uncovered_spans import uncovered_spans"
+  ],
+  "body": [
+    {
+      "function": "uncovered_spans",
+      "doc": {
+        "prose": "The inputs start and stop are integers, and spans is a list of integer (lo, hi) tuples denoting half-open intervals. Return the sorted maximal nonempty half-open gaps in [start, stop) after removing the union of spans. Treat overlapping or touching covered spans as one covered region, and clip spans that extend outside [start, stop). Empty covered spans cover nothing. Raise ValueError when start is greater than stop or when any input span has lo greater than hi, including an invalid span outside the target interval. When start equals stop, return an empty list only after validating all spans. Do not modify the input list.",
+        "operations": [
+          {
+            "category": "BOUNDARY",
+            "what": "Half-open target coverage excludes covered and external regions"
+          },
+          {
+            "category": "STATE",
+            "what": "Sorted maximal nonempty gaps merge touching and overlapping coverage"
+          },
+          {
+            "category": "EXCEPTION",
+            "what": "Reversed target or spans are refused before empty-target success"
+          },
+          {
+            "category": "STATE",
+            "what": "The input list is unchanged even on refusal"
+          }
+        ]
+      },
+      "intent_test": {
+        "source": "def test_uncovered_spans_required_examples():\n    assert uncovered_spans(0, 12, []) == [(0, 12)]\n    assert uncovered_spans(0, 12, [(3, 5), (8, 10)]) == [(0, 3), (5, 8), (10, 12)]\n    assert uncovered_spans(0, 12, [(8, 10), (3, 5)]) == [(0, 3), (5, 8), (10, 12)]\n    assert uncovered_spans(0, 12, [(3, 7), (5, 9)]) == [(0, 3), (9, 12)]\n    assert uncovered_spans(0, 12, [(3, 5), (5, 9)]) == [(0, 3), (9, 12)]\n    assert uncovered_spans(0, 12, [(-8, 3), (9, 18)]) == [(3, 9)]\n    assert uncovered_spans(0, 12, [(-8, -2), (15, 18)]) == [(0, 12)]\n    assert uncovered_spans(0, 12, [(2, 2), (7, 7)]) == [(0, 12)]\n    assert uncovered_spans(0, 12, [(-8, 18)]) == []\n    assert uncovered_spans(4, 4, [(1, 9)]) == []\n    assert uncovered_spans(-9, -1, [(-7, -5)]) == [(-9, -7), (-5, -1)]\n\n\ndef test_uncovered_spans_forbids_missing_extra_and_split_gaps():\n    assert uncovered_spans(0, 12, [(3, 5), (8, 10)]) != [(0, 3), (10, 12)]\n    assert uncovered_spans(0, 12, [(3, 5), (8, 10)]) != [(0, 12)]\n    assert uncovered_spans(0, 12, []) != [(0, 6), (6, 12)]\n    assert uncovered_spans(0, 12, [(3, 5)]) != [(5, 12), (0, 3)]\n    assert uncovered_spans(0, 12, [(0, 12)]) != [(0, 0), (12, 12)]\n\n\ndef test_uncovered_spans_refuses_reversed_intervals():\n    with pytest.raises(ValueError):\n        uncovered_spans(7, 4, [])\n    with pytest.raises(ValueError):\n        uncovered_spans(0, 12, [(8, 7)])\n    with pytest.raises(ValueError):\n        uncovered_spans(0, 12, [(21, 20)])\n    with pytest.raises(ValueError):\n        uncovered_spans(4, 4, [(21, 20)])\n    with pytest.raises(ValueError):\n        uncovered_spans(0, 12, [(0, 12), (8, 7)])\n\n\ndef test_uncovered_spans_preserves_input_on_return_and_refusal():\n    spans = [(8, 10), (3, 5), (5, 5)]\n    assert uncovered_spans(0, 12, spans) == [(0, 3), (5, 8), (10, 12)]\n    assert spans == [(8, 10), (3, 5), (5, 5)]\n    reversed_span = [(21, 20), (1, 2)]\n    with pytest.raises(ValueError):\n        uncovered_spans(4, 4, reversed_span)\n    assert reversed_span == [(21, 20), (1, 2)]\n    reversed_target = [(8, 10), (3, 5)]\n    with pytest.raises(ValueError):\n        uncovered_spans(7, 4, reversed_target)\n    assert reversed_target == [(8, 10), (3, 5)]\n\n\ndef test_uncovered_spans_result_types():\n    result = uncovered_spans(0, 12, [(3, 5)])\n    assert type(result) is list\n    assert all(type(pair) is tuple and len(pair) == 2 for pair in result)\n    assert all(type(lo) is int and type(hi) is int and lo < hi for lo, hi in result)\n",
+        "covers": [
+          {
+            "category": "BOUNDARY",
+            "subject": "Half-open target coverage excludes covered and external regions",
+            "operator": "Lt",
+            "range": "Direct literal examples in the named intent tests"
+          },
+          {
+            "category": "STATE",
+            "subject": "Sorted maximal nonempty gaps merge touching and overlapping coverage",
+            "operator": "Assign",
+            "range": "Direct literal examples in the named intent tests"
+          },
+          {
+            "category": "EXCEPTION",
+            "subject": "Reversed target or spans are refused before empty-target success",
+            "operator": "Raise",
+            "range": "Direct literal examples in the named intent tests"
+          },
+          {
+            "category": "STATE",
+            "subject": "The input list is unchanged even on refusal",
+            "operator": "Assign",
+            "range": "Direct literal examples in the named intent tests"
+          }
+        ],
+        "never": [
+          {
+            "category": "OUTPUT",
+            "subject": "The stated output and required refusal behavior",
+            "operator": "const",
+            "range": "Required examples, forbidden alternatives, exact types and input-preservation assertions"
+          },
+          {
+            "category": "OUTPUT",
+            "subject": "The stated output and required refusal behavior",
+            "operator": "empty",
+            "range": "Required examples, forbidden alternatives, exact types and input-preservation assertions"
+          },
+          {
+            "category": "OUTPUT",
+            "subject": "The stated output and required refusal behavior",
+            "operator": "drop",
+            "range": "Required examples, forbidden alternatives, exact types and input-preservation assertions"
+          },
+          {
+            "category": "OUTPUT",
+            "subject": "The stated output and required refusal behavior",
+            "operator": "dup",
+            "range": "Required examples, forbidden alternatives, exact types and input-preservation assertions"
+          },
+          {
+            "category": "OUTPUT",
+            "subject": "The stated output and required refusal behavior",
+            "operator": "perm",
+            "range": "Required examples, forbidden alternatives, exact types and input-preservation assertions"
+          },
+          {
+            "category": "OUTPUT",
+            "subject": "The stated output and required refusal behavior",
+            "operator": "±1",
+            "range": "Required examples, forbidden alternatives, exact types and input-preservation assertions"
+          },
+          {
+            "category": "OUTPUT",
+            "subject": "The stated output and required refusal behavior",
+            "operator": "raise",
+            "range": "Required examples, forbidden alternatives, exact types and input-preservation assertions"
+          },
+          {
+            "category": "OUTPUT",
+            "subject": "The stated output and required refusal behavior",
+            "operator": "state-extra",
+            "range": "Required examples, forbidden alternatives, exact types and input-preservation assertions"
+          }
+        ]
+      },
+      "objects": [],
+      "combines": [],
+      "signature": null,
+      "code": null,
+      "domain": "isinstance(start, int) and not isinstance(start, bool) and isinstance(stop, int) and not isinstance(stop, bool) and isinstance(spans, list) and (all(isinstance(pair, tuple) and len(pair) == 2 for pair in spans) and all(isinstance(lo, int) and not isinstance(lo, bool) and isinstance(hi, int) and not isinstance(hi, bool) for lo, hi in spans))",
+      "ast_template": {
+        "signature": {
+          "args": {
+            "args": [
+              {
+                "arg": "start",
+                "annotation": {
+                  "_type": "Name",
+                  "id": "int",
+                  "ctx": "Load"
+                }
+              },
+              {
+                "arg": "stop",
+                "annotation": {
+                  "_type": "Name",
+                  "id": "int",
+                  "ctx": "Load"
+                }
+              },
+              {
+                "arg": "spans",
+                "annotation": {
+                  "_type": "Name",
+                  "id": "list",
+                  "ctx": "Load"
+                }
+              }
+            ]
+          },
+          "returns": {
+            "_type": "Name",
+            "id": "list",
+            "ctx": "Load"
+          },
+          "decorator_list": []
+        },
+        "code": {
+          "$slot": "body"
+        },
+        "choices": {},
+        "holes": {
+          "body": "body"
+        }
+      },
+      "premises": {
+        "status": "proposed",
+        "inputs": {
+          "start": "int",
+          "stop": "int",
+          "spans": "list"
+        },
+        "authored": {
+          "kind": "model",
+          "model": "Codex",
+          "call": "fresh-campaign:root-authoring-2026-11-12"
+        },
+        "relations": [
+          {
+            "id": "refused",
+            "when": [],
+            "holds": "(raised == 'ValueError') == (start > stop or any(lo > hi for lo, hi in spans))",
+            "clause": "Validate the target and all spans, even outside or when the target is empty."
+          },
+          {
+            "id": "exception_closed",
+            "when": [],
+            "holds": "raised is None or raised == 'ValueError'",
+            "clause": "Every valid input returns; the only refusal is ValueError under the stated invalid-input condition."
+          },
+          {
+            "id": "shape",
+            "when": [],
+            "holds": "raised is not None or (isinstance(result, list) and all(isinstance(pair, tuple) and len(pair) == 2 and all(isinstance(v, int) and not isinstance(v, bool) for v in pair) for pair in result) and all(start <= lo < hi <= stop for lo, hi in result))",
+            "clause": "Return nonempty integer tuple gaps clipped to the target interval."
+          },
+          {
+            "id": "ordered_maximal",
+            "when": [],
+            "holds": "raised is not None or (isinstance(result, list) and all(isinstance(pair, tuple) and len(pair) == 2 and all(isinstance(v, int) and not isinstance(v, bool) for v in pair) for pair in result) and all(a[1] < b[0] for a, b in zip(result, result[1:])))",
+            "clause": "Return sorted nonoverlapping maximal gaps; adjacent gaps cannot touch."
+          },
+          {
+            "id": "coverage",
+            "when": [],
+            "holds": "raised is not None or (isinstance(result, list) and all(isinstance(pair, tuple) and len(pair) == 2 and all(isinstance(v, int) and not isinstance(v, bool) for v in pair) for pair in result) and all(any(lo <= point < hi for lo, hi in result) == (start <= point < stop and not any(lo <= point < hi for lo, hi in spans)) for point in [start, stop] + [endpoint for pair in spans for endpoint in pair] + [endpoint for pair in result for endpoint in pair]))",
+            "clause": "The gaps cover exactly the target interval outside the union of input spans."
+          },
+          {
+            "id": "unchanged",
+            "when": [],
+            "holds": "after.spans == spans",
+            "clause": "Do not modify the input list, including on refusal."
+          }
+        ]
+      }
+    }
+  ]
+}

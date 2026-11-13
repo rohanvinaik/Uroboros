@@ -97,6 +97,10 @@ A delivery includes source, executable obligations of both signs, dependency str
 
 The implementation is assessed through public commands and live local models. Record fresh briefs, model identity, original and revised candidates, compiler/runtime experiments, retained knowledge, eliminated alternatives, transfer cases, target-gate outcomes and named residuals. Scripted models test wiring; live experiments test capability. A green suite alone does not establish the ambition of a highly competent general coding harness.
 
+## Measured instantiation
+
+[The 2026-11-13 packet](BUILD_2026_11_13.md) reports a local 4B turning its own returned experiment into an admitted implementation through the compiler-to-candidate bridge. A later run restored retained points and freshly checked its proposed body against the destination premises. The comparison supports those concrete transitions; it does not show that retention improved efficiency or eliminated an alternative. Separately, a live finite construction revision reran a whole unit but did not deliver. These observations instantiate bounded parts of the thesis, while adaptive-question benefit, broader transfer, taste benefit and autonomous multi-module completion retain their own open tests.
+
 ## Source and implementation map
 
 The source theory is `Semantic_Specification_Learning/00_CONCEPTUAL_FRAMING.md`, `01_PAPER_SKELETON.md`, `04_SOCRATIC_SEPARATION.md` and `06_EXACT_SPECIFICATION_LEARNING.md` in the owner's Core Documents. The engineering process is `LLM_WORKFLOW/PROFESSIONAL_CODING_PERFORMANCE_ENGINEERING.md` there. The user's 2026-11-12 clarification governs this application: self-directed problem solving with compilers, not reproduction of K'mon's curriculum.

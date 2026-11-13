@@ -14,6 +14,8 @@
 
 The local model is the autonomous decision-maker in these bounded roles: framing, independent restatement review, code generation, ambiguous repair classification, inquiry selection, finite construction choice and optional taste choice. The person supplies intent; the workflow requires no human approval after the initial brief. The same model may serve different roles through different recorded calls. A writing call cannot confirm its own work. Missing meaning, dissent or unavailable evidence remains a named residual rather than an invented decision or successful delivery.
 
+[The 2026-11-13 completion packet](BUILD_2026_11_13.md) records the compiler-to-candidate and controller gates, fixed-contract 4B inquiry comparison, same-task retained-learning tests, reply-budget repair and dated evidence package. It separates usable construction, constraint application, elimination and delivery; none is a substitute for the others.
+
 **Current semantic integration gap.** The build's prose derivation uses the semantic platform, but the shared authoring gate still calls `premises._reading` → `harness.brief.read`. That cross-check compares finite rules only, skips relation-only premises, and skips a prose reading the legacy reader refuses. It does not compare semantic domains or relation references. A passing gate therefore does not establish agreement with every prose construct the platform supports. [SEMANTICS.md](SEMANTICS.md#how-a-reading-is-checked) records this remaining integration work; it is not repaired by the learning pass.
 
 **17. Reusable learning and project propagation** was planned in [LEARNING_LAYER.md](LEARNING_LAYER.md) before implementation. Its production writer, inquiry-retention and explicit project consumers are now implemented. [The stage-17 packet](BUILD_LEARNING_2026_11_12.md) records public-entry transfer, live ledger consumption and the aggregate verification receipt; this map does not claim arbitrary-brief coverage or broader live-model competence.
@@ -108,7 +110,7 @@ The production consumer is `line.reissue`: after inquiry and retention it checks
 
 Pass: a returned example is construction evidence only. Tests cover signature/default preservation, aliases, type-distinct candidate identities, stale or malformed knowledge, name capacity, unsupported source, wrong returned bodies, learning contradiction, ordinary admission refusal and rejection memory. The 34 source-conversion tests and four production-line tests use real bounded execution and scripted model/Detective boundaries; they establish wiring only. The exact-commit gate is `.detective/landing/gates/12-inquiry-candidate/`. Live benefit is still unmeasured at this change.
 
-### 19e. Inquiry after representation exhaustion
+### 19e. Inquiry after representation exhaustion (implemented 2026-11-13)
 
 Pass planned from the completed four-run follow-up, before production changes. Both escaped-splitting arms ended without a candidate after the writer exhausted its typed-AST reply allowance. The inquiry-enabled arm also recorded a transport fault and ordinary replay. Neither reached inquiry. An exhausted serialization budget supplies no behavioral counterexample.
 
@@ -146,6 +148,10 @@ Pass: exercise actual public adapters, named malformed/missing inputs, authority
 This completes the first bounded controller increment, not stage 20's full multi-module acceptance target. No helper contracts, parent translation changes or new cross-module interfaces are synthesized. Nonempty generated imports/objects remain supported for delivery but return an explicit unsupported redesign state. Model weight and external engine identities are campaign bindings, not controller checkpoint attestations. [PROJECT_CONTROLLER.md](PROJECT_CONTROLLER.md) freezes these interfaces and limitations.
 
 ### 21. Extend learning and design guidance from observed residuals
+
+The post-fix splitting diagnostic reached inquiry after reply exhaustion but twice proposed the filename `split_escaped.py` as executable source. Both observations were refused, yielding no candidate. Preserve this distinction from unsupported useful program syntax: the next pass must test experiment representation and response to repeated refusal, including the cost of carrying the truncated AST in context. The observer is not authorized to execute a filename merely because the model names it.
+
+The retained-learning comparison observed one concrete integration obligation: catalogue-generated `_design_fields_*` locals are refused by the inquiry observer's private-name rule, so learning application on that scaffold reports unobserved points. Preserve that residual and specify a bounded representation bridge for compiler-owned bindings before changing observation policy. The successful whole-body run rechecked all retained points; neither run demonstrated productive candidate elimination. See the completion packet for exact evidence and scope.
 
 Use the campaign and project-loop residuals to choose the next representation change. Preserve compiler-grounded facts even when they cannot decide the full intent. Extend durable inquiry restoration and retain alternative decomposition frames without converting a successful example into a universal rule. Question selection can compare bounded live design alternatives and their shared unresolved obligations when those consequences are computable. Cross-project expected values never transfer without the destination's own authority.
 

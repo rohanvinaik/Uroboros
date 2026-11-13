@@ -1,0 +1,23 @@
+{
+ "stage": "14-budget-inquiry",
+ "commit": "a2f9c58be26a10c0bc267e7f5d04a674652473b4",
+ "tree": "947e2c333240390eff74e45dd80cf2546151d42d",
+ "started_utc": "2026-11-13T04:28:22.612784+00:00",
+ "outcome": "failed",
+ "checks": [
+  {
+   "argv": [
+    "uvx",
+    "ruff",
+    "check",
+    "tests/test_budget_inquiry.py",
+    "uroboros/harness/line.py"
+   ],
+   "exit": 1,
+   "required": true,
+   "log": "ruff.log"
+  }
+ ],
+ "source_unchanged": true,
+ "finished_utc": "2026-11-13T04:28:22.741959+00:00"
+}
