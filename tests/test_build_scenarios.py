@@ -112,7 +112,12 @@ def questions_of(result: dict) -> dict:
 
 
 def answered(questions: dict, *answers: dict) -> dict:
-    return {"format": "uroboros.answers/1", "contract_digest": questions["contract_digest"], "answers": list(answers)}
+    return {
+        "format": "uroboros.answers/1",
+        "contract_digest": questions["contract_digest"],
+        "answers": list(answers),
+        "confirmer": {"kind": "model", "model": "scenario-answer-model", "call": "scenario-answer-call"},
+    }
 
 
 # The weak but realistic age-band tests an author might write: one point per band, nothing at an edge.

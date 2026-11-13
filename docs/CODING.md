@@ -69,3 +69,7 @@ Give a fresh frontier model this repository and a prose brief for a small, unfam
   The first live attempt had exposed three faults that no scripted scenario could. The judge gave its `expected` in the record's own shape (`{"returns": "11"}`), which read as a contradiction of a correct value. The impossible derived test this produced then failed in the callee's audit too, and the line blamed the callee. Finally, it marked the true owner `blocked_by` its own callee. Each is fixed and pinned by a test that replays the live run's exact replies.
 
 The shipped write calibration covers the two successful billing expression calls. Statement holes, body holes, and full AST fills are supported by the schema and use the profile fallback until measured calibration is available for those forms.
+
+## Recorded answer identities
+
+An answers file must record its confirmer: an explicit person or an independent model call. A missing identity yields `premises:unattested` and writes no revision. A content digest identifies the content, not a person. Model confirmation remains autonomous and supported; it adds no human approval requirement.

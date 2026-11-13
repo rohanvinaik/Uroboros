@@ -81,7 +81,9 @@ def with_derived(built: dict, qualname: str, *items: dict) -> dict:
 
 
 def answered(asked: dict, *answers: dict) -> dict:
-    return {"format": answer.ANSWERS_FORMAT, "contract_digest": asked["contract_digest"], "answers": list(answers)}
+    """Answers explicitly attributed to this fixture's independent model call."""
+    return {"format": answer.ANSWERS_FORMAT, "contract_digest": asked["contract_digest"], "answers": list(answers),
+            "confirmer": {"kind": "model", "model": "test-answer-model", "call": "test-answer-call"}}
 
 
 def node(built: dict, qualname: str) -> dict:
@@ -94,9 +96,9 @@ def run_intent_tests(built: dict, module: str) -> dict:
     status, tests = contract.render_tests(built)
     assert status == "ok"
     space: dict = {}
-    exec(compile(module, "usage_bill.py", "exec"), space)
+    exec(compile(module, "usage_bill.py", "exec"), space)  # noqa: S102 — controlled fixture source
     body = "\n".join(line for line in tests.splitlines() if not line.startswith("from usage_bill import"))
-    exec(compile(body, "test_usage_bill.py", "exec"), space)
+    exec(compile(body, "test_usage_bill.py", "exec"), space)  # noqa: S102 — intent source derived from controlled fixtures
     out = {}
     for name in [n for n in space if n.startswith("test_")]:
         try:
@@ -220,7 +222,7 @@ def test_an_expected_value_becomes_an_authored_test_the_right_code_passes_and_a_
     asked = ask_one(built, record("r0", NEGATIVE, returns="-0"))
     code, revised = answer.apply_answers(built, asked, answered(asked, {"id": "q0", "kind": "expected", "value": " 0 "}))
     assert code == "revised" and contract.contract_verdict(revised) == "ok"
-    assert f"def test_total_cents_answer_q0():" in node(revised, TOTAL)["intent_test"]["source"]
+    assert "def test_total_cents_answer_q0():" in node(revised, TOTAL)["intent_test"]["source"]
     assert f"assert {NEGATIVE} == 0" in node(revised, TOTAL)["intent_test"]["source"]
     assert run_intent_tests(revised, RIGHT)["test_total_cents_answer_q0"] == "pass"
     wrong = RIGHT.replace("base_cents + excess_units(used, included) * rate_cents", "base_cents + 1")
@@ -283,7 +285,7 @@ def test_a_confirmed_derived_test_becomes_authored_and_leaves_derived():
     code, revised = answer.apply_answers(built, asked, answered(asked, {"id": "q0", "kind": "confirmed"}))
     assert code == "revised" and contract.contract_verdict(revised) == "ok"
     test = node(revised, EXCESS)["intent_test"]
-    assert "derived" not in test and f"def test_excess_units_answer_q0():" in test["source"] and f"assert {call} == 0" in test["source"]
+    assert "derived" not in test and "def test_excess_units_answer_q0():" in test["source"] and f"assert {call} == 0" in test["source"]
     assert run_intent_tests(revised, RIGHT)["test_excess_units_answer_q0"] == "pass"
 
 
@@ -470,7 +472,7 @@ def test_end_to_end_a_seated_contract_is_asked_answered_and_its_revision_runs(tm
     (unit / "tests").mkdir(parents=True)
     (unit / "usage_bill.py").write_text(contract.render_module(revised)[1])
     (unit / "tests" / "test_usage_bill.py").write_text(contract.render_tests(revised)[1])
-    ran = subprocess.run([sys.executable, "-m", "pytest", "-q", "-p", "no:cacheprovider", "tests"], cwd=unit, env={**os.environ, "PYTHONPATH": str(unit)}, capture_output=True, text=True)
+    ran = subprocess.run([sys.executable, "-m", "pytest", "-q", "-p", "no:cacheprovider", "tests"], cwd=unit, env={**os.environ, "PYTHONPATH": str(unit)}, capture_output=True, text=True, check=False)
     assert ran.returncode == 0, ran.stdout + ran.stderr
     assert "3 passed" in ran.stdout  # the two authored tests and the confirmed one
 

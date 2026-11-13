@@ -18,16 +18,15 @@ answers    {"format": "uroboros.answers/1", "contract_digest": "<the same digest
                         | {"id", "kind": "outside_domain", "domain": "<boolean expression over the parameters>"}
                         | {"id", "kind": "confirmed"}                          # confirm: the derived test is meant
                         | {"id", "kind": "rejected", "value": "<Python literal>"}],  # confirm: it should be this
-            "confirmer": <identity> (optional)}
-           ``confirmer`` is who answered, as premises record an identity (``contract._identity_ok``); without it, the
-           answering teacher is ``teacher_identity(answers)``, a person whose call is the answers' own digest.
+            "confirmer": <identity>}
+           ``confirmer`` records who answered: a person or model identity (``contract._identity_ok``). Missing
+           identity is ``premises:unattested``; a content digest cannot identify a person or a model call.
 """
 
 from __future__ import annotations
 
 import ast
 import copy
-import hashlib
 import json
 import re
 from pathlib import Path
@@ -347,15 +346,14 @@ def _answers_ok(given: object) -> bool:
     )
 
 
-def teacher_identity(answers: dict) -> dict:
-    """Who answered (pure): the answers' own ``confirmer``, else a person whose call is ``teacher-answers:<sha256>``,
-    the digest of the answers as canonical JSON (sorted keys, no whitespace), so the same answers name the same call
-    however the file is laid out. An answer is the teacher's input, never the author's call, so it confirms
-    independently of whoever wrote the premises."""
-    if "confirmer" in answers:
-        return copy.deepcopy(answers["confirmer"])
-    canonical = json.dumps(answers, sort_keys=True, ensure_ascii=False, separators=(",", ":"))
-    return {"kind": "person", "model": None, "call": f"teacher-answers:{hashlib.sha256(canonical.encode('utf-8')).hexdigest()}"}
+def teacher_identity(answers: dict) -> dict | None:
+    """The recorded answering person or model identity, copied; None when absent or malformed.
+
+    Identity is never inferred from file contents. Whether a recorded identity is independent of the premises'
+    author remains ``premises.confirm``'s decision.
+    """
+    identity = answers.get("confirmer")
+    return copy.deepcopy(identity) if isinstance(identity, dict) and contracts._identity_ok(identity) else None
 
 
 def apply_answers(contract: dict, questions: dict, answers: dict) -> tuple:
@@ -385,7 +383,8 @@ def apply_answers(contract: dict, questions: dict, answers: dict) -> tuple:
 
     Codes, checked in this order: ``bad_questions`` / ``bad_answers`` (not in their shape: a format, a question
     without an id ``q<i>``, a kind, a function of this contract or a call, a confirm without its derived test) ·
-    ``digest_mismatch`` (the questions or the answers were not asked of this snapshot) · ``unbound:<id>`` (an answered
+    ``digest_mismatch`` (the questions or the answers were not asked of this snapshot) ·
+    ``premises:unattested`` (the answers do not record who answered, so nothing is revised) · ``unbound:<id>`` (an answered
     call that cannot be stated as a premise: it does not bind to the parameters as literals of their declared types) ·
     ``unknown_question:<id>`` (an
     answer to no question, or a confirm of a derived test the contract does not hold) · ``unanswered:<id>`` (no
@@ -401,6 +400,9 @@ def apply_answers(contract: dict, questions: dict, answers: dict) -> tuple:
     digest = contracts.contract_digest(contract)
     if questions.get("contract_digest") != digest or answers.get("contract_digest") != digest:
         return "digest_mismatch", contract
+    teacher = teacher_identity(answers)
+    if teacher is None:
+        return "premises:unattested", contract
     asked = {q["id"]: q for q in questions["questions"]}
     given: dict = {}
     for answer in answers["answers"]:
@@ -418,7 +420,6 @@ def apply_answers(contract: dict, questions: dict, answers: dict) -> tuple:
         code = _apply(new, question, given[question["id"]][0], added, taught)
         if code != "ok":
             return f"{code}:{question['id']}", contract
-    teacher = teacher_identity(answers)
     for function, qids in taught.items():
         if premises.state(contract, function) != "known":
             continue  # nothing else was confirmed: the teacher confirms the whole when they confirm it

@@ -211,21 +211,61 @@ def _asked() -> tuple:
     return built, answer.questions(built, "c.json", {"age_band": junction([witness], [handback("age_band", witness)])})
 
 
-def test_answers_record_the_answering_teacher_as_the_confirmer():
-    """Without an identity in the answers, the teacher is a person whose call is the answers' digest (canonical JSON);
-    with one, that identity. Either way the premises stay ``known``."""
+@pytest.mark.parametrize("identity", [PERSON, OTHER_CALL, OTHER_MODEL_SAME_CALL_ID])
+def test_answers_record_the_answering_teacher_as_the_confirmer(identity):
+    """An explicitly recorded person or independent model call confirms; its identity is preserved."""
+    from tests.test_answer import answered
+
+    built, asked = _asked()
+    given = {**answered(asked, {"id": "q0", "kind": "expected", "value": "'child'"}), "confirmer": identity}
+    code, revised = answer.apply_answers(built, asked, given)
+    teacher = contract._find(revised, "age_band")[0]["premises"]["confirmation"]["confirmer"]
+    assert code == "revised" and premises.state(revised, "age_band") == "known"
+    assert teacher == identity == answer.teacher_identity(given)
+    copied = answer.teacher_identity(json.loads(json.dumps(given, indent=4)))
+    assert isinstance(copied, dict) and copied == identity
+    copied["call"] = "changed-copy"
+    assert given["confirmer"] == identity and teacher == identity
+
+
+def test_answers_without_a_recorded_confirmer_never_invent_one():
+    """Anonymous answer contents supply no person identity, regardless of the contract's prior confirmation."""
     from tests.test_answer import answered
 
     built, asked = _asked()
     given = answered(asked, {"id": "q0", "kind": "expected", "value": "'child'"})
-    code, revised = answer.apply_answers(built, asked, given)
-    teacher = contract._find(revised, "age_band")[0]["premises"]["confirmation"]["confirmer"]
-    assert code == "revised" and premises.state(revised, "age_band") == "known"
-    assert teacher == answer.teacher_identity(given) and teacher["kind"] == "person" and teacher["call"].startswith("teacher-answers:")
-    assert answer.teacher_identity(json.loads(json.dumps(given, indent=4))) == teacher  # the layout does not change who
-    named = {**given, "confirmer": PERSON}
-    code, revised = answer.apply_answers(built, asked, named)
-    assert code == "revised" and contract._find(revised, "age_band")[0]["premises"]["confirmation"]["confirmer"] == PERSON
+    given.pop("confirmer")
+    before = copy.deepcopy((built, asked, given))
+    assert answer.teacher_identity(given) is None
+    assert answer.apply_answers(built, asked, given) == ("premises:unattested", built)
+    assert (built, asked, given) == before
+    stale = {**given, "contract_digest": "0" * 64}
+    assert answer.apply_answers(built, asked, stale) == ("digest_mismatch", built)
+
+
+@pytest.mark.parametrize("identity", [None, {}, "the teacher", {"kind": "person", "model": None, "call": ""}])
+def test_answers_with_malformed_confirmer_never_invent_one(identity):
+    from tests.test_answer import answered
+
+    built, asked = _asked()
+    given = {**answered(asked, {"id": "q0", "kind": "expected", "value": "'child'"}), "confirmer": identity}
+    assert answer.teacher_identity(given) is None
+    assert answer.apply_answers(built, asked, given) == ("bad_answers", built)
+
+
+def test_answer_command_refuses_missing_confirmer_without_writing(tmp_path, capsys):
+    from tests.test_answer import answered
+
+    built, asked = _asked()
+    given = answered(asked, {"id": "q0", "kind": "expected", "value": "'child'"})
+    given.pop("confirmer")
+    paths = {name: tmp_path / f"{name}.json" for name in ("contract", "questions", "answers", "next")}
+    for name, value in (("contract", built), ("questions", asked), ("answers", given)):
+        paths[name].write_text(json.dumps(value))
+    original = paths["contract"].read_bytes()
+    assert contract.main(["answer", str(paths["contract"]), str(paths["questions"]), str(paths["answers"]), "--out", str(paths["next"])]) == 1
+    assert capsys.readouterr().out == "premises:unattested\n"
+    assert not paths["next"].exists() and paths["contract"].read_bytes() == original
 
 
 def test_answers_that_name_the_authors_own_call_do_not_confirm():
