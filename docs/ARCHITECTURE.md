@@ -33,6 +33,78 @@ Uroboros puts a checked contract between the person's intent and a local build d
 
 [CODING.md](CODING.md) is the runbook for turning a brief into a run, and the record of every trial. The [README](../README.md) is the outside view.
 
+**Document ownership.** THESIS owns the conceptual account; DESIGN_RECORD owns the owner's decisions and corrections; this document owns the current architecture, next pass and historical build index. AUTONOMOUS_BUILD and LEARNING_LAYER are versioned stage-interface contracts, PROFESSIONAL_CODING applies the external process, and CODING/CONFIRMING are command runbooks. BUILD and LANDING packets preserve historical evidence and link computed receipts; they are not parallel sources of current status. Keep their links stable rather than copying their measurements into every document. Current state comes from the applicable command/receipt, with its source and environment identity.
+
+## Completion pass: measurement and autonomous redesign
+
+Planned after the seven-mechanism landing, before new production mechanisms. The owner supplied a second-reader review and reaffirmed the full [professional engineering process](PROFESSIONAL_CODING.md). The SSL/Socratic thesis is the instrument; source paths, frozen local-model runs and project deliveries are the specimens. Review suggestions become implementation premises only after their source claims are checked. No new human approval gate is introduced.
+
+| Pass field | Contract |
+|---|---|
+| Objective | Complete the path from an initial idea through autonomous design, construction, investigation, revision and a reproducible project delivery. |
+| Protected behavior | Original intent, both signs of its obligations, typed equality distinctions, explicit unknowns, provenance, optional taste, admitted baselines and qualified certificates. |
+| Permitted change | Previously authorized implementation on main, one mechanism per gated commit; preserve concurrent edits. The current phase freezes production code for capability measurement. |
+| Workload | First, the prepared whole-body algorithm pilot; then a broader frozen task set and a small multi-module project that requires redesign. |
+| Entry | Installed build/line/learn commands; the planned outer controller must call the line and consume its typed outcomes. |
+| Environment | Record actual source, engine and configuration hashes, interpreter/packages, local-model digest, profile, sandbox and input identities for each campaign basis. |
+| Gate | Existing ci_local.sh on the exact commit export, relevant behavior receipts, adversarial public-entry observations, and independent acceptance. Measurement work is serialized. |
+| Unknowns | Inquiry benefit, useful cross-run transfer, live adaptive questions, local confirmation reliability, semantic coverage, design payoff and project completion. Each retains its own observation rather than one score. |
+
+### 18. Freeze and run the capability measurement
+
+The prepared three-task pilot uses run-length encoding, escaped-comma splitting and maximal uncovered half-open spans. These are whole-body construction problems, with no algorithm scaffold or supplied answer alternatives. Record public-build results first. A separately authored fixed-intent contract is an eligible coding-line fallback only after a semantic-reader refusal, never after confirmation dissent or another failure. Report that fallback as authored-contract evidence, not autonomous prose derivation. Its premises require an actual separate local confirmation; dissent or abstention stops that task.
+
+Hold the repair render explicitly at `record`. Use the same model profile, writer ceiling 2, learning-question budget 0 and enabled optional taste in all arms. Compare fresh-memory baseline, inquiry budget 2, baseline-derived retained memory, and retained memory with inquiry. Baseline already includes automatic within-run learning; the contrast is prior resolved distinctions, not all learning off. Extra inquiry calls are extra compute. An empty derived ledger is `not_exposed`, not evidence against learning. Build baseline seeds only from its actual valid replies and mechanically resolved records; held-out acceptance supplies no prompts, questions or repairs. Run conditions in the recorded phase-major order and local calls sequentially.
+
+Write the measures before the first model call:
+
+| Observation | Operational definition and limit |
+|---|---|
+| Candidate progress | Distinct valid whole replies, exact repeats, parse/fill refusals and actual line transitions. A changed reply alone is not an improvement. |
+| Resolved distinction | A fresh valid observation that the current substrate resolves; record its scope, witness and deciding operation. Separately record whether it excludes an actual candidate or reaches a later decision/request. Exposure is not a causal benefit claim. |
+| Hypothesis revision | A new retained frame with a valid parent revision identity, changed construction or claim, and attached actual checks. Merely stating a different explanation is not a verified correction. |
+| New follow-up | A different operation/source question following available evidence. Record repeats/reuse separately; novelty alone is not usefulness. |
+| Selected useful question | Measured pair separation among actual live candidates, followed by the premise decision, surviving family and any exclusions. Unknown observations exclude nothing. |
+| Transfer | Retained points applied to new actual candidates, with fresh destination judgments. Same-task cross-run reuse and cross-problem transfer are different observations. |
+| Delivery | Typed line outcome, checked or placed admission, and independent held-out outcomes by input class. Missing code, wrong result, refusal, unavailable measurement and timeout stay distinct. |
+| Cost | Every actual model call, available token/server-time counters, process wall and missing telemetry. One run per condition does not establish timing spread or a fixed-compute advantage. |
+
+Temperature zero does not replace recording execution conditions or repeating a reliability measurement. The pilot diagnoses mechanisms; it does not estimate general competence. Before a broader competence claim, freeze a breadth campaign of eight to ten distinct tasks, preferring task diversity over additional prompt arms. Keep the 15a message-format experiment separate, or declare its interaction with inquiry and learning explicitly. Do not choose reported measures or omit failed tasks after seeing results.
+
+### 19. Close integration gaps one cause at a time
+
+The shared authored-contract semantic cross-check is already a documented gap. Route it through the semantic platform and preserve distinct agreement, disagreement and unsupported-comparison outcomes. Broaden authoring from supported definitions to collection/procedural obligations through declared typed construction choices, with tests for each added register and scaffold. Measurement refusals must remain refusals.
+
+Reproduce the review's other reported issues before changing them: the check command's unconfirmed-premise exit, unmeasured versus failed calibration outcomes, model-equivalence attribution and contradictory derived tests, and declared decision/consumer coverage. Record each as its own observation and gated change when warranted. Preserve autonomous model judgments; an attributed model decision need not claim to be a mechanically checked proof. Every declared controller outcome must map to an executable next action or an explicitly justified terminal residual, and the tests must exercise those routes.
+
+### 20. Close the project-design loop
+
+The current production line escalates contract revision and decomposition. The next controller belongs in a separate project-level module that calls the line; it must not be added as another responsibility inside execute_line. Before moving existing orchestration, trace its nested state and consumers, specify stage interfaces, retain its behavior basis and verify the move. Function length locates a code-shape concern; it is not a measured runtime bottleneck or sufficient reason to refactor.
+
+The controller owns a durable project state: original brief identity, current parent contracts, module/interface dependency graph, alternative design frames and revision ancestry, scoped evidence, unresolved obligations and completed deliveries. Model calls propose finite typed construction/decomposition choices. Compiler/runtime and Detective observations check those choices. The controller resumes affected units and revalidates their consumers when dependencies change.
+
+Contract revision has two distinct routes. A decomposition preserves the parent contract, domain, effects and required/forbidden obligations as its authority; child contracts begin as conditional design proposals. A claimed translation error creates a proposed parent revision tied to the unchanged original brief and a fresh independent local review, plus the semantic and authoring checks applicable to that revision. Passing the present implementation never authorizes weakening its contract. Persist the old contract, exact changes, review and unresolved comparisons. The same local model may propose and review in distinct recorded calls.
+
+Composed implementations must satisfy the retained parent obligations, current applicable behavior gates and project integration checks. Passing the parent's derived tests is necessary evidence; it does not by itself prove every proposed child premise or universal preservation. Report the exact mutation regime and residual. A smaller family of unresolved alternatives is progress even before a delivery is admitted.
+
+The composition relation σ(A∘B) ≤ σ(A) + σ(B) + γ motivates inspecting interface obligations and specification independence. The current Detective γ-seam lens reports an interface-crossing proxy for the scale of a γ bound, explicitly not measured γ; its static plan price is generated mutant count, not measured σ or runtime cost. Keep those signals separate and attributed. Use admissible seams and the actual decompose/preservation gates where available. Do not label a sum of these proxies an exact σ+γ objective or allow a lower score to override behavior. Comparative pricing of richer proposed designs remains an explicit observing obligation.
+
+The owner took the Detective implementation: [Detective #147 — measured composition costs for decomposition candidates](https://github.com/rohanvinaik/Detective/issues/147). Uroboros owns consuming the resulting typed evidence when available; it continues to label existing proxies explicitly and does not implement a competing γ estimator here.
+
+The acceptance target for this stage is a fresh two- or three-module project, not postponed until a final breadth campaign. Its frozen brief requires parsing/validation, a core transformation and an executable interface. The run must encounter an observed construction/design failure, retain that evidence, revise a decomposition, rebuild affected units, pass parent and integration obligations, and resume from a saved checkpoint. No frontier/manual code or contract repair may enter that run. Record both a scripted transition test and a live 4B attempt; only the latter is capability evidence.
+
+### 21. Extend learning and design guidance from observed residuals
+
+Use the campaign and project-loop residuals to choose the next representation change. Preserve compiler-grounded facts even when they cannot decide the full intent. Extend durable inquiry restoration and retain alternative decomposition frames without converting a successful example into a universal rule. Question selection can compare bounded live design alternatives and their shared unresolved obligations when those consequences are computable. Cross-project expected values never transfer without the destination's own authority.
+
+Taste remains optional. Make its criteria available during design formation as well as post-certification investigation, with explicit exposure records. Preserve independent lens meanings, baseline retention and behavior gates. Measure initial form separately from subsequent interventions; silence is neither demonstrated usefulness nor uselessness.
+
+### Work ownership and completion evidence
+
+One integrator owns main, shared line/contract edits and commit exports. Semantic authoring, bounded decision fixes and the new project controller may be separate code lanes after their interfaces and file ownership are frozen. During a fixed-source campaign those lanes perform read-only design or prepare changes outside its measurement basis; they do not silently alter its production source. Learning across design state follows measured residuals. Full gates, Detective converges and live-model runs never overlap in this pass.
+
+The completion packet links setup and source receipts, a reconciled code-shape/path map, obligations and suite cost, independent live acceptance, behavior and resource dispositions, and named unexamined scope. THESIS, DESIGN_RECORD and this architecture remain the authorities; stage packets preserve dated evidence. A fresh checkout must reproduce the declared setup and entry. The endpoint is a local system that constructs, investigates, redesigns, delivers and revises a project after its initial intent, with bounded decisions and retained knowledge throughout.
+
 ## Authority
 
 | Component | Authority |
