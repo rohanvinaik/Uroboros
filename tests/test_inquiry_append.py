@@ -20,6 +20,52 @@ def test_append_observes_aliases_none_and_typed_values(tmp_path):
     assert inquiry._observed(observation, "execute")
 
 
+@pytest.mark.parametrize("receiver", ["1", "None", "'text'", "list"])
+def test_unsupported_append_receiver_is_refused_before_raising_argument(receiver):
+    observed = observe(f"result = ({receiver}).append(1 / 0)")
+    assert observed == {"status": "refused", "code": "inquiry:runtime_limit:append_receiver"}
+    assert not inquiry._observed(observed, "execute")
+
+
+def test_unsupported_receiver_prevents_side_effecting_argument_call():
+    source = """events = []
+def argument():
+    events.append('called')
+    raise ValueError('argument ran')
+result = (1).append(argument())
+"""
+    assert observe(source) == {"status": "refused", "code": "inquiry:runtime_limit:append_receiver"}
+
+
+@pytest.mark.parametrize("values", ["[]", "[0] * 128"])
+def test_valid_receiver_preserves_real_argument_exception_before_capacity_check(values):
+    observed = observe(f"values = {values}\nresult = values.append(1 / 0)")
+    assert observed["status"] == "raised" and observed["exception"]["type"] == "ZeroDivisionError"
+    assert inquiry._observed(observed, "execute")
+
+
+def test_append_evaluates_receiver_and_argument_once_in_order():
+    source = """values = []
+events = []
+def receiver():
+    events.append('receiver')
+    return values
+def argument():
+    events.append('argument')
+    return 7
+returned = receiver().append(argument())
+assert events == ['receiver', 'argument']
+assert values == [7]
+assert returned is None
+result = (values, events, returned)
+"""
+    assert observe(source) == {"status": "returned", "value": {"type": "tuple", "items": [
+        {"type": "list", "items": [{"type": "int", "value": "7"}]},
+        {"type": "list", "items": [{"type": "str", "value": "receiver"}, {"type": "str", "value": "argument"}]},
+        {"type": "NoneType", "value": None},
+    ]}}
+
+
 def test_nested_receiver_and_local_algorithm_reach_runtime(tmp_path):
     source = """def collect(values):
     buckets = [[]]

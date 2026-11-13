@@ -1,0 +1,250 @@
+{
+  "format": "uroboros.receiver-order-evidence/1",
+  "archive": "receiver-order.tar.gz",
+  "archive_sha256": "109aca679830c154ba25972983565b2d5d6aaf085f97c730fcb247cbebff0243",
+  "live_model_calls": 0,
+  "cases": [
+    {
+      "case": "invalid_receiver_raising_argument",
+      "source": "result = (1).append(1 / 0)",
+      "source_sha256": "e1870dd9643dd5f1ef808edd4ed7538b5c13c8a2caa402edbce93fb68e1c3007",
+      "before": {
+        "status": "raised",
+        "exception": {
+          "type": "ZeroDivisionError",
+          "message": "division by zero"
+        }
+      },
+      "before_observed": true,
+      "after": {
+        "status": "refused",
+        "code": "inquiry:runtime_limit:append_receiver"
+      },
+      "after_observed": false
+    },
+    {
+      "case": "valid_receiver_raising_argument",
+      "source": "result = [].append(1 / 0)",
+      "source_sha256": "dc5a9f6003a8515177f0cacd8921ba55fb1f3b41b516596a9efa9b2b6f7f614b",
+      "before": {
+        "status": "raised",
+        "exception": {
+          "type": "ZeroDivisionError",
+          "message": "division by zero"
+        }
+      },
+      "before_observed": true,
+      "after": {
+        "status": "raised",
+        "exception": {
+          "type": "ZeroDivisionError",
+          "message": "division by zero"
+        }
+      },
+      "after_observed": true
+    },
+    {
+      "case": "invalid_receiver_side_effecting_argument",
+      "source": "events = []\ndef argument():\n    events.append('called')\n    raise ValueError('argument ran')\nresult = (1).append(argument())",
+      "source_sha256": "2b57faaf9cc184a42abb3fd526e84c8842cf2a8012a3cee731ee646dea96b2c8",
+      "before": {
+        "status": "raised",
+        "exception": {
+          "type": "ValueError",
+          "message": "argument ran"
+        }
+      },
+      "before_observed": true,
+      "after": {
+        "status": "refused",
+        "code": "inquiry:runtime_limit:append_receiver"
+      },
+      "after_observed": false
+    },
+    {
+      "case": "receiver_argument_once_in_order",
+      "source": "values = []\nevents = []\ndef receiver():\n    events.append('receiver')\n    return values\ndef argument():\n    events.append('argument')\n    return 7\nreturned = receiver().append(argument())\nassert events == ['receiver', 'argument']\nassert values == [7]\nassert returned is None\nresult = (values, events, returned)",
+      "source_sha256": "ba84fcee63396046c2321ef25ae86229b8e590afd254db70475ea59b519583de",
+      "before": {
+        "status": "returned",
+        "value": {
+          "type": "tuple",
+          "items": [
+            {
+              "type": "list",
+              "items": [
+                {
+                  "type": "int",
+                  "value": "7"
+                }
+              ]
+            },
+            {
+              "type": "list",
+              "items": [
+                {
+                  "type": "str",
+                  "value": "receiver"
+                },
+                {
+                  "type": "str",
+                  "value": "argument"
+                }
+              ]
+            },
+            {
+              "type": "NoneType",
+              "value": null
+            }
+          ]
+        }
+      },
+      "before_observed": true,
+      "after": {
+        "status": "returned",
+        "value": {
+          "type": "tuple",
+          "items": [
+            {
+              "type": "list",
+              "items": [
+                {
+                  "type": "int",
+                  "value": "7"
+                }
+              ]
+            },
+            {
+              "type": "list",
+              "items": [
+                {
+                  "type": "str",
+                  "value": "receiver"
+                },
+                {
+                  "type": "str",
+                  "value": "argument"
+                }
+              ]
+            },
+            {
+              "type": "NoneType",
+              "value": null
+            }
+          ]
+        }
+      },
+      "after_observed": true
+    }
+  ],
+  "final_join_replay": [
+    {
+      "episode": 0,
+      "policy_before": "inquiry:raise_shape",
+      "policy_after": "inquiry:raise_shape",
+      "candidate": "unavailable",
+      "direct_statuses": [
+        "refused",
+        "refused",
+        "refused"
+      ],
+      "fresh_statuses": [],
+      "judgments": [],
+      "retained_rules": 0,
+      "fresh_check": "not_attempted"
+    },
+    {
+      "episode": 1,
+      "policy_before": "inquiry:call_not_allowed",
+      "policy_after": "admitted",
+      "candidate": "proposed",
+      "direct_statuses": [
+        "returned",
+        "returned",
+        "raised"
+      ],
+      "fresh_statuses": [
+        "observed",
+        "observed",
+        "observed"
+      ],
+      "judgments": [
+        "entailed",
+        "entailed",
+        "entailed"
+      ],
+      "retained_rules": 3,
+      "fresh_check": "compatible"
+    }
+  ],
+  "files": {
+    ".detective/append-order/receipt.json": {
+      "bytes": 5646,
+      "sha256": "def5456a402869b532d928ed1a23c65f8baaa1322a463f0cfe6fc134c26dd399"
+    },
+    ".detective/append-order/before-inquiry.py": {
+      "bytes": 67704,
+      "sha256": "423f99e762d71ad83878c2ba1bb437750a3441c6386363828e7a249561909e48"
+    },
+    ".detective/append-order/replay.py": {
+      "bytes": 3975,
+      "sha256": "995c9f401cb04b6d3278565942e7b972573e8521e0322b8087261844c588ce2d"
+    },
+    "uroboros/harness/inquiry.py": {
+      "bytes": 68429,
+      "sha256": "c6dbe5d683cf577e2a7de3e61911df1c75716f9f3c29ff20c3bd191b97fe0ecc"
+    },
+    "tests/test_inquiry_append.py": {
+      "bytes": 6545,
+      "sha256": "1a87d80461873238ae73af79f7266b8fd09ae57907f648c64b91b19858483e56"
+    },
+    ".detective/inquiry-join/replay_final.py": {
+      "bytes": 7278,
+      "sha256": "843ad4aa37733f067d91bb0c99214162550cba0fb1fbb222d558d2445df73e12"
+    },
+    ".detective/transfer-donors/local4b-donors-03/donors/split_escaped/project/attempt_00/inquiry_01/inquiry.json": {
+      "bytes": 160121,
+      "sha256": "4650b944b9107f54988160e6ee2ab65cd68898d2fefcec0eabd20f8a5fafe5cf"
+    },
+    ".detective/transfer-donors/local4b-donors-03/acquisition/escapes/relevant/input.json": {
+      "bytes": 6656,
+      "sha256": "bd594a6705bb5905597d03f4c48590323b1760cebbaa05101628db81c1436de0"
+    },
+    ".detective/inquiry-join/before-inquiry.py": {
+      "bytes": 64308,
+      "sha256": "73b4b478c49d6c5748b3ce184424588a44fa1c0c708bdc5e75347c7ef4b56934"
+    },
+    "uroboros/harness/inquiry_candidate.py": {
+      "bytes": 18634,
+      "sha256": "6536c6fb748cd250b6b58501ba8180e2f34685a64c015c9fd32badbafa9e21e0"
+    },
+    "uroboros/harness/learning.py": {
+      "bytes": 24905,
+      "sha256": "72cb5fb71006cf45971426860e5ebd02f886b3b8096f682ff9c47b8d64b7d4e8"
+    },
+    "uroboros/harness/premises.py": {
+      "bytes": 107189,
+      "sha256": "e48834abdc81feea6b709ebee65b786110cb52f91b7e8ac47f656928281fe462"
+    },
+    "uroboros/harness/contract.py": {
+      "bytes": 242294,
+      "sha256": "ec04164f961146800350c5b56c137f1ee93bfdfeadaf37469ef48138648b1e6e"
+    },
+    ".detective/inquiry-join/recorded-probe03-final/episode_1_memory.json": {
+      "bytes": 34836,
+      "sha256": "f79b3fbe8282c2538271dec7cf70a5f43721de3a28b8d834654829465153ee60"
+    },
+    ".detective/inquiry-join/recorded-probe03-final/episode_0_memory.json": {
+      "bytes": 53,
+      "sha256": "30a6c1597dccb4c43f31c821945a6b083cf8080bcce4fe3eaa9ba48bd567c9f0"
+    },
+    ".detective/inquiry-join/recorded-probe03-final/receipt.json": {
+      "bytes": 108201,
+      "sha256": "1d5a490ccf70839aea6b7ff8c3d5e9d270c94ec2ea8b63d18c39a4b5d7908f1f"
+    },
+    ".detective/inquiry-join/recorded-probe03-final/runtime/inquiry.json": {
+      "bytes": 2648,
+      "sha256": "96083344226b96fe00872228decbd0ce54bf41315d7475166b5fac1931481ad8"
+    }
+  }
+}

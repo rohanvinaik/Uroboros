@@ -77,6 +77,8 @@ A reply's identity is relative to its fixed construction: elimination counts bin
 
 The measurement instruments must preserve these distinctions too. An exception's name does not identify its runtime class, and a worker's success label does not establish which cases it checked. Independent acceptance binds the expected built-in exception identities and validates the complete case census before reporting success.
 
+Instrumented execution must also preserve evaluation order within its supported capability domain. Receiver eligibility precedes method arguments: an unsupported receiver is a tool refusal, while a genuine exception from an admitted call's argument is an observation. Conflating those events can manufacture a false behavioral distinction, so changing that instrumentation invalidates old observation scope.
+
 ## The design lineage as working mechanisms
 
 **TrialLedger** supplies explicit domains, scoped evidence, monotone constraint propagation, provenance for removals, common consequences across surviving designs and questions that distinguish them. Unknown evidence removes nothing. Uroboros carries those principles into choices, code constraints and repair.

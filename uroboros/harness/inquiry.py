@@ -38,6 +38,12 @@ These bounds and the closed capability grammar are policy limitations, not measu
 failures of the algorithm. The model proposes its own discriminating experiments.
 
 Execute's direct method capabilities are list.append(value) and str.join(iterable).
+Append checks its exact builtin list receiver through a private helper before
+evaluating arguments. Unsupported receivers remain runtime_limit:append_receiver
+refusals; valid receivers retain argument evaluation, builtin arity errors, aliases
+and the existing post-argument value/capacity checks. Receiver and argument
+expressions are each evaluated once, in Python's order. The worker digest scopes
+these observations separately from older argument-first instrumentation.
 Join requires exactly one positional argument, with no keywords or starred values
 (``inquiry:join_shape`` otherwise). The private worker helper requires an exact
 builtin str receiver and an exact list, tuple or str iterable of exact str items;
@@ -215,10 +221,15 @@ def invoke(name, /, *args, **kwargs):
         bounded(value)
     return bounded(allowed[name](*args, **kwargs))
 
-def append(receiver, /, *args, **kwargs):
-    # Attribute syntax grants this one builtin operation, never arbitrary getattr.
+def append_receiver(receiver):
+    # Refuse unsupported method lookup before evaluating any argument.
     if type(receiver) is not list:
         raise Limit("append_receiver")
+    return receiver
+
+def append(receiver, /, *args, **kwargs):
+    # Attribute syntax grants this one builtin operation, never arbitrary getattr.
+    receiver = append_receiver(receiver)
     bounded(receiver)
     for value in (*args, *kwargs.values()):
         bounded(value)
@@ -326,7 +337,8 @@ class Guards(ast.NodeTransformer):
         self.generic_visit(node)
         if isinstance(node.func, ast.Attribute):
             method = {"append": "_append", "join": "_join"}[node.func.attr]
-            receiver = helper("_join_receiver", node.func.value) if node.func.attr == "join" else node.func.value
+            receiver_check = {"append": "_append_receiver", "join": "_join_receiver"}[node.func.attr]
+            receiver = helper(receiver_check, node.func.value)
             return ast.copy_location(ast.Call(ast.Name(method, ast.Load()), [receiver, *node.args], node.keywords), node)
         if node.func.id in allowed:
             return ast.copy_location(ast.Call(ast.Name("_invoke", ast.Load()), [ast.Constant(node.func.id), *node.args], node.keywords), node)
@@ -387,7 +399,7 @@ try:
     task = json.load(sys.stdin)
     mode = "exec" if task["operation"] == "execute" else "eval"
     tree = ast.fix_missing_locations(Guards().visit(ast.parse(task["source"], mode=mode)))
-    environment = {"__builtins__": {}, "_invoke": invoke, "_append": append, "_join": join, "_join_receiver": join_receiver, "_binary": binary, "_inplace": inplace, "_bounded": bounded, "_tick": tick, "_enter": enter, "_raise_value_error": raise_value_error, **allowed}
+    environment = {"__builtins__": {}, "_invoke": invoke, "_append": append, "_append_receiver": append_receiver, "_join": join, "_join_receiver": join_receiver, "_binary": binary, "_inplace": inplace, "_bounded": bounded, "_tick": tick, "_enter": enter, "_raise_value_error": raise_value_error, **allowed}
     code = compile(tree, "<inquiry>", mode, optimize=0)
 except Exception as exc:
     result = {"status": "fault", "code": "inquiry:instrumentation:" + type(exc).__name__}
