@@ -938,7 +938,7 @@ def premises_unready(unit: object) -> list:
     return [{"function": slip["function"], "why": slip["code"], "detail": slip["detail"]} for slip in contract._authoring_slips(unit)]
 
 
-def execute_line(source, out, model_key, mode, ceiling, *, contract_writer=None, target=None, chat=None, runner=None, repair_render='record', inquiry_budget=0, repair_memory_file=None):
+def execute_line(source, out, model_key, mode, ceiling, *, contract_writer=None, target=None, chat=None, runner=None, repair_render='record', inquiry_budget=0, taste=False, repair_memory_file=None):
     """Run the production adapters and write the rounds, escalations, completeness map, and the questions or the
     optional placement result, to ``out/line.json``.
 
@@ -1306,6 +1306,11 @@ def execute_line(source, out, model_key, mode, ceiling, *, contract_writer=None,
         result["admission"] = checked
         if checked["outcome"] != ("checked" if target is None else "admitted"):
             result["outcome"] = "admission_failed"
+        elif taste:
+            from .taste_run import run_taste
+
+            result["taste"] = run_taste(folder, out / "taste", model_key, chat=chat, runner=runner, target=target)
+            result["selected"] = result["taste"].get("selected", str(folder))
     (out / "line.json").write_text(json.dumps(result, indent=1, ensure_ascii=False))
     return result
 
@@ -1404,7 +1409,8 @@ def _do_this(result: dict) -> str:
         placed = str((result.get("admission") or {}).get("outcome"))
         if placed == "admitted":
             return "DO THIS: nothing; admitted\n  who: nobody\n  do:  the target holds the admitted commit"
-        return f"DO THIS: place the checked unit\n  who: admission\n  do:  uv run uroboros-admission admit {played} --target REPO"
+        selected = result.get("selected") or played
+        return f"DO THIS: place the checked unit\n  who: admission\n  do:  uv run uroboros-admission admit {selected} --target REPO"
     if outcome == "admission_failed":
         placed = str((result.get("admission") or {}).get("outcome"))
         return f"DO THIS: admission refused the unit ({placed})\n  who: admission\n  do:  read {played}/admission.json"

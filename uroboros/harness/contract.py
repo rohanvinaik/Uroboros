@@ -3892,6 +3892,7 @@ def main(argv: list | None = None) -> int:
     line.add_argument("--target", help="admit the completed unit into this repository")
     line.add_argument("--repair-render", choices=("record", "plain", "prompt", "prohibition"), default="record")
     line.add_argument("--inquiry-budget", type=int, default=0, choices=range(9), help="bounded compiler/runtime inquiry calls per repair")
+    line.add_argument("--taste", action="store_true", help="investigate optional form improvements after behavioral admission")
     line.add_argument("--repair-memory", help="reuse matching evidence from an earlier run's repair-memory.json")
     driver = commands.add_parser("seat")
     driver.add_argument("form", help="a JSON file: the module in the contract writer's form")
@@ -3945,7 +3946,7 @@ def main(argv: list | None = None) -> int:
 
         if args.ceiling < 1:
             line.error("--ceiling must be positive")
-        result = execute_line(Path(args.contract), Path(args.out), args.model, args.mode, args.ceiling, contract_writer=args.contract_writer, target=Path(args.target) if args.target else None, repair_render=args.repair_render, inquiry_budget=args.inquiry_budget, repair_memory_file=Path(args.repair_memory) if args.repair_memory else None)
+        result = execute_line(Path(args.contract), Path(args.out), args.model, args.mode, args.ceiling, contract_writer=args.contract_writer, target=Path(args.target) if args.target else None, repair_render=args.repair_render, inquiry_budget=args.inquiry_budget, taste=args.taste, repair_memory_file=Path(args.repair_memory) if args.repair_memory else None)
         from .line import do_this
 
         print(do_this(result) if result['outcome'] not in ('out_exists', 'repair_memory_invalid') else result['outcome'])
