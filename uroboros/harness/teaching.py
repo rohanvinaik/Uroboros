@@ -24,6 +24,11 @@ The points, deterministically, from the premises alone (their restatement's dige
 - **Properties**: the relation itself, its ``result`` and ``raised`` bound from the call, checked over the same
   points where its ``when`` holds. A property that names another function, or ``refuses``, would read written code
   in a test, so it is skipped and listed.
+- **Effects** (a relation reading ``after.<input>``; ``premises``' docstring, "Effects"): the relation checked over
+  the same points, refused ones among them, each argument first bound to a name (``x_<input> = <literal>``), the call
+  made with it (``f(x_<input>)``), each input bound to its own literal (its value before the call) and
+  ``after.<input>`` to the argument object itself. A test per effect, beside the literal-call tests, never in their
+  place: Detective's ``call_sites`` reads inputs only from literal calls.
 - **SILENT**: a point where the premises leave the case open on purpose is never tested; it is listed in the source's
   header, beside the points no premise decides and those the evaluator could not evaluate.
 
@@ -36,7 +41,8 @@ value too, so no raise passes. A function stated by relations alone returns outs
 raised, and its properties are checked with that too at every point no refusal refuses. Where rules state the
 function, another exception beside a refusal is the rules' to decide, and only ``<Exc>`` is asserted absent. Each case is one literal call of the function, so the tests are also the
 call sites Detective reads real inputs from (``Detective/call_sites.py``); a table of arguments behind ``f(*args)``
-leaves Detective no sample, and its survivors unclassified.
+leaves Detective no sample, and its survivors unclassified. An effect's case calls the function on named arguments,
+so it is no call site; the same points stay literal calls in the function's other tests.
 
 Frozen shapes (change only with the integrator):
 
@@ -56,7 +62,8 @@ codes         ``ok`` · a ``premises.state`` other than ``known`` (``premises:mi
 Besides the frozen shapes, ``derive(contract, qualname)`` returns the teaching set the two render (``taught``):
 ``{"qualname", "function", "digest", "tests": [{"name", "premise", "kind", "clause", "cases", ...}], "skipped":
 {"silent", "undecided", "unevaluable", "conflict": [call text], "properties": [{"premise", "why"}]}}``, ``kind`` one
-of ``rule`` · ``refuses`` · ``beside`` · ``defines`` · ``holds``.
+of ``rule`` · ``refuses`` · ``beside`` · ``defines`` · ``holds`` · ``effect`` (an effect's test also carries the
+function's ``signature``, how its call on named arguments is written; ``properties`` lists a skipped effect too).
 """
 
 from __future__ import annotations
@@ -413,7 +420,7 @@ def _teach_point(ns, space, task, point):
     refusals = []
     for _rid, _exception, cond in task["refusals"]:
         try:
-            refusals.append(_teach_said(eval(cond, dict(names)), silent))
+            refusals.append(_teach_said(eval(cond, ns["_premise_snapshot"](names)), silent))
         except Exception as error:
             refusals.append("error:" + type(error).__name__)
     rules = [rid for rid, when, _then in task["rules"] if ns["_premise_when"](when, env)]
@@ -426,7 +433,7 @@ def _teach_point(ns, space, task, point):
             defines.append("applies")
             continue
         try:
-            said = _teach_said(eval(opened, dict(names)), silent)
+            said = _teach_said(eval(opened, ns["_premise_snapshot"](names)), silent)
         except Exception as error:
             said = "error:" + type(error).__name__
         defines.append("open" if said is True else "applies" if said is False else said if isinstance(said, str) and said.startswith("error") else "error:not_boolean")
@@ -459,8 +466,13 @@ def _task(contract: dict, compiled: dict) -> dict:
 
 
 def _properties(compiled: dict) -> list:
-    """The relations that state a property: neither a refusal nor a definition."""
-    return [r for r in compiled["relations"] if r["refusal"] is None and r["defines"] is None]
+    """The relations that state a property: neither a refusal nor a definition, nor an effect (``_effects``)."""
+    return [r for r in compiled["relations"] if r["refusal"] is None and r["defines"] is None and not r.get("effect")]
+
+
+def _effects(compiled: dict) -> list:
+    """The relations that state an effect, reading ``after.<input>`` (``premises.effects``)."""
+    return [r for r in compiled["relations"] if r.get("effect")]
 
 
 def _evaluate(task: dict, points: list, eng: dict | None = None, timeout_s: float = 300) -> tuple:
@@ -819,6 +831,13 @@ def _tests(compiled: dict, task: dict, rule_cases: list, refused: dict, beside: 
             continue  # listed by ``_skipped``
         cases = [_case(item) for item in checked if _when_holds(relation["when"], item["env"])]
         out.append({"name": _test_name(name, relation["id"], "holds"), "premise": relation["id"], "kind": "holds", "clause": relation["clause"], "holds": relation["holds"], "closed": closed, "cases": cases})
+    # An effect at the same points, refused ones among them (an argument changed before a refusal is changed), each
+    # call made on a named argument object; beside the literal-call tests above, never in their place.
+    for relation in _effects(compiled):
+        if _reads_functions(compiled, relation):
+            continue  # listed by ``_skipped``
+        cases = [_case(item) for item in checked if _when_holds(relation["when"], item["env"])]
+        out.append({"name": _test_name(name, relation["id"], "effect"), "premise": relation["id"], "kind": "effect", "clause": relation["clause"], "holds": relation["holds"], "signature": compiled["signature"], "cases": cases})
     return out
 
 
@@ -830,12 +849,12 @@ def _when_holds(conditions: list, env: dict) -> bool:
 
 def _reads_functions(compiled: dict, relation: dict) -> list:
     """The names a relation reads that are not its own: not a parameter, ``result``, ``raised``, an allowlisted builtin,
-    ``SILENT`` or a comprehension's variable, so another function or ``refuses``. In a test such a name would be the
-    written function, so a property that reads one is never rendered."""
+    ``SILENT``, ``after`` (an effect's) or a comprehension's variable, so another function or ``refuses``. In a test
+    such a name would be the written function, so a property or an effect that reads one is never rendered."""
     tree = ast.parse(relation["holds"], mode="eval")
     bound = {t.id for c in ast.walk(tree) if isinstance(c, ast.comprehension) for t in ast.walk(c.target) if isinstance(t, ast.Name)}
     names = {n.id for n in ast.walk(tree) if isinstance(n, ast.Name)}
-    return sorted(names - set(compiled["inputs"]) - {"result", "raised", "SILENT"} - contracts.RELATION_BUILTINS - bound)
+    return sorted(names - set(compiled["inputs"]) - {"result", "raised", "SILENT", contracts.RELATION_AFTER} - contracts.RELATION_BUILTINS - bound)
 
 
 def _skipped(compiled: dict, everything: list) -> dict:
@@ -851,7 +870,7 @@ def _skipped(compiled: dict, everything: list) -> dict:
             out["unevaluable"].append(_text(compiled["function"], item["call"]))
     out["properties"] = [
         {"premise": relation["id"], "why": f"names {', '.join(named)}: a test would read written code"}
-        for relation in _properties(compiled)
+        for relation in [*_properties(compiled), *_effects(compiled)]
         if (named := _reads_functions(compiled, relation))
     ]
     return out
@@ -871,6 +890,7 @@ def _doc(test: dict) -> str:
         "beside": "raises nothing just beside each point where its condition holds: outside its refusals it returns" if test.get("closed") else f"does not raise {test.get('exception')} just beside each point where its condition holds",
         "defines": "the value it defines at points from the premises' constants",
         "holds": "it holds at every point here",
+        "effect": "it holds of each argument object after a call made with it, here",
     }[test["kind"]]
     return f"From the confirmed premise {test['premise']} ({test['kind']}: {sign}). The brief: {test['clause']}"
 
@@ -929,6 +949,8 @@ def _render_test(function: str, test: dict) -> str:
     kind = test["kind"]
     if kind == "holds":
         return head + _render_property(function, test)
+    if kind == "effect":
+        return head + _render_effect(function, test)
     raises = {c.get("raises") for c in test["cases"]}
     if kind in ("refuses", "beside") or raises != {None}:
         if len(raises) != 1:  # a rule decides one outcome: its points cannot both return and raise
@@ -962,6 +984,48 @@ def _render_property(function: str, test: dict) -> str:
         "",
     ]
     lines += [f"    check({''.join(c['env'][n] + ', ' for n in names)}lambda: {_text(function, c['call'])}{', ' + str('raises' not in c) if closed else ''})" for c in test["cases"]]
+    return "\n".join(lines) + "\n"
+
+
+# An effect's ``after``: each argument object, read after the call (``premises``' docstring, "Effects").
+_AFTER = """
+    class After:
+        'after.<input>: the object passed as that input, itself, as it is after the call.'
+
+        def __init__(self, **given):
+            self.__dict__.update(given)
+
+        def __repr__(self):
+            return 'after' + repr(self.__dict__)
+"""
+
+
+def _render_effect(function: str, test: dict) -> str:
+    """An effect at each point (premises' docstring, "Effects"): each argument bound to a name, ``x_<input> =
+    <literal>``; the call made with those objects, ``f(x_<input>, ...)``; ``result`` and ``raised`` read from it; each
+    input bound to its own literal, the value before the call; ``after.<input>`` the argument object itself; and the
+    relation evaluated, only True passing (``SILENT``, where the relation names it, says nothing). A raise is read, not
+    refused: an effect holds whether the call returns or raises."""
+    names = list(test["cases"][0]["env"]) if test["cases"] else []
+    signature = test["signature"]
+    made = _text(function, {"args": [f"x_{p}" for p in signature["positional"]], "kwargs": {p: f"x_{p}" for p in signature["keyword"]}})
+    silent = "SILENT" in {n.id for n in ast.walk(ast.parse(test["holds"], mode="eval")) if isinstance(n, ast.Name)}
+    lines = [_AFTER, f"    def check({''.join(n + ', ' for n in names)}after, call):"]
+    lines += ["        SILENT = object()"] if silent else []
+    lines += [
+        "        result = raised = None",
+        "        try:",
+        "            result = call()",
+        "        except Exception as error:",
+        "            raised = type(error).__name__",
+        f"        held = {test['holds']}",
+        f"        assert held is True{' or held is SILENT' if silent else ''}, ({''.join(n + ', ' for n in names)}after, result, raised)",
+        "",
+    ]
+    for case in test["cases"]:
+        lines += [f"    x_{n} = {case['env'][n]}" for n in names]
+        given = ", ".join(f"{n}=x_{n}" for n in names)
+        lines.append(f"    check({''.join(case['env'][n] + ', ' for n in names)}After({given}), lambda: {made})")
     return "\n".join(lines) + "\n"
 
 
@@ -1100,7 +1164,7 @@ def _covers(taught: dict, compiled: dict) -> list:
             beside = tests.get(relation["id"] + ":beside", {}).get("cases", [])
             out.append({"category": "EXCEPTION", "subject": f"{relation['id']}: {relation['clause']}"[:200], "operator": "Raise", "range": f"raised at {_shown(refused, function)}; not raised beside, at {_shown(beside, function)}"})
             continue
-        kind = "defines" if relation["defines"] is not None else "holds"
+        kind = "defines" if relation["defines"] is not None else "effect" if relation.get("effect") else "holds"
         cases = tests.get(relation["id"] + ":" + kind, {}).get("cases", [])
         if cases:
             out += _expression_lines(relation, cases, function)

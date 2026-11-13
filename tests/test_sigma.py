@@ -98,13 +98,18 @@ def test_every_example_function_renders_or_names_why_not():
 def test_rules_render_as_a_guarded_if_chain_in_rule_order():
     code, source = premises.reference_source(seated("age-bands.form.json"), "age_band")
     assert code == "ok"
-    assert source == (
-        "def age_band(age):\n"
-        "    if age >= 0 and age <= 12:\n        return 'child'\n"
-        "    if age >= 13 and age <= 19:\n        return 'teen'\n"
-        "    if age >= 20 and age <= 64:\n        return 'adult'\n"
-        "    if age >= 65:\n        return 'senior'\n"
-        "    if age < 0:\n        raise ValueError\n"
+    function = ast.parse(source).body[0]
+    assert isinstance(function, ast.FunctionDef) and function.name == "age_band"
+    assert [argument.arg for argument in function.args.args] == ["age"]
+    # Snapshot assignments isolate observations; the ordered decisions remain
+    # the same guarded chain. Isolation itself is exercised through execution.
+    guards = [node for node in function.body if not isinstance(node, (ast.Assign, ast.ImportFrom))]
+    assert ast.unparse(ast.Module(body=guards, type_ignores=[])) == (
+        "if age >= 0 and age <= 12:\n    return 'child'\n"
+        "if age >= 13 and age <= 19:\n    return 'teen'\n"
+        "if age >= 20 and age <= 64:\n    return 'adult'\n"
+        "if age >= 65:\n    return 'senior'\n"
+        "if age < 0:\n    raise ValueError"
     )
 
 
@@ -116,12 +121,13 @@ def test_a_refusal_is_the_raise_first_and_a_definition_reads_its_functions_throu
     tree = ast.parse(source)
     functions = {node.name: node for node in tree.body if isinstance(node, ast.FunctionDef)}
     assert list(functions) == ["isbn_digit", "isbn_checksum", "_refuses_isbn_checksum", "is_valid_isbn10"]
-    checksum = functions["isbn_checksum"].body
+    checksum = [node for node in functions["isbn_checksum"].body if not isinstance(node, (ast.Assign, ast.ImportFrom))]
+    assert len(checksum) == 2
     assert isinstance(checksum[0], ast.If) and isinstance(checksum[0].body[0], ast.Raise) and isinstance(checksum[1], ast.Return)
     returned = [n.value for n in ast.walk(functions["_refuses_isbn_checksum"]) if isinstance(n, ast.Return)]
     assert sorted(ast.literal_eval(value) for value in returned) == [False, True]
     called = {n.func.id for n in ast.walk(functions["_refuses_isbn_checksum"]) if isinstance(n, ast.Call) and isinstance(n.func, ast.Name)}
-    assert called == {"len", "all"}  # its refusal condition alone: neither the checksum nor a digit is computed
+    assert called == {"len", "all", "_premise_snapshot"}  # snapshot plus refusal condition; no checksum or digit computation
     assert "_refuses_isbn_checksum(text.replace('-', ''))" in ast.unparse(functions["is_valid_isbn10"])
     assert "refuses(" not in source.replace("_refuses_", "")
 

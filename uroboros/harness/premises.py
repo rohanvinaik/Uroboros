@@ -34,6 +34,36 @@ identity  Who wrote premises (their ``authored``) or confirmed them (their confi
 check     ``decide_records``'s code for one function's records: ``checked`` · ``nothing_to_check`` (no readable
           record) · a ``state`` other than ``known`` · ``relations_failed:<why>`` (the sandboxed evaluation left no
           answer: a machine fault, never a verdict).
+
+Effects (docs/ARCHITECTURE.md, item 16; frozen, change only with the integrator). In a relation an input's name is
+its value before the call: the deciders bind a relation's inputs to literals read from the record's call, and a derived
+test to their own literals, apart from the argument the call receives. Each relation evaluates in its own deep
+snapshot of that before-state, preserving aliases inside that relation while preventing its mutations from changing
+another relation's inputs or observed result. A premise reference similarly snapshots its bound argument graph, so a
+dependency cannot mutate its caller's relation. Refusal and defining relations each restart from that reference's
+before-state. Teaching's evaluator uses the same snapshot boundary; plain ``reference_source`` functions copy their
+argument frames likewise. ``SILENT`` retains its singleton identity across snapshots. No additional after-state is
+inferred or observed by this isolation. ``after.<input>`` is the argument object itself after the call, so "the input is not modified" is
+``after.ranges == ranges`` and "a new list" is ``raised is not None or result is not after.ranges``.
+
+- ``contract._relation_ok(holds, names, inputs)`` admits ``after.<input>`` (an attribute of the name ``after``) for a
+  declared input only. It refuses ``after`` read any other way (bare, subscripted, called, an attribute that is not a
+  declared input, bound by a comprehension), and refuses every relation of a function with a parameter named
+  ``after``. The name is ``contract.RELATION_AFTER``; it is never among ``contract.RELATION_NAMES``.
+- ``compile_premises`` marks a relation that reads ``after`` as an effect: its compiled ``effect`` is True (False for
+  every other relation), and an effect is always a property, its ``defines``, ``open`` and ``refusal`` None whatever
+  its form. ``effects(compiled)`` names a function's effect relations by id, in order.
+- The restatement gains its line explaining before and after (``EFFECTS``) only when some relation is an effect, and
+  states an effect relation as ``this effect holds: <holds>``. Nothing else it says changes, so no other function's
+  restatement or digest moves.
+- The deciders never evaluate an effect relation on a record, which carries no after-state. ``decide_records`` sends
+  none to the evaluator and answers each, at every record, ``{"applies": False, "unobserved": True}``: unobserved, it
+  neither refutes nor confirms the record. Nor does it bring in the closure: ``_closes`` counts only relations that
+  are not effects.
+- ``teaching`` derives each effect relation as its own test (kind ``effect``): at each point, the argument bound to a
+  name (``x = <literal>``), the call made with it (``f(x)``), and the relation checked with each input bound to its own
+  literal and ``after.<input>`` to the argument object. These go beside the literal-call tests, never in their place,
+  since Detective's ``call_sites`` reads inputs only from literal calls.
 """
 
 from __future__ import annotations
@@ -72,6 +102,13 @@ ANSWER_PREFIX = "answer_"  # the premise a teacher's answer to an ask states (``
 # applies. A raise there is refuted by it, cited as ``contradicts:relation:returns``, its expected ``!=raises:<Name>``.
 CLOSURE_ID = "returns"
 CLOSURE = "Outside its refusals, it returns."
+# Effects (item 16): the restatement's line explaining before and after, only where some relation is an effect.
+EFFECTS = (
+    "In a relation, an input's name is its value before the call, and after.<input> is the object passed as that input, itself, as it is after "
+    "the call returns or raises (here: {named}). A relation that reads after states an effect: the intent tests derived from these premises check "
+    "it on calls they make; a witness records no after-state, so an effect decides no witness."
+)
+UNOBSERVED = {"applies": False, "unobserved": True}  # an effect relation's answer at every record (``decide_records``)
 
 _SCALAR = ("int", "float", "str", "bool")
 _PYTHON = {"int": int, "float": (int, float), "str": str, "bool": bool, "list": list, "tuple": tuple, "dict": dict}
@@ -333,6 +370,22 @@ def _reads(tree: ast.AST) -> set:
     return {n.id for n in ast.walk(tree) if isinstance(n, ast.Name)}
 
 
+def _after(holds: str) -> list:
+    """The inputs a relation reads after the call, ``after.<input>``, in the order first read (pure); ``[]`` for a
+    relation that is not an effect."""
+    found = [
+        n.attr for n in ast.walk(ast.parse(holds, mode="eval"))
+        if isinstance(n, ast.Attribute) and isinstance(n.value, ast.Name) and n.value.id == contracts.RELATION_AFTER
+    ]
+    return list(dict.fromkeys(found))
+
+
+def effects(compiled: dict) -> list:
+    """A function's effect relations by id, in order (pure): those that read ``after``, which the deciders never
+    evaluate on a record (``UNOBSERVED``) and ``teaching`` checks on calls it makes."""
+    return [r["id"] for r in compiled["relations"] if r.get("effect")]
+
+
 def _equality(tree: ast.AST) -> tuple | None:
     """``<left> == <right>`` as ``(left, right)``, or None."""
     if isinstance(tree, ast.Compare) and len(tree.ops) == 1 and isinstance(tree.ops[0], ast.Eq):
@@ -407,10 +460,11 @@ def compile_premises(contract: dict, qualname: str) -> dict | str:
     (``<qualname>.result``); ``results``, the declared outcomes in one spelling, ``[]`` when the set is open; ``rules``,
     each ``{"id", "when", "then", "clause", "premise"}`` (the condition triples, the outcome, and the entail premise
     ``when -> result == then``; entail normalises integer comparisons, ``x <= 12`` being ``x < 13``); ``relations``,
-    each ``{"id", "when", "holds", "defines", "open", "refusal", "clause", "formula"}`` (``defines`` the expression a
-    defining relation gives the result and ``open`` where it leaves the result open, ``_defines``; ``refusal`` the
-    exception a refusal relation raises and its condition, ``_refusal``; ``formula`` its ``when`` for entail, ``""``
-    when it reads a collection); ``status``,
+    each ``{"id", "when", "holds", "defines", "open", "refusal", "clause", "formula", "effect"}`` (``defines`` the
+    expression a defining relation gives the result and ``open`` where it leaves the result open, ``_defines``;
+    ``refusal`` the exception a refusal relation raises and its condition, ``_refusal``; ``formula`` its ``when`` for
+    entail, ``""`` when it reads a collection; ``effect`` whether it reads ``after.<input>``, and then ``defines``,
+    ``open`` and ``refusal`` are None: an effect is a property); ``status``,
     ``confirmation`` and ``authored`` as written. The declared domain stays the function's own (``domain``), read where it is needed by
     the one interpreter that evaluates it (``outside_domain``), in any form ``contract._domain_ok`` admits.
 
@@ -448,10 +502,11 @@ def compile_premises(contract: dict, qualname: str) -> dict | str:
         problem = entail.formula_problem(formula, types) if formula not in (None, "") else "ok"
         if problem != "ok":
             return f"{UNCOMPILABLE}relation:{relation['id']}:{problem.partition(':')[0]}"
-        defines, opened = _defines(relation["holds"])
+        effect = bool(_after(relation["holds"]))  # an effect is always a property, whatever its form
+        defines, opened = (None, None) if effect else _defines(relation["holds"])
         relations.append({
             "id": relation["id"], "when": [list(c) for c in relation["when"]], "holds": relation["holds"], "defines": defines, "open": opened,
-            "refusal": _refusal(relation["holds"], relation["when"]), "clause": relation["clause"], "formula": formula,
+            "refusal": None if effect else _refusal(relation["holds"], relation["when"]), "clause": relation["clause"], "formula": formula, "effect": effect,
         })
     return {
         "qualname": qualname,
@@ -524,16 +579,18 @@ def _conditions_words(conditions: list) -> str:
 
 def _closes(compiled: dict) -> bool:
     """Whether the closure applies to a function: it is stated by relations alone. Rules close their outcomes by the
-    declared ``results`` instead, so a function with rules is left to them."""
-    return bool(compiled["relations"]) and not compiled["rules"]
+    declared ``results`` instead, so a function with rules is left to them. An effect relation does not count: it
+    says what the call does to its arguments, never decides a record, and so never brings the closure in."""
+    return any(not r.get("effect") for r in compiled["relations"]) and not compiled["rules"]
 
 
 def restatement(compiled: dict) -> str:
     """The premises in plain words, generated from the compiled form, for the teacher to confirm or correct.
 
     Every line is built from the compiled premises: the inputs and their types, whether the outcomes are closed and
-    which they are, each rule as its conditions and outcome, each relation as its condition and its expression; the
-    declared domain the premises speak within; and each obligation of the brief they cannot decide, with where it is
+    which they are, each rule as its conditions and outcome, each relation as its condition and its expression (an
+    effect as such, with one line saying what before and after mean, only where some relation is an effect, so no
+    other restatement changes); the declared domain the premises speak within; and each obligation of the brief they cannot decide, with where it is
     held instead (``unexpressed``), and the code of the intent test it cites as holding it (``cited``), so a
     confirmation binds that code too and a confirmer judges whether it holds the obligation. The author's wording appears only quoted, as each premise's clause. The status
     and the confirmation are not part of it, so confirming changes nothing it says. The domain is: a confirmer must
@@ -557,6 +614,9 @@ def restatement(compiled: dict) -> str:
         lines.append(f"  {CLOSURE}")
     if compiled["relations"]:
         lines.append("  In a relation, result is the value returned (None when it raises) and raised is the name of the exception raised (None when it returns).")
+    after = list(dict.fromkeys(name for r in compiled["relations"] if r.get("effect") for name in _after(r["holds"])))
+    if after:
+        lines.append("  " + EFFECTS.format(named="; ".join(f"after.{name} is the object passed as {name}" for name in after)))
     if any(_reads(ast.parse(r["holds"], mode="eval")) & set(contracts.RELATION_NAMES) for r in compiled["relations"]):
         lines.append("  SILENT marks a case the premises leave open, a question for the teacher; refuses(f, ...) is whether f's premises refuse that call.")
     for item in compiled.get("unexpressed") or []:
@@ -579,6 +639,8 @@ def _relation_words(relation: dict) -> str:
         return f"the result is {relation['defines']}, except where {relation['open']}, which the premises leave open"
     if relation["defines"] is not None:
         return f"the result is {relation['defines']}"
+    if relation.get("effect"):
+        return f"this effect holds: {relation['holds']}"
     return f"this holds: {relation['holds']}"
 
 
@@ -704,6 +766,7 @@ def confirm(contract: dict, qualname: str, by: str, confirmer: dict) -> tuple:
 _EVALUATOR = r'''
 import ast as _premise_ast
 import builtins as _premise_builtins
+from copy import deepcopy as _premise_snapshot
 import json as _premise_json
 import sys as _premise_sys
 
@@ -733,6 +796,9 @@ class _PremiseSilent:
 
     def __repr__(self):
         return "SILENT"
+
+    def __deepcopy__(self, memo):
+        return self
 
 
 _PREMISE_SILENT = _PremiseSilent()
@@ -766,7 +832,7 @@ def _premise_bind(params, args, kwargs):
             if name not in defaults:
                 raise TypeError(f"missing argument {name}")
             env[name] = _premise_ast.literal_eval(defaults[name])
-    return env
+    return _premise_snapshot(env)
 
 
 def _premise_fired(name, function, env):
@@ -779,8 +845,8 @@ def _premise_fired(name, function, env):
 def _premise_refusal(name, function, env, space):
     """The exception the function's premises refuse this call with, or None: a refusal relation whose condition holds,
     else a rule that fires with a raise."""
-    names = {**space, **env}
     for exception, cond in function["refusals"]:
+        names = {**space, **_premise_snapshot(env)}
         value = eval(cond, names)
         if value is _PREMISE_SILENT:
             raise PremisesSilent(f"{name}: the premises leave {env} open")
@@ -799,8 +865,9 @@ def _premise_reference(name, function, space):
         fired = _premise_fired(name, function, env)
         if fired:
             return _premise_ast.literal_eval(fired.partition(":")[2])
-        names, silent = {**space, **env}, False
+        silent = False
         for when, expression, opened in function["defines"]:
+            names = {**space, **_premise_snapshot(env)}
             if not _premise_when(when, env):
                 continue
             if opened is not None and _premise_truth(eval(opened, names), f"{name}: where {opened}"):
@@ -867,11 +934,12 @@ def _premise_case(relations, names):
     its value is too), nor any property to a call that raised (a guarded property would agree with any raise). A refusal decides only whether the call raises: where its condition fails and the call did not raise its
     exception, it says nothing of the value, so it does not apply. A relation that evaluates to SILENT does not apply;
     True holds, False refutes, anything else fails."""
+    before = names
     refusing, silenced, broken, conds = False, False, None, {}
     for relation in relations:
         if relation["refusal"] is not None:
             try:
-                value = eval(relation["refusal"]["cond"], dict(names))
+                value = eval(relation["refusal"]["cond"], _premise_snapshot(before))
                 conds[relation["id"]] = value if value is _PREMISE_SILENT else _premise_truth(value, "the refusal condition")
                 silenced = silenced or value is _PREMISE_SILENT
                 refusing = refusing or conds[relation["id"]] is True
@@ -880,6 +948,7 @@ def _premise_case(relations, names):
     verdicts = {}
     for relation in relations:
         try:
+            names = _premise_snapshot(before)
             if not _premise_when(relation["when"], names):
                 verdicts[relation["id"]] = {"applies": False}
                 continue
@@ -1159,7 +1228,8 @@ def decide_records(contract: dict, qualname: str, records: list, eng: dict | Non
     evaluation of the relations left no answer; else ``checked``, with every readable record judged: ``outside_domain``
     for a call whose arguments are not of the declared input types or that lies outside the declared domain,
     ``cannot_tell`` for one that does not bind to the parameters, and otherwise ``_verdict`` over the rules (through
-    ``entail``) and the relations (all of one function's records in one sandboxed run)."""
+    ``entail``) and the relations (all of one function's records in one sandboxed run). An effect relation is never
+    evaluated: it is unobserved at every record (``UNOBSERVED``), and neither refutes nor confirms one."""
     readable = [r for r in records if isinstance(r, dict) and "unread" not in r and isinstance(r.get("call"), str) and isinstance(r.get("id"), str)]
     if not readable:
         return "nothing_to_check", {}
@@ -1180,17 +1250,20 @@ def decide_records(contract: dict, qualname: str, records: list, eng: dict | Non
             judged[record["id"]] = _judged("outside_domain")
             continue
         pending.append((record, env))
-    evaluated: list = [{} for _ in pending]
-    if compiled["relations"] and pending:
+    # An effect relation is never evaluated on a record, which carries no after-state: it is unobserved at each one.
+    unobserved = {rid: dict(UNOBSERVED) for rid in effects(compiled)}
+    observable = [r for r in compiled["relations"] if not r.get("effect")]
+    evaluated: list = [dict(unobserved) for _ in pending]
+    if observable and pending:
         cases = []
         for record, env in pending:
             observed = record.get("observed") if isinstance(record.get("observed"), dict) else {}
             cases.append({"env": {k: repr(v) for k, v in env.items()}, "raised": observed.get("raises"), "result": observed.get("returns")})
-        relations = [{key: r[key] for key in ("id", "when", "holds", "defines", "open", "refusal")} for r in compiled["relations"]]
+        relations = [{key: r[key] for key in ("id", "when", "holds", "defines", "open", "refusal")} for r in observable]
         code, answer = _evaluate({**_spec(contract, confirmed=True), "task": "relations", "relations": relations, "cases": cases}, eng)
         if code != "ok" or not isinstance(answer, list) or len(answer) != len(pending):
             return f"relations_failed:{code if code != 'ok' else 'shape'}", {}
-        evaluated = answer
+        evaluated = [{**unobserved, **said} if isinstance(said, dict) else said for said in answer]
     for (record, env), relation_answer in zip(pending, evaluated, strict=True):
         observed = _observed(record.get("observed"))
         said = _rules_say(compiled, env, observed)
@@ -1322,6 +1395,25 @@ def _reference_parameters(signature: dict) -> str:
     return ", ".join(params)
 
 
+def _reference_frame(signature: dict, functions: dict) -> tuple:
+    """Plain reference setup and reset: copy one argument graph per relation, retaining its aliases."""
+    params = signature["positional"] + signature["keyword"]
+    taken = set(params) | set(functions)
+
+    def fresh(stem: str) -> str:
+        name = stem
+        while name in taken:
+            name += "_"
+        taken.add(name)
+        return name
+
+    snapshot, before = fresh("_premise_snapshot"), fresh("_premise_before")
+    frame = "(" + ", ".join(params) + ("," if params else "") + ")"
+    setup = [f"    from copy import deepcopy as {snapshot}", f"    {before} = {snapshot}({frame})"]
+    reset = f"    {', '.join(params)}, = {snapshot}({before})" if params else "    pass"
+    return setup, reset
+
+
 def _reference_function(contract: dict, names: dict, name: str, kind: str, reads: set, raised: set) -> tuple:
     """One function's reference (``kind`` ``reference``), or the predicate of its refusals (``refusal``), as source:
     ``("ok", source)`` or ``(code, "")``. Each function its expressions read is added to ``reads``, each exception it
@@ -1330,27 +1422,28 @@ def _reference_function(contract: dict, names: dict, name: str, kind: str, reads
     if isinstance(compiled, str):
         return compiled, ""
     refusing = kind == "refusal"
-    body = []
+    body, reset = _reference_frame(compiled["signature"], names)
     for refusal in (r["refusal"] for r in compiled["relations"] if r["refusal"] is not None):
         raised.add(refusal["exception"])
         cond = _reference_expression(refusal["cond"], names, reads)
         if cond is None:
             return "reference:silent", ""
-        body.append(f"    if {cond}:\n        " + ("return True" if refusing else f"raise {refusal['exception']}"))
+        statement = "return True" if refusing else f"raise {refusal['exception']}"
+        body.extend([reset, f"    if {cond}:\n        {statement}"])
     for rule in compiled["rules"]:
         outcome, _, value = rule["then"].partition(":")
         if outcome == "raises":
             raised.add(value)
-            body.append(_reference_guarded(rule["when"], "return True" if refusing else f"raise {value}"))
+            body.extend([reset, _reference_guarded(rule["when"], "return True" if refusing else f"raise {value}")])
         elif not refusing:
-            body.append(_reference_guarded(rule["when"], f"return {value}"))
+            body.extend([reset, _reference_guarded(rule["when"], f"return {value}")])
     if refusing:
         body.append("    return False")
     for relation in (r for r in compiled["relations"] if r["defines"] is not None and not refusing):
         value = _reference_expression(relation["defines"], names, reads)
         if value is None:
             return "reference:silent", ""
-        body.append(_reference_guarded(relation["when"], f"return {value}"))
+        body.extend([reset, _reference_guarded(relation["when"], f"return {value}")])
     head = f"def {'_refuses_' if refusing else ''}{name}({_reference_parameters(compiled['signature'])}):\n"
     return "ok", head + "\n".join(body) + "\n"
 
@@ -1362,7 +1455,8 @@ def reference_source(contract: dict, qualname: str) -> tuple:
     computes it (``_premise_reference``): its refusal relations first, each ``if <condition>: raise <Exception>``; then
     its rules in rule order, a guarded if-chain, each ``if <conditions>: return <literal>`` or ``raise <Exception>``;
     then its defining relations in order, each ``return <expression>``, guarded by its ``when``. The parameters bind as
-    the function's signature does. A function the premises read is defined by its own reference source, and
+    the function's signature does. A copied argument frame starts each relation; aliases within the frame remain, and
+    mutation cannot reach another relation or the caller's objects. A function the premises read is defined by its own reference source, and
     ``refuses(f, ...)`` reads f's refusals (its refusal conditions and raising rules) through a predicate
     ``_refuses_<f>``, never by computing f. An exception that is not a builtin one is declared as a class. The
     functions follow the contract's call order.

@@ -758,3 +758,101 @@ def test_a_confirmation_binds_the_code_of_the_test_an_obligation_cites():
         assert source["source"].count(edit[0]) == 1
         source["source"] = source["source"].replace(*edit)
         assert premises.state(changed, "merge_ranges") == after, edit
+
+
+# ── Effects: what a call does to its arguments (docs/ARCHITECTURE.md, item 16) ──────────────────────────────────────
+
+UNMODIFIED = {"id": "unmodified", "when": [], "holds": "after.ranges == ranges", "clause": "The input list is not modified."}
+NEW_LIST = {"id": "new_list", "when": [], "holds": "raised is not None or result is not after.ranges", "clause": "Return a new list"}
+
+
+def shipped_ranges(*extra: dict) -> dict:
+    """The shipped merge_ranges premises, proposed, with these relations added and the ``unexpressed`` obligation
+    dropped (the two effect relations state it): a fixture, never the example itself."""
+    given = json.loads((EXAMPLES / "ranges.form.json").read_text())["body"][0]["premises"]
+    given = {key: copy.deepcopy(value) for key, value in given.items() if key not in ("confirmation", "authored", "unexpressed")}
+    return {**given, "status": "proposed", "relations": [*given["relations"], *copy.deepcopy(list(extra))]}
+
+
+def test_after_is_read_only_as_an_attribute_naming_a_declared_input():
+    """``after.<input>`` is the argument object after the call; ``after`` read any other way is refused, and so is
+    every relation of a function with a parameter named ``after``, where the name would mean two things."""
+    names, inputs = {"ranges", "merge_ranges"}, {"ranges"}
+    for holds in (UNMODIFIED["holds"], NEW_LIST["holds"], "after.ranges.count((1, 2)) == ranges.count((1, 2))"):
+        assert contract._relation_ok(holds, names, inputs), holds
+    for holds in ("after == ranges", "after['ranges'] == ranges", "after.other == ranges", "after(ranges)", "after.__class__ is list", "all(after for after in ranges)", "all(True for after.ranges in [ranges])"):
+        assert not contract._relation_ok(holds, names, inputs), holds
+    assert not contract._relation_ok(UNMODIFIED["holds"], names)  # no declared inputs given: no after.<input> either
+    assert not contract._relation_ok("result == after + 1", {"after"}, {"after"})
+    assert not contract._relation_ok("result == 1", {"after"}, {"after"})
+    assert contract.RELATION_AFTER not in contract.RELATION_NAMES  # the evaluator binds every RELATION_NAMES name
+    built = seated("ranges.form.json", {"merge_ranges": shipped_ranges(UNMODIFIED)})
+    contract._find(built, "merge_ranges")[0]["premises"]["relations"][-1]["holds"] = "after.other == ranges"
+    assert premises.compile_premises(built, "merge_ranges") == "premises:uncompilable:structure"
+
+
+def test_a_relation_that_reads_after_compiles_as_an_effect_and_always_as_a_property():
+    """An effect is marked and is a property whatever its form: a definition's or a refusal's shape over ``after``
+    neither defines the result nor refuses a call, so no reference ever reads ``after``."""
+    looks_defining = {"id": "same", "when": [], "holds": "result == after.ranges", "clause": "returns the input"}
+    looks_refusing = {"id": "touched", "when": [], "holds": "(raised == 'ValueError') == (after.ranges != ranges)", "clause": "refused where changed"}
+    compiled = premises.compile_premises(seated("ranges.form.json", {"merge_ranges": shipped_ranges(UNMODIFIED, NEW_LIST, looks_defining, looks_refusing)}), "merge_ranges")
+    by_id = {r["id"]: r for r in compiled["relations"]}
+    assert premises.effects(compiled) == ["unmodified", "new_list", "same", "touched"]
+    for rid in premises.effects(compiled):
+        assert by_id[rid]["effect"] is True and (by_id[rid]["defines"], by_id[rid]["open"], by_id[rid]["refusal"]) == (None, None, None), rid
+    assert not any(by_id[rid]["effect"] for rid in ("refuses_reversed", "tuples", "same_cover", "apart", "nonempty"))
+    assert by_id["refuses_reversed"]["refusal"] == {"exception": "ValueError", "cond": "any((s > e for s, e in ranges))"}
+
+
+def test_the_restatement_explains_before_and_after_only_where_an_effect_is_stated():
+    """The line saying what before and after mean appears only beside an effect, and an effect is stated as one. No
+    other restatement changes, so every shipped example's confirmation still matches its premises."""
+    text = premises.restatement(premises.compile_premises(seated("ranges.form.json", {"merge_ranges": shipped_ranges(UNMODIFIED, NEW_LIST)}), "merge_ranges"))
+    assert "  Relation unmodified: always, this effect holds: after.ranges == ranges. The brief: \"The input list is not modified.\"\n" in text
+    assert "  Relation new_list: always, this effect holds: raised is not None or result is not after.ranges. The brief: \"Return a new list\"\n" in text
+    assert "  " + premises.EFFECTS.format(named="after.ranges is the object passed as ranges") + "\n" in text
+    assert "  Outside its refusals, it returns.\n" in text and "Not decided by these premises" not in text
+    plain = premises.restatement(premises.compile_premises(seated("ranges.form.json", {"merge_ranges": shipped_ranges()}), "merge_ranges"))
+    assert "after" not in plain and "effect" not in plain
+    for path in sorted(EXAMPLES.glob("*.form.json")):
+        code, built = contract.seat_contract(json.loads(path.read_text()))
+        assert code == "ok", path.name
+        for qualname in contract.call_order(built):
+            assert premises.state(built, qualname) == "known", (path.name, qualname)
+            assert "after.<input>" not in premises.restatement(premises.compile_premises(built, qualname))
+
+
+def test_an_effect_is_unobserved_on_a_record_and_neither_refutes_nor_confirms_it(monkeypatch):
+    """A record carries no after-state, so an effect relation is never sent to the evaluator and is named unobserved
+    at every record: with the effects added, every record is decided exactly as without them, and no effect is cited.
+    A function stated by effects alone decides nothing on a record, not even through the closure."""
+    plain = confirmed(seated("ranges.form.json", {"merge_ranges": shipped_ranges()}))
+    effected = confirmed(seated("ranges.form.json", {"merge_ranges": shipped_ranges(UNMODIFIED, NEW_LIST)}))
+    records = [
+        returns("merge_ranges([(1, 3), (2, 4)])", "[(1, 4)]", "r0"),
+        returns("merge_ranges([(1, 3), (2, 4)])", "[(1, 3), (2, 4)]", "r1"),
+        returns("merge_ranges([])", "[]", "r2"),
+        raised("merge_ranges([(3, 1)])", "ValueError", "r3"),
+        raised("merge_ranges([(1, 2)])", "TypeError", "r4"),
+        returns("merge_ranges([(3, 1)])", "[]", "r5"),
+    ]
+    sent: list = []
+    real = premises._evaluate
+
+    def evaluate(spec, eng=None, timeout_s=120):
+        sent.append([r["id"] for r in spec.get("relations") or []])
+        return real(spec, eng, timeout_s)
+
+    monkeypatch.setattr(premises, "_evaluate", evaluate)
+    code, judged = premises.decide_records(effected, "merge_ranges", records)
+    assert code == "checked" and judged == premises.decide_records(plain, "merge_ranges", records)[1]
+    assert sent[0] == ["refuses_reversed", "tuples", "same_cover", "apart", "nonempty"]
+    assert not {"unmodified", "new_list"} & {i for j in judged.values() for i in j["by"]}
+    assert verdict(judged["r4"]) == ("contradicts:relation:returns", "!=raises:TypeError", ["returns"])
+    only = confirmed(seated("ranges.form.json", {"merge_ranges": {"status": "proposed", "inputs": {"ranges": "list"}, "relations": [UNMODIFIED, NEW_LIST]}}))
+    compiled = premises.compile_premises(only, "merge_ranges")
+    assert not premises._closes(compiled) and "Outside its refusals" not in premises.restatement(compiled)
+    sent.clear()
+    code, judged = premises.decide_records(only, "merge_ranges", records)
+    assert code == "checked" and all(verdict(j) == ("not_entailed", None, []) for j in judged.values()) and len(judged) == len(records) and sent == []

@@ -1293,6 +1293,7 @@ RELATION_BUILTINS = frozenset({"abs", "all", "any", "bool", "dict", "enumerate",
 # relation evaluates to where the brief says nothing (the witness is then the teacher's question, never refuted);
 # ``refuses(f, *args)``, whether another function's premises refuse that call, read from its refusal relation.
 RELATION_NAMES = frozenset({"SILENT", "refuses"})
+RELATION_AFTER = "after"
 
 
 def _outcome_ok(outcome: object) -> bool:
@@ -1323,22 +1324,30 @@ def _conditions_ok(conditions: object, params: set) -> bool:
     return True
 
 
-def _relation_ok(holds: object, names: set) -> bool:
+def _relation_ok(holds: object, names: set, inputs: set | frozenset = frozenset()) -> bool:
     """A relation's expression (pure): it parses as one expression and reads only the given names, ``result``,
-    ``raised``, allowlisted builtins, ``RELATION_NAMES`` and its own comprehension variables; no dunder, no forbidden
-    name, no lambda.
-    Calling another function's defining relation is by that function's name, which ``names`` includes."""
-    if not isinstance(holds, str) or not holds.strip():
+    ``raised``, allowlisted builtins, ``RELATION_NAMES``, its own comprehension variables and ``after.<input>`` for a
+    declared input (``inputs``); no dunder, no forbidden name, no lambda.
+    Calling another function's defining relation is by that function's name, which ``names`` includes.
+    ``after`` (``RELATION_AFTER``) is read only as ``after.<input>``, the argument object itself after the call: read
+    any other way, or in a function with a parameter named ``after``, the relation is refused."""
+    if not isinstance(holds, str) or not holds.strip() or RELATION_AFTER in inputs:
         return False
     try:
         tree = ast.parse(holds, mode="eval")
     except SyntaxError:
         return False
+    after = {
+        id(node.value) for node in ast.walk(tree)
+        if isinstance(node, ast.Attribute) and isinstance(node.value, ast.Name) and node.value.id == RELATION_AFTER and node.attr in inputs and isinstance(node.ctx, ast.Load)
+    }
     bound = {target.id for node in ast.walk(tree) if isinstance(node, ast.comprehension) for target in ast.walk(node.target) if isinstance(target, ast.Name)}
-    allowed = names | {"result", "raised"} | RELATION_BUILTINS | RELATION_NAMES | bound
+    allowed = (names | {"result", "raised"} | RELATION_BUILTINS | RELATION_NAMES | bound) - {RELATION_AFTER}
     for node in ast.walk(tree):
         if isinstance(node, ast.Lambda | ast.NamedExpr | ast.Await | ast.Yield | ast.YieldFrom):
             return False
+        if isinstance(node, ast.Name) and node.id == RELATION_AFTER and id(node) in after:
+            continue
         if isinstance(node, ast.Name) and (node.id not in allowed or node.id in decisions.FORBIDDEN_NAMES or decisions.is_dunder(node.id)):
             return False
         if isinstance(node, ast.Attribute) and node.attr.startswith("_"):
@@ -1415,7 +1424,7 @@ def _premises_ok(premises: object, function_names: set) -> bool:
     for relation in premises.get("relations", []) if isinstance(premises.get("relations", []), list) else [None]:
         if not (isinstance(relation, dict) and set(relation) == {"id", "when", "holds", "clause"} and isinstance(relation["id"], str) and relation["id"] and relation["id"] not in ids):
             return False
-        if not (_conditions_ok(relation["when"], params) and _relation_ok(relation["holds"], params | function_names) and isinstance(relation["clause"], str) and relation["clause"]):
+        if not (_conditions_ok(relation["when"], params) and _relation_ok(relation["holds"], params | function_names, params) and isinstance(relation["clause"], str) and relation["clause"]):
             return False
         ids.add(relation["id"])
     return bool(ids)

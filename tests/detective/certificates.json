@@ -53,6 +53,16 @@
     "refusal": "",
     "standing": "incomplete"
   },
+  "uroboros/harness/premises.py::_defines": {
+    "cut_reasons": [
+      "mutant_wall_undetermined",
+      "coverage_truncated",
+      "invalid_verification"
+    ],
+    "function_digest": "dd59bd2a6bdcb45e",
+    "refusal": "",
+    "standing": "ungateable"
+  },
   "uroboros/harness/premises.py::_refusal": {
     "cut_reasons": [
       "budget_exhausted",

@@ -399,3 +399,66 @@ def test_a_derived_value_is_asserted_by_type_and_value(tmp_path):
         (tmp_path / label).mkdir()
         outcomes = run_pytest(tmp_path / label, "usage_bill.py", module + total, suite_text)
         assert outcomes and all(outcomes.values()) == (label == "right"), (label, outcomes)
+
+
+# ── Effects: what a call does to its arguments (docs/ARCHITECTURE.md, item 16) ──────────────────────────────────────
+
+UNMODIFIED = {"id": "unmodified", "when": [], "holds": "after.ranges == ranges", "clause": "The input list is not modified."}
+NEW_LIST = {"id": "new_list", "when": [], "holds": "raised is not None or result is not after.ranges", "clause": "Return a new list"}
+
+
+def effected_ranges() -> dict:
+    """The shipped merge_ranges premises with the two effect relations added and the ``unexpressed`` obligation they
+    state dropped, confirmed: a fixture, never the example itself (which stays as confirmed until a fresh call
+    confirms the change)."""
+    given = json.loads((EXAMPLES / "ranges.form.json").read_text())["body"][0]["premises"]
+    given = {key: copy.deepcopy(value) for key, value in given.items() if key not in ("confirmation", "authored", "unexpressed")}
+    return with_premises("ranges.form.json", "merge_ranges", {**given, "status": "proposed", "relations": [*given["relations"], UNMODIFIED, NEW_LIST]})
+
+
+@functools.cache
+def _effected() -> str:
+    return json.dumps(teaching.derive(effected_ranges(), "merge_ranges"))
+
+
+def test_an_effect_is_its_own_test_on_a_named_argument_beside_the_literal_calls():
+    """Each effect is one test over the points the properties are checked at, refused ones among them: the argument
+    bound to a name, the call made with it, the input bound to its own literal and ``after.ranges`` to the object.
+    The literal-call tests stay as they were, for Detective's call sites."""
+    taught = json.loads(_effected())
+    tests = {t["premise"]: t for t in taught["tests"]}
+    assert tests["unmodified"]["kind"] == tests["new_list"]["kind"] == "effect"
+    assert tests["unmodified"]["cases"] == tests["new_list"]["cases"] == tests["apart"]["cases"]
+    assert any("raises" in c for c in tests["unmodified"]["cases"]) and any("raises" not in c for c in tests["unmodified"]["cases"])
+    shipped = derived("ranges.form.json", "merge_ranges")
+    assert {t["name"] for t in taught["tests"] if t["kind"] != "effect"} == {t["name"] for t in shipped["tests"]}  # the points move with the digest
+    text = teaching.render(taught)
+    tree = ast.parse(text)
+    effect = next(f for f in tree.body if isinstance(f, ast.FunctionDef) and f.name == "test_merge_ranges_premise_unmodified_effect")
+    calls = [ast.unparse(n) for n in ast.walk(effect) if isinstance(n, ast.Call) and isinstance(n.func, ast.Name) and n.func.id == "merge_ranges"]
+    assert calls and set(calls) == {"merge_ranges(x_ranges)"}
+    assert "        held = after.ranges == ranges\n" in text and "    x_ranges = [(" in text
+    literal = next(f for f in tree.body if isinstance(f, ast.FunctionDef) and f.name == "test_merge_ranges_premise_apart_holds")
+    assert all(isinstance(a, ast.List) for n in ast.walk(literal) if isinstance(n, ast.Call) and isinstance(n.func, ast.Name) and n.func.id == "merge_ranges" for a in n.args)
+
+
+def test_derived_effect_tests_catch_sorting_in_place_returning_the_input_and_mutating_before_refusing(tmp_path):
+    """Each mutant fails exactly the effect it breaks, and a correct merge passes everything. Without the effects the
+    derived tests pass all three: the literal-call tests bind the relation's inputs to their own literals, so no
+    property sees what a call did to its argument."""
+    built = effected_ranges()
+    effected = "\n".join(built["test_imports"]) + "\n\n\n" + teaching.render(json.loads(_effected()))
+    mutants = {
+        "right": (RANGES, set()),
+        "sorts_in_place": (RANGES.replace("    merged = []\n", "    ranges.sort()\n    merged = []\n"), {"test_merge_ranges_premise_unmodified_effect"}),
+        "returns_its_input": (RANGES.replace("    return merged\n", "    if merged == ranges:\n        return ranges\n    return merged\n"), {"test_merge_ranges_premise_new_list_effect"}),
+        "mutates_before_refusing": (RANGES.replace("            raise ValueError", "            ranges.clear()\n            raise ValueError"), {"test_merge_ranges_premise_unmodified_effect"}),
+    }
+    for label, (module, failing) in mutants.items():
+        assert label == "right" or module != RANGES, label
+        (tmp_path / label).mkdir()
+        outcomes = run_pytest(tmp_path / label, "ranges.py", module, effected)
+        assert outcomes and {t for t, passed in outcomes.items() if not passed} == failing, (label, outcomes)
+        (tmp_path / f"{label}_shipped").mkdir()
+        outcomes = run_pytest(tmp_path / f"{label}_shipped", "ranges.py", module, suite("ranges.form.json", "merge_ranges"))
+        assert outcomes and all(outcomes.values()), (label, outcomes)

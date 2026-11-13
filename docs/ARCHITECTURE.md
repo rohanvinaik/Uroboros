@@ -450,7 +450,7 @@ Unknowns, each with the observation that settles it:
 - **Budget.** At most one rewrite and one question per function per run, recorded.
 - **Frozen interfaces, in `uroboros/harness/taste.py`** (pure over `plan --json`'s record): `regions(record) -> {qualname: read}` and `next_move(read) -> leave | ask | rewrite | report`.
 
-**16. Effects in premises** (planned).
+**16. Effects in premises** (the vocabulary built 2026-11-12, on fixtures; `merge_ranges` itself not yet converted).
 - **The vocabulary.** In a relation, an input's name is its value before the call. That is what it already means: derived tests bind a relation's inputs to their own literals, apart from the argument the call receives. `after.<input>` is the argument object itself after the call.
   - "Not modified" is `after.ranges == ranges`.
   - "A new list" is `raised is not None or result is not after.ranges`.
@@ -465,6 +465,21 @@ Unknowns, each with the observation that settles it:
   - Deciding effects on witnesses would need Detective's records to carry each argument's after-state. That is out of scope here, and no issue is filed without the owner.
 - **Constraint.** builder-measure is converging `_defines`, `_refusal`, `_verdict` and `_rules_say`. Item 16 leaves those four functions untouched until that measurement is committed.
 - **Checks.** Derived tests catch an implementation that sorts in place, one that returns its input, and one that mutates before refusing. No other example's verdict or digest changes. The authoring gate passes, and so does the full suite.
+- **Built.** The interfaces are frozen in `premises`' docstring ("Effects") and implemented in `contract._relation_ok`, `premises.compile_premises`, the restatement, `decide_records` and `teaching`. The four functions under measurement, and `_relations_say`, are unchanged.
+  - An effect is always a property, whatever its form: `result == after.ranges` defines nothing and `(raised == 'ValueError') == (after.ranges != ranges)` refuses nothing, so no reference ever reads `after`. `premises.effects` names a function's effects.
+  - An effect does not bring in the closure (`_closes` counts no effect). Otherwise a function stated by effects alone would refute a raise on a record, and the effect would have decided it.
+  - Every shipped example's restatement digest is unchanged, and each still reads `known`.
+  - The fixture is the shipped `merge_ranges` premises with `unmodified` (`after.ranges == ranges`) and `new_list` (`raised is not None or result is not after.ranges`) added and the `unexpressed` item dropped. The derived tests pass a correct merge. Each mutant fails exactly the effect it breaks: sorting in place fails `unmodified`, returning its input when it is already merged fails `new_list`, and clearing its input before refusing fails `unmodified`. The shipped derived tests pass all three mutants.
+  - On records, the fixture gives exactly the verdicts the premises give without the effects, and no effect is cited. A function stated by effects alone decides nothing on a record.
+- **Found while building, then repaired.** "An input's name is its value before the call" held in the derived tests, but the deciders originally shared mutable input objects across relations.
+  - `_relation_ok` admits method calls, so `ranges.reverse() is None` passes.
+  - At one record the evaluator gives every relation the same input objects. Measured: with that relation first, `result == ranges` then refutes a correct record.
+  - In the authoring gate, the reference binds its parameters to the intent test's own argument objects. `refuses(f, x)` and `f(x)` in a relation pass the relation's objects on to f.
+  - The repair snapshots the argument graph for each relation and each nested reference/refusal call. Internal aliases survive within a snapshot, while mutation cannot reach another relation or its caller. The plain reference source and teaching driver use the same before-state discipline; SILENT retains its identity. The decision functions under measurement remain unchanged. Twelve isolation tests exercise the public witness, reference, derive and gate paths.
+- **Open.**
+  - The confirmation sheet and local confirmer now share `harness.confirmation.GLOSSARY`, including `after` and unobserved effects. The restatement's `unexpressed` wording is kept because `percent_of`'s digest covers it; it remains to be reconciled in a separately confirmed revision.
+  - The derived points hold tuple pairs only, though the domain admits list pairs. After the conversion, list pairs are checked only by the authored test the obligation cites today, which the confirmation would no longer bind, unless teaching learns to generate list elements.
+  - `judged` does not carry "unobserved", since its shape is frozen. An effect is named unobserved in the relations' answer and by `premises.effects`.
 
 **(e), measured 2026-11-12** (`uroboros/harness/teaching.py`, `scripts/teaching_measure.py`): yes, derived tests are as strong as authored ones.
 - **The method.** Intent tests are derived from each function's confirmed premises alone. Points come from the premises' own constants; each test names the premise it comes from; and every expected value is computed by the premises' reference in the sandbox.
