@@ -87,7 +87,8 @@ def test_double_truncation_reaches_runtime_body_and_ordinary_admission(tmp_path,
     evidence = request_repair(inquiry)
     assert evidence['judgment'] == 'representation_incomplete'
     assert evidence['rejected'] == []
-    assert evidence['fill_failure']['reply'] == PARTIALS[-1]
+    assert 'fill_failure' not in evidence
+    assert inquiry['repair']['fill_failure']['reply'] == PARTIALS[-1]
     candidate = json.loads((out / 'inquiry_01/candidate.json').read_text())
     assert candidate['status'] == 'proposed' and candidate['disposition'] == 'proposed_for_play'
     assert len(checks.calls) == 1

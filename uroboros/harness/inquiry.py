@@ -33,6 +33,14 @@ These bounds and the closed capability grammar are policy limitations, not measu
 failures of the algorithm. The model proposes its own discriminating experiments.
 
 The result has format, status, basis, runtime, episodes, knowledge and residuals.
+Selections supply inline Python; empty/file-only execute proposals are named refusals.
+The request carries semantic repair diagnostics, not raw truncated AST/wire records.
+Full repair evidence remains in the transcript. ``knowledge.constraints`` retains
+exact static tool refusals, revalidated against the current source/operation/policy
+on restoration. They suppress repeated execution and guide the next selection,
+including without a model claim. ``refusal_reused`` consumes a selection and retains
+the original refusal provenance. Constraints are neither facts nor behavioral
+exclusions; runtime faults, resource limits and missing results remain retryable.
 ``knowledge`` separates ``facts`` (actual completed compiler/runtime observations,
 scoped by operation, exact source and runtime/worker/policy) from
 ``hypotheses`` (every nonempty model claim, always proposed and framed hypothetical)
@@ -65,6 +73,7 @@ import copy
 import hashlib
 import inspect
 import json
+import re
 import subprocess
 import sys
 import tempfile
@@ -73,8 +82,8 @@ from pathlib import Path
 from . import detective, local_calls
 from . import repair as identities
 
-FORMAT = "uroboros.inquiry/2"
-POLICY = "bounded-experiments/4"
+FORMAT = "uroboros.inquiry/3"
+POLICY = "bounded-experiments/5"
 MAX_SOURCE = 4096
 MAX_NODES = 128
 MAX_BUDGET = 8
@@ -90,7 +99,8 @@ FORM: dict = {
     "required": ["operation", "source", "claim", "revision_of"],
     "properties": {
         "operation": {"type": "string", "enum": ["compile", "evaluate", "execute", "hypothesize", "stop"]},
-        "source": {"type": "string", "maxLength": MAX_SOURCE},
+        "source": {"type": "string", "maxLength": MAX_SOURCE,
+                   "description": "Inline Python source, never a filename, path, Markdown fence or JSON AST. Execute defines the target and assigns a concrete call to result."},
         "claim": {"type": "string", "maxLength": 1024},
         "revision_of": {"enum": [None]},
     },
@@ -575,12 +585,64 @@ def _check_disposition(observation: dict) -> str:
     return "unresolved"
 
 
+
+def _source_contract(operation: str, source: str) -> str:
+    """Reject empty/file-only execute selections; never open or infer a file's contents."""
+    if operation == "execute" and (not source.strip() or re.fullmatch(r"[\w./\\-]+\.py", source.strip())):
+        return "inquiry:inline_source_required"
+    return "admitted"
+
+
+def _static_refusal(operation: str, source: str) -> dict | None:
+    """Recomputable tool limitation, not a behavioral observation or transient fault.
+
+    Compile errors retain the compiler's diagnostic path. Runtime limits, missing
+    results, transport failures and exceptions are deliberately not cached here.
+    """
+    code = _source_contract(operation, source)
+    if code == "admitted":
+        if operation == "evaluate":
+            code = expression_policy(source)
+        elif operation == "execute":
+            if _compile(source)["status"] != "compiled":
+                return None
+            code = execution_policy(source)
+            if code == "inquiry:execution_syntax":
+                return None
+    return None if code == "admitted" else {"status": "refused", "code": code}
+
+
+def _repair_context(repair: dict) -> dict:
+    """Keep semantic diagnostics; omit raw wire/partial AST records from selection.
+
+    The complete original repair is retained in the transcript's final residual.
+    Representation failures give no valid candidate to copy or exclude. Exclusion
+    and retained-point enforcement remain owned by the ordinary line consumers.
+    """
+    fields = ("judgment", "ending", "decision", "observations", "prior_code",
+              "instruction", "witnesses", "basis", "rejected")
+    context = {key: copy.deepcopy(repair[key]) for key in fields if key in repair}
+    diagnosis = repair.get("diagnosis")
+    if isinstance(diagnosis, dict):
+        context["diagnosis"] = {key: copy.deepcopy(diagnosis[key]) for key in fields if key in diagnosis}
+    return context
+
+
 def _feedback(observation: dict) -> str | None:
     """Explain how to revise an unsupported experiment without supplying its answer."""
-    if observation.get("code") == "inquiry:function_shape":
+    code = observation.get("code", "")
+    if code == "inquiry:inline_source_required":
+        return "Write the actual Python program in source, not a filename or path. Define the target function with its fixed signature, then call it on a concrete input and assign the output to result. No file is opened by this tool."
+    if code == "inquiry:private_name":
+        return "Use public local names without a leading underscore or double underscore; private names are reserved by the observer."
+    if code == "inquiry:attribute_not_allowed":
+        return "Use indexing, allowed builtins and explicit loops. Only direct list.append(value) is an admitted attribute operation; do not extract methods or reference a module/file."
+    if code == "inquiry:function_shape":
         return "Use plain functions without decorators or type parameters. Parameter and return annotations may only be builtin type names (" + ", ".join(ANNOTATION_TYPES) + ") or omitted. Calls, attributes and composite annotation expressions are outside this experiment grammar."
     if observation.get("code") == "inquiry:no_result":
         return "The experiment completed without binding result. Call your function with concrete inputs that test your claim and assign its output to result. Defining a function alone does not produce a result observation."
+    if observation.get("status") == "refused":
+        return "Revise the source or operation to fit the stated experiment grammar and bounds. This refusal describes the tool, not whether your intended algorithm is correct. Repeating the identical source and operation cannot resolve it."
     return None
 
 
@@ -594,7 +656,7 @@ def _references(refs: object, proposals: dict, operation: str, source: str, basi
 
 def _knowledge(memory: object, basis: str, runtime: dict) -> dict | str:
     """Reuse exact closed experiments; partition proposed applicability by contract basis."""
-    empty = {"facts": [], "hypotheses": [], "checks": [], "historical_hypotheses": [], "historical_checks": []}
+    empty = {"facts": [], "hypotheses": [], "checks": [], "historical_hypotheses": [], "historical_checks": [], "constraints": []}
     if memory is None:
         return empty
     if type(memory) is not dict:
@@ -634,6 +696,26 @@ def _knowledge(memory: object, basis: str, runtime: dict) -> dict | str:
             return "inquiry:memory_invalid"
         if not _references(fact.get("assumption_refs"), proposals, operation, source, fact.get("basis")):
             return "inquiry:memory_invalid"
+    seen_constraints = set()
+    fact_keys = {fact["experiment"] for fact in knowledge["facts"]}
+    for constraint in knowledge["constraints"]:
+        if not isinstance(constraint, dict) or constraint.get("standing") != "tool_constraint" or constraint.get("scope") != scope:
+            return "inquiry:memory_invalid"
+        operation, source = constraint.get("operation"), constraint.get("source")
+        if operation not in ("compile", "evaluate", "execute") or type(source) is not str or len(source) > MAX_SOURCE:
+            return "inquiry:memory_invalid"
+        key = _experiment_key(scope, operation, source)
+        expected = _static_refusal(operation, source)
+        if expected is None or constraint.get("experiment") != key or key in seen_constraints or key in fact_keys:
+            return "inquiry:memory_invalid"
+        if identities.candidate_key(constraint.get("observation")) != identities.candidate_key(expected):
+            return "inquiry:memory_invalid"
+        if constraint.get("feedback") != _feedback(expected):
+            return "inquiry:memory_invalid"
+        provenance = constraint.get("provenance")
+        if not isinstance(provenance, dict) or type(provenance.get("transcript")) is not str or type(provenance.get("episode")) is not int or provenance["episode"] < 0:
+            return "inquiry:memory_invalid"
+        seen_constraints.add(key)
     checks = knowledge["historical_checks"] + knowledge["checks"]
     for check in checks:
         if not isinstance(check, dict) or type(check.get("basis")) is not str or check.get("scope") != scope:
@@ -654,6 +736,7 @@ def _knowledge(memory: object, basis: str, runtime: dict) -> dict | str:
         return "inquiry:memory_invalid"
     return copy.deepcopy({
         "facts": knowledge["facts"],
+        "constraints": knowledge["constraints"],
         "hypotheses": [row for row in hypotheses if row["basis"] == basis],
         "checks": [row for row in checks if row["basis"] == basis],
         "historical_hypotheses": [row for row in hypotheses if row["basis"] != basis],
@@ -671,7 +754,7 @@ def investigate(contract, qualname, repair, folder, model_key, *, chat=None, bud
         "sandbox": detective.sandbox_state(), "policy": POLICY,
         "worker_digest": hashlib.sha256(_WORKER.encode()).hexdigest(),
         "policy_digest": _digest({
-            "definitions": [inspect.getsource(function) for function in (expression_policy, execution_policy, _node_policy, _identity_operand, _target_roots, _inert_annotation)],
+            "definitions": [inspect.getsource(function) for function in (expression_policy, execution_policy, _node_policy, _identity_operand, _target_roots, _inert_annotation, _source_contract, _static_refusal)],
             "names": list(NAMES), "nodes": [node.__name__ for node in (*_NODES, *_STATEMENTS)],
             "annotation_types": list(ANNOTATION_TYPES),
             "source_limit": MAX_SOURCE, "node_limit": MAX_NODES, "timeout": TIMEOUT,
@@ -680,7 +763,7 @@ def investigate(contract, qualname, repair, folder, model_key, *, chat=None, bud
     scope = _digest(runtime)
     result: dict = {
         "format": FORMAT, "status": "refused", "basis": None, "scope": scope, "runtime": runtime,
-        "episodes": [], "knowledge": {"facts": [], "hypotheses": [], "checks": [], "historical_hypotheses": [], "historical_checks": []}, "residuals": [],
+        "episodes": [], "knowledge": {"facts": [], "hypotheses": [], "checks": [], "historical_hypotheses": [], "historical_checks": [], "constraints": []}, "residuals": [],
     }
     transcript = folder / "inquiry.json"
     if transcript.exists():
@@ -710,18 +793,20 @@ def investigate(contract, qualname, repair, folder, model_key, *, chat=None, bud
         result["residuals"].append({"code": "inquiry:input_invalid"})
         return finish("refused")
     result["basis"] = basis
+    result["repair"] = copy.deepcopy(repair)
     knowledge = _knowledge(memory, basis, runtime)
     if isinstance(knowledge, str):
         result["residuals"].append({"code": knowledge})
         return finish("refused")
     result["knowledge"] = knowledge
     facts = {fact["experiment"]: fact for fact in knowledge["facts"]}
+    constraints = {row["experiment"]: row for row in knowledge["constraints"]}
     for index in range(budget):
         form = copy.deepcopy(FORM)
         form["properties"]["revision_of"]["enum"] += [hypothesis["id"] for hypothesis in knowledge["hypotheses"]]
         prompt = json.dumps({
-            "task": "Investigate the current difficulty. Synthesize your own small discriminating experiment from the rejected code and claim; there is no external expected-answer oracle. Choose compile for syntax, evaluate for one expression, execute for a self-contained Python algorithm (set final variable result), hypothesize, or stop. Compiler/runtime facts have only their recorded scope. Hypotheses are not correctness verdicts. Use earlier diagnostics to revise the next question.",
-            "contract": contract, "function": qualname, "repair": repair, "prior_code": repair.get("prior_code"),
+            "task": "Investigate the current difficulty. Synthesize your own small discriminating experiment from the rejected code and claim; there is no external expected-answer oracle. Choose compile for syntax, evaluate for one expression, execute for a self-contained Python algorithm (set final variable result), hypothesize, or stop. The source field contains actual inline Python text, never the contract path or a filename. To produce a candidate, define the target function with its exact signature and call it on a concrete input, assigning the output to result. Compiler/runtime facts have only their recorded scope. Hypotheses are not correctness verdicts. Use earlier diagnostics to revise the next question.",
+            "contract": contract, "function": qualname, "repair": _repair_context(repair),
             "basis": basis,
             "hypothetical_frames": "Keep alternatives proposed. To revise one, choose its known current-basis id as revision_of and supply your new source and claim. Historical frames are not applicable to this intent. Runtime facts can be reused only for their exact source/runtime check. Compilation/returning checks only that experiment; an assertion failure does not automatically refute unrelated prose.",
             "allowed_names": NAMES, "expression_policy": POLICY,
@@ -734,7 +819,8 @@ def investigate(contract, qualname, repair, folder, model_key, *, chat=None, bud
             },
             "unsupported": ["project imports/calls (write a self-contained experiment)", "attribute access other than direct list.append", "imports", "comprehensions", "exponentiation", "indirect calls", "builtin/function rebinding", "decorators", "type parameters", "annotations beyond plain builtin type names", "exception handlers", "object identity except types and None/bool singletons"],
             "remaining_selections": budget - index, "knowledge": knowledge,
-            "episodes": [{**{key: item for key, item in episode.items() if key != "selection"}, "proposal": episode["selection"].get("value")} for episode in result["episodes"]],
+            "constraint_rule": "Tool constraints reject only that exact source/operation under this policy. Revise your experiment using the recorded feedback; an unchanged refused selection consumes a selection but is not rerun. They never judge the intended algorithm. Runtime faults remain retryable.",
+            "episodes": [{**{key: item for key, item in episode.items() if key != "selection"}, "proposal": episode["selection"].get("value")} for episode in result["episodes"][-1:]],
         }, ensure_ascii=False)
         try:
             selected = local_calls.ask(model_key, prompt, form, "inquiry", chat=chat)
@@ -784,9 +870,20 @@ def investigate(contract, qualname, repair, folder, model_key, *, chat=None, bud
         episode["experiment"] = key
         if key in facts:
             episode.update({"status": "reused", "observation": copy.deepcopy(facts[key]["observation"]), "origin": facts[key]["provenance"]})
+        elif key in constraints:
+            prior = constraints[key]
+            episode.update({"status": "refusal_reused", "observation": copy.deepcopy(prior["observation"]), "origin": prior["provenance"]})
+            result["residuals"].append({"code": prior["observation"]["code"], "episode": index, "reused": True})
         else:
-            observation = {"compile": _compile, "evaluate": _evaluate, "execute": _execute}[operation](source)
+            refusal = _static_refusal(operation, source)
+            observation = refusal if refusal is not None else {"compile": _compile, "evaluate": _evaluate, "execute": _execute}[operation](source)
             episode["observation"] = observation
+            if refusal is not None:
+                constraint = {"standing": "tool_constraint", "experiment": key, "scope": scope,
+                              "operation": operation, "source": source, "observation": copy.deepcopy(refusal),
+                              "provenance": provenance, "feedback": _feedback(refusal)}
+                constraints[key] = constraint
+                knowledge["constraints"].append(constraint)
             if _observed(observation, operation):
                 episode["status"] = "observed"
                 fact = {
@@ -807,7 +904,7 @@ def investigate(contract, qualname, repair, folder, model_key, *, chat=None, bud
                 "assumption_refs": list(refs), "basis": basis, "scope": scope, "experiment": key,
                 "operation": operation, "source": source, "observation": copy.deepcopy(episode["observation"]),
                 "disposition": _check_disposition(episode["observation"]), "provenance": provenance,
-                "reused": episode["status"] == "reused",
+                "reused": episode["status"] in {"reused", "refusal_reused"},
                 **({"feedback": feedback} if feedback is not None else {}),
             })
     # The line attaches this result to its repair record after return. Retain a

@@ -62,6 +62,12 @@
     "refusal": "",
     "standing": "incomplete"
   },
+  "uroboros/harness/inquiry.py::_source_contract": {
+    "cut_reasons": [],
+    "function_digest": "b3450f5aaf24d5c2",
+    "refusal": "",
+    "standing": "complete"
+  },
   "uroboros/harness/learning_inquiry.py::_target_call": {
     "cut_reasons": [],
     "function_digest": "7c7702f9823ac6ac",

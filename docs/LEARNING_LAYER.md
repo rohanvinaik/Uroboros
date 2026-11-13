@@ -51,3 +51,5 @@ Deterministic experiments establish the finite-family mechanism; a live consumpt
 
 
 [Stage 22](INQUIRY_PROGRESS.md) corrects compiler-owned local spelling at the producer. Regenerated designs use public, collision-free names. A fold reaches real observation; scan_merge now exposes the separate unsupported Raise operation. The latter remains unobserved until that capability is implemented and checked. Neither a name refusal nor an unsupported statement supplies a behavioral elimination.
+
+Inquiry additionally retains exact static tool refusals as `knowledge.constraints`. These guide selection and suppress repeated unsupported experiments; they never enter `learning.retain`, form output buckets, or eliminate a program. Candidate extraction and learning harvest both validate the record and consume only facts. A ledger claiming both a returned fact and a refusal for one exact experiment is invalid.

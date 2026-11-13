@@ -206,7 +206,7 @@ def test_invalid_budgets_refuse_before_any_model_call(tmp_path, budget):
 def test_zero_budget_preserves_the_unresolved_question_without_an_observation(tmp_path):
     result = inquiry.investigate(UNIT, "f", REPAIR, tmp_path, contract.LINE_MODEL, budget=0)
     assert result["status"] == "budget_exhausted" and result["episodes"] == []
-    assert result["knowledge"] == {"facts": [], "hypotheses": [], "checks": [], "historical_hypotheses": [], "historical_checks": []}
+    assert result["knowledge"] == {"facts": [], "hypotheses": [], "checks": [], "historical_hypotheses": [], "historical_checks": [], "constraints": []}
     assert result["residuals"] == [{"code": "inquiry:budget_exhausted", "question": REPAIR}]
 
 
