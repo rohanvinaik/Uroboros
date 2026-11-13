@@ -4019,6 +4019,9 @@ def main(argv: list | None = None) -> int:
     line.add_argument("--repair-memory", help="reuse matching evidence from an earlier run's repair-memory.json")
     line.add_argument("--learning-memory", help="apply retained exact distinctions from this learning ledger")
     line.add_argument("--learning-budget", type=int, default=0, choices=range(9), help="new finite-family learning questions per open function; retained constraints always apply")
+    from . import project
+
+    project.configure_parser(commands.add_parser("project", help="run or resume bounded construction revisions under a fixed module contract"))
     build_parser = commands.add_parser("build", help="derive and confirm a contract from a brief, then run the local coding line")
     build_parser.add_argument("input", help="a framed JSON brief, or a text brief with --path")
     build_parser.add_argument("--path", help="module path for a text brief")
@@ -4029,6 +4032,7 @@ def main(argv: list | None = None) -> int:
     build_parser.add_argument("--taste", action="store_true")
     build_parser.add_argument("--learning-memory")
     build_parser.add_argument("--learning-budget", type=int, default=2, choices=range(9))
+    build_parser.add_argument("--design-budget", type=int, default=2, choices=range(9), help="bounded construction changes after decomposition handbacks; zero uses the original line")
     learned = commands.add_parser("learn", help="propagate retained distinctions and select bounded questions across a declared project")
     learned.add_argument("manifest")
     learned.add_argument("--out", required=True)
@@ -4087,7 +4091,9 @@ def main(argv: list | None = None) -> int:
         from .premises import premises_command
 
         return premises_command(Path(args.contract), args.by if args.confirm else None, Path(args.out) if args.out else None, confirmer)
-    args.model = args.model or (LINE_MODEL if args.command in ("line", "request", "build") else DEFAULT_MODEL)
+    args.model = args.model or (LINE_MODEL if args.command in ("line", "request", "build", "project") else DEFAULT_MODEL)
+    if args.command == "project":
+        return project.command(args, args.model)
     if args.command == "build":
         from .build import build
 
@@ -4102,7 +4108,8 @@ def main(argv: list | None = None) -> int:
             return 2
         result = build(spec, Path(args.out), args.model, target=Path(args.target) if args.target else None,
                        ceiling=args.ceiling, inquiry_budget=args.inquiry_budget, taste=args.taste,
-                       learning_memory_file=Path(args.learning_memory) if args.learning_memory else None, learning_budget=args.learning_budget)
+                       learning_memory_file=Path(args.learning_memory) if args.learning_memory else None, learning_budget=args.learning_budget,
+                       design_budget=args.design_budget)
         print(f"build: {result['outcome']} ({result['stage']})")
         if result.get("artifacts", {}).get("build"):
             print(f"record: {result['artifacts']['build']}")

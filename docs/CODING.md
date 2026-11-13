@@ -25,6 +25,23 @@ Inquiry replies can revise a current hypothesis by its ID while preserving its a
 
 `--taste` runs the optional form pass after a baseline is admitted. The line's `selected` points to the retained delivery. Failed or unmeasurable improvements leave that baseline available, with the optional pass's own evidence preserved.
 
+## Continue after a construction failure
+
+`uroboros project CONTRACT --out RUN` runs the coding line under a durable construction controller. On a typed `decompose` hand-back it can ask the local model for a finite alternative from the existing scaffold catalogue, preserving the fixed interface, confirmed premises, domain, effects and intent tests. The changed construction runs through the whole line again. A design proposal cannot inherit the previous admission.
+
+```sh
+uv run uroboros --model qwen3.5-4b project CONFIRMED.json --out PROJECT_RUN --taste
+uv run uroboros --model qwen3.5-4b project CONFIRMED.json --out PROJECT_RUN --taste --resume
+```
+
+Use the same source and options when resuming. `project.json` binds the original bytes, implementation, model profile, learning ledger and retained artifacts. It preserves interrupted attempts, charges a design call before making it, and consumes a saved completed proposal without another call. Restored completion is explicitly historical. Changed evidence is refused.
+
+The installed `build` command defaults to `--design-budget 2` and enters this controller after finalization; `--design-budget 0` preserves the original direct-line path. The Python build API defaults to zero for compatibility. Standalone `project` also defaults to two construction calls, two inquiry selections per repair and two learning questions per open function. All three budgets accept 0 through 8. `line` remains the underlying single-construction entry.
+
+This controller currently handles one module and its declared function dependencies. It supports catalogue reconstruction; helper synthesis, changed interfaces, intent translation revision and a multi-module build graph remain named design work. [PROJECT_CONTROLLER.md](PROJECT_CONTROLLER.md) records its boundaries and acceptance checks.
+
+Returned inquiry experiments can also supply an ordinary whole-body candidate without another writer call. `inquiry_NN/candidate.json` records the original source, any local renaming, the learning check and disposition. A concrete execution is still only a proposal: retained constraints can reject it immediately, and Detective, the premise junction and admission remain necessary.
+
 ## Reuse distinctions across a project
 
 The [learning layer](LEARNING_LAYER.md) retains points resolved by confirmed premises, including localized returned target calls from inquiry. A new candidate is observed at applicable points and judged against its own function's current premises. This can reject a different body and a different wrong result from the original failure. It does not transplant another function's expected value.

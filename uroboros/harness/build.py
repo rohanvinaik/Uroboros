@@ -1,7 +1,7 @@
 """One recorded brief-to-line build, with independent local confirmation.
 
 ``build(spec, out, model_key, *, chat=None, runner=None, target=None, ceiling=2,
-inquiry_budget=2, taste=False, learning_memory_file=None, learning_budget=2) -> dict`` accepts either a framed brief
+inquiry_budget=2, taste=False, learning_memory_file=None, learning_budget=2, design_budget=0) -> dict`` accepts either a framed brief
 ``{path, doc, functions: [{name, prose, inputs}], authored?: identity}`` or free
 prose ``{path, prose}``. ``out`` must be a fresh directory. The existing local
 wire owns model invocation and creates every local-call identity.
@@ -16,6 +16,10 @@ records human review or confirmation. Free prose uses the actual proposer identi
 
 Confirmed drafts pass authoring.finalize before line.execute_line runs in local
 mode, with the caller's repair ceiling, inquiry budget and optional taste flag.
+With design_budget > 0, project.run owns bounded construction revisions around
+that line. The API default zero preserves existing callers; the installed build
+command defaults to two. Its checkpoint is out/project/project.json. This is a
+single-module construction loop, not multi-module synthesis or intent revision.
 The line owns code writing, inquiry, mutation measurement, admission and taste.
 Stage 17: restored learning memory is validated before output or model calls;
 the same file and bounded learning-question budget pass to the line. The default
@@ -208,7 +212,31 @@ def _confirm(folder: Path, result: dict, draft: dict, model_key: str, chat) -> d
     return confirmed
 
 
-def _run(folder: Path, result: dict, model_key: str, chat, runner, target, ceiling: int, inquiry_budget: int, taste: bool, learning_memory_file=None, learning_budget=2) -> dict:
+def _construction(folder, result, model_key, chat, runner, target, ceiling, inquiry_budget, taste,
+                  learning_memory_file, learning_budget, design_budget):
+    """Use the durable controller only after the original brief is finalized."""
+    from . import project
+
+    result["stage"] = "project"
+    state = project.run(Path(result["artifacts"]["contract"]), folder / "project", model_key,
+                        chat=chat, runner=runner, target=target, ceiling=ceiling, inquiry_budget=inquiry_budget,
+                        taste=taste, learning_memory_file=learning_memory_file, learning_budget=learning_budget,
+                        design_budget=design_budget)
+    result["project"] = state
+    result["line"] = state.get("line")
+    result["outcome"] = state["outcome"]
+    checkpoint = folder / "project" / "project.json"
+    if checkpoint.is_file():
+        result["artifacts"]["project"] = str(checkpoint)
+    attempts = state.get("attempts", [])
+    if attempts and attempts[-1].get("status") == "completed":
+        result["artifacts"]["line"] = str(folder / "project" / attempts[-1]["directory"] / "line.json")
+    if state["outcome"] != "done":
+        result["residuals"].append(_residual(state.get("code", "project:unresolved"), state.get("residuals", [])))
+    return result
+
+
+def _run(folder: Path, result: dict, model_key: str, chat, runner, target, ceiling: int, inquiry_budget: int, taste: bool, learning_memory_file=None, learning_budget=2, design_budget=0) -> dict:
     original = result["original"]
     if "prose" in original:
         result["stage"] = "framing"
@@ -238,6 +266,9 @@ def _run(folder: Path, result: dict, model_key: str, chat, runner, target, ceili
         result["residuals"].extend(result["finalized"]["residuals"])
         return result
     _write(folder, "contract", result["finalized"]["contract"], result)
+    if design_budget:
+        return _construction(folder, result, model_key, chat, runner, target, ceiling, inquiry_budget, taste,
+                             learning_memory_file, learning_budget, design_budget)
     result["stage"] = "line"
     result["line"] = line.execute_line(
         Path(result["artifacts"]["contract"]), folder / "line", model_key, "local", ceiling,
@@ -257,7 +288,7 @@ def _run(folder: Path, result: dict, model_key: str, chat, runner, target, ceili
     return result
 
 
-def build(spec, out, model_key, *, chat=None, runner=None, target=None, ceiling=2, inquiry_budget=2, taste=False, learning_memory_file=None, learning_budget=2) -> dict:
+def build(spec, out, model_key, *, chat=None, runner=None, target=None, ceiling=2, inquiry_budget=2, taste=False, learning_memory_file=None, learning_budget=2, design_budget=0) -> dict:
     """Persist a brief, independently confirm its derived premises, then run the line."""
     result = {
         "outcome": "refused", "stage": "input", "original": None, "spec": None,
@@ -273,6 +304,8 @@ def build(spec, out, model_key, *, chat=None, runner=None, target=None, ceiling=
     result["residuals"] = _input_findings(spec, model_key, ceiling, inquiry_budget, taste)
     if type(learning_budget) is not int or not 0 <= learning_budget <= 8:
         result["residuals"].append(_residual("build:learning_budget", "learning_budget must be an integer from 0 to 8"))
+    if type(design_budget) is not int or not 0 <= design_budget <= 8:
+        result["residuals"].append(_residual("build:design_budget", "design_budget must be an integer from 0 to 8"))
     if learning_memory_file is not None:
         from . import learning
 
@@ -295,7 +328,7 @@ def build(spec, out, model_key, *, chat=None, runner=None, target=None, ceiling=
         return result
     try:
         _write(folder, "brief", result["original"], result)
-        result = _run(folder, result, model_key, chat, runner, target, ceiling, inquiry_budget, taste, learning_memory_file, learning_budget)
+        result = _run(folder, result, model_key, chat, runner, target, ceiling, inquiry_budget, taste, learning_memory_file, learning_budget, design_budget)
     except Exception as exc:  # noqa: BLE001 — the public build boundary preserves a failed stage's record
         result["outcome"] = "refused"
         result["residuals"].append(_residual("build:" + result["stage"] + ":error", {"error": type(exc).__name__, "detail": str(exc)}))
