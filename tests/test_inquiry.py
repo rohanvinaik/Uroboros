@@ -13,6 +13,7 @@ import subprocess
 import pytest
 
 from tests.detective_replay import FakeChat
+from tests.test_inquiry_candidate import _unit
 from uroboros.harness import contract, inquiry
 from uroboros.harness import model as wire
 
@@ -24,9 +25,14 @@ def selection(operation, source="", claim="", revision_of=None):
     return json.dumps({"answer": {"operation": operation, "source": source, "claim": claim, "revision_of": revision_of}})
 
 
-def investigate(tmp_path, *replies, **kwargs):
+def execute_selection(definition, call, claim="", revision_of=None):
+    return json.dumps({"answer": {"operation": "execute", "definition": definition, "call": call,
+                                  "claim": claim, "revision_of": revision_of}})
+
+
+def investigate(tmp_path, *replies, unit=None, **kwargs):
     chat = FakeChat(*replies)
-    result = inquiry.investigate(UNIT, "f", REPAIR, tmp_path, contract.LINE_MODEL, chat=chat, budget=len(replies), **kwargs)
+    result = inquiry.investigate(UNIT if unit is None else unit, "f", REPAIR, tmp_path, contract.LINE_MODEL, chat=chat, budget=len(replies), **kwargs)
     return result, chat
 
 
@@ -211,25 +217,25 @@ def test_zero_budget_preserves_the_unresolved_question_without_an_observation(tm
 
 
 def test_real_algorithm_assertion_drives_a_revised_hypothetical_experiment(tmp_path):
-    source = """def triangular(n):
+    unit = _unit('def f(n):\n    pass')
+    definition = """def f(n):
     total = 0
     for value in range(n + 1):
         total += value
+    assert total == 11, 'check the count of included terms'
     return total
-assert triangular(4) == 11, 'check the count of included terms'
-result = triangular(4)
 """
-    first, _ = investigate(tmp_path / "first", selection("execute", source, "The sum through four may be eleven."))
+    first, _ = investigate(tmp_path / "first", execute_selection(definition, 'f(4)', "The sum through four may be eleven."), unit=unit)
     [original] = first["knowledge"]["hypotheses"]
     [failed] = first["knowledge"]["facts"]
     assert failed["observation"]["status"] == "raised"
     assert failed["observation"]["exception"] == {"type": "AssertionError", "message": "check the count of included terms"}
     assert failed["assumption_refs"] == [original["id"]]
     assert first["knowledge"]["checks"][0]["disposition"] == "counterexample_to_experiment_assertion"
-    corrected = source.replace("== 11", "== 10")
+    corrected = definition.replace("== 11", "== 10")
     second, chat = investigate(
-        tmp_path / "second", selection("execute", corrected, "The finite sum through four is ten in this check.", original["id"]),
-        memory=json.loads(json.dumps(first)),
+        tmp_path / "second", execute_selection(corrected, 'f(4)', "The finite sum through four is ten in this check.", original["id"]),
+        unit=unit, memory=json.loads(json.dumps(first)),
     )
     assert "check the count of included terms" in json.dumps(chat.payloads[0])
     previous, revised = second["knowledge"]["hypotheses"]
@@ -248,13 +254,13 @@ result = triangular(4)
     ("def outer(x):\n    def inner(y):\n        return x + y\n    return inner(3)\nresult = outer(4)", {"type": "int", "value": "7"}),
     ("def identity(x):\n    return x\nresult = identity(None)", {"type": "NoneType", "value": None}),
 ])
-def test_execute_preserves_local_function_binding_aliasing_and_control_flow(tmp_path, source, expected):
-    result, _ = investigate(tmp_path, selection("execute", source))
-    assert result["episodes"][0]["status"] == "observed", result
-    assert result["knowledge"]["facts"][0]["observation"] == {"status": "returned", "value": expected}
+def test_execute_preserves_local_function_binding_aliasing_and_control_flow(source, expected):
+    observation = inquiry._execute(source)
+    assert inquiry._observed(observation, 'execute')
+    assert observation == {"status": "returned", "value": expected}
 
 
-def test_execute_supports_a_mutating_local_algorithm_without_importing_project_code(tmp_path):
+def test_execute_supports_a_mutating_local_algorithm_without_importing_project_code():
     source = """def ordered(values):
     for i in range(len(values)):
         for j in range(i + 1, len(values)):
@@ -264,8 +270,7 @@ def test_execute_supports_a_mutating_local_algorithm_without_importing_project_c
 result = ordered([3, 1, 2])
 assert result == [1, 2, 3]
 """
-    result, _ = investigate(tmp_path, selection("execute", source, "This construction orders the concrete three-element case."))
-    assert result["knowledge"]["facts"][0]["observation"] == {"status": "returned", "value": {
+    assert inquiry._execute(source) == {"status": "returned", "value": {
         "type": "list", "items": [{"type": "int", "value": str(i)} for i in (1, 2, 3)],
     }}
 
@@ -275,11 +280,12 @@ assert result == [1, 2, 3]
     ("def recurse():\n    return recurse()\nresult = recurse()", "inquiry:runtime_limit:function_calls"),
     ("value = 1", "inquiry:no_result"),
 ])
-def test_nontermination_and_missing_result_are_named_residuals_not_observed_values(tmp_path, source, code):
-    result, _ = investigate(tmp_path, selection("execute", source, "Investigate this construction."))
-    assert result["knowledge"]["facts"] == []
-    assert result["episodes"][0]["observation"]["code"] == code
-    assert result["knowledge"]["checks"][0]["disposition"] == "unresolved"
+def test_nontermination_and_missing_result_are_named_residuals_not_observed_values(source, code):
+    observation = inquiry._execute(source)
+    assert not inquiry._observed(observation, 'execute')
+    assert observation['status'] == ('unresolved' if code == 'inquiry:no_result' else 'refused')
+    assert observation['code'] == code
+    assert inquiry._check_disposition(observation) == 'unresolved'
 
 
 @pytest.mark.parametrize("source", [
@@ -289,18 +295,18 @@ def test_nontermination_and_missing_result_are_named_residuals_not_observed_valu
     "def f():\n    global result\n    result = 1\nf()", "class X:\n    pass\nresult = X()",
     "try:\n    result = 1\nexcept:\n    pass", "result = [x for x in range(3)]",
 ])
-def test_execute_refuses_capability_escapes_before_running_them(tmp_path, source):
-    result, _ = investigate(tmp_path, selection("execute", source))
-    assert result["knowledge"]["facts"] == []
-    assert result["episodes"][0]["status"] == "refused"
+def test_execute_refuses_capability_escapes_before_running_them(source):
+    observation = inquiry._execute(source)
+    assert not inquiry._observed(observation, 'execute')
+    assert observation['status'] == 'refused'
 
 
-def test_execute_reports_actual_compiler_diagnostics_and_local_call_errors(tmp_path):
-    result, _ = investigate(tmp_path, selection("execute", "def broken(:\n    pass"), selection("execute", "def f(x):\n    return x\nresult = f()"))
-    first, second = result["knowledge"]["facts"]
-    assert first["observation"]["status"] == "compile_error"
-    assert second["observation"]["exception"]["type"] == "TypeError"
-    assert "f() missing 1 required positional argument" in second["observation"]["exception"]["message"]
+def test_execute_reports_actual_compiler_diagnostics_and_local_call_errors():
+    first = inquiry._execute("def broken(:\n    pass")
+    second = inquiry._execute("def f(x):\n    return x\nresult = f()")
+    assert first['status'] == 'compile_error' and inquiry._observed(first, 'execute')
+    assert second['exception']['type'] == 'TypeError' and inquiry._observed(second, 'execute')
+    assert "f() missing 1 required positional argument" in second['exception']['message']
 
 
 def test_two_alternative_hypotheses_and_compile_success_never_adopt_either_frame(tmp_path):
@@ -317,11 +323,11 @@ def test_two_alternative_hypotheses_and_compile_success_never_adopt_either_frame
 
 
 def test_unknown_or_stale_revision_references_cannot_enter_the_current_hypothetical_frame(tmp_path):
-    unknown, _ = investigate(tmp_path / "unknown", selection("execute", "result = 1", "Revise this.", "hypothesis:unknown"))
+    unknown, _ = investigate(tmp_path / "unknown", selection("evaluate", "1", "Revise this.", "hypothesis:unknown"))
     assert unknown["status"] == "selection_failed" and unknown["knowledge"]["hypotheses"] == []
-    first, _ = investigate(tmp_path / "first", selection("execute", "result = 1", "One alternative."))
+    first, _ = investigate(tmp_path / "first", selection("evaluate", "1", "One alternative."))
     old_id = first["knowledge"]["hypotheses"][0]["id"]
-    chat = FakeChat(selection("execute", "result = 2", "A stale revision.", old_id))
+    chat = FakeChat(selection("evaluate", "2", "A stale revision.", old_id))
     changed = inquiry.investigate({**UNIT, "doc": "different intent"}, "f", REPAIR, tmp_path / "changed", contract.LINE_MODEL, chat=chat, budget=1, memory=first)
     assert changed["status"] == "selection_failed"
     assert changed["knowledge"]["hypotheses"] == []
@@ -330,7 +336,7 @@ def test_unknown_or_stale_revision_references_cannot_enter_the_current_hypotheti
 
 @pytest.mark.parametrize("corruption", ["revision", "fact_ref", "check_ref", "claim"])
 def test_same_runtime_memory_validates_hypothesis_identities_and_check_references(tmp_path, corruption):
-    first, _ = investigate(tmp_path / "first", selection("execute", "result = 1", "One alternative."))
+    first, _ = investigate(tmp_path / "first", selection("evaluate", "1", "One alternative."))
     if corruption == "revision":
         first["knowledge"]["hypotheses"][0]["revision_of"] = "missing"
     elif corruption == "fact_ref":
@@ -344,9 +350,9 @@ def test_same_runtime_memory_validates_hypothesis_identities_and_check_reference
 
 
 def test_runtime_scope_change_prevents_experiment_reuse(tmp_path):
-    first, _ = investigate(tmp_path / "first", selection("execute", "result = 1", "A scoped construction."))
+    first, _ = investigate(tmp_path / "first", selection("evaluate", "1", "A scoped construction."))
     first["runtime"]["worker_digest"] = "another worker"
-    second, _ = investigate(tmp_path / "second", selection("execute", "result = 1"), memory=first)
+    second, _ = investigate(tmp_path / "second", selection("evaluate", "1"), memory=first)
     assert second["episodes"][0]["status"] == "observed"
     assert len(second["knowledge"]["facts"]) == 1 and second["knowledge"]["historical_hypotheses"] == []
 
@@ -357,12 +363,9 @@ def test_runtime_scope_change_prevents_experiment_reuse(tmp_path):
     ("str", "'sample'", {"type": "str", "value": "sample"}),
     ("list", "[3]", {"type": "list", "items": [{"type": "int", "value": "3"}]}),
 ])
-def test_plain_builtin_parameter_and_return_annotations_run_in_the_actual_worker(tmp_path, annotation, literal, expected):
+def test_plain_builtin_parameter_and_return_annotations_run_in_the_actual_worker(annotation, literal, expected):
     source = f"def identity(value: {annotation}) -> {annotation}:\n    return value\nresult = identity(value={literal})"
-    result, _ = investigate(tmp_path, selection("execute", source))
-    [fact] = result["knowledge"]["facts"]
-    assert fact["source"] == source
-    assert fact["observation"] == {"status": "returned", "value": expected}
+    assert inquiry._execute(source) == {"status": "returned", "value": expected}
 
 
 @pytest.mark.parametrize("position", ["parameter", "return"])
@@ -372,9 +375,9 @@ def test_non_inert_annotations_are_refused_without_running_annotation_code(tmp_p
     annotation = f"open({str(marker)!r}, 'w')" if annotation == "call" else annotation
     signature = f"def identity(value: {annotation}):" if position == "parameter" else f"def identity(value) -> {annotation}:"
     source = signature + "\n    return value\nresult = identity(3)"
-    result, _ = investigate(tmp_path / "inquiry", selection("execute", source))
-    assert result["knowledge"]["facts"] == []
-    assert result["episodes"][0]["observation"] == {"status": "refused", "code": "inquiry:function_shape"}
+    observation = inquiry._execute(source)
+    assert not inquiry._observed(observation, 'execute')
+    assert observation == {"status": "refused", "code": "inquiry:function_shape"}
     assert not marker.exists()
 
 
@@ -382,21 +385,25 @@ def test_non_inert_annotations_are_refused_without_running_annotation_code(tmp_p
     "@int\ndef identity(value: int) -> int:\n    return value\nresult = identity(3)",
     "def identity[T](value: int) -> int:\n    return value\nresult = identity(3)",
 ])
-def test_annotation_extension_keeps_decorators_and_type_parameters_refused(tmp_path, source):
-    result, _ = investigate(tmp_path, selection("execute", source))
-    assert result["knowledge"]["facts"] == []
-    assert result["episodes"][0]["observation"] == {"status": "refused", "code": "inquiry:function_shape"}
+def test_annotation_extension_keeps_decorators_and_type_parameters_refused(source):
+    observation = inquiry._execute(source)
+    assert not inquiry._observed(observation, 'execute')
+    assert observation == {"status": "refused", "code": "inquiry:function_shape"}
 
 
-@pytest.mark.parametrize("source, status, code, guidance", [
-    ("def probe(value: list[int]) -> int:\n    return len(value)", "refused", "inquiry:function_shape", "Calls, attributes and composite annotation expressions"),
-    ("def probe(value: int) -> int:\n    return value + 1", "unresolved", "inquiry:no_result", "Call your function with concrete inputs that test your claim"),
-])
-def test_experiment_feedback_reaches_the_next_actual_local_wire_without_inventing_a_fact(tmp_path, source, status, code, guidance):
+def test_experiment_feedback_reaches_the_next_actual_local_wire_without_inventing_a_fact(tmp_path):
+    unit = _unit('def f(value: int) -> int:\n    pass')
+    source = ('def f(value: int) -> int:\n'
+              '    def helper(items: list[int]) -> int:\n'
+              '        return len(items)\n'
+              '    return helper([value])')
+    status, code = 'refused', 'inquiry:function_shape'
+    guidance = 'Calls, attributes and composite annotation expressions'
     result, chat = investigate(
         tmp_path,
-        selection("execute", source, "Explore this construction."),
-        selection("execute", "def probe(value: int) -> int:\n    return value + 1\nresult = probe(2)", "Check a concrete input."),
+        execute_selection(source, 'f(2)', "Explore this construction."),
+        execute_selection("def f(value: int) -> int:\n    return value + 1", 'f(2)', "Check a concrete input."),
+        unit=unit,
     )
     first = result["episodes"][0]
     assert first["status"] == status
@@ -408,17 +415,37 @@ def test_experiment_feedback_reaches_the_next_actual_local_wire_without_inventin
     assert len(result["knowledge"]["facts"]) == 1
     assert result["knowledge"]["facts"][0]["observation"] == {"status": "returned", "value": {"type": "int", "value": "3"}}
     request = json.dumps(chat.payloads[0])
-    assert "result = probe(2)" in request
+    assert 'probe(2)' in request and 'definition' in request and 'call' in request
     assert "Defining a function alone does not produce a result observation" in request
 
 
+def test_no_result_observer_feedback_reaches_a_later_actual_request_without_becoming_a_fact(tmp_path):
+    observation = inquiry._execute('def probe(value: int) -> int:\n    return value + 1')
+    assert observation == {'status': 'unresolved', 'code': 'inquiry:no_result'}
+    assert not inquiry._observed(observation, 'execute')
+    guidance = inquiry._feedback(observation)
+    assert isinstance(guidance, str) and 'Call your function with concrete inputs that test your claim' in guidance
+    repair = {**REPAIR, 'observations': {'prior_observer_result': observation, 'feedback': guidance}}
+    unit = _unit('def f(value: int) -> int:\n    pass')
+    chat = FakeChat(execute_selection('def f(value: int) -> int:\n    return value + 1', 'f(2)', 'Check a concrete input.'))
+    result = inquiry.investigate(unit, 'f', repair, tmp_path, contract.LINE_MODEL, chat=chat, budget=1)
+    assert result['repair'] == repair
+    request = json.dumps(chat.payloads[0])
+    assert guidance in request and 'inquiry:no_result' in request
+    assert len(result['knowledge']['facts']) == 1
+    assert result['knowledge']['facts'][0]['observation'] == {'status': 'returned', 'value': {'type': 'int', 'value': '3'}}
+
+
 def test_annotation_policy_changes_invalidate_cached_runtime_scope(tmp_path, monkeypatch):
-    source = "def identity(value: int) -> int:\n    return value\nresult = identity(3)"
-    first, _ = investigate(tmp_path / "first", selection("execute", source))
+    unit = _unit('def f(value: int) -> int:\n    pass')
+    definition = 'def f(value: int) -> int:\n    return value'
+    first, _ = investigate(tmp_path / "first", execute_selection(definition, 'f(3)'), unit=unit)
     assert first["knowledge"]["facts"]
     monkeypatch.setattr(inquiry, "ANNOTATION_TYPES", tuple(name for name in inquiry.ANNOTATION_TYPES if name != "int"))
-    second, _ = investigate(tmp_path / "second", selection("execute", source), memory=first)
+    second, _ = investigate(tmp_path / "second", execute_selection(definition, 'f(3)'), unit=unit, memory=first)
     assert second["scope"] != first["scope"]
     assert second["runtime"]["policy_digest"] != first["runtime"]["policy_digest"]
     assert second["knowledge"]["facts"] == []
-    assert second["episodes"][0]["observation"]["code"] == "inquiry:function_shape"
+    assert second['episodes'][0]['status'] == 'selection_failed'
+    assert second['episodes'][0]['request_representation']['residuals'] == [{'code': 'inquiry_schema:annotation_unsupported'}]
+    assert inquiry._execute(definition + '\nresult = f(3)') == {'status': 'refused', 'code': 'inquiry:function_shape'}

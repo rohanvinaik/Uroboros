@@ -18,6 +18,4 @@ This increment handles one module with declared function dependencies. It does n
 
 Verification uses public adapters and adversarial checkpoint states, with scripted model and engine responses clearly identified. Installed CLI refusals exercise the real command. Local 4B results, independent acceptance, and cost evidence belong to their frozen campaign records. Passing these implementation tests alone establishes no general coding competence.
 
-[The 2026-11-13 packet](BUILD_2026_11_13.md) records a live local-4B construction revision: a failed whole-body attempt led to a finite scan/merge choice and a fresh whole-unit run. That run remained unresolved. The separate successful inquiry delivery establishes the compiler-to-candidate path; neither observation completes the multi-module acceptance target. Representation exhaustion can now reach bounded inquiry through stage 19e while preserving the normal ceiling and admission.
-
-The stage-22 compatibility checks now cover catalogue code containing direct ValueError guards, on both returned and raised paths through learning.observe. Generated public locals and the bounded exception capability are separate changes. Neither changes parent intent; a raised result is a concrete observation for the premise decider, not a harness correctness judgment.
+Current build status and live evidence belong to [ARCHITECTURE](ARCHITECTURE.md#historical-live-build-record). This document specifies the controller interface and its limits.

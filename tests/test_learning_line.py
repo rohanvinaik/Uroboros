@@ -17,6 +17,7 @@ from uroboros.harness import (
     admission,
     build,
     contract,
+    inquiry_schema,
     junction,
     learning,
     line,
@@ -245,11 +246,22 @@ def test_large_retained_points_are_saved_whole_without_overloading_writer(tmp_pa
 
 def test_executed_inquiry_point_reaches_the_next_writer(tmp_path, retained, monkeypatch):
     filled, opened, memory = retained
+    opened["body"][0]["ast_template"] = {
+        "signature": deepcopy(filled["body"][0]["signature"]),
+        "code": [{"_type": "Return", "value": {"$slot": "expression"}}],
+        "holes": {"expression": "expr"}, "choices": {},
+    }
+    assert contract.contract_verdict(opened) == "ok"
+    frame = inquiry_schema.frame(opened, FUNCTION)
+    assert frame["status"] == "ready"
     question = {
-        "operation": "execute", "source": "def polarity(clause_sign, prefix_code):\n    return 'positive' if clause_sign > 0 else 'negative'\nresult = polarity(-1, 'none')",
+        "operation": "execute", "definition": frame["prefix"] + "return 'positive' if clause_sign > 0 else 'negative'",
+        "call": "polarity(-1, 'none')",
         "claim": "Negative signs return negative.", "revision_of": None,
     }
-    chat = FakeChat(json.dumps(_reply(filled, "wrong")), json.dumps({"answer": question}), json.dumps(_reply(filled)))
+    wrong = {"holes": {"expression": {"_type": "Constant", "value": "wrong"}}}
+    correct = {"holes": {"expression": deepcopy(filled["body"][0]["code"][0]["value"])}}
+    chat = FakeChat(json.dumps(wrong), json.dumps({"answer": question}), json.dumps(correct))
     monkeypatch.setattr(admission, "admit", lambda *args, **kwargs: {"outcome": "checked"})
     out = tmp_path / "line"
     result = line.execute_line(_write(tmp_path / "source.json", opened), out, MODEL, "local", 2,

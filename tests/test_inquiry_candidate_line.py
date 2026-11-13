@@ -11,7 +11,7 @@ import pytest
 from tests.detective_replay import FakeChat, fixture
 from tests.test_loop import WRITER, Junctions, Rounds, reissued_clamp, written
 from tests.test_repair_line import checked_admission, replay_round
-from uroboros.harness import admission, contract, junction, line, repair
+from uroboros.harness import admission, contract, inquiry_schema, junction, line, repair
 
 
 def whole_body():
@@ -28,9 +28,11 @@ def returning(name):
     return json.dumps({"holes": {"body": [{"_type": "Return", "value": {"_type": "Name", "id": name, "ctx": "Load"}}]}})
 
 
-def experiment(body, result="clamp(0, 1, 3)"):
+def experiment(body, call="clamp(0, 1, 3)"):
+    frame = inquiry_schema.frame(whole_body(), "clamp")
+    assert frame["status"] == "ready"
     return json.dumps({"answer": {"operation": "execute",
-                                 "source": "def clamp(value, low, high):\n    " + body + "\nresult = " + result,
+                                 "definition": frame["prefix"] + body, "call": call,
                                  "claim": "Investigate this candidate on the boundary.", "revision_of": None}})
 
 
@@ -67,7 +69,7 @@ def test_returned_wrong_body_is_rejected_and_remembered_before_another_candidate
     checked_admission(monkeypatch)
     monkeypatch.setattr(junction, "run", Junctions(False))
     chat = FakeChat(returning("value"), json.dumps({"decision": "code_wrong"}),
-                    experiment("return high", "True"), json.dumps({"decision": "code_wrong"}),
+                    experiment("return high", "clamp(4, 1, 3)"), json.dumps({"decision": "code_wrong"}),
                     experiment("return min(max(value, low), high)"))
     runner = Rounds(out, replay_round(fixture("clamp_failing")), replay_round(fixture("clamp_failing")),
                     replay_round(fixture("clamp")))
@@ -99,5 +101,6 @@ def test_resolved_inquiry_point_rejects_the_body_before_detective(tmp_path, monk
     assert candidate["learning"]["status"] == "contradicts"
     memory = json.loads((out / "repair-memory.json").read_text())["clamp"]
     record = repair.recall(memory, memory["basis"], candidate["reply"])
+    assert record is not None
     assert record["ending"] == "learning:contradicts" and record["witnesses"]
     assert all(replay.left == 0 for replay in runner.replays.values())

@@ -7,8 +7,16 @@ import json
 import pytest
 
 from tests.test_design import encoded, unit
+from tests.test_inquiry_candidate import _unit
 from tests.test_inquiry_candidate_line import whole_body
-from uroboros.harness import contract, design, inquiry, inquiry_candidate, learning
+from uroboros.harness import (
+    contract,
+    design,
+    inquiry,
+    inquiry_candidate,
+    inquiry_schema,
+    learning,
+)
 
 
 @pytest.mark.parametrize(("arguments", "message"), [
@@ -91,13 +99,15 @@ def test_compiler_errors_remain_diagnostics_before_raise_policy():
 def test_next_actual_selection_sees_raise_feedback_and_scoped_observation(tmp_path):
     requests = []
     replies = iter(("raise TypeError('bad')", "raise ValueError((2, 1))"))
+    supplied = _unit("def f(value: int) -> int:\n    pass")
+    frame = inquiry_schema.frame(supplied, "f")
 
     def chat(endpoint, payload, timeout_s, api):
         requests.append(json.loads(payload["messages"][0]["content"]))
-        return json.dumps({"answer": {"operation": "execute", "source": next(replies),
+        return json.dumps({"answer": {"operation": "execute", "definition": frame["prefix"] + next(replies), "call": "f(0)",
                                        "claim": "Investigate an explicit refusal.", "revision_of": None}}), {}
 
-    report = inquiry.investigate({}, "probe", {}, tmp_path / "inquiry", "qwen3.5-4b", chat=chat, budget=2)
+    report = inquiry.investigate(supplied, "f", {}, tmp_path / "inquiry", "qwen3.5-4b", chat=chat, budget=2)
     assert [episode["status"] for episode in report["episodes"]] == ["refused", "observed"]
     assert len(report["knowledge"]["constraints"]) == 1
     assert report["knowledge"]["facts"][0]["observation"] == {
@@ -173,16 +183,15 @@ def test_real_guard_design_fill_and_observe_cover_both_branches():
 def test_returned_guarded_experiment_passes_candidate_selection_and_ordinary_fill(tmp_path):
     supplied = whole_body()
     before = copy.deepcopy(supplied)
-    source = (
-        "def clamp(value, low, high):\n"
-        "    if low > high:\n"
+    frame = inquiry_schema.frame(supplied, "clamp")
+    definition = frame["prefix"] + (
+        "if low > high:\n"
         "        raise ValueError((low, high))\n"
-        "    return min(max(value, low), high)\n"
-        "result = clamp(0, 1, 3)"
+        "    return min(max(value, low), high)"
     )
 
     def chat(endpoint, payload, timeout_s, api):
-        return json.dumps({"answer": {"operation": "execute", "source": source,
+        return json.dumps({"answer": {"operation": "execute", "definition": definition, "call": "clamp(0, 1, 3)",
                                        "claim": "Investigate the guarded body.", "revision_of": None}}), {}
 
     report = inquiry.investigate(supplied, "clamp", {}, tmp_path / "guarded", "qwen3.5-4b", chat=chat, budget=1)

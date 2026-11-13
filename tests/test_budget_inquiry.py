@@ -46,6 +46,12 @@ def request_repair(report):
     return json.loads(request)['repair']
 
 
+def changed_interface_experiment():
+    selection = json.loads(experiment('return min(max(value, low), high)'))
+    selection['answer']['definition'] = 'def clamp(value, low, high, extra=1):\n    return min(max(value, low), high)'
+    return json.dumps(selection)
+
+
 def assert_double_truncation(out, wire):
     calls = rows(out / 'round_00/calls.jsonl')
     real = [row for row in calls if not row.get('adversarial_journal_fixture')]
@@ -103,7 +109,7 @@ def test_double_truncation_reaches_runtime_body_and_ordinary_admission(tmp_path,
 
 @pytest.mark.parametrize('selection', [
     json.dumps({'answer': {'operation': 'compile', 'source': 'def broken(:\n    pass', 'claim': 'Check syntax.', 'revision_of': None}}),
-    experiment('return min(max(value, low), high)').replace('def clamp(value, low, high)', 'def clamp(value, low, high, extra=1)'),
+    changed_interface_experiment(),
     STOP,
 ])
 def test_no_usable_experiment_refuses_without_another_writer(tmp_path, monkeypatch, selection):
@@ -144,6 +150,7 @@ def test_contradicted_runtime_body_refuses_and_remembers_only_actual_candidate(t
     rejected = repair.rejected_candidates(memory, memory['basis'])
     assert rejected == [candidate['reply']]
     held = repair.recall(memory, memory['basis'], candidate['reply'])
+    assert held is not None
     assert held['judgment'] == 'code_wrong' and held['ending'] == 'learning:contradicts'
     assert held['witnesses'] and held['evidence_round'] == str(out / 'inquiry_01')
     assert request_repair(read_inquiry(out))['rejected'] == []
@@ -197,7 +204,7 @@ def test_representation_round_counts_toward_ceiling_and_is_valid_later_history(t
     checked_admission(monkeypatch)
     monkeypatch.setattr(junction, 'run', Junctions(False))
     later = [json.dumps({'decision': 'code_wrong'}), experiment('return min(max(value, low), high)')] if ceiling == 2 else []
-    wire = TruncatedWire(experiment('return high', 'True'), *later)
+    wire = TruncatedWire(experiment('return high', 'clamp(4, 1, 3)'), *later)
     plays = [initial_is_unmeasured, replay_round(fixture('clamp_failing'))]
     if ceiling == 2:
         plays.append(replay_round(fixture('clamp')))

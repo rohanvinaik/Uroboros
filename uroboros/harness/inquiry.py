@@ -2,7 +2,7 @@
 
 Frozen interface (docs/AUTONOMOUS_BUILD.md):
 ``investigate(contract, qualname, repair, folder, model_key, *, chat=None,
-budget=2, memory=None) -> dict``. Each local_calls.ask selection chooses compile,
+budget=2, memory=None, inquiry_render='record') -> dict``. Each local_calls.ask selection chooses compile,
 evaluate, execute, hypothesize or stop, with source and claim. The budget counts selections,
 including refused experiments and cache hits; it is separate from generation.
 
@@ -38,7 +38,17 @@ These bounds and the closed capability grammar are policy limitations, not measu
 failures of the algorithm. The model proposes its own discriminating experiments.
 
 The result has format, status, basis, runtime, episodes, knowledge and residuals.
-Selections supply inline Python; empty/file-only execute proposals are named refusals.
+Execute selections use the inquiry_schema compact fixed-definition/target-call
+envelope during decoding; filename-only definitions cannot satisfy that form.
+This is not a promise of complete Python grammar. Literal calls, source assembly,
+attested compiler-local rendering and the unchanged observer remain separately
+checked. Exact deterministic refusals are removed from the next correlated form.
+Canonical JSON wire patterns have their explicitly named encoding semantics,
+not the ordinary decoded-value meaning of a JSON-Schema pattern. The exact form,
+raw selection, assembled source and observation representation remain recorded.
+Compiler-local representation and schema identity are part of the runtime scope.
+``inquiry_render='compact'`` is a separate opt-in prompt projection; record keeps
+the baseline repair projection. Full repair is retained in either case.
 The request carries semantic repair diagnostics, not raw truncated AST/wire records.
 Full repair evidence remains in the transcript. ``knowledge.constraints`` retains
 exact static tool refusals, revalidated against the current source/operation/policy
@@ -46,6 +56,9 @@ on restoration. They suppress repeated execution and guide the next selection,
 including without a model claim. ``refusal_reused`` consumes a selection and retains
 the original refusal provenance. Constraints are neither facts nor behavioral
 exclusions; runtime faults, resource limits and missing results remain retryable.
+When compiler locals were rendered, a constraint retains the raw/rendered proof.
+Only fresh same-basis proof validation projects the original request-source
+exclusion; another basis may reuse the closed refusal, never its binding authority.
 ``knowledge`` separates ``facts`` (actual completed compiler/runtime observations,
 scoped by operation, exact source and runtime/worker/policy) from
 ``hypotheses`` (every nonempty model claim, always proposed and framed hypothetical)
@@ -84,10 +97,11 @@ import sys
 import tempfile
 from pathlib import Path
 
-from . import detective, local_calls
+from . import detective, inquiry_schema, local_calls, observer_bindings
+from . import inquiry_render as rendering
 from . import repair as identities
 
-FORMAT = "uroboros.inquiry/3"
+FORMAT = "uroboros.inquiry/4"
 POLICY = "bounded-experiments/6"
 MAX_SOURCE = 4096
 MAX_NODES = 128
@@ -99,17 +113,6 @@ NAMES = (
     "isinstance", "repr", "range", "divmod",
 )
 ANNOTATION_TYPES = ("bool", "int", "float", "str", "list", "tuple", "dict", "set", "frozenset", "range", "type")
-FORM: dict = {
-    "type": "object", "additionalProperties": False,
-    "required": ["operation", "source", "claim", "revision_of"],
-    "properties": {
-        "operation": {"type": "string", "enum": ["compile", "evaluate", "execute", "hypothesize", "stop"]},
-        "source": {"type": "string", "maxLength": MAX_SOURCE,
-                   "description": "Inline Python source, never a filename, path, Markdown fence or JSON AST. Execute defines the target and assigns a concrete call to result."},
-        "claim": {"type": "string", "maxLength": 1024},
-        "revision_of": {"enum": [None]},
-    },
-}
 _NODES = (
     ast.Expression, ast.Constant, ast.Name, ast.Load, ast.List, ast.Tuple, ast.Set,
     ast.Dict, ast.Subscript, ast.Slice, ast.Call, ast.keyword, ast.BinOp, ast.UnaryOp,
@@ -638,19 +641,8 @@ def _static_refusal(operation: str, source: str) -> dict | None:
 
 
 def _repair_context(repair: dict) -> dict:
-    """Keep semantic diagnostics; omit raw wire/partial AST records from selection.
-
-    The complete original repair is retained in the transcript's final residual.
-    Representation failures give no valid candidate to copy or exclude. Exclusion
-    and retained-point enforcement remain owned by the ordinary line consumers.
-    """
-    fields = ("judgment", "ending", "decision", "observations", "prior_code",
-              "instruction", "witnesses", "basis", "rejected")
-    context = {key: copy.deepcopy(repair[key]) for key in fields if key in repair}
-    diagnosis = repair.get("diagnosis")
-    if isinstance(diagnosis, dict):
-        context["diagnosis"] = {key: copy.deepcopy(diagnosis[key]) for key in fields if key in diagnosis}
-    return context
+    """Compatibility entry for the unchanged baseline repair projection."""
+    return rendering.repair_context(repair, "record")
 
 
 def _feedback(observation: dict) -> str | None:
@@ -681,7 +673,7 @@ def _references(refs: object, proposals: dict, operation: str, source: str, basi
     )
 
 
-def _knowledge(memory: object, basis: str, runtime: dict) -> dict | str:
+def _knowledge(memory: object, basis: str, runtime: dict, *, unit=None, qualname=None) -> dict | str:
     """Reuse exact closed experiments; partition proposed applicability by contract basis."""
     empty = {"facts": [], "hypotheses": [], "checks": [], "historical_hypotheses": [], "historical_checks": [], "constraints": []}
     if memory is None:
@@ -723,6 +715,15 @@ def _knowledge(memory: object, basis: str, runtime: dict) -> dict | str:
             return "inquiry:memory_invalid"
         if not _references(fact.get("assumption_refs"), proposals, operation, source, fact.get("basis")):
             return "inquiry:memory_invalid"
+        if fact.get("basis") == basis and unit is not None and "representation" in fact:
+            if not isinstance(qualname, str):
+                return "inquiry:memory_invalid"
+            try:
+                representation = observer_bindings.validate(unit, qualname, fact["representation"])
+            except ValueError:
+                return "inquiry:memory_invalid"
+            if representation["rendered_source"] != source:
+                return "inquiry:memory_invalid"
     seen_constraints = set()
     fact_keys = {fact["experiment"] for fact in knowledge["facts"]}
     for constraint in knowledge["constraints"]:
@@ -743,6 +744,8 @@ def _knowledge(memory: object, basis: str, runtime: dict) -> dict | str:
         if not isinstance(provenance, dict) or type(provenance.get("transcript")) is not str or type(provenance.get("episode")) is not int or provenance["episode"] < 0:
             return "inquiry:memory_invalid"
         seen_constraints.add(key)
+    if unit is not None and isinstance(_request_exclusions(knowledge["constraints"], basis, unit, qualname), str):
+        return "inquiry:memory_invalid"
     checks = knowledge["historical_checks"] + knowledge["checks"]
     for check in checks:
         if not isinstance(check, dict) or type(check.get("basis")) is not str or check.get("scope") != scope:
@@ -771,7 +774,30 @@ def _knowledge(memory: object, basis: str, runtime: dict) -> dict | str:
     })
 
 
-def investigate(contract, qualname, repair, folder, model_key, *, chat=None, budget=2, memory=None) -> dict:
+def _request_exclusions(constraints, basis, unit, qualname):
+    """Project original source only from a freshly checked same-basis binding proof."""
+    exclusions = []
+    for row in constraints:
+        if "representation" not in row:
+            continue
+        if type(row.get("basis")) is not str or not row["basis"] or row.get("operation") != "execute":
+            return "inquiry:memory_invalid"
+        if row["basis"] != basis:
+            continue
+        if not isinstance(qualname, str):
+            return "inquiry:memory_invalid"
+        try:
+            represented = observer_bindings.validate(unit, qualname, row["representation"])
+        except ValueError:
+            return "inquiry:memory_invalid"
+        if represented["rendered_source"] != row["source"]:
+            return "inquiry:memory_invalid"
+        if represented["source"] != row["source"]:
+            exclusions.append({"operation": "execute", "source": represented["source"]})
+    return exclusions
+
+
+def investigate(contract, qualname, repair, folder, model_key, *, chat=None, budget=2, memory=None, inquiry_render="record") -> dict:
     """Select bounded experiments, retain their actual observations, and save every episode."""
     folder = Path(folder)
     runtime = {
@@ -780,6 +806,9 @@ def investigate(contract, qualname, repair, folder, model_key, *, chat=None, bud
         "hash_seed": "0", "site": False, "safe_path": True,
         "sandbox": detective.sandbox_state(), "policy": POLICY,
         "worker_digest": hashlib.sha256(_WORKER.encode()).hexdigest(),
+        "source_representation": {"format": inquiry_schema.FORMAT,
+                                  "implementation_sha256": hashlib.sha256(Path(inquiry_schema.__file__).read_bytes()).hexdigest(),
+                                  "observer_bindings": observer_bindings.policy_identity()},
         "policy_digest": _digest({
             "definitions": [inspect.getsource(function) for function in (expression_policy, execution_policy, _node_policy, _identity_operand, _target_roots, _inert_annotation, _value_error_raise, _source_contract, _static_refusal)],
             "names": list(NAMES), "nodes": [node.__name__ for node in (*_NODES, *_STATEMENTS)],
@@ -821,19 +850,53 @@ def investigate(contract, qualname, repair, folder, model_key, *, chat=None, bud
         return finish("refused")
     result["basis"] = basis
     result["repair"] = copy.deepcopy(repair)
-    knowledge = _knowledge(memory, basis, runtime)
+    try:
+        repair_context = rendering.repair_context(repair, inquiry_render)
+    except ValueError as error:
+        result["residuals"].append({"code": str(error)})
+        return finish("refused")
+    result["request_representation"] = {"source": inquiry_schema.FORMAT, "repair_render": inquiry_render,
+                                        "repair_context": copy.deepcopy(repair_context)}
+    knowledge = _knowledge(memory, basis, runtime, unit=contract, qualname=qualname)
     if isinstance(knowledge, str):
         result["residuals"].append({"code": knowledge})
         return finish("refused")
     result["knowledge"] = knowledge
+    restored_requests = inquiry_schema.restore_constraints(memory, inquiry_schema.frame(contract, qualname), basis, scope)
+    if restored_requests["status"] != "ready":
+        result["residuals"].append({"code": restored_requests["code"]})
+        return finish("refused")
+    result["request_constraints"] = restored_requests["constraints"]
+    result["residuals"].extend(restored_requests["residuals"])
     facts = {fact["experiment"]: fact for fact in knowledge["facts"]}
     constraints = {row["experiment"]: row for row in knowledge["constraints"]}
     for index in range(budget):
-        form = copy.deepcopy(FORM)
-        form["properties"]["revision_of"]["enum"] += [hypothesis["id"] for hypothesis in knowledge["hypotheses"]]
+        feedback = rendering.request_feedback(knowledge["constraints"], scope)
+        if isinstance(feedback, str):
+            result["residuals"].append({"code": feedback})
+            return finish("refused")
+        original_exclusions = _request_exclusions(knowledge["constraints"], basis, contract, qualname)
+        if isinstance(original_exclusions, str):
+            result["residuals"].append({"code": original_exclusions})
+            return finish("refused")
+        request_exclusions = [{"operation": "execute", "source": row["source"]} for row in result["request_constraints"]]
+        exclusions = feedback["exclusions"] + original_exclusions + request_exclusions
+        planned = inquiry_schema.request(contract, qualname,
+                                         revision_ids=[hypothesis["id"] for hypothesis in knowledge["hypotheses"]],
+                                         exclusions=exclusions)
+        if planned["status"] != "ready":
+            result["residuals"].append({"code": planned["code"]})
+            return finish("refused")
+        form = planned["form"]
         prompt = json.dumps({
-            "task": "Investigate the current difficulty. Synthesize your own small discriminating experiment from the rejected code and claim; there is no external expected-answer oracle. Choose compile for syntax, evaluate for one expression, execute for a self-contained Python algorithm (set final variable result), hypothesize, or stop. The source field contains actual inline Python text, never the contract path or a filename. To produce a candidate, define the target function with its exact signature and call it on a concrete input, assigning the output to result. Compiler/runtime facts have only their recorded scope. Hypotheses are not correctness verdicts. Use earlier diagnostics to revise the next question.",
-            "contract": contract, "function": qualname, "repair": _repair_context(repair),
+            "task": "Investigate the current difficulty with your own discriminating experiment; there is no expected-answer oracle. Execute replies use definition (complete Python function text beginning with the fixed header) and call (the target called with concrete Python literals), plus claim and revision_of. The harness appends result = call. Do not supply a filename or JSON AST. Compile/evaluate/hypothesize/stop replies use source, claim and revision_of. Compiler/runtime facts have only their recorded scope. Hypotheses are not correctness verdicts. Use earlier diagnostics to revise the next question.",
+            "contract": contract, "function": qualname, "repair": repair_context,
+            "request_representation": {"format": inquiry_schema.FORMAT, "frame": planned["frame"], "guarantee": planned["guarantee"],
+                                       "residuals": planned["residuals"], "repair_render": inquiry_render},
+            "refusal_feedback": feedback,
+            "representation_refusals": [{"code": row["observation"]["code"], "reason": row["reason"],
+                                          "operation": "execute", "source": row["source"]}
+                                         for row in result["request_constraints"]],
             "basis": basis,
             "hypothetical_frames": "Keep alternatives proposed. To revise one, choose its known current-basis id as revision_of and supply your new source and claim. Historical frames are not applicable to this intent. Runtime facts can be reused only for their exact source/runtime check. Compilation/returning checks only that experiment; an assertion failure does not automatically refute unrelated prose.",
             "allowed_names": NAMES, "expression_policy": POLICY,
@@ -842,7 +905,7 @@ def investigate(contract, qualname, repair, folder, model_key, *, chat=None, bud
                 "exceptions": "Only direct raise ValueError(...) with positional expression arguments; no bare raise, cause, keywords, starred arguments, rebinding, separate constructor/value, or handlers.",
                 "methods": ["direct list.append(value), with an exact builtin list receiver and at most 128 items"],
                 "result": "result", "steps": 4096, "function_calls": 256, "annotation_types": ANNOTATION_TYPES,
-                "example": "def probe(value: int) -> int:\n    return value + 1\nresult = probe(2)",
+                "example": {"definition": "def probe(value: int) -> int:\n    return value + 1", "call": "probe(2)"},
                 "note": "Choose your own discriminating inputs. Defining a function alone does not produce a result observation; call it and assign the output to result.",
             },
             "unsupported": ["project imports/calls (write a self-contained experiment)", "attribute access other than direct list.append", "imports", "comprehensions", "exponentiation", "indirect calls", "builtin/function rebinding", "decorators", "type parameters", "annotations beyond plain builtin type names", "exception handlers", "object identity except types and None/bool singletons"],
@@ -855,11 +918,16 @@ def investigate(contract, qualname, repair, folder, model_key, *, chat=None, bud
         except (KeyError, ValueError, OSError) as exc:
             result["residuals"].append({"code": "inquiry:selection_fault:" + type(exc).__name__})
             return finish("selection_failed")
-        episode: dict = {"index": index, "selection": selected}
+        episode: dict = {"index": index, "selection": selected,
+                         "request_representation": {"format": inquiry_schema.FORMAT, "schema_bytes": planned["schema_bytes"],
+                                                    "frame": planned["frame"], "exclusions": exclusions,
+                                                    "residuals": planned["residuals"], "repair_render": inquiry_render}}
         result["episodes"].append(episode)
         if selected.get("outcome") != "admitted":
             episode["status"] = "selection_failed"
-            result["residuals"].append({"code": "inquiry:selection:" + str(selected.get("outcome")), "episode": index})
+            code = (selected["reason"] if selected.get("reason") == "local_calls:encoding_backend_unsupported"
+                    else "inquiry:selection:" + str(selected.get("outcome")))
+            result["residuals"].append({"code": code, "episode": index})
             return finish("selection_failed")
         value = selected.get("value")
         try:
@@ -870,7 +938,30 @@ def investigate(contract, qualname, repair, folder, model_key, *, chat=None, bud
             episode["status"] = "selection_failed"
             result["residuals"].append({"code": "inquiry:selection:schema_violation", "episode": index})
             return finish("selection_failed")
-        operation, source, claim = value["operation"], value["source"], value["claim"]
+        rendered = inquiry_schema.render(planned["frame"], value)
+        episode["source_rendering"] = rendered
+        if rendered["status"] != "rendered":
+            episode["status"] = "refused"
+            episode["observation"] = {"status": "refused", "code": rendered["code"]}
+            result["residuals"].append({"code": rendered["code"], "episode": index})
+            refusal = inquiry_schema.constraint(planned["frame"], value, basis, scope,
+                                                 {"transcript": str(transcript), "episode": index})
+            if refusal.get("standing") == "representation_refusal":
+                result["request_constraints"].append(refusal)
+                episode["feedback"] = refusal["reason"]
+            continue
+        operation, source, claim = value["operation"], rendered["source"], value["claim"]
+        representation = None
+        if operation == "execute":
+            representation = observer_bindings.prepare(contract, qualname, source)
+            episode["representation"] = representation
+            if representation["status"] == "prepared":
+                source = representation["rendered_source"]
+            else:
+                result["residuals"].append({"code": representation["code"], "episode": index})
+                # A refused attestation grants no permissions: original text still
+                # meets the unchanged static observer boundary below.
+                representation = None
         provenance = {"transcript": str(transcript), "episode": index}
         refs = []
         if value["revision_of"] is not None and not claim:
@@ -883,6 +974,8 @@ def investigate(contract, qualname, repair, folder, model_key, *, chat=None, bud
                 "claim": claim, "source": source, "operation": operation,
                 "basis": basis, "provenance": {**provenance, "identity": selected.get("identity")},
             }
+            if representation is not None:
+                hypothesis["representation"] = copy.deepcopy(representation)
             hypothesis["id"] = _hypothesis_id(hypothesis)
             knowledge["hypotheses"].append(hypothesis)
             refs.append(hypothesis["id"])
@@ -910,6 +1003,8 @@ def investigate(contract, qualname, repair, folder, model_key, *, chat=None, bud
                 constraint = {"standing": "tool_constraint", "experiment": key, "scope": scope,
                               "operation": operation, "source": source, "observation": copy.deepcopy(refusal),
                               "provenance": provenance, "feedback": _feedback(refusal)}
+                if representation is not None:
+                    constraint.update({"basis": basis, "representation": copy.deepcopy(representation)})
                 constraints[key] = constraint
                 knowledge["constraints"].append(constraint)
             if _observed(observation, operation):
@@ -919,6 +1014,8 @@ def investigate(contract, qualname, repair, folder, model_key, *, chat=None, bud
                     "operation": operation, "source": source, "observation": observation, "provenance": provenance,
                     "assumption_refs": list(refs),
                 }
+                if representation is not None:
+                    fact["representation"] = copy.deepcopy(representation)
                 facts[key] = fact
                 knowledge["facts"].append(fact)
             else:
@@ -934,6 +1031,7 @@ def investigate(contract, qualname, repair, folder, model_key, *, chat=None, bud
                 "disposition": _check_disposition(episode["observation"]), "provenance": provenance,
                 "reused": episode["status"] in {"reused", "refusal_reused"},
                 **({"feedback": feedback} if feedback is not None else {}),
+                **({"representation": copy.deepcopy(representation)} if representation is not None else {}),
             })
     # The line attaches this result to its repair record after return. Retain a
     # snapshot: sharing that mutable record would make the next request cyclic.
