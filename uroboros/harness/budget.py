@@ -327,17 +327,40 @@ def _model_calibration(model_key, record):
 
 
 def _measured(row):
-    """A measured attempt: the model replied (an int ``output_tokens``), and the line typed the fill (a bool
-    ``correct``) under a known setup (a bool ``thinking``). A call that never got a reply measures nothing."""
+    """A stored reply observation: integer output tokens, boolean correctness and boolean thinking.
+
+    This validates the historical row shape, not behavioral measurement. A filled reply may have no final function
+    fate; keep its token evidence here and let _attempt_status decide whether it is a routing vote.
+    """
     return isinstance(row, dict) and _is_count(row.get("output_tokens")) and isinstance(row.get("correct"), bool) and isinstance(row.get("thinking"), bool)
 
 
+def _attempt_status(row):
+    """The row's routing standing: correct, wrong, unmeasured, truncated, or invalid (pure).
+
+    Invalid token/correctness/setup types are invalid. Truncation has its own reply-budget remedy. A filled reply
+    whose function never reached a final done/handback fate is unmeasured: a skipped or absent fate is not a failure.
+    Legacy profile rows without fill/fate fields keep their explicitly recorded boolean correctness meaning.
+    Other typed refusals and final fates retain the existing correctness interpretation; this function does not
+    infer behavioral wrongdoing from the prose of a Detective ending.
+    """
+    if not _measured(row):
+        return "invalid"
+    if row.get("fill") == "truncated":
+        return "truncated"
+    if row.get("fill") == "filled" and row.get("route") not in ("done", "handback"):
+        return "unmeasured"
+    return "correct" if row["correct"] else "wrong"
+
+
 def _decision(rows, thinking):
-    """``"decompose"`` when the measured attempts of one setup number at least DECOMPOSE_AFTER and none is correct,
-    else ``"call"`` (pure). A truncated reply is not an attempt here: it ran out of reply allowance, whose remedy is
-    the larger retry and then ``reply_budget``, never a split hole (one ending, one remedy)."""
-    attempts = [row for row in rows if _measured(row) and row["thinking"] is thinking and row.get("fill") != "truncated"]
-    return "decompose" if len(attempts) >= DECOMPOSE_AFTER and not any(row["correct"] for row in attempts) else "call"
+    """Decompose after DECOMPOSE_AFTER wrong votes with no correct vote in this setup; otherwise call (pure).
+
+    _attempt_status keeps filled-but-unmeasured replies, malformed rows and truncations out of the vote. Their
+    original rows remain available to storage and token calibration; a truncation still has the reply-budget remedy.
+    """
+    outcomes = [_attempt_status(row) for row in rows if isinstance(row, dict) and row.get("thinking") is thinking]
+    return "decompose" if outcomes.count("wrong") >= DECOMPOSE_AFTER and "correct" not in outcomes else "call"
 
 
 def profile_calibration(model_key, record):
@@ -379,10 +402,11 @@ def route(model_key, record, form, *, sigma=None, regime=None):
     (model, form) number at least ``DECOMPOSE_AFTER`` and none is correct. The caller records which one decided.
 
     The rows are the merged ones (``profile_calibration``'s, before it leaves out forms calibrate cannot measure). A
-    measured row is one attempt the model replied to and the line typed: an int ``output_tokens``, a bool ``correct``,
-    and a bool ``thinking`` equal to this profile's setting (``record["think"] is True``), since thinking changes what
-    the model completes. A call that never got a reply measures nothing; a refused or wrong fill is a failed attempt;
-    a truncated one (``fill`` ``truncated``) is not counted, since its remedy is a larger reply allowance
+    routing vote requires integer ``output_tokens``, boolean ``correct``, and boolean ``thinking`` equal to this
+    profile's setting (``record["think"] is True``), since thinking changes what the model completes. A filled reply
+    without a final ``done``/``handback`` fate is unmeasured and does not vote. Profile-only legacy rows retain their
+    recorded correctness; other typed refusals and final fates retain the existing interpretation. A truncated reply
+    (``fill`` ``truncated``) is not counted, since its remedy is a larger reply allowance
     (``reply_budget``), not a split hole. A calibration that cannot be read decides nothing: ``"call"``, and the write
     call reports it."""
     merged = _model_calibration(model_key, record)
@@ -417,16 +441,21 @@ def _shown(value):
 
 
 def _setup_line(model_key, form, thinking, rows):
-    """One summary line of ``calibrate``: a model's measured rows for one form and setup, the route they give, and the
-    ratios calibrate measures from them (or its code, ``no_rows``, when it can measure none)."""
+    """One calibration summary, with stored reply counts and the independently decided route.
+
+    Nonzero unmeasured/truncated counts are appended explicitly. Those observations remain in rows and token
+    calibration but never become failed-attempt votes. Ordinary summaries retain their existing format.
+    """
     measured = [row for row in rows if _measured(row) and row["thinking"] is thinking]
     stats = calibrate(rows, DEFAULT_MARGIN)
     ratio = stats["thinking" if thinking else "plain"] if isinstance(stats, dict) else stats
     chars = stats["chars_per_token"] if isinstance(stats, dict) else stats
+    outcomes = [_attempt_status(row) for row in measured]
+    residual = "".join(f"\t{code}={outcomes.count(code)}" for code in ("unmeasured", "truncated") if code in outcomes)
     return (
         f"{model_key}\t{form}\t{'thinking' if thinking else 'plain'}\trows={len(measured)}"
         f"\tcorrect={sum(row['correct'] for row in measured)}\troute={_decision(rows, thinking)}"
-        f"\ttokens_per_point={_shown(ratio)}\tchars_per_token={_shown(chars)}"
+        f"\ttokens_per_point={_shown(ratio)}\tchars_per_token={_shown(chars)}{residual}"
     )
 
 
