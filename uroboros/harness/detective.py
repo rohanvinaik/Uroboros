@@ -171,6 +171,7 @@ def engine() -> dict:
                 capture_output=True,
                 text=True,
                 timeout=10,
+                check=False,
             )
             if probe.returncode == 0:
                 path = probe.stdout.strip()
@@ -292,14 +293,15 @@ def run(argv: list, workspace: Path, eng: dict, timeout_s: int = 900) -> dict:
     (``sandboxed``), and ``sandbox`` is the ``sandbox_state`` it ran under: ``sandboxed``, or the code naming why not."""
     sent = decisions.json_argv(argv)
     if isinstance(sent, str):
-        raise ValueError(f"not a Detective command: {argv!r}")
+        # TRY004: the invalid-command contract includes empty lists, not only invalid types.
+        raise ValueError(f"not a Detective command: {argv!r}")  # noqa: TRY004
     env = dict(os.environ)
     env["PYTHONPATH"] = eng["pythonpath"]
     before = _last_json_line(workspace / ".detective" / "ledger.jsonl")
     command, contained = _contained([eng["python"], "-m", "Detective", *sent], workspace)
     started = time.time()
     try:
-        done = subprocess.run(command, cwd=workspace, env=env, capture_output=True, text=True, timeout=timeout_s)
+        done = subprocess.run(command, cwd=workspace, env=env, capture_output=True, text=True, timeout=timeout_s, check=False)
         stdout, stderr, code = done.stdout, done.stderr, done.returncode
     except subprocess.TimeoutExpired:
         stdout, stderr, code = "", f"wall: no answer in {timeout_s}s", 124
@@ -362,7 +364,8 @@ print(json.dumps(out))
 
 def place_certificates(target: Path, module: str, labels: dict, eng: dict) -> str:
     """Write the unit's certificates using the same Detective package and interpreter that produced them, contained to
-    ``target`` (``sandboxed``)."""
+    ``target`` (``sandboxed``). Preserve a recorded ``floor`` exactly; a legacy label with no floor stays unrecorded,
+    distinct from recorded ``[]``. A malformed floor refuses before any certificate is written."""
     # The certificate store imports Detective's package, so load it under the same environment as the CLI.
     program = r"""
 import json
@@ -373,9 +376,14 @@ from Detective.atomic_store import write_json_store
 target, module = sys.argv[1:]
 labels = json.load(sys.stdin)
 for key, label in labels.items():
+    if "floor" in label and (not isinstance(label["floor"], list) or any(type(item) is not str or not item for item in label["floor"])):
+        print(f"label_unwritten:floor:{key}")
+        sys.exit(1)
+for key, label in labels.items():
     path = certificates.record_certificate(
         target, key, label["function_digest"], label["standing"], label.get("refusal", ""),
         cut_reasons=tuple(label.get("cut_reasons", ())),
+        floor=tuple(label.get("floor", ())),
     )
     if not path:
         print(f"label_unwritten:{key}")
@@ -383,8 +391,11 @@ for key, label in labels.items():
 path = certificates._path(target, certificates.DEFAULT_WRITE_DIR)
 entries = certificates._load_all(target, certificates.DEFAULT_WRITE_DIR)
 stale = {key for key in entries if key.startswith(module + "::") and key not in labels}
-if stale:
-    current = {key: entry for key, entry in entries.items() if key not in stale}
+current = {key: entry for key, entry in entries.items() if key not in stale}
+for key, label in labels.items():
+    if "floor" not in label:
+        current[key] = {field: value for field, value in current[key].items() if field != "floor"}
+if current != entries:
     code = write_json_store(path, current, dumps=lambda value: json.dumps(value, indent=2, sort_keys=True) + "\n")
     if code != "write":
         print("label_unwritten:ledger")
