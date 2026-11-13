@@ -31,6 +31,10 @@ reason. Execution-policy explanations come from inquiry._feedback. This projecti
 contains no candidate body or correctness verdict. Malformed input yields named
 ``inquiry_candidate:feedback_invalid`` guidance. Callers must run select against
 the current contract and rejected replies; stored feedback is never authority.
+An execution-policy residual also carries freshly computed ``diagnostics`` from
+inquiry.execution_diagnostics for that exact fact source. Feedback retains the
+bounded sites/source identity/coverage and adds the existing remedy to each site.
+This locates unsupported expressions without rewriting them or judging behavior.
 """
 
 from __future__ import annotations
@@ -173,7 +177,7 @@ def select(unit, qualname, report, *, rejected=()):
             return _unavailable(knowledge)
         residuals = []
         for fact in reversed(knowledge["facts"]):
-            evidence = {"experiment": fact["experiment"]}
+            evidence: dict = {"experiment": fact["experiment"]}
             if fact["basis"] != basis:
                 residuals.append({"code": "inquiry_candidate:fact_basis_changed", **evidence})
                 continue
@@ -184,6 +188,8 @@ def select(unit, qualname, report, *, rejected=()):
                 continue
             code, candidate = _candidate(unit, qualname, fact, frame)
             if code != "proposed":
+                if code.startswith("inquiry_candidate:execution_policy:"):
+                    evidence["diagnostics"] = inquiry.execution_diagnostics(fact["source"])
                 residuals.append({"code": code, **evidence})
                 continue
             if repair.candidate_key(candidate["reply"]) in exclusions:
@@ -237,6 +243,40 @@ def _construction_reason(code):
     return reasons.get(short, "The current source cannot be used through this construction boundary; resolve the named limitation without changing the contract.")
 
 
+def _diagnostic_feedback(report):
+    """Validate the bounded diagnostic shape, then explain its existing named sites."""
+    if not isinstance(report, dict) or set(report) != {"code", "source_sha256", "coverage", "diagnostics", "omitted"}:
+        raise ValueError("invalid execution diagnostics")
+    code, digest, coverage, sites, omitted = (report[key] for key in ("code", "source_sha256", "coverage", "diagnostics", "omitted"))
+    if type(code) is not str or not code or digest is not None and (
+        type(digest) is not str or len(digest) != 64 or any(character not in "0123456789abcdef" for character in digest)
+    ):
+        raise ValueError("invalid execution diagnostic identity")
+    if not isinstance(sites, list) or len(sites) > 8 or coverage not in ("complete", "bounded", "preflight_only"):
+        raise ValueError("invalid execution diagnostic coverage")
+    if coverage == "preflight_only":
+        if sites or omitted is not None:
+            raise ValueError("invalid preflight coverage")
+    elif type(omitted) is not int or omitted < 0 or (omitted > 0) != (coverage == "bounded"):
+        raise ValueError("invalid omitted-site count")
+    for site in sites:
+        if not isinstance(site, dict) or set(site) != {"code", "node_type", "line", "column", "end_line", "end_column", "snippet", "snippet_status"}:
+            raise ValueError("invalid diagnostic site")
+        if any(type(site[key]) is not str or not site[key] for key in ("code", "node_type")):
+            raise ValueError("invalid diagnostic code")
+        for key in ("line", "end_line", "column", "end_column"):
+            if site[key] is not None and (type(site[key]) is not int or site[key] < (1 if key.endswith("line") else 0)):
+                raise ValueError("invalid diagnostic coordinate")
+        snippet, status = site["snippet"], site["snippet_status"]
+        if status == "exact":
+            if type(snippet) is not str or len(snippet) > 256:
+                raise ValueError("invalid diagnostic snippet")
+        elif status not in ("unavailable", "omitted_size") or snippet is not None:
+            raise ValueError("invalid omitted snippet")
+        site["reason"] = inquiry._feedback({"status": "refused", "code": site["code"]})
+    return report
+
+
 def feedback(candidate_result):
     """Project a freshly selected candidate's diagnostics; never restore or judge it."""
     try:
@@ -250,8 +290,11 @@ def feedback(candidate_result):
         ):
             raise ValueError("invalid candidate residuals")
         residuals = [{**copy.deepcopy(row), "reason": _construction_reason(row["code"])} for row in rows]
+        for row in residuals:
+            if "diagnostics" in row:
+                row["diagnostics"] = _diagnostic_feedback(row["diagnostics"])
         status = candidate_result["status"]
-    except (ValueError, TypeError, RecursionError):
+    except (KeyError, ValueError, TypeError, RecursionError):
         code = "inquiry_candidate:feedback_invalid"
         residuals, status = [{"code": code, "reason": _construction_reason(code)}], "unavailable"
     return {

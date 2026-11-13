@@ -88,6 +88,18 @@ proposed hypotheses and unresolved questions. Existing transcripts are never rep
 The parent line owns injection of bounded knowledge into generation and any durable
 cross-run restoration. Inquiry does not change premises, exclude candidates, certify
 code, or treat a model's stop selection as a solved problem.
+
+``execution_diagnostics(source) -> dict`` is a pure construction diagnostic view:
+``{code, source_sha256, coverage, diagnostics, omitted}``. It shares execution's
+whole-source preflight and the ordered node-failure producer used by both existing
+first-code policies. At most eight distinct sites name code, node_type, one-based
+lines, zero-based UTF-8 byte columns and an exact snippet of at most 256 characters.
+Long snippets are omitted explicitly, never rewritten or presented as complete.
+``coverage`` is complete, bounded (with an exact omitted-site count), or
+preflight_only (omitted=None; node checking did not run). No source identity is
+invented for non-string input; string hashes use UTF-8 with surrogatepass so even
+invalid Unicode source can retain an identity. These are source/capability diagnostics,
+not execution observations, behavioral constraints or instructions to change intent.
 """
 
 from __future__ import annotations
@@ -101,6 +113,7 @@ import re
 import subprocess
 import sys
 import tempfile
+from collections.abc import Iterator
 from pathlib import Path
 
 from . import detective, inquiry_schema, local_calls, observer_bindings
@@ -381,8 +394,8 @@ def _target_roots(target: ast.expr) -> set[str] | None:
     return {target.id} if isinstance(target, ast.Name) else None
 
 
-def execution_policy(source: str) -> str:
-    """A closed statement/call capability grammar for a self-contained experiment."""
+def _execution_context(source: str) -> str | tuple[list[ast.AST], set[str], set[str]]:
+    """Run execution's ordered whole-source preflight before node capability checks."""
     if type(source) is not str or len(source) > MAX_SOURCE:
         return "inquiry:source_limit"
     try:
@@ -416,7 +429,13 @@ def execution_policy(source: str) -> str:
                 return "inquiry:assignment_target"
             if roots & protected:
                 return "inquiry:protected_binding"
-    return _node_policy(nodes, names, set(NAMES) | set(functions), True)
+    return nodes, names, set(NAMES) | set(functions)
+
+
+def execution_policy(source: str) -> str:
+    """A closed statement/call capability grammar for a self-contained experiment."""
+    context = _execution_context(source)
+    return context if isinstance(context, str) else _node_policy(*context, True)
 
 
 def _inert_annotation(node: ast.expr | None) -> bool:
@@ -432,10 +451,11 @@ def _value_error_raise(node: ast.Raise) -> bool:
             and not call.keywords and not any(isinstance(argument, ast.Starred) for argument in call.args))
 
 
-def _node_policy(nodes: list[ast.AST], names: set[str], calls: set[str], statements: bool) -> str:
-    """Statement mode adds local calls, list.append and direct ValueError raise sites."""
+def _node_failures(nodes: list[ast.AST], names: set[str], calls: set[str], statements: bool) -> Iterator[dict]:
+    """Canonical ordered checks; contextual append/ValueError sites grant no other calls."""
     if len(nodes) > (512 if statements else MAX_NODES):
-        return "inquiry:execution_size" if statements else "inquiry:expression_size"
+        yield {"code": "inquiry:execution_size" if statements else "inquiry:expression_size", "node": None}
+        return
     allowed = _NODES + _STATEMENTS if statements else _NODES
     append_sites = {id(node.func) for node in nodes if isinstance(node, ast.Call)
                     and isinstance(node.func, ast.Attribute) and node.func.attr == "append"} if statements else set()
@@ -443,15 +463,15 @@ def _node_policy(nodes: list[ast.AST], names: set[str], calls: set[str], stateme
     raise_names = {id(node.func) for node in nodes if isinstance(node, ast.Call) and id(node) in raise_sites}
     for node in nodes:
         if not isinstance(node, allowed):
-            return f"inquiry:syntax_not_allowed:{type(node).__name__}"
+            yield {"code": f"inquiry:syntax_not_allowed:{type(node).__name__}", "node": node}
         if isinstance(node, ast.Raise) and not _value_error_raise(node):
-            return "inquiry:raise_shape"
+            yield {"code": "inquiry:raise_shape", "node": node}
         if isinstance(node, ast.Name) and node.id not in names and id(node) not in raise_names:
-            return f"inquiry:name_not_allowed:{node.id}"
+            yield {"code": f"inquiry:name_not_allowed:{node.id}", "node": node}
         if isinstance(node, ast.Attribute) and id(node) not in append_sites:
-            return "inquiry:attribute_not_allowed"
+            yield {"code": "inquiry:attribute_not_allowed", "node": node}
         if isinstance(node, ast.Call) and id(node) not in raise_sites and id(node.func) not in append_sites and (not isinstance(node.func, ast.Name) or node.func.id not in calls):
-            return "inquiry:call_not_allowed"
+            yield {"code": "inquiry:call_not_allowed", "node": node}
         if isinstance(node, ast.Compare):
             operands = [node.left, *node.comparators]
             for index, operation in enumerate(node.ops):
@@ -459,16 +479,60 @@ def _node_policy(nodes: list[ast.AST], names: set[str], calls: set[str], stateme
                     pair = operands[index:index + 2]
                     singleton = any(isinstance(operand, ast.Constant) and (operand.value is None or type(operand.value) is bool) for operand in pair)
                     if not singleton and not all(_identity_operand(operand) for operand in pair):
-                        return "inquiry:identity_scope"
+                        yield {"code": "inquiry:identity_scope", "node": node}
         if isinstance(node, ast.keyword) and node.arg is None or isinstance(node, ast.Dict) and None in node.keys:
-            return "inquiry:unpacking_not_allowed"
+            yield {"code": "inquiry:unpacking_not_allowed", "node": node}
         if isinstance(node, ast.Constant):
             value = node.value
             if value is not None and type(value) not in (bool, int, float, str):
-                return "inquiry:literal_type"
+                yield {"code": "inquiry:literal_type", "node": node}
             if type(value) is str and len(value) > 256 or type(value) is int and value.bit_length() > 256:
-                return "inquiry:literal_size"
-    return "admitted"
+                yield {"code": "inquiry:literal_size", "node": node}
+
+
+def _node_policy(nodes: list[ast.AST], names: set[str], calls: set[str], statements: bool) -> str:
+    """Keep the first-code decision while diagnostics may inspect later failures."""
+    return next(_node_failures(nodes, names, calls, statements), {"code": "admitted"})["code"]
+
+
+def _located_failure(source: str, failure: dict) -> dict:
+    """Preserve exact AST byte coordinates; never substitute a rewritten expression."""
+    node = failure["node"]
+    segment = ast.get_source_segment(source, node)
+    snippet = segment if segment is not None and len(segment) <= 256 else None
+    return {
+        "code": failure["code"], "node_type": type(node).__name__,
+        "line": getattr(node, "lineno", None), "column": getattr(node, "col_offset", None),
+        "end_line": getattr(node, "end_lineno", None), "end_column": getattr(node, "end_col_offset", None),
+        "snippet": snippet,
+        "snippet_status": "exact" if snippet is not None else "unavailable" if segment is None else "omitted_size",
+    }
+
+
+def execution_diagnostics(source: str) -> dict:
+    """Bounded source evidence from the same preflight and node checks as execution."""
+    context = _execution_context(source)
+    result: dict = {"code": context if isinstance(context, str) else "admitted",
+              "source_sha256": hashlib.sha256(source.encode("utf-8", errors="surrogatepass")).hexdigest() if type(source) is str else None,
+              "coverage": "preflight_only", "diagnostics": [], "omitted": None}
+    if isinstance(context, str):
+        return result
+    sites = []
+    seen = set()
+    for failure in _node_failures(*context, True):
+        if result["code"] == "admitted":
+            result["code"] = failure["code"]
+        if failure["node"] is None:
+            return result
+        located = _located_failure(source, failure)
+        # Several checks can name the same AST site; retain its first refusal.
+        key = id(failure["node"])
+        if key not in seen:
+            seen.add(key)
+            sites.append(located)
+    result.update({"coverage": "bounded" if len(sites) > 8 else "complete",
+                   "diagnostics": sites[:8], "omitted": max(0, len(sites) - 8)})
+    return result
 
 
 def _identity_operand(node: ast.expr) -> bool:
@@ -816,7 +880,7 @@ def investigate(contract, qualname, repair, folder, model_key, *, chat=None, bud
                                   "implementation_sha256": hashlib.sha256(Path(inquiry_schema.__file__).read_bytes()).hexdigest(),
                                   "observer_bindings": observer_bindings.policy_identity()},
         "policy_digest": _digest({
-            "definitions": [inspect.getsource(function) for function in (expression_policy, execution_policy, _node_policy, _identity_operand, _target_roots, _inert_annotation, _value_error_raise, _source_contract, _static_refusal)],
+            "definitions": [inspect.getsource(function) for function in (expression_policy, execution_policy, _execution_context, _node_policy, _node_failures, _identity_operand, _target_roots, _inert_annotation, _value_error_raise, _source_contract, _static_refusal)],
             "names": list(NAMES), "nodes": [node.__name__ for node in (*_NODES, *_STATEMENTS)],
             "annotation_types": list(ANNOTATION_TYPES),
             "source_limit": MAX_SOURCE, "node_limit": MAX_NODES, "timeout": TIMEOUT,
