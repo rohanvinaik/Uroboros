@@ -23,6 +23,9 @@ through _function_def and executes freshly through inquiry._execute. An observed
 contains status='observed' and record; otherwise status='unresolved' and code. Only
 inert declarations precede the final target call, so a raised observation belongs to
 that call. Unsupported dependencies/initializers are refused rather than substituted.
+The ``representation`` records original and executed source with recomputed compiler
+binding provenance from observer_bindings.prepare; only attested historical compiler
+locals are capture-free rendered. Both observation and representation accompany checks.
 ``check(memory, unit, qualname, reply, *, cache=None) -> dict`` returns status
 contradicts/compatible/unresolved/no_constraints, candidate_key, applicable_rules
 [{rule, call}], checks [{rules, call, status, record, judgment, check}], and residuals.
@@ -44,7 +47,7 @@ import hashlib
 import math
 
 from . import contract as contracts
-from . import inquiry, premises
+from . import inquiry, observer_bindings, premises
 from .repair import candidate_key
 
 FORMAT = "uroboros.learning/1"
@@ -263,6 +266,18 @@ def _resolved(judgment: object) -> bool:
             and isinstance(judgment["by"], list) and all(isinstance(v, str) for v in judgment["by"]))
 
 
+def _validate_origin(origin: object, unit: dict, qualname: str) -> None:
+    """A supplied binding attestation must reproduce under its own source contract."""
+    if not isinstance(origin, dict) or 'representation' not in origin:
+        return
+    try:
+        prepared = observer_bindings.validate(unit, qualname, origin['representation'])
+        if origin.get('source') != prepared['rendered_source']:
+            raise ValueError
+    except ValueError as exc:
+        raise ValueError('learning:origin_invalid') from exc
+
+
 def _validate_rule(rule: object) -> None:
     keys = {"id", "frame", "point", "source", "record", "judgment", "origin"}
     if not isinstance(rule, dict) or set(rule) != keys:
@@ -283,6 +298,7 @@ def _validate_rule(rule: object) -> None:
         raise ValueError
     if premises.state(source["contract"], source["function"]) != "known":
         raise ValueError
+    _validate_origin(rule['origin'], source['contract'], source['function'])
 
 
 def validate(memory: object) -> dict:
@@ -311,6 +327,7 @@ def retain(memory: object, unit: dict, qualname: str, record: object, *, origin:
         cleaned = _record(record)
         node, args, roles = _frame(unit, qualname)
         point = _point(cleaned, node, args, roles)
+        _validate_origin(origin, unit, qualname)
     except (*_BAD_LITERAL, KeyError) as exc:
         result["residuals"] = [{"code": str(exc) if str(exc).startswith("learning:") else "learning:record_invalid"}]
         return result
@@ -368,7 +385,7 @@ def _inert_definition(fn: ast.FunctionDef) -> bool:
     return True
 
 
-def _experiment(unit: dict, qualname: str, reply: object, call: str) -> str:
+def _experiment(unit: dict, qualname: str, reply: object, call: str) -> dict:
     """Render only checked declarations and the final literal call into inquiry's grammar."""
     candidate_key(reply)
     node, args, roles = _frame(unit, qualname)
@@ -407,25 +424,29 @@ def _experiment(unit: dict, qualname: str, reply: object, call: str) -> str:
     if loaded & omitted:
         raise ValueError("learning:dependency_outside_target")
     final = ast.Assign(targets=[ast.Name(id="result", ctx=ast.Store())], value=_call(call))
-    return ast.unparse(ast.fix_missing_locations(ast.Module(body=[*functions, final], type_ignores=[])))
+    source = ast.unparse(ast.fix_missing_locations(ast.Module(body=[*functions, final], type_ignores=[])))
+    return observer_bindings.prepare(unit, qualname, source)
 
 
 def observe(unit: dict, qualname: str, reply: object, call: str) -> dict:
     """Observe the actual fresh fill, without executing imports or module initialization."""
     try:
-        source = _experiment(unit, qualname, reply, call)
+        representation = _experiment(unit, qualname, reply, call)
     except (*_BAD_LITERAL, KeyError, AttributeError) as exc:
         return {"status": "unresolved", "code": str(exc) if str(exc).startswith("learning:") else "learning:experiment_invalid"}
-    observation = inquiry._execute(source)
+    if representation['status'] != 'prepared':
+        return {'status': 'unresolved', 'code': representation['code'], 'representation': representation}
+    observation = inquiry._execute(representation['rendered_source'])
     record = observation_record(observation, call)
     if isinstance(record, str):
-        return {"status": "unresolved", "code": record, "observation": observation}
-    return {"status": "observed", "record": record, "observation": observation}
+        return {"status": "unresolved", "code": record, "observation": observation, 'representation': representation}
+    return {"status": "observed", "record": record, "observation": observation, 'representation': representation}
 
 
 def _check_point(unit: dict, qualname: str, reply: object, call: str, rules: list[str]) -> dict:
     row = {"rules": rules, "call": call, "status": "unresolved", "record": None, "judgment": None, "check": "not_checked"}
     observed = observe(unit, qualname, reply, call)
+    row.update({key: copy.deepcopy(observed[key]) for key in ('observation', 'representation') if key in observed})
     if observed["status"] != "observed":
         row["check"] = observed["code"]
         return row

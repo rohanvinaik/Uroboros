@@ -14,13 +14,17 @@ initializer could have raised before the final call. Facts from another inquiry
 basis are not imported here, even though inquiry can reuse exact language facts.
 Ledger application always re-observes the destination candidate and rejudges it.
 Neither this bridge nor a persisted source observation grants an exclusion.
+An attested experiment retains its original and executed text in ``representation``.
+The bridge recomputes that representation under the current contract and requires
+the fact's source to be exactly its rendered source. A raw private-name fact cannot
+borrow a compiler label or gain an observation by being rendered after the fact.
 """
 
 from __future__ import annotations
 
 import ast
 
-from . import inquiry, learning
+from . import inquiry, learning, observer_bindings
 from .repair import candidate_key
 
 
@@ -43,6 +47,21 @@ def _target_call(source: str, target: str) -> str | None:
         return ast.unparse(call)
     except (SyntaxError, ValueError, TypeError, RecursionError):
         return None
+
+
+def _representation(unit: dict, qualname: str, fact: dict) -> dict | str:
+    """Verify source provenance before interpreting an actual return as a target call."""
+    supplied = fact.get('representation')
+    try:
+        if supplied is not None:
+            prepared = observer_bindings.validate(unit, qualname, supplied)
+        else:
+            prepared = observer_bindings.prepare(unit, qualname, fact['source'])
+        if prepared['status'] != 'prepared' or prepared['rendered_source'] != fact['source']:
+            return 'learning:inquiry_representation_invalid'
+        return prepared
+    except (KeyError, TypeError, ValueError, RecursionError):
+        return 'learning:inquiry_representation_invalid'
 
 
 def harvest(memory: dict, unit: dict, qualname: str, transcript: object) -> dict:
@@ -74,6 +93,10 @@ def harvest(memory: dict, unit: dict, qualname: str, transcript: object) -> dict
         if fact["observation"]["status"] != "returned":
             events.append({**event, "code": "learning:inquiry_unlocated_failure"})
             continue
+        representation = _representation(unit, qualname, fact)
+        if isinstance(representation, str):
+            events.append({**event, 'code': representation})
+            continue
         call = _target_call(fact["source"], qualname.rsplit(".", 1)[-1])
         if call is None:
             events.append({**event, "code": "learning:inquiry_not_target_call"})
@@ -86,6 +109,7 @@ def harvest(memory: dict, unit: dict, qualname: str, transcript: object) -> dict
             "kind": "inquiry", "experiment": fact["experiment"], "runtime": runtime,
             "source": fact["source"], "provenance": fact["provenance"],
             "assumption_refs": fact["assumption_refs"],
+            'representation': representation,
         })
         held = retained["memory"]
         events.append({**event, **{key: value for key, value in retained.items() if key != "memory"}})

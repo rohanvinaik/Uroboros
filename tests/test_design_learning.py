@@ -5,7 +5,15 @@ import copy
 import pytest
 
 from tests.test_design import encoded, fold, unit
-from uroboros.harness import archetypes, contract, design, learning, model, premises
+from uroboros.harness import (
+    archetypes,
+    contract,
+    design,
+    inquiry,
+    learning,
+    model,
+    premises,
+)
 
 
 @pytest.fixture(autouse=True)
@@ -89,10 +97,13 @@ def test_regenerated_scan_merge_observes_without_migrating_historical_artifact()
     node.update(ast_template=template, archetype=old)
     before = copy.deepcopy(historical)
     old_reply = merge_reply(historical)
-    refused = learning.observe(historical, 'f', old_reply, 'f([(0, 2), (1, 4)])')
-    assert refused['status'] == 'unresolved'
-    assert refused['code'] == 'learning:unobserved:inquiry:private_name'
-    assert refused['observation']['status'] == 'refused'
+    historical_observation = learning.observe(historical, 'f', old_reply, 'f([(0, 2), (1, 4)])')
+    assert historical_observation['status'] == 'observed'
+    assert historical_observation['record']['observed'] == {'returns': '[(0, 4)]'}
+    representation = historical_observation['representation']
+    assert representation['source'] != representation['rendered_source']
+    assert representation['attestation']['bindings'][0]['allocator'] == design.HISTORICAL_ALLOCATION
+    assert inquiry._execute(representation['source']) == {'status': 'refused', 'code': 'inquiry:private_name'}
     proposed = design.apply(historical, 'f', scan())
     assert proposed['outcome'] == 'proposed'
     assert proposed['revision']['from'] != proposed['revision']['to']
@@ -116,5 +127,6 @@ def test_private_user_parameters_remain_exact_and_observation_remains_refused(ar
     assert revised['body'][0]['ast_template']['signature'] == before['body'][0]['ast_template']['signature']
     observed = learning.observe(revised, 'f', merge_reply(revised), 'f([(0, 2)])')
     assert observed['status'] == 'unresolved'
-    assert observed['code'] == 'learning:unobserved:inquiry:private_name'
+    assert observed['code'] == 'observer_bindings:private_unattested'
+    assert observed['representation']['status'] == 'refused'
     assert supplied == before

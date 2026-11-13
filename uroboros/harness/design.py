@@ -10,6 +10,10 @@ Frozen API:
     revision}. Refusals never return a changed contract.
   construction_key(contract) -> stable construction digest, independent of filled
     bodies and descriptive archetype metadata; malformed contracts raise ValueError.
+  binding_scaffold(contract, qualname) -> verified scaffold dict | named refusal.
+    Reconstruct the current or historical deterministic local allocation and exact
+    catalogue template; metadata alone never attests a compiler binding. This
+    structural reader neither changes a construction nor judges its behavior.
 
 Selection is exactly {shape, params}. ``shape='abstain', params={}`` is explicit
 abstention. Other shapes come only from the current archetypes.CATALOG. An arg
@@ -61,6 +65,8 @@ CHANGED_FIELDS = ('signature', 'code', 'ast_template', 'archetype')
 ABSTAIN = {'shape': 'abstain', 'params': {}}
 ALLOCATION_POLICY = {'format': 'uroboros.design-local-allocation/1', 'prefix': 'design_',
                      'collision': 'first_unused_nonnegative_index'}
+HISTORICAL_ALLOCATION = {'format': 'uroboros.design-local-allocation/legacy-private', 'prefix': '_design_',
+                         'collision': 'first_unused_nonnegative_index'}
 
 
 def _digest(value):
@@ -223,6 +229,11 @@ def choice_form(contract, qualname):
 
 
 def _parameters(selection, context):
+    return _allocated_parameters(selection, context, ALLOCATION_POLICY['prefix'])
+
+
+def _allocated_parameters(selection, context, prefix):
+    """Reproduce one declared compiler allocator, with no arbitrary name input."""
     name, chosen = selection['shape'], selection['params']
     used = set(context['protected']) | _fixed_locals(name)
     parameters = {'args': list(context['arguments'])}
@@ -234,7 +245,7 @@ def _parameters(selection, context):
         else:
             width = chosen[parameter] if kind == 'names' else 1
             names = []
-            stem = ALLOCATION_POLICY['prefix'] + parameter + '_'
+            stem = prefix + parameter + '_'
             for _ in range(width):
                 index = 0
                 while stem + str(index) in used:
@@ -244,6 +255,86 @@ def _parameters(selection, context):
                 used.add(local)
             parameters[parameter] = names if kind == 'names' else names[0]
     return {'name': name, 'params': parameters}
+
+
+def _declared_selection(archetype, arguments):
+    """Invert finite design parameters before requiring a complete allocator round trip."""
+    if not isinstance(archetype, dict) or set(archetype) != {'name', 'params'}:
+        raise ValueError('observer_bindings:construction_unattested')
+    name, params = archetype['name'], archetype['params']
+    if not isinstance(name, str) or name not in SUPPORTED or not isinstance(params, dict):
+        raise ValueError('observer_bindings:construction_unattested')
+    specification = archetypes.CATALOG[name]['params']
+    if set(params) != {'args', *specification} or params['args'] != arguments:
+        raise ValueError('observer_bindings:allocation_unattested')
+    chosen = {}
+    for parameter, kind in specification.items():
+        value = params[parameter]
+        if kind == 'arg':
+            if value not in arguments:
+                raise ValueError('observer_bindings:allocation_unattested')
+            chosen[parameter] = value
+        elif kind == 'names':
+            if not isinstance(value, list) or len(value) not in ARITIES or (name == 'scan_merge' and len(value) != 2):
+                raise ValueError('observer_bindings:allocation_unattested')
+            chosen[parameter] = len(value)
+        elif kind == 'literal':
+            label = next((key for key, literal in LITERALS.items() if repair.candidate_key(literal) == repair.candidate_key(value)), None)
+            if label is None:
+                raise ValueError('observer_bindings:allocation_unattested')
+            chosen[parameter] = label
+    return {'shape': name, 'params': chosen}
+
+
+def _binding_context(contract, qualname):
+    """Read a structurally valid target and its exact fixed signature, without a judge."""
+    repair.candidate_key(contract)
+    if contracts.contract_verdict(contract) != 'ok' or not isinstance(qualname, str):
+        raise ValueError('observer_bindings:contract_invalid')
+    node, kind, _ = contracts._find(contract, qualname)
+    if kind != 'function':
+        raise ValueError('observer_bindings:unknown_target')
+    template = node.get('ast_template')
+    if not isinstance(template, dict):
+        raise TypeError('observer_bindings:construction_unattested')
+    signature = template.get('signature')
+    if contracts._signature_verdict(signature) != 'ok':
+        raise ValueError('observer_bindings:signature_unfixed')
+    if node.get('signature') is not None and repair.candidate_key(node['signature']) != repair.candidate_key(signature):
+        raise ValueError('observer_bindings:signature_conflict')
+    args = contracts.ast_from_json(signature['args'], 'arguments')[1]
+    arguments = [argument.arg for argument in [*args.posonlyargs, *args.args, args.vararg, *args.kwonlyargs, args.kwarg] if argument is not None]
+    return node, {'arguments': arguments, 'protected': _protected_names(contract, arguments)}
+
+
+def binding_scaffold(contract, qualname):
+    """Recompute scaffold and allocator evidence without trusting a provenance claim."""
+    try:
+        node, context = _binding_context(contract, qualname)
+        selection = _declared_selection(node.get('archetype'), context['arguments'])
+        if _fixed_locals(selection['shape']) & context['protected']:
+            return 'observer_bindings:local_collision'
+        allocator = next((policy for policy in (ALLOCATION_POLICY, HISTORICAL_ALLOCATION)
+                          if repair.candidate_key(_allocated_parameters(selection, context, policy['prefix'])) == repair.candidate_key(node['archetype'])), None)
+        if allocator is None:
+            return 'observer_bindings:allocation_unattested'
+        code, expanded = archetypes.expand(node['archetype'], node)
+        if code != 'expanded':
+            return 'observer_bindings:scaffold_unattested'
+        template = node['ast_template']
+        expanded['signature'] = copy.deepcopy(template['signature'])
+        if repair.candidate_key(expanded) != repair.candidate_key(template):
+            return 'observer_bindings:scaffold_unattested'
+        params, allocated = node['archetype']['params'], []
+        for parameter, kind in archetypes.CATALOG[selection['shape']]['params'].items():
+            if kind == 'name':
+                allocated.append(params[parameter])
+            elif kind == 'names':
+                allocated.extend(params[parameter])
+        return {'allocator': copy.deepcopy(allocator), 'template': copy.deepcopy(template),
+                'scaffold_digest': _digest(template), 'bindings': allocated}
+    except (KeyError, TypeError, ValueError, SyntaxError, RecursionError, AttributeError) as exc:
+        return str(exc) if str(exc).startswith('observer_bindings:') else 'observer_bindings:construction_unattested'
 
 
 def _authority(unit, qualname):
