@@ -1,6 +1,29 @@
 # Architecture
 
-Uroboros puts a checked contract between the person's intent and a local build driven by Detective over Wesker. The contract records the intended interfaces, dependencies and executable obligations, and the function's premises: the brief, typed, as the teacher confirmed it. It can fix AST structure and declare which values or subtrees remain open.
+**Current operating map, 2026-11-12.** This map and the Authority and Execution sections below describe the current code. Numbered build entries preserve earlier plans and measurements; where an earlier proposal differs, its later owner decision and the current map govern.
+
+| Entry or layer | Current production path and authority |
+|---|---|
+| `uroboros build` | `harness.build` frames free prose with a bounded local proposal and a separate review, or accepts a supplied frame. `authoring.draft` reads it through `uroboros.semantics.read`; a fresh local call compares each generated restatement with the original intent. `authoring.finalize` derives obligations and supported scaffolds, then runs the seat, contract verdict and authoring gate before `line.execute_line`. |
+| `uroboros line` | Starts from a contract. `contract.play` supplies typed cells to the local writer; Detective measures the rendered program over Wesker's regime. The line follows typed repair decisions, retains substantive diagnoses, and checks admission. The local receiver classifies ambiguous failures; exact premise deciders judge witnesses. |
+| Self-directed inquiry | When enabled, the local model chooses hypotheses and bounded compiler/runtime experiments through `inquiry.investigate`. The line carries observations and still-proposed hypotheses into the next writer request. Compiler/runtime outcomes describe the experiment; they do not decide intent. |
+| Reusable learning | `learning_questions.plan` measures bounded whole-reply alternatives and selects distinguishing input points. `learning.check` observes each candidate and asks the destination's confirmed premises. The line retains resolved junction records; `learning_inquiry.harvest` can retain a completed experiment's identifiable literal target call after the same premise check. Unknown evidence excludes nothing. |
+| `uroboros learn` | Reads an explicit manifest, shares the validated ledger across units, and reapplies the final constraints to earlier units. Question allocation is deterministic by unit/function under one budget; pair separation ranks questions within each function. It writes the ledger and detailed evidence, and prints a compact receipt. Ordinary line/build runs can restore that ledger. |
+| Optional taste | After baseline admission, `taste_run` consumes Detective's CLI records. A separate local call chooses leave/proceed where needed. A bounded rewrite must preserve behavior, certify its new definition and satisfy the measured improvement gate before replacing the baseline. |
+
+The local model is the autonomous decision-maker in these bounded roles: framing, independent restatement review, code generation, ambiguous repair classification, inquiry selection and optional taste choice. The person supplies intent; the workflow requires no human approval after the initial brief. The same model may serve different roles through different recorded calls. A writing call cannot confirm its own work. Missing meaning, dissent or unavailable evidence remains a named residual rather than an invented decision or successful delivery.
+
+**Current semantic integration gap.** The build's prose derivation uses the semantic platform, but the shared authoring gate still calls `premises._reading` → `harness.brief.read`. That cross-check compares finite rules only, skips relation-only premises, and skips a prose reading the legacy reader refuses. It does not compare semantic domains or relation references. A passing gate therefore does not establish agreement with every prose construct the platform supports. [SEMANTICS.md](SEMANTICS.md#how-a-reading-is-checked) records this remaining integration work; it is not repaired by the learning pass.
+
+**17. Reusable learning and project propagation** was planned in [LEARNING_LAYER.md](LEARNING_LAYER.md) before implementation. Its production writer, inquiry-retention and explicit project consumers are now implemented. [The stage-17 packet](BUILD_LEARNING_2026_11_12.md) records public-entry transfer, live ledger consumption and the aggregate verification receipt; this map does not claim arbitrary-brief coverage or broader live-model competence.
+
+[THESIS.md](THESIS.md) states the full design thesis, including Socratic self-directed inquiry, compiler and runtime grounding, constraint propagation, and optional SICP-inspired taste. [DESIGN_RECORD.md](DESIGN_RECORD.md) preserves the owner's clarifications and implementation consequences across sessions. [PROFESSIONAL_CODING.md](PROFESSIONAL_CODING.md) binds its implementation to the owner's engineering discipline. The inquiry build contract is frozen in [AUTONOMOUS_BUILD.md](AUTONOMOUS_BUILD.md) before implementation; its status must follow observed entry-point results.
+
+The owner authorised an autonomous implementation pass with parallel builders on 2026-11-12. [AUTONOMOUS_BUILD.md](AUTONOMOUS_BUILD.md) freezes its scope, ownership, interfaces and end-to-end acceptance obligations before code is built. It connects the repair, taste and locally derived contract stages below while preserving existing in-progress work and every certificate qualification.
+
+[BUILD_2026_11_12.md](BUILD_2026_11_12.md) is its integration packet. Read its recorded live outcomes and final verification receipt before treating a planned stage or an older measurement below as current capability.
+
+Uroboros puts a checked contract between the person's intent and a local build driven by Detective over Wesker. The contract records the intended interfaces, dependencies and executable obligations, and the function's premises with their independent confirmation. It can fix AST structure and declare which values or subtrees remain open.
 
 **Reading guide.** This document is the design and its build record, and it grew in stages:
 - [Authority](#authority) and [Execution](#execution): who decides what, and the path a contract takes from seat to admission, as it runs today.
@@ -14,9 +37,10 @@ Uroboros puts a checked contract between the person's intent and a local build d
 
 | Component | Authority |
 |---|---|
-| Person (the teacher) | Chooses what the program should do and which failures it should expose; confirms each function's premises from their plain-words restatement, and answers the questions the premises leave open |
-| Frontier author (today) | Defines the functions and dependencies, writes intent tests of both signs and the premises, and checks the contract. The third stage moves this seat to the local model, with as much as possible derived rather than written |
-| Local model | Fills open AST cells, supplies a scoped witness when Detective asks, and classifies an ambiguous hand-back. It never judges a witness: the premises' exact deciders do (item 7) |
+| Person (the intent owner) | States what the program should do and which failures it should expose. May supply or revise a contract, confirm premises, or answer a residual; these are available interventions rather than required approval gates in the autonomous build. |
+| Contract authoring | The build derives supported premises, dependencies, signatures, obligations and scaffold structure from the framed brief. Bounded local calls propose framing and independently review it. Existing authored contracts remain supported. |
+| Local model | Makes bounded autonomous decisions: fills AST cells, supplies requested witnesses, classifies ambiguous hand-backs, designs inquiry experiments, reviews restatements and answers optional taste choices. Independent review uses a different recorded call; the model itself may be the same. |
+| Premise deciders | Judge observed candidate behavior against the current confirmed premises. Neither the writer, an exploratory hypothesis nor a retained source observation supplies that verdict. |
 | Harness | Validates and renders ASTs, bounds repair, follows Detective's typed decisions, and controls placement |
 | Wesker | Generates the AST mutations for the declared regime |
 | Detective | Measures the alternatives, verifies pins, and emits the typed next action or residual |
@@ -319,7 +343,7 @@ The final packet of the owner's process (`PROFESSIONAL_CODING_PERFORMANCE_ENGINE
 
 ## The third stage: the contract written locally
 
-The owner's top-line goal (2026-11-12): the local model writes the whole contract, and as much of it as possible is not written by any model at all. It is derived, deterministically, from the brief through GSE. The frontier author's role shrinks to nothing, and the person's stays what the theory says it must be: the teacher who confirms.
+The owner's top-line goal (2026-11-12): the local model writes the whole contract, and as much of it as possible is not written by any model at all. It is derived, deterministically, from the brief through GSE. The person owns intent. The current autonomous path uses a separate local call to confirm the generated restatement; confirmation does not require another model or a human approval step.
 
 The brief's prose already fixes most of a contract once its premises are read. The stage takes each part of the contract writer's form from the most deterministic source that can supply it:
 
@@ -347,13 +371,13 @@ The brief's prose already fixes most of a contract once its premises are read. T
       - **The lexicon.** Each entry is a lemma or multiword form with its decomposition over the basis as value domains, its operator metadata and its sources, under a Merkle root. It is seeded from the brief reader's lexicon and from the standard library's signatures. A new prime or operator is a versioned migration, added when two briefs that need different contracts collapse to the same claim keys.
     - **Emitted:** a function's claims become its contract's parts: premises (rules and relations), domain, signature and frame, `combines`, and the material item 12 derives intent tests from. Each claim carries its span, and anything not read is refused by span, as item 10 does.
     - **The local model's place** is GSE's: a bounded model answers one typed question at a time where the deterministic layers abstain, such as an unknown word's decomposition or a finite choice. Its answer is rechecked under closure, and an abstention stays distinct from a zero. Contract writing becomes typed holes in a contract the platform derives, filled the way code holes are.
-    - **Parity first.** The brief reader (item 10) becomes this platform's first register, ported into its layers, not rewritten. The first milestone is parity: `semantics.read` reproduces `brief.read` on all its tests and on the eight-brief table. Only then does `brief.read` read through the platform, and only after that does a new register land. The registers that follow are mapped from the reader's refused spans:
+    - **Parity first, the original integration plan.** The brief reader (item 10) becomes this platform's first register, ported into its layers, not rewritten. The first milestone is parity: `semantics.read` reproduces `brief.read` on its tests and on the eight-brief table. Parity was measured and later registers were built, but the planned redirect of `brief.read` through the platform has not been implemented. The build consumes the platform directly; the authored-contract cross-check still consumes the legacy reader. The registers that followed were mapped from the reader's refused spans:
       - arithmetic terms (a formula, a sum over each excess unit, exact division and rounding);
       - applying a declared function, read through that function's premises;
       - lengths and indices ("exactly ten characters", "the last character");
       - library transforms (strip, lowercase, split at the first '=', sorted);
       - two-input comparisons and domain sentences.
-    - **How a reading is checked.** A reading the platform emits counts only when it agrees with the author's premises. Rules are compared by mutual entailment (`premises._reading`). Relations are compared by evaluating both references over item 12's derived sample in the sandbox. Any disagreement is `premises:reading_differs`, the author's to reconcile.
+    - **How a reading is checked: current boundary and remaining work.** `premises._reading` compares only a successful legacy rule reading: the authored premises must entail each read rule, and overlapping rules may not decide different outcomes. Authored premises may add behavior where that reading is silent. The planned platform-wide domain and relation comparison is not implemented in this gate. Reference agreement over derived samples appears in semantic measurements, not as an automatic prose comparison in `authoring_gate`. Current detected rule disagreements are `premises:reading_differs`; legacy refusals and relation-only prose currently add no reading finding.
 12. **Intent tests derived from confirmed premises.** Both signs, generated, never written:
     - each rule's outcome at its thresholds and their neighbours (`entail.cover`'s sample);
     - each refusal raised where its condition holds, and not raised beside it;
@@ -369,7 +393,7 @@ Unknowns, each with the observation that settles it:
 - (e) Whether derived intent tests are as strong as authored ones: Detective's kill rate on each example's reference, under derived tests and under the authored ones.
 - (f) What the local 4B gets right in the contract writer's seat today: a baseline on the eight briefs.
 
-**Effects: an owner decision, open.** Premises decide only what a call returns or raises.
+**Historical effects decision prompt, resolved below.** Before the owner's answer and item 16, premises decided only what a call returned or raised. The following records that earlier choice; item 16 is the current vocabulary and its limits.
 - **What that leaves out.** An effect the brief states is `unexpressed`: an input left unmodified, a new list returned, a file written, an order of calls. A cited intent test holds it, written by someone and judged by a confirmer from its code (item 6).
 - **Why derivation cannot reach it.** Derived tests come from premises, so they cannot hold what premises cannot state. When derived tests replace the authored ones, a cited test is kept as written.
 - **The choice for the third stage.** Either someone keeps writing these tests, or premises gain a way to state effects.
@@ -378,7 +402,7 @@ Unknowns, each with the observation that settles it:
   - Derived tests can check those relations directly, since they run real code.
   - The witness deciders can decide them only once Detective's records carry each argument's state after the call. Today they do not.
 
-**15. Taste after certification, and the channel to the small model** (planned 2026-11-12, design only). The owner asked how Detective's taste layer belongs in the local loop, read from its CLI as implemented and from [Communicating Determinism](https://github.com/rohanvinaik/Detective/blob/main/docs/theory/COMMUNICATING_DETERMINISM.md) (CD). Each element below is labelled: *built* (exists and is used), *Detective built* (exists in Detective; Uroboros does not use it), *needs a Detective issue*, or *design*.
+**15. Taste after certification, and the channel to the small model** (historical initial design, 2026-11-12). The owner asked how Detective's taste layer belongs in the local loop, read from its CLI as implemented and from [Communicating Determinism](https://github.com/rohanvinaik/Detective/blob/main/docs/theory/COMMUNICATING_DETERMINISM.md) (CD). The labels below describe that snapshot. The owner's answers and implemented item 15b supersede its human-only ambiguity route and report-only rewrite proposal; the current operating map describes the running system.
 
 - **What Detective's taste layer is, as implemented** (Detective `91cc3fb`):
   - `plan` is the controller over a module. Per function it reads seven static lenses (complexity, cohesion, overload, seam, γ-seam, interface width, purity), each a ternary vote, and fuses them by counting agreement, never by a weighted sum. The verdict is SILENT, CONSTRUCTIVE (two or more lenses agree), AMBIGUOUS (one lens, or a fence against a consensus: "where taste lives") or DESTRUCTIVE (a fence). A move is admitted only if it is CONSTRUCTIVE, pinned, a recognised template, and gated; every exclusion is named. `--json` gives each region as a typed record (verdict, reason, status, template, move, gate, judgment).
@@ -386,7 +410,7 @@ Unknowns, each with the observation that settles it:
   - `templates.py` holds five conservative recognisers (`memoizable_pure_recursion`, `quadratic_membership_scan`, `loop_invariant_recompute`, `accumulator_series`, `manual_index_iteration`), each naming its transform and the gate it needs. Transforms are not applied automatically.
   - `flag --style --leave|--proceed` records the driver's answer to an AMBIGUOUS region, keyed to the function's digest and the verdict, and reopened when either moves. `receipt` and `verify-rewrite` prove a rewrite preserved behaviour.
   - The order law: style after behaviour, strictly. A taste read on an unmeasured or unpinned function is `taste_without_measurement` or `taste_before_behaviour`.
-- **Where taste meets the loop:**
+- **Where taste meets the loop, initial proposal (superseded by 15b):**
   - It runs after a function certifies, never inside the fill decision. *Design.*
   - The harness reads it from `plan --json` and `doctor --json` as typed decisions, never the page. *Detective built.* Uroboros declares `STYLE_VERBS` and nothing consumes it: CD §3.2(1)'s defect, a decision with no consumer, inside Uroboros.
   - AMBIGUOUS goes to the teacher's queue, the channel open premises already use, never to the 4B: a dumb relentless process cannot adjudicate it (DETERMINISTIC_SICP §10). The harness records the answer with `flag --style`. Whoever answers must be independent of the writer, the same rule as confirmation, and the answer reopens when the code or the verdict moves, as a confirmation does when its digest moves. *Detective built; Uroboros design.*
@@ -394,14 +418,14 @@ Unknowns, each with the observation that settles it:
   - Recognition on a filled AST is recorded beside the fill and never vetoes it: correctness decides the fill, and a recogniser that rejected one would be `taste_before_behaviour`. *Design.* The archetype catalogue is the template library's twin on the writing side: recognition is deterministic from the premises' shape where it can be, and the 4B only ranks within the recognised candidates (DETERMINISTIC_SICP §9, law 4).
   - The yellow codes become contract-shape checks for the third stage. A contract whose function mixes I/O with a decision is split by the contract writer (`impure_body`, `extractable_core`), so Detective can reach the decision. *Design.*
   - The lens thresholds are provisional (law 8: constants do not transport), so taste never gates admission.
-- **The channel to the 4B** (CD §6 and Detective's parked MCP surface: a model caller needs a prompt, not a theorem):
-  - Today a reissue (`line.reissue`, rendered by `contract.call_payload`) sends the line's repair record whole, as JSON. That includes the ending code, Detective's decision record, the observations, the rejected replies, and the instruction "Use the authored intent tests to check your replacement".
-  - The request carries no intent tests, and the 4B can run nothing. That is an instruction the caller cannot carry out, in the register it trusts most: the parked MCP surface's named failure. *Checked by building the request through the line's own code path; no live request was kept.*
-  - Planned: the records stay as they are. Only what is rendered for the 4B becomes a prompt: one imperative; the distinguishing witness (the call, the value the premises decide, the value observed); a flat prohibition naming the rejected body; no codes or records it cannot act on. *Design.*
+- **The channel to the 4B, historical diagnosis and current replacement** (CD §6 and Detective's parked MCP surface: a model caller needs a prompt, not a theorem):
+  - The initial inspection described a reissue (`line.reissue`, rendered by `contract.call_payload`) as the repair record whole, in JSON: ending code, Detective's decision record, observations, rejected replies, and the instruction "Use the authored intent tests to check your replacement". The record render remains the compatibility default.
+  - That inspection reported no intent tests in the request and no experiment channel, with no live request retained. This is not a current capability statement: `contract.call_context` includes `function.intent_test`, and enabled `inquiry.investigate` gives the local model bounded compiler/runtime experiments between attempts.
+  - The prompt render was then planned and is now implemented as an opt-in `repair_render`: the persisted record remains intact, while the writer sees an imperative, actionable rejection evidence and the rejected body. `contract.call_payload` preserves inquiry evidence and bounded learning guidance beside that rendered prompt. The full channel experiment remains a separately measured question; implementing its arms is not its result.
   - The experiment, on the open owner decision about varied decoding: at temperature 0, on `merge_ranges` and `slugify`, a prompt-shaped repair against the record dump. If the repeat stops, that decision changes; if it does not, varied decoding stays on the table. *Proposed.*
   - Opaque labels as an anti-affordance (CD §8) stay a hypothesis to measure, as CD itself marks it.
 - **In SSL's terms.** AMBIGUOUS is a region where σ_sem > 0: the evidence leaves more than one lawful reading, and the teacher resolves it. A controller that settled it by itself would be the self-confirming frame SSL prices at zero, the same law that makes confirmation independent.
-- **Owner decisions it raises:** whether the line runs a taste pass at all, since it is advisory (the founder's 2026-10-05 ruling: optional, within best judgement); who answers an AMBIGUOUS style question; whether to file the Detective issue for transform emission; and whether to run the channel experiment before deciding on varied decoding.
+- **Owner decisions the initial proposal raised, answered below:** whether the line runs a taste pass at all, since it is advisory (the founder's 2026-10-05 ruling: optional, within best judgement); who answers an AMBIGUOUS style question; whether to file the Detective issue for transform emission; and whether to run the channel experiment before deciding on varied decoding.
 
 **The owner's answers (2026-11-12), verbatim where quoted:**
 1. Effects: premises gain a way to state them (item 16).
@@ -410,7 +434,7 @@ Unknowns, each with the observation that settles it:
 4. The Detective issue is filed: [Detective #146](https://github.com/rohanvinaik/Detective/issues/146), template transforms named but never emitted.
 5. The channel experiment runs, «proper scientific discipline is only a plus».
 
-**15a. The channel experiment** (planned; it runs first, from an export of a fixed commit, so concurrent work cannot move it).
+**15a. The channel experiment** (historical plan and step-0 receipt). The plan required an export of a fixed commit so concurrent work could not move it. The rendering arms are now implemented; the comparative campaign's result must come from its recorded run, not from this plan or the existence of the rendering code.
 - **Step 0, reproduce.** The repeat at temperature 0 was seen before scope enumerations, result types, archetypes and premises. Under today's render (arm A), replay `merge_ranges` and `slugify` from a rejected first fill and see whether the reissue repeats it. If it does not repeat, report that and stop: arm B cannot fix what is not there.
 - **Arms.**
   - A is the repair record as sent today.
@@ -432,15 +456,16 @@ Unknowns, each with the observation that settles it:
 - **Decision rule, stated before the run.** If B stops the repeat on both functions, varied decoding is not needed for this case. If not, it stays open.
 - **Disclosed.** B changes several things at once, so a positive result shows that the render matters, not which part of it. With two functions it is an observation, not a claim.
 
-**15b. The taste pass** (planned; built after 15a's render lands, since both change `line.py`).
-- **Sequence.** A function certifies, and that version is admitted first. Then the harness runs `detective plan <module> --json`, the first consumer of `STYLE_VERBS`. The certified version is always the fallback, so the pass never costs the line a delivery.
+**15b. The taste pass** (implemented 2026-11-12; verification and live scope are recorded in the autonomous build packet).
+- **Sequence.** A function certifies, and that version is admitted first. Then `taste_run` consumes Detective's `plan`, `flag --style`, `receipt` and `verify-rewrite` CLI records. The `STYLE_VERBS` constant itself is not a runtime dispatch dependency. The certified version is always the fallback, so the pass never costs the line a delivery.
 - **Per region:**
   - SILENT: nothing.
-  - AMBIGUOUS: a question is asked only if its answer can change something. A question no answer can change is recorded and passed over: its value of information is zero (SSL), and CD warns against a question that cannot move the outcome. With the widening below, proceed always leads to a guided rewrite, so every AMBIGUOUS region is askable within the budget.
+  - AMBIGUOUS: a question is asked only for a current pinned, measured region whose supplied evidence can support a rewrite inside the existing contract. A question no answer can change is recorded and passed over: its value of information is zero (SSL), and CD warns against a question that cannot move the outcome. Unmeasured, malformed or contract-changing regions are reported rather than treated as actionable ambiguity.
     - A local-model call other than the writer's answers it, as a binary choice enforced in decoding. Its identity is recorded as a confirmation's is (`kind`, `model`, `call`) and checked against the writer's call with `premises.independence`.
     - The harness records the answer with `flag --style`, so it reopens when the code or the verdict moves.
-  - CONSTRUCTIVE and admissible, or answered proceed: until #146 lands, the harness takes a `receipt` and reissues the function to the 4B. The reissue's prompt carries the template's evidence and the lenses that objected, as guidance.
+  - CONSTRUCTIVE and admissible, or answered proceed: when `taste.next_move` permits the rewrite, the harness takes a `receipt` and reissues the function to the local model. The reissue's prompt carries the template's evidence and the lenses that objected, as guidance. The route admits funded/admissible moves and the explicit `no_template` extension; it reports unpriced, over-budget and ungated moves.
     - The rewrite lands, as its own admission, only if `verify-rewrite` reads PRESERVED, the function certifies again (a new body is a new digest, so the earlier certificate does not carry over), and the recogniser no longer fires (the discharge property).
+    - A template whose gate also names a paired opcode budget requires a measured refund or parity. Missing or regressed payoff does not count as improvement.
     - Otherwise the certified version stands.
   - **Widened beyond the five templates** (2026-11-12, from a side review, under the owner's answer 2). Detective's `plan` admits a move only with a recognised template, because Detective applies moves itself and has transforms for none yet. In Uroboros the 4B writes every body, and `receipt` plus `verify-rewrite` proves any rewrite, not only a template's; DETERMINISTIC_SICP §8 lists them as the gate for extract, inline and hoist. So a region with no template gets the same guided rewrite:
     - Its guidance is each lens that objects, with its measured value beside its zero: for example, a cognitive complexity above the norm, two independent computations sharing one body, or more parameters than the clean bound. The AMBIGUOUS region's single lens is guidance the same way, once proceed is answered.

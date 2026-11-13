@@ -1,7 +1,7 @@
 """One recorded brief-to-line build, with independent local confirmation.
 
 ``build(spec, out, model_key, *, chat=None, runner=None, target=None, ceiling=2,
-inquiry_budget=2, taste=False) -> dict`` accepts either a framed brief
+inquiry_budget=2, taste=False, learning_memory_file=None, learning_budget=2) -> dict`` accepts either a framed brief
 ``{path, doc, functions: [{name, prose, inputs}], authored?: identity}`` or free
 prose ``{path, prose}``. ``out`` must be a fresh directory. The existing local
 wire owns model invocation and creates every local-call identity.
@@ -17,6 +17,10 @@ records human review or confirmation. Free prose uses the actual proposer identi
 Confirmed drafts pass authoring.finalize before line.execute_line runs in local
 mode, with the caller's repair ceiling, inquiry budget and optional taste flag.
 The line owns code writing, inquiry, mutation measurement, admission and taste.
+Stage 17: restored learning memory is validated before output or model calls;
+the same file and bounded learning-question budget pass to the line. The default
+budget is two questions per open function. Retained constraints apply at budget
+zero, and the learner's exact deciders alone resolve candidate behavior.
 This adapter does not judge a witness or turn a hypothesis into observed evidence.
 
 The result carries outcome, stage, original, spec, author, calls, draft,
@@ -24,7 +28,8 @@ confirmations, finalized, line, residuals and artifact paths. Pre-line failures
 are ``refused`` with named residuals; a line outcome is retained exactly. The
 original brief, intermediate contracts, every local request/reply/identity and
 the final build record are persisted under out. No dissent, missing premise,
-unavailable call or unsupported reading becomes a successful build."""
+unavailable call or unsupported reading becomes a successful build.
+"""
 
 from __future__ import annotations
 
@@ -203,7 +208,7 @@ def _confirm(folder: Path, result: dict, draft: dict, model_key: str, chat) -> d
     return confirmed
 
 
-def _run(folder: Path, result: dict, model_key: str, chat, runner, target, ceiling: int, inquiry_budget: int, taste: bool) -> dict:
+def _run(folder: Path, result: dict, model_key: str, chat, runner, target, ceiling: int, inquiry_budget: int, taste: bool, learning_memory_file=None, learning_budget=2) -> dict:
     original = result["original"]
     if "prose" in original:
         result["stage"] = "framing"
@@ -234,7 +239,12 @@ def _run(folder: Path, result: dict, model_key: str, chat, runner, target, ceili
         return result
     _write(folder, "contract", result["finalized"]["contract"], result)
     result["stage"] = "line"
-    result['line'] = line.execute_line(Path(result['artifacts']['contract']), folder / 'line', model_key, 'local', ceiling, contract_writer='local brief author', target=target, chat=chat, runner=runner, inquiry_budget=inquiry_budget, taste=taste)
+    result["line"] = line.execute_line(
+        Path(result["artifacts"]["contract"]), folder / "line", model_key, "local", ceiling,
+        contract_writer="local brief author", target=target, chat=chat, runner=runner,
+        inquiry_budget=inquiry_budget, taste=taste,
+        learning_memory_file=learning_memory_file, learning_budget=learning_budget,
+    )
     played = result["line"]
     if not isinstance(played, dict) or not isinstance(played.get("outcome"), str):
         result["residuals"].append(_residual("build:line_result", played))
@@ -247,7 +257,7 @@ def _run(folder: Path, result: dict, model_key: str, chat, runner, target, ceili
     return result
 
 
-def build(spec, out, model_key, *, chat=None, runner=None, target=None, ceiling=2, inquiry_budget=2, taste=False) -> dict:
+def build(spec, out, model_key, *, chat=None, runner=None, target=None, ceiling=2, inquiry_budget=2, taste=False, learning_memory_file=None, learning_budget=2) -> dict:
     """Persist a brief, independently confirm its derived premises, then run the line."""
     result = {
         "outcome": "refused", "stage": "input", "original": None, "spec": None,
@@ -261,6 +271,15 @@ def build(spec, out, model_key, *, chat=None, runner=None, target=None, ceiling=
         return result
     result["original"] = copy.deepcopy(spec)
     result["residuals"] = _input_findings(spec, model_key, ceiling, inquiry_budget, taste)
+    if type(learning_budget) is not int or not 0 <= learning_budget <= 8:
+        result["residuals"].append(_residual("build:learning_budget", "learning_budget must be an integer from 0 to 8"))
+    if learning_memory_file is not None:
+        from . import learning
+
+        try:
+            learning.validate(json.loads(Path(learning_memory_file).read_text()))
+        except (OSError, ValueError, TypeError):
+            result["residuals"].append(_residual("learning_memory_invalid", str(learning_memory_file)))
     if result["residuals"]:
         return result
     try:
@@ -276,7 +295,7 @@ def build(spec, out, model_key, *, chat=None, runner=None, target=None, ceiling=
         return result
     try:
         _write(folder, "brief", result["original"], result)
-        result = _run(folder, result, model_key, chat, runner, target, ceiling, inquiry_budget, taste)
+        result = _run(folder, result, model_key, chat, runner, target, ceiling, inquiry_budget, taste, learning_memory_file, learning_budget)
     except Exception as exc:  # noqa: BLE001 — the public build boundary preserves a failed stage's record
         result["outcome"] = "refused"
         result["residuals"].append(_residual("build:" + result["stage"] + ":error", {"error": type(exc).__name__, "detail": str(exc)}))

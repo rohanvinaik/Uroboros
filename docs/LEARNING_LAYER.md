@@ -1,0 +1,46 @@
+# Reusable distinctions and residual-directed questions
+
+Stage 17, planned before implementation on 2026-11-12. The owner's request is:
+
+> Continue. Implement the learning layer: retain resolved distinctions as reusable constraints, propagate them across the project, and use them to choose useful next questions. Keep the theory and design docs updated.
+
+The instrument is the SSL thesis and its substrate-grounded Socratic mechanism; the specimen is Uroboros's production learning path. This stage implements a bounded mechanism, not a claim that arbitrary programs have a finite enumerable version space.
+
+| Obligation | Kind and scope | Falsifier / test |
+|---|---|---|
+| Resolved distinctions constrain further implementations | Engineering contract, observable behavior at retained points | An unseen violating implementation survives application of an applicable constraint |
+| Transfer preserves authority | Engineering contract, all declared project units | A source observation eliminates a destination candidate without that destination's confirmed premises contradicting its actual behavior |
+| Questions distinguish live alternatives | Engineering contract, explicitly enumerated families | A repeated or nondiscriminating question outranks an available distinguishing question |
+| Failure can create progress | Engineering interpretation tested at public entry | A retained contradiction affects neither later generation nor candidate admission |
+
+## Authority and representation
+
+The existing premise deciders own intent. The existing inquiry worker owns bounded execution. Typed reply identity remains `repair.candidate_key`; Python equality remains Python equality. No learned JSON equality operation replaces either.
+
+A retained rule has an immutable content identity, a typed argument-role frame, a literal input point, source contract/function provenance and the exact premise judgment that resolved it. The rule applies to the similarity class of implementations observed at that point, not to every input because one example succeeded. Its operational predicate is: a candidate's behavior at the mapped point must not contradict the destination's confirmed premises. A different body producing a different wrong value can therefore be eliminated without having been rejected before.
+
+Argument positions and declared types supply candidate mappings, not semantic authority. Each destination rechecks its own domain and confirmed premises, including its premise dependencies. The source's expected value is never copied as the destination's intended value. Unknown, outside-domain, conflicting, malformed and unobserved cases remove nothing. Persistent memory supplies reusable questions and provenance; it cannot grant itself correctness authority. Changed premises, dependencies or runtime require fresh application, not replay of old eliminations.
+
+## Frozen production responsibilities
+
+- `harness.learning` owns validated persistent memory, resolved-witness retention, literal argument-role mapping, bounded candidate observation through inquiry, and application through `premises.decide_records`.
+- `harness.learning_questions` owns bounded finite-reply enumeration, measured candidate partitions, deterministic next-question selection, and propagation across a declared mapping of project units. Correlated whole assignments stay whole. Unknown observations never become an output bucket that licenses elimination.
+- `contract.play` consumes learning before generation and checks a new fill against retained constraints before Detective. The narrowed reply schema and explicit learned guidance reach the real writer request. A learned contradiction is routed as code repair; unresolved learning never becomes certification.
+- `line.execute_line` owns learning persistence and retains resolved junction distinctions. A restored ledger works across runs and modules. `build` passes the same controls to the line.
+- A public project-learning command reads an explicit manifest of contract paths, applies shared constraints across all units, selects bounded questions, and writes the resulting ledger and per-unit evidence. Ordinary `line` consumes that ledger. No undeclared directory crawl silently expands project scope.
+
+The component docstrings freeze exact Python interfaces before their implementation. New code reuses existing AST filling/rendering, premise judgment, sandbox and candidate identity. It does not add a second judge or relax admission, taste, or certificate qualifications.
+
+## Question policy
+
+Candidate hypotheses come from a bounded complete finite reply family, or an explicit supplied alternative set. Potential inputs come from literal intent-test calls and retained diagnostic points. Candidate execution predicts the observable partition; the question asks which behaviors the confirmed premises permit at that input. The next question maximizes separated pairs among currently live, successfully observed candidates, with deterministic ties. After each answer the partition is recomputed over survivors. Coverage is the measured finite partition only, never an estimated universal semantic amplification factor.
+
+Retain completed resolutions, propagate them across the declared project, and apply newly learned constraints to previously visited units before returning. Exhausted bounds, unsupported execution grammar, property silence, and no distinguishing point are named residuals. Open AST spaces still receive retained constraints and check every proposed fill; absence of an enumerable family is not an empty space.
+
+## Acceptance and completion packet
+
+Required checks: a witness eliminates an unseen body; a renamed compatible function in another module receives a useful constraint; an unrelated or changed specification does not inherit an invalid exclusion; a useful next question replaces a redundant one; correlated choices stay correlated; bool/int distinctions survive serialization; malformed/stale memory and unavailable observations fail without manufactured evidence; unknown is not false. Verify both public project and production-line entry paths, ordinary pytest, installed entry points and `scripts/ci_local.sh`. Record scripted wiring separately from live model capability.
+
+The bounded mechanism is implemented in the production consumers above. [The stage-17 packet](BUILD_LEARNING_2026_11_12.md) records the public project experiment, the restored-ledger 4B run, independent output checks and the final aggregate verification receipt. The project experiment selected one distinguishing point, reduced each of two three-choice families to one candidate, and asked no new question in the second unit. Its new wrong bodies were excluded by fresh destination judgments. The live run consumed that ledger through the actual writer schema and reached checked admission.
+
+Deterministic experiments establish the finite-family mechanism; a live consumption run establishes that the local-model path uses it. Neither measures improved success rates over a no-learning control, transfer across unrelated tasks, or arbitrary-program exact learning. Open AST spaces remain unenumerated, project scheduling remains ordered, and unavailable or unsupported observations remain residuals. Taste's optional workflow and the autonomous model roles are preserved.

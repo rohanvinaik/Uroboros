@@ -62,6 +62,12 @@
     "refusal": "",
     "standing": "incomplete"
   },
+  "uroboros/harness/learning_inquiry.py::_target_call": {
+    "cut_reasons": [],
+    "function_digest": "7c7702f9823ac6ac",
+    "refusal": "",
+    "standing": "complete"
+  },
   "uroboros/harness/premises.py::_defines": {
     "cut_reasons": [
       "mutant_wall_undetermined",

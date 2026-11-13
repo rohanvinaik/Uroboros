@@ -14,7 +14,16 @@ Before any write call, a function whose premises are not confirmed independently
 unconfirmed, unattested, confirmed in the author's own call, or uncompilable) goes up to the contract author, and no model is called for the unit (``premises_unready``). When the final state
 leaves a question for the teacher, the line writes ``questions.json`` and stops before admission. ``line.json`` carries
 each function's completeness map, and ``do_this`` names the next command and who runs it. The terminal record is the
-input to optional Git admission. See ``docs/ARCHITECTURE.md``."""
+input to optional Git admission. See ``docs/ARCHITECTURE.md``.
+
+Stage 17 interface freeze: ``execute_line(..., learning_memory_file=None,
+learning_budget=0)`` validates a restored learning ledger before output creation.
+The line owns one mutable ledger shared by all play calls, retains independently
+resolved junction records and inquiry observations, and writes learning-memory.json.
+The budget (0..8) governs new finite-family questions; retained constraints always
+apply. Only ``learning:contradicts`` routes directly to code repair. Unknown
+observations never certify or reject code. Exact checks remain beside repair evidence.
+"""
 
 from __future__ import annotations
 
@@ -98,6 +107,10 @@ def route_handback(ending: object, decision: object) -> str:
     ``code_wrong`` for an observer failure in the model's code
     (``observer_fault`` names one of ``MODEL_OBSERVER_FAULTS``) · ``""``: the evidence is ambiguous, and the receiver
     decides."""
+    if ending == "learning:contradicts":
+        return "code_wrong"
+    if ending == "learning:unavailable":
+        return "machine_wrong"
     if isinstance(ending, str) and ending in ROUTES:
         return ROUTES[ending]
     if isinstance(ending, str) and ending.startswith((SCOPE_REFUSED, RESULT_REFUSED)):
@@ -938,7 +951,7 @@ def premises_unready(unit: object) -> list:
     return [{"function": slip["function"], "why": slip["code"], "detail": slip["detail"]} for slip in contract._authoring_slips(unit)]
 
 
-def execute_line(source, out, model_key, mode, ceiling, *, contract_writer=None, target=None, chat=None, runner=None, repair_render='record', inquiry_budget=0, taste=False, repair_memory_file=None):
+def execute_line(source, out, model_key, mode, ceiling, *, contract_writer=None, target=None, chat=None, runner=None, repair_render="record", inquiry_budget=0, taste=False, repair_memory_file=None, learning_memory_file=None, learning_budget=0):
     """Run the production adapters and write the rounds, escalations, completeness map, and the questions or the
     optional placement result, to ``out/line.json``.
 
@@ -955,11 +968,18 @@ def execute_line(source, out, model_key, mode, ceiling, *, contract_writer=None,
     For ``prompt`` the reissue also reads the function's hole scopes (``contract._hole_scopes``) and its intent tests'
     source, and runs only its failing intent tests again in the sandbox (``rerun_failures``) to read what each saw.
 
-    ``repair_memory_file`` restores matching substantive diagnoses and warranted whole-reply exclusions.
-    An invalid memory returns repair_memory_invalid before model calls or output creation.
-    ``inquiry_budget`` (0..8) enables bounded compiler/runtime investigation between rejection and generation.
-    Scoped per-function memory persists across repairs; transcripts live in inquiry_NN/inquiry.json.
-    Proposed frames never become intent or correctness verdicts.
+    ``repair_memory_file`` restores matching substantive diagnoses and warranted whole-reply exclusions. An invalid
+    memory returns ``repair_memory_invalid`` before model calls or output creation. ``inquiry_budget`` (0..8) enables
+    bounded compiler/runtime investigation between rejection and generation. Its per-function memory persists across
+    repairs in this run, with complete transcripts in ``inquiry_NN/inquiry.json``; proposed frames never become intent.
+    ``learning_memory_file`` restores a validated learning ledger before output creation; malformed memory returns
+    ``learning_memory_invalid``. The line owns one mutable ledger across all plays, exact junction observations and
+    completed inquiry experiments. ``learning_budget`` (integer 0..8, default 0) bounds new finite-family questions
+    per open function; restored constraints remain active at zero. Full plans and actual reply checks are saved in
+    each round's ``learning.json``; ``learning-memory.json`` and ``learning-events.json`` preserve the line's ledger
+    and retention decisions. A fresh ``learning:contradicts`` routes directly to code repair with its checked witness.
+    ``taste`` enables the optional pass only after baseline admission. ``selected`` then names the retained checked
+    delivery, which may be the improved candidate; the printed placement command consumes that selection.
 
     Before any play, each function whose premises are not confirmed, or hold an authoring slip (``premises_unready``),
     goes up to the contract writer with its premises state or slip as its why, the outcome is ``escalated``, and no
@@ -973,7 +993,7 @@ def execute_line(source, out, model_key, mode, ceiling, *, contract_writer=None,
     import hashlib
     import json
 
-    from . import admission, contract, daemon, decisions, detective
+    from . import admission, contract, daemon, decisions, detective, learning
     from . import repair as repair_memory
     from .cassette import find_cassette
     from .run import invoke
@@ -982,6 +1002,12 @@ def execute_line(source, out, model_key, mode, ceiling, *, contract_writer=None,
         raise ValueError(f"repair_render must be one of {REPAIR_RENDERS}, not {repair_render!r}")
     if type(inquiry_budget) is not int or not 0 <= inquiry_budget <= 8:
         raise ValueError("inquiry_budget must be an integer from 0 to 8")
+    if type(learning_budget) is not int or not 0 <= learning_budget <= 8:
+        return {"outcome": "learning_budget_invalid"}
+    try:
+        learned = learning.validate(json.loads(Path(learning_memory_file).read_text())) if learning_memory_file is not None else learning.empty()
+    except (OSError, ValueError, TypeError):
+        return {"outcome": "learning_memory_invalid"}
     restored = {}
     if repair_memory_file is not None:
         try:
@@ -998,6 +1024,9 @@ def execute_line(source, out, model_key, mode, ceiling, *, contract_writer=None,
         out.mkdir(parents=True)
     except FileExistsError:
         return {"outcome": "out_exists"}
+    learning_path = out / "learning-memory.json"
+    learning_path.write_text(json.dumps(learned, indent=1, ensure_ascii=False))
+    learning_events = []
     model = contract.MODELS[model_key]
     seat = daemon._seat(find_cassette("receiver"), model)
     try:
@@ -1040,7 +1069,19 @@ def execute_line(source, out, model_key, mode, ceiling, *, contract_writer=None,
         nonlocal folder, count
         folder = out / f"round_{count:02d}"
         count += 1
-        result = contract.play(Path(path), folder, model_key, chat=chat, runner=runner, contract_writer=contract_writer, admission='local-harness', excluded=excluded, repairs=repairs)
+        result = contract.play(
+            Path(path),
+            folder,
+            model_key,
+            chat=chat,
+            runner=runner,
+            contract_writer=contract_writer,
+            admission="local-harness",
+            excluded=excluded,
+            repairs=repairs,
+            learning_memory=learned,
+            learning_budget=learning_budget,
+        )
         if replay_of:
             result["replay_of"] = replay_of
             (folder / "play.json").write_text(json.dumps(result, indent=1))
@@ -1062,6 +1103,21 @@ def execute_line(source, out, model_key, mode, ceiling, *, contract_writer=None,
         measured.update({name: folder for name in ran} | {name: None for name in touched - ran})
         snapshot = folder / "contract.json"
         unit = json.loads(snapshot.read_text()) if snapshot.exists() else {}
+        for name, read in junctions[folder].items():
+            for observed in read.get("records", []):
+                if not isinstance(observed, dict):
+                    continue
+                judged = read.get("judged", {}).get(observed.get("id"), {})
+                verdict = judged.get("verdict", "") if isinstance(judged, dict) else ""
+                if not isinstance(verdict, str) or verdict != "entailed" and not verdict.startswith("contradicts:"):
+                    continue
+                retained = learning.retain(learned, unit, name, observed, origin={"kind": "junction", "round": str(folder), "pin_digest": read.get("pin_digest")})
+                updated = learning.validate(retained["memory"])
+                learned.clear()
+                learned.update(updated)
+                learning_events.append({"function": name, "record": observed, **{key: value for key, value in retained.items() if key != "memory"}})
+        learning_path.write_text(json.dumps(learned, indent=1, ensure_ascii=False))
+        (out / "learning-events.json").write_text(json.dumps(learning_events, indent=1, ensure_ascii=False))
         backs = {name: evidence[name] for name in excluded if name in evidence}
         grouped = {}
         for row in (folder / "handbacks.jsonl").read_text().splitlines():
@@ -1092,6 +1148,8 @@ def execute_line(source, out, model_key, mode, ceiling, *, contract_writer=None,
             }
             call = handback.get("evidence") or {}
             stable["call"] = {key: call[key] for key in ("reply", "fill", "transport") if key in call}
+            if "learning" in call:
+                stable["learning"] = call["learning"]
             read = [h.get("evidence") for h in entry.get("handbacks", [handback]) if str(h.get("ending", "")).startswith("intent:")]
             if read:
                 stable["junction"] = read  # the witnesses the junction read: the same ones again are no new evidence
@@ -1198,6 +1256,15 @@ def execute_line(source, out, model_key, mode, ceiling, *, contract_writer=None,
             "basis": basis,
             "rejected": rejected,
         }
+        learned_check = call.get("learning") if isinstance(call, dict) else None
+        if isinstance(learned_check, dict):
+            repair["learning_check"] = learned_check
+            learned_witnesses = [
+                witness({"evidence": {"record": checked.get("record"), "judged": checked.get("judgment")}})
+                for checked in learned_check.get("checks", []) if checked.get("status") == "contradicts"
+            ]
+            if learned_witnesses:
+                repair["witnesses"] = repair.get("witnesses", []) + learned_witnesses
         repairs[name] = repair
         template = node.get("ast_template", {})
         prior = replies.pop(name, None)
@@ -1231,7 +1298,15 @@ def execute_line(source, out, model_key, mode, ceiling, *, contract_writer=None,
             )
             inquiries[name] = inquiry
             repair["inquiry"] = {key: inquiry[key] for key in ("status", "basis", "knowledge", "residuals") if key in inquiry}
+            from .learning_inquiry import harvest
 
+            harvested = harvest(learned, updated, name, inquiry)
+            updated_learning = learning.validate(harvested["memory"])
+            learned.clear()
+            learned.update(updated_learning)
+            learning_events.extend(harvested["events"])
+            learning_path.write_text(json.dumps(learned, indent=1, ensure_ascii=False))
+            (out / "learning-events.json").write_text(json.dumps(learning_events, indent=1, ensure_ascii=False))
         if repair_render != "record":  # the record stays as it is; the play shows the code writer its prompt
             holes = template.get("holes") or {}
             extra: dict = {}
@@ -1264,6 +1339,8 @@ def execute_line(source, out, model_key, mode, ceiling, *, contract_writer=None,
     )
     result["played"] = str(folder)
     result["contract_writer"] = contract_writer
+    result["learning_memory"] = str(learning_path)
+    result["learning_events"] = learning_events
     result["sandbox"] = detective.sandbox_state()
     writer = [contract_writer or "contract_author"]
     receivers = {}

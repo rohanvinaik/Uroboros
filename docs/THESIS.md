@@ -1,0 +1,96 @@
+# Uroboros: coding as grounded, self-directed inquiry
+
+Uroboros turns an idea into a constrained problem that a small local model can investigate and solve. The intelligence belongs to the whole arrangement: semantic representation, constraints, compiler, runtime, remembered evidence, mutation analysis, design judgment and a bounded model. Model capacity is one component, not the location of the specification or the accumulated knowledge.
+
+This is an application of Semantic Specification Learning (SSL). Within a declared semantic space, each warranted distinction removes alternatives, and its consequences propagate to other unresolved questions. Exact identification is relative to that space and its distinguishing evidence. In programming, syntax, types, dependencies, premises and mutation operators make much of that space explicit and executable.
+
+## Self-directed learning without a complete oracle
+
+Learning need not begin with a teacher who knows every answer. A difficulty can generate a smaller question. The learner can formulate a hypothesis, construct a discriminating example, ask a compiler, execute a program, compare outcomes, locate a contradiction, and revise its representation. The answer may be a fact, a counterexample, a defeasible rule, or a sharper unresolved question. Each can improve the next attempt.
+
+SSL's Socratic mechanism is self-answering against an existing substrate and writing the resolved distinction back over its applicable similarity class. The substrate can be incomplete. Inquiry discovers what its current structure implies and where additional grounding is needed. A new question can be useful even when it yields no final implementation.
+
+The compiler is a participant in this process. Syntax acceptance, name and type diagnostics where available, evaluation, exceptions and differential examples provide independent observations. Detective contributes mutation questions, witnesses and typed next moves. The model may propose and interpret experiments; it does not manufacture their results. A compiler observation has the scope of the compiler operation performed, and a concrete execution has the scope of its input and environment.
+
+K'mon and Code illustrates how a person can organize this inquiry and accumulate competence. Its particular levels, exercise bank, grading options and mastery thresholds are not Uroboros's architecture. Uroboros's questions arise from the current residual problem. A Python beginner's guide similarly supplies concepts and possible distinctions, not executable authority merely because its prose is present in a prompt.
+
+## The state that learns
+
+Let a build state be `(I, B, V, E, H, Q)`: confirmed intent `I`; its current contract, dependency and runtime basis `B`; admissible candidates `V`; observed evidence `E`; scoped hypotheses or rules `H`; and unresolved questions `Q`.
+
+An inquiry step selects a question from the residual, performs a bounded operation, records its observation with provenance, revises the supported hypotheses, and propagates warranted consequences. A generated program is another candidate, not an answer key. A failed construction may improve `E`, `H`, `Q`, or `V` even when it improves no code.
+
+Knowledge has distinct standing:
+
+| Standing | What may consume it |
+|---|---|
+| Proposed hypothesis | Question selection and candidate generation; never a correctness verdict |
+| Observed fact | Reuse of that exact observation under its recorded input and basis |
+| Scoped derived rule | Propagation within the rule's recorded domain, premises and derivation |
+| Confirmed intent | Specification and exact witness adjudication |
+| Unknown, conflicting or invalid observation | A named residual and a next investigation; never silent acceptance |
+
+Defeasible hypotheses are useful before they are universally proved. They remain revisable, and conflicting evidence retains both records. An execution example does not silently become a universal law. A model's explanation never substitutes for the recorded compiler or runtime result.
+
+Within an unchanged basis, a sound elimination makes `V_next` a subset of `V`. With a finite declared family, propagation can remove whole combinations and expose consequences common to every survivor, as TrialLedger does. With open AST holes, the represented exclusions are partial; do not report a count or entropy for an unenumerated space. Changed premises or dependencies reopen affected exclusions. Runtime-dependent observations also carry the interpreter and operation identity.
+
+Question selection should resolve an actual distinction and prefer consequences shared across unresolved obligations when that coverage can be computed. A model's estimate of usefulness is a proposal, not a measured SSL amplification factor. Repeated questions can reuse matching evidence; unchanged evidence is not new progress. Budgets bound inquiry and generation separately, and exhaustion returns the remaining question.
+
+### The bounded learning mechanism
+
+[Stage 17](LEARNING_LAYER.md) makes the similarity class operational without inferring a universal law from one execution. A resolved point constrains **all candidate implementations at that input** through the applicable confirmed premise. The retained constraint can reject an unseen body and a different wrong result. The exact rejected JSON reply is only one member of this behavioral class.
+
+Transfer has two steps. Compatible argument roles and declared types suggest a destination point. Then the destination's own confirmed premises decide the actual candidate behavior there. Shared types do not establish shared intent, and the source's expected value is not copied as the destination's obligation. An old ledger can suggest useful checks after a revision; previous eliminations do not survive without fresh destination evidence. This separates discovery of a reusable distinction from authority to apply it.
+
+For a represented finite family, runtime observations partition candidates by typed outcomes at possible inputs. A question asks which of those behaviors the premises permit. The number of pairs separated by that partition is computable; actual elimination still requires a contradiction from the decider. A partition of `True` and `1` records distinct observations without declaring them unequal under Python's `==`. After an answer, selection uses the surviving family again. Unsupported observations, silence and budget exhaustion retain their own states.
+
+This is persistent structural learning within the available representation. It requires neither weight updates nor an external teacher for a question the substrate can decide. It does not yet assert that every useful question can be generated, that arbitrary AST spaces can be enumerated, or that an unresolved semantic obligation has been learned.
+
+## Four relations that must stay explicit
+
+1. **Typed candidate identity:** whether two serialized AST replies are the same candidate. Boolean `True`, integer `1` and float `1.0` remain distinct here.
+2. **Python value semantics:** equality, identity, truthiness, hashing, mutation and exceptions under the declared interpreter. `True == 1` is a real equality in this relation.
+3. **Contract-relative behavior:** whether implementations satisfy the same specified observations under the confirmed premises and declared input domain.
+4. **Design preference:** whether a permitted implementation has a more coherent decomposition or other desired form.
+
+No relation implicitly decides another. The existing semantic predicate canonicalizer and the exact entailment layer already encode domain distinctions; a JSON candidate identity has its own narrower contract. Share an operation when its contract matches, rather than conflating domains to achieve one universal equality function.
+
+## The design lineage as working mechanisms
+
+**TrialLedger** supplies explicit domains, scoped evidence, monotone constraint propagation, provenance for removals, common consequences across surviving designs and questions that distinguish them. Unknown evidence removes nothing. Uroboros carries those principles into choices, code constraints and repair.
+
+Its clinical design loop is the operational precedent, not merely a source of an entailment algorithm. A session retains shared sources and a fixed premise floor while evaluating hypothetical design alternatives in separate frames. An alternative can replace design objects, acquire conditional checks, remain undecided, or be revised without its assumptions becoming unconditional facts. Revisions replay the affected reasoning and distinguish a changed question, answer, support, wording, origin, context and remaining requirements. The analogous code object is a hypothesized implementation or decomposition: hold it, work out consequences, design a discriminating experiment, compare the result, and revise it while preserving the fixed intent and other live alternatives.
+
+The inspected implementation is `TrialLedger/layer2/design_session.py`: `_alternative_row` marks replacement frames hypothetical, records assumption references and withholds unconditional application; `_decisions` preserves feasible, infeasible, translation, evidence and computation questions; `prepare_revision` and `run` bind revisions to retained identities and recompute their consequences. `docs/CLINICAL_WORKFLOW.md` describes the public continuing loop. This is the homology Uroboros must instantiate. Clinical-domain verdicts and authorities are not copied into programming.
+
+Accordingly a coding hypothesis needs an identity, explicit scope, parent revision where present, proposed source/structure, and attached checks. An experiment result belongs to that exact construction and basis. Passing its checks means compatible with those checks; it does not adopt an entire hypothetical implementation or establish all of its claims. A compiler refusal, an assertion counterexample, an unavailable measurement and a still-feasible design choice require different next moves. Retaining only a flat list of unsuccessful generations would miss this design loop.
+
+**ShortcutForge** supplies the division between representation and proposal: a grammar, typed intermediate representation, legal alternatives and compiler make an unfamiliar language usable by a small model. Uroboros similarly fixes structure that intent already settles and asks for the remaining typed cells. A frequently seen construction can guide a proposal; it does not define the whole legal space.
+
+**SSL** supplies the learning account: semantic constraints reduce a declared version space; answered questions become persistent structure; propagation gives transfer beyond the individual example. Neither fine-tuning nor a complete teacher is necessary for this form of learning. Verified examples may separately support training, with their provenance retained.
+
+**Detective and Wesker** supply the code-specific questions and measurement. Detective's CLI is the operational protocol: consume its typed decision and evidence, preserve its refusals, and return to the operation it names. Wesker defines the versioned mutation regime. Certificates retain assertion kills, crash distinctions, candidate equivalence and unclassified residuals separately.
+
+## Professional form and composition
+
+The SICP-inspired target is coherent primitives, explicit means of combination and useful abstractions. Small functions own intelligible decisions; dependencies are declared; side effects have a boundary; higher functions compose lower ones. Function size alone is no design criterion.
+
+Taste is optional guidance over this design space. Independent lenses measure their own properties. Their agreement, disagreement and silence remain visible. A promising rewrite needs a behavior receipt, preserved intent, fresh certification and the target gate. A failed taste experiment leaves the certified baseline available. Structural changes that alter interfaces return to the contract layer.
+
+Tool invocation frequency is not the measure of this guidance's value. The owner distinguishes an intervention from the possible influence of knowing the design criteria and available tools while reasoning. That influence is an empirical hypothesis: a model could choose a better initial structure, leaving no later defect for a lens to identify. A SILENT taste plan on a small example establishes neither that influence nor its absence. This observation does not remove the implemented taste workflow or change its gates. Measuring the context effect requires holding the task and tool workflow fixed while varying the exposed guidance, and reporting initial design and later lens outcomes separately.
+
+The professional engineering process applies to the harness itself: trace producers to real consumers before edits, state each module's interface, verify through installed commands, test adversarial boundaries, and report behavior separately from resource cost. A disconnected learning module is not an implemented learning loop.
+
+## Delivery and the thesis test
+
+The intended endpoint is a person expressing an idea and the local system doing the intervening engineering. The person owns what the idea means; an independent local reading may act on their behalf under the declared confirmation policy. Semantic ambiguities that the brief and substrate cannot settle remain questions, rather than invented requirements.
+
+A delivery includes source, executable obligations of both signs, dependency structure, certificates with their regime, inquiry and repair evidence, and reproducible entry and gate commands. “Mutant-complete” describes distinctions within the measured regime. It is not a claim to all possible programs or all unstated wishes.
+
+The implementation is assessed through public commands and live local models. Record fresh briefs, model identity, original and revised candidates, compiler/runtime experiments, retained knowledge, eliminated alternatives, transfer cases, target-gate outcomes and named residuals. Scripted models test wiring; live experiments test capability. A green suite alone does not establish the ambition of a highly competent general coding harness.
+
+## Source and implementation map
+
+The source theory is `Semantic_Specification_Learning/00_CONCEPTUAL_FRAMING.md`, `01_PAPER_SKELETON.md`, `04_SOCRATIC_SEPARATION.md` and `06_EXACT_SPECIFICATION_LEARNING.md` in the owner's Core Documents. The engineering process is `LLM_WORKFLOW/PROFESSIONAL_CODING_PERFORMANCE_ENGINEERING.md` there. The user's 2026-11-12 clarification governs this application: self-directed problem solving with compilers, not reproduction of K'mon's curriculum.
+
+[ARCHITECTURE.md](ARCHITECTURE.md) owns the implementation stages and evidence. [AUTONOMOUS_BUILD.md](AUTONOMOUS_BUILD.md) freezes the current build interfaces and acceptance obligations. [PROFESSIONAL_CODING.md](PROFESSIONAL_CODING.md) applies the engineering process to this repository. [CODING.md](CODING.md) gives the running commands.

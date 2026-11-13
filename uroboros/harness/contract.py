@@ -20,6 +20,17 @@ The local writer answers one bounded request. ``call_payload`` records the contr
 measured budget or profile fallback, and context reservation. Detective over Wesker drives each verification
 step after rendering. The resulting certificate or typed hand-back carries the evidence forward.
 
+Stage 17 interface freeze: ``play(..., learning_memory=None, learning_budget=0)``
+borrows a validated mutable learning ledger (or owns a fresh one), updates it only
+from the learner's validated returned records, and persists it with questions and
+checks. Before each open function it applies retained constraints and spends at
+most the supplied 0..8 question budget. The resulting whole-reply exclusions join
+repair exclusions; learned guidance stays visible in ``call_payload`` even beside
+a rendered repair prompt and its truncation retry. After schema admission, each
+candidate is observed against applicable retained points before accepting its
+fill or running Detective. Only a checked contradiction yields
+``learning:contradicts``; unresolved learning never substitutes for certification.
+
 A model call is one function. It sees that function's subtree, everything below it and already written, and its
 lineage, everything directly above it up to the file's imports and globals; never its siblings (``call_context``).
 Calls run bottom-up, the SICP order: the atomic functions first, then the functions that combine them
@@ -73,7 +84,8 @@ The contract, field by field (``FORMAT``)::
 A syntax-tree node is JSON: ``{"_type": "If", "test": {...}, "body": [...], "orelse": [...]}``; a product (``arguments``,
 ``arg``, ``keyword``, ``alias``, ``withitem``, ``comprehension``, ``match_case``) has no ``_type``; an operator or a
 context is its name (``"Add"``, ``"Load"``); a constant is a JSON value, or ``{"ellipsis": true}``, ``{"bytes": "…"}``,
-``{"complex": [re, im]}``."""
+``{"complex": [re, im]}``.
+"""
 
 from __future__ import annotations
 
@@ -2873,16 +2885,21 @@ def _write_budget(context: dict, prompt: str, record: dict) -> tuple:
 
 
 def call_payload(contract: dict, qualname: str, record: dict, api: str, repair: dict | None = None, reply_tokens: int | None = None) -> dict | str:
-    """The exact bounded writer request and its weight (pure).
-
-    The wire receives the checked call schema. A repair record is shown whole, or its
-    optional rendered prompt follows the request JSON. Whole rejected replies narrow
-    complete finite assignments without discarding correlations; open AST spaces keep
-    the exact repeat guard. A fully excluded finite family returns no_remaining_choices.
-    Inquiry evidence remains visible beside a rendered repair prompt; it does not certify a reply.
-
-    reply_tokens replaces the reply allowance for the existing truncation retry.
-    Contract, target, capacity and context-budget refusals remain named codes."""
+    """The exact request one call sends and its weight, with a context budget for adaptive profiles (pure). The payload is
+    built by the harness's wire (``model.request_payload``) with the call's schema as the format. A ``repair`` (the
+    line's repair record) is shown to the call under the request's ``repair`` key, with ``learning`` projected once
+    at the top level and all other fields preserved, or, when it carries a str
+    ``prompt`` (the line's opt-in render, ``line.repair_prompt``), that text alone, after the request's JSON, in the
+    record's place. Either way its ``rejected`` replies (each a whole reply, ``{"choices": ...}`` and/or
+    ``{"holes": ...}``) constrain finite complete assignments while preserving correlations between cells. Open
+    AST spaces retain their exact repeat guard. Inquiry evidence and bounded learning guidance remain visible
+    beside a rendered repair prompt; neither supplies authority to certify a reply.
+    ``reply_tokens`` replaces the reply
+    allowance (a truncated call's one larger retry); its budget then records ``truncated_at``, the allowance it
+    replaces. Codes: a contract verdict · ``unknown_target`` · ``written`` (its cells are filled; a filled cell is never
+    asked again) · ``over_capacity`` (heavier than the model's ``max_weight``) · ``context_over_capacity`` (the window
+    cannot fit the request) · ``context_options_invalid`` (the model lacks a finite positive window or reply budget) ·
+    ``no_remaining_choices`` (every complete assignment of the bounded finite family was rejected)."""
     context = call_context(contract, qualname)
     if isinstance(context, str):
         return context
@@ -2895,9 +2912,11 @@ def call_payload(contract: dict, qualname: str, record: dict, api: str, repair: 
     shown = repair.get("prompt") if isinstance(repair, dict) and isinstance(repair.get("prompt"), str) else ""
     if repair:
         if not shown:
-            context["repair"] = repair
+            context["repair"] = {key: value for key, value in repair.items() if key != "learning"}
         elif "inquiry" in repair:
             context["inquiry"] = repair["inquiry"]
+        if "learning" in repair:
+            context["learning"] = repair["learning"]
         from .constraints import narrow
 
         constrained, schema, remaining = narrow(schema, repair.get("rejected", []))
@@ -3495,9 +3514,48 @@ def _calibration_rows(model_key: str, calls: list, fates: dict, outcome: str, re
     return rows
 
 
+def _learning_context(plan: dict) -> dict:
+    """Bound writer display, never the full ledger's applicability or saved evidence.
+
+    Keep at most 32 complete call mappings within 4096 characters and 32 distinct
+    residual codes. Oversized mappings remain in learning.json, not truncated into
+    a different call. Guidance above 4096 characters is omitted whole, with its
+    size recorded; the bounded mappings remain visible beside that notice.
+    """
+    mappings, size = [], 0
+    constraints = plan.get("constraints", [])
+    for mapping in constraints:
+        encoded = json.dumps(mapping, ensure_ascii=False)
+        if len(mappings) < 32 and size + len(encoded) <= 4096:
+            mappings.append(mapping)
+            size += len(encoded)
+    residuals = list(dict.fromkeys(item["code"] for item in plan.get("residuals", []) if isinstance(item, dict) and isinstance(item.get("code"), str)))
+    guidance = plan.get("guidance", "")
+    omitted_guidance = len(guidance) if len(guidance) > 4096 else 0
+    return {
+        "guidance": "Detailed guidance is retained in learning.json; complete mapped points follow." if omitted_guidance else guidance,
+        "constraints": mappings,
+        "residuals": residuals[:32], "family": plan.get("family"),
+        "omitted_constraints": len(constraints) - len(mappings),
+        "omitted_residuals": max(0, len(residuals) - 32),
+        "omitted_guidance_characters": omitted_guidance,
+    }
 
 
-def play(contract_path: Path, out_dir: Path, model_key: str=DEFAULT_MODEL, chat: Callable | None=None, runner: Callable | None=None, contract_writer: str | None=None, admission: str | None=None, *, excluded: tuple=(), repairs: dict | None=None) -> dict:
+def play(
+    contract_path: Path,
+    out_dir: Path,
+    model_key: str = DEFAULT_MODEL,
+    chat: Callable | None = None,
+    runner: Callable | None = None,
+    contract_writer: str | None = None,
+    admission: str | None = None,
+    *,
+    excluded: tuple = (),
+    repairs: dict | None = None,
+    learning_memory: dict | None = None,
+    learning_budget: int = 0,
+) -> dict:
     """Play a contract through the model: one call per unwritten function, bottom-up, each answer filled into the
     contract, and the contract saved after every call (``out_dir/contract.json``: a run started from it asks only for
     what is still unwritten; a written cell is never asked again). A call that fails skips that function alone and the
@@ -3523,6 +3581,13 @@ def play(contract_path: Path, out_dir: Path, model_key: str=DEFAULT_MODEL, chat:
     function and its call evidence, or the folder's refusal when no function was reached. A checked contract is saved
     even if it was already filled, so a receiver can replay from the run folder.
 
+    ``learning_memory`` is an optional shared mutable ledger: validate it before creating output, then update that
+    same dict in place so later functions and line rounds receive newly resolved points. None creates a fresh ledger.
+    ``learning_budget`` is an integer from 0 to 8, default 0, for new finite-family questions per open function;
+    retained constraints always apply. ``learning.json`` saves full plans and actual reply checks, and
+    ``learning-memory.json`` saves the resulting ledger. Only a freshly rejudged contradiction refuses a valid fill
+    as ``learning:contradicts``. Unresolved checks preserve their residuals and leave certification to Detective.
+
     Returns the run's record, written to ``out_dir/play.json``. Its ``grant`` names who holds each authority for the
     unit (R1): the code writer is the model; the contract writer and admission are recorded as the caller gives them,
     ``None`` when not given. Its ``outcome`` is ``written``; ``incomplete``, with ``skipped`` naming each skipped
@@ -3531,11 +3596,24 @@ def play(contract_path: Path, out_dir: Path, model_key: str=DEFAULT_MODEL, chat:
     when the module was written, the folder's setup routes ``done``, every function of the contract routes ``done``
     (``decisions.admission_bar`` gives ``pass`` over the play's own routes), and every junction's check left verdicts
     and handed nothing back (a failed check with nothing handed back is handed back ``intent:unchecked``); any other
-    ending records ``False``. Its ``sandbox`` is ``detective.sandbox_state()``, whether Detective's runs are contained. ``chat`` stands in for the wire in tests, and ``runner`` for Detective's CLI."""
+    ending records ``False``. Its ``sandbox`` is ``detective.sandbox_state()``, whether Detective's runs are contained. ``chat`` stands in for the wire in tests, and ``runner`` for Detective's CLI.
+    """
+    from . import learning, learning_questions
 
+    if type(learning_budget) is not int or not 0 <= learning_budget <= 8:
+        return {"outcome": "learning_budget_invalid", "done": False, "skipped": [], "exit_code": 2}
+    try:
+        learned = learning.validate(learning.empty() if learning_memory is None else learning_memory)
+    except ValueError:
+        return {"outcome": "learning_memory_invalid", "done": False, "skipped": [], "exit_code": 2}
+    if learning_memory is not None:
+        learning_memory.clear()
+        learning_memory.update(learned)
+        learned = learning_memory
     out_dir.mkdir(parents=True, exist_ok=True)
     grant = {"contract_writer": contract_writer, "code_writer": model_key, "admission": admission}
     record: dict = {"contract": str(contract_path), "model": model_key, "grant": grant, "out": str(out_dir), "sandbox": detective.sandbox_state(), "calls": 0, "skipped": [], "outcome": "", "done": False}
+    record["learning"] = {"budget": learning_budget, "plans": {}, "checks": {}, "memory": str(out_dir / "learning-memory.json")}
     routed: list = []
     calls: list = []  # every write call's calls.jsonl record, in order: the calibration rows' source
     references: dict = {}  # each called function's σ of its reference (sigma.measure), measured before its call
@@ -3576,6 +3654,8 @@ def play(contract_path: Path, out_dir: Path, model_key: str=DEFAULT_MODEL, chat:
             fates = _fates(outcome, record["skipped"], record.get("detective"), record.get("junction") or {}, sigmas)
             rows = _calibration_rows(model_key, calls, fates, outcome, references)
             (out_dir / "calibration.jsonl").write_text("".join(json.dumps(row, ensure_ascii=False) + "\n" for row in rows))
+        (out_dir / "learning-memory.json").write_text(json.dumps(learned, indent=1, ensure_ascii=False))
+        (out_dir / "learning.json").write_text(json.dumps(record["learning"], indent=1, ensure_ascii=False))
         (out_dir / "play.json").write_text(json.dumps(record, indent=1, ensure_ascii=False))
         return record
 
@@ -3624,6 +3704,25 @@ def play(contract_path: Path, out_dir: Path, model_key: str=DEFAULT_MODEL, chat:
         if repair and repair.get("basis") and repair["basis"] != contract_digest(contract):
             repair = None  # a changed dependency or premise reopens old exclusions
         previously_rejected = {repair_memory.candidate_key(item) for item in (repair or {}).get("rejected", ())}
+        planned = learning_questions.plan(contract, qualname, learned, budget=learning_budget, rejected=(repair or {}).get("rejected", ()))
+        record["learning"]["plans"][qualname] = {key: value for key, value in planned.items() if key != "memory"}
+        if planned.get("memory") is None:
+            skip(qualname, "learning:unavailable", {"learning": record["learning"]["plans"][qualname]})
+            continue
+        updated_memory = learning.validate(planned["memory"])
+        learned.clear()
+        learned.update(updated_memory)
+        rejected = list((repair or {}).get("rejected", ()))
+        keys = {repair_memory.candidate_key(item) for item in rejected}
+        for item in planned.get("rejected", []):
+            key = repair_memory.candidate_key(item)
+            if key not in keys:
+                rejected.append(item)
+                keys.add(key)
+        if rejected or planned.get("constraints") or planned.get("question_count"):
+            repair = {**(repair or {}), "rejected": rejected}
+            if planned.get("constraints") or planned.get("question_count"):
+                repair["learning"] = _learning_context(planned)
         request = call_payload(contract, qualname, model, api, repair)
         if request == "written":
             continue
@@ -3636,7 +3735,15 @@ def play(contract_path: Path, out_dir: Path, model_key: str=DEFAULT_MODEL, chat:
             if repair_memory.candidate_key(reply) in previously_rejected:
                 code = decisions.REPEATED  # refused before fill, so before Detective
             else:
-                code, contract = fill(contract, qualname, reply)
+                code, proposed = fill(contract, qualname, reply)
+                if code == "filled":
+                    checked = learning.check(learned, contract, qualname, reply)
+                    record["learning"]["checks"][qualname] = checked
+                    entries[-1]["learning"] = checked
+                    if checked["status"] == "contradicts":
+                        code = "learning:contradicts"
+                    else:
+                        contract = proposed
             entries[-1]["fill"] = code
         for entry in entries:
             _log(out_dir, entry)
@@ -3871,6 +3978,8 @@ def main(argv: list | None = None) -> int:
     run.add_argument("--out", required=True)
     run.add_argument("--contract-writer", default=None, help="who holds the contract authority for this unit (recorded only)")
     run.add_argument("--admission", default=None, help="who holds admission for this unit (recorded only)")
+    run.add_argument("--learning-memory", help="apply retained exact distinctions from this learning ledger")
+    run.add_argument("--learning-budget", type=int, default=0, choices=range(9))
     again = commands.add_parser("reissue")
     again.add_argument("contract")
     again.add_argument("function")
@@ -3894,6 +4003,8 @@ def main(argv: list | None = None) -> int:
     line.add_argument("--inquiry-budget", type=int, default=0, choices=range(9), help="bounded compiler/runtime inquiry calls per repair")
     line.add_argument("--taste", action="store_true", help="investigate optional form improvements after behavioral admission")
     line.add_argument("--repair-memory", help="reuse matching evidence from an earlier run's repair-memory.json")
+    line.add_argument("--learning-memory", help="apply retained exact distinctions from this learning ledger")
+    line.add_argument("--learning-budget", type=int, default=0, choices=range(9), help="new finite-family learning questions per open function; retained constraints always apply")
     build_parser = commands.add_parser("build", help="derive and confirm a contract from a brief, then run the local coding line")
     build_parser.add_argument("input", help="a framed JSON brief, or a text brief with --path")
     build_parser.add_argument("--path", help="module path for a text brief")
@@ -3902,6 +4013,13 @@ def main(argv: list | None = None) -> int:
     build_parser.add_argument("--ceiling", type=int, default=2)
     build_parser.add_argument("--inquiry-budget", type=int, default=2, choices=range(9))
     build_parser.add_argument("--taste", action="store_true")
+    build_parser.add_argument("--learning-memory")
+    build_parser.add_argument("--learning-budget", type=int, default=2, choices=range(9))
+    learned = commands.add_parser("learn", help="propagate retained distinctions and select bounded questions across a declared project")
+    learned.add_argument("manifest")
+    learned.add_argument("--out", required=True)
+    learned.add_argument("--learning-memory")
+    learned.add_argument("--question-budget", type=int, default=2, choices=range(9))
     driver = commands.add_parser("seat")
     driver.add_argument("form", help="a JSON file: the module in the contract writer's form")
     driver.add_argument("--out", required=True, help="where the seated contract is written")
@@ -3929,6 +4047,13 @@ def main(argv: list | None = None) -> int:
     if args.command == "schema":
         print(json.dumps(contract_schema(), ensure_ascii=False, indent=2))
         return 0
+    if args.command == "learn":
+        from .learning_project import main as learn_main
+
+        command = [args.manifest, "--out", args.out, "--budget", str(args.question_budget)]
+        if args.learning_memory:
+            command += ["--memory", args.learning_memory]
+        return learn_main(command)
     if args.command == "answer":
         from .answer import answer_command
 
@@ -3961,7 +4086,9 @@ def main(argv: list | None = None) -> int:
         except (OSError, ValueError):
             print("brief:unreadable")
             return 2
-        result = build(spec, Path(args.out), args.model, target=Path(args.target) if args.target else None, ceiling=args.ceiling, inquiry_budget=args.inquiry_budget, taste=args.taste)
+        result = build(spec, Path(args.out), args.model, target=Path(args.target) if args.target else None,
+                       ceiling=args.ceiling, inquiry_budget=args.inquiry_budget, taste=args.taste,
+                       learning_memory_file=Path(args.learning_memory) if args.learning_memory else None, learning_budget=args.learning_budget)
         print(f"build: {result['outcome']} ({result['stage']})")
         if result.get("artifacts", {}).get("build"):
             print(f"record: {result['artifacts']['build']}")
@@ -3978,10 +4105,24 @@ def main(argv: list | None = None) -> int:
 
         if args.ceiling < 1:
             line.error("--ceiling must be positive")
-        result = execute_line(Path(args.contract), Path(args.out), args.model, args.mode, args.ceiling, contract_writer=args.contract_writer, target=Path(args.target) if args.target else None, repair_render=args.repair_render, inquiry_budget=args.inquiry_budget, taste=args.taste, repair_memory_file=Path(args.repair_memory) if args.repair_memory else None)
+        result = execute_line(
+            Path(args.contract),
+            Path(args.out),
+            args.model,
+            args.mode,
+            args.ceiling,
+            contract_writer=args.contract_writer,
+            target=Path(args.target) if args.target else None,
+            repair_render=args.repair_render,
+            inquiry_budget=args.inquiry_budget,
+            taste=args.taste,
+            repair_memory_file=Path(args.repair_memory) if args.repair_memory else None,
+            learning_memory_file=Path(args.learning_memory) if args.learning_memory else None,
+            learning_budget=args.learning_budget,
+        )
         from .line import do_this
 
-        print(do_this(result) if result['outcome'] not in ('out_exists', 'repair_memory_invalid') else result['outcome'])
+        print(do_this(result) if result["outcome"] not in ("out_exists", "repair_memory_invalid", "learning_memory_invalid", "learning_budget_invalid") else result["outcome"])
         return 0 if result["outcome"] == "done" else 2 if result["outcome"] == "out_exists" else 1
     if args.command == "seat":
         return _seat_command(Path(args.form), Path(args.out), args.revises)
@@ -4004,8 +4145,19 @@ def main(argv: list | None = None) -> int:
             target.write_text(json.dumps(written, indent=1, ensure_ascii=False))
         return 0 if code == "written" else 1 if written is not None else 2
     if args.command == "play":
+        from . import learning
 
-        result = play(Path(args.contract), Path(args.out), args.model, contract_writer=args.contract_writer, admission=args.admission)
+        learning_options: dict = {}
+        try:
+            if args.learning_memory:
+                learning_options["learning_memory"] = learning.validate(json.loads(Path(args.learning_memory).read_text()))
+        except (OSError, ValueError, TypeError):
+            print("learning_memory_invalid")
+            return 2
+        if args.learning_budget:
+            learning_options["learning_budget"] = args.learning_budget
+        result = play(Path(args.contract), Path(args.out), args.model, contract_writer=args.contract_writer, admission=args.admission,
+                      **learning_options)
         print(result["outcome"])
         for skipped in result["skipped"]:
             print(f"  skipped {skipped}")

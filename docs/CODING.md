@@ -1,5 +1,52 @@
 # From a prose brief to verified Python
 
+Read [THESIS.md](THESIS.md) and [DESIGN_RECORD.md](DESIGN_RECORD.md) for the learning mechanism and owner decisions. The [professional engineering contract](PROFESSIONAL_CODING.md) applies to changes in this runner as well as the code it produces.
+
+## Start with a local brief
+
+`uroboros build` accepts a framed JSON brief (`path`, `doc`, and `functions`, each with `name`, `prose` and `inputs`) or a text file with `--path MODULE.py`. The framed form declares intent and interfaces; it contains no implementation or invented test suite. A free text brief first receives a bounded local framing proposal and a separate review. The semantic reader derives premises, independent local calls compare their restatements to the original, and authoring derives tests and scaffolds before the ordinary line runs.
+
+```sh
+uv run uroboros --model qwen3.5-4b build examples/packing.brief.json --out RUN --taste
+uv run uroboros --model qwen3.5-4b build examples/offset.brief.txt --path offset.py --out OTHER_RUN
+```
+
+Use a fresh output directory. Read `build.json` for the original brief, readings, independent calls, confirmation decisions, final contract, line outcome and residuals. Framing or semantic refusal stops with its actual code. An independent call can dissent or abstain; that never becomes a synthetic human confirmation. The existing authored-form path below covers explicit contracts beyond the current reader's register.
+
+## Investigate and repair
+
+`build` defaults to `--inquiry-budget 2`; `line` defaults to zero for compatibility with earlier call sequences. Enable it there with `--inquiry-budget 2`, up to eight selections per repair. Generation and inquiry have separate bounds. A selection can compile a proposed construction, evaluate a bounded expression, execute a self-contained experiment, retain a tentative hypothesis, or stop. The harness performs the experiment and records the result. The model does not grade it.
+
+Read each `inquiry_NN/inquiry.json` for exact source, compiler diagnostics, typed runtime outcomes, hypotheses, provenance and residuals. These records feed the next fill. A compiler acceptance, a returned value, a failed assertion, an unsupported experiment and an unavailable measurement remain distinct. Experiments do not edit confirmed premises or the authoritative intent tests.
+
+Inquiry replies can revise a current hypothesis by its ID while preserving its alternatives. Exact closed experiments can reuse facts under the same interpreter/worker/policy scope. Changed contracts move inapplicable hypotheses into the historical lists. Within a line run this memory is carried automatically between repairs. Across runs the transcript is reusable through `inquiry.investigate(..., memory=record)`; `--repair-memory` restores rejection evidence only, not inquiry transcripts.
+
+`--repair-render prompt` gives the code writer an actionable rendering of the original evidence, with failing-test observations when available. `--repair-memory PREVIOUS/repair-memory.json` restores matching, warranted exclusions in a fresh `line` run. A changed contract/dependency basis invalidates them. Unknown terminal diagnoses are retained as evidence without becoming exclusions. Finite multi-choice repairs constrain whole surviving combinations; open AST holes retain exact rejection checks and accumulated intent tests.
+
+`--taste` runs the optional form pass after a baseline is admitted. The line's `selected` points to the retained delivery. Failed or unmeasurable improvements leave that baseline available, with the optional pass's own evidence preserved.
+
+## Reuse distinctions across a project
+
+The [learning layer](LEARNING_LAYER.md) retains points resolved by confirmed premises, including localized returned target calls from inquiry. A new candidate is observed at applicable points and judged against its own function's current premises. This can reject a different body and a different wrong result from the original failure. It does not transplant another function's expected value.
+
+`line` writes `learning-memory.json` and accepts `--learning-memory FILE` to restore a shared ledger. Retention and application run automatically. `--learning-budget 2` additionally selects questions over a bounded finite reply family before generation; the existing `line` defaults to zero questions, while `build` defaults to two. Inquiry and generation keep their separate budgets. The writer receives bounded guidance and narrowed whole-choice combinations; full observations and judgments stay in the artifacts.
+
+For several modules, declare a project manifest whose paths are relative to the manifest:
+
+```json
+{"units": {"billing": "billing.contract.json", "reporting": "reporting.contract.json"}}
+```
+
+```sh
+uv run uroboros learn project.json --out PROJECT_LEARNING --question-budget 2
+uv run uroboros --model qwen3.5-4b line reporting.contract.json --out RUN \
+  --learning-memory PROJECT_LEARNING/learning.json --learning-budget 2 --inquiry-budget 2
+```
+
+`learn` invokes no model. It shares the ledger across every declared unit and reapplies new constraints to previously visited units. Its compact receipt names the full `project.json` evidence and `learning.json` ledger. Exit 1 preserves named unresolved scope or an exhausted finite family; it is not a correctness verdict. A caller with open AST cells can remain unenumerated even when a finite helper has been reduced to one alternative.
+
+Question ranking measures separated candidate pairs at literal intent-test calls and retained points. Selection is adaptive within each function; the project allocates its shared question budget in deterministic unit/function order, not by a claimed global optimum. Bounds are 32 alternatives and 32 candidate points per planning operation. Unsupported execution, unknown judgments and unavailable measurements exclude nothing. Changed intent, dependencies and runtime are rechecked rather than trusting persisted eliminations.
+
 ## Set up the runner
 
 Install Git, [uv](https://docs.astral.sh/uv/) and Ollama. Check out [Detective](https://github.com/rohanvinaik/Detective) and [Wesker](https://github.com/rohanvinaik/Wesker) beside this repository, as `../Detective` and `../Wesker`. From the Uroboros checkout run `uv sync`, which installs both engines from those checkouts, editable, under a uv-managed Python. A change in either engine is what the next run measures. Make `qwen3.5:4b` available with `ollama pull qwen3.5:4b`.
@@ -13,7 +60,7 @@ Install Git, [uv](https://docs.astral.sh/uv/) and Ollama. Check out [Detective](
 3. Fill the module path, imports, test imports, docstring, objects, and function entries. Each function needs prose, operation categories, and executable pytest intent tests. `covers` names required behavior. `never` names `OUTPUT` operations whose undesired behavior the tests fence off.
 4. Give each function its `premises`: the brief translated into what decides its witnesses. `inputs` types each parameter. `rules` are case splits on one input against constants, with `results` closed where the outcome set is finite. `relations` cover everything else: a defining relation `result == <expression>` where the brief states a formula, a refusal relation `(raised == 'Exc') == <condition>` where it states a refusal, property relations where it states properties, and `SILENT` where it says nothing. Each rule and relation carries the clause it translates. Write them `proposed`. The [age bands](../examples/age-bands.form.json), the [usage bill](../examples/usage-bill.form.json) and the [settings parser](../examples/pairs.form.json) show the three shapes. Comparisons between two inputs are relations, never rules.
 5. Leave the function's outer `signature` and `code` at `null`. For a loop the catalogue covers, name an `archetype` and its parameters (`uroboros.harness.archetypes.CATALOG`); seating expands it into a template of expression holes. For any other fixed scaffold, use an optional `ast_template`. It can hold a signature and the structure settled by intent, with `{"$slot": "name"}` at an open position. Declare a slot in `choices` for finite alternatives or in `holes` for an `expr`, `stmt`, or `body` AST subtree. A template can restrict the constructor and operator families inside the holes through `syntax`. The harness derives the reply schema from those declarations. An untemplated function gets the full typed AST reply schema.
-6. Seat, check and preview the form. The seat runs the authoring gate. It refuses, as `authoring`, premises that do not compile, fail an intent test, leave a region of the domain undecided, overlap, or disagree with what the brief reader reads from the prose. Then have the teacher confirm the premises from the plain-words restatement `uroboros premises` prints; the line runs nothing until they are confirmed. An authored revision can use `seat --revises PREVIOUS_SNAPSHOT`, where the snapshot is the exact filled contract from the prior run.
+6. Seat, check and preview the form. The seat runs the authoring gate. It refuses, as `authoring`, premises that do not compile, fail an intent test, leave a supported region undecided, overlap, or contradict a successful legacy rule reading. That prose cross-check currently skips refused readings and relation-only premises; [SEMANTICS.md](SEMANTICS.md#how-a-reading-is-checked) records the gap. Confirm the plain-words restatement `uroboros premises` prints through a separate recorded call or a person; the line runs nothing until confirmation is recorded. `build` performs its local confirmation automatically. An authored revision can use `seat --revises PREVIOUS_SNAPSHOT`, where the snapshot is the exact filled contract from the prior run.
 
 ```sh
 uv run uroboros seat FORM.json --out CONTRACT.json
@@ -26,6 +73,8 @@ uv run uroboros line CONFIRMED.json --out RUN --contract-writer frontier-session
 
 A confirmation records who confirmed, as a typed identity, and the digest of the restatement they confirmed. The confirmer must be independent of the premises' author: a person, or a model in a call other than the one that wrote them. Editing the premises afterwards unconfirms them, and so does changing the declared domain, which the restatement states. To have a model confirm, follow [CONFIRMING.md](CONFIRMING.md): a sheet built by script, and a fixed instruction template the author does not touch.
 
+An answers file must also record its `confirmer`, for example `{"kind":"model","model":"qwen3.5:4b","call":"actual-answer-call-id"}`. Use the actual call identity; do not copy an example identifier. An explicit person identity is also supported. A missing identity returns `premises:unattested` and writes no revision. This records provenance for autonomous decisions; it adds no human approval requirement.
+
 `line` uses the local 4B profile unless you select another profile with `uroboros --model PROFILE line`. `--ceiling 2` allows up to two local repair decisions per function. `--mode escalate` records a hand-back from the first play. `play` runs a single pass, and `reissue` clears one function for a manual retry.
 
 The write request logs the contract score, reply form and output reservation. Calibrated forms derive that reservation from measured successful calls. A form with no matching calibration records the profile fallback explicitly. The context window grows to fit the assembled request and the reply reservation. The shipped 4B profile has measured calibration for expression holes. Whole-body and full-AST calls use the logged profile reservation until there is calibration for those forms.
@@ -36,7 +85,7 @@ Start with `RUN/line.json`. It points to the last play and records repair rounds
 
 Use `--target /path/to/clean/git/repo` with `line` to admit a verified unit, or run `uv run uroboros-admission admit PLAY --target REPO` after reviewing it. Admission expects a clean target on `main`. It runs the target's `scripts/ci_local.sh` when present, or pytest, then commits the files and certificate. If your target enforces strict pytest markers, register the `detective` marker in its pytest configuration before running admission. Keep the exact admitted snapshot for later revisions. A failed placement returns a receipt describing the failure and rollback.
 
-The line decides each record Detective pinned from the function's confirmed premises: the junction. No model judges. Rules are decided by exact entailment and relations are evaluated at the record's call in the sandbox. A record the premises contradict, such as a boundary witness returning the wrong band, becomes a derived intent test computed from the premises, and the function is reissued against it; the test needs no confirmation. Two confirmed premises deciding differently at one call end `intent:spec_conflict`, for the author. A record no premise decides becomes an `ask` in `RUN/questions.json`, and while any question is open the line ends `questions` and admits nothing. Answer in a file of the `uroboros.answers/1` form and run `uv run uroboros answer RUN/round_NN/contract.json RUN/questions.json ANSWERS.json --out NEXT.json`, then run `line` on the revision. An `expected` or `intended` answer becomes a premise at that call, and `outside_domain` declares the domain. A revision keeps the written code, so Detective re-verifies it against the larger specification. State each function's input domain in its prose or as its `domain`: Detective pins inputs outside it too, and a witness outside a declared domain is recorded, never asked. Do not edit Detective's generated test files before admission. An edited file is refused as `unit:pin_edited`, because the certificate belongs to the tests Detective wrote.
+The line decides each record Detective pinned from the function's confirmed premises: the junction. Its witness judgments are mechanical. Rules are decided by exact entailment and relations are evaluated at the record's call in the sandbox. A record the premises contradict, such as a boundary witness returning the wrong band, becomes a derived intent test computed from the premises, and the function is reissued against it; the test needs no confirmation. Two confirmed premises deciding differently at one call end `intent:spec_conflict`, for the author. A record no premise decides becomes an `ask` in `RUN/questions.json`, and while any question is open the line ends `questions` and admits nothing. Answer in a file of the `uroboros.answers/1` form and run `uv run uroboros answer RUN/round_NN/contract.json RUN/questions.json ANSWERS.json --out NEXT.json`, then run `line` on the revision. An `expected` or `intended` answer becomes a premise at that call, and `outside_domain` declares the domain. A revision keeps the written code, so Detective re-verifies it against the larger specification. State each function's input domain in its prose or as its `domain`: Detective pins inputs outside it too, and a witness outside a declared domain is recorded, never asked. Do not edit Detective's generated test files before admission. An edited file is refused as `unit:pin_edited`, because the certificate belongs to the tests Detective wrote.
 
 Contract questions go back to the contract author. A runtime fault can be replayed once. A known Detective edge case can stop a repeated request after a supplied value made progress when the requested witness is unchanged. Retain the hand-back and its evidence for review.
 
@@ -69,7 +118,3 @@ Give a fresh frontier model this repository and a prose brief for a small, unfam
   The first live attempt had exposed three faults that no scripted scenario could. The judge gave its `expected` in the record's own shape (`{"returns": "11"}`), which read as a contradiction of a correct value. The impossible derived test this produced then failed in the callee's audit too, and the line blamed the callee. Finally, it marked the true owner `blocked_by` its own callee. Each is fixed and pinned by a test that replays the live run's exact replies.
 
 The shipped write calibration covers the two successful billing expression calls. Statement holes, body holes, and full AST fills are supported by the schema and use the profile fallback until measured calibration is available for those forms.
-
-## Recorded answer identities
-
-An answers file must record its confirmer: an explicit person or an independent model call. A missing identity yields `premises:unattested` and writes no revision. A content digest identifies the content, not a person. Model confirmation remains autonomous and supported; it adds no human approval requirement.
