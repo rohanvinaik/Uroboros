@@ -216,7 +216,7 @@ def test_the_values_detective_asks_for_reach_the_line_and_it_settles(tmp_path):
     seen = shown(chat)
     assert seen["stop"] == {"verb": "converge", "code": "close_the_gap", "kind": "lines", "items": [{"guard": "code.startswith('VIP-')", "line": 11}], "then": ["converge", "labels.py::label"]}
     assert seen["function"] == {"name": "label", "params": [{"name": "code", "annotation": ""}]} and seen["pools"] == {"code": ["VIP-"]}
-    assert set(seen["contract"]) == {"doc", "intent_tests", "must_never"} and "def test_ordinary_code_is_standard" in seen["contract"]["intent_tests"]
+    assert set(seen["contract"]) == {"doc", "intent_tests", "must_never", "derived_intent_tests", "premises", "premises_state", "premises_restatement"} and "def test_ordinary_code_is_standard" in seen["contract"]["intent_tests"]
     assert [c["category"] for c in seen["contract"]["must_never"]] == ["OUTPUT"]
     assert seen["characterization"] == ["# Detective's own test\n"] and seen["coverage"] == [] and set(seen["inputs"]) == {"store", "remembered", "last_run"}
     # the hole offers the value mined from the guard, beside the parameter's own type (an untyped parameter takes any JSON value)
@@ -612,7 +612,7 @@ def test_play_hands_the_seat_what_the_contract_states_and_its_coverage_reading(t
     record = contract.play(src, out, chat=chat, runner=Replay.of(case, os.path.realpath(out)))
     seen = shown(chat)
     assert record["detective"]["functions"]["label"]["route"] == "done" and chat.calls == 1
-    assert set(seen["contract"]) == {"doc", "intent_tests", "must_never"} and seen["contract"] == contract.judge_contract(case["contract"], "label")
+    assert set(seen["contract"]) == {"doc", "intent_tests", "must_never", "derived_intent_tests", "premises", "premises_state", "premises_restatement"} and seen["contract"] == contract.judge_contract(case["contract"], "label")
     assert seen["contract"]["must_never"] and {c["category"] for c in seen["contract"]["must_never"]} == {"OUTPUT"}
     assert seen["coverage"] == record["coverage"]["label"] == contract.coverage_gaps(case["contract"], "label")
 

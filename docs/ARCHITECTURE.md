@@ -91,6 +91,14 @@ The first observation repair admits direct `list.append` only in execute experim
 
 Pass: preserve the closed observer while allowing this measured list-building operation. Tests exercise real sandbox observations, null/incorrect receivers, arity errors, extracted/private/other attributes, aliasing, typed booleans/integers, nested receivers, zero/128/129 items and cyclic state. The exact previously refused model-authored source now returns its concrete run encoding in `.detective/fresh-campaign/append-source-replay-01/replay.json`. This is a deterministic source replay, not a new model success or project certification. Behavior is CHANGED within the declared grammar; cost benefit is UNMEASURED. Exact-commit gate: `.detective/landing/gates/10-inquiry-append/`.
 
+### 19c. Autonomous judgment provenance (implemented 2026-11-13)
+
+The judgment seat keeps its autonomous decision role. Every invocation receives a fresh recorded identity before the call, and retains its exact shown context and complete outcome. Freedom flags carry that identity and their reason as `model_judgment`; Detective retains its existing authority to accept or refuse the flag. The same model may fill and judge in separate calls. No human approval step or claimed mechanical equivalence proof is added.
+
+The shown contract includes all derived intent-test records, stated premises, their current state and compiled restatement (or the exact compilation residual), alongside the authored obligations. This closes the missing-context path without replacing a compiler or exact witness result with a model answer.
+
+Pass: preserve existing judgment dispatch and refusal behavior, expose the actual evidence and attribute each resulting action. Scripted play/daemon tests cover distinct actual call identities, failed transport, preflight refusal with no wire call, Detective refusal and complete derived/premise context. They establish wiring, not live judgment reliability. Exact-commit gate: `.detective/landing/gates/11-judgment-provenance-r2/`.
+
 ### 20. Close the project-design loop
 
 The current production line escalates contract revision and decomposition. The next controller belongs in a separate project-level module that calls the line; it must not be added as another responsibility inside execute_line. Before moving existing orchestration, trace its nested state and consumers, specify stage interfaces, retain its behavior basis and verify the move. Function length locates a code-shape concern; it is not a measured runtime bottleneck or sufficient reason to refactor.

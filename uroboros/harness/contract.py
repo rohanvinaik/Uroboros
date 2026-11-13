@@ -2690,14 +2690,28 @@ def coverage_gaps(contract: dict, qualname: str) -> list | str:
 
 
 def judge_contract(contract: dict, qualname: str) -> dict | str:
-    """What the judgment seat is shown of a function's contract (pure; WIRING W4): its docstring (the prose and the
-    operations), its intent tests' source, and its coverage lines of category OUTPUT, what it must never do. Codes:
-    ``unknown_target``."""
+    """The function's authored and derived obligations, and current stated/compiled premise context (pure).
+
+    Preserve doc, intent_tests and must_never; add complete derived_intent_tests records, raw premises (None when
+    absent), premises_state, and premises_restatement. An unavailable compilation is retained as its exact named
+    code in premises_restatement, never replaced by an empty or clean account. This is context, not an equivalence
+    judgment. Code: unknown_target.
+    """
+    from . import premises
+
     node, kind, _lineage = _find(contract, qualname)
     if kind != "function":
         return "unknown_target"
     test = node["intent_test"]
-    return {"doc": node["doc"], "intent_tests": test["source"], "must_never": [c for c in test["covers"] if c.get("category") == "OUTPUT"]}
+    compiled = premises.compile_premises(contract, qualname)
+    return {
+        "doc": node["doc"], "intent_tests": test["source"],
+        "must_never": [c for c in test["covers"] if c.get("category") == "OUTPUT"],
+        "derived_intent_tests": copy.deepcopy(test.get("derived", [])),
+        "premises": copy.deepcopy(node.get("premises")),
+        "premises_state": premises.state(contract, qualname),
+        "premises_restatement": premises.restatement(compiled) if isinstance(compiled, dict) else compiled,
+    }
 
 
 def call_weight(value: object) -> int:

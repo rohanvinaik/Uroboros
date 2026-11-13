@@ -42,6 +42,7 @@ import dataclasses
 import json
 import os
 import shlex
+import uuid
 from collections.abc import Callable
 from pathlib import Path
 
@@ -99,8 +100,8 @@ def drive(
     cassette's own call settings (``_seat``). ``write_test(qualname, tests)`` appends Detective's own
     rendered tests (a list of sources) to the asked-test file and returns ``""`` or the code that ended the write;
     without it, a request for a test ends the function. ``coverage`` is the contract's coverage reading of each function
-    (``{<qualname>: [lines]}``, ``contract.coverage_gaps``) and ``contracts`` what it states of each (``{<qualname>:
-    {"doc", "intent_tests", "must_never"}}``, ``contract.judge_contract``), both shown to the judgment seat beside
+    (``{<qualname>: [lines]}``, ``contract.coverage_gaps``). ``contracts`` maps each qualname to its authored/derived
+    obligations and current stated/compiled premises (``contract.judge_contract``), shown beside
     Detective's record, as information and never a verdict. ``chat`` and ``runner`` stand in for the model's wire and
     Detective's CLI in tests; ``steps`` bounds the commands one function runs. ``style`` is kept for the callers that
     pass it: the harness declines the style pass (his [15]).
@@ -163,7 +164,9 @@ def drive(
         ``(code, tokens)``: a code ends the function; else ``tokens`` is the next command, Detective's own with the
         values as ``--input``s (a freedom's mutants are flagged first, by the harness). A reply is admitted whole or not
         at all: a value the harness cannot write as a call (``judge:unrenderable:<item>``) ends the function before any
-        flag or command runs."""
+        flag or command runs. Each invocation is assigned a fresh model-call identity before invoke; its exact shown
+        context and full outcome are retained. Freedom notes and their run records carry that identity as a
+        model_judgment attribution, without changing Detective's policy or adding another preflag execution."""
         if isinstance(params, str):
             return f"input_unavailable:{params}", []
         kind, items = move["kind"], move["items"]
@@ -192,9 +195,13 @@ def drive(
             "inputs": decisions.supplied_inputs(res.get("samples"), key, res.get("ledger")),
             "coverage": (coverage or {}).get(qualname),
         }
-        out = invoke(seat, {"record": json.dumps(shown, ensure_ascii=False, indent=1, default=str)}, {"answers": form["properties"]["answers"]}, None, chat=chat)
+        identity = {"kind": "model", "model": seat.model, "call": "daemon-judge:" + uuid.uuid4().hex}
+        prompt = json.dumps(shown, ensure_ascii=False, indent=1, default=str)
+        out = invoke(seat, {"record": prompt}, {"answers": form["properties"]["answers"]}, None, chat=chat)
         budget = out.records[-1].telemetry.get("context") if out.records else None
-        note({"act": "judge", "target": target, "kind": kind, "pools": pools, "status": out.status, "reason": out.reason, **({"context": budget} if budget else {})})
+        note({"act": "judge", "target": target, "kind": kind, "pools": pools, "status": out.status, "reason": out.reason,
+              "claim_kind": "model_judgment", "identity": identity, "shown": json.loads(prompt), "outcome": out.to_dict(),
+              **({"context": budget} if budget else {})})
         if out.status != "admitted":
             return f"call_{out.status}:{out.reason}", []
         dispatched = decisions.judgment_dispatch({"answers": out.values.get("answers")}, kind, items, names)
@@ -209,12 +216,17 @@ def drive(
         keys = decisions.abstained_keys(kind, items, dispatched["abstained"])
         abstained.extend(k for k in (keys if isinstance(keys, list) else []) if k not in abstained)
         for flag in dispatched["flags"]:
+            attribution = {"claim_kind": "model_judgment", "identity": identity, "reason": flag["note"]}
+            flag_note = json.dumps(attribution, ensure_ascii=False, sort_keys=True)
             for mutant_id in flag["ids"]:
-                argv = decisions.flag_argv(target, mutant_id, flag["note"], root)
+                argv = decisions.flag_argv(target, mutant_id, flag_note, root)
                 if isinstance(argv, str):
                     return f"judge:flag_{argv}:{mutant_id}", []
                 freed, entry = execute(argv, stage, runs, target)
-                entry["decision"], entry["move"] = freed.get("payload"), {"move": "flag", "id": mutant_id}
+                entry["attribution"] = attribution
+                entry["decision"], entry["move"] = freed.get("payload"), {"move": "flag", "id": mutant_id, "attribution": attribution}
+                note({"act": "flag", "target": target, "id": mutant_id, "exit": freed["exit"],
+                      "attribution": attribution, "decision": freed.get("payload")})
                 if freed["exit"] != 0:
                     return f"judge:flag_refused:{mutant_id}", []
         if not literals and not dispatched["flags"]:
