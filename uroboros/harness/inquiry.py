@@ -38,6 +38,12 @@ These bounds and the closed capability grammar are policy limitations, not measu
 failures of the algorithm. The model proposes its own discriminating experiments.
 
 The result has format, status, basis, runtime, episodes, knowledge and residuals.
+``construction_feedback`` is separate advisory guidance from a fresh pure
+inquiry_candidate.select/feedback assessment against the current contract and
+repair's rejected replies. After each observation it is recorded on the episode
+and shown to the next selection within the same budget. Matching restored facts
+are assessed again; saved construction feedback is ignored. It neither changes
+compiler/runtime facts nor enters observer constraints or behavioral exclusions.
 Execute selections use the inquiry_schema compact fixed-definition/target-call
 envelope during decoding; filename-only definitions cannot satisfy that form.
 This is not a promise of complete Python grammar. Literal calls, source assembly,
@@ -820,6 +826,7 @@ def investigate(contract, qualname, repair, folder, model_key, *, chat=None, bud
     result: dict = {
         "format": FORMAT, "status": "refused", "basis": None, "scope": scope, "runtime": runtime,
         "episodes": [], "knowledge": {"facts": [], "hypotheses": [], "checks": [], "historical_hypotheses": [], "historical_checks": [], "constraints": []}, "residuals": [],
+        "construction_feedback": None,
     }
     transcript = folder / "inquiry.json"
     if transcript.exists():
@@ -862,6 +869,14 @@ def investigate(contract, qualname, repair, folder, model_key, *, chat=None, bud
         result["residuals"].append({"code": knowledge})
         return finish("refused")
     result["knowledge"] = knowledge
+    from . import inquiry_candidate
+
+    def assess_construction():
+        selected = inquiry_candidate.select(contract, qualname, result, rejected=repair.get("rejected", ()))
+        return inquiry_candidate.feedback(selected)
+
+    if knowledge["facts"]:
+        result["construction_feedback"] = assess_construction()
     restored_requests = inquiry_schema.restore_constraints(memory, inquiry_schema.frame(contract, qualname), basis, scope)
     if restored_requests["status"] != "ready":
         result["residuals"].append({"code": restored_requests["code"]})
@@ -898,6 +913,7 @@ def investigate(contract, qualname, repair, folder, model_key, *, chat=None, bud
                                           "operation": "execute", "source": row["source"]}
                                          for row in result["request_constraints"]],
             "basis": basis,
+            "construction_feedback": result["construction_feedback"],
             "hypothetical_frames": "Keep alternatives proposed. To revise one, choose its known current-basis id as revision_of and supply your new source and claim. Historical frames are not applicable to this intent. Runtime facts can be reused only for their exact source/runtime check. Compilation/returning checks only that experiment; an assertion failure does not automatically refute unrelated prose.",
             "allowed_names": NAMES, "expression_policy": POLICY,
             "execute": {
@@ -1033,6 +1049,9 @@ def investigate(contract, qualname, repair, folder, model_key, *, chat=None, bud
                 **({"feedback": feedback} if feedback is not None else {}),
                 **({"representation": copy.deepcopy(representation)} if representation is not None else {}),
             })
+        if knowledge["facts"]:
+            result["construction_feedback"] = assess_construction()
+            episode["construction_feedback"] = copy.deepcopy(result["construction_feedback"])
     # The line attaches this result to its repair record after return. Retain a
     # snapshot: sharing that mutable record would make the next request cyclic.
     result["residuals"].append({"code": "inquiry:budget_exhausted", "question": copy.deepcopy(repair)})

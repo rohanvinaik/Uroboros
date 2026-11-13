@@ -1,0 +1,36 @@
+{
+ "format": "uroboros.construction-feedback-replay/1",
+ "status": "passed",
+ "model_calls": 0,
+ "archive_sha256": "b6861013d8faca10373622637bafb47882e09c04171cf49017c368f0c0ec0336",
+ "files": {
+  "input/inquiry.json": {
+   "bytes": 122795,
+   "sha256": "05ff61b63b2d1681a677a467f803bc5dbfd3405efa6fd05aa00f6be45487f716"
+  },
+  "inquiry.json": {
+   "bytes": 130955,
+   "sha256": "e71ab919df8bb2f3629bdd683e589f6ec24fd482dd91c8f01c3bf34f7247d067"
+  },
+  "receipt.json": {
+   "bytes": 12239,
+   "sha256": "9bc7df4aaed2bb4459dd0b80a5b7433ad8a7c326f7690d063fa5364144c8d883"
+  },
+  "replay.py": {
+   "bytes": 5153,
+   "sha256": "c4709bb17b171d080e2147b5b8ec3b9a65bac14502a1c50d36fa919f19425402"
+  }
+ },
+ "scope": "Fresh construction feedback exposure with exact fixed recorded responses; no measured model response to feedback, behavior, seed utility or admission.",
+ "observations": [
+  {
+   "status": "compiled",
+   "executed": false
+  },
+  {
+   "status": "compiled",
+   "executed": false
+  }
+ ],
+ "candidate_status": "unavailable"
+}

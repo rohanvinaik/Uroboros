@@ -985,6 +985,8 @@ def execute_line(source, out, model_key, mode, ceiling, *, contract_writer=None,
     are retained in ``inquiry_NN/candidate.json``. Compilation supplies syntax evidence only. This construction
     skips re-encoding by the writer, but receives fresh retained-rule checks and the ordinary play, Detective,
     junction and admission checks on the next round.
+    Final bridge diagnostics remain construction-only at ``repair.inquiry.construction_feedback``;
+    the existing writer payload preserves that inquiry field in every repair render.
     A ``reply_budget`` hand-back with positive inquiry budget routes directly to investigation as
     ``representation_incomplete``. Its raw truncated evidence remains in the repair, but no parsed partial reply is
     rejected or remembered as wrong. Only an inquiry candidate marked ``proposed_for_play`` resumes play; an unavailable
@@ -1332,9 +1334,10 @@ def execute_line(source, out, model_key, mode, ceiling, *, contract_writer=None,
             learning_events.extend(harvested["events"])
             learning_path.write_text(json.dumps(learned, indent=1, ensure_ascii=False))
             (out / "learning-events.json").write_text(json.dumps(learning_events, indent=1, ensure_ascii=False))
-            from .inquiry_candidate import select
+            from .inquiry_candidate import feedback, select
 
             candidate = select(updated, name, inquiry, rejected=repair["rejected"])
+            repair["inquiry"]["construction_feedback"] = feedback(candidate)
             if candidate["status"] == "proposed":
                 checked = learning.check(learned, updated, name, candidate["reply"])
                 candidate["learning"] = checked

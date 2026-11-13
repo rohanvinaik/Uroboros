@@ -23,6 +23,14 @@ assertions outside the definition and observed values are never made into tests.
 Exact typed rejected replies are skipped. Every returned contract is an ordinary
 unverified proposal; the caller must run the existing line and admission path.
 No authority, premise, test, declaration or scope is widened by this bridge.
+
+``feedback(candidate_result) -> dict`` projects a freshly computed ``select``
+result to ``{standing: construction_only, status, residuals, guidance}``. Each
+residual retains its named code and experiment identity and gains a plain-language
+reason. Execution-policy explanations come from inquiry._feedback. This projection
+contains no candidate body or correctness verdict. Malformed input yields named
+``inquiry_candidate:feedback_invalid`` guidance. Callers must run select against
+the current contract and rejected replies; stored feedback is never authority.
 """
 
 from __future__ import annotations
@@ -191,3 +199,62 @@ def select(unit, qualname, report, *, rejected=()):
         return _unavailable("inquiry_candidate:no_candidate", residuals)
     except (KeyError, TypeError, ValueError, RecursionError, AttributeError) as exc:
         return _unavailable("inquiry_candidate:input_invalid", error=type(exc).__name__)
+
+
+def _construction_reason(code):
+    """Explain the existing construction boundary without supplying an algorithm."""
+    if code.startswith("inquiry_candidate:execution_policy:"):
+        reason = inquiry._feedback({"status": "refused", "code": code.removeprefix("inquiry_candidate:execution_policy:")})
+        return (
+            f"{reason} This is the first policy refusal, not an exhaustive check of the body. "
+            "The other body restrictions still apply: no imports, private names, f-strings, comprehensions or exception handlers; "
+            "no attribute operations except direct list.append(value); exceptions only through direct raise ValueError(...) "
+            "with positional expression arguments, without a cause, keyword/starred arguments or separate constructor value."
+        )
+    reasons = {
+        "binding_scope": "Use one target function without nested functions, classes, lambdas, imports, global or nonlocal declarations.",
+        "definition_shape": "Supply exactly one synchronous target function without decorators or type parameters.",
+        "target_mismatch": "Use the fixed target function name supplied by the current contract.",
+        "signature_mismatch": "Keep the fixed parameter names, order, kinds and defaults; change only the function body.",
+        "local_capacity": "Use fewer distinct local bindings so they can fit the current body's permitted write scope.",
+        "source_limit": "Shorten the source to the stated inquiry source limit.",
+        "source_syntax": "Correct the Python syntax before using the source as a function body.",
+        "not_compiled": "Correct the compiler diagnostic; this source did not compile successfully.",
+        "not_returned_execute": "This observation is not a successful compile or returned execute fact from which this bridge can construct a proposal.",
+        "rejected": "Choose a different whole-body implementation; this exact typed reply is already excluded for the current contract.",
+        "body_shape": "This bridge requires one open whole-body hole and no choices; the current template has a different construction shape.",
+        "already_filled": "The target is already filled; this bridge only proposes into an open body.",
+        "basis_changed": "The report does not match the current contract and function; it cannot authorize a current construction.",
+        "fact_basis_changed": "This fact belongs to another contract basis and cannot supply the current function's body.",
+        "no_candidate": "No retained source currently supplies an available body proposal. Revise the source using the specific construction diagnostics above.",
+        "feedback_invalid": "Construction feedback could not be read; no feasibility or behavior conclusion is available.",
+    }
+    short = code.removeprefix("inquiry_candidate:")
+    if short.startswith("fill:bad_reply:scope:"):
+        return "Use only the current hole's permitted names and calls; ordinary fill rejected a name outside that scope."
+    if short.startswith("fill:"):
+        return "Revise the body to satisfy the current contract's ordinary fill policy, scope, grammar and module checks."
+    return reasons.get(short, "The current source cannot be used through this construction boundary; resolve the named limitation without changing the contract.")
+
+
+def feedback(candidate_result):
+    """Project a freshly selected candidate's diagnostics; never restore or judge it."""
+    try:
+        repair.candidate_key(candidate_result)
+        if not isinstance(candidate_result, dict) or candidate_result.get("status") not in ("proposed", "unavailable"):
+            raise ValueError("invalid candidate result")
+        rows = candidate_result.get("residuals")
+        if not isinstance(rows, list) or any(
+            not isinstance(row, dict) or type(row.get("code")) is not str or not row["code"]
+            or ("experiment" in row and type(row["experiment"]) is not str) for row in rows
+        ):
+            raise ValueError("invalid candidate residuals")
+        residuals = [{**copy.deepcopy(row), "reason": _construction_reason(row["code"])} for row in rows]
+        status = candidate_result["status"]
+    except (ValueError, TypeError, RecursionError):
+        code = "inquiry_candidate:feedback_invalid"
+        residuals, status = [{"code": code, "reason": _construction_reason(code)}], "unavailable"
+    return {
+        "standing": "construction_only", "status": status, "residuals": residuals,
+        "guidance": "These checks concern whether retained source can fill the current construction. Compilation remains syntax evidence only. No behavioral contradiction, observer constraint or new exclusion follows from this guidance; every proposal still needs ordinary learning, line and admission checks.",
+    }
