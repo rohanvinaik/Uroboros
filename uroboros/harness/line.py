@@ -14,8 +14,7 @@ Before any write call, a function whose premises are not confirmed independently
 unconfirmed, unattested, confirmed in the author's own call, or uncompilable) goes up to the contract author, and no model is called for the unit (``premises_unready``). When the final state
 leaves a question for the teacher, the line writes ``questions.json`` and stops before admission. ``line.json`` carries
 each function's completeness map, and ``do_this`` names the next command and who runs it. The terminal record is the
-input to optional Git admission. See ``docs/ARCHITECTURE.md``.
-"""
+input to optional Git admission. See ``docs/ARCHITECTURE.md``."""
 
 from __future__ import annotations
 
@@ -392,6 +391,392 @@ def witness(handback: dict) -> dict:
     return {"call": record.get("call"), "observed": record.get("observed"), "expected": judged.get("expected"), "clause": judged.get("clause")}
 
 
+# ── The repair as a prompt (docs/ARCHITECTURE.md, the third stage, item 15a) ──────────────────────────────────────────
+#
+# A reissue shows the code writer its repair record (arm A, ``record``, the default): whole, as JSON in the request.
+# Opted into, the record stays exactly as it is and the code writer is shown only a prompt rendered from it, in one of
+# three forms (``repair_prompt``):
+#   - ``plain`` (B0, the control): exactly the record's information, in words;
+#   - ``prompt`` (B, the channel): the rejection's reason made actionable, from the cell's scope table and from a rerun
+#     of only the failing intent tests in the sandbox (``rerun_failures``);
+#   - ``prohibition`` (C): the imperative and the prohibition alone.
+# None of them names an ending code or Detective's decision record, or tells the code writer to run tests it cannot run.
+
+REPAIR_RENDERS = ("record", "plain", "prompt", "prohibition")
+_CELL_WORDS = {"expr": "expression", "stmt": "statement", "body": "body"}
+_RESULT_WORDS = {"condition": "a condition (True or False)", "int": "an int", "str": "a str"}
+_FAILURES_FILE = "failures.json"
+# Records each failing test of a rerun, from pytest's own report: the test's failing line (its frame's ``>`` line), the
+# arguments of the call it made into the module (the next frame's), and the exception's message.
+_FAILURE_RECORDER = '''
+import json
+
+_REPORTS = []
+
+
+def pytest_runtest_logreport(report):
+    if not report.failed:
+        _REPORTS.append({"test": report.nodeid, "phase": report.when, "status": report.outcome})
+        return
+    crash = getattr(report.longrepr, "reprcrash", None)
+    traceback = getattr(report.longrepr, "reprtraceback", None)
+    entries = list(getattr(traceback, "reprentries", None) or [])
+    line = next((row[1:].strip() for entry in entries[:1] for row in getattr(entry, "lines", None) or [] if row.startswith(">")), "")
+    args = [[str(a), str(v)] for entry in entries[1:2] for a, v in getattr(getattr(entry, "reprfuncargs", None), "args", None) or []]
+    message = getattr(crash, "message", None) or str(report.longrepr)
+    _REPORTS.append({"test": report.nodeid, "phase": report.when, "status": "failed", "line": line, "args": args, "message": message[:600]})
+
+
+def pytest_collectreport(report):
+    if report.failed:
+        _REPORTS.append({"test": report.nodeid, "phase": "collect", "status": "failed", "message": str(report.longrepr)[:600]})
+
+
+def pytest_sessionfinish(session, exitstatus):
+    with open("failures.json", "w", encoding="utf-8") as fh:
+        json.dump({"exit": int(exitstatus), "reports": _REPORTS}, fh)
+'''
+
+
+def _did(observed: object) -> str:
+    """What a witness call did, in words (pure): ``returned <repr>`` or ``raised <Name>``; ``""`` for neither."""
+    if isinstance(observed, dict) and isinstance(observed.get("returns"), str):
+        return f"returned {observed['returns']}"
+    if isinstance(observed, dict) and isinstance(observed.get("raises"), str):
+        return f"raised {observed['raises']}"
+    return ""
+
+
+def _decided(expected: object) -> str:
+    """What the premises decide at a witness, in words (pure; the junction's ``expected``): ``it should return <v>`` ·
+    ``it should raise <Name>`` · ``it should not return <v>`` · ``it should not raise <Name>``; ``""`` for none."""
+    if not isinstance(expected, str) or not expected:
+        return ""
+    negated, value = expected.startswith("!="), expected.removeprefix("!=")
+    verb, value = ("raise", value.removeprefix("raises:")) if value.startswith("raises:") else ("return", value)
+    return f"it should {'not ' if negated else ''}{verb} {value}"
+
+
+def _cell_source(value: object, kind: str) -> str:
+    """One cell of a reply as Python source (pure): a hole's subtree read as its kind (``contract._AST_HOLE_KINDS``),
+    or a whole function's ``code`` as statements (``kind`` ``"code"``); compact JSON when it does not read as Python."""
+    import ast
+    import json
+
+    tree = _cell_tree(value, kind)
+    if tree is None:
+        return json.dumps(value, ensure_ascii=False, separators=(",", ":"))
+    tree = ast.Module(body=tree, type_ignores=[]) if isinstance(tree, list) else tree
+    try:
+        return ast.unparse(ast.fix_missing_locations(tree))
+    except (AttributeError, TypeError, ValueError):
+        return json.dumps(value, ensure_ascii=False, separators=(",", ":"))
+
+
+def _cell_tree(value: object, kind: str) -> object:
+    """One cell of a reply as a syntax tree (or a list of statements), or ``None`` when it does not read as its kind."""
+    from . import contract
+
+    category, quantifier = ("stmt", "*") if kind == "code" else contract._AST_HOLE_KINDS.get(kind, ("", ""))[:2]
+    status, tree = contract.ast_from_json(value, category, quantifier) if category else ("bad", None)
+    return tree if status == "ok" else None
+
+
+def _rejected_cells(reply: object, holes: dict) -> list:
+    """A rejected reply as ``[(cell, source)]`` (pure): each hole it filled (``holes``: the template's, name to kind),
+    each finite choice it made as ``<slot> = <label>``, and a whole-function reply's code under ``code``."""
+    if not isinstance(reply, dict):
+        return []
+    cells = []
+    filled = reply.get("holes") if isinstance(reply.get("holes"), dict) else {}
+    cells += [(name, _cell_source(value, holes.get(name, ""))) for name, value in filled.items()]
+    chosen = reply.get("choices") if isinstance(reply.get("choices"), dict) else {}
+    cells += [(name, f"{name} = {label!r}") for name, label in chosen.items()]
+    if "code" in reply:
+        cells.append(("code", _cell_source(reply["code"], "code")))
+    return cells
+
+
+def _refused_reply(repair: dict) -> object:
+    """The reply the record's ending refused (pure): its call's own reply, read as JSON, else the last rejected one."""
+    import json
+
+    call = repair.get("fill_failure") if isinstance(repair.get("fill_failure"), dict) else {}
+    try:
+        return json.loads(call["reply"])
+    except (KeyError, TypeError, ValueError):
+        rejected = repair.get("rejected") or []
+        return rejected[-1] if rejected else None
+
+
+def _test_name(test: object) -> str:
+    """A test id's function name (pure): ``tests/test_m.py::test_f[1]`` is ``test_f``."""
+    return str(test).rpartition("::")[2].partition("[")[0]
+
+
+def _test_sources(node: object) -> dict:
+    """Each intent test of a function's contract node, authored and derived, by name: its source (pure)."""
+    import ast
+
+    from . import contract
+
+    tests = node.get("intent_test") if isinstance(node, dict) else None
+    if not isinstance(tests, dict):
+        return {}
+    found = {}
+    for text in (tests.get("source") or "", contract._derived_tests(node) if tests.get("derived") and contract._derived_ok(tests["derived"]) else ""):
+        try:
+            tree = ast.parse(text)
+        except SyntaxError:
+            continue
+        found.update({n.name: ast.get_source_segment(text, n) or "" for n in tree.body if isinstance(n, ast.FunctionDef)})
+    return found
+
+
+def _breach(name: str, tree: object, scope: dict) -> str:
+    """How a cell's tree names ``name`` outside its scope (pure; the cases ``contract._scope_breach`` refuses):
+    ``attribute`` · ``call`` · ``write`` (bound where the cell may not bind it) · ``read`` (read where nothing binds it);
+    ``""`` when the tree does not name it."""
+    import ast
+
+    from . import contract
+
+    nodes = [n for t in (tree if isinstance(tree, list) else [tree]) if isinstance(t, ast.AST) for n in ast.walk(t)]
+    if any(isinstance(n, ast.Attribute) and n.attr == name for n in nodes) and name not in scope["attr"]:
+        return "attribute"
+    if any(isinstance(n, ast.Call) and isinstance(n.func, ast.Name) and n.func.id == name for n in nodes) and name not in scope["call"]:
+        return "call"
+    bound = [n.id for n in nodes if isinstance(n, ast.Name) and not isinstance(n.ctx, ast.Load)]
+    bound += [v for n in nodes for ctor, field in contract._BINDING_FIELDS if type(n).__name__ == ctor for v in _as_list(getattr(n, field, None))]
+    if name in bound and name not in scope["write"]:
+        return "write"
+    return "read" if any(isinstance(n, ast.Name) and n.id == name for n in nodes) else ""
+
+
+def _as_list(value: object) -> list:
+    return [v for v in (value if isinstance(value, list) else [value]) if isinstance(v, str)]
+
+
+def _join(names: list) -> str:
+    """``a``, ``a and b``, ``a, b and c``, each in backticks (pure)."""
+    quoted = [f"`{n}`" for n in names]
+    return quoted[0] if len(quoted) == 1 else ", ".join(quoted[:-1]) + " and " + quoted[-1] if quoted else ""
+
+
+def _cell_shape(hole: str, kind: str, scope: dict) -> str:
+    """A cell's declared shape and result, in words (pure)."""
+    if kind == "expr":
+        result = _RESULT_WORDS.get(scope.get("result", "value"))
+        return f"The cell `{hole}` is one expression" + (f" that must give {result}." if result else ".")
+    return f"The cell `{hole}` is " + ("a block of statements." if kind == "body" else "one statement.")
+
+
+def _scope_reason(name: str, repair: dict, holes: dict, scopes: dict) -> list:
+    """B's reason for a reply refused for a name outside its cell's scope (pure): what the rejected code did with the
+    name, the rejected lines that hold it, the names the cell can use, and the cell's declared shape and result."""
+    import re
+
+    from . import contract
+
+    reply = _refused_reply(repair)
+    filled = reply.get("holes") if isinstance(reply, dict) and isinstance(reply.get("holes"), dict) else {}
+    found = next(((hole, kind) for hole, value in filled.items() if hole in scopes for kind in [_breach(name, _cell_tree(value, holes.get(hole, "")), scopes[hole])] if kind), None)
+    if found is None:
+        return [f"The rejected code names `{name}`, which this cell cannot use."]
+    hole, kind = found
+    scope = scopes[hole]
+    said = {
+        "attribute": f"The rejected code uses the attribute `.{name}`, which this cell cannot use.",
+        "call": f"The rejected code calls `{name}`, which is not a function this cell can call.",
+        "write": f"The rejected code assigns `{name}`, which this cell may not assign.",
+        "read": f"The rejected code reads `{name}` before anything in the cell assigns it, so `{name}` is not defined there."
+        if name in scope["write"] else f"The rejected code reads `{name}`, which is not defined in this cell.",
+    }[kind]
+    pattern = re.compile(rf"\.{re.escape(name)}\b" if kind == "attribute" else rf"(?<![\w.]){re.escape(name)}\b")
+    rows = [row.strip() for row in _cell_source(filled[hole], holes.get(hole, "")).splitlines() if pattern.search(row)]
+    lines = [said] + ([f"`{name}` appears in:"] + [f"- `{row}`" for row in rows] if rows else [])
+    defined = sorted(scope["read"] - contract.SCOPE_BUILTINS)
+    lines.append(f"The names defined in the cell `{hole}` are {_join(defined)}, besides Python's builtins." if defined else f"The cell `{hole}` defines no names of its own, besides Python's builtins.")
+    if kind == "call":
+        callable_ = sorted(scope["call"] - contract.SCOPE_BUILTINS)
+        lines.append(f"The functions it can call are {_join(callable_)}, besides Python's builtins." if callable_ else "The functions it can call are Python's builtins.")
+    lines.append(_cell_shape(hole, holes.get(hole, ""), scope))
+    return lines
+
+
+def _failure_line(test: str, failure: dict) -> str:
+    """One failing intent test, from its rerun (pure): its name, its failing line, the call's arguments, and what was
+    raised or asserted (the message's first line, and a ``where`` line when pytest gives one)."""
+    parts = [f"- {_test_name(test)}"]
+    if failure.get("line"):
+        parts.append(f" fails at `{failure['line']}`")
+    args = ", ".join(f"{a} = {v}" for a, v in failure.get("args") or [])
+    if args:
+        parts.append(f", called with {args}")
+    rows = [row.strip() for row in str(failure.get("message") or "").splitlines() if row.strip()]
+    said = "; ".join(rows[:1] + [row.lstrip("+ ") for row in rows[1:] if row.lstrip("+ ").startswith("where")][:1])
+    return "".join(parts) + (f": {said}" if said else "")
+
+
+def _audit_reason(observations: dict, failures: tuple | None, sources: dict) -> list:
+    """B's reason for a failed audit (pure): each failing intent test with what its rerun reports (``rerun_failures``),
+    or, when the rerun could not be read, the test's name and source from the contract, saying so."""
+    tests = [test_id(t) for key in ("failing_tests", "errored_tests") for t in observations.get(key) or []]
+    if not tests:
+        return []
+    why, found = failures if isinstance(failures, tuple) and len(failures) == 2 else ("not_run", {})
+    if why == "ran":
+        lines = ["The rejected code fails these intent tests:"]
+        for test in tests:
+            failure = found.get(test) or found.get(_test_name(test))
+            status = failure.get("status", "failed") if isinstance(failure, dict) else "not_observed"
+            if status == "failed":
+                lines.append(_failure_line(test, failure))
+            elif status == "passed":
+                lines.append(f"- {_test_name(test)} (it passed when run again alone)")
+            else:
+                detail = failure.get("message", "") if isinstance(failure, dict) else ""
+                lines.append(f"- {_test_name(test)} (rerun {status}" + (f": {detail}" if detail else "") + ")")
+        return lines
+    lines = [f"The rejected code fails these intent tests (what each one saw could not be read again: {why}):"]
+    for test in tests:
+        source = sources.get(_test_name(test))
+        lines.append(f"- {_test_name(test)}" + (":" if source else ""))
+        lines += [f"    {row}" for row in (source or "").splitlines()]
+    return lines
+
+
+def _witness_lines(repair: dict) -> list:
+    """Each witness of the record in words (pure): the call, what it did, what the premises decide there, and the
+    clause of the premise it broke."""
+    witnesses = [w for w in repair.get("witnesses") or [] if isinstance(w, dict) and w.get("call")]
+    if not witnesses:
+        return []
+    lines = ["The rejected code broke these premises:"]
+    for found in witnesses:
+        said = ", ".join(part for part in (f"{found['call']} {_did(found.get('observed'))}".strip(), _decided(found.get("expected"))) if part)
+        clause = found.get("clause")
+        lines.append(f"- {said}, which breaks " + (f'the premise "{clause}".' if isinstance(clause, str) and clause else "a premise."))
+    return lines
+
+
+def _reason(repair: dict, render: str, holes: dict, scopes: dict, failures: tuple | None, sources: dict) -> list:
+    """Why the rejected code was rejected, in words (pure): ``plain`` restates the record's own information (the name a
+    scope refusal names, the failing tests by name, a load failure, a recursion, a repeat, the witnesses); ``prompt``
+    makes each actionable (``_scope_reason``, ``_audit_reason``)."""
+    ending = str(repair.get("ending") or "")
+    observations = repair.get("observations") if isinstance(repair.get("observations"), dict) else {}
+    lines: list = []
+    if ending.startswith(SCOPE_REFUSED):
+        name = ending[len(SCOPE_REFUSED) :]
+        lines += _scope_reason(name, repair, holes, scopes) if render == "prompt" else [f"The rejected code names `{name}`, which is outside this cell's scope."]
+    elif ending.startswith(RESULT_REFUSED):
+        hole = ending[len(RESULT_REFUSED) :]
+        result = _RESULT_WORDS.get((scopes.get(hole) or {}).get("result", ""))
+        lines.append(f"The rejected `{hole}` does not give {result}, the result its cell must give." if render == "prompt" and result else f"The rejected `{hole}` is not of the result its cell declares.")
+    elif ending == REPEATED:
+        lines.append("The last reply was rejected code again, unchanged.")
+        diagnosis = repair.get("diagnosis")
+        if isinstance(diagnosis, dict) and diagnosis.get("ending") != REPEATED:
+            lines += _reason(diagnosis, render, holes, scopes, failures, sources)
+    elif observer_fault(repair.get("decision")) in MODEL_OBSERVER_FAULTS:
+        lines.append(f"The rejected code raised {observer_fault(repair.get('decision'))}: it called itself without end.")
+    if observations.get("load_failed"):
+        lines.append("The module with the rejected code in it could not be loaded.")
+    if render == "prompt":
+        lines += _audit_reason(observations, failures, sources)
+    else:
+        for key, said in (("failing_tests", "These intent tests failed:"), ("errored_tests", "These intent tests raised an error:")):
+            if observations.get(key):
+                lines += [said] + [f"- {_test_name(test)}" for test in observations[key]]
+    return lines + _witness_lines(repair)
+
+
+def repair_prompt(repair: dict, holes: dict, render: str = "prompt", *, scopes: dict | None = None, failures: tuple | None = None, sources: dict | None = None) -> str:
+    """The repair record rendered as a prompt for the code writer (pure; item 15a). ``repair`` is the line's repair
+    record (``execute_line``'s reissue), unchanged; ``holes`` the function's template holes, name to kind (``{}`` for
+    none); ``render`` one of ``plain``, ``prompt``, ``prohibition``. Only ``prompt`` reads the rest: ``scopes``, the
+    function's hole scopes (``contract._hole_scopes``); ``failures``, its failing tests' rerun (``rerun_failures``:
+    ``("ran", {test name: failure})`` or ``(why, {})``); ``sources``, its intent tests' source by name, the fallback when
+    the rerun could not be read. The prompt, in order:
+      - one imperative: write new code for the open cells, different from the rejected code when any is rejected;
+      - the reason (not for ``prohibition``; ``_reason``): ``plain`` restates the record's information, ``prompt`` makes
+        it actionable (a scope refusal's name, where it appears, the names in scope and the cell's result; each failing
+        intent test's failing line, the call's arguments and what it raised or asserted); both give each witness as its
+        call, what it did, what the premises decide there and the premise's clause;
+      - the rejected implementation as the record gives it (``prior_code``; ``plain`` only);
+      - a flat prohibition, one per rejected reply, naming each cell's rejected body as Python.
+    It names no ending code and no decision record, and gives no instruction the code writer cannot carry out."""
+    rejected = [cells for cells in (_rejected_cells(reply, holes) for reply in repair.get("rejected") or []) if cells]
+    names = ", ".join(f"`{name}`" for name in holes)
+    if len(holes) == 1:
+        target = f"a new {_CELL_WORDS.get(next(iter(holes.values())), 'fill')} for the open cell {names}"
+    elif holes:
+        target = f"new code for the open cells {names}"
+    else:
+        target = "a new implementation"
+    lines = [f"Write {target}" + (", different from the rejected code below." if rejected else ".")]
+    if render != "prohibition":
+        reason = _reason(repair, render, holes, scopes or {}, failures, sources or {})
+        lines += [""] + reason if reason else []
+    if render == "plain" and isinstance(repair.get("prior_code"), str) and repair["prior_code"]:
+        lines += ["", "The rejected implementation:"] + [f"    {row}" for row in repair["prior_code"].splitlines()]
+    for cells in rejected:
+        lines += ["", "Do not write this again:"]
+        for name, source in cells:
+            lines.append(f"  {name}:")
+            lines += [f"    {row}" for row in source.splitlines()]
+    return "\n".join(lines)
+
+
+def rerun_failures(played: object, unit: object, tests: list, timeout_s: float = 120) -> tuple:
+    """What each failing intent test saw, read again (item 15a's B). The audit keeps test ids only (Wesker's baseline
+    drops the assertion's text), so only ``tests`` (Detective's ids, ``<path>::<name>``) are run again, under pytest in
+    the sandbox (``detective.sandboxed``), against copies of the play's module and intent test file in a scratch folder
+    of their own; the play folder is never written. Returns ``("ran", {test id: outcome})`` with explicit passed,
+    failed, skipped, setup_failed, teardown_failed, collection_failed or not_observed statuses. A missing call report
+    never means a pass. Other outcomes are ``(why, {})``: ``no_tests`` · ``unreadable`` (a file is missing) ·
+    ``timeout`` · ``os:<error>`` · ``exit_<code>`` (no report)."""
+    import json
+    import shutil
+    import subprocess
+    import sys
+    import tempfile
+
+    from . import detective
+
+    ids = list(dict.fromkeys(str(t).removeprefix("legacy:") for t in tests))
+    module = str(unit.get("path") or "") if isinstance(unit, dict) else ""
+    if not ids:
+        return "no_tests", {}
+    files = {module, *(i.partition("::")[0] for i in ids)}
+    if not module or any(Path(f).is_absolute() or ".." in Path(f).parts or not (Path(played) / f).is_file() for f in files):
+        return "unreadable", {}
+    with tempfile.TemporaryDirectory(prefix="uroboros-rerun-") as folder:
+        root = Path(folder).resolve()  # the temporary directory's real path, so pytest's node ids are relative to it
+        for f in files:
+            (root / f).parent.mkdir(parents=True, exist_ok=True)
+            shutil.copyfile(Path(played) / f, root / f)
+        (root / "pytest.ini").write_text("[pytest]\npythonpath = .\n")
+        (root / "conftest.py").write_text(_FAILURE_RECORDER)
+        python = detective.engine().get("python") or sys.executable
+        command = detective.sandboxed([python, "-I", "-B", "-m", "pytest", "--tb=long", "-p", "no:cacheprovider", "-c", str(root / "pytest.ini"), "--rootdir", str(root), *ids], root)
+        try:
+            done = subprocess.run(command, cwd=root, text=True, capture_output=True, check=False, timeout=timeout_s)
+        except subprocess.TimeoutExpired:
+            return "timeout", {}
+        except OSError as exc:
+            return f"os:{type(exc).__name__}", {}
+        try:
+            seen = json.loads((root / _FAILURES_FILE).read_text())
+        except (OSError, ValueError):
+            return f"exit_{done.returncode}", {}
+    from .observations import rerun_outcomes
+
+    outcomes = rerun_outcomes(seen, ids)
+    return (outcomes, {}) if isinstance(outcomes, str) else ("ran", outcomes)
+
+
 def with_derived(unit: dict, qualname: str, derived: list) -> dict:
     """The contract with each derived intent test added to one function's node (``intent_test.derived``), each once and
     in order (pure; the contract given is unchanged). What is not a dict is passed over; the contract's verdict judges
@@ -553,7 +938,7 @@ def premises_unready(unit: object) -> list:
     return [{"function": slip["function"], "why": slip["code"], "detail": slip["detail"]} for slip in contract._authoring_slips(unit)]
 
 
-def execute_line(source, out, model_key, mode, ceiling, *, contract_writer=None, target=None, chat=None, runner=None):
+def execute_line(source, out, model_key, mode, ceiling, *, contract_writer=None, target=None, chat=None, runner=None, repair_render='record', repair_memory_file=None):
     """Run the production adapters and write the rounds, escalations, completeness map, and the questions or the
     optional placement result, to ``out/line.json``.
 
@@ -562,6 +947,16 @@ def execute_line(source, out, model_key, mode, ceiling, *, contract_writer=None,
     hand-backs (its junction's) is routed by the first (``contract._first_handback``). A reissue merges each derived
     intent test its contradictions propose into the function's node (``with_derived``), and its repair record carries
     each witness (``witness``) and every reply rejected for the function, so the play refuses a repeat.
+
+    ``repair_render`` (one of ``REPAIR_RENDERS``; ``ValueError`` otherwise) is what a reissue shows the code writer
+    (item 15a): ``record`` (the default, arm A) the repair record whole. Any other is opt-in: the record, unchanged, is
+    handed to the play with one more key, ``prompt``, the text ``repair_prompt`` renders from it in that form
+    (``plain``, ``prompt`` or ``prohibition``), which the call shows in the record's place (``contract.call_payload``).
+    For ``prompt`` the reissue also reads the function's hole scopes (``contract._hole_scopes``) and its intent tests'
+    source, and runs only its failing intent tests again in the sandbox (``rerun_failures``) to read what each saw.
+
+    ``repair_memory_file`` restores matching substantive diagnoses and warranted whole-reply exclusions.
+    An invalid memory returns repair_memory_invalid before model calls or output creation.
 
     Before any play, each function whose premises are not confirmed, or hold an authoring slip (``premises_unready``),
     goes up to the contract writer with its premises state or slip as its why, the outcome is ``escalated``, and no
@@ -576,9 +971,24 @@ def execute_line(source, out, model_key, mode, ceiling, *, contract_writer=None,
     import json
 
     from . import admission, contract, daemon, decisions, detective
+    from . import repair as repair_memory
     from .cassette import find_cassette
     from .run import invoke
 
+    if repair_render not in REPAIR_RENDERS:
+        raise ValueError(f"repair_render must be one of {REPAIR_RENDERS}, not {repair_render!r}")
+    restored = {}
+    if repair_memory_file is not None:
+        try:
+            restored = json.loads(Path(repair_memory_file).read_text())
+            if not isinstance(restored, dict):
+                return {"outcome": "repair_memory_invalid"}
+            for saved in restored.values():
+                if not isinstance(saved, dict):
+                    return {"outcome": "repair_memory_invalid"}
+                repair_memory.rejected_candidates(saved, saved.get("basis"))
+        except (OSError, ValueError):
+            return {"outcome": "repair_memory_invalid"}
     try:
         out.mkdir(parents=True)
     except FileExistsError:
@@ -602,27 +1012,29 @@ def execute_line(source, out, model_key, mode, ceiling, *, contract_writer=None,
     folder = None
     count = 0
     evidence = {}
-    repairs = {}
+    repairs: dict = {}
+    memories = restored  # substantive diagnoses by exact candidate and contract/dependency basis
     replies = {}  # each function's last reply that parsed: rejected when the function is reissued
+    reply_rounds = {}  # a terminal observation can attach only to its own attempt
     measured = {}  # each function's last play folder that measured it; None when its last fill went unmeasured
     junctions = {}  # each play folder's junction records
     waits = {}  # the last play's waiting hand-backs: {function: [the owners of the tests it reports]}
+    for name in contract.call_order(seated):
+        code, reopened, _ = contract.reissue(seated, name)
+        if code not in ("reissued", "unwritten"):
+            continue
+        basis = contract.contract_digest(reopened)
+        rejected = repair_memory.rejected_candidates(memories.get(name), basis)
+        if rejected:
+            diagnosis = repair_memory.recall(memories[name], basis, rejected[-1])
+            if diagnosis is not None:
+                repairs[name] = {**diagnosis, "basis": basis, "rejected": rejected, "restored": True}
 
     def play(path, excluded, replay_of=None):
         nonlocal folder, count
         folder = out / f"round_{count:02d}"
         count += 1
-        result = contract.play(
-            Path(path),
-            folder,
-            model_key,
-            chat=chat,
-            runner=runner,
-            contract_writer=contract_writer,
-            admission="local-harness",
-            excluded=excluded,
-            repairs=repairs,
-        )
+        result = contract.play(Path(path), folder, model_key, chat=chat, runner=runner, contract_writer=contract_writer, admission='local-harness', excluded=excluded, repairs=repairs)
         if replay_of:
             result["replay_of"] = replay_of
             (folder / "play.json").write_text(json.dumps(result, indent=1))
@@ -633,7 +1045,10 @@ def execute_line(source, out, model_key, mode, ceiling, *, contract_writer=None,
                 entry = json.loads(row)
                 touched.add(entry["qualname"])
                 try:
-                    replies[entry["qualname"]] = json.loads(entry.get("reply") or "")
+                    parsed = json.loads(entry.get("reply") or "")
+                    repair_memory.candidate_key(parsed)
+                    replies[entry["qualname"]] = parsed
+                    reply_rounds[entry["qualname"]] = str(folder)
                 except ValueError:
                     continue
         ran = set((result.get("detective") or {}).get("functions") or {})
@@ -757,6 +1172,9 @@ def execute_line(source, out, model_key, mode, ceiling, *, contract_writer=None,
         code, updated, _detail = contract.reissue(current, name)
         if code not in ("reissued", "unwritten"):
             return f"refused:{code}"
+        basis = contract.contract_digest(updated)
+        previous = repairs.get(name, {})
+        rejected = previous.get("rejected", []) if previous.get("basis") == basis else []
         node = entry["contract_entry"] or {}
         call = handback.get("evidence") or {}
         failed = isinstance(call, dict) and any(key in call for key in ("fill", "transport", "reply"))
@@ -771,7 +1189,8 @@ def execute_line(source, out, model_key, mode, ceiling, *, contract_writer=None,
             # The call's own record, without the request it sent: a reissue never carries the previous prompt.
             **({"fill_failure": {key: value for key, value in call.items() if key != "request"}} if failed else {}),
             **({"witnesses": [witness(h) for h in contradictions]} if contradictions else {}),
-            "rejected": repairs.get(name, {}).get("rejected", []),
+            "basis": basis,
+            "rejected": rejected,
         }
         repairs[name] = repair
         template = node.get("ast_template", {})
@@ -782,11 +1201,39 @@ def execute_line(source, out, model_key, mode, ceiling, *, contract_writer=None,
             for label in labels:
                 candidate = {slot: label}
                 status, cells = decisions.expand_ast_template(node["ast_template"], candidate)
-                if status == "expanded" and all(value == node.get(key) for key, value in cells.items()):
+                if status == "expanded" and all(repair_memory.candidate_key(value) == repair_memory.candidate_key(node.get(key)) for key, value in cells.items()):
                     prior = {"choices": candidate}
                     break
-        if prior is not None and prior not in repair["rejected"]:
+        if prior is not None and repair_memory.candidate_key(prior) not in {repair_memory.candidate_key(old) for old in repair["rejected"]}:
             repair["rejected"].append(prior)
+        # Repetition is a new event, not a replacement for why that candidate failed.
+        # Clearing this target leaves dependencies, premises and template in the identity.
+        diagnosis = None
+        if prior is not None:
+            diagnosis = repair_memory.recall(memories.get(name), basis, prior)
+            substantive = {**repair, "evidence_round": entry["round"]}
+            memories[name] = repair_memory.remember(memories.get(name), basis, prior, substantive)
+        if repair["ending"] == REPEATED and diagnosis is not None:
+            repair["diagnosis"] = diagnosis
+        (out / "repair-memory.json").write_text(json.dumps(memories, indent=1, ensure_ascii=False))
+        if repair_render != "record":  # the record stays as it is; the play shows the code writer its prompt
+            holes = template.get("holes") or {}
+            extra: dict = {}
+            if repair_render == "prompt":
+                explained = diagnosis if repair["ending"] == REPEATED and diagnosis is not None else repair
+                observations = explained.get("observations") or {}
+                observations = observations if isinstance(observations, dict) else {}
+                failing = []
+                for key in ("failing_tests", "errored_tests"):
+                    observed_tests = observations.get(key)
+                    if isinstance(observed_tests, list):
+                        failing.extend(test for test in observed_tests if isinstance(test, str))
+                extra = {
+                    "scopes": contract._hole_scopes(current, name),
+                    "failures": rerun_failures(explained.get("evidence_round", entry["round"]), current, failing) if failing else None,
+                    "sources": _test_sources(contract._find(current, name)[0]),
+                }
+            repairs[name] = {**repair, "prompt": repair_prompt(repair, holes, repair_render, **extra)}
         revised = out / f"reissue_{count:02d}.json"
         revised.write_text(json.dumps(updated, indent=1, ensure_ascii=False))
         return str(revised)
@@ -815,6 +1262,22 @@ def execute_line(source, out, model_key, mode, ceiling, *, contract_writer=None,
     final = json.loads(snapshot.read_text()) if snapshot is not None and snapshot.exists() else {}
     latest = {name: junctions[place][name] for name, place in measured.items() if place is not None and name in junctions.get(place, {})}
     result["completeness"] = completeness_map(final, measured, latest)
+    # Retain terminal observations too. Without a code_wrong judgment they remain
+    # evidence for a future investigation and never exclude a candidate.
+    for name, candidate in replies.items():
+        entry = evidence.get(name)
+        if not entry or entry["round"] != reply_rounds.get(name):
+            continue
+        code, reopened, _ = contract.reissue(final, name)
+        if code not in ("reissued", "unwritten"):
+            continue
+        held = entry["handback"]
+        record = {"ending": held["ending"], "observations": entry["observations"],
+                  "handback": held, "evidence_round": entry["round"]}
+        basis = contract.contract_digest(reopened)
+        if repair_memory.recall(memories.get(name), basis, candidate) is None:
+            memories[name] = repair_memory.remember(memories.get(name), basis, candidate, record)
+    (out / "repair-memory.json").write_text(json.dumps(memories, indent=1, ensure_ascii=False))
     if any(entry["open_questions"] for entry in result["completeness"].values()):
         from . import answer
 
@@ -822,7 +1285,7 @@ def execute_line(source, out, model_key, mode, ceiling, *, contract_writer=None,
         path = out / "questions.json"
         path.write_text(json.dumps(asked, indent=1, ensure_ascii=False))
         result.update({"outcome": "questions", "questions": str(path), "contract": str(snapshot)})
-    elif result["outcome"] == "done":
+    elif result["outcome"] == "done" and folder is not None:
         checked = admission.admit(folder, target, model_key)
         result["admission"] = checked
         if checked["outcome"] != ("checked" if target is None else "admitted"):

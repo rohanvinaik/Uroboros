@@ -5,6 +5,15 @@
     "refusal": "",
     "standing": "complete"
   },
+  "uroboros/harness/constraints.py::narrow": {
+    "cut_reasons": [
+      "mutant_construction_failed",
+      "invalid_verification"
+    ],
+    "function_digest": "b95b47ec6634018e",
+    "refusal": "",
+    "standing": "ungateable"
+  },
   "uroboros/harness/contract.py::_tuple_index": {
     "cut_reasons": [],
     "function_digest": "0220be169ac01878",
@@ -89,6 +98,20 @@
     "function_digest": "fb485e04e7d55b23",
     "refusal": "",
     "standing": "incomplete"
+  },
+  "uroboros/harness/repair.py::candidate_key": {
+    "cut_reasons": [
+      "routing_failed"
+    ],
+    "function_digest": "a4910ee8b08e580a",
+    "refusal": "",
+    "standing": "ungateable"
+  },
+  "uroboros/harness/repair.py::rejected_candidates": {
+    "cut_reasons": [],
+    "function_digest": "099757084f82dc73",
+    "refusal": "",
+    "standing": "complete"
   },
   "uroboros/launch.py::_launch_argv": {
     "cut_reasons": [],

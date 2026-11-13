@@ -73,8 +73,7 @@ The contract, field by field (``FORMAT``)::
 A syntax-tree node is JSON: ``{"_type": "If", "test": {...}, "body": [...], "orelse": [...]}``; a product (``arguments``,
 ``arg``, ``keyword``, ``alias``, ``withitem``, ``comprehension``, ``match_case``) has no ``_type``; an operator or a
 context is its name (``"Add"``, ``"Load"``); a constant is a JSON value, or ``{"ellipsis": true}``, ``{"bytes": "…"}``,
-``{"complex": [re, im]}``.
-"""
+``{"complex": [re, im]}``."""
 
 from __future__ import annotations
 
@@ -94,6 +93,7 @@ from pathlib import Path, PurePosixPath
 
 from . import budget, daemon, decisions, detective
 from . import model as wire
+from . import repair as repair_memory
 from .cassette import find_cassette
 from .run import invoke
 
@@ -1293,6 +1293,9 @@ RELATION_BUILTINS = frozenset({"abs", "all", "any", "bool", "dict", "enumerate",
 # relation evaluates to where the brief says nothing (the witness is then the teacher's question, never refuted);
 # ``refuses(f, *args)``, whether another function's premises refuse that call, read from its refusal relation.
 RELATION_NAMES = frozenset({"SILENT", "refuses"})
+# ``after.<input>``, the argument object itself after the call (docs/ARCHITECTURE.md, item 16): the one way a relation
+# reads an effect. Never among ``RELATION_NAMES``, which the evaluator binds; a relation that reads it is an effect,
+# checked only by the derived tests, never on a record (``premises``' docstring, "Effects").
 RELATION_AFTER = "after"
 
 
@@ -2870,15 +2873,15 @@ def _write_budget(context: dict, prompt: str, record: dict) -> tuple:
 
 
 def call_payload(contract: dict, qualname: str, record: dict, api: str, repair: dict | None = None, reply_tokens: int | None = None) -> dict | str:
-    """The exact request one call sends and its weight, with a context budget for adaptive profiles (pure). The payload is
-    built by the harness's wire (``model.request_payload``) with the call's schema as the format. A ``repair`` (the
-    line's repair record) is shown to the call, and its ``rejected`` replies (each a whole reply, ``{"choices": ...}``
-    and/or ``{"holes": ...}``) take their labels out of a single finite choice. ``reply_tokens`` replaces the reply
-    allowance (a truncated call's one larger retry); its budget then records ``truncated_at``, the allowance it
-    replaces. Codes: a contract verdict · ``unknown_target`` · ``written`` (its cells are filled; a filled cell is never
-    asked again) · ``over_capacity`` (heavier than the model's ``max_weight``) · ``context_over_capacity`` (the window
-    cannot fit the request) · ``context_options_invalid`` (the model lacks a finite positive window or reply budget) ·
-    ``no_remaining_choices`` (every label of the one choice was rejected)."""
+    """The exact bounded writer request and its weight (pure).
+
+    The wire receives the checked call schema. A repair record is shown whole, or its
+    optional rendered prompt follows the request JSON. Whole rejected replies narrow
+    complete finite assignments without discarding correlations; open AST spaces keep
+    the exact repeat guard. A fully excluded finite family returns no_remaining_choices.
+
+    reply_tokens replaces the reply allowance for the existing truncation retry.
+    Contract, target, capacity and context-budget refusals remain named codes."""
     context = call_context(contract, qualname)
     if isinstance(context, str):
         return context
@@ -2888,15 +2891,17 @@ def call_payload(contract: dict, qualname: str, record: dict, api: str, repair: 
     schema = call_schema(contract, qualname)
     if isinstance(schema, str):
         return schema
+    shown = repair.get("prompt") if isinstance(repair, dict) and isinstance(repair.get("prompt"), str) else ""
     if repair:
-        context["repair"] = repair
-        options = schema.get("properties", {}).get("choices", {}).get("properties", {})
-        if len(options) == 1 and "holes" not in schema.get("properties", {}):
-            name, slot = next(iter(options.items()))
-            rejected = {reply["choices"].get(name) for reply in repair.get("rejected", []) if isinstance(reply, dict) and isinstance(reply.get("choices"), dict)}
-            slot["enum"] = [label for label in slot["enum"] if label not in rejected]
-            if not slot["enum"]:
-                return "no_remaining_choices"
+        if not shown:
+            context["repair"] = repair
+        from .constraints import narrow
+
+        constrained, schema, remaining = narrow(schema, repair.get("rejected", []))
+        if constrained == "no_remaining_choices":
+            return constrained
+        if constrained == "narrowed" and remaining.get("declared", 0) > 2:
+            context["remaining_choices"] = remaining
     template = node.get("ast_template", {})
     if template.get("holes"):
         context["reply"] = {"holes": template["holes"], **({"choices": {name: list(values) for name, values in template["choices"].items()}} if template["choices"] else {})}
@@ -2909,7 +2914,7 @@ def call_payload(contract: dict, qualname: str, record: dict, api: str, repair: 
     cap = record.get("max_weight")
     if isinstance(cap, int) and not isinstance(cap, bool) and weight > cap:
         return "over_capacity"
-    prompt = json.dumps(context, ensure_ascii=False, indent=1)
+    prompt = json.dumps(context, ensure_ascii=False, indent=1) + (f"\n\n{shown}" if shown else "")
     options, write_budget = _write_budget(context, prompt, record)
     if isinstance(options, str):
         return options
@@ -2968,7 +2973,9 @@ def _sent(send: Callable, endpoint: str, api: str, timeout_s: float, qualname: s
         return {**entry, "transport": str(exc)}, None
     entry = {**entry, "telemetry": telemetry, "reply": content}
     try:
-        return entry, json.loads(content)
+        reply = json.loads(content)
+        repair_memory.candidate_key(reply)  # JSON types, finite numbers, no coercion
+        return entry, reply
     except ValueError:
         return {**entry, "fill": decisions.reply_failure(telemetry.get("done_reason"))}, None
 
@@ -3485,18 +3492,9 @@ def _calibration_rows(model_key: str, calls: list, fates: dict, outcome: str, re
     return rows
 
 
-def play(
-    contract_path: Path,
-    out_dir: Path,
-    model_key: str = DEFAULT_MODEL,
-    chat: Callable | None = None,
-    runner: Callable | None = None,
-    contract_writer: str | None = None,
-    admission: str | None = None,
-    *,
-    excluded: tuple = (),
-    repairs: dict | None = None,
-) -> dict:
+
+
+def play(contract_path: Path, out_dir: Path, model_key: str=DEFAULT_MODEL, chat: Callable | None=None, runner: Callable | None=None, contract_writer: str | None=None, admission: str | None=None, *, excluded: tuple=(), repairs: dict | None=None) -> dict:
     """Play a contract through the model: one call per unwritten function, bottom-up, each answer filled into the
     contract, and the contract saved after every call (``out_dir/contract.json``: a run started from it asks only for
     what is still unwritten; a written cell is never asked again). A call that fails skips that function alone and the
@@ -3530,8 +3528,8 @@ def play(
     when the module was written, the folder's setup routes ``done``, every function of the contract routes ``done``
     (``decisions.admission_bar`` gives ``pass`` over the play's own routes), and every junction's check left verdicts
     and handed nothing back (a failed check with nothing handed back is handed back ``intent:unchecked``); any other
-    ending records ``False``. Its ``sandbox`` is ``detective.sandbox_state()``, whether Detective's runs are contained. ``chat`` stands in for the wire in tests, and ``runner`` for Detective's CLI.
-    """
+    ending records ``False``. Its ``sandbox`` is ``detective.sandbox_state()``, whether Detective's runs are contained. ``chat`` stands in for the wire in tests, and ``runner`` for Detective's CLI."""
+
     out_dir.mkdir(parents=True, exist_ok=True)
     grant = {"contract_writer": contract_writer, "code_writer": model_key, "admission": admission}
     record: dict = {"contract": str(contract_path), "model": model_key, "grant": grant, "out": str(out_dir), "sandbox": detective.sandbox_state(), "calls": 0, "skipped": [], "outcome": "", "done": False}
@@ -3620,6 +3618,9 @@ def play(
             skip(qualname, decisions.DECOMPOSE, evidence)
             continue
         repair = (repairs or {}).get(qualname)
+        if repair and repair.get("basis") and repair["basis"] != contract_digest(contract):
+            repair = None  # a changed dependency or premise reopens old exclusions
+        previously_rejected = {repair_memory.candidate_key(item) for item in (repair or {}).get("rejected", ())}
         request = call_payload(contract, qualname, model, api, repair)
         if request == "written":
             continue
@@ -3629,7 +3630,7 @@ def play(
         entries, reply, code = _ask(send, endpoint, api, timeout_s, contract, qualname, model, repair, request)
         record["calls"] += sum(1 for entry in entries if "transport" not in entry)
         if reply is not None:
-            if repair and reply in (repair.get("rejected") or []):
+            if repair_memory.candidate_key(reply) in previously_rejected:
                 code = decisions.REPEATED  # refused before fill, so before Detective
             else:
                 code, contract = fill(contract, qualname, reply)
@@ -3886,6 +3887,8 @@ def main(argv: list | None = None) -> int:
     line.add_argument("--out", required=True)
     line.add_argument("--contract-writer", default=None)
     line.add_argument("--target", help="admit the completed unit into this repository")
+    line.add_argument("--repair-render", choices=("record", "plain", "prompt", "prohibition"), default="record")
+    line.add_argument("--repair-memory", help="reuse matching evidence from an earlier run's repair-memory.json")
     driver = commands.add_parser("seat")
     driver.add_argument("form", help="a JSON file: the module in the contract writer's form")
     driver.add_argument("--out", required=True, help="where the seated contract is written")
@@ -3932,24 +3935,16 @@ def main(argv: list | None = None) -> int:
         from .premises import premises_command
 
         return premises_command(Path(args.contract), args.by if args.confirm else None, Path(args.out) if args.out else None, confirmer)
-    args.model = args.model or (LINE_MODEL if args.command in ("line", "request") else DEFAULT_MODEL)
+    args.model = args.model or (LINE_MODEL if args.command in ('line', 'request') else DEFAULT_MODEL)
     if args.command == "line":
         from .line import execute_line
 
         if args.ceiling < 1:
             line.error("--ceiling must be positive")
-        result = execute_line(
-            Path(args.contract),
-            Path(args.out),
-            args.model,
-            args.mode,
-            args.ceiling,
-            contract_writer=args.contract_writer,
-            target=Path(args.target) if args.target else None,
-        )
+        result = execute_line(Path(args.contract), Path(args.out), args.model, args.mode, args.ceiling, contract_writer=args.contract_writer, target=Path(args.target) if args.target else None, repair_render=args.repair_render, repair_memory_file=Path(args.repair_memory) if args.repair_memory else None)
         from .line import do_this
 
-        print(do_this(result) if result["outcome"] != "out_exists" else result["outcome"])
+        print(do_this(result) if result['outcome'] not in ('out_exists', 'repair_memory_invalid') else result['outcome'])
         return 0 if result["outcome"] == "done" else 2 if result["outcome"] == "out_exists" else 1
     if args.command == "seat":
         return _seat_command(Path(args.form), Path(args.out), args.revises)
@@ -3972,6 +3967,7 @@ def main(argv: list | None = None) -> int:
             target.write_text(json.dumps(written, indent=1, ensure_ascii=False))
         return 0 if code == "written" else 1 if written is not None else 2
     if args.command == "play":
+
         result = play(Path(args.contract), Path(args.out), args.model, contract_writer=args.contract_writer, admission=args.admission)
         print(result["outcome"])
         for skipped in result["skipped"]:
