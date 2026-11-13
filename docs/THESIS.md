@@ -52,6 +52,8 @@ A compiler-grounded inquiry can produce a usable construction as well as a diagn
 
 That transition changes the candidate, not its epistemic standing: the new body is still proposed. Its observations retain their concrete scope, and the ordinary intent, mutation and admission checks decide whether it can be delivered. A wrong but returning experiment must therefore be rejectable and remembered. The implemented bridge is bounded to one whole-body hole and a single binding scope; general extraction or decomposition remains separate work.
 
+An exhausted representation budget observes the expression channel, not the candidate's behavior. It can justify changing how a construction is expressed: a compact executable experiment may be translated into the existing typed hole. The partial reply supplies no behavioral exclusion. The new proposal still requires the same independent observations and admission. Failure to obtain that proposal remains a named residual under the ordinary bounds.
+
 ## Four relations that must stay explicit
 
 1. **Typed candidate identity:** whether two serialized AST replies are the same candidate. Boolean `True`, integer `1` and float `1.0` remain distinct here.

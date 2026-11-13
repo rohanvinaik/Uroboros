@@ -108,6 +108,17 @@ The production consumer is `line.reissue`: after inquiry and retention it checks
 
 Pass: a returned example is construction evidence only. Tests cover signature/default preservation, aliases, type-distinct candidate identities, stale or malformed knowledge, name capacity, unsupported source, wrong returned bodies, learning contradiction, ordinary admission refusal and rejection memory. The 34 source-conversion tests and four production-line tests use real bounded execution and scripted model/Detective boundaries; they establish wiring only. The exact-commit gate is `.detective/landing/gates/12-inquiry-candidate/`. Live benefit is still unmeasured at this change.
 
+### 19e. Inquiry after representation exhaustion
+
+Pass planned from the completed four-run follow-up, before production changes. Both escaped-splitting arms ended without a candidate after the writer exhausted its typed-AST reply allowance. The inquiry-enabled arm also recorded a transport fault and ordinary replay. Neither reached inquiry. An exhausted serialization budget supplies no behavioral counterexample.
+
+The production path is installed `project` → `line.execute_line` → `contract.play`'s `reply_budget` hand-back → bounded `investigate` route → existing inquiry, retention, source-to-AST bridge and learning check → ordinary play and admission. With inquiry enabled, this event records `representation_incomplete`, not `code_wrong`. It preserves raw attempts and consumes the normal per-function ceiling. No parsed partial reply enters the behavioral exclusion memory. Existing warranted exclusions remain valid on their recorded basis.
+
+Only a usable source-derived proposal resumes play. No candidate returns `refused:inquiry:no_candidate`; a fresh learned contradiction returns `refused:learning:contradicts`. Neither result silently retries the oversized AST writer. Inquiry zero retains immediate escalation. Parent intent, source grammar, exact observation scope, mutation regime and admission remain unchanged. This changes the remedy for a representation failure, not the authority that decides correctness.
+
+Pass obligations: exercise the real double-truncation producer, actual compiler/runtime observation, successful bridging and ordinary admission, refusal at admission, no usable experiment, learned contradiction, zero inquiry, exhausted ceiling and subsequent ordinary history consumption. Scripted transport and engine boundaries establish wiring only. The gate runs `scripts/ci_local.sh` on the exact commit export; a separate fresh local-4B splitting attempt measures the changed live path. Behavior is CHANGED for reply exhaustion with positive inquiry; general resource payoff is UNMEASURED.
+
+
 ### 20. Close the project-design loop
 
 The current production line escalates contract revision and decomposition. The next controller belongs in a separate project-level module that calls the line; it must not be added as another responsibility inside execute_line. Before moving existing orchestration, trace its nested state and consumers, specify stage interfaces, retain its behavior basis and verify the move. Function length locates a code-shape concern; it is not a measured runtime bottleneck or sufficient reason to refactor.

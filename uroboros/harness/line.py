@@ -5,7 +5,8 @@ Uroboros repeats the local AST fill and Detective verification where a typed han
 ``run_line`` consumes the checked results of its play, receiver and repair operations. Where the ending itself decides
 the remedy (``route_handback``), the line follows it without asking a model: a contradiction the junction found, a
 repeated fill, or model code that recursed without bound is reissued; a question for the teacher, a hole beyond the
-model's reach or a spent reply budget goes up. The receiver decides only where the evidence is ambiguous. Code faults
+model's reach or a spent reply budget without inquiry goes up. With inquiry enabled, reply-budget exhaustion may
+investigate a whole-body proposal without judging the incomplete representation wrong. The receiver decides only where the evidence is ambiguous. Code faults
 reissue the affected function under the same contract, never while a function it calls is still handed back; when that
 callee goes up, its dependents go up with it (``blocked_by:``). Contract faults return to the contract author. Machine
 faults have a replay route. Abstention, repeated evidence and the configured bound preserve the remaining question.
@@ -224,7 +225,8 @@ def run_line(contract, mode, ceiling, play, receive, next_step, revise, reissue,
           str starting "refused:". filled_contract is ALWAYS the latest RESULT's "contract".
     And, optional:
       route(handback) -> "" (the receiver decides) | a decision of DECISIONS the ending makes itself |
-          "escalate:<why>". Default: always "".
+          "investigate" | "escalate:<why>". Default: always "". ``investigate`` uses the ordinary function ceiling,
+          records ``representation_incomplete`` / ``ending`` / ``reissue``, and calls reissue without receive or next_step.
       callees: {function: [the functions it calls, by qualname]}. Default: none.
       ceiling_why(function) -> the why a function at its ceiling escalates with. Default: "ceiling".
       waits_on(handback) -> the functions whose failure this hand-back only reports (``waiting_on``): it is not at
@@ -248,8 +250,10 @@ def run_line(contract, mode, ceiling, play, receive, next_step, revise, reissue,
          caller's repair priority: the line's play puts each function after the functions it calls
          (``repair_order``), so a function is not reissued while a callee is still handed back.
          - r = route(h). "escalate:<why>": escalate the function, why <why>, with no round; go to 3. Anything other
-           than "" or a decision of DECISIONS: escalate it, why "invalid_route"; go to 3.
+           than "", "investigate" or a decision of DECISIONS: escalate it, why "invalid_route"; go to 3.
          - When h's function already has `ceiling` recorded rounds, escalate it, why ceiling_why(function); go to 3.
+         - "investigate": record decision "representation_incomplete", by "ending", step "reissue", and use the
+           existing reissue branch below without receiving a judgment or calling next_step.
          - decision = r when r is a decision, else receive(h). A decision not in DECISIONS escalates the function,
            why "invalid_decision"; go to 3.
          - step = next_step(decision, {"ending": h["ending"], "evidence": h["evidence"]}, that function's earlier
@@ -351,19 +355,23 @@ def run_line(contract, mode, ceiling, play, receive, next_step, revise, reissue,
         if isinstance(routed, str) and routed.startswith("escalate:"):
             escalate(function, routed[len("escalate:") :])
             continue
-        if routed and routed not in DECISIONS:
+        investigating = routed == "investigate"
+        if routed and not investigating and routed not in DECISIONS:
             escalate(function, "invalid_route")
             continue
         earlier = [r for r in rounds if r["function"] == function]
         if len(earlier) >= ceiling:
             escalate(function, ceiling_why(function))
             continue
-        decision, by = (routed, "ending") if routed else (receive(h), "receiver")
-        if decision not in DECISIONS:
-            escalate(function, "invalid_decision")
-            continue
-        history = [{"decision": r["decision"], "ending": r["ending"], "evidence": r["evidence"]} for r in earlier]
-        step = next_step(decision, {"ending": h["ending"], "evidence": h["evidence"]}, history, unit_replays, ceiling)
+        if investigating:
+            decision, by, step = "representation_incomplete", "ending", "reissue"
+        else:
+            decision, by = (routed, "ending") if routed else (receive(h), "receiver")
+            if decision not in DECISIONS:
+                escalate(function, "invalid_decision")
+                continue
+            history = [{"decision": r["decision"], "ending": r["ending"], "evidence": r["evidence"]} for r in earlier]
+            step = next_step(decision, {"ending": h["ending"], "evidence": h["evidence"]}, history, unit_replays, ceiling)
         rounds.append({"function": function, "ending": h["ending"], "evidence": h["evidence"], "decision": decision, "step": step, "by": by})
 
         if step == "revise" or step == "reissue":
@@ -975,6 +983,11 @@ def execute_line(source, out, model_key, mode, ceiling, *, contract_writer=None,
     A returned experiment may supply a whole-body fill through ``inquiry_candidate.select``. The exact source and
     capture-free local renaming are retained in ``inquiry_NN/candidate.json``. This construction skips re-encoding by
     the writer, but receives the ordinary play, Detective, junction and admission checks on the next round.
+    A ``reply_budget`` hand-back with positive inquiry budget routes directly to investigation as
+    ``representation_incomplete``. Its raw truncated evidence remains in the repair, but no parsed partial reply is
+    rejected or remembered as wrong. Only an inquiry candidate marked ``proposed_for_play`` resumes play; an unavailable
+    candidate returns ``refused:inquiry:no_candidate`` and a learned contradiction ``refused:learning:contradicts``.
+    Neither route retries the AST writer. Zero inquiry keeps the ordinary ``reply_budget`` escalation.
     ``learning_memory_file`` restores a validated learning ledger before output creation; malformed memory returns
     ``learning_memory_invalid``. The line owns one mutable ledger across all plays, exact junction observations and
     completed inquiry experiments. ``learning_budget`` (integer 0..8, default 0) bounds new finite-family questions
@@ -1214,6 +1227,8 @@ def execute_line(source, out, model_key, mode, ceiling, *, contract_writer=None,
         return result.values.get("decision", "cannot_tell") if result.status == "admitted" else "cannot_tell"
 
     def route(handback):
+        if handback["ending"] == REPLY_BUDGET and inquiry_budget:
+            return "investigate"
         held = (evidence.get(handback["function"]) or {}).get("handback") or {}
         return route_handback(handback["ending"], held.get("decision"))
 
@@ -1234,6 +1249,7 @@ def execute_line(source, out, model_key, mode, ceiling, *, contract_writer=None,
             return "refused:unit_scope"
         entry = evidence[name]
         handback = entry["handback"]
+        incomplete = handback["ending"] == REPLY_BUDGET
         contradictions = [h for h in entry.get("handbacks", [handback]) if h.get("ending") == decisions.INTENT_CONTRADICTS]
         current = with_derived(json.loads(Path(path).read_text()), name, [(h.get("evidence") or {}).get("derived") for h in contradictions])
         code, updated, _detail = contract.reissue(current, name)
@@ -1246,7 +1262,7 @@ def execute_line(source, out, model_key, mode, ceiling, *, contract_writer=None,
         call = handback.get("evidence") or {}
         failed = isinstance(call, dict) and any(key in call for key in ("fill", "transport", "reply"))
         repair = {
-            "judgment": "code_wrong",
+            "judgment": "representation_incomplete" if incomplete else "code_wrong",
             "ending": handback["ending"],
             "decision": handback.get("decision"),
             "observations": entry["observations"],
@@ -1259,6 +1275,8 @@ def execute_line(source, out, model_key, mode, ceiling, *, contract_writer=None,
             "basis": basis,
             "rejected": rejected,
         }
+        if incomplete:
+            repair["instruction"] = "The AST reply exhausted its representation budget. Investigate a compact executable candidate under the unchanged contract; the partial representation is not a rejected implementation."
         learned_check = call.get("learning") if isinstance(call, dict) else None
         if isinstance(learned_check, dict):
             repair["learning_check"] = learned_check
@@ -1271,8 +1289,10 @@ def execute_line(source, out, model_key, mode, ceiling, *, contract_writer=None,
         repairs[name] = repair
         template = node.get("ast_template", {})
         prior = replies.pop(name, None)
+        if incomplete:
+            prior = None  # discard a cached partial representation without assigning a behavior judgment
         options = template.get("choices", {})
-        if prior is None and len(options) == 1 and not template.get("holes"):
+        if not incomplete and prior is None and len(options) == 1 and not template.get("holes"):
             slot, labels = next(iter(options.items()))
             for label in labels:
                 candidate = {slot: label}
@@ -1332,6 +1352,8 @@ def execute_line(source, out, model_key, mode, ceiling, *, contract_writer=None,
                     replies[name] = candidate["reply"]
                     reply_rounds[name] = str(out / f"round_{count:02d}")
             (out / f"inquiry_{count:02d}" / "candidate.json").write_text(json.dumps(candidate, indent=1, ensure_ascii=False))
+            if incomplete and candidate.get("disposition") != "proposed_for_play":
+                return "refused:learning:contradicts" if candidate.get("disposition") == "rejected_by_learning" else "refused:inquiry:no_candidate"
         if repair_render != "record":  # the record stays as it is; the play shows the code writer its prompt
             holes = template.get("holes") or {}
             extra: dict = {}
