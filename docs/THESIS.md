@@ -46,6 +46,12 @@ For a represented finite family, runtime observations partition candidates by ty
 
 This is persistent structural learning within the available representation. It requires neither weight updates nor an external teacher for a question the substrate can decide. It does not yet assert that every useful question can be generated, that arbitrary AST spaces can be enumerated, or that an unresolved semantic obligation has been learned.
 
+### From experiment to construction
+
+A compiler-grounded inquiry can produce a usable construction as well as a diagnostic point. When a returned experiment contains the target function with the fixed interface, the harness can translate its exact body into the declared AST hole. Capture-free renaming reconciles local spelling with the finite scope vocabulary. This deterministic translation avoids asking the model to re-encode an algorithm it has already expressed.
+
+That transition changes the candidate, not its epistemic standing: the new body is still proposed. Its observations retain their concrete scope, and the ordinary intent, mutation and admission checks decide whether it can be delivered. A wrong but returning experiment must therefore be rejectable and remembered. The implemented bridge is bounded to one whole-body hole and a single binding scope; general extraction or decomposition remains separate work.
+
 ## Four relations that must stay explicit
 
 1. **Typed candidate identity:** whether two serialized AST replies are the same candidate. Boolean `True`, integer `1` and float `1.0` remain distinct here.

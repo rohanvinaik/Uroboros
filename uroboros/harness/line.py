@@ -972,6 +972,9 @@ def execute_line(source, out, model_key, mode, ceiling, *, contract_writer=None,
     memory returns ``repair_memory_invalid`` before model calls or output creation. ``inquiry_budget`` (0..8) enables
     bounded compiler/runtime investigation between rejection and generation. Its per-function memory persists across
     repairs in this run, with complete transcripts in ``inquiry_NN/inquiry.json``; proposed frames never become intent.
+    A returned experiment may supply a whole-body fill through ``inquiry_candidate.select``. The exact source and
+    capture-free local renaming are retained in ``inquiry_NN/candidate.json``. This construction skips re-encoding by
+    the writer, but receives the ordinary play, Detective, junction and admission checks on the next round.
     ``learning_memory_file`` restores a validated learning ledger before output creation; malformed memory returns
     ``learning_memory_invalid``. The line owns one mutable ledger across all plays, exact junction observations and
     completed inquiry experiments. ``learning_budget`` (integer 0..8, default 0) bounds new finite-family questions
@@ -1307,6 +1310,28 @@ def execute_line(source, out, model_key, mode, ceiling, *, contract_writer=None,
             learning_events.extend(harvested["events"])
             learning_path.write_text(json.dumps(learned, indent=1, ensure_ascii=False))
             (out / "learning-events.json").write_text(json.dumps(learning_events, indent=1, ensure_ascii=False))
+            from .inquiry_candidate import select
+
+            candidate = select(updated, name, inquiry, rejected=repair["rejected"])
+            if candidate["status"] == "proposed":
+                checked = learning.check(learned, updated, name, candidate["reply"])
+                candidate["learning"] = checked
+                candidate["disposition"] = "rejected_by_learning" if checked["status"] == "contradicts" else "proposed_for_play"
+                if checked["status"] == "contradicts":
+                    repair["rejected"].append(candidate["reply"])
+                    witnesses = [witness({"evidence": {"record": row.get("record"), "judged": row.get("judgment")}})
+                                 for row in checked.get("checks", []) if row.get("status") == "contradicts"]
+                    candidate_diagnosis = {"judgment": "code_wrong", "ending": "learning:contradicts", "learning_check": checked,
+                                           "witnesses": witnesses, "evidence_round": str(out / f"inquiry_{count:02d}")}
+                    memories[name] = repair_memory.remember(memories.get(name), basis, candidate["reply"], candidate_diagnosis)
+                    repair["learning_check"] = checked
+                    repair["witnesses"] = repair.get("witnesses", []) + witnesses
+                    (out / "repair-memory.json").write_text(json.dumps(memories, indent=1, ensure_ascii=False))
+                else:
+                    updated = candidate["contract"]
+                    replies[name] = candidate["reply"]
+                    reply_rounds[name] = str(out / f"round_{count:02d}")
+            (out / f"inquiry_{count:02d}" / "candidate.json").write_text(json.dumps(candidate, indent=1, ensure_ascii=False))
         if repair_render != "record":  # the record stays as it is; the play shows the code writer its prompt
             holes = template.get("holes") or {}
             extra: dict = {}

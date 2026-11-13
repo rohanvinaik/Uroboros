@@ -99,6 +99,14 @@ The shown contract includes all derived intent-test records, stated premises, th
 
 Pass: preserve existing judgment dispatch and refusal behavior, expose the actual evidence and attribute each resulting action. Scripted play/daemon tests cover distinct actual call identities, failed transport, preflight refusal with no wire call, Detective refusal and complete derived/premise context. They establish wiring, not live judgment reliability. Exact-commit gate: `.detective/landing/gates/11-judgment-provenance-r2/`.
 
+### 19d. Compiler experiment to ordinary candidate (implemented 2026-11-13)
+
+The failed whole-body pilot exposed a second representation boundary: the model could express a plausible algorithm as Python, while its typed AST replies failed scope checks. `inquiry_candidate.select` now translates a current returned execute experiment into a proposal for a single whole-body hole. It verifies the exact target interface, refuses unsupported binding structures, renames only locals into unused permitted names, and uses ordinary fill validation. Original source, runtime/fact identity and the renaming map remain in the candidate receipt.
+
+The production consumer is `line.reissue`: after inquiry and retention it checks the proposed body against retained learning constraints. A contradiction records a witnessed exclusion and returns to generation. Otherwise the next ordinary play consumes the filled contract, with Detective, the premise junction and admission intact. No writer call or telemetry is fabricated. Failed source-derived candidates enter the same repair memory, including their actual checking round. Unsupported forms keep the existing writer route.
+
+Pass: a returned example is construction evidence only. Tests cover signature/default preservation, aliases, type-distinct candidate identities, stale or malformed knowledge, name capacity, unsupported source, wrong returned bodies, learning contradiction, ordinary admission refusal and rejection memory. The 34 source-conversion tests and four production-line tests use real bounded execution and scripted model/Detective boundaries; they establish wiring only. The exact-commit gate is `.detective/landing/gates/12-inquiry-candidate/`. Live benefit is still unmeasured at this change.
+
 ### 20. Close the project-design loop
 
 The current production line escalates contract revision and decomposition. The next controller belongs in a separate project-level module that calls the line; it must not be added as another responsibility inside execute_line. Before moving existing orchestration, trace its nested state and consumers, specify stage interfaces, retain its behavior basis and verify the move. Function length locates a code-shape concern; it is not a measured runtime bottleneck or sufficient reason to refactor.
