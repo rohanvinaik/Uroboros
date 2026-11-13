@@ -1,0 +1,61 @@
+{
+  "format": "uroboros.compiled-proposal-replay/1",
+  "scope": "counterfactual source selection only; no execution, learning check, admission or live inference",
+  "baseline_commit": "89724b0a2d59a57c6b3196884db33c5a6816b07c",
+  "revised_source_sha256": "b19d17aa73771954e811a9e2b09c52c4300b48ab540a1c986b7019a3fea3f26d",
+  "reports": 11,
+  "transitions": {
+    "unavailable->proposed": 6,
+    "unavailable->unavailable": 5
+  },
+  "distinct_proposed_source_bodies": 4,
+  "proposed_targets": {
+    "character_count": 2,
+    "list_length": 1,
+    "merge_intervals": 1,
+    "run_length_encode": 2
+  },
+  "remaining_unavailable": {
+    "/Users/rohanvinaik/tools/Uroboros/.detective/transfer-campaign/local4b-transfer-01/donors/character_count/project/attempt_01/inquiry_01/inquiry.json": [
+      "inquiry_candidate:body_shape"
+    ],
+    "/Users/rohanvinaik/tools/Uroboros/.detective/transfer-campaign/local4b-transfer-01/donors/character_count/project/attempt_01/inquiry_02/inquiry.json": [
+      "inquiry_candidate:body_shape"
+    ],
+    "/Users/rohanvinaik/tools/Uroboros/.detective/transfer-campaign/local4b-transfer-01/donors/run_length_encode/project/attempt_01/inquiry_01/inquiry.json": [
+      "inquiry_candidate:body_shape"
+    ],
+    "/Users/rohanvinaik/tools/Uroboros/.detective/transfer-campaign/local4b-transfer-01/donors/run_length_encode/project/attempt_01/inquiry_02/inquiry.json": [
+      "inquiry_candidate:body_shape"
+    ],
+    "/Users/rohanvinaik/tools/Uroboros/.detective/transfer-campaign/local4b-transfer-01/donors/split_escaped/project/attempt_00/inquiry_01/inquiry.json": [
+      "inquiry_candidate:execution_policy:inquiry:raise_shape",
+      "inquiry_candidate:execution_policy:inquiry:raise_shape",
+      "inquiry_candidate:no_candidate"
+    ]
+  },
+  "archive": {
+    "file": "compiled-proposals.tar.gz",
+    "bytes": 8768,
+    "sha256": "a4c1a68cf93ebd3ae837f9833bf16d276f2e36e3562d1e95437f73eb64bcb836"
+  },
+  "members": {
+    "compiled-proposals-baseline.json": {
+      "bytes": 12334,
+      "sha256": "ab6704a3779dbfc74ad50d8ef15c8df7abd69c312e11e64c6a62bfe3023b2525"
+    },
+    "compiled-proposals-revised.json": {
+      "bytes": 60561,
+      "sha256": "575434470a3cca7b29c3ef71f5f5754ea32130cca956f31e7c1593687bad2e82"
+    },
+    "compiled-proposals-summary.json": {
+      "bytes": 1898,
+      "sha256": "2649d296b0e28c968dff7e9f00313751da8afaf9c03d3a91eee16bcee843f943"
+    },
+    "replay_compile_bridge.py": {
+      "bytes": 3330,
+      "sha256": "77bb7baa3f0de5528fb481e2df938c710690988675eab6a9a0337475b0c11981"
+    }
+  },
+  "input_provenance": "Original report and contract hashes/absolute paths are retained in each replay row. Inputs belong to the separately archived local4b-transfer-01 campaign; this diagnostic does not modify it."
+}

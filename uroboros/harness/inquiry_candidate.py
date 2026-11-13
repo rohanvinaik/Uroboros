@@ -1,10 +1,14 @@
-"""Promote an observed experiment's exact function body to a code proposal.
+"""Convert an observed source's exact function body to an unverified code proposal.
 
 ``select(unit, qualname, report, *, rejected=())`` is pure and returns
 ``{status: proposed|unavailable, reply, contract, provenance, residuals}``.
 Only an open template with one whole-body hole and no choices is supported.
 The report must match the current unit/function basis and pass inquiry._knowledge.
-Only returned execute facts in that basis and runtime scope are candidates.
+Successful compile facts and returned execute facts in that basis and runtime
+scope are candidates. Compilation establishes syntax only: it supplies neither a
+runtime observation nor a behavioral rule. Provenance records ``operation`` and
+``observation_status``. The observed fact is unchanged; the construction remains
+proposed until the ordinary line and admission checks pass.
 
 The newest suitable fact wins. Its exact source is parsed, never executed here.
 It must contain one top-level target definition with identical parameter names,
@@ -165,8 +169,10 @@ def select(unit, qualname, report, *, rejected=()):
             if fact["basis"] != basis:
                 residuals.append({"code": "inquiry_candidate:fact_basis_changed", **evidence})
                 continue
-            if fact["operation"] != "execute" or fact["observation"]["status"] != "returned":
-                residuals.append({"code": "inquiry_candidate:not_returned_execute", **evidence})
+            operation, status = fact["operation"], fact["observation"]["status"]
+            if (operation, status) not in (("compile", "compiled"), ("execute", "returned")):
+                code = "not_compiled" if operation == "compile" else "not_returned_execute"
+                residuals.append({"code": "inquiry_candidate:" + code, **evidence})
                 continue
             code, candidate = _candidate(unit, qualname, fact, frame)
             if code != "proposed":
@@ -177,6 +183,7 @@ def select(unit, qualname, report, *, rejected=()):
                 continue
             return {"status": "proposed", "reply": candidate["reply"], "contract": candidate["contract"],
                     "provenance": {"kind": "inquiry_body", "standing": "proposed", "function": qualname,
+                                   "operation": operation, "observation_status": status,
                                    "basis": basis, "scope": report["scope"], "runtime": copy.deepcopy(runtime),
                                    **evidence, "source": fact["source"], "origin": copy.deepcopy(fact.get("provenance")),
                                    "assumption_refs": copy.deepcopy(fact["assumption_refs"]),

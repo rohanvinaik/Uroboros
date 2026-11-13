@@ -40,7 +40,7 @@ The installed `build` command defaults to `--design-budget 2` and enters this co
 
 This controller currently handles one module and its declared function dependencies. It supports catalogue reconstruction; helper synthesis, changed interfaces, intent translation revision and a multi-module build graph remain named design work. [PROJECT_CONTROLLER.md](PROJECT_CONTROLLER.md) records its boundaries and acceptance checks.
 
-Returned inquiry experiments can also supply an ordinary whole-body candidate without another writer call. `inquiry_NN/candidate.json` records the original source, any local renaming, the learning check and disposition. A concrete execution is still only a proposal: retained constraints can reject it immediately, and Detective, the premise junction and admission remain necessary.
+Successful compile experiments and returned execute experiments can also supply an ordinary whole-body candidate without another writer call. `inquiry_NN/candidate.json` records the original source, operation, observation status, any local renaming, the learning check and disposition. Compilation supplies syntax evidence only; the constructed body remains an unverified proposal. Fresh checks against retained constraints can reject it immediately, and Detective, the premise junction and admission remain necessary.
 
 ## Reuse distinctions across a project
 

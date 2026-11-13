@@ -980,9 +980,11 @@ def execute_line(source, out, model_key, mode, ceiling, *, contract_writer=None,
     memory returns ``repair_memory_invalid`` before model calls or output creation. ``inquiry_budget`` (0..8) enables
     bounded compiler/runtime investigation between rejection and generation. Its per-function memory persists across
     repairs in this run, with complete transcripts in ``inquiry_NN/inquiry.json``; proposed frames never become intent.
-    A returned experiment may supply a whole-body fill through ``inquiry_candidate.select``. The exact source and
-    capture-free local renaming are retained in ``inquiry_NN/candidate.json``. This construction skips re-encoding by
-    the writer, but receives the ordinary play, Detective, junction and admission checks on the next round.
+    A successful compile or returned execute experiment may supply an unverified whole-body fill through
+    ``inquiry_candidate.select``. The exact source, operation, observation status and capture-free local renaming
+    are retained in ``inquiry_NN/candidate.json``. Compilation supplies syntax evidence only. This construction
+    skips re-encoding by the writer, but receives fresh retained-rule checks and the ordinary play, Detective,
+    junction and admission checks on the next round.
     A ``reply_budget`` hand-back with positive inquiry budget routes directly to investigation as
     ``representation_incomplete``. Its raw truncated evidence remains in the repair, but no parsed partial reply is
     rejected or remembered as wrong. Only an inquiry candidate marked ``proposed_for_play`` resumes play; an unavailable

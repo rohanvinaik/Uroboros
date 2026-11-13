@@ -1,4 +1,4 @@
-"""Source-to-fill obligations with actual bounded runtime observations.
+"""Source-to-fill obligations with actual compiler and bounded runtime observations.
 
 The model is never called. Most reports retain real inquiry._execute results;
 explicit adversarial codec-valid observations below are hostile input fixtures,
@@ -48,17 +48,19 @@ def unit():
     return _unit()
 
 
-def _report(unit, sources, tmp_path, *, observations=None):
-    report = inquiry.investigate(unit, "f", {}, tmp_path / "inquiry", contract.DEFAULT_MODEL, budget=0)
+def _report(unit, sources, tmp_path, *, observations=None, operation="execute", qualname="f"):
+    report = inquiry.investigate(unit, qualname, {}, tmp_path / "inquiry", contract.DEFAULT_MODEL, budget=0)
     assert report["status"] == "budget_exhausted"
     for index, source in enumerate(sources):
-        observation = inquiry._execute(source) if observations is None else observations[index]
-        assert inquiry._observed(observation, "execute"), observation
+        observe = inquiry._compile if operation == "compile" else inquiry._execute
+        observation = observe(source) if observations is None else observations[index]
+        assert inquiry._observed(observation, operation), observation
         report["knowledge"]["facts"].append({
             "standing": "observed", "basis": report["basis"], "scope": report["scope"], "runtime": report["runtime"],
-            "experiment": inquiry._experiment_key(report["scope"], "execute", source),
-            "operation": "execute", "source": source, "observation": observation,
-            "provenance": {"kind": "actual-runtime-test" if observations is None else "adversarial-test-fixture", "index": index},
+            "experiment": inquiry._experiment_key(report["scope"], operation, source),
+            "operation": operation, "source": source, "observation": observation,
+            "provenance": {"kind": ("actual-compiler-test" if operation == "compile" else "actual-runtime-test")
+                           if observations is None else "adversarial-test-fixture", "index": index},
             "assumption_refs": [],
         })
     return report
@@ -83,6 +85,8 @@ def test_actual_experiment_becomes_exact_proposal_with_aliases_and_original_sign
     assert result["status"] == "proposed", result
     assert unit == before
     assert result["provenance"]["standing"] == "proposed"
+    assert result["provenance"]["operation"] == "execute"
+    assert result["provenance"]["observation_status"] == "returned"
     assert result["provenance"]["source"] == COPY
     assert result["provenance"]["origin"] == {"kind": "actual-runtime-test", "index": 0}
     assert result["contract"]["body"][0]["signature"] == unit["body"][0]["ast_template"]["signature"]
@@ -100,8 +104,9 @@ def test_actual_experiment_becomes_exact_proposal_with_aliases_and_original_sign
     assert all(statement["_type"] != "Assert" for statement in encoded)
 
 
-def test_newest_suitable_candidate_wins_and_exact_rejection_reaches_older_fact(bridge, unit, tmp_path):
-    report = _report(unit, [EMPTY, ONE], tmp_path)
+@pytest.mark.parametrize("operation", ["execute", "compile"])
+def test_newest_suitable_candidate_wins_and_exact_rejection_reaches_older_fact(bridge, unit, tmp_path, operation):
+    report = _report(unit, [EMPTY, ONE], tmp_path, operation=operation)
     newest = bridge.select(unit, "f", report)
     assert newest["status"] == "proposed"
     assert newest["provenance"]["source"] == ONE
@@ -134,8 +139,9 @@ def test_malformed_report_is_named_unavailable(bridge, unit, value):
 
 
 @pytest.mark.parametrize("kind", ["basis", "scope", "fact_scope", "experiment", "knowledge"])
-def test_stale_or_corrupt_report_never_proposes(bridge, unit, tmp_path, kind):
-    report = _report(unit, [EMPTY], tmp_path)
+@pytest.mark.parametrize("operation", ["execute", "compile"])
+def test_stale_or_corrupt_report_never_proposes(bridge, unit, tmp_path, kind, operation):
+    report = _report(unit, [EMPTY], tmp_path, operation=operation)
     if kind in ("basis", "scope"):
         report[kind] = "changed"
     elif kind == "fact_scope":
@@ -147,8 +153,9 @@ def test_stale_or_corrupt_report_never_proposes(bridge, unit, tmp_path, kind):
     assert bridge.select(unit, "f", report)["status"] == "unavailable"
 
 
-def test_returned_fact_from_other_contract_basis_is_not_a_current_candidate(bridge, unit, tmp_path):
-    report = _report(unit, [EMPTY], tmp_path)
+@pytest.mark.parametrize("operation", ["execute", "compile"])
+def test_fact_from_other_contract_basis_is_not_a_current_candidate(bridge, unit, tmp_path, operation):
+    report = _report(unit, [EMPTY], tmp_path, operation=operation)
     report["knowledge"]["facts"][0]["basis"] = "another-contract"
     result = bridge.select(unit, "f", report)
     assert result["status"] == "unavailable"
@@ -163,15 +170,63 @@ def test_runtime_exception_is_not_a_successful_candidate(bridge, unit, tmp_path)
     assert "inquiry_candidate:not_returned_execute" in _codes(result)
 
 
-def test_compilation_is_not_a_returned_execute_fact(bridge, unit, tmp_path):
-    report = _report(unit, [EMPTY], tmp_path)
-    fact = report["knowledge"]["facts"][0]
-    fact["operation"] = "compile"
-    fact["observation"] = inquiry._compile(EMPTY)
-    fact["experiment"] = inquiry._experiment_key(report["scope"], "compile", EMPTY)
+def test_compile_only_body_is_an_unexecuted_proposal_without_behavioral_learning(bridge, unit, tmp_path, monkeypatch):
+    from uroboros.harness import learning, learning_inquiry
+
+    source = "def f(items):\n    return [1 / 0]"
+    monkeypatch.setattr(inquiry, "_execute", lambda *args: pytest.fail("compilation must not execute source"))
+    report = _report(unit, [source], tmp_path, operation="compile")
+    before = copy.deepcopy(report)
+    result = bridge.select(unit, "f", report)
+    assert result["status"] == "proposed", result
+    assert result["provenance"]["standing"] == "proposed"
+    assert result["provenance"]["operation"] == "compile"
+    assert result["provenance"]["observation_status"] == "compiled"
+    assert result["provenance"]["source"] == source
+    assert report == before
+    assert report["knowledge"]["facts"][0]["observation"] == {"status": "compiled", "executed": False}
+    harvested = learning_inquiry.harvest(learning.empty(), unit, "f", report)
+    assert harvested["memory"] == learning.empty()
+    assert harvested["events"][0]["code"] == "learning:inquiry_not_target_call"
+
+
+def test_compiler_error_cannot_supply_a_body(bridge, unit, tmp_path):
+    report = _report(unit, ["def f(items):\n    return ("], tmp_path, operation="compile")
+    assert report["knowledge"]["facts"][0]["observation"]["status"] == "compile_error"
     result = bridge.select(unit, "f", report)
     assert result["status"] == "unavailable"
-    assert "inquiry_candidate:not_returned_execute" in _codes(result)
+    assert "inquiry_candidate:not_compiled" in _codes(result)
+
+
+@pytest.mark.parametrize("observation", [
+    {"status": "compiled"}, {"status": "compiled", "executed": True},
+    {"status": "compiled", "executed": 0}, RETURNED,
+    {"status": "refused", "code": "inquiry:source_limit"},
+])
+def test_incompatible_compile_observation_is_invalid_memory(bridge, unit, tmp_path, observation):
+    report = _report(unit, [EMPTY], tmp_path, operation="compile")
+    report["knowledge"]["facts"][0]["observation"] = observation
+    result = bridge.select(unit, "f", report)
+    assert result["status"] == "unavailable"
+    assert "inquiry:memory_invalid" in _codes(result)
+
+
+def test_recorded_rle_compile_source_reaches_ordinary_fill_without_execution(bridge, tmp_path, monkeypatch):
+    # Exact 408-character source from transfer donor attempt_00/inquiry_01, episode 0.
+    source = "def run_length_encode(values: list) -> list:\n    if not values:\n        return []\n    \n    result = []\n    current = values[0]\n    count = 1\n    \n    for i in range(1, len(values)):\n        if values[i] == current:\n            count += 1\n        else:\n            result.append((current, count))\n            current = values[i]\n            count = 1\n    \n    result.append((current, count))\n    return result"
+    unit = _unit("def f(values: list) -> list:\n    pass")
+    unit["body"][0]["function"] = "run_length_encode"
+    unit["test_imports"] = ["from items import run_length_encode"]
+    unit["body"][0]["intent_test"]["source"] = "def test_list():\n    assert run_length_encode([]) == []\n"
+    assert contract.contract_verdict(unit) == "ok"
+    monkeypatch.setattr(inquiry, "_execute", lambda *args: pytest.fail("compile bridge must not execute source"))
+    report = _report(unit, [source], tmp_path, operation="compile", qualname="run_length_encode")
+    result = bridge.select(unit, "run_length_encode", report)
+    assert result["status"] == "proposed", result
+    assert result["provenance"]["source"] == source
+    assert result["provenance"]["operation"] == "compile"
+    assert result["provenance"]["local_names"]
+    assert contract.fill(unit, "run_length_encode", result["reply"]) == ("filled", result["contract"])
 
 
 def test_source_limit_is_checked_before_parsing_a_forged_oversized_fact(bridge, unit, tmp_path):
@@ -189,8 +244,9 @@ def test_source_limit_is_checked_before_parsing_a_forged_oversized_fact(bridge, 
     ("def f(items):\n    def helper():\n        return []\n    return helper()\nresult = f([])", "binding_scope"),
     ("def f(items):\n    return []\ndef helper():\n    return []\nresult = f([])", "definition_shape"),
 ])
-def test_observed_source_must_match_the_target_and_single_binding_scope(bridge, unit, tmp_path, source, code):
-    report = _report(unit, [source], tmp_path)
+@pytest.mark.parametrize("operation", ["execute", "compile"])
+def test_observed_source_must_match_the_target_and_single_binding_scope(bridge, unit, tmp_path, source, code, operation):
+    report = _report(unit, [source], tmp_path, operation=operation)
     result = bridge.select(unit, "f", report)
     assert result["status"] == "unavailable"
     assert "inquiry_candidate:" + code in _codes(result)
@@ -202,9 +258,23 @@ def test_observed_source_must_match_the_target_and_single_binding_scope(bridge, 
     "def f(items):\n    return (lambda: [])()\nresult = f([])",
     "@decorate\ndef f(items):\n    return []\nresult = f([])",
 ])
-def test_forged_return_record_does_not_bypass_binding_restrictions(bridge, unit, tmp_path, source):
-    report = _report(unit, [source], tmp_path, observations=[RETURNED])
+@pytest.mark.parametrize("operation", ["execute", "compile"])
+def test_observed_record_does_not_bypass_binding_restrictions(bridge, unit, tmp_path, source, operation):
+    report = _report(unit, [source], tmp_path, operation=operation,
+                     observations=[RETURNED] if operation == "execute" else None)
     assert bridge.select(unit, "f", report)["status"] == "unavailable"
+
+
+@pytest.mark.parametrize("source", [
+    "def f(items):\n    return items.real",
+    "def f(items):\n    _private = []\n    return _private",
+    "def f(items):\n    return [item for item in items]",
+])
+def test_compiled_body_still_meets_closed_execution_policy(bridge, unit, tmp_path, source):
+    report = _report(unit, [source], tmp_path, operation="compile")
+    result = bridge.select(unit, "f", report)
+    assert result["status"] == "unavailable"
+    assert any(code.startswith("inquiry_candidate:execution_policy:") for code in _codes(result))
 
 
 @pytest.mark.parametrize("change", ["expr", "wrapped", "two_holes", "choices", "filled"])
