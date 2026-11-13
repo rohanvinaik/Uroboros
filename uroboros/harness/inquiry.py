@@ -22,7 +22,12 @@ Execute admits a self-contained experiment: local functions, assignments, collec
 item updates, if/for/while, return/break/continue and assertions. It captures the final
 variable ``result``; no binding is ``inquiry:no_result``, never an invented None.
 Local function calls retain Python argument binding, returns, closures and exception
-semantics; they are not primitive-dispatch calls. Execution has at most 4096 statement
+semantics; they are not primitive-dispatch calls. Execute additionally admits only
+direct ``raise ValueError(expression, ...)``: no bare raise, cause, keyword
+or starred argument, other exception class, or exception constructor/value outside
+that raise site. ValueError cannot be rebound. A private worker helper bounds each
+evaluated argument before raising the real builtin ValueError; argument order and
+tuple/value arguments retain ordinary Python semantics. Handlers remain unsupported. Execution has at most 4096 statement
 steps and 256 local function entries. Parameter and return annotations may be plain
 builtin type names from ANNOTATION_TYPES; the worker preserves them. Calls, attributes,
 composite annotations and forward-reference strings are refused. Builtin/function
@@ -83,7 +88,7 @@ from . import detective, local_calls
 from . import repair as identities
 
 FORMAT = "uroboros.inquiry/3"
-POLICY = "bounded-experiments/5"
+POLICY = "bounded-experiments/6"
 MAX_SOURCE = 4096
 MAX_NODES = 128
 MAX_BUDGET = 8
@@ -116,7 +121,7 @@ _NODES = (
 _STATEMENTS = (
     ast.Module, ast.FunctionDef, ast.arguments, ast.arg, ast.Return, ast.Assign,
     ast.AugAssign, ast.Expr, ast.If, ast.For, ast.While, ast.Assert,
-    ast.Break, ast.Continue, ast.Pass, ast.Store, ast.Attribute,
+    ast.Break, ast.Continue, ast.Pass, ast.Store, ast.Attribute, ast.Raise,
 )
 
 # This worker receives only source admitted by expression_policy/execution_policy.
@@ -163,6 +168,11 @@ def bounded(value, depth=0, remaining=None):
 
 names = "bool int float str list tuple dict set frozenset len sum min max sorted abs round all any type isinstance repr range divmod".split()
 allowed = {name: getattr(builtins, name) for name in names}
+
+def raise_value_error(*args):
+    for value in args:
+        bounded(value)
+    raise ValueError(*args)
 
 def invoke(name, /, *args, **kwargs):
     if name == "type" and (len(args) != 1 or kwargs):
@@ -281,6 +291,9 @@ class Guards(ast.NodeTransformer):
         if node.value is not None:
             node.value = helper("_bounded", node.value)
         return node
+    def visit_Raise(self, node):
+        arguments = [self.visit(argument) for argument in node.exc.args]
+        return ast.copy_location(ast.Expr(helper("_raise_value_error", *arguments)), node)
     def visit_Assign(self, node):
         self.generic_visit(node)
         node.value = helper("_bounded", node.value)
@@ -314,7 +327,7 @@ try:
     task = json.load(sys.stdin)
     mode = "exec" if task["operation"] == "execute" else "eval"
     tree = ast.fix_missing_locations(Guards().visit(ast.parse(task["source"], mode=mode)))
-    environment = {"__builtins__": {}, "_invoke": invoke, "_append": append, "_binary": binary, "_inplace": inplace, "_bounded": bounded, "_tick": tick, "_enter": enter, **allowed}
+    environment = {"__builtins__": {}, "_invoke": invoke, "_append": append, "_binary": binary, "_inplace": inplace, "_bounded": bounded, "_tick": tick, "_enter": enter, "_raise_value_error": raise_value_error, **allowed}
     code = compile(tree, "<inquiry>", mode, optimize=0)
 except Exception as exc:
     result = {"status": "fault", "code": "inquiry:instrumentation:" + type(exc).__name__}
@@ -371,11 +384,11 @@ def execution_policy(source: str) -> str:
     functions = [node.name for node in nodes if isinstance(node, ast.FunctionDef)]
     if len(functions) > 8 or len(functions) != len(set(functions)):
         return "inquiry:function_declarations"
-    protected = set(NAMES) | set(functions)
+    protected = set(NAMES) | set(functions) | {"ValueError"}
     stores = {node.id for node in nodes if isinstance(node, ast.Name) and isinstance(node.ctx, ast.Store)}
     arguments = {node.arg for node in nodes if isinstance(node, ast.arg)}
     bindings = stores | arguments
-    if bindings & protected or set(functions) & set(NAMES):
+    if bindings & protected or set(functions) & (set(NAMES) | {"ValueError"}):
         return "inquiry:protected_binding"
     names = set(NAMES) | bindings | set(functions)
     if any(name.startswith("_") or "__" in name for name in names):
@@ -402,21 +415,33 @@ def _inert_annotation(node: ast.expr | None) -> bool:
     return node is None or isinstance(node, ast.Name) and node.id in ANNOTATION_TYPES
 
 
+def _value_error_raise(node: ast.Raise) -> bool:
+    """The sole exception capability: a direct raise with positional expressions."""
+    call = node.exc
+    return (node.cause is None and isinstance(call, ast.Call)
+            and isinstance(call.func, ast.Name) and call.func.id == "ValueError"
+            and not call.keywords and not any(isinstance(argument, ast.Starred) for argument in call.args))
+
+
 def _node_policy(nodes: list[ast.AST], names: set[str], calls: set[str], statements: bool) -> str:
-    """Statement mode adds local calls and direct bounded list.append; no extracted attributes."""
+    """Statement mode adds local calls, list.append and direct ValueError raise sites."""
     if len(nodes) > (512 if statements else MAX_NODES):
         return "inquiry:execution_size" if statements else "inquiry:expression_size"
     allowed = _NODES + _STATEMENTS if statements else _NODES
     append_sites = {id(node.func) for node in nodes if isinstance(node, ast.Call)
                     and isinstance(node.func, ast.Attribute) and node.func.attr == "append"} if statements else set()
+    raise_sites = {id(node.exc) for node in nodes if isinstance(node, ast.Raise) and _value_error_raise(node)} if statements else set()
+    raise_names = {id(node.func) for node in nodes if isinstance(node, ast.Call) and id(node) in raise_sites}
     for node in nodes:
         if not isinstance(node, allowed):
             return f"inquiry:syntax_not_allowed:{type(node).__name__}"
-        if isinstance(node, ast.Name) and node.id not in names:
+        if isinstance(node, ast.Raise) and not _value_error_raise(node):
+            return "inquiry:raise_shape"
+        if isinstance(node, ast.Name) and node.id not in names and id(node) not in raise_names:
             return f"inquiry:name_not_allowed:{node.id}"
         if isinstance(node, ast.Attribute) and id(node) not in append_sites:
             return "inquiry:attribute_not_allowed"
-        if isinstance(node, ast.Call) and id(node.func) not in append_sites and (not isinstance(node.func, ast.Name) or node.func.id not in calls):
+        if isinstance(node, ast.Call) and id(node) not in raise_sites and id(node.func) not in append_sites and (not isinstance(node.func, ast.Name) or node.func.id not in calls):
             return "inquiry:call_not_allowed"
         if isinstance(node, ast.Compare):
             operands = [node.left, *node.comparators]
@@ -639,6 +664,8 @@ def _feedback(observation: dict) -> str | None:
         return "Use indexing, allowed builtins and explicit loops. Only direct list.append(value) is an admitted attribute operation; do not extract methods or reference a module/file."
     if code == "inquiry:function_shape":
         return "Use plain functions without decorators or type parameters. Parameter and return annotations may only be builtin type names (" + ", ".join(ANNOTATION_TYPES) + ") or omitted. Calls, attributes and composite annotation expressions are outside this experiment grammar."
+    if code == "inquiry:raise_shape":
+        return "Only direct raise ValueError(...) with positional expression arguments is supported. Do not use bare raise, a cause, keyword/starred arguments, another exception class, or the constructor as a separate value."
     if observation.get("code") == "inquiry:no_result":
         return "The experiment completed without binding result. Call your function with concrete inputs that test your claim and assign its output to result. Defining a function alone does not produce a result observation."
     if observation.get("status") == "refused":
@@ -754,7 +781,7 @@ def investigate(contract, qualname, repair, folder, model_key, *, chat=None, bud
         "sandbox": detective.sandbox_state(), "policy": POLICY,
         "worker_digest": hashlib.sha256(_WORKER.encode()).hexdigest(),
         "policy_digest": _digest({
-            "definitions": [inspect.getsource(function) for function in (expression_policy, execution_policy, _node_policy, _identity_operand, _target_roots, _inert_annotation, _source_contract, _static_refusal)],
+            "definitions": [inspect.getsource(function) for function in (expression_policy, execution_policy, _node_policy, _identity_operand, _target_roots, _inert_annotation, _value_error_raise, _source_contract, _static_refusal)],
             "names": list(NAMES), "nodes": [node.__name__ for node in (*_NODES, *_STATEMENTS)],
             "annotation_types": list(ANNOTATION_TYPES),
             "source_limit": MAX_SOURCE, "node_limit": MAX_NODES, "timeout": TIMEOUT,
@@ -811,7 +838,8 @@ def investigate(contract, qualname, repair, folder, model_key, *, chat=None, bud
             "hypothetical_frames": "Keep alternatives proposed. To revise one, choose its known current-basis id as revision_of and supply your new source and claim. Historical frames are not applicable to this intent. Runtime facts can be reused only for their exact source/runtime check. Compilation/returning checks only that experiment; an assertion failure does not automatically refute unrelated prose.",
             "allowed_names": NAMES, "expression_policy": POLICY,
             "execute": {
-                "statements": ["def", "assignment", "if", "for", "while", "assert", "return", "break", "continue"],
+                "statements": ["def", "assignment", "if", "for", "while", "assert", "return", "break", "continue", "raise ValueError(...)"],
+                "exceptions": "Only direct raise ValueError(...) with positional expression arguments; no bare raise, cause, keywords, starred arguments, rebinding, separate constructor/value, or handlers.",
                 "methods": ["direct list.append(value), with an exact builtin list receiver and at most 128 items"],
                 "result": "result", "steps": 4096, "function_calls": 256, "annotation_types": ANNOTATION_TYPES,
                 "example": "def probe(value: int) -> int:\n    return value + 1\nresult = probe(2)",

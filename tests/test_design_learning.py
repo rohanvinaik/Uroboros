@@ -54,7 +54,7 @@ def test_fold_public_allocations_reach_actual_runtime_observation():
     assert observed['record']['observed'] == {'returns': '[2, 1, 2]'}
 
 
-def test_scan_merge_public_allocations_reach_the_remaining_raise_refusal():
+def test_scan_merge_public_allocations_reach_actual_runtime_observation():
     supplied = input_unit()
     before = copy.deepcopy(supplied)
     proposed = design.apply(supplied, 'f', scan())
@@ -69,16 +69,15 @@ def test_scan_merge_public_allocations_reach_the_remaining_raise_refusal():
     assert {'design_fields_0', 'design_fields_1'} <= names
     assert not any(name.startswith('_') or '__' in name for name in names)
     observed = learning.observe(filled, 'f', reply, 'f([(0, 2), (1, 4), (6, 6), (7, 9)])')
-    assert observed['status'] == 'unresolved'
-    assert observed['code'] == 'learning:unobserved:inquiry:syntax_not_allowed:Raise'
-    assert observed['observation']['status'] == 'refused'
+    assert observed['status'] == 'observed'
+    assert observed['record']['observed'] == {'returns': '[(0, 4), (7, 9)]'}
     assert supplied == before
     assert filled['body'][0]['signature'] == before['body'][0]['ast_template']['signature']
     assert filled['body'][0]['premises'] == before['body'][0]['premises']
     assert filled['body'][0]['intent_test'] == before['body'][0]['intent_test']
 
 
-def test_regenerated_scan_merge_changes_private_refusal_to_raise_refusal_without_migration():
+def test_regenerated_scan_merge_observes_without_migrating_historical_artifact():
     historical = input_unit()
     node = historical['body'][0]
     held_signature = copy.deepcopy(node['ast_template']['signature'])
@@ -99,8 +98,8 @@ def test_regenerated_scan_merge_changes_private_refusal_to_raise_refusal_without
     assert proposed['revision']['from'] != proposed['revision']['to']
     revised = proposed['contract']
     observed = learning.observe(revised, 'f', merge_reply(revised), 'f([(0, 2), (1, 4)])')
-    assert observed['status'] == 'unresolved'
-    assert observed['code'] == 'learning:unobserved:inquiry:syntax_not_allowed:Raise'
+    assert observed['status'] == 'observed'
+    assert observed['record']['observed'] == {'returns': '[(0, 4)]'}
     assert historical == before
     assert revised['body'][0]['premises'] == before['body'][0]['premises']
     assert revised['body'][0]['ast_template']['signature'] == held_signature

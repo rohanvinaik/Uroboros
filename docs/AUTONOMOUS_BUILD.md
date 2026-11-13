@@ -80,3 +80,5 @@ Acceptance obligations: compiler diagnostics can revise an inquiry without a tea
 The completion packet names implemented consumers, checks, live outcomes, and remaining work. Historical measurements are never restated as current.
 
 The [2026-11-12 integration packet](BUILD_2026_11_12.md) records this stage's implemented paths, live attempts, independent acceptance and verification receipts. The [stage-17 packet](BUILD_LEARNING_2026_11_12.md) records the subsequent learning integration and its aggregate verification receipt.
+
+[Stage 22](INQUIRY_PROGRESS.md) additionally admits direct `raise ValueError(...)` in execute under policy `bounded-experiments/6`. Only the constructor at that exact raise site is available; arguments are bounded before the private worker helper raises the real builtin exception. Bare raises, causes, keyword/starred arguments, arbitrary exception classes, constructor values, rebinding and handlers remain refused. This makes catalogue scan/merge and guard/compute observable while preserving the ordinary candidate/admission path. Worker and policy digests invalidate older experiment reuse.

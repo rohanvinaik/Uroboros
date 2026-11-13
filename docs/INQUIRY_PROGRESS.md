@@ -43,3 +43,11 @@ Focused verification: 173 tests passed across inquiry, candidate extraction, lea
 Allocator landed as `6b1e54c3914d061b4910e7f86e991797eaaae6c1`: exact export gate passed 2,632 ordinary tests, 13 real-engine scenarios and five installed entry checks. Ruff/import-origin/diff checks passed. Whole-harness ty remained advisory with exit 1; this is not a whole-project type-clean claim.
 
 The first inquiry export gate stopped at two stale version-2 wire assertions (2 failed, 2,657 passed). Those assertions now require version 3 and exercise refusal constraints reaching both record and prompt writer renderings. No production behavior was changed to accommodate them; the revised exact tree is gated again.
+
+## Bounded catalogue exception capability
+
+Policy 6 admits only direct raise ValueError with positional expression arguments. A private worker helper receives arguments in Python order, checks their bounds, and raises the real builtin exception. The exception constructor is not an ordinary source value or callable. Rebinding, other exception classes, causes, bare raises, keyword/starred arguments and handlers remain unavailable. Policy/worker identities change; old observations are not reused.
+
+The second consumer is inquiry_candidate._body → ordinary contract.fill: a returned guarded experiment reaches a proposed body without changing signature or premises. Actual design.apply → fill → learning.observe exercises scan_merge empty/merged/invalid inputs and guard_then_compute return/raise branches. Existing name regressions now assert observed results; historical private scaffolds still refuse and are unchanged. The isolated draft ran 44 capability tests plus a new bridge seam test; the integrated exact gate is the completion check.
+
+Inquiry landed as `38ac336858dd6ee822b53cd806b76b0435b55ff0`: revised exact export gate passed 2,661 ordinary tests, 13 real-engine scenarios and five installed entry checks; Ruff/import-origin/diff passed. Whole-harness ty remained advisory, exit 1.
