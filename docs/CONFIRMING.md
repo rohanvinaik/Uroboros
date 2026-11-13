@@ -13,6 +13,10 @@ Rule 2 exists because it was once broken (ARCHITECTURE.md, item 6): an integrato
 
 ## Building the sheet
 
+The automated `uroboros build` path uses the fixed `INSTRUCTIONS` and `request` sheet in `uroboros/harness/confirmation.py`. This is the bounded-call counterpart of the interactive template below: the model returns confirm/dissent/abstain and its reason; the harness performs the recording command with the actual independent call identity. Its sheet contains supplied intent and declared frames, the generated restatement, and the shared glossary. It contains no prior judgment, author identity, generated implementation or repair history. The interactive sheet script imports that same glossary. Neither path accepts case-specific confirmation instructions from the author.
+
+A local abstention remains a recorded residual. Changing a communication defect means changing the shared, neutral surface with tests and retaining the previous result; it never means relabelling that result as confirmation.
+
 ```sh
 uv run python scripts/confirmation_sheet.py --out "$(mktemp -d)"            # every example
 uv run python scripts/confirmation_sheet.py --out DIR examples/pairs.form.json  # chosen forms

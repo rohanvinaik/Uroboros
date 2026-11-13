@@ -1,0 +1,16 @@
+{
+  "path": "packing.py",
+  "doc": "Count bottles packed in six-bottle cartons and loose bottles.",
+  "functions": [
+    {
+      "name": "bottles",
+      "prose": "cartons is a non-negative integer. Return cartons times 6.",
+      "inputs": {"cartons": "int"}
+    },
+    {
+      "name": "packed_total",
+      "prose": "cartons is a non-negative integer. loose is a non-negative integer. Return bottles(cartons) plus loose.",
+      "inputs": {"cartons": "int", "loose": "int"}
+    }
+  ]
+}

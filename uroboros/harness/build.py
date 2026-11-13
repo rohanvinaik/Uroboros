@@ -1,0 +1,283 @@
+"""One recorded brief-to-line build, with independent local confirmation.
+
+``build(spec, out, model_key, *, chat=None, runner=None, target=None, ceiling=2,
+inquiry_budget=2, taste=False) -> dict`` accepts either a framed brief
+``{path, doc, functions: [{name, prose, inputs}], authored?: identity}`` or free
+prose ``{path, prose}``. ``out`` must be a fresh directory. The existing local
+wire owns model invocation and creates every local-call identity.
+
+A free brief first receives a bounded structure proposal whose function prose
+must be verbatim supporting text. A distinct call reviews that structure against
+the whole original. Semantic reading then derives proposed premises. Each
+function's generated restatement is independently compared with the original
+intent, through a fresh call which may confirm, dissent or abstain. Supplied
+framed intent's fallback person identity records input provenance only; it never
+records human review or confirmation. Free prose uses the actual proposer identity.
+
+Confirmed drafts pass authoring.finalize before line.execute_line runs in local
+mode, with the caller's repair ceiling, inquiry budget and optional taste flag.
+The line owns code writing, inquiry, mutation measurement, admission and taste.
+This adapter does not judge a witness or turn a hypothesis into observed evidence.
+
+The result carries outcome, stage, original, spec, author, calls, draft,
+confirmations, finalized, line, residuals and artifact paths. Pre-line failures
+are ``refused`` with named residuals; a line outcome is retained exactly. The
+original brief, intermediate contracts, every local request/reply/identity and
+the final build record are persisted under out. No dissent, missing premise,
+unavailable call or unsupported reading becomes a successful build."""
+
+from __future__ import annotations
+
+import copy
+import hashlib
+import json
+from pathlib import Path
+
+from . import authoring, confirmation, contract, line, local_calls, premises, repair
+
+REVIEW_FORM = {
+    "type": "object",
+    "properties": {
+        "decision": {"enum": ["confirm", "dissent", "abstain"]},
+        "reason": {"type": "string", "minLength": 1, "maxLength": 2000},
+    },
+    "required": ["decision", "reason"], "additionalProperties": False,
+}
+
+FRAME_FORM = {
+    "type": "object",
+    "properties": {
+        "outcome": {"enum": ["proposed", "abstain"]},
+        "reason": {"type": "string", "minLength": 1, "maxLength": 2000},
+        "doc": {"type": "string", "maxLength": 2000},
+        "functions": {
+            "type": "array", "maxItems": 16,
+            "items": {
+                "type": "object",
+                "properties": {
+                    "name": {"type": "string", "minLength": 1, "maxLength": 80},
+                    "prose": {"type": "string", "minLength": 1, "maxLength": 16000},
+                    "inputs": {"type": "object", "additionalProperties": {"enum": list(contract.PREMISE_TYPES)}},
+                },
+                "required": ["name", "prose", "inputs"], "additionalProperties": False,
+            },
+        },
+    },
+    "required": ["outcome", "reason", "doc", "functions"], "additionalProperties": False,
+}
+
+
+def _residual(code: str, detail: object, function: str | None = None) -> dict:
+    return {"code": code, "detail": detail, **({"function": function} if function else {})}
+
+
+def _write(folder: Path, name: str, value: object, result: dict) -> None:
+    path = folder / f"{name}.json"
+    path.write_text(json.dumps(value, ensure_ascii=False, indent=1, allow_nan=False) + "\n")
+    result["artifacts"][name] = str(path)
+
+
+def _finish(folder: Path | None, result: dict) -> dict:
+    if folder is not None:
+        result["artifacts"]["build"] = str(folder / "build.json")
+        try:
+            _write(folder, "build", result, result)
+        except (OSError, TypeError, ValueError) as exc:
+            result.update(outcome="refused", stage="artifacts")
+            result["residuals"].append(_residual("build:artifact_error", {"error": type(exc).__name__, "detail": str(exc)}))
+    return result
+
+
+def _input_findings(spec: object, model_key: object, ceiling: object, inquiry_budget: object, taste: object) -> list:
+    if not isinstance(model_key, str) or model_key not in contract.MODELS:
+        return [_residual("build:unknown_model", model_key)]
+    if type(ceiling) is not int or ceiling < 1 or type(inquiry_budget) is not int or not 0 <= inquiry_budget <= 8 or type(taste) is not bool:
+        return [_residual("build:options", "ceiling must be >= 1, inquiry_budget between 0 and 8, and taste a boolean")]
+    if not isinstance(spec, dict):
+        return [_residual("build:spec", "expected a framed brief or {path, prose}")]
+    keys = set(spec)
+    if keys not in ({"path", "prose"}, {"path", "doc", "functions"}, {"path", "doc", "functions", "authored"}):
+        return [_residual("build:spec", "unsupported or missing brief fields")]
+    if not authoring._path(spec.get("path")):
+        return [_residual("authoring:path", "path must name a relative Python module")]
+    if "prose" in spec and (not isinstance(spec["prose"], str) or not spec["prose"].strip() or len(spec["prose"]) > 64000):
+        return [_residual("build:prose", "free prose must be nonempty and at most 64000 characters")]
+    if "authored" in spec and not contract._identity_ok(spec["authored"]):
+        return [_residual("build:author_identity", "authored must be a typed person/model identity")]
+    return []
+
+
+def _ask(folder: Path, result: dict, model_key: str, operation: str, prompt: dict, form: dict, chat, function: str | None = None) -> dict | None:
+    """Keep the exact local wire record, including an unavailable call's own status."""
+    try:
+        call = local_calls.ask(model_key, json.dumps(prompt, ensure_ascii=False), form, operation, chat=chat)
+    except Exception as exc:  # noqa: BLE001 — adapter faults are retained as named call evidence
+        call = {"outcome": "error", "error": type(exc).__name__, "reason": str(exc), "value": None}
+    result["calls"].append({"operation": operation, **({"function": function} if function else {}), **call})
+    _write(folder, "calls", result["calls"], result)
+    if call.get("outcome") != "admitted":
+        result["residuals"].append(_residual("build:call:" + str(call.get("outcome", "missing")), {"operation": operation, "reason": call.get("reason")}, function))
+        return None
+    identity = call.get("identity")
+    if not isinstance(identity, dict) or not contract._identity_ok(identity) or identity["kind"] != "model":
+        result["residuals"].append(_residual("build:call_identity", "a model call must carry its actual local identity", function))
+        return None
+    return call
+
+
+def _review(folder: Path, result: dict, model_key: str, operation: str, prompt: dict, author: dict, chat, function: str | None = None) -> dict | None:
+    call = _ask(folder, result, model_key, operation, prompt, REVIEW_FORM, chat, function)
+    if call is None:
+        return None
+    independence = premises.independence(author, call["identity"])
+    if independence != "known":
+        result["residuals"].append(_residual(independence, "a proposal cannot confirm itself", function))
+        return None
+    value = call["value"]
+    if value["decision"] != "confirm":
+        result["residuals"].append(_residual("build:" + operation + ":" + value["decision"], value["reason"], function))
+        return None
+    return call
+
+
+def _frame(folder: Path, result: dict, model_key: str, chat) -> tuple:
+    original = result["original"]
+    prompt = {
+        "task": "Propose only the module's function names, parameter names and premise types. Do not implement code, write tests or add requirements.",
+        "original": original,
+        "constraints": [
+            "Each function prose must be one exact contiguous excerpt of the original, with its complete supporting sentences.",
+            "Cover the whole stated intent across the functions. Preserve uncertainty; abstain if framing requires an unstated requirement.",
+            "At most 16 functions and 16 parameters per function. The caller fixes the output path.",
+        ],
+    }
+    proposed = _ask(folder, result, model_key, "build_frame", prompt, FRAME_FORM, chat)
+    if proposed is None:
+        return None, None
+    value = proposed["value"]
+    if value["outcome"] != "proposed":
+        result["residuals"].append(_residual("build:frame:abstain", value["reason"]))
+        return None, None
+    framed = {"path": original["path"], "doc": value["doc"], "functions": value["functions"]}
+    findings = authoring._spec_findings(framed, proposed["identity"])
+    if not findings:
+        for function in framed["functions"]:
+            if function["prose"] not in original["prose"]:
+                findings.append(_residual("build:frame:unsupported_prose", "function prose is not a verbatim supporting excerpt", function["name"]))
+            if len(function["inputs"]) > 16:
+                findings.append(_residual("build:frame:input_bound", "at most 16 parameters are admitted", function["name"]))
+    result["residuals"].extend(findings)
+    if findings:
+        return None, None
+    result["spec"] = framed
+    _write(folder, "proposal", framed, result)
+    review = _review(folder, result, model_key, "build_frame_review", {
+        "task": "Independently review this structural proposal against the full original brief. Confirm only if it covers the stated intent and adds no requirements; otherwise dissent or abstain with the unresolved distinction.",
+        "original": original, "proposal": framed,
+        "boundary": "This reviews structure only. It does not confirm generated premises or certify code.",
+    }, proposed["identity"], chat)
+    return (framed, proposed["identity"]) if review is not None else (None, None)
+
+
+def _confirm(folder: Path, result: dict, draft: dict, model_key: str, chat) -> dict | None:
+    confirmed = draft
+    for qualname in contract.call_order(draft):
+        compiled = premises.compile_premises(confirmed, qualname)
+        if isinstance(compiled, str):
+            result["residuals"].append(_residual(compiled, "the proposed premises did not compile", qualname))
+            return None
+        restatement = premises.restatement(compiled)
+        review = _review(folder, result, model_key, "build_confirm",
+                         confirmation.request(result["original"], result["spec"], qualname, restatement),
+                         compiled["authored"], chat, qualname)
+        if review is None:
+            return None
+        status, updated = premises.confirm(confirmed, qualname, "independent local comparison with supplied intent", review["identity"])
+        result["confirmations"].append({"function": qualname, "outcome": status, "identity": review["identity"], "restatement": restatement, "reason": review["value"]["reason"]})
+        _write(folder, "confirmations", result["confirmations"], result)
+        if status != "confirmed":
+            result["residuals"].append(_residual(status, "premise confirmation was not admitted", qualname))
+            return None
+        confirmed = updated
+        _write(folder, "confirmed", confirmed, result)
+    return confirmed
+
+
+def _run(folder: Path, result: dict, model_key: str, chat, runner, target, ceiling: int, inquiry_budget: int, taste: bool) -> dict:
+    original = result["original"]
+    if "prose" in original:
+        result["stage"] = "framing"
+        spec, author = _frame(folder, result, model_key, chat)
+        if spec is None:
+            return result
+        by = "local structural proposal; not confirmation"
+    else:
+        spec = {key: value for key, value in original.items() if key != "authored"}
+        digest = hashlib.sha256(json.dumps(spec, sort_keys=True, ensure_ascii=False).encode()).hexdigest()
+        author = original.get("authored", {"kind": "person", "model": None, "call": "supplied-brief:" + digest})
+        by = "supplied intent; not a human confirmation"
+    result.update(spec=spec, author={"identity": author, "by": by}, stage="draft")
+    result["draft"] = authoring.draft(spec, author)
+    _write(folder, "draft", result["draft"], result)
+    if result["draft"]["outcome"] != "drafted":
+        result["residuals"].extend(result["draft"]["residuals"])
+        return result
+    result["stage"] = "confirmation"
+    confirmed = _confirm(folder, result, result["draft"]["contract"], model_key, chat)
+    if confirmed is None:
+        return result
+    result["stage"] = "finalization"
+    result["finalized"] = authoring.finalize(confirmed)
+    _write(folder, "finalized", result["finalized"], result)
+    if result["finalized"]["outcome"] != "written":
+        result["residuals"].extend(result["finalized"]["residuals"])
+        return result
+    _write(folder, "contract", result["finalized"]["contract"], result)
+    result["stage"] = "line"
+    result['line'] = line.execute_line(Path(result['artifacts']['contract']), folder / 'line', model_key, 'local', ceiling, contract_writer='local brief author', target=target, chat=chat, runner=runner, inquiry_budget=inquiry_budget, taste=taste)
+    played = result["line"]
+    if not isinstance(played, dict) or not isinstance(played.get("outcome"), str):
+        result["residuals"].append(_residual("build:line_result", played))
+        return result
+    result["outcome"] = played["outcome"]
+    if (folder / "line" / "line.json").exists():
+        result["artifacts"]["line"] = str(folder / "line" / "line.json")
+    if played["outcome"] != "done":
+        result["residuals"].append(_residual("line:" + played["outcome"], played))
+    return result
+
+
+def build(spec, out, model_key, *, chat=None, runner=None, target=None, ceiling=2, inquiry_budget=2, taste=False) -> dict:
+    """Persist a brief, independently confirm its derived premises, then run the line."""
+    result = {
+        "outcome": "refused", "stage": "input", "original": None, "spec": None,
+        "author": None, "calls": [], "draft": None, "confirmations": [],
+        "finalized": None, "line": None, "residuals": [], "artifacts": {},
+    }
+    try:
+        repair.candidate_key(spec)
+    except ValueError as exc:
+        result["residuals"].append(_residual("build:json", str(exc)))
+        return result
+    result["original"] = copy.deepcopy(spec)
+    result["residuals"] = _input_findings(spec, model_key, ceiling, inquiry_budget, taste)
+    if result["residuals"]:
+        return result
+    try:
+        folder = Path(out)
+        folder.mkdir(parents=True)
+    except FileExistsError:
+        result.update(outcome="out_exists", stage="output")
+        result["residuals"].append(_residual("build:out_exists", str(out)))
+        return result
+    except (OSError, TypeError, ValueError) as exc:
+        result.update(stage="output")
+        result["residuals"].append(_residual("build:output", {"error": type(exc).__name__, "detail": str(exc)}))
+        return result
+    try:
+        _write(folder, "brief", result["original"], result)
+        result = _run(folder, result, model_key, chat, runner, target, ceiling, inquiry_budget, taste)
+    except Exception as exc:  # noqa: BLE001 — the public build boundary preserves a failed stage's record
+        result["outcome"] = "refused"
+        result["residuals"].append(_residual("build:" + result["stage"] + ":error", {"error": type(exc).__name__, "detail": str(exc)}))
+    return _finish(folder, result)

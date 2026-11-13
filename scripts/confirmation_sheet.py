@@ -23,16 +23,7 @@ ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 
 from uroboros.harness import contract
-
-GLOSSARY = [
-    "Glossary of the restatement's own terms (what the harness means by them; not guidance on reading any brief):",
-    '- "These premises speak only where D": the premises decide calls satisfying D; a call outside D is recorded, never decided.',
-    "- SILENT: a case the premises leave open on purpose; such a call becomes a question for the teacher, never refuted.",
-    '- "Not decided by these premises ... It is held by H": an obligation the premise language cannot state (it decides only what a call returns or raises), with where the author says it is held instead.',
-    '- "Outside its refusals, it returns": a call no refusal condition covers must return rather than raise.',
-    "- refuses(f, ...): whether function f's own premises refuse that call.",
-    "- Where a 'Not decided' line is held by an intent test, the restatement shows that test's code beneath it (and any definition of the intent tests it uses), so whether it genuinely holds the obligation can be judged.",
-]
+from uroboros.harness.confirmation import GLOSSARY
 
 
 def _members(members: list):

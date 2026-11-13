@@ -3894,6 +3894,14 @@ def main(argv: list | None = None) -> int:
     line.add_argument("--inquiry-budget", type=int, default=0, choices=range(9), help="bounded compiler/runtime inquiry calls per repair")
     line.add_argument("--taste", action="store_true", help="investigate optional form improvements after behavioral admission")
     line.add_argument("--repair-memory", help="reuse matching evidence from an earlier run's repair-memory.json")
+    build_parser = commands.add_parser("build", help="derive and confirm a contract from a brief, then run the local coding line")
+    build_parser.add_argument("input", help="a framed JSON brief, or a text brief with --path")
+    build_parser.add_argument("--path", help="module path for a text brief")
+    build_parser.add_argument("--out", required=True)
+    build_parser.add_argument("--target")
+    build_parser.add_argument("--ceiling", type=int, default=2)
+    build_parser.add_argument("--inquiry-budget", type=int, default=2, choices=range(9))
+    build_parser.add_argument("--taste", action="store_true")
     driver = commands.add_parser("seat")
     driver.add_argument("form", help="a JSON file: the module in the contract writer's form")
     driver.add_argument("--out", required=True, help="where the seated contract is written")
@@ -3940,7 +3948,31 @@ def main(argv: list | None = None) -> int:
         from .premises import premises_command
 
         return premises_command(Path(args.contract), args.by if args.confirm else None, Path(args.out) if args.out else None, confirmer)
-    args.model = args.model or (LINE_MODEL if args.command in ('line', 'request') else DEFAULT_MODEL)
+    args.model = args.model or (LINE_MODEL if args.command in ("line", "request", "build") else DEFAULT_MODEL)
+    if args.command == "build":
+        from .build import build
+
+        if args.ceiling < 1:
+            build_parser.error("--ceiling must be positive")
+        try:
+            source = Path(args.input).read_text()
+            spec = {"path": args.path, "prose": source} if args.path else json.loads(source)
+            repair_memory.candidate_key(spec)
+        except (OSError, ValueError):
+            print("brief:unreadable")
+            return 2
+        result = build(spec, Path(args.out), args.model, target=Path(args.target) if args.target else None, ceiling=args.ceiling, inquiry_budget=args.inquiry_budget, taste=args.taste)
+        print(f"build: {result['outcome']} ({result['stage']})")
+        if result.get("artifacts", {}).get("build"):
+            print(f"record: {result['artifacts']['build']}")
+        if isinstance(result.get("line"), dict) and "rounds" in result["line"]:
+            from .line import do_this
+
+            print(do_this(result["line"]))
+        else:
+            for residual in result.get("residuals", []):
+                print(json.dumps(residual, ensure_ascii=False))
+        return 0 if result["outcome"] == "done" else 1
     if args.command == "line":
         from .line import execute_line
 

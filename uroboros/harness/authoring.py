@@ -1,0 +1,314 @@
+"""Derive a contract from framed prose, then teach it after independent confirmation.
+
+Frozen interfaces (the autonomous-project pass in docs/ARCHITECTURE.md):
+
+``draft(spec, author)`` reads ``spec = {path, doc, functions: [{name, prose, inputs}]}``.
+Names and parameter types are declared; the semantic platform reads every function's
+whole prose. ``author`` is the existing typed person/model identity. The result is
+``{outcome: drafted|refused, contract: dict|None, residuals: list, readings: list}``.
+Each reading retains the semantic trace, refused spans and non-bearing spans. A draft
+has proposed premises, no invented tests and no confirmation. It is NOT runnable.
+Applied declared functions determine dependencies; the existing contract tree decides
+whether those dependencies can be represented.
+
+``finalize(confirmed_draft)`` takes the contract itself, after an independent caller
+has confirmed each function through ``premises.confirm``. It returns
+``{outcome: written|refused, contract: dict|None, residuals: list, derivations: list}``.
+Real intent tests and both signs of coverage are derived from those confirmed premises.
+Finite rules fix their predicates and outcomes and emit filled code. One unconditional
+definition leaves an expression hole, preceded by fixed refusal guards where stated.
+Unexpressed obligations and unsupported/partial/property-only scaffolds are named
+residuals. No model is called here and no file is written.
+
+A successful finalization checks fixed syntax against the AST grammar, policy and
+declared scope, then passes the existing seat, contract verdict and authoring gate.
+Confirmation, semantic refusals, teaching failures and gate findings retain
+their own codes. No sample, fixture, reference implementation or authored form is
+looked up. A new body remains subject to the ordinary line and Detective verification.
+"""
+
+from __future__ import annotations
+
+import ast
+import copy
+import keyword
+import re
+from pathlib import PurePosixPath
+from typing import cast
+
+from uroboros.semantics import read
+from uroboros.semantics.predicates import OPERAND_FIELDS, Apply
+
+from . import contract as contracts
+from . import premises, teaching
+
+
+def _residual(code: str, detail: object, function: str | None = None) -> dict:
+    return {"code": code, "detail": detail, **({"function": function} if function else {})}
+
+
+def _name(value: object) -> bool:
+    return isinstance(value, str) and re.fullmatch(contracts._IDENT, value) is not None and not keyword.iskeyword(value)
+
+
+def _path(value: object) -> bool:
+    pattern = contracts.contract_schema()["properties"]["path"]["pattern"]
+    return isinstance(value, str) and re.fullmatch(pattern, value) is not None and all(_name(p) for p in PurePosixPath(value).with_suffix("").parts)
+
+
+def _spec_findings(spec: object, author: object) -> list:
+    """Check the public frame, using the contract writer's path/name/type policy."""
+    if not contracts._identity_ok(author):
+        return [_residual("authoring:identity", "author must be a typed person/model identity")]
+    if not isinstance(spec, dict) or set(spec) != {"path", "doc", "functions"}:
+        return [_residual("authoring:spec", "expected path, doc and functions")]
+    if not _path(spec["path"]):
+        return [_residual("authoring:path", "path must name a relative Python module")]
+    if not isinstance(spec["doc"], str) or not spec["doc"].strip():
+        return [_residual("authoring:doc", "module prose is required")]
+    if not isinstance(spec["functions"], list) or not spec["functions"]:
+        return [_residual("authoring:functions", "at least one framed function is required")]
+    names: set = set()
+    for function in spec["functions"]:
+        if not isinstance(function, dict) or set(function) != {"name", "prose", "inputs"}:
+            return [_residual("authoring:function", "expected name, prose and inputs")]
+        name = function["name"]
+        if not _name(name):
+            return [_residual("authoring:name", "function name must be a Python identifier")]
+        if name in names:
+            return [_residual("name_clash:" + name, "function names must be unique", name)]
+        names.add(name)
+        if not isinstance(function["prose"], str) or not function["prose"].strip():
+            return [_residual("authoring:prose", "complete function prose is required", name)]
+        inputs = function["inputs"]
+        if not isinstance(inputs, dict) or not inputs or any(not _name(k) or not isinstance(v, str) or v not in contracts.PREMISE_TYPES for k, v in inputs.items()):
+            return [_residual("authoring:inputs", "inputs must map identifiers to premise types", name)]
+    return []
+
+
+def _signature(inputs: dict) -> dict:
+    args = [{"arg": name, **({"annotation": {"_type": "Name", "id": kind, "ctx": "Load"}} if kind != "any" else {})} for name, kind in inputs.items()]
+    return {"args": {"args": args}, "returns": None, "decorator_list": []}
+
+
+def _template(signature: dict, guards: list | None = None) -> dict:
+    return {"signature": signature, "code": [*(guards or []), {"_type": "Return", "value": {"$slot": "result"}}], "choices": {}, "holes": {"result": "expr"}}
+
+
+def _applied(predicate: object) -> set:
+    """Declared dependency applications in a typed semantic predicate, never words."""
+    names = {predicate.callee} if isinstance(predicate, Apply) else set()
+    for field in OPERAND_FIELDS.get(type(predicate).__name__, ()):
+        value = getattr(predicate, field)
+        for child in value if isinstance(value, tuple | list) else (value,):
+            names.update(_applied(child))
+    return names
+
+
+def draft(spec: object, author: object) -> dict:
+    """Read complete framed prose into proposed premises and a non-runnable contract."""
+    findings = _spec_findings(spec, author)
+    readings: list = []
+    if findings:
+        return {"outcome": "refused", "contract": None, "residuals": findings, "readings": readings}
+    spec = cast(dict, spec)  # _spec_findings admits only the complete frame mapping.
+    names = [function["name"] for function in spec["functions"]]
+    body = []
+    for function in spec["functions"]:
+        name = function["name"]
+        reading = read(function["prose"], {"inputs": function["inputs"], "functions": names})
+        readings.append({"function": name, "trace": reading.trace, "refused": list(reading.refused), "non_bearing": list(reading.non_bearing)})
+        if reading.premises is None:
+            findings.extend(_residual("semantics:" + span["why"], span, name) for span in reading.refused)
+            if not reading.refused:
+                findings.append(_residual("semantics:no_premises", "the reading states no executable obligation", name))
+            continue
+        applied = set().union(*(_applied(claim.predicate) for claim in reading.claims))
+        node = {
+            "function": name, "doc": {"prose": function["prose"], "operations": []},
+            "intent_test": {"source": None, "covers": [], "never": []},
+            "objects": [], "combines": [other for other in names if other in applied],
+            "premises": {**copy.deepcopy(reading.premises), "authored": copy.deepcopy(author)},
+            "signature": None, "code": None, "ast_template": _template(_signature(function["inputs"])),
+        }
+        if reading.domain is not None:
+            node["domain"] = reading.domain
+        body.append(node)
+    contract = None
+    if not findings:
+        module = ".".join(PurePosixPath(spec["path"]).with_suffix("").parts)
+        status, contract = contracts.seat_contract({
+            "format": contracts.FORMAT, "path": spec["path"], "doc": spec["doc"],
+            "imports": [], "objects": [], "body": body,
+            "test_imports": [f"from {module} import {', '.join(names)}"],
+        })
+        if status != "ok":
+            findings.append(_residual(status, "declared applications do not fit the contract dependency tree"))
+        else:
+            for qualname in contracts.call_order(contract):
+                compiled = premises.compile_premises(contract, qualname)
+                if isinstance(compiled, str):
+                    findings.append(_residual(compiled, "the derived premises do not compile", qualname))
+    return {"outcome": "refused" if findings else "drafted", "contract": None if findings else contract, "residuals": findings, "readings": readings}
+
+
+def _guard(conditions: list, statement: ast.stmt) -> ast.stmt:
+    """The conjunction stated in a finite rule; no unstated fallback is added."""
+    if not conditions:
+        return statement
+    expression = " and ".join(f"{name} {op} {value!r}" for name, op, value in conditions)
+    return ast.If(test=ast.parse(expression, mode="eval").body, body=[statement], orelse=[])
+
+
+def _scaffold(compiled: dict) -> tuple:
+    """A settled finite body, or fixed refusal guards and one expression obligation."""
+    relations, rules = compiled["relations"], compiled["rules"]
+    unsupported = [r["id"] for r in relations if r["defines"] is None and r["refusal"] is None]
+    if unsupported:
+        return "authoring:unsupported_property", {"premises": unsupported}
+    guards = [ast.If(test=ast.parse(r["refusal"]["cond"], mode="eval").body, body=[ast.Raise(exc=ast.Name(id=r["refusal"]["exception"], ctx=ast.Load()), cause=None)], orelse=[]) for r in relations if r["refusal"] is not None]
+    definitions = [r for r in relations if r["defines"] is not None]
+    if definitions:
+        if rules:
+            return "authoring:mixed_scaffold", {"detail": "finite rules combined with defining relations are not scaffolded"}
+        if not any(not r["when"] and r["open"] is None for r in definitions):
+            return "authoring:partial_definition", {"premises": [r["id"] for r in definitions]}
+        status, code = contracts.json_from_ast(guards)
+        return status, {"kind": "refusal_definition" if guards else "definition", "guards": code}
+    if not rules:
+        return "authoring:missing_definition", {"detail": "refusal alone leaves the returned result open"}
+    statements: list[ast.stmt] = list(guards)
+    for rule in rules:
+        kind, _, value = rule["then"].partition(":")
+        statement = ast.Return(value=ast.parse(value, mode="eval").body) if kind == "returns" else ast.Raise(exc=ast.Name(id=value, ctx=ast.Load()), cause=None)
+        statements.append(_guard(rule["when"], statement))
+    status, code = contracts.json_from_ast(statements)
+    return status, {"kind": "finite_rules", "code": code}
+
+
+def _confirmed_nodes(contract: object) -> tuple:
+    """Read the deliberately incomplete draft without treating absent tests as tests."""
+    if not isinstance(contract, dict) or not isinstance(contract.get("body"), list) or not contract["body"]:
+        return [], [_residual("authoring:draft", "expected a seated contract with functions")]
+    if contract.get("format") != contracts.FORMAT:
+        return [], [_residual("authoring:draft", "unknown contract format")]
+    if not _path(contract.get("path")):
+        return [], [_residual("authoring:path", "path must name a relative Python module")]
+    pending, names = list(contract["body"]), set()
+    while pending:
+        node = pending.pop()
+        if not isinstance(node, dict) or not _name(node.get("function")) or not isinstance(node.get("functions"), list):
+            return [], [_residual("authoring:draft", "only the framed function tree is supported")]
+        name = node["function"]
+        if name in names:
+            return [], [_residual("name_clash:" + name, "function names must be unique", name)]
+        names.add(name)
+        if not isinstance(node.get("doc"), dict) or not isinstance(node["doc"].get("prose"), str):
+            return [], [_residual("authoring:draft", "function prose is required", name)]
+        pending.extend(node["functions"])
+    try:
+        order = contracts.call_order(contract)
+    except (KeyError, TypeError, AttributeError):
+        return [], [_residual("authoring:draft", "malformed function tree")]
+    if not order:
+        return [], [_residual("authoring:draft", "at least one function is required")]
+    compiled_nodes, findings = [], []
+    for qualname in order:
+        try:
+            compiled = premises.compile_premises(contract, qualname)
+        except (KeyError, TypeError, AttributeError, ValueError):
+            findings.append(_residual("authoring:draft", "malformed premises", qualname))
+            continue
+        if isinstance(compiled, str):
+            findings.append(_residual(compiled, "premises do not compile", qualname))
+            continue
+        state = premises.state(contract, qualname)
+        if state != "known":
+            findings.append(_residual(premises.UNCONFIRMED, state, qualname))
+        elif compiled["unexpressed"]:
+            findings.append(_residual("authoring:unexpressed", compiled["unexpressed"], qualname))
+        else:
+            compiled_nodes.append((qualname, compiled))
+    return compiled_nodes, findings
+
+
+def _reseat(contract: dict) -> tuple:
+    """Seat again without discarding the finite bodies already settled by premises."""
+    filled = {contracts._find(contract, q)[0]["function"]: contracts._find(contract, q)[0] for q in contracts.call_order(contract)}
+    form = contracts.seat_form(contract)
+    for node in form["body"]:
+        original = filled[node["function"]]
+        node["signature"] = copy.deepcopy(original.get("signature"))
+        node["code"] = copy.deepcopy(original.get("code"))
+    return contracts.seat_contract(form)
+
+
+def _scaffold_finding(contract: dict, qualname: str, scaffold: dict) -> list:
+    """Fixed syntax must obey the same executable scope and policy as an open reply."""
+    scopes = contracts._hole_scopes(contract, qualname)
+    if "result" not in scopes:
+        return [_residual("authoring:draft", "expected the draft's result expression cell", qualname)]
+    code = scaffold.get("code", scaffold.get("guards"))
+    status, tree = contracts.ast_from_json(code, "stmt", "*", contracts.BODY_EXCLUDES)
+    if status != "ok":
+        return [_residual(status, "derived scaffold is outside the AST grammar", qualname)]
+    breaches = contracts._policy_breaches([tree])
+    if breaches:
+        return [_residual("authoring:scaffold_policy", breaches, qualname)]
+    offender = contracts._scope_breach(scopes["result"], tree)
+    return [_residual("authoring:scaffold_scope", offender, qualname)] if offender else []
+
+
+def finalize(confirmed_draft: object) -> dict:
+    """Derive executable obligations only after each function is independently confirmed."""
+    compiled_nodes, findings = _confirmed_nodes(confirmed_draft)
+    derivations: list = []
+    result = {"outcome": "refused", "contract": None, "residuals": findings, "derivations": derivations}
+    if findings:
+        return result
+    contract = copy.deepcopy(cast(dict, confirmed_draft))  # _confirmed_nodes checked the seated mapping.
+    for qualname, compiled in compiled_nodes:
+        node = contracts._find(contract, qualname)[0]
+        status, scaffold = _scaffold(compiled)
+        if status != "ok":
+            findings.append(_residual(status, scaffold, qualname))
+            continue
+        scoped = _scaffold_finding(contract, qualname, scaffold)
+        if scoped:
+            findings.extend(scoped)
+            continue
+        signature = _signature(compiled["inputs"])
+        if scaffold["kind"] == "finite_rules":
+            node["signature"], node["code"] = signature, scaffold["code"]
+            node.pop("ast_template", None)
+        else:
+            node["signature"], node["code"] = None, None
+            node["ast_template"] = _template(signature, scaffold["guards"])
+        taught = teaching.derive(contract, qualname)
+        if isinstance(taught, str):
+            findings.append(_residual(taught, "teaching did not produce executable obligations", qualname))
+            continue
+        derivations.append({"function": qualname, "kind": scaffold["kind"], "premise_digest": taught["digest"], "premises": [p["id"] for p in [*compiled["rules"], *compiled["relations"]]], "skipped": taught["skipped"]})
+        if any(taught["skipped"].values()):
+            findings.append(_residual("authoring:teaching_residual", taught["skipped"], qualname))
+            continue
+        status, coverage = teaching.operations(contract, qualname, taught)
+        if status != "ok":
+            findings.append(_residual(status, "teaching did not cover both signs of intent", qualname))
+            continue
+        covers = coverage["covers"] + coverage["never"]
+        node["intent_test"] = {"source": teaching.render(taught), "covers": covers}
+        node["doc"]["operations"] = [{"category": c["category"], "what": c["subject"]} for c in covers]
+    if findings:
+        return result
+    status, contract = _reseat(contract)
+    if status == "ok":
+        status = contracts.contract_verdict(contract)
+    if status != "ok":
+        findings.append(_residual(status, "derived contract failed structural admission"))
+        return result
+    findings.extend(premises.authoring_gate(contract))
+    if findings:
+        return result
+    return {**result, "outcome": "written", "contract": contract}
+
