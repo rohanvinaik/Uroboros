@@ -1,0 +1,3 @@
+Implement run_lengths(values: list) -> list.
+
+Input is a list of exact integers, excluding bool. Return the positive lengths of its maximal consecutive equal-value runs, in their original order. Empty input returns []. Do not modify the input.

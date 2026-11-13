@@ -1,0 +1,344 @@
+{
+  "format": "uroboros.transfer-fixtures/1",
+  "authoring": {
+    "model": "Codex",
+    "call": "transfer-20261113:Codex:benchmark-intent-authoring",
+    "standing": "proposed benchmark intent"
+  },
+  "preparation_sha256": "f78f06f338212d7402c9498020fb99070820a6cc72dbe56b7dcdd52f0f92fb52",
+  "confirmation": "No frozen fixture contains confirmation. The campaign must record an actual separate local-model confirmation.",
+  "separation": "Only briefs, forms and proposed contracts are model inputs. Acceptance source, generated cases, feasibility tests and receipts are held out.",
+  "families": {
+    "runs": {
+      "donor": "run_length_encode",
+      "recipients": [
+        "run_lengths",
+        "consecutive_run_count"
+      ],
+      "sham_donor": "list_length"
+    },
+    "intervals": {
+      "donor": "merge_intervals",
+      "recipients": [
+        "uncovered_intervals",
+        "covered_length"
+      ],
+      "sham_donor": "list_length"
+    },
+    "escapes": {
+      "donor": "split_escaped",
+      "recipients": [
+        "field_count",
+        "field_lengths"
+      ],
+      "sham_donor": "character_count"
+    }
+  },
+  "inverse_probes": {
+    "decode_runs": "Nonempty integer-list donor points are outside tuple/count domain; [] is the explicit intersection.",
+    "join_escaped": "One str versus one list is a different coarse frame; no points map."
+  },
+  "sham_boundary": "Unrelated same-frame donor points remain visible and may help. No zero-utility or hidden-padding claim.",
+  "tasks": {
+    "run_length_encode": {
+      "family": "runs",
+      "role": "donor",
+      "input_type": "list",
+      "files": {
+        "brief": {
+          "path": "briefs/run_length_encode.txt",
+          "sha256": "7e553fa887217bafd5d54438dc974c18e912e2d60c53bdf3b769ecb16ec0b6d8",
+          "bytes": 315
+        },
+        "form": {
+          "path": "forms/run_length_encode.json",
+          "sha256": "1cd6be55c2a558fad036bb3565e15cba94756b90902dafb2ff32561c52fc75eb",
+          "bytes": 5685
+        },
+        "contract": {
+          "path": "contracts/run_length_encode.json",
+          "sha256": "debd15e7ab875db52e25a4e729c9e4e3f96adb5928d9e859db602fca42765a46",
+          "bytes": 5686
+        }
+      }
+    },
+    "run_lengths": {
+      "family": "runs",
+      "role": "recipient",
+      "input_type": "list",
+      "files": {
+        "brief": {
+          "path": "briefs/run_lengths.txt",
+          "sha256": "c363242207ff89d3b9e0d29ec827137bf87a35ff850a566f5a7e2a31261f19c9",
+          "bytes": 244
+        },
+        "form": {
+          "path": "forms/run_lengths.json",
+          "sha256": "8f3051d8a8369ad92815427afc4a9be66565502b281f073a65a5c139aeb21ce8",
+          "bytes": 4557
+        },
+        "contract": {
+          "path": "contracts/run_lengths.json",
+          "sha256": "40eb112e690942f1ce5373b1bd02c9eaf7b14c2a73fea9644add8fc1a1aeb3d3",
+          "bytes": 4558
+        }
+      }
+    },
+    "consecutive_run_count": {
+      "family": "runs",
+      "role": "recipient",
+      "input_type": "list",
+      "files": {
+        "brief": {
+          "path": "briefs/consecutive_run_count.txt",
+          "sha256": "f86ee0cf282dc6c1e1297989ea23c48f682c27cbd9b31ccff961d570038f335b",
+          "bytes": 282
+        },
+        "form": {
+          "path": "forms/consecutive_run_count.json",
+          "sha256": "60f312607f34fc61fa079fe279e634de09f24ad6fe2c8579409a68329d31d21b",
+          "bytes": 4465
+        },
+        "contract": {
+          "path": "contracts/consecutive_run_count.json",
+          "sha256": "bc218cc3d218f586da95a3ff8efa2769e062f3b43554ce655092b27106db22c8",
+          "bytes": 4466
+        }
+      }
+    },
+    "merge_intervals": {
+      "family": "intervals",
+      "role": "donor",
+      "input_type": "list",
+      "files": {
+        "brief": {
+          "path": "briefs/merge_intervals.txt",
+          "sha256": "f9c77151a5812f062328f777f2620c927deefd4b8c3f530b360136ec3ed4b0e2",
+          "bytes": 391
+        },
+        "form": {
+          "path": "forms/merge_intervals.json",
+          "sha256": "40e63828f084cac12e28afb17327d4f90302b2e91c93d2b08d865b8e6fadb958",
+          "bytes": 6174
+        },
+        "contract": {
+          "path": "contracts/merge_intervals.json",
+          "sha256": "664d0e2c51e39740c10dec3a7cc3d2c025c0678bbeaeb9409009dd45ac628b9f",
+          "bytes": 6175
+        }
+      }
+    },
+    "uncovered_intervals": {
+      "family": "intervals",
+      "role": "recipient",
+      "input_type": "list",
+      "files": {
+        "brief": {
+          "path": "briefs/uncovered_intervals.txt",
+          "sha256": "d5dd8b6a8c2c7673938deac2be330a6e5651d86c511685476d02ebdf4cd32240",
+          "bytes": 435
+        },
+        "form": {
+          "path": "forms/uncovered_intervals.json",
+          "sha256": "3d230108c031c4fded81f99254fe71e380c0dbd92dc69911a8ec5c1565ba9f34",
+          "bytes": 6353
+        },
+        "contract": {
+          "path": "contracts/uncovered_intervals.json",
+          "sha256": "ac25a62b0b53e639ae72280a23a1f0409c4cfd7ca86491c010988a3524d9a498",
+          "bytes": 6354
+        }
+      }
+    },
+    "covered_length": {
+      "family": "intervals",
+      "role": "recipient",
+      "input_type": "list",
+      "files": {
+        "brief": {
+          "path": "briefs/covered_length.txt",
+          "sha256": "d20b9e6f4ddbef7ab4ac1b837cdbb02e7b075fd48ec5c9963a5265765a360fed",
+          "bytes": 401
+        },
+        "form": {
+          "path": "forms/covered_length.json",
+          "sha256": "8a42cd64100754feb24a188b2a8f97c62a7fe3656db8022dffb6b93c08fbcdb7",
+          "bytes": 4819
+        },
+        "contract": {
+          "path": "contracts/covered_length.json",
+          "sha256": "6e1c2075f32c571a72e2d046d41f097bce95acd1e534ca63b5331a9f39e67661",
+          "bytes": 4820
+        }
+      }
+    },
+    "split_escaped": {
+      "family": "escapes",
+      "role": "donor",
+      "input_type": "str",
+      "files": {
+        "brief": {
+          "path": "briefs/split_escaped.txt",
+          "sha256": "1b2ef7b7bfc891999e5e3497d42e9209e3efd2a0b3f0bec8afd544d7aefdfa81",
+          "bytes": 465
+        },
+        "form": {
+          "path": "forms/split_escaped.json",
+          "sha256": "14883f3706e88ec299a0ca7c69b3b57b4290a244a4c82b4f1b7e96579c138a7b",
+          "bytes": 5711
+        },
+        "contract": {
+          "path": "contracts/split_escaped.json",
+          "sha256": "1f4b2251cf525cda3a53667eada4aab3dc4d7f103d8a3e5797cf0d71396e1722",
+          "bytes": 5712
+        }
+      }
+    },
+    "field_count": {
+      "family": "escapes",
+      "role": "recipient",
+      "input_type": "str",
+      "files": {
+        "brief": {
+          "path": "briefs/field_count.txt",
+          "sha256": "14de4bac873abe9303691bbdd777c0b47c2eb3c74a86d2f431e4e303f79a718b",
+          "bytes": 468
+        },
+        "form": {
+          "path": "forms/field_count.json",
+          "sha256": "ab77d35f60b076d7b292619debaa94319de2c2dbb1fb80f9c2a7b80ed030a410",
+          "bytes": 5420
+        },
+        "contract": {
+          "path": "contracts/field_count.json",
+          "sha256": "dcd9eb8544e95f5a12e6726f5a999372ddb71ad48b40aff0bae8051a118704e7",
+          "bytes": 5421
+        }
+      }
+    },
+    "field_lengths": {
+      "family": "escapes",
+      "role": "recipient",
+      "input_type": "str",
+      "files": {
+        "brief": {
+          "path": "briefs/field_lengths.txt",
+          "sha256": "51f79bd0dae5e031a754d447ab0c95d35cd0bd72451203ad3f992223550f1e85",
+          "bytes": 540
+        },
+        "form": {
+          "path": "forms/field_lengths.json",
+          "sha256": "9f61666e3cc66feb1ae85c5c084d7b7f9f39b08cda13174dfa2e41c6ac2f708a",
+          "bytes": 6037
+        },
+        "contract": {
+          "path": "contracts/field_lengths.json",
+          "sha256": "3b8e1825b1c3ea3569abf9f2f99459c5c50694e272d71854cc06400254194ecf",
+          "bytes": 6038
+        }
+      }
+    },
+    "decode_runs": {
+      "family": "runs",
+      "role": "inverse_probe",
+      "input_type": "list",
+      "files": {
+        "brief": {
+          "path": "briefs/decode_runs.txt",
+          "sha256": "37a9b91118ad9f57b45546af5d41dda17bcfc416e3bae4edbf150e8d0fa27d25",
+          "bytes": 289
+        },
+        "form": {
+          "path": "forms/decode_runs.json",
+          "sha256": "03ab448906ce4dee276c4ce848379205801118d118196877b876fb874cc68745",
+          "bytes": 4579
+        },
+        "contract": {
+          "path": "contracts/decode_runs.json",
+          "sha256": "e94e79045a78d74587b090265d4b744b8e4302cde271da42ce3a142d0f275ce0",
+          "bytes": 4580
+        }
+      }
+    },
+    "join_escaped": {
+      "family": "escapes",
+      "role": "inverse_probe",
+      "input_type": "list",
+      "files": {
+        "brief": {
+          "path": "briefs/join_escaped.txt",
+          "sha256": "8745175fc6e0d1c113f1e791e59b9363d6d7ccbc3030f4fabc9ff5bde64da8c7",
+          "bytes": 297
+        },
+        "form": {
+          "path": "forms/join_escaped.json",
+          "sha256": "7bdb0f9e780293b8e673cee2f8248b3973a89e9ad135e845c64cb669e8f7d87d",
+          "bytes": 4370
+        },
+        "contract": {
+          "path": "contracts/join_escaped.json",
+          "sha256": "1dbeb72bdcdfd42918fd068715d91423903de0fab63433cb7377f4eff3385c65",
+          "bytes": 4371
+        }
+      }
+    },
+    "list_length": {
+      "family": "unrelated",
+      "role": "sham_donor",
+      "input_type": "list",
+      "files": {
+        "brief": {
+          "path": "briefs/list_length.txt",
+          "sha256": "e60b39f2faf7a6e7adc77385203941cfa0487915f33cb50766b6cde4c150a665",
+          "bytes": 171
+        },
+        "form": {
+          "path": "forms/list_length.json",
+          "sha256": "41459d9393bc00b99e6876d58fac56a5bd3808dcfded66338ba5a0ecb98eb1e4",
+          "bytes": 3958
+        },
+        "contract": {
+          "path": "contracts/list_length.json",
+          "sha256": "69889a7907b99471cab0de568872683ab87e52c5af18d91a5e506d256a2c32bf",
+          "bytes": 3959
+        }
+      }
+    },
+    "character_count": {
+      "family": "unrelated",
+      "role": "sham_donor",
+      "input_type": "str",
+      "files": {
+        "brief": {
+          "path": "briefs/character_count.txt",
+          "sha256": "3931dfb3bf0cb18fa78d74c4333155106f0279ccd44ebb5fabafe6afc67f35be",
+          "bytes": 222
+        },
+        "form": {
+          "path": "forms/character_count.json",
+          "sha256": "bbb539b15f766b5b5183b182b63c5e197a7f17b02a9c9d4462afb1538f4e0503",
+          "bytes": 3760
+        },
+        "contract": {
+          "path": "contracts/character_count.json",
+          "sha256": "96cb18aee56b7581e8892e222270bb7d38a00296a9c3813223b56db2b10f7c12",
+          "bytes": 3761
+        }
+      }
+    }
+  },
+  "acceptance": {
+    "acceptance.py": {
+      "path": "acceptance/acceptance.py",
+      "sha256": "5df7d8555a35955bf41e697a026a9f0f86eb0a1e27a2b09cab5a58ec38668f5b"
+    },
+    "cases.py": {
+      "path": "acceptance/cases.py",
+      "sha256": "053b545cac85386b69072c569b2901b0ebb5a4cad1d6d6bf1cb098def0460be1"
+    }
+  },
+  "training_points": {
+    "path": "training_points.json",
+    "sha256": "bbce0b6381e2c028e5372da72a820f7de7a0c02ad329acd7a1943a22d3943ddd"
+  }
+}

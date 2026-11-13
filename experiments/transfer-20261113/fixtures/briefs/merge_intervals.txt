@@ -1,0 +1,3 @@
+Implement merge_intervals(intervals: list) -> list.
+
+Input is a list of integer endpoint tuples (lo, hi), with exact integers excluding bool and 0 <= lo <= hi <= 12. Intervals are half-open [lo, hi); ignore zero-width intervals. The fixed universe is [0,12). Do not modify the input. Return the union as ascending maximal nonempty endpoint tuples, merging overlapping or touching intervals.

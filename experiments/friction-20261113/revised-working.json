@@ -1,0 +1,2058 @@
+{
+  "format": 1,
+  "corpus_sha256": "cc586e966fc8d12248a2047e9c8ec13f45e4c55a34bcbcd8cb796b51bb2764b5",
+  "package": "/Users/rohanvinaik/tools/Uroboros",
+  "python": "3.14.7 (main, Sep  1 2026, 14:05:28) [Clang 22.1.3 ]",
+  "source_files": {
+    "uroboros/__init__.py": "a614346687d7f162d6ff53a91cf562315e4a80a8b9d4e55e2a5ddca3e5fb8206",
+    "uroboros/harness/__init__.py": "c625343482c30f5315ddfb2716ef439e4e02fde7184429655526026e75eecf00",
+    "uroboros/harness/archetypes.py": "384f142b197e2cc00b1bfa91d806a5d7d5b19bfaa423d19d333e59ea097db1de",
+    "uroboros/harness/budget.py": "61aa384fb46157119f7aefed1804ab75fd561df3b246adc5ac950fd4c98b6bcd",
+    "uroboros/harness/cassette.py": "1bcef5d69f8adf4521efeada554143d612b5041e146af197056f0b9424065332",
+    "uroboros/harness/contract.py": "ec04164f961146800350c5b56c137f1ee93bfdfeadaf37469ef48138648b1e6e",
+    "uroboros/harness/daemon.py": "448ef04641b4a5bf608e7050663ede004a125d9af001a8ade45f77cc2896ab03",
+    "uroboros/harness/decisions.py": "03a63fc7e562ce3bce5fb5f15c859142783f2b498eaebe19f211741ae9ed3c5c",
+    "uroboros/harness/design.py": "c82e04a8f4760399b1686f766da99889fa0499a100a1be51d24058eada93e3ec",
+    "uroboros/harness/detective.py": "c2e9cca8518a0f539531d5f7f81a69b15a5028b26c9e1cca3349af96951ba082",
+    "uroboros/harness/entail.py": "0c85743ef24b155f86d9bf006dbe45b4c3273de22c29d8af25794c41311c0197",
+    "uroboros/harness/inquiry.py": "b0386c4c0656c6beb553c9c81055083f7f62d3c375bc2f89563f3a035ab8556d",
+    "uroboros/harness/inquiry_render.py": "8d66b365323ad58977fa8029dc68c95571c97c60b386b14e492f3315fdce5f3a",
+    "uroboros/harness/inquiry_schema.py": "bab6e967809f2c1f0d8b759cdcccd08e8108c03c081617e0c145cf49cc0d8f81",
+    "uroboros/harness/learning.py": "72cb5fb71006cf45971426860e5ebd02f886b3b8096f682ff9c47b8d64b7d4e8",
+    "uroboros/harness/local_calls.py": "b00b6b34a00ac7caf10bf5274f3bc3cefe2bbe94d54f7a4838f437c257fd6f1c",
+    "uroboros/harness/model.py": "e37e193e6afc8a33c79f6e74ceb852c56707970a4a0b89285727651b469be905",
+    "uroboros/harness/observer_bindings.py": "3ea396cc5009b45c278c7785a141fbd9f2770966fe9afa3fb9d59aa2f668c7f5",
+    "uroboros/harness/premises.py": "e48834abdc81feea6b709ebee65b786110cb52f91b7e8ac47f656928281fe462",
+    "uroboros/harness/repair.py": "8e0fb9da9395f8110bdfa7505ac1579c1aa68c570a2001166554bfa0e6cc0339",
+    "uroboros/harness/run.py": "1133935c86b6089f0eb072b7fab33e4fb188c105bc156bba269ed01251157243",
+    "uroboros/harness/schema.py": "54ae2d50ebbb1aca60e38feaca0316575212109524caad4f19d6c2cd84c728b6"
+  },
+  "implementation_files": {
+    "uroboros/__init__.py": "a614346687d7f162d6ff53a91cf562315e4a80a8b9d4e55e2a5ddca3e5fb8206",
+    "uroboros/__main__.py": "80bb3bd9416a40fbd07f52ba30c021069f1c51fd7cb6f96cd90916d7072b10af",
+    "uroboros/cycle.py": "e33c5d653ff429ccbb4b1439cc1e5124880cf146c1e861cc949c6dccc5493867",
+    "uroboros/drive.py": "d9480c527bbd2ff542d7a35e0ea55bb105a19652f7a846e77e62429fc5b6a51e",
+    "uroboros/harness/__init__.py": "c625343482c30f5315ddfb2716ef439e4e02fde7184429655526026e75eecf00",
+    "uroboros/harness/admission.py": "fbf6454b44242ce3e946ff99174fa0ec0c2c7459583c166d4d9c1da65e9adad7",
+    "uroboros/harness/answer.py": "44e76dd1ba38b21feba6ea5f4e1dbce78a30409a8e1650093c92bfaa692840e3",
+    "uroboros/harness/archetypes.py": "384f142b197e2cc00b1bfa91d806a5d7d5b19bfaa423d19d333e59ea097db1de",
+    "uroboros/harness/authoring.py": "e42bf04403b9e5ddf108b165b2efb007ddcce304c2eabaf74fa45a290923392d",
+    "uroboros/harness/brief.py": "9250238fc8831b3658871092314f2e85d5bd82790350a3787555bf5a212596e4",
+    "uroboros/harness/budget.py": "61aa384fb46157119f7aefed1804ab75fd561df3b246adc5ac950fd4c98b6bcd",
+    "uroboros/harness/build.py": "269501e987afe8731894b40a12564088d361ddca83abad30e46e94b633959bbd",
+    "uroboros/harness/cassette.py": "1bcef5d69f8adf4521efeada554143d612b5041e146af197056f0b9424065332",
+    "uroboros/harness/cli.py": "449cda3e04db96a0f7409a8ffbcf63d73e1168013b5fc2da09c7553eb072c0f7",
+    "uroboros/harness/confirmation.py": "ab5e52b1fd21eed87b125e382692dff552a103f22619354d07733c7bc5005834",
+    "uroboros/harness/constraints.py": "5631a52ad0307c3ab217900dfe5872576d1e10c8870037ca216f54afd38ab9eb",
+    "uroboros/harness/contract.py": "ec04164f961146800350c5b56c137f1ee93bfdfeadaf37469ef48138648b1e6e",
+    "uroboros/harness/daemon.py": "448ef04641b4a5bf608e7050663ede004a125d9af001a8ade45f77cc2896ab03",
+    "uroboros/harness/decisions.py": "03a63fc7e562ce3bce5fb5f15c859142783f2b498eaebe19f211741ae9ed3c5c",
+    "uroboros/harness/design.py": "c82e04a8f4760399b1686f766da99889fa0499a100a1be51d24058eada93e3ec",
+    "uroboros/harness/detective.py": "c2e9cca8518a0f539531d5f7f81a69b15a5028b26c9e1cca3349af96951ba082",
+    "uroboros/harness/entail.py": "0c85743ef24b155f86d9bf006dbe45b4c3273de22c29d8af25794c41311c0197",
+    "uroboros/harness/harvest.py": "243721427abe39b234cd4f46f08a178dd6ca4e3a2b05045141b0101913e55482",
+    "uroboros/harness/inquiry.py": "b0386c4c0656c6beb553c9c81055083f7f62d3c375bc2f89563f3a035ab8556d",
+    "uroboros/harness/inquiry_candidate.py": "630c0355af6847c69faa33ad357a00ef6ce01f7e6a6dca43fd8505bbbc3afaa6",
+    "uroboros/harness/inquiry_render.py": "8d66b365323ad58977fa8029dc68c95571c97c60b386b14e492f3315fdce5f3a",
+    "uroboros/harness/inquiry_schema.py": "bab6e967809f2c1f0d8b759cdcccd08e8108c03c081617e0c145cf49cc0d8f81",
+    "uroboros/harness/junction.py": "0333426917eb13c4c71b1565122068fa3b4c646a3f20657462ea029efb5ad76b",
+    "uroboros/harness/learning.py": "72cb5fb71006cf45971426860e5ebd02f886b3b8096f682ff9c47b8d64b7d4e8",
+    "uroboros/harness/learning_inquiry.py": "0b963991183f4f5429470034d74ccd395101dbb8e639e10f16b768d6fc055c25",
+    "uroboros/harness/learning_project.py": "637bfee16136c1d174d3b8049be3a109ee9727aa1bb53402581139540a619d8c",
+    "uroboros/harness/learning_questions.py": "ab60d7e1304590d12dc85080153347cc4f98ec730aa85ccf6c267643a4270801",
+    "uroboros/harness/line.py": "40a2d5bbecd4a15381fdc53a1e590a0e1fe143b1659d74dba4916aa2869ffd37",
+    "uroboros/harness/local_calls.py": "b00b6b34a00ac7caf10bf5274f3bc3cefe2bbe94d54f7a4838f437c257fd6f1c",
+    "uroboros/harness/model.py": "e37e193e6afc8a33c79f6e74ceb852c56707970a4a0b89285727651b469be905",
+    "uroboros/harness/observations.py": "3a512c028130add324b7da8ab7d872c1d02533c7d69891e4e4236547eead6ae9",
+    "uroboros/harness/observer_bindings.py": "3ea396cc5009b45c278c7785a141fbd9f2770966fe9afa3fb9d59aa2f668c7f5",
+    "uroboros/harness/premises.py": "e48834abdc81feea6b709ebee65b786110cb52f91b7e8ac47f656928281fe462",
+    "uroboros/harness/project.py": "d675f2eb580ffa350d82d010887a67444f6a45aa619d1aee8af1095d68ee3da2",
+    "uroboros/harness/repair.py": "8e0fb9da9395f8110bdfa7505ac1579c1aa68c570a2001166554bfa0e6cc0339",
+    "uroboros/harness/run.py": "1133935c86b6089f0eb072b7fab33e4fb188c105bc156bba269ed01251157243",
+    "uroboros/harness/schema.py": "54ae2d50ebbb1aca60e38feaca0316575212109524caad4f19d6c2cd84c728b6",
+    "uroboros/harness/sigma.py": "1e89bcab2fe171f75f63d971968ff13cd199bbbba715192143b20596a111457f",
+    "uroboros/harness/taste.py": "2cc2338533cea125a20fc89253253718bcafb1f97371c290d2fa625db53e75ea",
+    "uroboros/harness/taste_run.py": "f8d4a815e0bfc5e2e6ad1687750d504ca9c9f3ef13d13ce96f14f26ba34597e2",
+    "uroboros/harness/teaching.py": "673bb441ba1b659cb93784c7d0d5391189399c229c6b894149750d08c0a12116",
+    "uroboros/launch.py": "1e447e783d8d9738fbae0dcc6640551b802e15a6152d1e35568369bbe118e23c",
+    "uroboros/nextstep.py": "a369845b2d91ae8d6176bee9ced58f37c34971cce0c3793920760e208e1bfd33",
+    "uroboros/preflight.py": "de6c97341192f129e3545e39c35d4fcba7a8235df06120d8ea06a358332f35a4",
+    "uroboros/semantics/__init__.py": "ca0b2888b1673e86bef4e4babc3710336a4fb656aaf0a9204968dc0d511e165f",
+    "uroboros/semantics/basis.py": "ac6f67e49979fb1b76024c725ece3b44a9dd828797ba53b8a0f2b9d86060a0c2",
+    "uroboros/semantics/claims.py": "eb04bf8714dd0e463e5b7b247101f4fd609946e3006be37389d9cc101f3347be",
+    "uroboros/semantics/emit.py": "a9459b509e390ac1a1f2091dcb05b04c232104523ff6ec7e941d27ea8f904d80",
+    "uroboros/semantics/lexicon.py": "7080910f7977eba3598feddb44c00a3df1ce40ab865c6072895742fbf06f4086",
+    "uroboros/semantics/operators.py": "ac863117c2567a9df0bb0a1ba9a416de3105807865c6877e259675f2b8fe6ca4",
+    "uroboros/semantics/parse.py": "5c17532f7c8786e4c0d55f45d2e4f45648434022c08683247dccd5908dd6a866",
+    "uroboros/semantics/predicates.py": "b1789737194d81bccae7851850186e28a17f4c24e839913391a15f5ba5e07bb4",
+    "uroboros/semantics/read.py": "c7699c05a94533f41fd9a6e04be7e7bf7a3b85dea4a66bacb0a2f7fc4057051e",
+    "uroboros/semantics/tokens.py": "69db8ffb5d536245d83a9adf02e690c514608eeb73012a540d0a41c0ec243060",
+    "uroboros/synth.py": "a0674d447c1d04a85ad5b7a3c1cd682dc27c9a6c2589794394b205b2b57254e9"
+  },
+  "implementation_stable": true,
+  "inquiry_policy": "bounded-experiments/6",
+  "represented": true,
+  "model_calls": 0,
+  "records": [
+    {
+      "path": ".detective/autonomous-campaign/packing-inquiry/inquiry_01/inquiry.json",
+      "index": 0,
+      "check_index": null,
+      "kind": "inquiry",
+      "experiment": "7eafabc9e30173c718db47dab52ca5aa196b98304d014ce9f2116c4ac62275cb",
+      "original": {
+        "status": "refused",
+        "code": "inquiry:function_shape"
+      },
+      "result": {
+        "status": "excluded",
+        "code": "inquiry_schema:migration_shape"
+      },
+      "raw_result": {
+        "status": "unresolved",
+        "code": "inquiry:no_result"
+      },
+      "migration": {
+        "status": "refused",
+        "code": "inquiry_schema:migration_shape"
+      }
+    },
+    {
+      "path": ".detective/autonomous-campaign/packing-inquiry/inquiry_01/inquiry.json",
+      "index": 1,
+      "check_index": null,
+      "kind": "inquiry",
+      "experiment": "7eafabc9e30173c718db47dab52ca5aa196b98304d014ce9f2116c4ac62275cb",
+      "original": {
+        "status": "refused",
+        "code": "inquiry:function_shape"
+      },
+      "result": {
+        "status": "excluded",
+        "code": "inquiry_schema:migration_shape"
+      },
+      "raw_result": {
+        "status": "unresolved",
+        "code": "inquiry:no_result"
+      },
+      "migration": {
+        "status": "refused",
+        "code": "inquiry_schema:migration_shape"
+      }
+    },
+    {
+      "path": ".detective/autonomous-campaign/packing-inquiry-feedback/inquiry_01/inquiry.json",
+      "index": 0,
+      "check_index": null,
+      "kind": "inquiry",
+      "experiment": "109f612b928e7f4c7127f01ed505af4e8e71e6526a63c8a6669c3ac61db30492",
+      "original": {
+        "status": "returned",
+        "value": {
+          "type": "int",
+          "value": "6"
+        }
+      },
+      "result": {
+        "status": "returned",
+        "value": {
+          "type": "int",
+          "value": "6"
+        }
+      },
+      "raw_result": {
+        "status": "returned",
+        "value": {
+          "type": "int",
+          "value": "6"
+        }
+      },
+      "migration": {
+        "status": "migrated",
+        "format": "uroboros.inquiry-source/1",
+        "value": {
+          "operation": "execute",
+          "definition": "def bottles(cartons: int):\n    return cartons * 6",
+          "call": "bottles(1)",
+          "claim": "",
+          "revision_of": null
+        },
+        "source": "def bottles(cartons: int) -> int:\n    return cartons * 6\n\nresult = bottles(1)",
+        "rendered_source": "def bottles(cartons: int):\n    return cartons * 6\nresult = bottles(1)",
+        "transformation": {
+          "kind": "fixed_signature_header",
+          "original_header": "def bottles(cartons: int) -> int:",
+          "header": "def bottles(cartons: int):",
+          "body_sha256": "ba213d29536a5da93418eaf97ecfbdb61925bcba72b738d128e7fb7e31bbd3ef",
+          "call": "bottles(1)",
+          "source_sha256": "109f612b928e7f4c7127f01ed505af4e8e71e6526a63c8a6669c3ac61db30492"
+        }
+      },
+      "representation": {
+        "status": "prepared",
+        "source": "def bottles(cartons: int):\n    return cartons * 6\nresult = bottles(1)",
+        "rendered_source": "def bottles(cartons: int):\n    return cartons * 6\nresult = bottles(1)",
+        "attestation": {
+          "format": "uroboros.observer-bindings/1",
+          "contract_digest": "87f1816588b42ac965ea7a137709fa67880b93be716018b28162a99e8ff65325",
+          "target": "packed_total.bottles",
+          "source_sha256": "35dee9c8119ea0d492861b727a637a6febecb053f30098f2169a84e5ac9a5a34",
+          "rendered_sha256": "35dee9c8119ea0d492861b727a637a6febecb053f30098f2169a84e5ac9a5a34",
+          "bindings": []
+        }
+      }
+    },
+    {
+      "path": ".detective/autonomous-campaign/packing-inquiry-feedback/inquiry_01/inquiry.json",
+      "index": 1,
+      "check_index": null,
+      "kind": "inquiry",
+      "experiment": "109f612b928e7f4c7127f01ed505af4e8e71e6526a63c8a6669c3ac61db30492",
+      "original": {
+        "status": "returned",
+        "value": {
+          "type": "int",
+          "value": "6"
+        }
+      },
+      "result": {
+        "status": "returned",
+        "value": {
+          "type": "int",
+          "value": "6"
+        }
+      },
+      "raw_result": {
+        "status": "returned",
+        "value": {
+          "type": "int",
+          "value": "6"
+        }
+      },
+      "migration": {
+        "status": "migrated",
+        "format": "uroboros.inquiry-source/1",
+        "value": {
+          "operation": "execute",
+          "definition": "def bottles(cartons: int):\n    return cartons * 6",
+          "call": "bottles(1)",
+          "claim": "",
+          "revision_of": null
+        },
+        "source": "def bottles(cartons: int) -> int:\n    return cartons * 6\n\nresult = bottles(1)",
+        "rendered_source": "def bottles(cartons: int):\n    return cartons * 6\nresult = bottles(1)",
+        "transformation": {
+          "kind": "fixed_signature_header",
+          "original_header": "def bottles(cartons: int) -> int:",
+          "header": "def bottles(cartons: int):",
+          "body_sha256": "ba213d29536a5da93418eaf97ecfbdb61925bcba72b738d128e7fb7e31bbd3ef",
+          "call": "bottles(1)",
+          "source_sha256": "109f612b928e7f4c7127f01ed505af4e8e71e6526a63c8a6669c3ac61db30492"
+        }
+      },
+      "representation": {
+        "status": "prepared",
+        "source": "def bottles(cartons: int):\n    return cartons * 6\nresult = bottles(1)",
+        "rendered_source": "def bottles(cartons: int):\n    return cartons * 6\nresult = bottles(1)",
+        "attestation": {
+          "format": "uroboros.observer-bindings/1",
+          "contract_digest": "87f1816588b42ac965ea7a137709fa67880b93be716018b28162a99e8ff65325",
+          "target": "packed_total.bottles",
+          "source_sha256": "35dee9c8119ea0d492861b727a637a6febecb053f30098f2169a84e5ac9a5a34",
+          "rendered_sha256": "35dee9c8119ea0d492861b727a637a6febecb053f30098f2169a84e5ac9a5a34",
+          "bindings": []
+        }
+      }
+    },
+    {
+      "path": ".detective/fresh-campaign/live-20261113-pilot-01/arms/inquiry_only/run_length_encode/line/inquiry_01/inquiry.json",
+      "index": 0,
+      "check_index": null,
+      "kind": "inquiry",
+      "experiment": "f2153b86478c22fa5d048cfa0a7f1fe0cdd399abb6e92ea8378f5660444186e4",
+      "original": {
+        "status": "refused",
+        "code": "inquiry:function_shape"
+      },
+      "result": {
+        "status": "returned",
+        "value": {
+          "type": "list",
+          "items": [
+            {
+              "type": "tuple",
+              "items": [
+                {
+                  "type": "int",
+                  "value": "4"
+                },
+                {
+                  "type": "int",
+                  "value": "3"
+                }
+              ]
+            },
+            {
+              "type": "tuple",
+              "items": [
+                {
+                  "type": "int",
+                  "value": "7"
+                },
+                {
+                  "type": "int",
+                  "value": "2"
+                }
+              ]
+            },
+            {
+              "type": "tuple",
+              "items": [
+                {
+                  "type": "int",
+                  "value": "4"
+                },
+                {
+                  "type": "int",
+                  "value": "1"
+                }
+              ]
+            }
+          ]
+        }
+      },
+      "raw_result": {
+        "status": "refused",
+        "code": "inquiry:function_shape"
+      },
+      "migration": {
+        "status": "migrated",
+        "format": "uroboros.inquiry-source/1",
+        "value": {
+          "operation": "execute",
+          "definition": "def run_length_encode(values: list) -> list:\n    if not values:\n        return []\n    \n    result = []\n    current = values[0]\n    count = 1\n    \n    for i in range(1, len(values)):\n        if values[i] == current:\n            count += 1\n        else:\n            result.append((current, count))\n            current = values[i]\n            count = 1\n    \n    result.append((current, count))\n    return result",
+          "call": "run_length_encode([4, 4, 4, 7, 7, 4])",
+          "claim": "",
+          "revision_of": null
+        },
+        "source": "def run_length_encode(values: list[int]) -> list[tuple[int, int]]:\n    if not values:\n        return []\n    \n    result = []\n    current = values[0]\n    count = 1\n    \n    for i in range(1, len(values)):\n        if values[i] == current:\n            count += 1\n        else:\n            result.append((current, count))\n            current = values[i]\n            count = 1\n    \n    result.append((current, count))\n    return result\n\nresult = run_length_encode([4, 4, 4, 7, 7, 4])",
+        "rendered_source": "def run_length_encode(values: list) -> list:\n    if not values:\n        return []\n    \n    result = []\n    current = values[0]\n    count = 1\n    \n    for i in range(1, len(values)):\n        if values[i] == current:\n            count += 1\n        else:\n            result.append((current, count))\n            current = values[i]\n            count = 1\n    \n    result.append((current, count))\n    return result\nresult = run_length_encode([4, 4, 4, 7, 7, 4])",
+        "transformation": {
+          "kind": "fixed_signature_header",
+          "original_header": "def run_length_encode(values: list[int]) -> list[tuple[int, int]]:",
+          "header": "def run_length_encode(values: list) -> list:",
+          "body_sha256": "22031ebc98f970c0da609296321576def0145c463b6cc7d9de223d87d92ec68a",
+          "call": "run_length_encode([4, 4, 4, 7, 7, 4])",
+          "source_sha256": "f2153b86478c22fa5d048cfa0a7f1fe0cdd399abb6e92ea8378f5660444186e4"
+        }
+      },
+      "representation": {
+        "status": "prepared",
+        "source": "def run_length_encode(values: list) -> list:\n    if not values:\n        return []\n    \n    result = []\n    current = values[0]\n    count = 1\n    \n    for i in range(1, len(values)):\n        if values[i] == current:\n            count += 1\n        else:\n            result.append((current, count))\n            current = values[i]\n            count = 1\n    \n    result.append((current, count))\n    return result\nresult = run_length_encode([4, 4, 4, 7, 7, 4])",
+        "rendered_source": "def run_length_encode(values: list) -> list:\n    if not values:\n        return []\n    \n    result = []\n    current = values[0]\n    count = 1\n    \n    for i in range(1, len(values)):\n        if values[i] == current:\n            count += 1\n        else:\n            result.append((current, count))\n            current = values[i]\n            count = 1\n    \n    result.append((current, count))\n    return result\nresult = run_length_encode([4, 4, 4, 7, 7, 4])",
+        "attestation": {
+          "format": "uroboros.observer-bindings/1",
+          "contract_digest": "e459866eb2557a5e2b12ac07ee3cb6cf55862d9cbf7c77c086eaab31f6e4c4d8",
+          "target": "run_length_encode",
+          "source_sha256": "df37b792c9686b4064e0e65166a631a5f04ea7ca976461a2a57b1210c21c971e",
+          "rendered_sha256": "df37b792c9686b4064e0e65166a631a5f04ea7ca976461a2a57b1210c21c971e",
+          "bindings": []
+        }
+      }
+    },
+    {
+      "path": ".detective/fresh-campaign/live-20261113-pilot-01/arms/inquiry_only/run_length_encode/line/inquiry_01/inquiry.json",
+      "index": 1,
+      "check_index": null,
+      "kind": "inquiry",
+      "experiment": "d98e94a85c0fa87ff057d8c542b1a2d5de899af9adac9ccbef445fcffe866ec5",
+      "original": {
+        "status": "refused",
+        "code": "inquiry:call_not_allowed"
+      },
+      "result": {
+        "status": "returned",
+        "value": {
+          "type": "list",
+          "items": [
+            {
+              "type": "tuple",
+              "items": [
+                {
+                  "type": "int",
+                  "value": "4"
+                },
+                {
+                  "type": "int",
+                  "value": "3"
+                }
+              ]
+            },
+            {
+              "type": "tuple",
+              "items": [
+                {
+                  "type": "int",
+                  "value": "7"
+                },
+                {
+                  "type": "int",
+                  "value": "2"
+                }
+              ]
+            },
+            {
+              "type": "tuple",
+              "items": [
+                {
+                  "type": "int",
+                  "value": "4"
+                },
+                {
+                  "type": "int",
+                  "value": "1"
+                }
+              ]
+            }
+          ]
+        }
+      },
+      "raw_result": {
+        "status": "returned",
+        "value": {
+          "type": "list",
+          "items": [
+            {
+              "type": "tuple",
+              "items": [
+                {
+                  "type": "int",
+                  "value": "4"
+                },
+                {
+                  "type": "int",
+                  "value": "3"
+                }
+              ]
+            },
+            {
+              "type": "tuple",
+              "items": [
+                {
+                  "type": "int",
+                  "value": "7"
+                },
+                {
+                  "type": "int",
+                  "value": "2"
+                }
+              ]
+            },
+            {
+              "type": "tuple",
+              "items": [
+                {
+                  "type": "int",
+                  "value": "4"
+                },
+                {
+                  "type": "int",
+                  "value": "1"
+                }
+              ]
+            }
+          ]
+        }
+      },
+      "migration": {
+        "status": "migrated",
+        "format": "uroboros.inquiry-source/1",
+        "value": {
+          "operation": "execute",
+          "definition": "def run_length_encode(values: list) -> list:\n    if not values:\n        return []\n    \n    result = []\n    current = values[0]\n    count = 1\n    \n    for i in range(1, len(values)):\n        if values[i] == current:\n            count += 1\n        else:\n            result.append((current, count))\n            current = values[i]\n            count = 1\n    \n    result.append((current, count))\n    return result",
+          "call": "run_length_encode([4, 4, 4, 7, 7, 4])",
+          "claim": "",
+          "revision_of": null
+        },
+        "source": "def run_length_encode(values):\n    if not values:\n        return []\n    \n    result = []\n    current = values[0]\n    count = 1\n    \n    for i in range(1, len(values)):\n        if values[i] == current:\n            count += 1\n        else:\n            result.append((current, count))\n            current = values[i]\n            count = 1\n    \n    result.append((current, count))\n    return result\n\nresult = run_length_encode([4, 4, 4, 7, 7, 4])",
+        "rendered_source": "def run_length_encode(values: list) -> list:\n    if not values:\n        return []\n    \n    result = []\n    current = values[0]\n    count = 1\n    \n    for i in range(1, len(values)):\n        if values[i] == current:\n            count += 1\n        else:\n            result.append((current, count))\n            current = values[i]\n            count = 1\n    \n    result.append((current, count))\n    return result\nresult = run_length_encode([4, 4, 4, 7, 7, 4])",
+        "transformation": {
+          "kind": "fixed_signature_header",
+          "original_header": "def run_length_encode(values):",
+          "header": "def run_length_encode(values: list) -> list:",
+          "body_sha256": "22031ebc98f970c0da609296321576def0145c463b6cc7d9de223d87d92ec68a",
+          "call": "run_length_encode([4, 4, 4, 7, 7, 4])",
+          "source_sha256": "d98e94a85c0fa87ff057d8c542b1a2d5de899af9adac9ccbef445fcffe866ec5"
+        }
+      },
+      "representation": {
+        "status": "prepared",
+        "source": "def run_length_encode(values: list) -> list:\n    if not values:\n        return []\n    \n    result = []\n    current = values[0]\n    count = 1\n    \n    for i in range(1, len(values)):\n        if values[i] == current:\n            count += 1\n        else:\n            result.append((current, count))\n            current = values[i]\n            count = 1\n    \n    result.append((current, count))\n    return result\nresult = run_length_encode([4, 4, 4, 7, 7, 4])",
+        "rendered_source": "def run_length_encode(values: list) -> list:\n    if not values:\n        return []\n    \n    result = []\n    current = values[0]\n    count = 1\n    \n    for i in range(1, len(values)):\n        if values[i] == current:\n            count += 1\n        else:\n            result.append((current, count))\n            current = values[i]\n            count = 1\n    \n    result.append((current, count))\n    return result\nresult = run_length_encode([4, 4, 4, 7, 7, 4])",
+        "attestation": {
+          "format": "uroboros.observer-bindings/1",
+          "contract_digest": "e459866eb2557a5e2b12ac07ee3cb6cf55862d9cbf7c77c086eaab31f6e4c4d8",
+          "target": "run_length_encode",
+          "source_sha256": "df37b792c9686b4064e0e65166a631a5f04ea7ca976461a2a57b1210c21c971e",
+          "rendered_sha256": "df37b792c9686b4064e0e65166a631a5f04ea7ca976461a2a57b1210c21c971e",
+          "bindings": []
+        }
+      }
+    },
+    {
+      "path": ".detective/fresh-campaign/live-20261113-pilot-01/arms/inquiry_only/run_length_encode/line/inquiry_02/inquiry.json",
+      "index": 0,
+      "check_index": null,
+      "kind": "inquiry",
+      "experiment": "d98e94a85c0fa87ff057d8c542b1a2d5de899af9adac9ccbef445fcffe866ec5",
+      "original": {
+        "status": "refused",
+        "code": "inquiry:call_not_allowed"
+      },
+      "result": {
+        "status": "returned",
+        "value": {
+          "type": "list",
+          "items": [
+            {
+              "type": "tuple",
+              "items": [
+                {
+                  "type": "int",
+                  "value": "4"
+                },
+                {
+                  "type": "int",
+                  "value": "3"
+                }
+              ]
+            },
+            {
+              "type": "tuple",
+              "items": [
+                {
+                  "type": "int",
+                  "value": "7"
+                },
+                {
+                  "type": "int",
+                  "value": "2"
+                }
+              ]
+            },
+            {
+              "type": "tuple",
+              "items": [
+                {
+                  "type": "int",
+                  "value": "4"
+                },
+                {
+                  "type": "int",
+                  "value": "1"
+                }
+              ]
+            }
+          ]
+        }
+      },
+      "raw_result": {
+        "status": "returned",
+        "value": {
+          "type": "list",
+          "items": [
+            {
+              "type": "tuple",
+              "items": [
+                {
+                  "type": "int",
+                  "value": "4"
+                },
+                {
+                  "type": "int",
+                  "value": "3"
+                }
+              ]
+            },
+            {
+              "type": "tuple",
+              "items": [
+                {
+                  "type": "int",
+                  "value": "7"
+                },
+                {
+                  "type": "int",
+                  "value": "2"
+                }
+              ]
+            },
+            {
+              "type": "tuple",
+              "items": [
+                {
+                  "type": "int",
+                  "value": "4"
+                },
+                {
+                  "type": "int",
+                  "value": "1"
+                }
+              ]
+            }
+          ]
+        }
+      },
+      "migration": {
+        "status": "migrated",
+        "format": "uroboros.inquiry-source/1",
+        "value": {
+          "operation": "execute",
+          "definition": "def run_length_encode(values: list) -> list:\n    if not values:\n        return []\n    \n    result = []\n    current = values[0]\n    count = 1\n    \n    for i in range(1, len(values)):\n        if values[i] == current:\n            count += 1\n        else:\n            result.append((current, count))\n            current = values[i]\n            count = 1\n    \n    result.append((current, count))\n    return result",
+          "call": "run_length_encode([4, 4, 4, 7, 7, 4])",
+          "claim": "",
+          "revision_of": null
+        },
+        "source": "def run_length_encode(values):\n    if not values:\n        return []\n    \n    result = []\n    current = values[0]\n    count = 1\n    \n    for i in range(1, len(values)):\n        if values[i] == current:\n            count += 1\n        else:\n            result.append((current, count))\n            current = values[i]\n            count = 1\n    \n    result.append((current, count))\n    return result\n\nresult = run_length_encode([4, 4, 4, 7, 7, 4])",
+        "rendered_source": "def run_length_encode(values: list) -> list:\n    if not values:\n        return []\n    \n    result = []\n    current = values[0]\n    count = 1\n    \n    for i in range(1, len(values)):\n        if values[i] == current:\n            count += 1\n        else:\n            result.append((current, count))\n            current = values[i]\n            count = 1\n    \n    result.append((current, count))\n    return result\nresult = run_length_encode([4, 4, 4, 7, 7, 4])",
+        "transformation": {
+          "kind": "fixed_signature_header",
+          "original_header": "def run_length_encode(values):",
+          "header": "def run_length_encode(values: list) -> list:",
+          "body_sha256": "22031ebc98f970c0da609296321576def0145c463b6cc7d9de223d87d92ec68a",
+          "call": "run_length_encode([4, 4, 4, 7, 7, 4])",
+          "source_sha256": "d98e94a85c0fa87ff057d8c542b1a2d5de899af9adac9ccbef445fcffe866ec5"
+        }
+      },
+      "representation": {
+        "status": "prepared",
+        "source": "def run_length_encode(values: list) -> list:\n    if not values:\n        return []\n    \n    result = []\n    current = values[0]\n    count = 1\n    \n    for i in range(1, len(values)):\n        if values[i] == current:\n            count += 1\n        else:\n            result.append((current, count))\n            current = values[i]\n            count = 1\n    \n    result.append((current, count))\n    return result\nresult = run_length_encode([4, 4, 4, 7, 7, 4])",
+        "rendered_source": "def run_length_encode(values: list) -> list:\n    if not values:\n        return []\n    \n    result = []\n    current = values[0]\n    count = 1\n    \n    for i in range(1, len(values)):\n        if values[i] == current:\n            count += 1\n        else:\n            result.append((current, count))\n            current = values[i]\n            count = 1\n    \n    result.append((current, count))\n    return result\nresult = run_length_encode([4, 4, 4, 7, 7, 4])",
+        "attestation": {
+          "format": "uroboros.observer-bindings/1",
+          "contract_digest": "e459866eb2557a5e2b12ac07ee3cb6cf55862d9cbf7c77c086eaab31f6e4c4d8",
+          "target": "run_length_encode",
+          "source_sha256": "df37b792c9686b4064e0e65166a631a5f04ea7ca976461a2a57b1210c21c971e",
+          "rendered_sha256": "df37b792c9686b4064e0e65166a631a5f04ea7ca976461a2a57b1210c21c971e",
+          "bindings": []
+        }
+      }
+    },
+    {
+      "path": ".detective/fresh-campaign/live-20261113-pilot-01/arms/inquiry_only/run_length_encode/line/inquiry_02/inquiry.json",
+      "index": 1,
+      "check_index": null,
+      "kind": "inquiry",
+      "experiment": "d98e94a85c0fa87ff057d8c542b1a2d5de899af9adac9ccbef445fcffe866ec5",
+      "original": {
+        "status": "refused",
+        "code": "inquiry:call_not_allowed"
+      },
+      "result": {
+        "status": "returned",
+        "value": {
+          "type": "list",
+          "items": [
+            {
+              "type": "tuple",
+              "items": [
+                {
+                  "type": "int",
+                  "value": "4"
+                },
+                {
+                  "type": "int",
+                  "value": "3"
+                }
+              ]
+            },
+            {
+              "type": "tuple",
+              "items": [
+                {
+                  "type": "int",
+                  "value": "7"
+                },
+                {
+                  "type": "int",
+                  "value": "2"
+                }
+              ]
+            },
+            {
+              "type": "tuple",
+              "items": [
+                {
+                  "type": "int",
+                  "value": "4"
+                },
+                {
+                  "type": "int",
+                  "value": "1"
+                }
+              ]
+            }
+          ]
+        }
+      },
+      "raw_result": {
+        "status": "returned",
+        "value": {
+          "type": "list",
+          "items": [
+            {
+              "type": "tuple",
+              "items": [
+                {
+                  "type": "int",
+                  "value": "4"
+                },
+                {
+                  "type": "int",
+                  "value": "3"
+                }
+              ]
+            },
+            {
+              "type": "tuple",
+              "items": [
+                {
+                  "type": "int",
+                  "value": "7"
+                },
+                {
+                  "type": "int",
+                  "value": "2"
+                }
+              ]
+            },
+            {
+              "type": "tuple",
+              "items": [
+                {
+                  "type": "int",
+                  "value": "4"
+                },
+                {
+                  "type": "int",
+                  "value": "1"
+                }
+              ]
+            }
+          ]
+        }
+      },
+      "migration": {
+        "status": "migrated",
+        "format": "uroboros.inquiry-source/1",
+        "value": {
+          "operation": "execute",
+          "definition": "def run_length_encode(values: list) -> list:\n    if not values:\n        return []\n    \n    result = []\n    current = values[0]\n    count = 1\n    \n    for i in range(1, len(values)):\n        if values[i] == current:\n            count += 1\n        else:\n            result.append((current, count))\n            current = values[i]\n            count = 1\n    \n    result.append((current, count))\n    return result",
+          "call": "run_length_encode([4, 4, 4, 7, 7, 4])",
+          "claim": "",
+          "revision_of": null
+        },
+        "source": "def run_length_encode(values):\n    if not values:\n        return []\n    \n    result = []\n    current = values[0]\n    count = 1\n    \n    for i in range(1, len(values)):\n        if values[i] == current:\n            count += 1\n        else:\n            result.append((current, count))\n            current = values[i]\n            count = 1\n    \n    result.append((current, count))\n    return result\n\nresult = run_length_encode([4, 4, 4, 7, 7, 4])",
+        "rendered_source": "def run_length_encode(values: list) -> list:\n    if not values:\n        return []\n    \n    result = []\n    current = values[0]\n    count = 1\n    \n    for i in range(1, len(values)):\n        if values[i] == current:\n            count += 1\n        else:\n            result.append((current, count))\n            current = values[i]\n            count = 1\n    \n    result.append((current, count))\n    return result\nresult = run_length_encode([4, 4, 4, 7, 7, 4])",
+        "transformation": {
+          "kind": "fixed_signature_header",
+          "original_header": "def run_length_encode(values):",
+          "header": "def run_length_encode(values: list) -> list:",
+          "body_sha256": "22031ebc98f970c0da609296321576def0145c463b6cc7d9de223d87d92ec68a",
+          "call": "run_length_encode([4, 4, 4, 7, 7, 4])",
+          "source_sha256": "d98e94a85c0fa87ff057d8c542b1a2d5de899af9adac9ccbef445fcffe866ec5"
+        }
+      },
+      "representation": {
+        "status": "prepared",
+        "source": "def run_length_encode(values: list) -> list:\n    if not values:\n        return []\n    \n    result = []\n    current = values[0]\n    count = 1\n    \n    for i in range(1, len(values)):\n        if values[i] == current:\n            count += 1\n        else:\n            result.append((current, count))\n            current = values[i]\n            count = 1\n    \n    result.append((current, count))\n    return result\nresult = run_length_encode([4, 4, 4, 7, 7, 4])",
+        "rendered_source": "def run_length_encode(values: list) -> list:\n    if not values:\n        return []\n    \n    result = []\n    current = values[0]\n    count = 1\n    \n    for i in range(1, len(values)):\n        if values[i] == current:\n            count += 1\n        else:\n            result.append((current, count))\n            current = values[i]\n            count = 1\n    \n    result.append((current, count))\n    return result\nresult = run_length_encode([4, 4, 4, 7, 7, 4])",
+        "attestation": {
+          "format": "uroboros.observer-bindings/1",
+          "contract_digest": "e459866eb2557a5e2b12ac07ee3cb6cf55862d9cbf7c77c086eaab31f6e4c4d8",
+          "target": "run_length_encode",
+          "source_sha256": "df37b792c9686b4064e0e65166a631a5f04ea7ca976461a2a57b1210c21c971e",
+          "rendered_sha256": "df37b792c9686b4064e0e65166a631a5f04ea7ca976461a2a57b1210c21c971e",
+          "bindings": []
+        }
+      }
+    },
+    {
+      "path": ".detective/fresh-campaign/local4b-followup-01/01-run_length_encode-inquiry-2/project/attempt_00/inquiry_01/inquiry.json",
+      "index": 0,
+      "check_index": null,
+      "kind": "inquiry",
+      "experiment": "e0e80ca69fca1579ff4fdcffec56b0f7200a9b342ce708aa2c4ed20a10ee6ea4",
+      "original": {
+        "status": "refused",
+        "code": "inquiry:function_shape"
+      },
+      "result": {
+        "status": "returned",
+        "value": {
+          "type": "list",
+          "items": [
+            {
+              "type": "tuple",
+              "items": [
+                {
+                  "type": "int",
+                  "value": "4"
+                },
+                {
+                  "type": "int",
+                  "value": "2"
+                }
+              ]
+            },
+            {
+              "type": "tuple",
+              "items": [
+                {
+                  "type": "int",
+                  "value": "7"
+                },
+                {
+                  "type": "int",
+                  "value": "1"
+                }
+              ]
+            },
+            {
+              "type": "tuple",
+              "items": [
+                {
+                  "type": "int",
+                  "value": "4"
+                },
+                {
+                  "type": "int",
+                  "value": "1"
+                }
+              ]
+            }
+          ]
+        }
+      },
+      "raw_result": {
+        "status": "refused",
+        "code": "inquiry:function_shape"
+      },
+      "migration": {
+        "status": "migrated",
+        "format": "uroboros.inquiry-source/1",
+        "value": {
+          "operation": "execute",
+          "definition": "def run_length_encode(values: list) -> list:\n    if not values:\n        return []\n    result = []\n    current = values[0]\n    count = 1\n    for i in range(1, len(values)):\n        if values[i] == current:\n            count += 1\n        else:\n            result.append((current, count))\n            current = values[i]\n            count = 1\n    result.append((current, count))\n    return result",
+          "call": "run_length_encode([4, 4, 7, 4])",
+          "claim": "",
+          "revision_of": null
+        },
+        "source": "def run_length_encode(values: list[int]) -> list[tuple[int, int]]:\n    if not values:\n        return []\n    result = []\n    current = values[0]\n    count = 1\n    for i in range(1, len(values)):\n        if values[i] == current:\n            count += 1\n        else:\n            result.append((current, count))\n            current = values[i]\n            count = 1\n    result.append((current, count))\n    return result\nresult = run_length_encode([4, 4, 7, 4])",
+        "rendered_source": "def run_length_encode(values: list) -> list:\n    if not values:\n        return []\n    result = []\n    current = values[0]\n    count = 1\n    for i in range(1, len(values)):\n        if values[i] == current:\n            count += 1\n        else:\n            result.append((current, count))\n            current = values[i]\n            count = 1\n    result.append((current, count))\n    return result\nresult = run_length_encode([4, 4, 7, 4])",
+        "transformation": {
+          "kind": "fixed_signature_header",
+          "original_header": "def run_length_encode(values: list[int]) -> list[tuple[int, int]]:",
+          "header": "def run_length_encode(values: list) -> list:",
+          "body_sha256": "7acea0f70dc83604e70bc0b7c109d95c0b9bdadf7a6a6b58a44445decae03dbb",
+          "call": "run_length_encode([4, 4, 7, 4])",
+          "source_sha256": "e0e80ca69fca1579ff4fdcffec56b0f7200a9b342ce708aa2c4ed20a10ee6ea4"
+        }
+      },
+      "representation": {
+        "status": "prepared",
+        "source": "def run_length_encode(values: list) -> list:\n    if not values:\n        return []\n    result = []\n    current = values[0]\n    count = 1\n    for i in range(1, len(values)):\n        if values[i] == current:\n            count += 1\n        else:\n            result.append((current, count))\n            current = values[i]\n            count = 1\n    result.append((current, count))\n    return result\nresult = run_length_encode([4, 4, 7, 4])",
+        "rendered_source": "def run_length_encode(values: list) -> list:\n    if not values:\n        return []\n    result = []\n    current = values[0]\n    count = 1\n    for i in range(1, len(values)):\n        if values[i] == current:\n            count += 1\n        else:\n            result.append((current, count))\n            current = values[i]\n            count = 1\n    result.append((current, count))\n    return result\nresult = run_length_encode([4, 4, 7, 4])",
+        "attestation": {
+          "format": "uroboros.observer-bindings/1",
+          "contract_digest": "e459866eb2557a5e2b12ac07ee3cb6cf55862d9cbf7c77c086eaab31f6e4c4d8",
+          "target": "run_length_encode",
+          "source_sha256": "082999211a0af231c81b2c28e9bf865e24ba6a682da3a0dc4c26989dd79f7fd9",
+          "rendered_sha256": "082999211a0af231c81b2c28e9bf865e24ba6a682da3a0dc4c26989dd79f7fd9",
+          "bindings": []
+        }
+      }
+    },
+    {
+      "path": ".detective/fresh-campaign/local4b-followup-01/01-run_length_encode-inquiry-2/project/attempt_00/inquiry_01/inquiry.json",
+      "index": 1,
+      "check_index": null,
+      "kind": "inquiry",
+      "experiment": "dc9f4657685608bac0596c9321b7e9e51e1dee835f6bbfaeb72b3e801820fd98",
+      "original": {
+        "status": "returned",
+        "value": {
+          "type": "list",
+          "items": [
+            {
+              "type": "tuple",
+              "items": [
+                {
+                  "type": "int",
+                  "value": "4"
+                },
+                {
+                  "type": "int",
+                  "value": "2"
+                }
+              ]
+            },
+            {
+              "type": "tuple",
+              "items": [
+                {
+                  "type": "int",
+                  "value": "7"
+                },
+                {
+                  "type": "int",
+                  "value": "1"
+                }
+              ]
+            },
+            {
+              "type": "tuple",
+              "items": [
+                {
+                  "type": "int",
+                  "value": "4"
+                },
+                {
+                  "type": "int",
+                  "value": "1"
+                }
+              ]
+            }
+          ]
+        }
+      },
+      "result": {
+        "status": "returned",
+        "value": {
+          "type": "list",
+          "items": [
+            {
+              "type": "tuple",
+              "items": [
+                {
+                  "type": "int",
+                  "value": "4"
+                },
+                {
+                  "type": "int",
+                  "value": "2"
+                }
+              ]
+            },
+            {
+              "type": "tuple",
+              "items": [
+                {
+                  "type": "int",
+                  "value": "7"
+                },
+                {
+                  "type": "int",
+                  "value": "1"
+                }
+              ]
+            },
+            {
+              "type": "tuple",
+              "items": [
+                {
+                  "type": "int",
+                  "value": "4"
+                },
+                {
+                  "type": "int",
+                  "value": "1"
+                }
+              ]
+            }
+          ]
+        }
+      },
+      "raw_result": {
+        "status": "returned",
+        "value": {
+          "type": "list",
+          "items": [
+            {
+              "type": "tuple",
+              "items": [
+                {
+                  "type": "int",
+                  "value": "4"
+                },
+                {
+                  "type": "int",
+                  "value": "2"
+                }
+              ]
+            },
+            {
+              "type": "tuple",
+              "items": [
+                {
+                  "type": "int",
+                  "value": "7"
+                },
+                {
+                  "type": "int",
+                  "value": "1"
+                }
+              ]
+            },
+            {
+              "type": "tuple",
+              "items": [
+                {
+                  "type": "int",
+                  "value": "4"
+                },
+                {
+                  "type": "int",
+                  "value": "1"
+                }
+              ]
+            }
+          ]
+        }
+      },
+      "migration": {
+        "status": "migrated",
+        "format": "uroboros.inquiry-source/1",
+        "value": {
+          "operation": "execute",
+          "definition": "def run_length_encode(values: list) -> list:\n    if not values:\n        return []\n    result = []\n    current = values[0]\n    count = 1\n    for i in range(1, len(values)):\n        if values[i] == current:\n            count += 1\n        else:\n            result.append((current, count))\n            current = values[i]\n            count = 1\n    result.append((current, count))\n    return result",
+          "call": "run_length_encode([4, 4, 7, 4])",
+          "claim": "",
+          "revision_of": null
+        },
+        "source": "def run_length_encode(values):\n    if not values:\n        return []\n    result = []\n    current = values[0]\n    count = 1\n    for i in range(1, len(values)):\n        if values[i] == current:\n            count += 1\n        else:\n            result.append((current, count))\n            current = values[i]\n            count = 1\n    result.append((current, count))\n    return result\nresult = run_length_encode([4, 4, 7, 4])",
+        "rendered_source": "def run_length_encode(values: list) -> list:\n    if not values:\n        return []\n    result = []\n    current = values[0]\n    count = 1\n    for i in range(1, len(values)):\n        if values[i] == current:\n            count += 1\n        else:\n            result.append((current, count))\n            current = values[i]\n            count = 1\n    result.append((current, count))\n    return result\nresult = run_length_encode([4, 4, 7, 4])",
+        "transformation": {
+          "kind": "fixed_signature_header",
+          "original_header": "def run_length_encode(values):",
+          "header": "def run_length_encode(values: list) -> list:",
+          "body_sha256": "7acea0f70dc83604e70bc0b7c109d95c0b9bdadf7a6a6b58a44445decae03dbb",
+          "call": "run_length_encode([4, 4, 7, 4])",
+          "source_sha256": "dc9f4657685608bac0596c9321b7e9e51e1dee835f6bbfaeb72b3e801820fd98"
+        }
+      },
+      "representation": {
+        "status": "prepared",
+        "source": "def run_length_encode(values: list) -> list:\n    if not values:\n        return []\n    result = []\n    current = values[0]\n    count = 1\n    for i in range(1, len(values)):\n        if values[i] == current:\n            count += 1\n        else:\n            result.append((current, count))\n            current = values[i]\n            count = 1\n    result.append((current, count))\n    return result\nresult = run_length_encode([4, 4, 7, 4])",
+        "rendered_source": "def run_length_encode(values: list) -> list:\n    if not values:\n        return []\n    result = []\n    current = values[0]\n    count = 1\n    for i in range(1, len(values)):\n        if values[i] == current:\n            count += 1\n        else:\n            result.append((current, count))\n            current = values[i]\n            count = 1\n    result.append((current, count))\n    return result\nresult = run_length_encode([4, 4, 7, 4])",
+        "attestation": {
+          "format": "uroboros.observer-bindings/1",
+          "contract_digest": "e459866eb2557a5e2b12ac07ee3cb6cf55862d9cbf7c77c086eaab31f6e4c4d8",
+          "target": "run_length_encode",
+          "source_sha256": "082999211a0af231c81b2c28e9bf865e24ba6a682da3a0dc4c26989dd79f7fd9",
+          "rendered_sha256": "082999211a0af231c81b2c28e9bf865e24ba6a682da3a0dc4c26989dd79f7fd9",
+          "bindings": []
+        }
+      }
+    },
+    {
+      "path": ".detective/fresh-campaign/local4b-inquiry-progress-03/00-split_escaped-inquiry-2/project/attempt_00/inquiry_01/inquiry.json",
+      "index": 0,
+      "check_index": null,
+      "kind": "inquiry",
+      "experiment": "bd22cdd636412be80b355ea54500b7cd7d560b0af10494f138b40cc6e29c511d",
+      "original": {
+        "status": "refused",
+        "code": "inquiry:function_shape"
+      },
+      "result": {
+        "status": "excluded",
+        "code": "inquiry_schema:migration_shape"
+      },
+      "raw_result": {
+        "status": "refused",
+        "code": "inquiry:function_shape"
+      },
+      "migration": {
+        "status": "refused",
+        "code": "inquiry_schema:migration_shape"
+      }
+    },
+    {
+      "path": ".detective/fresh-campaign/local4b-inquiry-progress-03/00-split_escaped-inquiry-2/project/attempt_00/inquiry_01/inquiry.json",
+      "index": 1,
+      "check_index": null,
+      "kind": "inquiry",
+      "experiment": "8e6352fc253099fb4f552573d024493e6198c4bf57a769c8116afa17948121dc",
+      "original": {
+        "status": "refused",
+        "code": "inquiry:syntax_not_allowed:JoinedStr"
+      },
+      "result": {
+        "status": "refused",
+        "code": "inquiry:syntax_not_allowed:JoinedStr"
+      },
+      "raw_result": {
+        "status": "refused",
+        "code": "inquiry:syntax_not_allowed:JoinedStr"
+      },
+      "migration": {
+        "status": "migrated",
+        "format": "uroboros.inquiry-source/1",
+        "value": {
+          "operation": "execute",
+          "definition": "def split_escaped(text: str) -> list:\n    if not text:\n        return ['']\n    \n    result = []\n    current_field = ''\n    i = 0\n    n = len(text)\n    \n    while i < n:\n        char = text[i]\n        \n        # Check for escape sequence\n        if char == '\\\\':\n            # Look ahead to see what is being escaped\n            if i + 1 < n:\n                next_char = text[i + 1]\n                if next_char in ',\\\\':\n                    # Valid escape: add the escaped character and skip both chars\n                    current_field += next_char\n                    i += 2\n                    continue\n                else:\n                    # Invalid escape character\n                    raise ValueError(f\"Invalid escape character: {next_char}\")\n            else:\n                # Trailing backslash\n                raise ValueError(\"Trailing backslash\")\n        elif char == ',':\n            # Unescaped comma: end of field\n            result.append(current_field)\n            current_field = ''\n            i += 1\n        else:\n            # Regular character\n            current_field += char\n            i += 1\n    \n    # Append the last field\n    result.append(current_field)\n    return result",
+          "call": "split_escaped('red\\\\,green,blue')",
+          "claim": "",
+          "revision_of": null
+        },
+        "source": "def split_escaped(text: str) -> list:\n    if not text:\n        return ['']\n    \n    result = []\n    current_field = ''\n    i = 0\n    n = len(text)\n    \n    while i < n:\n        char = text[i]\n        \n        # Check for escape sequence\n        if char == '\\\\':\n            # Look ahead to see what is being escaped\n            if i + 1 < n:\n                next_char = text[i + 1]\n                if next_char in ',\\\\':\n                    # Valid escape: add the escaped character and skip both chars\n                    current_field += next_char\n                    i += 2\n                    continue\n                else:\n                    # Invalid escape character\n                    raise ValueError(f\"Invalid escape character: {next_char}\")\n            else:\n                # Trailing backslash\n                raise ValueError(\"Trailing backslash\")\n        elif char == ',':\n            # Unescaped comma: end of field\n            result.append(current_field)\n            current_field = ''\n            i += 1\n        else:\n            # Regular character\n            current_field += char\n            i += 1\n    \n    # Append the last field\n    result.append(current_field)\n    return result\n\nresult = split_escaped('red\\\\,green,blue')",
+        "rendered_source": "def split_escaped(text: str) -> list:\n    if not text:\n        return ['']\n    \n    result = []\n    current_field = ''\n    i = 0\n    n = len(text)\n    \n    while i < n:\n        char = text[i]\n        \n        # Check for escape sequence\n        if char == '\\\\':\n            # Look ahead to see what is being escaped\n            if i + 1 < n:\n                next_char = text[i + 1]\n                if next_char in ',\\\\':\n                    # Valid escape: add the escaped character and skip both chars\n                    current_field += next_char\n                    i += 2\n                    continue\n                else:\n                    # Invalid escape character\n                    raise ValueError(f\"Invalid escape character: {next_char}\")\n            else:\n                # Trailing backslash\n                raise ValueError(\"Trailing backslash\")\n        elif char == ',':\n            # Unescaped comma: end of field\n            result.append(current_field)\n            current_field = ''\n            i += 1\n        else:\n            # Regular character\n            current_field += char\n            i += 1\n    \n    # Append the last field\n    result.append(current_field)\n    return result\nresult = split_escaped('red\\\\,green,blue')",
+        "transformation": {
+          "kind": "fixed_signature_header",
+          "original_header": "def split_escaped(text: str) -> list:",
+          "header": "def split_escaped(text: str) -> list:",
+          "body_sha256": "761521ee045db8358249b94af6aec1d170a1560bf574f58e2265f348e66b626e",
+          "call": "split_escaped('red\\\\,green,blue')",
+          "source_sha256": "8e6352fc253099fb4f552573d024493e6198c4bf57a769c8116afa17948121dc"
+        }
+      },
+      "representation": {
+        "status": "prepared",
+        "source": "def split_escaped(text: str) -> list:\n    if not text:\n        return ['']\n    \n    result = []\n    current_field = ''\n    i = 0\n    n = len(text)\n    \n    while i < n:\n        char = text[i]\n        \n        # Check for escape sequence\n        if char == '\\\\':\n            # Look ahead to see what is being escaped\n            if i + 1 < n:\n                next_char = text[i + 1]\n                if next_char in ',\\\\':\n                    # Valid escape: add the escaped character and skip both chars\n                    current_field += next_char\n                    i += 2\n                    continue\n                else:\n                    # Invalid escape character\n                    raise ValueError(f\"Invalid escape character: {next_char}\")\n            else:\n                # Trailing backslash\n                raise ValueError(\"Trailing backslash\")\n        elif char == ',':\n            # Unescaped comma: end of field\n            result.append(current_field)\n            current_field = ''\n            i += 1\n        else:\n            # Regular character\n            current_field += char\n            i += 1\n    \n    # Append the last field\n    result.append(current_field)\n    return result\nresult = split_escaped('red\\\\,green,blue')",
+        "rendered_source": "def split_escaped(text: str) -> list:\n    if not text:\n        return ['']\n    \n    result = []\n    current_field = ''\n    i = 0\n    n = len(text)\n    \n    while i < n:\n        char = text[i]\n        \n        # Check for escape sequence\n        if char == '\\\\':\n            # Look ahead to see what is being escaped\n            if i + 1 < n:\n                next_char = text[i + 1]\n                if next_char in ',\\\\':\n                    # Valid escape: add the escaped character and skip both chars\n                    current_field += next_char\n                    i += 2\n                    continue\n                else:\n                    # Invalid escape character\n                    raise ValueError(f\"Invalid escape character: {next_char}\")\n            else:\n                # Trailing backslash\n                raise ValueError(\"Trailing backslash\")\n        elif char == ',':\n            # Unescaped comma: end of field\n            result.append(current_field)\n            current_field = ''\n            i += 1\n        else:\n            # Regular character\n            current_field += char\n            i += 1\n    \n    # Append the last field\n    result.append(current_field)\n    return result\nresult = split_escaped('red\\\\,green,blue')",
+        "attestation": {
+          "format": "uroboros.observer-bindings/1",
+          "contract_digest": "ee91025398a9dc7b09b417eb9b4faf61062e3e7952a2c9e4fa34da68c1c4395f",
+          "target": "split_escaped",
+          "source_sha256": "a4f38f076a9c87f218d70f680960eb60e87952847f2ae95b1c3f0f0489c13bcd",
+          "rendered_sha256": "a4f38f076a9c87f218d70f680960eb60e87952847f2ae95b1c3f0f0489c13bcd",
+          "bindings": []
+        }
+      }
+    },
+    {
+      "path": ".detective/fresh-campaign/local4b-inquiry-progress-03/01-run_length_encode-inquiry-2/project/attempt_00/inquiry_01/inquiry.json",
+      "index": 0,
+      "check_index": null,
+      "kind": "inquiry",
+      "experiment": "c7d1602f5358a2bd51122f39c5c2e21ce2cfb935e4818245369f5f4d20b5c732",
+      "original": {
+        "status": "refused",
+        "code": "inquiry:function_shape"
+      },
+      "result": {
+        "status": "returned",
+        "value": {
+          "type": "list",
+          "items": [
+            {
+              "type": "tuple",
+              "items": [
+                {
+                  "type": "int",
+                  "value": "4"
+                },
+                {
+                  "type": "int",
+                  "value": "2"
+                }
+              ]
+            },
+            {
+              "type": "tuple",
+              "items": [
+                {
+                  "type": "int",
+                  "value": "7"
+                },
+                {
+                  "type": "int",
+                  "value": "1"
+                }
+              ]
+            },
+            {
+              "type": "tuple",
+              "items": [
+                {
+                  "type": "int",
+                  "value": "4"
+                },
+                {
+                  "type": "int",
+                  "value": "1"
+                }
+              ]
+            }
+          ]
+        }
+      },
+      "raw_result": {
+        "status": "refused",
+        "code": "inquiry:function_shape"
+      },
+      "migration": {
+        "status": "migrated",
+        "format": "uroboros.inquiry-source/1",
+        "value": {
+          "operation": "execute",
+          "definition": "def run_length_encode(values: list) -> list:\n    if not values:\n        return []\n    result = []\n    current_value = values[0]\n    count = 1\n    for i in range(1, len(values)):\n        if values[i] == current_value:\n            count += 1\n        else:\n            result.append((current_value, count))\n            current_value = values[i]\n            count = 1\n    result.append((current_value, count))\n    return result",
+          "call": "run_length_encode([4, 4, 7, 4])",
+          "claim": "",
+          "revision_of": null
+        },
+        "source": "def run_length_encode(values: list[int]) -> list[tuple[int, int]]:\n    if not values:\n        return []\n    result = []\n    current_value = values[0]\n    count = 1\n    for i in range(1, len(values)):\n        if values[i] == current_value:\n            count += 1\n        else:\n            result.append((current_value, count))\n            current_value = values[i]\n            count = 1\n    result.append((current_value, count))\n    return result\n\nresult = run_length_encode([4, 4, 7, 4])",
+        "rendered_source": "def run_length_encode(values: list) -> list:\n    if not values:\n        return []\n    result = []\n    current_value = values[0]\n    count = 1\n    for i in range(1, len(values)):\n        if values[i] == current_value:\n            count += 1\n        else:\n            result.append((current_value, count))\n            current_value = values[i]\n            count = 1\n    result.append((current_value, count))\n    return result\nresult = run_length_encode([4, 4, 7, 4])",
+        "transformation": {
+          "kind": "fixed_signature_header",
+          "original_header": "def run_length_encode(values: list[int]) -> list[tuple[int, int]]:",
+          "header": "def run_length_encode(values: list) -> list:",
+          "body_sha256": "dca08cb8aba220631074dc99f6b4001a77567907410334b5d65faeee00750e9e",
+          "call": "run_length_encode([4, 4, 7, 4])",
+          "source_sha256": "c7d1602f5358a2bd51122f39c5c2e21ce2cfb935e4818245369f5f4d20b5c732"
+        }
+      },
+      "representation": {
+        "status": "prepared",
+        "source": "def run_length_encode(values: list) -> list:\n    if not values:\n        return []\n    result = []\n    current_value = values[0]\n    count = 1\n    for i in range(1, len(values)):\n        if values[i] == current_value:\n            count += 1\n        else:\n            result.append((current_value, count))\n            current_value = values[i]\n            count = 1\n    result.append((current_value, count))\n    return result\nresult = run_length_encode([4, 4, 7, 4])",
+        "rendered_source": "def run_length_encode(values: list) -> list:\n    if not values:\n        return []\n    result = []\n    current_value = values[0]\n    count = 1\n    for i in range(1, len(values)):\n        if values[i] == current_value:\n            count += 1\n        else:\n            result.append((current_value, count))\n            current_value = values[i]\n            count = 1\n    result.append((current_value, count))\n    return result\nresult = run_length_encode([4, 4, 7, 4])",
+        "attestation": {
+          "format": "uroboros.observer-bindings/1",
+          "contract_digest": "e459866eb2557a5e2b12ac07ee3cb6cf55862d9cbf7c77c086eaab31f6e4c4d8",
+          "target": "run_length_encode",
+          "source_sha256": "e764abc905f0040c9cf0c4ff24261eb522977e1815d84dcb9748d2db6c2facd6",
+          "rendered_sha256": "e764abc905f0040c9cf0c4ff24261eb522977e1815d84dcb9748d2db6c2facd6",
+          "bindings": []
+        }
+      }
+    },
+    {
+      "path": ".detective/fresh-campaign/local4b-inquiry-progress-03/01-run_length_encode-inquiry-2/project/attempt_00/inquiry_01/inquiry.json",
+      "index": 1,
+      "check_index": null,
+      "kind": "inquiry",
+      "experiment": "d3cc3ca4653a0e71e78f2e0a8cded5219db1fa4952558cde79a6a69931380e64",
+      "original": {
+        "status": "returned",
+        "value": {
+          "type": "list",
+          "items": [
+            {
+              "type": "tuple",
+              "items": [
+                {
+                  "type": "int",
+                  "value": "4"
+                },
+                {
+                  "type": "int",
+                  "value": "2"
+                }
+              ]
+            },
+            {
+              "type": "tuple",
+              "items": [
+                {
+                  "type": "int",
+                  "value": "7"
+                },
+                {
+                  "type": "int",
+                  "value": "1"
+                }
+              ]
+            },
+            {
+              "type": "tuple",
+              "items": [
+                {
+                  "type": "int",
+                  "value": "4"
+                },
+                {
+                  "type": "int",
+                  "value": "1"
+                }
+              ]
+            }
+          ]
+        }
+      },
+      "result": {
+        "status": "returned",
+        "value": {
+          "type": "list",
+          "items": [
+            {
+              "type": "tuple",
+              "items": [
+                {
+                  "type": "int",
+                  "value": "4"
+                },
+                {
+                  "type": "int",
+                  "value": "2"
+                }
+              ]
+            },
+            {
+              "type": "tuple",
+              "items": [
+                {
+                  "type": "int",
+                  "value": "7"
+                },
+                {
+                  "type": "int",
+                  "value": "1"
+                }
+              ]
+            },
+            {
+              "type": "tuple",
+              "items": [
+                {
+                  "type": "int",
+                  "value": "4"
+                },
+                {
+                  "type": "int",
+                  "value": "1"
+                }
+              ]
+            }
+          ]
+        }
+      },
+      "raw_result": {
+        "status": "returned",
+        "value": {
+          "type": "list",
+          "items": [
+            {
+              "type": "tuple",
+              "items": [
+                {
+                  "type": "int",
+                  "value": "4"
+                },
+                {
+                  "type": "int",
+                  "value": "2"
+                }
+              ]
+            },
+            {
+              "type": "tuple",
+              "items": [
+                {
+                  "type": "int",
+                  "value": "7"
+                },
+                {
+                  "type": "int",
+                  "value": "1"
+                }
+              ]
+            },
+            {
+              "type": "tuple",
+              "items": [
+                {
+                  "type": "int",
+                  "value": "4"
+                },
+                {
+                  "type": "int",
+                  "value": "1"
+                }
+              ]
+            }
+          ]
+        }
+      },
+      "migration": {
+        "status": "migrated",
+        "format": "uroboros.inquiry-source/1",
+        "value": {
+          "operation": "execute",
+          "definition": "def run_length_encode(values: list) -> list:\n    if not values:\n        return []\n    result = []\n    current_value = values[0]\n    count = 1\n    for i in range(1, len(values)):\n        if values[i] == current_value:\n            count += 1\n        else:\n            result.append((current_value, count))\n            current_value = values[i]\n            count = 1\n    result.append((current_value, count))\n    return result",
+          "call": "run_length_encode([4, 4, 7, 4])",
+          "claim": "",
+          "revision_of": null
+        },
+        "source": "def run_length_encode(values):\n    if not values:\n        return []\n    result = []\n    current_value = values[0]\n    count = 1\n    for i in range(1, len(values)):\n        if values[i] == current_value:\n            count += 1\n        else:\n            result.append((current_value, count))\n            current_value = values[i]\n            count = 1\n    result.append((current_value, count))\n    return result\n\nresult = run_length_encode([4, 4, 7, 4])",
+        "rendered_source": "def run_length_encode(values: list) -> list:\n    if not values:\n        return []\n    result = []\n    current_value = values[0]\n    count = 1\n    for i in range(1, len(values)):\n        if values[i] == current_value:\n            count += 1\n        else:\n            result.append((current_value, count))\n            current_value = values[i]\n            count = 1\n    result.append((current_value, count))\n    return result\nresult = run_length_encode([4, 4, 7, 4])",
+        "transformation": {
+          "kind": "fixed_signature_header",
+          "original_header": "def run_length_encode(values):",
+          "header": "def run_length_encode(values: list) -> list:",
+          "body_sha256": "dca08cb8aba220631074dc99f6b4001a77567907410334b5d65faeee00750e9e",
+          "call": "run_length_encode([4, 4, 7, 4])",
+          "source_sha256": "d3cc3ca4653a0e71e78f2e0a8cded5219db1fa4952558cde79a6a69931380e64"
+        }
+      },
+      "representation": {
+        "status": "prepared",
+        "source": "def run_length_encode(values: list) -> list:\n    if not values:\n        return []\n    result = []\n    current_value = values[0]\n    count = 1\n    for i in range(1, len(values)):\n        if values[i] == current_value:\n            count += 1\n        else:\n            result.append((current_value, count))\n            current_value = values[i]\n            count = 1\n    result.append((current_value, count))\n    return result\nresult = run_length_encode([4, 4, 7, 4])",
+        "rendered_source": "def run_length_encode(values: list) -> list:\n    if not values:\n        return []\n    result = []\n    current_value = values[0]\n    count = 1\n    for i in range(1, len(values)):\n        if values[i] == current_value:\n            count += 1\n        else:\n            result.append((current_value, count))\n            current_value = values[i]\n            count = 1\n    result.append((current_value, count))\n    return result\nresult = run_length_encode([4, 4, 7, 4])",
+        "attestation": {
+          "format": "uroboros.observer-bindings/1",
+          "contract_digest": "e459866eb2557a5e2b12ac07ee3cb6cf55862d9cbf7c77c086eaab31f6e4c4d8",
+          "target": "run_length_encode",
+          "source_sha256": "e764abc905f0040c9cf0c4ff24261eb522977e1815d84dcb9748d2db6c2facd6",
+          "rendered_sha256": "e764abc905f0040c9cf0c4ff24261eb522977e1815d84dcb9748d2db6c2facd6",
+          "bindings": []
+        }
+      }
+    },
+    {
+      "path": ".detective/fresh-campaign/local4b-postfix-01/project/attempt_00/inquiry_01/inquiry.json",
+      "index": 0,
+      "check_index": null,
+      "kind": "inquiry",
+      "experiment": "e6d5b4f5d76f2e527c1c6a561290bead8d25d8f1623a18d80da1c3676fb3655a",
+      "original": {
+        "status": "refused",
+        "code": "inquiry:attribute_not_allowed"
+      },
+      "result": {
+        "status": "excluded",
+        "code": "inquiry_schema:migration_shape"
+      },
+      "raw_result": {
+        "status": "refused",
+        "code": "inquiry:attribute_not_allowed"
+      },
+      "migration": {
+        "status": "refused",
+        "code": "inquiry_schema:migration_shape"
+      }
+    },
+    {
+      "path": ".detective/fresh-campaign/local4b-postfix-01/project/attempt_00/inquiry_01/inquiry.json",
+      "index": 1,
+      "check_index": null,
+      "kind": "inquiry",
+      "experiment": "e6d5b4f5d76f2e527c1c6a561290bead8d25d8f1623a18d80da1c3676fb3655a",
+      "original": {
+        "status": "refused",
+        "code": "inquiry:attribute_not_allowed"
+      },
+      "result": {
+        "status": "excluded",
+        "code": "inquiry_schema:migration_shape"
+      },
+      "raw_result": {
+        "status": "refused",
+        "code": "inquiry:attribute_not_allowed"
+      },
+      "migration": {
+        "status": "refused",
+        "code": "inquiry_schema:migration_shape"
+      }
+    },
+    {
+      "path": ".detective/fresh-campaign/local4b-retained-02/01-run_length_encode-inquiry-2/project/attempt_00/inquiry_01/inquiry.json",
+      "index": 0,
+      "check_index": null,
+      "kind": "inquiry",
+      "experiment": "9e3ec61768ac703ae3a1511d4d8ebadae5b57579425ef0aa0f40051ca68dcb8d",
+      "original": {
+        "status": "refused",
+        "code": "inquiry:function_shape"
+      },
+      "result": {
+        "status": "excluded",
+        "code": "inquiry_schema:migration_shape"
+      },
+      "raw_result": {
+        "status": "refused",
+        "code": "inquiry:function_shape"
+      },
+      "migration": {
+        "status": "refused",
+        "code": "inquiry_schema:migration_shape"
+      }
+    },
+    {
+      "path": ".detective/fresh-campaign/local4b-retained-02/01-run_length_encode-inquiry-2/project/attempt_00/inquiry_01/inquiry.json",
+      "index": 1,
+      "check_index": null,
+      "kind": "inquiry",
+      "experiment": "320abb48c1bdea378ef790bb5d2d744e251859ccb6c40c6bae10c4babbce5559",
+      "original": {
+        "status": "unresolved",
+        "code": "inquiry:no_result"
+      },
+      "result": {
+        "status": "excluded",
+        "code": "inquiry_schema:migration_shape"
+      },
+      "raw_result": {
+        "status": "unresolved",
+        "code": "inquiry:no_result"
+      },
+      "migration": {
+        "status": "refused",
+        "code": "inquiry_schema:migration_shape"
+      }
+    },
+    {
+      "path": ".detective/fresh-campaign/local4b-retained-02/01-run_length_encode-inquiry-2/project/attempt_00/inquiry_02/inquiry.json",
+      "index": 0,
+      "check_index": null,
+      "kind": "inquiry",
+      "experiment": "fb4bb5455c62e45e8bbe866021e81f29785f14d39fea6a33c7ee5c8bc4e17caa",
+      "original": {
+        "status": "returned",
+        "value": {
+          "type": "list",
+          "items": [
+            {
+              "type": "tuple",
+              "items": [
+                {
+                  "type": "int",
+                  "value": "4"
+                },
+                {
+                  "type": "int",
+                  "value": "2"
+                }
+              ]
+            },
+            {
+              "type": "tuple",
+              "items": [
+                {
+                  "type": "int",
+                  "value": "7"
+                },
+                {
+                  "type": "int",
+                  "value": "1"
+                }
+              ]
+            },
+            {
+              "type": "tuple",
+              "items": [
+                {
+                  "type": "int",
+                  "value": "4"
+                },
+                {
+                  "type": "int",
+                  "value": "1"
+                }
+              ]
+            }
+          ]
+        }
+      },
+      "result": {
+        "status": "returned",
+        "value": {
+          "type": "list",
+          "items": [
+            {
+              "type": "tuple",
+              "items": [
+                {
+                  "type": "int",
+                  "value": "4"
+                },
+                {
+                  "type": "int",
+                  "value": "2"
+                }
+              ]
+            },
+            {
+              "type": "tuple",
+              "items": [
+                {
+                  "type": "int",
+                  "value": "7"
+                },
+                {
+                  "type": "int",
+                  "value": "1"
+                }
+              ]
+            },
+            {
+              "type": "tuple",
+              "items": [
+                {
+                  "type": "int",
+                  "value": "4"
+                },
+                {
+                  "type": "int",
+                  "value": "1"
+                }
+              ]
+            }
+          ]
+        }
+      },
+      "raw_result": {
+        "status": "returned",
+        "value": {
+          "type": "list",
+          "items": [
+            {
+              "type": "tuple",
+              "items": [
+                {
+                  "type": "int",
+                  "value": "4"
+                },
+                {
+                  "type": "int",
+                  "value": "2"
+                }
+              ]
+            },
+            {
+              "type": "tuple",
+              "items": [
+                {
+                  "type": "int",
+                  "value": "7"
+                },
+                {
+                  "type": "int",
+                  "value": "1"
+                }
+              ]
+            },
+            {
+              "type": "tuple",
+              "items": [
+                {
+                  "type": "int",
+                  "value": "4"
+                },
+                {
+                  "type": "int",
+                  "value": "1"
+                }
+              ]
+            }
+          ]
+        }
+      },
+      "migration": {
+        "status": "migrated",
+        "format": "uroboros.inquiry-source/1",
+        "value": {
+          "operation": "execute",
+          "definition": "def run_length_encode(values: list) -> list:\n    if not values:\n        return []\n    result = []\n    current_value = values[0]\n    count = 1\n    for i in range(1, len(values)):\n        if values[i] == current_value:\n            count += 1\n        else:\n            result.append((current_value, count))\n            current_value = values[i]\n            count = 1\n    result.append((current_value, count))\n    return result",
+          "call": "run_length_encode([4, 4, 7, 4])",
+          "claim": "",
+          "revision_of": null
+        },
+        "source": "def run_length_encode(values):\n    if not values:\n        return []\n    result = []\n    current_value = values[0]\n    count = 1\n    for i in range(1, len(values)):\n        if values[i] == current_value:\n            count += 1\n        else:\n            result.append((current_value, count))\n            current_value = values[i]\n            count = 1\n    result.append((current_value, count))\n    return result\nresult = run_length_encode([4, 4, 7, 4])",
+        "rendered_source": "def run_length_encode(values: list) -> list:\n    if not values:\n        return []\n    result = []\n    current_value = values[0]\n    count = 1\n    for i in range(1, len(values)):\n        if values[i] == current_value:\n            count += 1\n        else:\n            result.append((current_value, count))\n            current_value = values[i]\n            count = 1\n    result.append((current_value, count))\n    return result\nresult = run_length_encode([4, 4, 7, 4])",
+        "transformation": {
+          "kind": "fixed_signature_header",
+          "original_header": "def run_length_encode(values):",
+          "header": "def run_length_encode(values: list) -> list:",
+          "body_sha256": "dca08cb8aba220631074dc99f6b4001a77567907410334b5d65faeee00750e9e",
+          "call": "run_length_encode([4, 4, 7, 4])",
+          "source_sha256": "fb4bb5455c62e45e8bbe866021e81f29785f14d39fea6a33c7ee5c8bc4e17caa"
+        }
+      },
+      "representation": {
+        "status": "prepared",
+        "source": "def run_length_encode(values: list) -> list:\n    if not values:\n        return []\n    result = []\n    current_value = values[0]\n    count = 1\n    for i in range(1, len(values)):\n        if values[i] == current_value:\n            count += 1\n        else:\n            result.append((current_value, count))\n            current_value = values[i]\n            count = 1\n    result.append((current_value, count))\n    return result\nresult = run_length_encode([4, 4, 7, 4])",
+        "rendered_source": "def run_length_encode(values: list) -> list:\n    if not values:\n        return []\n    result = []\n    current_value = values[0]\n    count = 1\n    for i in range(1, len(values)):\n        if values[i] == current_value:\n            count += 1\n        else:\n            result.append((current_value, count))\n            current_value = values[i]\n            count = 1\n    result.append((current_value, count))\n    return result\nresult = run_length_encode([4, 4, 7, 4])",
+        "attestation": {
+          "format": "uroboros.observer-bindings/1",
+          "contract_digest": "e459866eb2557a5e2b12ac07ee3cb6cf55862d9cbf7c77c086eaab31f6e4c4d8",
+          "target": "run_length_encode",
+          "source_sha256": "e764abc905f0040c9cf0c4ff24261eb522977e1815d84dcb9748d2db6c2facd6",
+          "rendered_sha256": "e764abc905f0040c9cf0c4ff24261eb522977e1815d84dcb9748d2db6c2facd6",
+          "bindings": []
+        }
+      }
+    },
+    {
+      "path": ".detective/fresh-campaign/local4b-retained-02/01-run_length_encode-inquiry-2/project/attempt_00/inquiry_02/inquiry.json",
+      "index": 1,
+      "check_index": null,
+      "kind": "inquiry",
+      "experiment": "fb4bb5455c62e45e8bbe866021e81f29785f14d39fea6a33c7ee5c8bc4e17caa",
+      "original": {
+        "status": "returned",
+        "value": {
+          "type": "list",
+          "items": [
+            {
+              "type": "tuple",
+              "items": [
+                {
+                  "type": "int",
+                  "value": "4"
+                },
+                {
+                  "type": "int",
+                  "value": "2"
+                }
+              ]
+            },
+            {
+              "type": "tuple",
+              "items": [
+                {
+                  "type": "int",
+                  "value": "7"
+                },
+                {
+                  "type": "int",
+                  "value": "1"
+                }
+              ]
+            },
+            {
+              "type": "tuple",
+              "items": [
+                {
+                  "type": "int",
+                  "value": "4"
+                },
+                {
+                  "type": "int",
+                  "value": "1"
+                }
+              ]
+            }
+          ]
+        }
+      },
+      "result": {
+        "status": "returned",
+        "value": {
+          "type": "list",
+          "items": [
+            {
+              "type": "tuple",
+              "items": [
+                {
+                  "type": "int",
+                  "value": "4"
+                },
+                {
+                  "type": "int",
+                  "value": "2"
+                }
+              ]
+            },
+            {
+              "type": "tuple",
+              "items": [
+                {
+                  "type": "int",
+                  "value": "7"
+                },
+                {
+                  "type": "int",
+                  "value": "1"
+                }
+              ]
+            },
+            {
+              "type": "tuple",
+              "items": [
+                {
+                  "type": "int",
+                  "value": "4"
+                },
+                {
+                  "type": "int",
+                  "value": "1"
+                }
+              ]
+            }
+          ]
+        }
+      },
+      "raw_result": {
+        "status": "returned",
+        "value": {
+          "type": "list",
+          "items": [
+            {
+              "type": "tuple",
+              "items": [
+                {
+                  "type": "int",
+                  "value": "4"
+                },
+                {
+                  "type": "int",
+                  "value": "2"
+                }
+              ]
+            },
+            {
+              "type": "tuple",
+              "items": [
+                {
+                  "type": "int",
+                  "value": "7"
+                },
+                {
+                  "type": "int",
+                  "value": "1"
+                }
+              ]
+            },
+            {
+              "type": "tuple",
+              "items": [
+                {
+                  "type": "int",
+                  "value": "4"
+                },
+                {
+                  "type": "int",
+                  "value": "1"
+                }
+              ]
+            }
+          ]
+        }
+      },
+      "migration": {
+        "status": "migrated",
+        "format": "uroboros.inquiry-source/1",
+        "value": {
+          "operation": "execute",
+          "definition": "def run_length_encode(values: list) -> list:\n    if not values:\n        return []\n    result = []\n    current_value = values[0]\n    count = 1\n    for i in range(1, len(values)):\n        if values[i] == current_value:\n            count += 1\n        else:\n            result.append((current_value, count))\n            current_value = values[i]\n            count = 1\n    result.append((current_value, count))\n    return result",
+          "call": "run_length_encode([4, 4, 7, 4])",
+          "claim": "",
+          "revision_of": null
+        },
+        "source": "def run_length_encode(values):\n    if not values:\n        return []\n    result = []\n    current_value = values[0]\n    count = 1\n    for i in range(1, len(values)):\n        if values[i] == current_value:\n            count += 1\n        else:\n            result.append((current_value, count))\n            current_value = values[i]\n            count = 1\n    result.append((current_value, count))\n    return result\nresult = run_length_encode([4, 4, 7, 4])",
+        "rendered_source": "def run_length_encode(values: list) -> list:\n    if not values:\n        return []\n    result = []\n    current_value = values[0]\n    count = 1\n    for i in range(1, len(values)):\n        if values[i] == current_value:\n            count += 1\n        else:\n            result.append((current_value, count))\n            current_value = values[i]\n            count = 1\n    result.append((current_value, count))\n    return result\nresult = run_length_encode([4, 4, 7, 4])",
+        "transformation": {
+          "kind": "fixed_signature_header",
+          "original_header": "def run_length_encode(values):",
+          "header": "def run_length_encode(values: list) -> list:",
+          "body_sha256": "dca08cb8aba220631074dc99f6b4001a77567907410334b5d65faeee00750e9e",
+          "call": "run_length_encode([4, 4, 7, 4])",
+          "source_sha256": "fb4bb5455c62e45e8bbe866021e81f29785f14d39fea6a33c7ee5c8bc4e17caa"
+        }
+      },
+      "representation": {
+        "status": "prepared",
+        "source": "def run_length_encode(values: list) -> list:\n    if not values:\n        return []\n    result = []\n    current_value = values[0]\n    count = 1\n    for i in range(1, len(values)):\n        if values[i] == current_value:\n            count += 1\n        else:\n            result.append((current_value, count))\n            current_value = values[i]\n            count = 1\n    result.append((current_value, count))\n    return result\nresult = run_length_encode([4, 4, 7, 4])",
+        "rendered_source": "def run_length_encode(values: list) -> list:\n    if not values:\n        return []\n    result = []\n    current_value = values[0]\n    count = 1\n    for i in range(1, len(values)):\n        if values[i] == current_value:\n            count += 1\n        else:\n            result.append((current_value, count))\n            current_value = values[i]\n            count = 1\n    result.append((current_value, count))\n    return result\nresult = run_length_encode([4, 4, 7, 4])",
+        "attestation": {
+          "format": "uroboros.observer-bindings/1",
+          "contract_digest": "e459866eb2557a5e2b12ac07ee3cb6cf55862d9cbf7c77c086eaab31f6e4c4d8",
+          "target": "run_length_encode",
+          "source_sha256": "e764abc905f0040c9cf0c4ff24261eb522977e1815d84dcb9748d2db6c2facd6",
+          "rendered_sha256": "e764abc905f0040c9cf0c4ff24261eb522977e1815d84dcb9748d2db6c2facd6",
+          "bindings": []
+        }
+      }
+    },
+    {
+      "path": ".detective/fresh-campaign/local4b-retained-02/00-run_length_encode-inquiry-0/project/attempt_01/round_00/calls.jsonl",
+      "index": 0,
+      "check_index": 0,
+      "kind": "learning",
+      "experiment": "7defdc3de40063667e47f90f40ec17ca74c22bba9e2874cbd97f5d08c7a397bb",
+      "original": {
+        "rules": [
+          "rule:023e50fe9da5d68f6138e374f8e9eca34e8067cf9a29ac0bb36de49988cb6af7"
+        ],
+        "call": "run_length_encode(values=[4, 4, 7, 4])",
+        "status": "unresolved",
+        "record": null,
+        "judgment": null,
+        "check": "learning:unobserved:inquiry:private_name"
+      },
+      "result": {
+        "status": "observed",
+        "record": {
+          "id": "observation:a36ec1266eaa16fa358f0103001d93da3a5b04cb31d160f9dc2f66ebc4d862f7",
+          "call": "run_length_encode(values=[4, 4, 7, 4])",
+          "observed": {
+            "raises": "TypeError"
+          }
+        },
+        "observation": {
+          "status": "raised",
+          "exception": {
+            "type": "TypeError",
+            "message": "cannot unpack non-iterable int object"
+          }
+        },
+        "representation": {
+          "status": "prepared",
+          "source": "def run_length_encode(values: list) -> list:\n    for _design_fields_0, _design_fields_1 in values:\n        if _design_fields_0 == _design_fields_1:\n            raise ValueError((_design_fields_0, _design_fields_1))\n    merged = []\n    for _design_fields_0, _design_fields_1 in sorted(values):\n        if _design_fields_0 == 1:\n            continue\n        if merged and _design_fields_0 == merged[-1]:\n            merged[-1] = (_design_fields_0, merged[-1] + _design_fields_1)\n        else:\n            merged.append((_design_fields_0, _design_fields_1))\n    return merged\nresult = run_length_encode(values=[4, 4, 7, 4])",
+          "rendered_source": "def run_length_encode(values: list) -> list:\n    for observer_local_0, observer_local_1 in values:\n        if observer_local_0 == observer_local_1:\n            raise ValueError((observer_local_0, observer_local_1))\n    merged = []\n    for observer_local_0, observer_local_1 in sorted(values):\n        if observer_local_0 == 1:\n            continue\n        if merged and observer_local_0 == merged[-1]:\n            merged[-1] = (observer_local_0, merged[-1] + observer_local_1)\n        else:\n            merged.append((observer_local_0, observer_local_1))\n    return merged\nresult = run_length_encode(values=[4, 4, 7, 4])",
+          "attestation": {
+            "format": "uroboros.observer-bindings/1",
+            "contract_digest": "b8c3058bb70bdd6d57c30d9402855b90bd7c1443240771903fe480e52843adc7",
+            "target": "run_length_encode",
+            "source_sha256": "748703a73d65702498a86638a4be32bae19bef9205fac221aad18a77a155d426",
+            "rendered_sha256": "23be863017874d1235c3d9b5a42683bd6bf30ba8a719f1eabc7338496b1a57dc",
+            "bindings": [
+              {
+                "function": "run_length_encode",
+                "allocator": {
+                  "format": "uroboros.design-local-allocation/legacy-private",
+                  "prefix": "_design_",
+                  "collision": "first_unused_nonnegative_index"
+                },
+                "scaffold_digest": "900416baf5f6518bbe023598afcd3e58bbc61a4cdaf3304a1e98bf4b980b13f2",
+                "renames": {
+                  "_design_fields_0": "observer_local_0",
+                  "_design_fields_1": "observer_local_1"
+                }
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "path": ".detective/fresh-campaign/local4b-retained-02/00-run_length_encode-inquiry-0/project/attempt_01/round_00/calls.jsonl",
+      "index": 0,
+      "check_index": 1,
+      "kind": "learning",
+      "experiment": "e6250d7eed8f11e60c0c9a8656683adfcbc2bb8b8054ad27c3e850eb6b991233",
+      "original": {
+        "rules": [
+          "rule:1da5cab0418d72a12728874d4add84d9b8da3a7af322781076ed75ebff4057db"
+        ],
+        "call": "run_length_encode(values=[5, 6, 5, 6])",
+        "status": "unresolved",
+        "record": null,
+        "judgment": null,
+        "check": "learning:unobserved:inquiry:private_name"
+      },
+      "result": {
+        "status": "observed",
+        "record": {
+          "id": "observation:b1cc875e2f8a27ca8f4f97dc9db79fe61f0a6c41a23e7a0f9c3a96c850fdf387",
+          "call": "run_length_encode(values=[5, 6, 5, 6])",
+          "observed": {
+            "raises": "TypeError"
+          }
+        },
+        "observation": {
+          "status": "raised",
+          "exception": {
+            "type": "TypeError",
+            "message": "cannot unpack non-iterable int object"
+          }
+        },
+        "representation": {
+          "status": "prepared",
+          "source": "def run_length_encode(values: list) -> list:\n    for _design_fields_0, _design_fields_1 in values:\n        if _design_fields_0 == _design_fields_1:\n            raise ValueError((_design_fields_0, _design_fields_1))\n    merged = []\n    for _design_fields_0, _design_fields_1 in sorted(values):\n        if _design_fields_0 == 1:\n            continue\n        if merged and _design_fields_0 == merged[-1]:\n            merged[-1] = (_design_fields_0, merged[-1] + _design_fields_1)\n        else:\n            merged.append((_design_fields_0, _design_fields_1))\n    return merged\nresult = run_length_encode(values=[5, 6, 5, 6])",
+          "rendered_source": "def run_length_encode(values: list) -> list:\n    for observer_local_0, observer_local_1 in values:\n        if observer_local_0 == observer_local_1:\n            raise ValueError((observer_local_0, observer_local_1))\n    merged = []\n    for observer_local_0, observer_local_1 in sorted(values):\n        if observer_local_0 == 1:\n            continue\n        if merged and observer_local_0 == merged[-1]:\n            merged[-1] = (observer_local_0, merged[-1] + observer_local_1)\n        else:\n            merged.append((observer_local_0, observer_local_1))\n    return merged\nresult = run_length_encode(values=[5, 6, 5, 6])",
+          "attestation": {
+            "format": "uroboros.observer-bindings/1",
+            "contract_digest": "b8c3058bb70bdd6d57c30d9402855b90bd7c1443240771903fe480e52843adc7",
+            "target": "run_length_encode",
+            "source_sha256": "1a504258c59ac1eb1326e4ce8e2d7b811b1c51b8fdf93b30a2f6d2d8e05675e9",
+            "rendered_sha256": "f5de4f98788c33fe8022348f5ae69966531ddc377c075434b6410c5ea59bb8e2",
+            "bindings": [
+              {
+                "function": "run_length_encode",
+                "allocator": {
+                  "format": "uroboros.design-local-allocation/legacy-private",
+                  "prefix": "_design_",
+                  "collision": "first_unused_nonnegative_index"
+                },
+                "scaffold_digest": "900416baf5f6518bbe023598afcd3e58bbc61a4cdaf3304a1e98bf4b980b13f2",
+                "renames": {
+                  "_design_fields_0": "observer_local_0",
+                  "_design_fields_1": "observer_local_1"
+                }
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "path": ".detective/fresh-campaign/local4b-retained-02/00-run_length_encode-inquiry-0/project/attempt_01/round_00/calls.jsonl",
+      "index": 0,
+      "check_index": 2,
+      "kind": "learning",
+      "experiment": "2d1f164b4cb85685d6f5b516dd0afc4e17ed2f3dd961a1390302498461f4cf42",
+      "original": {
+        "rules": [
+          "rule:69871dac3e1c407fa1b5ce2046f0b1caca5cb46a6374854dec2a07ce904bec9e"
+        ],
+        "call": "run_length_encode(values=[1])",
+        "status": "unresolved",
+        "record": null,
+        "judgment": null,
+        "check": "learning:unobserved:inquiry:private_name"
+      },
+      "result": {
+        "status": "observed",
+        "record": {
+          "id": "observation:125608abcd2aab2967bb544c48dc51c2b69991dd8cd7421ffa2180f5d986d389",
+          "call": "run_length_encode(values=[1])",
+          "observed": {
+            "raises": "TypeError"
+          }
+        },
+        "observation": {
+          "status": "raised",
+          "exception": {
+            "type": "TypeError",
+            "message": "cannot unpack non-iterable int object"
+          }
+        },
+        "representation": {
+          "status": "prepared",
+          "source": "def run_length_encode(values: list) -> list:\n    for _design_fields_0, _design_fields_1 in values:\n        if _design_fields_0 == _design_fields_1:\n            raise ValueError((_design_fields_0, _design_fields_1))\n    merged = []\n    for _design_fields_0, _design_fields_1 in sorted(values):\n        if _design_fields_0 == 1:\n            continue\n        if merged and _design_fields_0 == merged[-1]:\n            merged[-1] = (_design_fields_0, merged[-1] + _design_fields_1)\n        else:\n            merged.append((_design_fields_0, _design_fields_1))\n    return merged\nresult = run_length_encode(values=[1])",
+          "rendered_source": "def run_length_encode(values: list) -> list:\n    for observer_local_0, observer_local_1 in values:\n        if observer_local_0 == observer_local_1:\n            raise ValueError((observer_local_0, observer_local_1))\n    merged = []\n    for observer_local_0, observer_local_1 in sorted(values):\n        if observer_local_0 == 1:\n            continue\n        if merged and observer_local_0 == merged[-1]:\n            merged[-1] = (observer_local_0, merged[-1] + observer_local_1)\n        else:\n            merged.append((observer_local_0, observer_local_1))\n    return merged\nresult = run_length_encode(values=[1])",
+          "attestation": {
+            "format": "uroboros.observer-bindings/1",
+            "contract_digest": "b8c3058bb70bdd6d57c30d9402855b90bd7c1443240771903fe480e52843adc7",
+            "target": "run_length_encode",
+            "source_sha256": "7404455e852187b1f6adb7a58f0be3c17ddfc8e3c4ef00f2cb412a06590e0dc8",
+            "rendered_sha256": "0d687f3e7ef27fcdfde0c40ea072296fb43567fba3861d947c8bff0993c6a5b3",
+            "bindings": [
+              {
+                "function": "run_length_encode",
+                "allocator": {
+                  "format": "uroboros.design-local-allocation/legacy-private",
+                  "prefix": "_design_",
+                  "collision": "first_unused_nonnegative_index"
+                },
+                "scaffold_digest": "900416baf5f6518bbe023598afcd3e58bbc61a4cdaf3304a1e98bf4b980b13f2",
+                "renames": {
+                  "_design_fields_0": "observer_local_0",
+                  "_design_fields_1": "observer_local_1"
+                }
+              }
+            ]
+          }
+        }
+      }
+    }
+  ],
+  "by_kind_status": {
+    "inquiry:excluded": 7,
+    "inquiry:returned": 12,
+    "inquiry:refused": 1,
+    "learning:observed": 3
+  }
+}

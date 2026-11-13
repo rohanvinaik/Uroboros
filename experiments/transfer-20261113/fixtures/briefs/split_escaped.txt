@@ -1,0 +1,3 @@
+Implement split_escaped(text: str) -> list.
+
+Input may be any Python string. Split conceptually at unescaped commas. A backslash escapes only a comma or another backslash; remove the escape backslash and keep the escaped character. Preserve empty fields, spaces, Unicode and all other characters. Empty text has one empty field. Raise ValueError for an escape of any other character or a trailing backslash. Return the decoded fields as a nonempty list of strings.

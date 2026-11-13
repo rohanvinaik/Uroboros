@@ -1,0 +1,153 @@
+{
+  "format": "uroboros.contract/1",
+  "path": "merge_intervals.py",
+  "doc": "Input is a list of integer endpoint tuples (lo, hi), with exact integers excluding bool and 0 <= lo <= hi <= 12. Intervals are half-open [lo, hi); ignore zero-width intervals. The fixed universe is [0,12). Do not modify the input. Return the union as ascending maximal nonempty endpoint tuples, merging overlapping or touching intervals.",
+  "imports": [],
+  "objects": [],
+  "test_imports": [
+    "import pytest",
+    "from merge_intervals import merge_intervals"
+  ],
+  "body": [
+    {
+      "function": "merge_intervals",
+      "doc": {
+        "prose": "Input is a list of integer endpoint tuples (lo, hi), with exact integers excluding bool and 0 <= lo <= hi <= 12. Intervals are half-open [lo, hi); ignore zero-width intervals. The fixed universe is [0,12). Do not modify the input. Return the union as ascending maximal nonempty endpoint tuples, merging overlapping or touching intervals.",
+        "operations": [
+          {
+            "category": "BOUNDARY",
+            "what": "Empty, adjacent, repeated and delimiter boundaries follow the stated task."
+          },
+          {
+            "category": "OUTPUT",
+            "what": "Return the exact specified value, order and Python types."
+          },
+          {
+            "category": "STATE",
+            "what": "Do not modify the input list."
+          }
+        ]
+      },
+      "intent_test": {
+        "source": "def test_merge_intervals_required_examples():\n    assert merge_intervals([]) == []\n    assert merge_intervals([(3, 7), (1, 4), (7, 9)]) == [(1, 9)]\n    assert merge_intervals([(0, 0), (4, 4)]) == []\n    assert merge_intervals([(0, 2), (5, 12)]) == [(0, 2), (5, 12)]\n\ndef test_merge_intervals_types_and_preservation():\n    value = [(0, 2), (5, 12)]\n    before = [(0, 2), (5, 12)]\n    result = merge_intervals(value)\n    assert value == before\n    assert type(result) is list\n    assert all(type(element) is tuple for element in result)\n",
+        "covers": [
+          {
+            "category": "BOUNDARY"
+          },
+          {
+            "category": "STATE"
+          },
+          {
+            "category": "OUTPUT",
+            "operator": "const"
+          },
+          {
+            "category": "OUTPUT",
+            "operator": "empty"
+          },
+          {
+            "category": "OUTPUT",
+            "operator": "drop"
+          },
+          {
+            "category": "OUTPUT",
+            "operator": "dup"
+          },
+          {
+            "category": "OUTPUT",
+            "operator": "perm"
+          },
+          {
+            "category": "OUTPUT",
+            "operator": "±1"
+          },
+          {
+            "category": "OUTPUT",
+            "operator": "raise"
+          }
+        ]
+      },
+      "objects": [],
+      "signature": null,
+      "code": null,
+      "domain": "isinstance(intervals, list) and all(isinstance(pair, tuple) for pair in intervals) and all(isinstance(lo, int) and not isinstance(lo, bool) and isinstance(hi, int) and not isinstance(hi, bool) and 0 <= lo <= hi <= 12 for lo, hi in intervals)",
+      "ast_template": {
+        "signature": {
+          "args": {
+            "args": [
+              {
+                "arg": "intervals",
+                "annotation": {
+                  "_type": "Name",
+                  "id": "list",
+                  "ctx": "Load"
+                }
+              }
+            ]
+          },
+          "returns": {
+            "_type": "Name",
+            "id": "list",
+            "ctx": "Load"
+          },
+          "decorator_list": []
+        },
+        "code": {
+          "$slot": "body"
+        },
+        "choices": {},
+        "holes": {
+          "body": "body"
+        }
+      },
+      "premises": {
+        "status": "proposed",
+        "inputs": {
+          "intervals": "list"
+        },
+        "relations": [
+          {
+            "id": "returns",
+            "when": [],
+            "holds": "raised is None",
+            "clause": "Every input in the domain returns."
+          },
+          {
+            "id": "shape",
+            "when": [],
+            "holds": "raised is not None or (isinstance(result, list) and all(isinstance(pair, tuple) and len(pair) == 2 and isinstance(pair[0], int) and not isinstance(pair[0], bool) and isinstance(pair[1], int) and not isinstance(pair[1], bool) and 0 <= pair[0] < pair[1] <= 12 for pair in result))",
+            "clause": "Return positive-width integer endpoint tuples in [0,12]."
+          },
+          {
+            "id": "ordered_maximal",
+            "when": [],
+            "holds": "raised is not None or (isinstance(result, list) and all(isinstance(pair, tuple) and len(pair) == 2 and isinstance(pair[0], int) and not isinstance(pair[0], bool) and isinstance(pair[1], int) and not isinstance(pair[1], bool) and 0 <= pair[0] < pair[1] <= 12 for pair in result) and all(a[1] < b[0] for a, b in zip(result, result[1:])))",
+            "clause": "Intervals are ascending, disjoint, and maximal; touching segments are merged."
+          },
+          {
+            "id": "coverage",
+            "when": [],
+            "holds": "raised is not None or (isinstance(result, list) and all(isinstance(pair, tuple) and len(pair) == 2 and isinstance(pair[0], int) and not isinstance(pair[0], bool) and isinstance(pair[1], int) and not isinstance(pair[1], bool) and 0 <= pair[0] < pair[1] <= 12 for pair in result) and [i for i in range(12) if any(lo <= i < hi for lo, hi in result)] == [i for i in range(12) if any(lo <= i < hi for lo, hi in intervals)])",
+            "clause": "The represented half-open integer cells are exactly the stated union or complement."
+          },
+          {
+            "id": "unchanged",
+            "when": [],
+            "holds": "after.intervals == intervals",
+            "clause": "Do not modify the input list."
+          }
+        ],
+        "authored": {
+          "kind": "model",
+          "model": "Codex",
+          "call": "transfer-20261113:Codex:benchmark-intent-authoring:merge_intervals"
+        }
+      },
+      "functions": []
+    }
+  ],
+  "detective": [
+    "regime",
+    "audit"
+  ]
+}

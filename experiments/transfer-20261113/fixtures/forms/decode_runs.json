@@ -1,0 +1,141 @@
+{
+  "format": "uroboros.contract/1",
+  "path": "decode_runs.py",
+  "doc": "Input is a list of (value, count) tuples, with exact integer values and positive exact integer counts, excluding bool. Expand each tuple into count copies of value, concatenating in input order. Empty input returns []. Do not modify the input.",
+  "imports": [],
+  "objects": [],
+  "test_imports": [
+    "import pytest",
+    "from decode_runs import decode_runs"
+  ],
+  "body": [
+    {
+      "function": "decode_runs",
+      "doc": {
+        "prose": "Input is a list of (value, count) tuples, with exact integer values and positive exact integer counts, excluding bool. Expand each tuple into count copies of value, concatenating in input order. Empty input returns []. Do not modify the input.",
+        "operations": [
+          {
+            "category": "BOUNDARY",
+            "what": "Empty, adjacent, repeated and delimiter boundaries follow the stated task."
+          },
+          {
+            "category": "OUTPUT",
+            "what": "Return the exact specified value, order and Python types."
+          },
+          {
+            "category": "STATE",
+            "what": "Do not modify the input list."
+          }
+        ]
+      },
+      "intent_test": {
+        "source": "def test_decode_runs_required_examples():\n    assert decode_runs([]) == []\n    assert decode_runs([(4, 2), (7, 1), (4, 1)]) == [4, 4, 7, 4]\n    assert decode_runs([(-2, 3)]) == [-2, -2, -2]\n\ndef test_decode_runs_types_and_preservation():\n    value = [(-2, 3)]\n    before = [(-2, 3)]\n    result = decode_runs(value)\n    assert value == before\n    assert type(result) is list\n    assert all(type(element) is int for element in result)\n",
+        "covers": [
+          {
+            "category": "BOUNDARY"
+          },
+          {
+            "category": "STATE"
+          },
+          {
+            "category": "OUTPUT",
+            "operator": "const"
+          },
+          {
+            "category": "OUTPUT",
+            "operator": "empty"
+          },
+          {
+            "category": "OUTPUT",
+            "operator": "drop"
+          },
+          {
+            "category": "OUTPUT",
+            "operator": "dup"
+          },
+          {
+            "category": "OUTPUT",
+            "operator": "perm"
+          },
+          {
+            "category": "OUTPUT",
+            "operator": "±1"
+          },
+          {
+            "category": "OUTPUT",
+            "operator": "raise"
+          }
+        ]
+      },
+      "objects": [],
+      "combines": [],
+      "signature": null,
+      "code": null,
+      "domain": "isinstance(pairs, list) and all(isinstance(pair, tuple) for pair in pairs) and all(isinstance(value, int) and not isinstance(value, bool) and isinstance(count, int) and not isinstance(count, bool) and count > 0 for value, count in pairs)",
+      "ast_template": {
+        "signature": {
+          "args": {
+            "args": [
+              {
+                "arg": "pairs",
+                "annotation": {
+                  "_type": "Name",
+                  "id": "list",
+                  "ctx": "Load"
+                }
+              }
+            ]
+          },
+          "returns": {
+            "_type": "Name",
+            "id": "list",
+            "ctx": "Load"
+          },
+          "decorator_list": []
+        },
+        "code": {
+          "$slot": "body"
+        },
+        "choices": {},
+        "holes": {
+          "body": "body"
+        }
+      },
+      "premises": {
+        "status": "proposed",
+        "inputs": {
+          "pairs": "list"
+        },
+        "relations": [
+          {
+            "id": "definition",
+            "when": [],
+            "holds": "result == [value for value, count in pairs for i in range(count)]",
+            "clause": "The result is exactly the stated mathematical value."
+          },
+          {
+            "id": "shape",
+            "when": [],
+            "holds": "raised is not None or (isinstance(result, list) and all(isinstance(value, int) and not isinstance(value, bool) for value in result))",
+            "clause": "Return the exact stated Python result types."
+          },
+          {
+            "id": "unchanged",
+            "when": [],
+            "holds": "after.pairs == pairs",
+            "clause": "Do not modify the input list."
+          }
+        ],
+        "authored": {
+          "kind": "model",
+          "model": "Codex",
+          "call": "transfer-20261113:Codex:benchmark-intent-authoring:decode_runs"
+        }
+      }
+    }
+  ],
+  "detective": [
+    "regime",
+    "audit"
+  ]
+}

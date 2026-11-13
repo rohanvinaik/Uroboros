@@ -1,0 +1,3 @@
+Implement decode_runs(pairs: list) -> list.
+
+Input is a list of (value, count) tuples, with exact integer values and positive exact integer counts, excluding bool. Expand each tuple into count copies of value, concatenating in input order. Empty input returns []. Do not modify the input.

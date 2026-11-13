@@ -71,7 +71,7 @@ An exhausted representation budget observes the expression channel, not the cand
 3. **Contract-relative behavior:** whether implementations satisfy the same specified observations under the confirmed premises and declared input domain.
 4. **Design preference:** whether a permitted implementation has a more coherent decomposition or other desired form.
 
-No relation implicitly decides another. The existing semantic predicate canonicalizer and the exact entailment layer already encode domain distinctions; a JSON candidate identity has its own narrower contract. Share an operation when its contract matches, rather than conflating domains to achieve one universal equality function.
+A reply's identity is relative to its fixed construction: elimination counts bind it to the contract and target, so one JSON object under two scaffolds is not silently treated as one implementation. No relation implicitly decides another. The existing semantic predicate canonicalizer and the exact entailment layer already encode domain distinctions; a JSON candidate identity has its own narrower contract. Share an operation when its contract matches, rather than conflating domains to achieve one universal equality function.
 
 ## The design lineage as working mechanisms
 
