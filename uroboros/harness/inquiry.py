@@ -74,7 +74,7 @@ from . import detective, local_calls
 from . import repair as identities
 
 FORMAT = "uroboros.inquiry/2"
-POLICY = "bounded-experiments/3"
+POLICY = "bounded-experiments/4"
 MAX_SOURCE = 4096
 MAX_NODES = 128
 MAX_BUDGET = 8
@@ -106,7 +106,7 @@ _NODES = (
 _STATEMENTS = (
     ast.Module, ast.FunctionDef, ast.arguments, ast.arg, ast.Return, ast.Assign,
     ast.AugAssign, ast.Expr, ast.If, ast.For, ast.While, ast.Assert,
-    ast.Break, ast.Continue, ast.Pass, ast.Store,
+    ast.Break, ast.Continue, ast.Pass, ast.Store, ast.Attribute,
 )
 
 # This worker receives only source admitted by expression_policy/execution_policy.
@@ -160,6 +160,19 @@ def invoke(name, /, *args, **kwargs):
     for value in (*args, *kwargs.values()):
         bounded(value)
     return bounded(allowed[name](*args, **kwargs))
+
+def append(receiver, /, *args, **kwargs):
+    # Attribute syntax grants this one builtin operation, never arbitrary getattr.
+    if type(receiver) is not list:
+        raise Limit("append_receiver")
+    bounded(receiver)
+    for value in (*args, *kwargs.values()):
+        bounded(value)
+    if len(args) == 1 and not kwargs and len(receiver) >= 128:
+        raise Limit("collection_size")
+    result = list.append(receiver, *args, **kwargs)
+    bounded(receiver)
+    return bounded(result)
 
 ops = {"Add": operator.add, "Sub": operator.sub, "Mult": operator.mul,
        "Div": operator.truediv, "FloorDiv": operator.floordiv, "Mod": operator.mod}
@@ -233,6 +246,8 @@ class Guards(ast.NodeTransformer):
         return node
     def visit_Call(self, node):
         self.generic_visit(node)
+        if isinstance(node.func, ast.Attribute):
+            return ast.copy_location(ast.Call(ast.Name("_append", ast.Load()), [node.func.value, *node.args], node.keywords), node)
         if node.func.id in allowed:
             return ast.copy_location(ast.Call(ast.Name("_invoke", ast.Load()), [ast.Constant(node.func.id), *node.args], node.keywords), node)
         return node
@@ -289,7 +304,7 @@ try:
     task = json.load(sys.stdin)
     mode = "exec" if task["operation"] == "execute" else "eval"
     tree = ast.fix_missing_locations(Guards().visit(ast.parse(task["source"], mode=mode)))
-    environment = {"__builtins__": {}, "_invoke": invoke, "_binary": binary, "_inplace": inplace, "_bounded": bounded, "_tick": tick, "_enter": enter, **allowed}
+    environment = {"__builtins__": {}, "_invoke": invoke, "_append": append, "_binary": binary, "_inplace": inplace, "_bounded": bounded, "_tick": tick, "_enter": enter, **allowed}
     code = compile(tree, "<inquiry>", mode, optimize=0)
 except Exception as exc:
     result = {"status": "fault", "code": "inquiry:instrumentation:" + type(exc).__name__}
@@ -378,16 +393,20 @@ def _inert_annotation(node: ast.expr | None) -> bool:
 
 
 def _node_policy(nodes: list[ast.AST], names: set[str], calls: set[str], statements: bool) -> str:
-    """Shared expression semantics; statement mode adds local names and direct function calls."""
+    """Statement mode adds local calls and direct bounded list.append; no extracted attributes."""
     if len(nodes) > (512 if statements else MAX_NODES):
         return "inquiry:execution_size" if statements else "inquiry:expression_size"
     allowed = _NODES + _STATEMENTS if statements else _NODES
+    append_sites = {id(node.func) for node in nodes if isinstance(node, ast.Call)
+                    and isinstance(node.func, ast.Attribute) and node.func.attr == "append"} if statements else set()
     for node in nodes:
         if not isinstance(node, allowed):
             return f"inquiry:syntax_not_allowed:{type(node).__name__}"
         if isinstance(node, ast.Name) and node.id not in names:
             return f"inquiry:name_not_allowed:{node.id}"
-        if isinstance(node, ast.Call) and (not isinstance(node.func, ast.Name) or node.func.id not in calls):
+        if isinstance(node, ast.Attribute) and id(node) not in append_sites:
+            return "inquiry:attribute_not_allowed"
+        if isinstance(node, ast.Call) and id(node.func) not in append_sites and (not isinstance(node.func, ast.Name) or node.func.id not in calls):
             return "inquiry:call_not_allowed"
         if isinstance(node, ast.Compare):
             operands = [node.left, *node.comparators]
@@ -708,11 +727,12 @@ def investigate(contract, qualname, repair, folder, model_key, *, chat=None, bud
             "allowed_names": NAMES, "expression_policy": POLICY,
             "execute": {
                 "statements": ["def", "assignment", "if", "for", "while", "assert", "return", "break", "continue"],
+                "methods": ["direct list.append(value), with an exact builtin list receiver and at most 128 items"],
                 "result": "result", "steps": 4096, "function_calls": 256, "annotation_types": ANNOTATION_TYPES,
                 "example": "def probe(value: int) -> int:\n    return value + 1\nresult = probe(2)",
                 "note": "Choose your own discriminating inputs. Defining a function alone does not produce a result observation; call it and assign the output to result.",
             },
-            "unsupported": ["project imports/calls (write a self-contained experiment)", "attributes", "imports", "comprehensions", "exponentiation", "indirect calls", "builtin/function rebinding", "decorators", "type parameters", "annotations beyond plain builtin type names", "exception handlers", "object identity except types and None/bool singletons"],
+            "unsupported": ["project imports/calls (write a self-contained experiment)", "attribute access other than direct list.append", "imports", "comprehensions", "exponentiation", "indirect calls", "builtin/function rebinding", "decorators", "type parameters", "annotations beyond plain builtin type names", "exception handlers", "object identity except types and None/bool singletons"],
             "remaining_selections": budget - index, "knowledge": knowledge,
             "episodes": [{**{key: item for key, item in episode.items() if key != "selection"}, "proposal": episode["selection"].get("value")} for episode in result["episodes"]],
         }, ensure_ascii=False)
