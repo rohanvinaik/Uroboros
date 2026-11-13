@@ -1,0 +1,796 @@
+"""Bounded, grounded inquiry; no teacher, correctness oracle, or model-graded result.
+
+Frozen interface (docs/AUTONOMOUS_BUILD.md):
+``investigate(contract, qualname, repair, folder, model_key, *, chat=None,
+budget=2, memory=None) -> dict``. Each local_calls.ask selection chooses compile,
+evaluate, execute, hypothesize or stop, with source and claim. The budget counts selections,
+including refused experiments and cache hits; it is separate from generation.
+
+Compile calls Python's compiler in exec mode without executing source. Evaluate
+accepts only the explicit bounded expression grammar below, then uses Detective's
+sandbox wrapper and a timed, fixed Python worker. Named primitive builtins retain
+Python equality, type and truthiness semantics. Project function calls, attributes,
+imports, comprehensions, arbitrary callable expressions and exponentiation
+are unsupported. Identity checks are limited to type and singleton identity: guarded
+arithmetic is not an observer of Python's constant-folding object identity. Resource
+guards refuse oversized intermediate values before sequence
+allocation. Refusal, runtime infrastructure failure and unknown output never become a
+returned value. Runtime exceptions are observations of this experiment, not verdicts
+about the contract. No shell command or project module is executed.
+
+Execute admits a self-contained experiment: local functions, assignments, collection
+item updates, if/for/while, return/break/continue and assertions. It captures the final
+variable ``result``; no binding is ``inquiry:no_result``, never an invented None.
+Local function calls retain Python argument binding, returns, closures and exception
+semantics; they are not primitive-dispatch calls. Execution has at most 4096 statement
+steps and 256 local function entries. Parameter and return annotations may be plain
+builtin type names from ANNOTATION_TYPES; the worker preserves them. Calls, attributes,
+composite annotations and forward-reference strings are refused. Builtin/function
+rebinding, indirect calls, decorators, type parameters, classes, exception handlers
+and global/nonlocal are refused. Function-shape and missing-result refusals carry
+actionable guidance without changing their typed status or manufacturing a fact.
+These bounds and the closed capability grammar are policy limitations, not measured
+failures of the algorithm. The model proposes its own discriminating experiments.
+
+The result has format, status, basis, runtime, episodes, knowledge and residuals.
+``knowledge`` separates ``facts`` (actual completed compiler/runtime observations,
+scoped by operation, exact source and runtime/worker/policy) from
+``hypotheses`` (every nonempty model claim, always proposed and framed hypothetical)
+and ``checks`` (the exact observation/status linked to a proposal). A hypothesis has
+an immutable harness-generated id, revision_of, basis, source, claim and provenance.
+The model may select revision_of only from None and existing same-basis ids. Facts
+carry assumption_refs; a check is scoped to its exact experiment. Compilation or a
+return never adopts a hypothesis, and AssertionError is a counterexample to that
+experiment's assertion, not automatically to its prose. Revisions retain all earlier
+alternatives, facts and checks. There is no automatic promotion or generalization.
+The result itself may be supplied as memory on the next
+call. Matching-runtime facts can satisfy the identical self-contained experiment even
+under another contract. Contract/function bases govern hypotheses and checks: other
+bases live in historical_hypotheses/historical_checks and cannot be revision parents.
+A changed runtime/worker/policy reuses nothing. Malformed matching-runtime memory
+refuses inquiry. Reused facts retain original assumption references and provenance,
+and are explicitly marked reused; they do not adopt the original hypothetical frame.
+
+``folder/inquiry.json`` retains all selections and their wire records, actual results,
+proposed hypotheses and unresolved questions. Existing transcripts are never replaced.
+The parent line owns injection of bounded knowledge into generation and any durable
+cross-run restoration. Inquiry does not change premises, exclude candidates, certify
+code, or treat a model's stop selection as a solved problem.
+"""
+
+from __future__ import annotations
+
+import ast
+import copy
+import hashlib
+import inspect
+import json
+import subprocess
+import sys
+import tempfile
+from pathlib import Path
+
+from . import detective, local_calls
+from . import repair as identities
+
+FORMAT = "uroboros.inquiry/2"
+POLICY = "bounded-experiments/3"
+MAX_SOURCE = 4096
+MAX_NODES = 128
+MAX_BUDGET = 8
+TIMEOUT = 5
+NAMES = (
+    "bool", "int", "float", "str", "list", "tuple", "dict", "set", "frozenset",
+    "len", "sum", "min", "max", "sorted", "abs", "round", "all", "any", "type",
+    "isinstance", "repr", "range", "divmod",
+)
+ANNOTATION_TYPES = ("bool", "int", "float", "str", "list", "tuple", "dict", "set", "frozenset", "range", "type")
+FORM: dict = {
+    "type": "object", "additionalProperties": False,
+    "required": ["operation", "source", "claim", "revision_of"],
+    "properties": {
+        "operation": {"type": "string", "enum": ["compile", "evaluate", "execute", "hypothesize", "stop"]},
+        "source": {"type": "string", "maxLength": MAX_SOURCE},
+        "claim": {"type": "string", "maxLength": 1024},
+        "revision_of": {"enum": [None]},
+    },
+}
+_NODES = (
+    ast.Expression, ast.Constant, ast.Name, ast.Load, ast.List, ast.Tuple, ast.Set,
+    ast.Dict, ast.Subscript, ast.Slice, ast.Call, ast.keyword, ast.BinOp, ast.UnaryOp,
+    ast.BoolOp, ast.Compare, ast.IfExp, ast.Add, ast.Sub, ast.Mult, ast.Div,
+    ast.FloorDiv, ast.Mod, ast.UAdd, ast.USub, ast.Not, ast.And, ast.Or,
+    ast.Eq, ast.NotEq, ast.Lt, ast.LtE, ast.Gt, ast.GtE, ast.Is, ast.IsNot,
+    ast.In, ast.NotIn,
+)
+_STATEMENTS = (
+    ast.Module, ast.FunctionDef, ast.arguments, ast.arg, ast.Return, ast.Assign,
+    ast.AugAssign, ast.Expr, ast.If, ast.For, ast.While, ast.Assert,
+    ast.Break, ast.Continue, ast.Pass, ast.Store,
+)
+
+# This worker receives only source admitted by expression_policy/execution_policy.
+# Python executes it; guards bound allocation and steps, not truth or equality.
+_WORKER = r'''
+import ast, builtins, json, operator, sys
+
+class Limit(Exception):
+    pass
+
+def bounded(value, depth=0, remaining=None):
+    if remaining is None:
+        remaining = [2048]
+    remaining[0] -= 1
+    if remaining[0] < 0:
+        raise Limit("total_items")
+    if depth > 16:
+        raise Limit("value_depth")
+    kind = type(value)
+    if value is None or kind in (bool, float):
+        return value
+    if kind is int:
+        if value.bit_length() > 4096:
+            raise Limit("integer_size")
+    elif kind is str:
+        if len(value) > 2048:
+            raise Limit("string_size")
+    elif kind in (list, tuple, set, frozenset, dict, range):
+        try:
+            size = len(value)
+        except OverflowError:
+            raise Limit("collection_size") from None
+        if size > 128:
+            raise Limit("collection_size")
+        for item in value:
+            bounded(item, depth + 1, remaining)
+            if kind is dict:
+                bounded(value[item], depth + 1, remaining)
+    elif kind is type and value in (bool, int, float, str, list, tuple, dict, set, frozenset, range, type, type(None)):
+        pass
+    else:
+        raise Limit("result_type")
+    return value
+
+names = "bool int float str list tuple dict set frozenset len sum min max sorted abs round all any type isinstance repr range divmod".split()
+allowed = {name: getattr(builtins, name) for name in names}
+
+def invoke(name, /, *args, **kwargs):
+    if name == "type" and (len(args) != 1 or kwargs):
+        raise Limit("type_constructor")
+    for value in (*args, *kwargs.values()):
+        bounded(value)
+    return bounded(allowed[name](*args, **kwargs))
+
+ops = {"Add": operator.add, "Sub": operator.sub, "Mult": operator.mul,
+       "Div": operator.truediv, "FloorDiv": operator.floordiv, "Mod": operator.mod}
+inplace_ops = {"Add": operator.iadd, "Sub": operator.isub, "Mult": operator.imul,
+               "Div": operator.itruediv, "FloorDiv": operator.ifloordiv, "Mod": operator.imod}
+
+def size_guard(name, left, right):
+    sequence = (str, list, tuple)
+    if name == "Mult":
+        if type(left) in sequence and type(right) in (int, bool):
+            if len(left) * max(right, 0) > (2048 if type(left) is str else 128):
+                raise Limit("sequence_size")
+        if type(right) in sequence and type(left) in (int, bool):
+            if len(right) * max(left, 0) > (2048 if type(right) is str else 128):
+                raise Limit("sequence_size")
+    if name == "Mod" and type(left) is str:
+        raise Limit("string_format_unsupported")
+
+def binary(name, left, right):
+    size_guard(name, left, right)
+    return bounded(ops[name](left, right))
+
+def inplace(name, left, right):
+    bounded(left)
+    bounded(right)
+    size_guard(name, left, right)
+    if name == "Add" and type(left) is list and type(right) in (str, list, tuple, set, frozenset, dict, range):
+        if len(left) + len(right) > 128:
+            raise Limit("collection_size")
+    return bounded(inplace_ops[name](left, right))
+
+steps = 0
+calls = 0
+
+def tick():
+    global steps
+    steps += 1
+    if steps > 4096:
+        raise Limit("steps")
+
+def enter():
+    global calls
+    calls += 1
+    if calls > 256:
+        raise Limit("function_calls")
+
+def roots(target):
+    if isinstance(target, ast.Name):
+        return [target.id]
+    if isinstance(target, (ast.Tuple, ast.List)):
+        return [name for item in target.elts for name in roots(item)]
+    while isinstance(target, ast.Subscript):
+        target = target.value
+    return [target.id] if isinstance(target, ast.Name) else []
+
+def helper(name, *arguments):
+    return ast.Call(ast.Name(name, ast.Load()), list(arguments), [])
+
+class Guards(ast.NodeTransformer):
+    def generic_visit(self, node):
+        super().generic_visit(node)
+        for field, value in ast.iter_fields(node):
+            if isinstance(value, list) and value and all(isinstance(item, ast.stmt) for item in value):
+                body = []
+                for statement in value:
+                    body.extend([ast.copy_location(ast.Expr(helper("_tick")), statement), statement])
+                    if isinstance(statement, ast.Assign):
+                        names = {name for target in statement.targets for name in roots(target)}
+                        body.extend(ast.copy_location(ast.Expr(helper("_bounded", ast.Name(name, ast.Load()))), statement) for name in sorted(names))
+                setattr(node, field, body)
+        return node
+    def visit_Call(self, node):
+        self.generic_visit(node)
+        if node.func.id in allowed:
+            return ast.copy_location(ast.Call(ast.Name("_invoke", ast.Load()), [ast.Constant(node.func.id), *node.args], node.keywords), node)
+        return node
+    def visit_BinOp(self, node):
+        self.generic_visit(node)
+        return ast.copy_location(ast.Call(ast.Name("_binary", ast.Load()), [ast.Constant(type(node.op).__name__), node.left, node.right], []), node)
+    def visit_FunctionDef(self, node):
+        self.generic_visit(node)
+        arguments = [*node.args.posonlyargs, *node.args.args, *node.args.kwonlyargs]
+        arguments += [item for item in (node.args.vararg, node.args.kwarg) if item is not None]
+        checks = [ast.Expr(helper("_bounded", ast.Name(item.arg, ast.Load()))) for item in arguments]
+        node.body[0:0] = [ast.copy_location(item, node) for item in [ast.Expr(helper("_enter")), *checks]]
+        return node
+    def visit_For(self, node):
+        self.generic_visit(node)
+        node.iter = helper("_bounded", node.iter)
+        node.body[0:0] = [ast.copy_location(ast.Expr(helper("_bounded", ast.Name(name, ast.Load()))), node) for name in roots(node.target)]
+        return node
+    def visit_Return(self, node):
+        self.generic_visit(node)
+        if node.value is not None:
+            node.value = helper("_bounded", node.value)
+        return node
+    def visit_Assign(self, node):
+        self.generic_visit(node)
+        node.value = helper("_bounded", node.value)
+        return node
+    def visit_AugAssign(self, node):
+        self.generic_visit(node)
+        value = helper("_inplace", ast.Constant(type(node.op).__name__), ast.Name(node.target.id, ast.Load()), node.value)
+        return ast.copy_location(ast.Assign([node.target], value), node)
+
+def encode(value):
+    kind = type(value)
+    name = kind.__name__
+    if value is None or kind in (bool, str):
+        return {"type": name, "value": value}
+    if kind is int:
+        return {"type": name, "value": str(value)}
+    if kind is float:
+        return {"type": name, "value": value.hex()}
+    if kind is type:
+        return {"type": "type", "value": value.__name__}
+    if kind is dict:
+        return {"type": name, "items": [[encode(k), encode(v)] for k, v in value.items()]}
+    if kind is range:
+        return {"type": name, "start": value.start, "stop": value.stop, "step": value.step}
+    items = [encode(v) for v in value]
+    if kind in (set, frozenset):
+        items.sort(key=lambda item: json.dumps(item, sort_keys=True))
+    return {"type": name, "items": items}
+
+try:
+    task = json.load(sys.stdin)
+    mode = "exec" if task["operation"] == "execute" else "eval"
+    tree = ast.fix_missing_locations(Guards().visit(ast.parse(task["source"], mode=mode)))
+    environment = {"__builtins__": {}, "_invoke": invoke, "_binary": binary, "_inplace": inplace, "_bounded": bounded, "_tick": tick, "_enter": enter, **allowed}
+    code = compile(tree, "<inquiry>", mode, optimize=0)
+except Exception as exc:
+    result = {"status": "fault", "code": "inquiry:instrumentation:" + type(exc).__name__}
+else:
+    try:
+        if mode == "exec":
+            exec(code, environment, environment)
+            result = {"status": "returned", "value": encode(bounded(environment["result"]))} if "result" in environment else {"status": "unresolved", "code": "inquiry:no_result"}
+        else:
+            result = {"status": "returned", "value": encode(bounded(eval(code, environment, environment)))}
+    except Limit as exc:
+        result = {"status": "refused", "code": "inquiry:runtime_limit:" + str(exc)}
+    except MemoryError:
+        result = {"status": "fault", "code": "inquiry:runtime_memory"}
+    except Exception as exc:
+        message = str(exc)
+        result = {"status": "raised", "exception": {"type": type(exc).__name__, "message": message}} if len(message) <= 2048 else {"status": "refused", "code": "inquiry:runtime_limit:exception_message"}
+print(json.dumps(result, allow_nan=False))
+'''
+
+
+def expression_policy(source: str) -> str:
+    """Name the bounded expression's admission or exact unsupported syntax; never evaluate."""
+    if type(source) is not str or len(source) > MAX_SOURCE:
+        return "inquiry:source_limit"
+    try:
+        tree = ast.parse(source, mode="eval")
+    except (SyntaxError, ValueError, RecursionError):
+        return "inquiry:expression_syntax"
+    return _node_policy(list(ast.walk(tree)), set(NAMES), set(NAMES), False)
+
+
+def _target_roots(target: ast.expr) -> set[str] | None:
+    """Names whose storage an assignment can change; computed bases are unsupported."""
+    if isinstance(target, ast.Name):
+        return {target.id}
+    if isinstance(target, (ast.List, ast.Tuple)):
+        found = [_target_roots(item) for item in target.elts]
+        return None if any(item is None for item in found) else set().union(*(item for item in found if item is not None))
+    while isinstance(target, ast.Subscript):
+        target = target.value
+    return {target.id} if isinstance(target, ast.Name) else None
+
+
+def execution_policy(source: str) -> str:
+    """A closed statement/call capability grammar for a self-contained experiment."""
+    if type(source) is not str or len(source) > MAX_SOURCE:
+        return "inquiry:source_limit"
+    try:
+        tree = ast.parse(source, mode="exec")
+    except (SyntaxError, ValueError, RecursionError):
+        return "inquiry:execution_syntax"
+    nodes = list(ast.walk(tree))
+    functions = [node.name for node in nodes if isinstance(node, ast.FunctionDef)]
+    if len(functions) > 8 or len(functions) != len(set(functions)):
+        return "inquiry:function_declarations"
+    protected = set(NAMES) | set(functions)
+    stores = {node.id for node in nodes if isinstance(node, ast.Name) and isinstance(node.ctx, ast.Store)}
+    arguments = {node.arg for node in nodes if isinstance(node, ast.arg)}
+    bindings = stores | arguments
+    if bindings & protected or set(functions) & set(NAMES):
+        return "inquiry:protected_binding"
+    names = set(NAMES) | bindings | set(functions)
+    if any(name.startswith("_") or "__" in name for name in names):
+        return "inquiry:private_name"
+    for node in nodes:
+        if isinstance(node, ast.FunctionDef) and (node.decorator_list or not _inert_annotation(node.returns) or getattr(node, "type_params", ())):
+            return "inquiry:function_shape"
+        if isinstance(node, ast.arg) and not _inert_annotation(node.annotation):
+            return "inquiry:function_shape"
+        if isinstance(node, ast.AugAssign) and not isinstance(node.target, ast.Name):
+            return "inquiry:augmented_target"
+        targets = node.targets if isinstance(node, ast.Assign) else [node.target] if isinstance(node, (ast.AugAssign, ast.For)) else []
+        for target in targets:
+            roots = _target_roots(target)
+            if roots is None:
+                return "inquiry:assignment_target"
+            if roots & protected:
+                return "inquiry:protected_binding"
+    return _node_policy(nodes, names, set(NAMES) | set(functions), True)
+
+
+def _inert_annotation(node: ast.expr | None) -> bool:
+    """Only builtin type-name annotations belong to this closed experiment grammar."""
+    return node is None or isinstance(node, ast.Name) and node.id in ANNOTATION_TYPES
+
+
+def _node_policy(nodes: list[ast.AST], names: set[str], calls: set[str], statements: bool) -> str:
+    """Shared expression semantics; statement mode adds local names and direct function calls."""
+    if len(nodes) > (512 if statements else MAX_NODES):
+        return "inquiry:execution_size" if statements else "inquiry:expression_size"
+    allowed = _NODES + _STATEMENTS if statements else _NODES
+    for node in nodes:
+        if not isinstance(node, allowed):
+            return f"inquiry:syntax_not_allowed:{type(node).__name__}"
+        if isinstance(node, ast.Name) and node.id not in names:
+            return f"inquiry:name_not_allowed:{node.id}"
+        if isinstance(node, ast.Call) and (not isinstance(node.func, ast.Name) or node.func.id not in calls):
+            return "inquiry:call_not_allowed"
+        if isinstance(node, ast.Compare):
+            operands = [node.left, *node.comparators]
+            for index, operation in enumerate(node.ops):
+                if isinstance(operation, (ast.Is, ast.IsNot)):
+                    pair = operands[index:index + 2]
+                    singleton = any(isinstance(operand, ast.Constant) and (operand.value is None or type(operand.value) is bool) for operand in pair)
+                    if not singleton and not all(_identity_operand(operand) for operand in pair):
+                        return "inquiry:identity_scope"
+        if isinstance(node, ast.keyword) and node.arg is None or isinstance(node, ast.Dict) and None in node.keys:
+            return "inquiry:unpacking_not_allowed"
+        if isinstance(node, ast.Constant):
+            value = node.value
+            if value is not None and type(value) not in (bool, int, float, str):
+                return "inquiry:literal_type"
+            if type(value) is str and len(value) > 256 or type(value) is int and value.bit_length() > 256:
+                return "inquiry:literal_size"
+    return "admitted"
+
+
+def _identity_operand(node: ast.expr) -> bool:
+    """Type objects and None/bool singletons keep identity under the expression guards."""
+    if isinstance(node, ast.Constant):
+        return node.value is None or type(node.value) is bool
+    if isinstance(node, ast.Name):
+        return node.id in {"bool", "int", "float", "str", "list", "tuple", "dict", "set", "frozenset", "range", "type"}
+    return isinstance(node, ast.Call) and isinstance(node.func, ast.Name) and node.func.id == "type" and len(node.args) == 1 and not node.keywords
+
+
+def _compile(source: str) -> dict:
+    """Observe compilation only; even syntactically valid source is never executed."""
+    try:
+        compile(source, "<inquiry>", "exec")
+    except SyntaxError as exc:
+        return {"status": "compile_error", "diagnostic": {
+            "type": type(exc).__name__, "message": exc.msg, "line": exc.lineno,
+            "offset": exc.offset, "text": exc.text,
+        }}
+    except (ValueError, RecursionError, MemoryError) as exc:
+        return {"status": "fault", "code": "inquiry:compiler:" + type(exc).__name__}
+    return {"status": "compiled", "executed": False}
+
+
+def _typed(value: object, depth: int = 0) -> bool:
+    """Recognize the worker's value codec without collapsing its Python type distinctions."""
+    if not isinstance(value, dict) or depth > 16:
+        return False
+    kind, scalar = value.get("type"), value.get("value")
+    if type(kind) is not str:
+        return False
+    if kind in {"NoneType", "bool", "str"}:
+        return type(scalar) is {"NoneType": type(None), "bool": bool, "str": str}[kind]
+    if kind == "type":
+        return type(scalar) is str and scalar in {"bool", "int", "float", "str", "list", "tuple", "dict", "set", "frozenset", "range", "type", "NoneType"}
+    if kind in {"int", "float"}:
+        if type(scalar) is not str or len(scalar) > 1300:
+            return False
+        try:
+            return str(int(scalar)) == scalar if kind == "int" else float.fromhex(scalar).hex() == scalar
+        except ValueError:
+            return False
+    if kind == "range":
+        return all(type(value.get(key)) is int for key in ("start", "stop", "step")) and value["step"] != 0
+    items = value.get("items")
+    if kind not in {"list", "tuple", "set", "frozenset", "dict"} or not isinstance(items, list) or len(items) > 128:
+        return False
+    if kind == "dict":
+        return all(isinstance(pair, list) and len(pair) == 2 and all(_typed(item, depth + 1) for item in pair) for pair in items)
+    return all(_typed(item, depth + 1) for item in items)
+
+
+def _observed(observation: object, operation: str) -> bool:
+    """A completed, typed observation can be retained; a fault or absence cannot."""
+    if not isinstance(observation, dict):
+        return False
+    status = observation.get("status")
+    if type(operation) is not str or type(status) is not str:
+        return False
+    if operation == "compile" or operation == "execute" and status == "compile_error":
+        if status == "compiled":
+            return observation.get("executed") is False
+        detail = observation.get("diagnostic")
+        return status == "compile_error" and isinstance(detail, dict) and all(type(detail.get(key)) is str for key in ("type", "message"))
+    if operation not in {"evaluate", "execute"}:
+        return False
+    if status == "returned":
+        return _typed(observation.get("value"))
+    detail = observation.get("exception")
+    return status == "raised" and isinstance(detail, dict) and all(type(detail.get(key)) is str for key in ("type", "message"))
+
+
+def _evaluate(source: str) -> dict:
+    """Run an admitted primitive expression under the existing sandbox and a wall timeout."""
+    policy = expression_policy(source)
+    if policy != "admitted":
+        return {"status": "refused", "code": policy}
+    return _runtime(source, "evaluate")
+
+
+def _execute(source: str) -> dict:
+    """Compile, admit and run a bounded algorithm experiment without an answer oracle."""
+    compiled = _compile(source)
+    if compiled["status"] != "compiled":
+        return compiled
+    policy = execution_policy(source)
+    if policy != "admitted":
+        return {"status": "refused", "code": policy}
+    return _runtime(source, "execute")
+
+
+def _runtime(source: str, operation: str) -> dict:
+    """One shared sandbox/timeout/codec boundary for expression and statement experiments."""
+    with tempfile.TemporaryDirectory(prefix="uroboros-inquiry-") as temporary:
+        root = Path(temporary)
+        # No site packages or current-directory imports; fixed hash seed makes collection
+        # iteration's environment explicit, unlike -I which would ignore that setting.
+        command = detective.sandboxed([sys.executable, "-S", "-P", "-B", "-c", _WORKER], root)
+        try:
+            done = subprocess.run(
+                command, input=json.dumps({"source": source, "operation": operation}), cwd=root, text=True,
+                capture_output=True, check=False, timeout=TIMEOUT, env={"PYTHONHASHSEED": "0"},
+            )
+        except subprocess.TimeoutExpired:
+            return {"status": "fault", "code": "inquiry:runtime_timeout"}
+        except OSError as exc:
+            return {"status": "fault", "code": "inquiry:runtime_os:" + type(exc).__name__}
+    if done.returncode:
+        return {"status": "fault", "code": f"inquiry:runtime_exit:{done.returncode}", "stderr": done.stderr[:2048]}
+    try:
+        result = json.loads(done.stdout)
+        identities.candidate_key(result)
+    except ValueError:
+        return {"status": "unknown", "code": "inquiry:runtime_unreadable"}
+    if not isinstance(result, dict) or type(result.get("status")) is not str or result["status"] not in {"returned", "raised", "refused", "fault", "unresolved"}:
+        return {"status": "unknown", "code": "inquiry:runtime_shape"}
+    if result["status"] in {"returned", "raised"} and not _observed(result, operation):
+        return {"status": "unknown", "code": "inquiry:runtime_shape"}
+    if result["status"] in {"refused", "fault", "unresolved"} and type(result.get("code")) is not str:
+        return {"status": "unknown", "code": "inquiry:runtime_shape"}
+    return result
+
+
+def _digest(value: object) -> str:
+    return hashlib.sha256(identities.candidate_key(value).encode()).hexdigest()
+
+
+def _experiment_key(basis: str, operation: str, source: str) -> str:
+    return _digest({"basis": basis, "operation": operation, "source": source})
+
+
+def _hypothesis_id(hypothesis: dict) -> str:
+    """An immutable identity binds the hypothetical frame and its harness provenance."""
+    return "hypothesis:" + _digest({key: value for key, value in hypothesis.items() if key != "id"})
+
+
+def _check_disposition(observation: dict) -> str:
+    """Name only the experiment's result; never decide the prose hypothesis."""
+    status = observation.get("status")
+    if status in {"compiled", "returned"}:
+        return "compatible_with_this_check"
+    if status == "compile_error":
+        return "compiler_rejected_source"
+    if status == "raised":
+        exception = observation.get("exception") or {}
+        return "counterexample_to_experiment_assertion" if exception.get("type") == "AssertionError" else "observed_exception"
+    return "unresolved"
+
+
+def _feedback(observation: dict) -> str | None:
+    """Explain how to revise an unsupported experiment without supplying its answer."""
+    if observation.get("code") == "inquiry:function_shape":
+        return "Use plain functions without decorators or type parameters. Parameter and return annotations may only be builtin type names (" + ", ".join(ANNOTATION_TYPES) + ") or omitted. Calls, attributes and composite annotation expressions are outside this experiment grammar."
+    if observation.get("code") == "inquiry:no_result":
+        return "The experiment completed without binding result. Call your function with concrete inputs that test your claim and assign its output to result. Defining a function alone does not produce a result observation."
+    return None
+
+
+def _references(refs: object, proposals: dict, operation: str, source: str, basis: str) -> bool:
+    """Checks and facts may refer only to their exact same-basis hypothetical construction."""
+    return isinstance(refs, list) and all(
+        type(ref) is str and ref in proposals and proposals[ref]["operation"] == operation and proposals[ref]["source"] == source and proposals[ref]["basis"] == basis
+        for ref in refs
+    )
+
+
+def _knowledge(memory: object, basis: str, runtime: dict) -> dict | str:
+    """Reuse exact closed experiments; partition proposed applicability by contract basis."""
+    empty = {"facts": [], "hypotheses": [], "checks": [], "historical_hypotheses": [], "historical_checks": []}
+    if memory is None:
+        return empty
+    if type(memory) is not dict:
+        return "inquiry:memory_invalid"
+    try:
+        identities.candidate_key(memory)
+    except ValueError:
+        return "inquiry:memory_invalid"
+    if identities.candidate_key(memory.get("runtime")) != identities.candidate_key(runtime):
+        return empty
+    if memory.get("format") != FORMAT or memory.get("scope") != _digest(runtime):
+        return "inquiry:memory_invalid"
+    knowledge = memory.get("knowledge")
+    if not isinstance(knowledge, dict) or any(not isinstance(knowledge.get(key), list) for key in empty):
+        return "inquiry:memory_invalid"
+    proposals = {}
+    hypotheses = knowledge["historical_hypotheses"] + knowledge["hypotheses"]
+    for hypothesis in hypotheses:
+        if not isinstance(hypothesis, dict) or hypothesis.get("standing") != "proposed" or hypothesis.get("frame") != "hypothetical":
+            return "inquiry:memory_invalid"
+        if any(type(hypothesis.get(key)) is not str for key in ("id", "claim", "source", "operation", "basis")) or not hypothesis["basis"]:
+            return "inquiry:memory_invalid"
+        parent = hypothesis.get("revision_of")
+        if parent is not None and (type(parent) is not str or parent not in proposals or proposals[parent]["basis"] != hypothesis["basis"]):
+            return "inquiry:memory_invalid"
+        if "revision_of" not in hypothesis or hypothesis["id"] in proposals or hypothesis["id"] != _hypothesis_id(hypothesis):
+            return "inquiry:memory_invalid"
+        proposals[hypothesis["id"]] = hypothesis
+    scope = _digest(runtime)
+    for fact in knowledge["facts"]:
+        if not isinstance(fact, dict) or fact.get("standing") != "observed" or fact.get("scope") != scope or type(fact.get("basis")) is not str or not fact["basis"] or identities.candidate_key(fact.get("runtime")) != identities.candidate_key(runtime):
+            return "inquiry:memory_invalid"
+        operation, source, observation = fact.get("operation"), fact.get("source"), fact.get("observation")
+        if type(source) is not str or not _observed(observation, operation):
+            return "inquiry:memory_invalid"
+        if fact.get("experiment") != _experiment_key(scope, operation, source):
+            return "inquiry:memory_invalid"
+        if not _references(fact.get("assumption_refs"), proposals, operation, source, fact.get("basis")):
+            return "inquiry:memory_invalid"
+    checks = knowledge["historical_checks"] + knowledge["checks"]
+    for check in checks:
+        if not isinstance(check, dict) or type(check.get("basis")) is not str or check.get("scope") != scope:
+            return "inquiry:memory_invalid"
+        operation, source, observation = check.get("operation"), check.get("source"), check.get("observation")
+        if type(source) is not str or type(operation) is not str or operation not in {"compile", "evaluate", "execute"} or not isinstance(observation, dict) or type(observation.get("status")) is not str:
+            return "inquiry:memory_invalid"
+        unresolved = observation.get("status") in {"refused", "fault", "unknown", "unresolved"} and type(observation.get("code")) is str
+        if not _observed(observation, operation) and not unresolved:
+            return "inquiry:memory_invalid"
+        if check.get("experiment") != _experiment_key(scope, operation, source) or check.get("disposition") != _check_disposition(observation):
+            return "inquiry:memory_invalid"
+        if not _references(check.get("assumption_refs"), proposals, operation, source, check["basis"]):
+            return "inquiry:memory_invalid"
+    try:
+        identities.candidate_key(knowledge)
+    except ValueError:
+        return "inquiry:memory_invalid"
+    return copy.deepcopy({
+        "facts": knowledge["facts"],
+        "hypotheses": [row for row in hypotheses if row["basis"] == basis],
+        "checks": [row for row in checks if row["basis"] == basis],
+        "historical_hypotheses": [row for row in hypotheses if row["basis"] != basis],
+        "historical_checks": [row for row in checks if row["basis"] != basis],
+    })
+
+
+def investigate(contract, qualname, repair, folder, model_key, *, chat=None, budget=2, memory=None) -> dict:
+    """Select bounded experiments, retain their actual observations, and save every episode."""
+    folder = Path(folder)
+    runtime = {
+        "implementation": sys.implementation.name, "version": sys.version,
+        "executable": sys.executable, "platform": sys.platform,
+        "hash_seed": "0", "site": False, "safe_path": True,
+        "sandbox": detective.sandbox_state(), "policy": POLICY,
+        "worker_digest": hashlib.sha256(_WORKER.encode()).hexdigest(),
+        "policy_digest": _digest({
+            "definitions": [inspect.getsource(function) for function in (expression_policy, execution_policy, _node_policy, _identity_operand, _target_roots, _inert_annotation)],
+            "names": list(NAMES), "nodes": [node.__name__ for node in (*_NODES, *_STATEMENTS)],
+            "annotation_types": list(ANNOTATION_TYPES),
+            "source_limit": MAX_SOURCE, "node_limit": MAX_NODES, "timeout": TIMEOUT,
+        }),
+    }
+    scope = _digest(runtime)
+    result: dict = {
+        "format": FORMAT, "status": "refused", "basis": None, "scope": scope, "runtime": runtime,
+        "episodes": [], "knowledge": {"facts": [], "hypotheses": [], "checks": [], "historical_hypotheses": [], "historical_checks": []}, "residuals": [],
+    }
+    transcript = folder / "inquiry.json"
+    if transcript.exists():
+        result["residuals"].append({"code": "inquiry:out_exists"})
+        return result
+
+    def finish(status: str) -> dict:
+        result["status"] = status
+        try:
+            folder.mkdir(parents=True, exist_ok=True)
+            transcript.write_text(json.dumps(result, indent=1, ensure_ascii=False, allow_nan=False))
+        except (OSError, ValueError) as exc:
+            result["status"] = "fault"
+            result["residuals"].append({"code": "inquiry:transcript:" + type(exc).__name__})
+        return result
+
+    if type(budget) is not int or not 0 <= budget <= MAX_BUDGET:
+        result["residuals"].append({"code": "inquiry:budget_invalid"})
+        return finish("refused")
+    if type(contract) is not dict or type(repair) is not dict or type(qualname) is not str or not qualname:
+        result["residuals"].append({"code": "inquiry:input_invalid"})
+        return finish("refused")
+    try:
+        basis = _digest({"contract": contract, "function": qualname, "runtime": runtime})
+        identities.candidate_key(repair)
+    except ValueError:
+        result["residuals"].append({"code": "inquiry:input_invalid"})
+        return finish("refused")
+    result["basis"] = basis
+    knowledge = _knowledge(memory, basis, runtime)
+    if isinstance(knowledge, str):
+        result["residuals"].append({"code": knowledge})
+        return finish("refused")
+    result["knowledge"] = knowledge
+    facts = {fact["experiment"]: fact for fact in knowledge["facts"]}
+    for index in range(budget):
+        form = copy.deepcopy(FORM)
+        form["properties"]["revision_of"]["enum"] += [hypothesis["id"] for hypothesis in knowledge["hypotheses"]]
+        prompt = json.dumps({
+            "task": "Investigate the current difficulty. Synthesize your own small discriminating experiment from the rejected code and claim; there is no external expected-answer oracle. Choose compile for syntax, evaluate for one expression, execute for a self-contained Python algorithm (set final variable result), hypothesize, or stop. Compiler/runtime facts have only their recorded scope. Hypotheses are not correctness verdicts. Use earlier diagnostics to revise the next question.",
+            "contract": contract, "function": qualname, "repair": repair, "prior_code": repair.get("prior_code"),
+            "basis": basis,
+            "hypothetical_frames": "Keep alternatives proposed. To revise one, choose its known current-basis id as revision_of and supply your new source and claim. Historical frames are not applicable to this intent. Runtime facts can be reused only for their exact source/runtime check. Compilation/returning checks only that experiment; an assertion failure does not automatically refute unrelated prose.",
+            "allowed_names": NAMES, "expression_policy": POLICY,
+            "execute": {
+                "statements": ["def", "assignment", "if", "for", "while", "assert", "return", "break", "continue"],
+                "result": "result", "steps": 4096, "function_calls": 256, "annotation_types": ANNOTATION_TYPES,
+                "example": "def probe(value: int) -> int:\n    return value + 1\nresult = probe(2)",
+                "note": "Choose your own discriminating inputs. Defining a function alone does not produce a result observation; call it and assign the output to result.",
+            },
+            "unsupported": ["project imports/calls (write a self-contained experiment)", "attributes", "imports", "comprehensions", "exponentiation", "indirect calls", "builtin/function rebinding", "decorators", "type parameters", "annotations beyond plain builtin type names", "exception handlers", "object identity except types and None/bool singletons"],
+            "remaining_selections": budget - index, "knowledge": knowledge,
+            "episodes": [{**{key: item for key, item in episode.items() if key != "selection"}, "proposal": episode["selection"].get("value")} for episode in result["episodes"]],
+        }, ensure_ascii=False)
+        try:
+            selected = local_calls.ask(model_key, prompt, form, "inquiry", chat=chat)
+        except (KeyError, ValueError, OSError) as exc:
+            result["residuals"].append({"code": "inquiry:selection_fault:" + type(exc).__name__})
+            return finish("selection_failed")
+        episode: dict = {"index": index, "selection": selected}
+        result["episodes"].append(episode)
+        if selected.get("outcome") != "admitted":
+            episode["status"] = "selection_failed"
+            result["residuals"].append({"code": "inquiry:selection:" + str(selected.get("outcome")), "episode": index})
+            return finish("selection_failed")
+        value = selected.get("value")
+        try:
+            valid = local_calls.matches(value, form)
+        except (TypeError, ValueError, RecursionError):
+            valid = False
+        if not valid or not isinstance(value, dict):
+            episode["status"] = "selection_failed"
+            result["residuals"].append({"code": "inquiry:selection:schema_violation", "episode": index})
+            return finish("selection_failed")
+        operation, source, claim = value["operation"], value["source"], value["claim"]
+        provenance = {"transcript": str(transcript), "episode": index}
+        refs = []
+        if value["revision_of"] is not None and not claim:
+            episode["status"] = "refused"
+            result["residuals"].append({"code": "inquiry:empty_revision", "episode": index})
+            continue
+        if claim:
+            hypothesis = {
+                "standing": "proposed", "frame": "hypothetical", "revision_of": value["revision_of"],
+                "claim": claim, "source": source, "operation": operation,
+                "basis": basis, "provenance": {**provenance, "identity": selected.get("identity")},
+            }
+            hypothesis["id"] = _hypothesis_id(hypothesis)
+            knowledge["hypotheses"].append(hypothesis)
+            refs.append(hypothesis["id"])
+        episode["assumption_refs"] = refs
+        if operation == "stop":
+            episode["status"] = "stopped"
+            result["residuals"].append({"code": "inquiry:stopped", "detail": claim, "episode": index})
+            return finish("stopped")
+        if operation == "hypothesize":
+            episode["status"] = "proposed"
+            continue
+        key = _experiment_key(scope, operation, source)
+        episode["experiment"] = key
+        if key in facts:
+            episode.update({"status": "reused", "observation": copy.deepcopy(facts[key]["observation"]), "origin": facts[key]["provenance"]})
+        else:
+            observation = {"compile": _compile, "evaluate": _evaluate, "execute": _execute}[operation](source)
+            episode["observation"] = observation
+            if _observed(observation, operation):
+                episode["status"] = "observed"
+                fact = {
+                    "standing": "observed", "experiment": key, "basis": basis, "scope": scope, "runtime": runtime,
+                    "operation": operation, "source": source, "observation": observation, "provenance": provenance,
+                    "assumption_refs": list(refs),
+                }
+                facts[key] = fact
+                knowledge["facts"].append(fact)
+            else:
+                episode["status"] = observation["status"]
+                result["residuals"].append({"code": observation["code"], "episode": index})
+        feedback = _feedback(episode["observation"])
+        if feedback is not None:
+            episode["feedback"] = feedback
+        if refs:
+            knowledge["checks"].append({
+                "assumption_refs": list(refs), "basis": basis, "scope": scope, "experiment": key,
+                "operation": operation, "source": source, "observation": copy.deepcopy(episode["observation"]),
+                "disposition": _check_disposition(episode["observation"]), "provenance": provenance,
+                "reused": episode["status"] == "reused",
+                **({"feedback": feedback} if feedback is not None else {}),
+            })
+    # The line attaches this result to its repair record after return. Retain a
+    # snapshot: sharing that mutable record would make the next request cyclic.
+    result["residuals"].append({"code": "inquiry:budget_exhausted", "question": copy.deepcopy(repair)})
+    return finish("budget_exhausted")

@@ -938,7 +938,7 @@ def premises_unready(unit: object) -> list:
     return [{"function": slip["function"], "why": slip["code"], "detail": slip["detail"]} for slip in contract._authoring_slips(unit)]
 
 
-def execute_line(source, out, model_key, mode, ceiling, *, contract_writer=None, target=None, chat=None, runner=None, repair_render='record', repair_memory_file=None):
+def execute_line(source, out, model_key, mode, ceiling, *, contract_writer=None, target=None, chat=None, runner=None, repair_render='record', inquiry_budget=0, repair_memory_file=None):
     """Run the production adapters and write the rounds, escalations, completeness map, and the questions or the
     optional placement result, to ``out/line.json``.
 
@@ -957,6 +957,9 @@ def execute_line(source, out, model_key, mode, ceiling, *, contract_writer=None,
 
     ``repair_memory_file`` restores matching substantive diagnoses and warranted whole-reply exclusions.
     An invalid memory returns repair_memory_invalid before model calls or output creation.
+    ``inquiry_budget`` (0..8) enables bounded compiler/runtime investigation between rejection and generation.
+    Scoped per-function memory persists across repairs; transcripts live in inquiry_NN/inquiry.json.
+    Proposed frames never become intent or correctness verdicts.
 
     Before any play, each function whose premises are not confirmed, or hold an authoring slip (``premises_unready``),
     goes up to the contract writer with its premises state or slip as its why, the outcome is ``escalated``, and no
@@ -977,6 +980,8 @@ def execute_line(source, out, model_key, mode, ceiling, *, contract_writer=None,
 
     if repair_render not in REPAIR_RENDERS:
         raise ValueError(f"repair_render must be one of {REPAIR_RENDERS}, not {repair_render!r}")
+    if type(inquiry_budget) is not int or not 0 <= inquiry_budget <= 8:
+        raise ValueError("inquiry_budget must be an integer from 0 to 8")
     restored = {}
     if repair_memory_file is not None:
         try:
@@ -1014,6 +1019,7 @@ def execute_line(source, out, model_key, mode, ceiling, *, contract_writer=None,
     evidence = {}
     repairs: dict = {}
     memories = restored  # substantive diagnoses by exact candidate and contract/dependency basis
+    inquiries = {}  # scoped experiment facts and defeasible hypotheses, never correctness verdicts
     replies = {}  # each function's last reply that parsed: rejected when the function is reissued
     reply_rounds = {}  # a terminal observation can attach only to its own attempt
     measured = {}  # each function's last play folder that measured it; None when its last fill went unmeasured
@@ -1216,6 +1222,16 @@ def execute_line(source, out, model_key, mode, ceiling, *, contract_writer=None,
         if repair["ending"] == REPEATED and diagnosis is not None:
             repair["diagnosis"] = diagnosis
         (out / "repair-memory.json").write_text(json.dumps(memories, indent=1, ensure_ascii=False))
+        if inquiry_budget:
+            from .inquiry import investigate
+
+            inquiry = investigate(
+                updated, name, repair, out / f"inquiry_{count:02d}", model_key,
+                chat=chat, budget=inquiry_budget, memory=inquiries.get(name),
+            )
+            inquiries[name] = inquiry
+            repair["inquiry"] = {key: inquiry[key] for key in ("status", "basis", "knowledge", "residuals") if key in inquiry}
+
         if repair_render != "record":  # the record stays as it is; the play shows the code writer its prompt
             holes = template.get("holes") or {}
             extra: dict = {}
