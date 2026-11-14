@@ -1,0 +1,133 @@
+{
+  "format": "uroboros.transfer-verification-supplement/1",
+  "status": "verified",
+  "scope": "Supplement to unchanged donor04 and comparison02 archives; pure record, hash, readiness and AST checks, not new behavioral measurements.",
+  "archive_sha256": "fef41de4e583c87c1c66aed465cf2421d02e1ce2182c8ce58a7861120f27cb13",
+  "files": {
+    "review/verify_archives.py": {
+      "bytes": 16424,
+      "sha256": "47888f9fb5ead188a11972a93ec9befe698e745196508030e4f04c8fb5375dbd"
+    },
+    "review/verification.json": {
+      "bytes": 1188790,
+      "sha256": "b2a15e608ee7081c9ed8879a8098bfdd198c596ff20f537d28709122972437fb"
+    },
+    "review/verify_probe.py.txt": {
+      "bytes": 1925,
+      "sha256": "e4f5b0e9744d93500ba369e75ac9d664e0fed9f1ea1b5d01b981eb66b3bbe071"
+    },
+    "review/verify_mechanisms.py": {
+      "bytes": 12016,
+      "sha256": "2de8196090094c8a74684982d569381e40a0915ebcac8326236ce8c72659ae19"
+    },
+    "review/mechanisms.json": {
+      "bytes": 115386,
+      "sha256": "993bd93b5a22e844d05faca1eeb1d6349f3f8c9e60abe7a47f99cbe4a234e0aa"
+    },
+    "gates/35-bounded-join/engines.json": {
+      "bytes": 20767,
+      "sha256": "e9859d08ef977cd2132b1916b0e695880392c9fbf2dfb45593f8caa429f30dd8"
+    },
+    "gates/35-bounded-join/receipt.json": {
+      "bytes": 807,
+      "sha256": "f1691109b760897a2b06aa068afa51535ca8f449a801954fb9553232e1706f1b"
+    },
+    "gates/35-bounded-join/ruff.log": {
+      "bytes": 745,
+      "sha256": "a712661e24116beb6daa03a6b04b9c8010a56d221033aa9306504af8b7abf88b"
+    },
+    "gates/35-bounded-join/source.json": {
+      "bytes": 80681,
+      "sha256": "d72f25dc01540da50e22c729bb057b7d171fcbd18ba47fe9c803b3e71c4c79f3"
+    },
+    "gates/35-bounded-join-r2/diff-check.log": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "gates/35-bounded-join-r2/engines.json": {
+      "bytes": 20767,
+      "sha256": "e9859d08ef977cd2132b1916b0e695880392c9fbf2dfb45593f8caa429f30dd8"
+    },
+    "gates/35-bounded-join-r2/gate.log": {
+      "bytes": 5630,
+      "sha256": "f07ac825eafd009349b0326284feb69c8bed5d5d253ced79509efc8ec3a937ff"
+    },
+    "gates/35-bounded-join-r2/import-origin.log": {
+      "bytes": 110,
+      "sha256": "6da1428dff585349f3b19714bcce6ba4e4e730fde4a4362c7977678f0ae766c3"
+    },
+    "gates/35-bounded-join-r2/measurement-engines.json": {
+      "bytes": 20806,
+      "sha256": "b9cf6c0294ad9ee877b169eb7a90f6ab430b29f980ac52273f793c40e92ff193"
+    },
+    "gates/35-bounded-join-r2/measurement-tests.log": {
+      "bytes": 1170,
+      "sha256": "74b114200859451977c8097e7731a4d931f32ce8b78c442ba1ad69f296fbee31"
+    },
+    "gates/35-bounded-join-r2/measurement-types.log": {
+      "bytes": 19,
+      "sha256": "82b3e6a6c090a57601d22943bd23fca9218d1031dbe5a7b754092f9a156b4f18"
+    },
+    "gates/35-bounded-join-r2/receipt.json": {
+      "bytes": 2308,
+      "sha256": "9c139e79badae0832ae3afa1bd462b2c4b841f37851493571b9a856ed8b75070"
+    },
+    "gates/35-bounded-join-r2/ruff.log": {
+      "bytes": 19,
+      "sha256": "82b3e6a6c090a57601d22943bd23fca9218d1031dbe5a7b754092f9a156b4f18"
+    },
+    "gates/35-bounded-join-r2/source.json": {
+      "bytes": 80681,
+      "sha256": "6b06d6079922142129654659d42fb10942481981562546841bd2fc88e0e6fe99"
+    },
+    "gates/35-bounded-join-r2/types.log": {
+      "bytes": 89617,
+      "sha256": "1b09bd5daeace3efee3c30ac555fc0b53e02d777303b9521d4f1039929eb1f08"
+    }
+  },
+  "sources": {
+    "review/verify_archives.py": "/Users/rohanvinaik/tools/Uroboros/.detective/transfer-review-04/verify_archives.py",
+    "review/verification.json": "/Users/rohanvinaik/tools/Uroboros/.detective/transfer-review-04/verification.json",
+    "review/verify_probe.py.txt": "/Users/rohanvinaik/tools/Uroboros/.detective/transfer-review-04/verify_probe.py.txt",
+    "review/verify_mechanisms.py": "/Users/rohanvinaik/tools/Uroboros/.detective/transfer-review-04/verify_mechanisms.py",
+    "review/mechanisms.json": "/Users/rohanvinaik/tools/Uroboros/.detective/transfer-review-04/mechanisms.json",
+    "gates/35-bounded-join/engines.json": "/Users/rohanvinaik/tools/Uroboros/.detective/landing/gates/35-bounded-join/engines.json",
+    "gates/35-bounded-join/receipt.json": "/Users/rohanvinaik/tools/Uroboros/.detective/landing/gates/35-bounded-join/receipt.json",
+    "gates/35-bounded-join/ruff.log": "/Users/rohanvinaik/tools/Uroboros/.detective/landing/gates/35-bounded-join/ruff.log",
+    "gates/35-bounded-join/source.json": "/Users/rohanvinaik/tools/Uroboros/.detective/landing/gates/35-bounded-join/source.json",
+    "gates/35-bounded-join-r2/diff-check.log": "/Users/rohanvinaik/tools/Uroboros/.detective/landing/gates/35-bounded-join-r2/diff-check.log",
+    "gates/35-bounded-join-r2/engines.json": "/Users/rohanvinaik/tools/Uroboros/.detective/landing/gates/35-bounded-join-r2/engines.json",
+    "gates/35-bounded-join-r2/gate.log": "/Users/rohanvinaik/tools/Uroboros/.detective/landing/gates/35-bounded-join-r2/gate.log",
+    "gates/35-bounded-join-r2/import-origin.log": "/Users/rohanvinaik/tools/Uroboros/.detective/landing/gates/35-bounded-join-r2/import-origin.log",
+    "gates/35-bounded-join-r2/measurement-engines.json": "/Users/rohanvinaik/tools/Uroboros/.detective/landing/gates/35-bounded-join-r2/measurement-engines.json",
+    "gates/35-bounded-join-r2/measurement-tests.log": "/Users/rohanvinaik/tools/Uroboros/.detective/landing/gates/35-bounded-join-r2/measurement-tests.log",
+    "gates/35-bounded-join-r2/measurement-types.log": "/Users/rohanvinaik/tools/Uroboros/.detective/landing/gates/35-bounded-join-r2/measurement-types.log",
+    "gates/35-bounded-join-r2/receipt.json": "/Users/rohanvinaik/tools/Uroboros/.detective/landing/gates/35-bounded-join-r2/receipt.json",
+    "gates/35-bounded-join-r2/ruff.log": "/Users/rohanvinaik/tools/Uroboros/.detective/landing/gates/35-bounded-join-r2/ruff.log",
+    "gates/35-bounded-join-r2/source.json": "/Users/rohanvinaik/tools/Uroboros/.detective/landing/gates/35-bounded-join-r2/source.json",
+    "gates/35-bounded-join-r2/types.log": "/Users/rohanvinaik/tools/Uroboros/.detective/landing/gates/35-bounded-join-r2/types.log"
+  },
+  "reproduction": {
+    "working_directory": "/Users/rohanvinaik/tools/Uroboros",
+    "restore_review_files_to": ".detective/transfer-review-04",
+    "archive_check": [
+      ".venv/bin/python",
+      "-B",
+      ".detective/transfer-review-04/verify_archives.py",
+      "--out",
+      "FRESH_JSON"
+    ],
+    "mechanism_check": [
+      ".venv/bin/python",
+      "-B",
+      ".detective/transfer-review-04/verify_mechanisms.py",
+      "--campaign",
+      ".detective/transfer-campaign/local4b-transfer-02/campaign.json",
+      "--export",
+      ".detective/landing/exports/36-append-receiver-order/Uroboros",
+      "--out",
+      "FRESH_JSON"
+    ],
+    "requirements": "Original archive/source paths and exact measurement export named by the records. Verify manifests before restoring any files."
+  }
+}
