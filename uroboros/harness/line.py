@@ -24,6 +24,10 @@ resolved junction records and inquiry observations, and writes learning-memory.j
 The budget (0..8) governs new finite-family questions; retained constraints always
 apply. Only ``learning:contradicts`` routes directly to code repair. Unknown
 observations never certify or reject code. Exact checks remain beside repair evidence.
+Inquiry receives the current ledger. Fresh invocation-local inquiry rejections are
+remembered with source provenance and exact witnesses before final source selection;
+saved inquiry learning fields never supply authority. A surviving proposal still
+passes the ordinary final learning check and admission. No inquiry budget is added.
 """
 
 from __future__ import annotations
@@ -1319,12 +1323,30 @@ def execute_line(source, out, model_key, mode, ceiling, *, contract_writer=None,
         if inquiry_budget:
             from .inquiry import investigate
 
+            def remember_rejection(candidate_reply, checked, provenance=None):
+                key = repair_memory.candidate_key(candidate_reply)
+                if key not in {repair_memory.candidate_key(old) for old in repair["rejected"]}:
+                    repair["rejected"].append(candidate_reply)
+                witnesses = [witness({"evidence": {"record": row.get("record"), "judged": row.get("judgment")}})
+                             for row in checked.get("checks", []) if row.get("status") == "contradicts"]
+                candidate_diagnosis = {"judgment": "code_wrong", "ending": "learning:contradicts", "learning_check": checked,
+                                       "witnesses": witnesses, "evidence_round": str(out / f"inquiry_{count:02d}"),
+                                       **({"provenance": provenance} if provenance is not None else {})}
+                memories[name] = repair_memory.remember(memories.get(name), basis, candidate_reply, candidate_diagnosis)
+                repair["learning_check"] = checked
+                repair["witnesses"] = repair.get("witnesses", []) + witnesses
+                (out / "repair-memory.json").write_text(json.dumps(memories, indent=1, ensure_ascii=False))
+
             inquiry = investigate(
                 updated, name, repair, out / f"inquiry_{count:02d}", model_key,
-                chat=chat, budget=inquiry_budget, memory=inquiries.get(name),
+                chat=chat, budget=inquiry_budget, memory=inquiries.get(name), learning_memory=learned,
             )
             inquiries[name] = inquiry
-            repair["inquiry"] = {key: inquiry[key] for key in ("status", "basis", "knowledge", "residuals") if key in inquiry}
+            repair["inquiry"] = {key: inquiry[key] for key in ("status", "basis", "knowledge", "residuals", "learning_feedback") if key in inquiry}
+            # This is the just-completed invocation, never restored learning authority.
+            fresh_rejections = inquiry.get("learning", {}).get("rejected", [])
+            for rejected in fresh_rejections:
+                remember_rejection(rejected["reply"], rejected["result"], rejected["provenance"])
             from .learning_inquiry import harvest
 
             harvested = harvest(learned, updated, name, inquiry)
@@ -1337,25 +1359,20 @@ def execute_line(source, out, model_key, mode, ceiling, *, contract_writer=None,
             from .inquiry_candidate import feedback, select
 
             candidate = select(updated, name, inquiry, rejected=repair["rejected"])
+            candidate["learning_rejections"] = fresh_rejections
             repair["inquiry"]["construction_feedback"] = feedback(candidate)
             if candidate["status"] == "proposed":
                 checked = learning.check(learned, updated, name, candidate["reply"])
                 candidate["learning"] = checked
                 candidate["disposition"] = "rejected_by_learning" if checked["status"] == "contradicts" else "proposed_for_play"
                 if checked["status"] == "contradicts":
-                    repair["rejected"].append(candidate["reply"])
-                    witnesses = [witness({"evidence": {"record": row.get("record"), "judged": row.get("judgment")}})
-                                 for row in checked.get("checks", []) if row.get("status") == "contradicts"]
-                    candidate_diagnosis = {"judgment": "code_wrong", "ending": "learning:contradicts", "learning_check": checked,
-                                           "witnesses": witnesses, "evidence_round": str(out / f"inquiry_{count:02d}")}
-                    memories[name] = repair_memory.remember(memories.get(name), basis, candidate["reply"], candidate_diagnosis)
-                    repair["learning_check"] = checked
-                    repair["witnesses"] = repair.get("witnesses", []) + witnesses
-                    (out / "repair-memory.json").write_text(json.dumps(memories, indent=1, ensure_ascii=False))
+                    remember_rejection(candidate["reply"], checked, candidate["provenance"])
                 else:
                     updated = candidate["contract"]
                     replies[name] = candidate["reply"]
                     reply_rounds[name] = str(out / f"round_{count:02d}")
+            elif fresh_rejections:
+                candidate["disposition"] = "rejected_by_learning"
             (out / f"inquiry_{count:02d}" / "candidate.json").write_text(json.dumps(candidate, indent=1, ensure_ascii=False))
             if incomplete and candidate.get("disposition") != "proposed_for_play":
                 return "refused:learning:contradicts" if candidate.get("disposition") == "rejected_by_learning" else "refused:inquiry:no_candidate"

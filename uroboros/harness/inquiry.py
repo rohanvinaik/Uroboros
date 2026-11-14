@@ -2,7 +2,7 @@
 
 Frozen interface (docs/AUTONOMOUS_BUILD.md):
 ``investigate(contract, qualname, repair, folder, model_key, *, chat=None,
-budget=2, memory=None, inquiry_render='record') -> dict``. Each local_calls.ask selection chooses compile,
+budget=2, memory=None, inquiry_render='record', learning_memory=None) -> dict``. Each local_calls.ask selection chooses compile,
 evaluate, execute, hypothesize or stop, with source and claim. The budget counts selections,
 including refused experiments and cache hits; it is separate from generation.
 
@@ -62,6 +62,17 @@ repair's rejected replies. After each observation it is recorded on the episode
 and shown to the next selection within the same budget. Matching restored facts
 are assessed again; saved construction feedback is ignored. It neither changes
 compiler/runtime facts nor enters observer constraints or behavioral exclusions.
+Optional ``learning_memory`` is validated and independently copied before any
+selection; None supplies an empty ledger. A fresh invocation-local learning session
+checks selectable source proposals through existing learning.check against current
+destination premises. Its ``learning`` records and ``learning_feedback`` remain
+separate from knowledge: exact contradicted replies are excluded, and concrete
+observed/expected/premise counterexamples reach the next request within the same
+selection budget. Unknown, unavailable and conflicting judgments exclude nothing.
+Each candidate identity is checked once within this invocation; restored learning
+records/rejections/feedback have no authority and are never reused. The line imports
+only freshly produced rejection records, still runs final learning/admission, and
+preserves terminal all-candidates-rejected/budget residuals with their evidence.
 Execute selections use the inquiry_schema compact fixed-definition/target-call
 envelope during decoding; filename-only definitions cannot satisfy that form.
 This is not a promise of complete Python grammar. Literal calls, source assembly,
@@ -104,7 +115,7 @@ and are explicitly marked reused; they do not adopt the original hypothetical fr
 ``folder/inquiry.json`` retains all selections and their wire records, actual results,
 proposed hypotheses and unresolved questions. Existing transcripts are never replaced.
 The parent line owns injection of bounded knowledge into generation and any durable
-cross-run restoration. Inquiry does not change premises, exclude candidates, certify
+cross-run restoration. Inquiry does not change premises, certify
 code, or treat a model's stop selection as a solved problem.
 
 ``execution_diagnostics(source) -> dict`` is a pure construction diagnostic view:
@@ -929,7 +940,7 @@ def _request_exclusions(constraints, basis, unit, qualname):
     return exclusions
 
 
-def investigate(contract, qualname, repair, folder, model_key, *, chat=None, budget=2, memory=None, inquiry_render="record") -> dict:
+def investigate(contract, qualname, repair, folder, model_key, *, chat=None, budget=2, memory=None, inquiry_render="record", learning_memory=None) -> dict:
     """Select bounded experiments, retain their actual observations, and save every episode."""
     folder = Path(folder)
     runtime = {
@@ -959,8 +970,12 @@ def investigate(contract, qualname, repair, folder, model_key, *, chat=None, bud
         result["residuals"].append({"code": "inquiry:out_exists"})
         return result
 
+    learning_session = None
+
     def finish(status: str) -> dict:
         result["status"] = status
+        if learning_session is not None:
+            result["residuals"].extend(learning_session.residuals())
         try:
             folder.mkdir(parents=True, exist_ok=True)
             transcript.write_text(json.dumps(result, indent=1, ensure_ascii=False, allow_nan=False))
@@ -983,6 +998,15 @@ def investigate(contract, qualname, repair, folder, model_key, *, chat=None, bud
         return finish("refused")
     result["basis"] = basis
     result["repair"] = copy.deepcopy(repair)
+    from .inquiry_learning import Session
+
+    try:
+        learning_session = Session(contract, qualname, learning_memory, rejected=repair.get("rejected", ()))
+    except (ValueError, TypeError) as error:
+        result["residuals"].append({"code": "inquiry:learning_memory_invalid" if str(error) == "learning_memory_invalid" else "inquiry:input_invalid"})
+        return finish("refused")
+    result["learning"] = learning_session.record()
+    result["learning_feedback"] = learning_session.feedback()
     try:
         repair_context = rendering.repair_context(repair, inquiry_render)
     except ValueError as error:
@@ -998,7 +1022,9 @@ def investigate(contract, qualname, repair, folder, model_key, *, chat=None, bud
     from . import inquiry_candidate
 
     def assess_construction():
-        selected = inquiry_candidate.select(contract, qualname, result, rejected=repair.get("rejected", ()))
+        selected = learning_session.assess(result)
+        result["learning"] = learning_session.record()
+        result["learning_feedback"] = learning_session.feedback()
         return inquiry_candidate.feedback(selected)
 
     if knowledge["facts"]:
@@ -1040,6 +1066,7 @@ def investigate(contract, qualname, repair, folder, model_key, *, chat=None, bud
                                          for row in result["request_constraints"]],
             "basis": basis,
             "construction_feedback": result["construction_feedback"],
+            "learning_feedback": result["learning_feedback"],
             "hypothetical_frames": "Keep alternatives proposed. To revise one, choose its known current-basis id as revision_of and supply your new source and claim. Historical frames are not applicable to this intent. Runtime facts can be reused only for their exact source/runtime check. Compilation/returning checks only that experiment; an assertion failure does not automatically refute unrelated prose.",
             "allowed_names": NAMES, "expression_policy": POLICY,
             "execute": {
@@ -1054,7 +1081,7 @@ def investigate(contract, qualname, repair, folder, model_key, *, chat=None, bud
             "unsupported": ["project imports/calls (write a self-contained experiment)", "attribute access other than direct list.append and bounded str.join", "imports", "comprehensions", "exponentiation", "indirect calls", "builtin/function rebinding", "decorators", "type parameters", "annotations beyond plain builtin type names", "exception handlers", "object identity except types and None/bool singletons"],
             "remaining_selections": budget - index, "knowledge": knowledge,
             "constraint_rule": "Tool constraints reject only that exact source/operation under this policy. Revise your experiment using the recorded feedback; an unchanged refused selection consumes a selection but is not rerun. They never judge the intended algorithm. Runtime faults remain retryable.",
-            "episodes": [{**{key: item for key, item in episode.items() if key != "selection"}, "proposal": episode["selection"].get("value")} for episode in result["episodes"][-1:]],
+            "episodes": [{**{key: item for key, item in episode.items() if key not in ("selection", "learning_feedback")}, "proposal": episode["selection"].get("value")} for episode in result["episodes"][-1:]],
         }, ensure_ascii=False)
         try:
             selected = local_calls.ask(model_key, prompt, form, "inquiry", chat=chat)
@@ -1179,6 +1206,7 @@ def investigate(contract, qualname, repair, folder, model_key, *, chat=None, bud
         if knowledge["facts"]:
             result["construction_feedback"] = assess_construction()
             episode["construction_feedback"] = copy.deepcopy(result["construction_feedback"])
+            episode["learning_feedback"] = copy.deepcopy(result["learning_feedback"])
     # The line attaches this result to its repair record after return. Retain a
     # snapshot: sharing that mutable record would make the next request cyclic.
     result["residuals"].append({"code": "inquiry:budget_exhausted", "question": copy.deepcopy(repair)})

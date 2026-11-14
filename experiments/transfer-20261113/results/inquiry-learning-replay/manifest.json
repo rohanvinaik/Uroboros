@@ -1,0 +1,71 @@
+{
+ "status": "verified",
+ "archive_sha256": "7508ccb0d141b6da0d1b87c7a2486665ef75b80cc1536bdc0b90612abd7577c5",
+ "members": {
+  ".detective/inquiry-learning-revision/archive_replay.py": {
+   "sha256": "704d3ee890ec15e655396034716a970cd3910efc9bc2b322da4224d3a902b0ee",
+   "bytes": 3293
+  },
+  ".detective/inquiry-learning-revision/replay-03/receipt.json": {
+   "sha256": "93ff1663a1dff94ee9699927cc15c2e7a77e140b0307a2e1200a17c82503343a",
+   "bytes": 12178
+  },
+  ".detective/inquiry-learning-revision/replay-03/relevant/inquiry.json": {
+   "sha256": "320aaff74d6e57a044b7c7260334df7853e86d2aca63aa7651a1f4feadf3bdae",
+   "bytes": 178009
+  },
+  ".detective/inquiry-learning-revision/replay-03/relevant/next-request.json": {
+   "sha256": "1bddd3ead55209c1a3cf654a809fce783e95d6630834352f2005b8bd1495e15c",
+   "bytes": 29293
+  },
+  ".detective/inquiry-learning-revision/replay-03/sham/inquiry.json": {
+   "sha256": "013647e719f99bfe495cdb7b91e0b9ab4fd3b390126aaef9841d7a52e5b3eb0a",
+   "bytes": 183564
+  },
+  ".detective/inquiry-learning-revision/replay-03/sham/next-request.json": {
+   "sha256": "f04d2f64c51e80e746e1d0e5b4108fa4293a8f569f1325da0232b51ed6486fb2",
+   "bytes": 29660
+  },
+  ".detective/inquiry-learning-revision/replay.py": {
+   "sha256": "a6fa9a11e9b9deecf69a2ebae71ebf5bde997e835d4297df20f80e74070d0cff",
+   "bytes": 5233
+  },
+  ".detective/inquiry-learning-revision/run_replay.py": {
+   "sha256": "41daa2f124833ccfbaa114a0103c4f98529dd1ed1cb8a09c188974f72c58ebfc",
+   "bytes": 1018
+  },
+  ".detective/transfer-campaign/local4b-transfer-02/recipients/15-field_lengths-sham/project/attempt_00/inquiry_01/inquiry.json": {
+   "sha256": "c94a43982a2386ff769163b7a10d312c5849c421278b741c1a9bf602f22a5150",
+   "bytes": 114402
+  },
+  ".detective/transfer-campaign/local4b-transfer-02/recipients/15-field_lengths-sham/project/attempt_00/round_00/contract.json": {
+   "sha256": "05e03f0bdfd0eced431d003a4a9254f964636b68c15a13a5b120c4c082958b85",
+   "bytes": 5696
+  },
+  ".detective/transfer-campaign/local4b-transfer-02/recipients/15-field_lengths-sham/project/learning-original.json": {
+   "sha256": "4d49cebed3fd39b8e8a2f5a0feb7ab7bbdaf7e2407c681db2f1e9ccf5ba5640d",
+   "bytes": 22591
+  },
+  ".detective/transfer-campaign/local4b-transfer-02/recipients/17-field_lengths-relevant/project/attempt_00/inquiry_01/inquiry.json": {
+   "sha256": "f4b88e29cb722a020b0f15b4cb9b420623f8dcbcb81583381280c02dba6815f0",
+   "bytes": 112066
+  },
+  ".detective/transfer-campaign/local4b-transfer-02/recipients/17-field_lengths-relevant/project/attempt_00/round_00/contract.json": {
+   "sha256": "05e03f0bdfd0eced431d003a4a9254f964636b68c15a13a5b120c4c082958b85",
+   "bytes": 5696
+  },
+  ".detective/transfer-campaign/local4b-transfer-02/recipients/17-field_lengths-relevant/project/learning-original.json": {
+   "sha256": "f4c357d456c8786d17acf4ab77cd2aa46c2fdaa9b5c13317a7b515a884973f78",
+   "bytes": 35518
+  }
+ },
+ "receipt": "receipt.json",
+ "live_model_calls": 0,
+ "scope": "Recorded unchanged sources, fresh bounded runtime/destination-premise checks, scripted selections only; no live model benefit or delivery claim.",
+ "reproduce": [
+  ".venv/bin/python",
+  ".detective/inquiry-learning-revision/run_replay.py",
+  "<fresh-output-directory>"
+ ],
+ "environment": "Run through .detective/landing/fixed_run.py against engine-basis-28, as the original replay."
+}

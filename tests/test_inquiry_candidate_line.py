@@ -120,12 +120,14 @@ def test_retained_constraint_rejects_compiled_body_before_detective(tmp_path, mo
                                chat=chat, runner=runner, inquiry_budget=1, learning_memory_file=seed)
     assert result["outcome"] == "done" and chat.calls == 4
     candidate = json.loads((out / "inquiry_01" / "candidate.json").read_text())
-    assert candidate["provenance"]["operation"] == "compile"
+    assert candidate["status"] == "unavailable"
+    [rejected] = candidate["learning_rejections"]
+    assert rejected["provenance"]["operation"] == "compile"
     assert candidate["disposition"] == "rejected_by_learning"
-    assert candidate["learning"]["status"] == "contradicts"
-    assert any(row["status"] == "contradicts" for row in candidate["learning"]["checks"])
+    assert rejected["result"]["status"] == "contradicts"
+    assert any(row["status"] == "contradicts" for row in rejected["result"]["checks"])
     memory = json.loads((out / "repair-memory.json").read_text())["clamp"]
-    record = repair.recall(memory, memory["basis"], candidate["reply"])
+    record = repair.recall(memory, memory["basis"], rejected["reply"])
     assert record is not None and record["ending"] == "learning:contradicts" and record["witnesses"]
     assert all(replay.left == 0 for replay in runner.replays.values())
 
