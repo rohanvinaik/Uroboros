@@ -23,18 +23,64 @@ otherwise vanishes into reasoning), a low temperature for correctness, an explic
 context (``clean-code-without-a-gpu`` §4, §9). Options are written Ollama-style; on
 the OpenAI wire :func:`decisions.openai_options` translates them and NAMES what it
 had to drop.
+
+``temperature_policy(value)`` is an explicit, context-local experiment override.
+It accepts an exact int or float that is finite and nonnegative; invalid values
+raise ``ValueError('model:temperature_policy_invalid')`` before entering the scope.
+Nested scopes and exceptions restore the prior policy. Without a policy, cassette
+and profile options retain their ordinary precedence and values. ``request_payload``
+copies the merged options and applies the active temperature before translating
+either wire. ``chat`` never rewrites a recorded payload: while a policy is active,
+a missing, malformed or unequal wire temperature raises
+``ValueError('model:temperature_policy_mismatch')`` before transport, without retry.
+The scope is a Python context, not an environment variable or a subprocess policy;
+an experiment must activate it explicitly in each call-producing worker.
 """
 
 from __future__ import annotations
 
 import atexit
 import json
+import math
 import os
 import time
 import urllib.error
 import urllib.request
+from collections.abc import Generator
+from contextlib import contextmanager
+from contextvars import ContextVar
 
 from . import decisions
+
+_temperature: ContextVar[int | float | None] = ContextVar("uroboros_temperature_policy", default=None)
+
+
+def _valid_temperature(value: object) -> bool:
+    """An exact JSON numeric temperature, never a boolean or nonfinite float."""
+    return (type(value) is int and value >= 0) or (type(value) is float and math.isfinite(value) and value >= 0)
+
+
+@contextmanager
+def temperature_policy(value: float) -> Generator[None, None, None]:
+    """Apply one explicit decode temperature in this context, then restore it."""
+    if not _valid_temperature(value):
+        raise ValueError("model:temperature_policy_invalid")
+    token = _temperature.set(value)
+    try:
+        yield
+    finally:
+        _temperature.reset(token)
+
+
+def _check_temperature(payload: dict, api: str) -> None:
+    """Refuse a stale or altered request without rewriting its recorded payload."""
+    required = _temperature.get()
+    if required is None:
+        return
+    options = payload.get("options") if api == "ollama" and isinstance(payload, dict) else payload
+    actual = options.get("temperature") if isinstance(options, dict) else None
+    if not _valid_temperature(actual) or actual != required:
+        raise ValueError("model:temperature_policy_mismatch")
 
 #: Every (api, endpoint, served model) a successful call in this process used and has not released.
 _used: set[tuple[str, str, str]] = set()
@@ -82,9 +128,12 @@ def request_payload(api: str, model: str, messages: list, fmt: dict | None, opti
     text (no format), and a model that does not think is not told how to. On the
     OpenAI wire the schema rides in ``response_format`` and ``think`` / ``keep_alive``
     have no field, so they are reported as dropped rather than silently lost."""
+    options = dict(options)
+    if (temperature := _temperature.get()) is not None:
+        options["temperature"] = temperature
     served = decisions.served_model_name(model, api)
     if api == "ollama":
-        payload: dict = {"model": served, "messages": messages, "stream": False, "options": dict(options)}
+        payload: dict = {"model": served, "messages": messages, "stream": False, "options": options}
         if fmt is not None:
             payload["format"] = fmt
         if think is not None:
@@ -126,7 +175,9 @@ def chat(endpoint: str, payload: dict, timeout_s: float, api: str = "openai") ->
     """POST one chat request; return ``(content, telemetry)``. The per-call wall is the
     guard against one slow generation stalling a caller. Telemetry carries the same
     named keys whichever wire answered, so a measurement survives an engine swap.
-    Raises :class:`TransportError`."""
+    Raises :class:`TransportError`, or the named policy-mismatch :class:`ValueError`
+    before transport when an explicit temperature policy disagrees."""
+    _check_temperature(payload, api)
     started = time.monotonic()
     if api == "ollama":
         raw = _post(f"{endpoint}/api/chat", payload, timeout_s)

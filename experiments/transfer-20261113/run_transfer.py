@@ -43,6 +43,13 @@ exposure, writer/all-call tokens, actual candidate eliminations and inquiry fact
 are separate measurements; this runner makes no causal or capability claim.
 Elimination identity is ``(contract_digest, function, candidate_key)``; records
 missing any component remain explicitly unmeasured and never share a null identity.
+
+``TEMPERATURE`` declares this experiment's fixed decode temperature. Only the
+``_cli`` and ``_confirm`` worker entries activate ``model.temperature_policy``;
+the common request builder applies it after profile/cassette option precedence
+and before serialization. Wire capture records that final payload and the existing
+temperature-violation checks remain active. Planning, seed workers and ordinary
+Uroboros invocations do not acquire an implicit temperature override.
 """
 
 from __future__ import annotations
@@ -71,6 +78,7 @@ ROOT = Path(__file__).resolve().parents[2]
 PACKAGE = Path(__file__).resolve().parent
 SCRIPT = Path(__file__).resolve()
 MODEL = 'qwen3.5-4b'
+TEMPERATURE = 0
 OPTIONS = {'ceiling': 2, 'inquiry_budget': 2, 'learning_budget': 0,
            'taste': True, 'repair_render': 'record'}
 ORDER = (('empty', 'relevant', 'sham'), ('relevant', 'sham', 'empty'),
@@ -88,6 +96,7 @@ from uroboros.harness import (
     premises,
     repair,
 )
+from uroboros.harness import model as model_wire
 from uroboros.harness.build import REVIEW_FORM
 
 
@@ -179,7 +188,10 @@ def plan(manifest: Path, expected_head: str) -> dict:
         files[str(path.resolve())] = digest(path)
     return {'format': 'uroboros.transfer-plan/1', 'status': 'prepared', 'model_calls': 0,
             'manifest': str(manifest), 'expected_head': expected_head, 'files': files,
-            'model': MODEL, 'temperature': 0, 'design_budget': 2, 'options': dict(OPTIONS),
+            'model': MODEL, 'temperature': TEMPERATURE,
+            'temperature_policy': {'scope': ['_cli', '_confirm'], 'boundary': 'model.request_payload',
+                                   'precedence': 'after cassette/profile merge'},
+            'design_budget': 2, 'options': dict(OPTIONS),
             'confirmations': list(data['tasks']), 'donors': donors, 'cells': cells,
             'inverse_probes': list(data['inverse_probes']),
             'seed_policy': 'first resolved actual candidate per declared point; three distinct applicable rules per nonempty arm required; no inter-arm learning',
@@ -322,7 +334,7 @@ def snapshot(planned):
     helper, _, environment_policy = instruments()
     model = helper.model_snapshot()
     temperature = model['profile'].get('options', {}).get('temperature')
-    if type(temperature) not in (int, float) or temperature != 0:
+    if type(temperature) not in (int, float) or temperature != TEMPERATURE:
         raise ValueError('transfer:temperature_not_zero')
     with urllib.request.urlopen(model['endpoint'] + '/api/version', timeout=10) as response:
         server = json.load(response)
@@ -411,7 +423,11 @@ def _confirm(input_file, out):
         call = local_calls.ask(MODEL, json.dumps(sheet, ensure_ascii=False), REVIEW_FORM, 'transfer-confirm-' + task)
     except Exception as error:  # noqa: BLE001 -- retain transport/provider faults without retry
         call = {'outcome': 'fault', 'error': type(error).__name__, 'detail': str(error)}
+        if isinstance(error, ValueError) and str(error) in ('model:temperature_policy_invalid', 'model:temperature_policy_mismatch'):
+            call.update(outcome='refused', code=str(error))
     pending.update(status='refused', call=call)
+    if call.get('code') in ('model:temperature_policy_invalid', 'model:temperature_policy_mismatch'):
+        pending['code'] = call['code']
     choice = call.get('value')
     if call.get('outcome') == 'admitted' and isinstance(choice, dict) and choice.get('decision') == 'confirm':
         identity = call.get('identity')
@@ -584,12 +600,13 @@ def wire_metrics(folder, mapped_calls=()):
                   'message_content_utf8_bytes': sum(len(m['content'].encode()) for m in request.get('messages', []) if isinstance(m.get('content'), str)),
                   'learning_contexts': contexts, 'learning_context_canonical_json_bytes': sum(len(key(c).encode()) for c in contexts),
                   'explicit_constraint_calls': calls, 'mapped_seed_calls_explicitly_present': sorted(set(calls) & set(mapped_calls)),
-                  'temperature': request.get('options', {}).get('temperature'), 'raw_response': row.get('raw_response', {})}
+                  'temperature': request.get('temperature') if row.get('api') == 'openai' else request.get('options', {}).get('temperature'),
+                  'raw_response': row.get('raw_response', {})}
         records.append(record)
     writers = [row for row in records if row['writer']]
     return {'calls': len(records), 'writer_calls': len(writers), 'by_status': dict(Counter(row['status'] for row in records)),
             'all_call_counters': _counters(records), 'writer_counters': _counters(writers),
-            'temperature_violations': [row['file'] for row in records if type(row['temperature']) not in (int, float) or row['temperature'] != 0],
+            'temperature_violations': [row['file'] for row in records if type(row['temperature']) not in (int, float) or row['temperature'] != TEMPERATURE],
             'records': [{k: v for k, v in row.items() if k != 'raw_response'} for row in records],
             'scope': 'Captured requests and explicit learning constraints. Canonical JSON bytes are not HTTP wire-byte counts. Missing structured context is not evidence of no model exposure.'}
 
@@ -958,7 +975,8 @@ def main(argv=None):
         helper = instruments()[0]
         with helper.capture_wire(args.wire_dir):
             if args.action == '_confirm':
-                return _confirm(args.input, args.out)
+                with model_wire.temperature_policy(TEMPERATURE):
+                    return _confirm(args.input, args.out)
             if args.action == '_seed':
                 value = read(args.input)
                 result = seed(value['frozen'], value['donor_project'], value['task'], value['points'], args.out)
@@ -966,11 +984,12 @@ def main(argv=None):
                 return 0
             arguments = args.arguments[1:] if args.arguments[:1] == ['--'] else args.arguments
             sys.argv = [str(helper.CLI), *arguments]
-            with capture_learning(args.wire_dir.parent / 'learning-checks'):
+            with model_wire.temperature_policy(TEMPERATURE), capture_learning(args.wire_dir.parent / 'learning-checks'):
                 runpy.run_path(str(helper.CLI), run_name='__main__')
         return 0
     except (OSError, ValueError, TypeError, KeyError) as error:
-        print(json.dumps({'status': 'refused', 'code': str(error) if str(error).startswith('transfer:') else 'transfer:invalid_or_unavailable',
+        named = str(error).startswith('transfer:') or str(error) in ('model:temperature_policy_invalid', 'model:temperature_policy_mismatch')
+        print(json.dumps({'status': 'refused', 'code': str(error) if named else 'transfer:invalid_or_unavailable',
                           'error': type(error).__name__, 'detail': str(error)}))
         return 2
 
