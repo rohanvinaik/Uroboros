@@ -1,0 +1,178 @@
+{
+  "format": "uroboros.transfer-verification-supplement/1",
+  "status": "verified",
+  "scope": "Completed comparison04 archive, seed, revision-chain and recorded basis-transition checks, plus completed-cell and seed checks from interrupted comparison03; no new behavioral observations or live calls.",
+  "archive_sha256": "80d3accd97f87efd3ed70668f46374205117330e9593a9d5f7cce5eefd787933",
+  "campaign_archive_sha256": "30463f0b944947680a2cd9b1c8edebd0080c62f6a1cdfdfd91c14b831b5d5111",
+  "interrupted_campaign_archive_sha256": "4410dbd88c48c32afccb6405ec83074dd5996c842078a218b1de2581ed3d410a",
+  "files": {
+    "review/archive_review.py": {
+      "bytes": 5195,
+      "sha256": "c6440bc73b83f9213ef1e58b592688bc334846dd34a1148388083dac889bba51"
+    },
+    "review/finish_review04.py": {
+      "bytes": 2311,
+      "sha256": "12732ad58444ac02dbcfac0c0e60f1220b8f8acb84cf83c9312398e02219e0b0"
+    },
+    "review/review-state04.json": {
+      "bytes": 809,
+      "sha256": "c4eb24f1971de67d552d79caf3da64d71cc058dac1344d5afef648ea82ae89cc"
+    },
+    "review/verify_campaign.py": {
+      "bytes": 16931,
+      "sha256": "dfe773527b583e59b24cff810882382e16ffae7b63e099254a2ef8ba2cefa57b"
+    },
+    "review/test_verify_campaign.py": {
+      "bytes": 7811,
+      "sha256": "88b3aac74e629c9dfb0b76d9d2ec2c33caf5940b5b7567eea12b8ddd1f59ad6a"
+    },
+    "review/verification04.json": {
+      "bytes": 1023977,
+      "sha256": "bbbb102852042613a2cd760e87e43f72e2d469faebd04e789d8c22be3ce1b8b6"
+    },
+    "review/verify_seeds.py": {
+      "bytes": 15515,
+      "sha256": "3fcccc1c3712d3e9c8763afff0902e62ed96e429da24d841213c2e34e32af3d9"
+    },
+    "review/campaign03-seeds.json": {
+      "bytes": 44594,
+      "sha256": "84687e2ca8941b34801ad42b2d09ba11e4a6456877a3eb2ec66c66e7c1738c24"
+    },
+    "review/root-campaign03-seeds.json": {
+      "bytes": 44594,
+      "sha256": "84687e2ca8941b34801ad42b2d09ba11e4a6456877a3eb2ec66c66e7c1738c24"
+    },
+    "review/campaign04-seeds.json": {
+      "bytes": 44168,
+      "sha256": "afdd97aade6084d93a24c122b0106ae22084bd8aef6990bdbb3f7a16eb19a402"
+    },
+    "review/writer_repair_trace.py": {
+      "bytes": 11255,
+      "sha256": "b4c1f8fc0fb724639675406f3d72a69ebc5c46123507f114ad3cd1e57d08e31e"
+    },
+    "review/writer-repair.json": {
+      "bytes": 90964,
+      "sha256": "a2f99f1cd2b487aa0b2647cdf71d6682897b09d8102f0320359b3dc8a372f602"
+    },
+    "review/root-writer-repair.json": {
+      "bytes": 90964,
+      "sha256": "a2f99f1cd2b487aa0b2647cdf71d6682897b09d8102f0320359b3dc8a372f602"
+    },
+    "review/writer_exposure.py": {
+      "bytes": 39013,
+      "sha256": "734b2700e2a21b7aec793bd1e8a1cbbc962723f38c108a876bbaa87d1b81024a"
+    },
+    "review/root-writer-exposure03.json": {
+      "bytes": 306426,
+      "sha256": "9d7aee1222b5e089bf561bb8dbe4ce8e9ac33ea5d598b4e8d4cc3ee026ae5f6a"
+    },
+    "review/writer-exposure-comparison04.json": {
+      "bytes": 443151,
+      "sha256": "ca8e191ec6c8b25ceeb0a19f1eb8e598dbfe3668a66439a1bbd5d7968023e35f"
+    },
+    "review/validate_writer_exposure.py": {
+      "bytes": 10809,
+      "sha256": "bd77b38ed9a1a3eeb8d378515674af14f099bb2ddb3458b757a5cfb39f3e55ce"
+    },
+    "review/writer-exposure-validation-r2.json": {
+      "bytes": 3289,
+      "sha256": "09cb47f837cf3608c2dc21295f25b915f8ff517131d586b85b4c715ea9a03e52"
+    },
+    "review/basis_transition.py": {
+      "bytes": 5338,
+      "sha256": "3e48e0869992afd10e29a19705f394bf90d2ea49534b20bacec19db5b794ef32"
+    },
+    "review/basis-transition04.json": {
+      "bytes": 15605,
+      "sha256": "0be48c135a38a4f28276541c92f66ce836418d69266387db7021f00824fede1b"
+    },
+    "review/archive04.log": {
+      "bytes": 289,
+      "sha256": "bc54f6074f373ef684a24846b9a5431f64b425448a1c420ccc20c8b2cef5ec3a"
+    },
+    "review/revision-chains04.log": {
+      "bytes": 347,
+      "sha256": "8ab9ad502289a7c5ac23d5867a0dff23e596ac90558ccb307143761d2c55641c"
+    },
+    "revision/audit.py": {
+      "bytes": 16960,
+      "sha256": "d15d14e493bf34e024a702d3e7e333537c8c1272cc76c787cae81bcee76faeaf"
+    },
+    "revision/comparison04.json": {
+      "bytes": 1005738,
+      "sha256": "017a2a56da100b75e352582fe875028adea667c324e2b131151ea621f5ed68c2"
+    },
+    "revision/validate_exposure.py": {
+      "bytes": 4896,
+      "sha256": "1e9fde6e2637f04d819eb8bc6f97573e2dd971c243704c20028e6568ba0673cb"
+    },
+    "revision/synthetic-exposure-validation.json": {
+      "bytes": 5195,
+      "sha256": "3cc2d3c5a1b69b0d4e5d9a3013d14e69feb3723f8ac5f23049358f13d2dcb21b"
+    }
+  },
+  "sources": {
+    "review/archive_review.py": "/Users/rohanvinaik/tools/Uroboros/.detective/transfer-review-05/archive_review.py",
+    "review/finish_review04.py": "/Users/rohanvinaik/tools/Uroboros/.detective/transfer-review-05/finish_review04.py",
+    "review/review-state04.json": "/Users/rohanvinaik/tools/Uroboros/.detective/transfer-review-05/review-state04.json",
+    "review/verify_campaign.py": "/Users/rohanvinaik/tools/Uroboros/.detective/transfer-review-05/verify_campaign.py",
+    "review/test_verify_campaign.py": "/Users/rohanvinaik/tools/Uroboros/.detective/transfer-review-05/test_verify_campaign.py",
+    "review/verification04.json": "/Users/rohanvinaik/tools/Uroboros/.detective/transfer-review-05/verification04.json",
+    "review/verify_seeds.py": "/Users/rohanvinaik/tools/Uroboros/.detective/transfer-review-05/verify_seeds.py",
+    "review/campaign03-seeds.json": "/Users/rohanvinaik/tools/Uroboros/.detective/transfer-review-05/campaign03-seeds.json",
+    "review/root-campaign03-seeds.json": "/Users/rohanvinaik/tools/Uroboros/.detective/transfer-review-05/root-campaign03-seeds.json",
+    "review/campaign04-seeds.json": "/Users/rohanvinaik/tools/Uroboros/.detective/transfer-review-05/campaign04-seeds.json",
+    "review/writer_repair_trace.py": "/Users/rohanvinaik/tools/Uroboros/.detective/transfer-review-05/writer_repair_trace.py",
+    "review/writer-repair.json": "/Users/rohanvinaik/tools/Uroboros/.detective/transfer-review-05/writer-repair.json",
+    "review/root-writer-repair.json": "/Users/rohanvinaik/tools/Uroboros/.detective/transfer-review-05/root-writer-repair.json",
+    "review/writer_exposure.py": "/Users/rohanvinaik/tools/Uroboros/.detective/transfer-review-05/writer_exposure.py",
+    "review/root-writer-exposure03.json": "/Users/rohanvinaik/tools/Uroboros/.detective/transfer-review-05/root-writer-exposure03.json",
+    "review/writer-exposure-comparison04.json": "/Users/rohanvinaik/tools/Uroboros/.detective/transfer-review-05/writer-exposure-comparison04.json",
+    "review/validate_writer_exposure.py": "/Users/rohanvinaik/tools/Uroboros/.detective/transfer-review-05/validate_writer_exposure.py",
+    "review/writer-exposure-validation-r2.json": "/Users/rohanvinaik/tools/Uroboros/.detective/transfer-review-05/writer-exposure-validation-r2.json",
+    "review/basis_transition.py": "/Users/rohanvinaik/tools/Uroboros/.detective/transfer-review-05/basis_transition.py",
+    "review/basis-transition04.json": "/Users/rohanvinaik/tools/Uroboros/.detective/transfer-review-05/basis-transition04.json",
+    "review/archive04.log": "/Users/rohanvinaik/tools/Uroboros/.detective/transfer-review-05/archive04.log",
+    "review/revision-chains04.log": "/Users/rohanvinaik/tools/Uroboros/.detective/transfer-review-05/revision-chains04.log",
+    "revision/audit.py": "/Users/rohanvinaik/tools/Uroboros/.detective/learning-revision-audit/audit.py",
+    "revision/comparison04.json": "/Users/rohanvinaik/tools/Uroboros/.detective/learning-revision-audit/comparison04.json",
+    "revision/validate_exposure.py": "/Users/rohanvinaik/tools/Uroboros/.detective/learning-revision-audit/validate_exposure.py",
+    "revision/synthetic-exposure-validation.json": "/Users/rohanvinaik/tools/Uroboros/.detective/learning-revision-audit/synthetic-exposure-validation.json"
+  },
+  "reproduction": {
+    "working_directory": "/Users/rohanvinaik/tools/Uroboros",
+    "archive_check": [
+      ".venv/bin/python",
+      "-B",
+      "review/verify_campaign.py",
+      "/Users/rohanvinaik/tools/Uroboros/experiments/transfer-20261113/results/local4b-transfer-04",
+      "--out",
+      "FRESH_JSON"
+    ],
+    "revision_check": [
+      ".venv/bin/python",
+      "-B",
+      "revision/audit.py",
+      "/Users/rohanvinaik/tools/Uroboros/.detective/transfer-campaign/local4b-transfer-04/campaign.json",
+      "--out",
+      "FRESH_JSON"
+    ],
+    "writer_check": [
+      ".venv/bin/python",
+      "-B",
+      "review/writer_exposure.py",
+      "/Users/rohanvinaik/tools/Uroboros/.detective/transfer-campaign/local4b-transfer-04/campaign.json",
+      "--out",
+      "FRESH_JSON"
+    ],
+    "seed_check": [
+      ".venv/bin/python",
+      "-B",
+      "review/verify_seeds.py",
+      "/Users/rohanvinaik/tools/Uroboros/.detective/transfer-campaign/local4b-transfer-04",
+      "--out",
+      "FRESH_JSON"
+    ],
+    "requirements": "Verify inventories before restoration. The archive checker uses recorded local Git objects. The revision and seed checks require the original paths named by campaign receipts; restore their verified archive members to those paths. These are record checks, not reruns of generated code."
+  }
+}
