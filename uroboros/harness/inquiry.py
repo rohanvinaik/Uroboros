@@ -6,6 +6,15 @@ budget=2, memory=None, inquiry_render='record', learning_memory=None) -> dict``.
 evaluate, execute, hypothesize or stop, with source and claim. The budget counts selections,
 including refused experiments and cache hits; it is separate from generation.
 
+``construct`` supplies source strings for the current typed holes. inquiry_slots
+parses them, uses ordinary fill, composes the fixed scaffold and checks unchanged
+observer capabilities before compilation. A successful compile fact remains syntax
+evidence; the existing learning session checks its proposal in the same selection.
+The first request exposes this route, fixed scaffold and scopes. General experiment
+operations remain available. Exact pure construction refusals are pruned from the
+correlated hole-string schema, and revalidated on restoration. Stored feedback never
+grants authority; no extra selection or behavioral oracle is introduced.
+
 Compile calls Python's compiler in exec mode without executing source. Evaluate
 accepts only the explicit bounded expression grammar below, then uses Detective's
 sandbox wrapper and a timed, fixed Python worker. Named primitive builtins retain
@@ -145,7 +154,7 @@ import tempfile
 from collections.abc import Iterator
 from pathlib import Path
 
-from . import detective, inquiry_schema, local_calls, observer_bindings
+from . import detective, inquiry_schema, inquiry_slots, local_calls, observer_bindings
 from . import inquiry_render as rendering
 from . import repair as identities
 
@@ -951,6 +960,7 @@ def investigate(contract, qualname, repair, folder, model_key, *, chat=None, bud
         "worker_digest": hashlib.sha256(_WORKER.encode()).hexdigest(),
         "source_representation": {"format": inquiry_schema.FORMAT,
                                   "implementation_sha256": hashlib.sha256(Path(inquiry_schema.__file__).read_bytes()).hexdigest(),
+                                  "construction_sha256": hashlib.sha256(Path(inquiry_slots.__file__).read_bytes()).hexdigest(),
                                   "observer_bindings": observer_bindings.policy_identity()},
         "policy_digest": _digest({
             "definitions": [inspect.getsource(function) for function in (expression_policy, execution_policy, _execution_context, _node_policy, _node_failures, _identity_operand, _target_roots, _inert_annotation, _value_error_raise, _join_shape, _source_contract, _static_refusal)],
@@ -963,7 +973,7 @@ def investigate(contract, qualname, repair, folder, model_key, *, chat=None, bud
     result: dict = {
         "format": FORMAT, "status": "refused", "basis": None, "scope": scope, "runtime": runtime,
         "episodes": [], "knowledge": {"facts": [], "hypotheses": [], "checks": [], "historical_hypotheses": [], "historical_checks": [], "constraints": []}, "residuals": [],
-        "construction_feedback": None,
+        "construction_feedback": None, "constructions": [],
     }
     transcript = folder / "inquiry.json"
     if transcript.exists():
@@ -1035,6 +1045,11 @@ def investigate(contract, qualname, repair, folder, model_key, *, chat=None, bud
         return finish("refused")
     result["request_constraints"] = restored_requests["constraints"]
     result["residuals"].extend(restored_requests["residuals"])
+    restored_constructions = inquiry_schema.restore_constructions(memory, contract, qualname, basis, scope)
+    if restored_constructions["status"] != "ready":
+        result["residuals"].append({"code": restored_constructions["code"]})
+        return finish("refused")
+    result["construction_constraints"] = restored_constructions["constraints"]
     facts = {fact["experiment"]: fact for fact in knowledge["facts"]}
     constraints = {row["experiment"]: row for row in knowledge["constraints"]}
     for index in range(budget):
@@ -1050,12 +1065,16 @@ def investigate(contract, qualname, repair, folder, model_key, *, chat=None, bud
         exclusions = feedback["exclusions"] + original_exclusions + request_exclusions
         planned = inquiry_schema.request(contract, qualname,
                                          revision_ids=[hypothesis["id"] for hypothesis in knowledge["hypotheses"]],
-                                         exclusions=exclusions)
+                                         exclusions=exclusions,
+                                         construction_exclusions=[row["holes"] for row in result["construction_constraints"]])
         if planned["status"] != "ready":
             result["residuals"].append({"code": planned["code"]})
             return finish("refused")
         form = planned["form"]
         prompt = json.dumps({
+            "construction_task": "When repairing code, first use construct to propose a checkable implementation in the declared holes. Supply ordinary Python source fragments, not JSON AST and not a whole function for a body or expression hole. The harness supplies the fixed scaffold, compiles it, and checks retained input points before your next selection. Use the counterexamples to revise within the remaining budget. If a smaller experiment is needed, the other operations remain available. Keep construction source in the observer's language: explicit loops instead of comprehensions, list.append instead of other mutating methods, plain strings instead of f-strings, and only direct raise ValueError(...) for exceptions. These are tool capabilities, not the intended algorithm. Compiling alone never establishes correctness.",
+            "construction": planned["construction"],
+            "construction_refusals": result["construction_constraints"],
             "task": "Investigate the current difficulty with your own discriminating experiment; there is no expected-answer oracle. Execute replies use definition (complete Python function text beginning with the fixed header) and call (the target called with concrete Python literals), plus claim and revision_of. The harness appends result = call. Do not supply a filename or JSON AST. Compile/evaluate/hypothesize/stop replies use source, claim and revision_of. Compiler/runtime facts have only their recorded scope. Hypotheses are not correctness verdicts. Use earlier diagnostics to revise the next question.",
             "contract": contract, "function": qualname, "repair": repair_context,
             "request_representation": {"format": inquiry_schema.FORMAT, "frame": planned["frame"], "guarantee": planned["guarantee"],
@@ -1108,20 +1127,32 @@ def investigate(contract, qualname, repair, folder, model_key, *, chat=None, bud
             episode["status"] = "selection_failed"
             result["residuals"].append({"code": "inquiry:selection:schema_violation", "episode": index})
             return finish("selection_failed")
-        rendered = inquiry_schema.render(planned["frame"], value)
-        episode["source_rendering"] = rendered
+        constructed = value["operation"] == "construct"
+        rendered = (inquiry_slots.render(contract, qualname, value["holes"]) if constructed
+                    else inquiry_schema.render(planned["frame"], value))
+        episode["source_rendering"] = {key: item for key, item in rendered.items() if key not in ("contract", "reply")}
         if rendered["status"] != "rendered":
             episode["status"] = "refused"
             episode["observation"] = {"status": "refused", "code": rendered["code"]}
             result["residuals"].append({"code": rendered["code"], "episode": index})
+            if constructed:
+                constraint = {"holes": copy.deepcopy(value["holes"]), "code": rendered["code"]}
+                if constraint not in result["construction_constraints"]:
+                    result["construction_constraints"].append(constraint)
+                episode["feedback"] = "These source fragments cannot fill and execute the current construction. Resolve the named syntax, scope, fill or observer limitation; no behavior was observed."
+                continue
             refusal = inquiry_schema.constraint(planned["frame"], value, basis, scope,
                                                  {"transcript": str(transcript), "episode": index})
             if refusal.get("standing") == "representation_refusal":
                 result["request_constraints"].append(refusal)
                 episode["feedback"] = refusal["reason"]
             continue
-        operation, source, claim = value["operation"], rendered["source"], value["claim"]
-        representation = None
+        operation, source, claim = ("compile" if constructed else value["operation"]), rendered["source"], value["claim"]
+        if constructed:
+            representation = rendered["representation"]
+            source = representation["rendered_source"]
+        else:
+            representation = None
         if operation == "execute":
             representation = observer_bindings.prepare(contract, qualname, source)
             episode["representation"] = representation
@@ -1202,6 +1233,13 @@ def investigate(contract, qualname, repair, folder, model_key, *, chat=None, bud
                 "reused": episode["status"] in {"reused", "refusal_reused"},
                 **({"feedback": feedback} if feedback is not None else {}),
                 **({"representation": copy.deepcopy(representation)} if representation is not None else {}),
+            })
+        if constructed and episode["observation"].get("status") == "compiled":
+            result["constructions"].append({
+                "format": "uroboros.inquiry-construction/1", "basis": basis, "scope": scope,
+                "experiment": key, "holes": copy.deepcopy(value["holes"]),
+                "source": rendered["source"], "representation": copy.deepcopy(representation),
+                "local_names": copy.deepcopy(rendered.get("local_names", {})), "provenance": provenance,
             })
         if knowledge["facts"]:
             result["construction_feedback"] = assess_construction()

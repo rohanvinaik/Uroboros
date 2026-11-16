@@ -2,15 +2,24 @@
 
 ``select(unit, qualname, report, *, rejected=())`` is pure and returns
 ``{status: proposed|unavailable, reply, contract, provenance, residuals}``.
-Only an open template with one whole-body hole and no choices is supported.
+An open template may have one whole-body hole or only expression holes, without
+choices. Expression proposals must match every fixed scaffold field exactly through
+inquiry_slots.extract; they cannot replace the fixed body wholesale. Attested source
+is validated against the current contract before recovering its original bindings.
 The report must match the current unit/function basis and pass inquiry._knowledge.
 Successful compile facts and returned execute facts in that basis and runtime
-scope are candidates. Compilation establishes syntax only: it supplies neither a
+scope are candidates. A freshly validated construction warrant can also reuse an
+unchanged compile fact from an earlier basis in the same runtime scope; its old
+observation basis and current construction basis remain separate. Compilation
+establishes syntax only: it supplies neither a
 runtime observation nor a behavioral rule. Provenance records ``operation`` and
 ``observation_status``. The observed fact is unchanged; the construction remains
 proposed until the ordinary line and admission checks pass.
 
-The newest suitable fact wins. Its exact source is parsed, never executed here.
+The newest suitable current proposal wins, including later ordinary selections
+that reuse a cached fact. Current observed/reused episodes order proposals without
+changing the underlying observation's basis, provenance or stored position.
+Its exact source is parsed, never executed here.
 It must contain one top-level target definition with identical parameter names,
 kinds and defaults. The original exact signature supplies annotations and returns.
 Nested definitions, classes, lambdas, decorators, imports and global/nonlocal are
@@ -45,7 +54,7 @@ import ast
 import copy
 
 from uroboros.harness import contract as contracts
-from uroboros.harness import inquiry, repair
+from uroboros.harness import inquiry, inquiry_slots, observer_bindings, repair
 
 
 def _unavailable(code, residuals=(), **details):
@@ -157,6 +166,65 @@ def _candidate(unit, qualname, fact, frame):
     return "proposed", {"reply": reply, "contract": filled, "local_names": mapping}
 
 
+def _constructed(unit, qualname, report, knowledge, exclusions):
+    """Validate current construction warrants independently of observed fact bases."""
+    rows = report.get("constructions", [])
+    if not isinstance(rows, list) or len(rows) > inquiry.MAX_BUDGET:
+        return _unavailable("inquiry_candidate:construction_invalid")
+    facts = {fact["experiment"]: fact for fact in knowledge["facts"]}
+    for row in reversed(rows):
+        if not isinstance(row, dict) or set(row) != {"format", "basis", "scope", "experiment", "holes", "source", "representation", "local_names", "provenance"}:
+            return _unavailable("inquiry_candidate:construction_invalid")
+        if row["format"] != "uroboros.inquiry-construction/1" or row["basis"] != report["basis"] or row["scope"] != report["scope"]:
+            return _unavailable("inquiry_candidate:construction_invalid")
+        origin = row["provenance"]
+        if (not isinstance(origin, dict) or set(origin) != {"transcript", "episode"}
+                or type(origin["transcript"]) is not str or type(origin["episode"]) is not int
+                or not 0 <= origin["episode"] < inquiry.MAX_BUDGET):
+            return _unavailable("inquiry_candidate:construction_invalid")
+        rendered = inquiry_slots.render(unit, qualname, row["holes"])
+        if rendered["status"] != "rendered" or any(
+            repair.candidate_key(row[key]) != repair.candidate_key(rendered.get(key, {}))
+            for key in ("source", "representation", "local_names")
+        ):
+            return _unavailable("inquiry_candidate:construction_invalid")
+        fact = facts.get(row["experiment"])
+        if (fact is None or fact["operation"] != "compile" or fact["observation"]["status"] != "compiled"
+                or fact["source"] != rendered["representation"]["rendered_source"]):
+            return _unavailable("inquiry_candidate:construction_unobserved")
+        if repair.candidate_key(rendered["reply"]) in exclusions:
+            continue
+        return {"status": "proposed", "reply": rendered["reply"], "contract": rendered["contract"],
+                "provenance": {"kind": "inquiry_slots", "standing": "proposed", "function": qualname,
+                               "basis": report["basis"], "scope": report["scope"], "runtime": copy.deepcopy(report["runtime"]),
+                               "operation": "compile", "observation_status": "compiled", "experiment": row["experiment"],
+                               "source": row["source"], "origin": copy.deepcopy(row["provenance"]),
+                               "observation_basis": fact["basis"], "observation_origin": copy.deepcopy(fact.get("provenance")),
+                               "assumption_refs": copy.deepcopy(fact["assumption_refs"]),
+                               "construction": copy.deepcopy(row), "local_names": copy.deepcopy(row["local_names"])}, "residuals": []}
+    return None
+
+
+def _selection_order(report, facts):
+    """Order known facts by fresh observed/reused selections, then stored order."""
+    episodes = report.get("episodes", [])
+    if not isinstance(episodes, list) or len(episodes) > inquiry.MAX_BUDGET:
+        raise ValueError("inquiry_candidate:episodes_invalid")
+    known = {fact["experiment"]: fact for fact in facts}
+    selected = {}
+    for episode in episodes:
+        if not isinstance(episode, dict) or episode.get("status") not in {"observed", "reused"}:
+            continue
+        index, key = episode.get("index"), episode.get("experiment")
+        if type(index) is not int or not 0 <= index < inquiry.MAX_BUDGET or type(key) is not str:
+            continue
+        fact = known.get(key)
+        if fact is not None and repair.candidate_key(episode.get("observation")) == repair.candidate_key(fact["observation"]):
+            selected[key] = max(index, selected.get(key, -1))
+    ordered = sorted(enumerate(facts), key=lambda row: (selected.get(row[1]["experiment"], -1), row[0]), reverse=True)
+    return [(fact, selected.get(fact["experiment"], -1)) for _, fact in ordered]
+
+
 def select(unit, qualname, report, *, rejected=()):
     """Return an exact source-derived fill proposal, or named unavailable evidence."""
     try:
@@ -166,6 +234,9 @@ def select(unit, qualname, report, *, rejected=()):
             return _unavailable("inquiry_candidate:input_invalid")
         exclusions = {repair.candidate_key(reply) for reply in rejected}
         code, frame = _frame(unit, qualname)
+        slots = inquiry_slots.frame(unit, qualname) if code == "inquiry_candidate:body_shape" else None
+        if slots is not None and slots["status"] == "ready" and all(kind == "expr" for kind in slots["holes"].values()):
+            code, frame = "ready", {"slots": True}
         if code != "ready":
             return _unavailable(code, **frame)
         if not isinstance(report, dict) or not isinstance(report.get("runtime"), dict):
@@ -174,11 +245,18 @@ def select(unit, qualname, report, *, rejected=()):
         basis = inquiry._digest({"contract": unit, "function": qualname, "runtime": runtime})
         if report.get("basis") != basis:
             return _unavailable("inquiry_candidate:basis_changed")
-        knowledge = inquiry._knowledge(report, basis, runtime)
+        knowledge = inquiry._knowledge(report, basis, runtime, unit=unit, qualname=qualname)
         if isinstance(knowledge, str):
             return _unavailable(knowledge)
+        constructed = _constructed(unit, qualname, report, knowledge, exclusions)
+        if constructed is not None and constructed["status"] != "proposed":
+            return constructed
         residuals = []
-        for fact in reversed(knowledge["facts"]):
+        for fact, selection_index in _selection_order(report, knowledge["facts"]):
+            if constructed is not None:
+                selected_origin = constructed["provenance"]["origin"]
+                if selection_index <= selected_origin["episode"]:
+                    return {**constructed, "residuals": residuals}
             evidence: dict = {"experiment": fact["experiment"]}
             if fact["basis"] != basis:
                 residuals.append({"code": "inquiry_candidate:fact_basis_changed", **evidence})
@@ -188,7 +266,14 @@ def select(unit, qualname, report, *, rejected=()):
                 code = "not_compiled" if operation == "compile" else "not_returned_execute"
                 residuals.append({"code": "inquiry_candidate:" + code, **evidence})
                 continue
-            code, candidate = _candidate(unit, qualname, fact, frame)
+            if frame.get("slots"):
+                source = fact["source"]
+                if "representation" in fact:
+                    source = observer_bindings.validate(unit, qualname, fact["representation"])["source"]
+                candidate = inquiry_slots.extract(unit, qualname, source)
+                code = "proposed" if candidate["status"] == "proposed" else candidate["code"]
+            else:
+                code, candidate = _candidate(unit, qualname, fact, frame)
             if code != "proposed":
                 if code.startswith("inquiry_candidate:execution_policy:"):
                     evidence["diagnostics"] = inquiry.execution_diagnostics(fact["source"])
@@ -204,7 +289,7 @@ def select(unit, qualname, report, *, rejected=()):
                                    **evidence, "source": fact["source"], "origin": copy.deepcopy(fact.get("provenance")),
                                    "assumption_refs": copy.deepcopy(fact["assumption_refs"]),
                                    "local_names": candidate["local_names"]}, "residuals": residuals}
-        return _unavailable("inquiry_candidate:no_candidate", residuals)
+        return {**constructed, "residuals": residuals} if constructed is not None else _unavailable("inquiry_candidate:no_candidate", residuals)
     except (KeyError, TypeError, ValueError, RecursionError, AttributeError) as exc:
         return _unavailable("inquiry_candidate:input_invalid", error=type(exc).__name__)
 
@@ -230,7 +315,7 @@ def _construction_reason(code):
         "not_compiled": "Correct the compiler diagnostic; this source did not compile successfully.",
         "not_returned_execute": "This observation is not a successful compile or returned execute fact from which this bridge can construct a proposal.",
         "rejected": "Choose a different whole-body implementation; this exact typed reply is already excluded for the current contract.",
-        "body_shape": "This bridge requires one open whole-body hole and no choices; the current template has a different construction shape.",
+        "body_shape": "Use one open whole-body hole or the current fixed expression-hole scaffold, without choices. A whole-function replacement cannot overwrite fixed structure.",
         "already_filled": "The target is already filled; this bridge only proposes into an open body.",
         "basis_changed": "The report does not match the current contract and function; it cannot authorize a current construction.",
         "fact_basis_changed": "This fact belongs to another contract basis and cannot supply the current function's body.",

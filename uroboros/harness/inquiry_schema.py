@@ -6,7 +6,11 @@ the actual decode form. Execute replies contain ``operation='execute'``,
 start with the compiler-owned exact signature and an indented body; call text
 has the target-name call envelope. Filename-only definitions and interface
 rewrites are excluded during decoding. Python syntax, literal arguments and
-closed observer capabilities remain separate post-decode checks. Compile,
+closed observer capabilities remain separate post-decode checks. A ``construct``
+branch supplies bounded source strings for the exact current template holes;
+inquiry_slots parses/fills/checks them before the compiler is invoked. Exact
+failed fragment tuples are excluded as correlated objects, never by banning an
+individual fragment in other combinations. Compile,
 evaluate, hypothesize and stop retain their source/claim representation.
 
 ``render(frame, value) -> dict`` preserves compact source exactly, concatenating
@@ -229,9 +233,49 @@ def _object(properties):
     return {"type": "object", "properties": properties, "required": list(properties), "additionalProperties": False}
 
 
-def request(unit, qualname, *, revision_ids=(), exclusions=()):
+def _construction_forms(holes, excluded):
+    """Positive complement of exact fragment tuples; preserve other combinations."""
+    if not holes:
+        return [] if excluded else [{}]
+    name, *remaining = holes
+    groups = defaultdict(list)
+    for row in excluded:
+        groups[row[name]].append(row)
+    forms = [{name: string_form(excluded=list(groups)), **{key: string_form() for key in remaining}}]
+    for value, rows in groups.items():
+        forms.extend({name: {"enum": [value]}, **suffix} for suffix in _construction_forms(remaining, rows))
+    return forms
+
+
+def restore_constructions(memory, unit, qualname, basis, scope):
+    """Recompute saved pure construction refusals; saved reasons grant no authority."""
+    from . import inquiry_slots
+
+    if memory is None:
+        return {"status": "ready", "constraints": []}
+    rows = memory.get("construction_constraints", [])
+    if not isinstance(rows, list) or len(rows) > MAX_EXCLUSIONS:
+        return _refused("inquiry_schema:construction_memory_invalid")
+    if memory.get("basis") != basis or memory.get("scope") != scope:
+        return {"status": "ready", "constraints": []}
+    seen = set()
+    for row in rows:
+        if not isinstance(row, dict) or set(row) != {"holes", "code"}:
+            return _refused("inquiry_schema:construction_memory_invalid")
+        observed = inquiry_slots.render(unit, qualname, row["holes"])
+        key = repair.candidate_key(row["holes"])
+        if observed["status"] != "refused" or observed["code"] != row["code"] or key in seen:
+            return _refused("inquiry_schema:construction_memory_invalid")
+        seen.add(key)
+    return {"status": "ready", "constraints": copy.deepcopy(rows)}
+
+
+def request(unit, qualname, *, revision_ids=(), exclusions=(), construction_exclusions=()):
     """Construct all correlated whole replies; an exclusion never drops another call."""
+    from . import inquiry_slots
+
     current = frame(unit, qualname)
+    construction = inquiry_slots.frame(unit, qualname)
     try:
         if (not isinstance(exclusions, (list, tuple)) or len(exclusions) > MAX_EXCLUSIONS
                 or not isinstance(revision_ids, (list, tuple)) or any(type(value) is not str for value in revision_ids)):
@@ -243,7 +287,15 @@ def request(unit, qualname, *, revision_ids=(), exclusions=()):
                 return _refused("inquiry_schema:exclusions_invalid")
             by_operation[exclusion["operation"]].append(exclusion["source"])
         common = {"claim": {"type": "string", "maxLength": 1024}, "revision_of": {"enum": [None, *dict.fromkeys(revision_ids)]}}
+        if (not isinstance(construction_exclusions, (list, tuple)) or len(construction_exclusions) > MAX_EXCLUSIONS
+                or any(not isinstance(row, dict) or set(row) != set(construction.get("holes", {}))
+                       or any(type(value) is not str or len(value) > MAX_SOURCE for value in row.values())
+                       for row in construction_exclusions)):
+            return _refused("inquiry_schema:construction_exclusions_invalid")
         choices = []
+        if construction["status"] == "ready":
+            for properties in _construction_forms(list(construction["holes"]), construction_exclusions):
+                choices.append(_object({"operation": {"enum": ["construct"]}, "holes": _object(properties), **common}))
         for operation in ("compile", "evaluate", "hypothesize", "stop"):
             choices.append(_object({"operation": {"enum": [operation]},
                                     "source": string_form(excluded=by_operation[operation]), **common}))
@@ -267,7 +319,7 @@ def request(unit, qualname, *, revision_ids=(), exclusions=()):
         size = len(json.dumps(form, ensure_ascii=False, separators=(",", ":")).encode())
         if size > MAX_SCHEMA_BYTES:
             return _refused("inquiry_schema:pruning_budget", schema_bytes=size)
-        return {"status": "ready", "format": FORMAT, "form": form, "frame": current,
+        return {"status": "ready", "format": FORMAT, "form": form, "frame": current, "construction": construction,
                 "residuals": unresolved, "exclusions": copy.deepcopy(list(exclusions)), "schema_bytes": size,
                 "guarantee": "Fixed definition and target-call envelopes; syntax, literal arguments and observer policy are checked after decoding."}
     except (ValueError, TypeError, RecursionError) as error:
