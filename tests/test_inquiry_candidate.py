@@ -229,6 +229,31 @@ def test_recorded_rle_compile_source_reaches_ordinary_fill_without_execution(bri
     assert contract.fill(unit, "run_length_encode", result["reply"]) == ("filled", result["contract"])
 
 
+def test_recorded_compile_proposal_keeps_its_basis_after_no_import_reissue(bridge, tmp_path, monkeypatch):
+    # Exact source from comparison04 covered_length/sham attempt_00/inquiry_01, episode 1.
+    source = "def covered_length(intervals: list) -> int:\n    # Filter out zero-width intervals and ensure valid inputs\n    valid_intervals = []\n    for lo, hi in intervals:\n        if 0 <= lo < hi <= 12:\n            valid_intervals.append((lo, hi))\n    \n    # Use a list to track covered points in the universe [0, 12)\n    covered_points = []\n    \n    for lo, hi in valid_intervals:\n        # Add all points from lo (inclusive) to hi (exclusive) to the list\n        for i in range(lo, hi):\n            covered_points.append(i)\n    \n    return len(covered_points)"
+    unit = _unit("def f(intervals: list) -> int:\n    pass")
+    unit["body"][0]["function"] = "covered_length"
+    unit["body"][0]["doc"]["prose"] = "Return the length of the covered union."
+    unit["body"][0]["intent_test"]["source"] = "def test_length():\n    assert covered_length([]) == 0\n"
+    unit["test_imports"] = ["from items import covered_length"]
+    assert contract.contract_verdict(unit) == "ok"
+    monkeypatch.setattr(inquiry, "_execute", lambda *args: pytest.fail("compile replay must not execute source"))
+    report = _report(unit, [source], tmp_path, operation="compile", qualname="covered_length")
+    before = copy.deepcopy(report)
+    first = bridge.select(unit, "covered_length", report)
+    assert first["status"] == "proposed", first
+    status, reopened, _ = contract.reissue(first["contract"], "covered_length")
+    assert status == "reissued"
+    assert reopened == unit
+    second = bridge.select(reopened, "covered_length", report)
+    assert second["status"] == "proposed", second
+    assert second["reply"] == first["reply"]
+    assert second["provenance"] == first["provenance"]
+    assert second["provenance"]["standing"] == "proposed"
+    assert report == before
+
+
 def test_source_limit_is_checked_before_parsing_a_forged_oversized_fact(bridge, unit, tmp_path):
     source = EMPTY + "\n#" + "x" * inquiry.MAX_SOURCE
     report = _report(unit, [source], tmp_path, observations=[RETURNED])

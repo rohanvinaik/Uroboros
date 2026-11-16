@@ -22,13 +22,13 @@ from pathlib import Path
 
 import pytest
 
+from tests.detective_replay import fixture
 from uroboros.harness import contract, daemon, decisions, detective, schema
 from uroboros.harness import model as model_mod
 from uroboros.harness.cassette import find_cassette, list_cassettes, load_cassette
 from uroboros.harness.cli import main
 from uroboros.harness.model import TransportError
 from uroboros.harness.run import invoke, plan, resolved_slots
-from tests.detective_replay import fixture
 
 # ── fixtures ─────────────────────────────────────────────────────────────────
 
@@ -1153,7 +1153,7 @@ def test_a_contract_template_seats_and_admits_only_its_choices():
     assert "if low > high:" in rendered and "$slot" not in rendered
     assert source["body"][0]["code"] is None
     assert contract.fill(filled, "clamp", {"choices": {"guard": "ordered"}}) == ("bad_reply:final:code", filled)
-    assert contract.reissue(filled, "clamp")[1] == source | {"added_imports": []}
+    assert contract.reissue(filled, "clamp")[1] == source
 
 
 def _holds(value, sch, root=None, path="$"):
@@ -2071,6 +2071,29 @@ def _open_contract() -> tuple:
     return {**written, "body": [{**node, "signature": None, "code": None}]}, reply
 
 
+@pytest.mark.parametrize("prior, authored, reply_imports", [
+    ({}, [], {}),
+    ({}, [], {"imports": []}),
+    ({}, ["import math"], {"imports": [{"_type": "Import", "names": [{"name": "math"}]}]}),
+    ({"added_imports": []}, [], {}),
+    ({"added_imports": [{"_type": "Import", "names": [{"name": "math"}]}]}, [], {}),
+])
+def test_a_no_import_fill_and_reissue_preserves_the_contract_identity(prior, authored, reply_imports):
+    """Writing only open cells must not change the next inquiry's unchanged contract basis."""
+    opened, reply = _open_contract()
+    opened.update(copy.deepcopy(prior), imports=authored)
+    reply.pop("imports")
+    reply.update(reply_imports)
+    before = copy.deepcopy(opened)
+    status, written = contract.fill(opened, "polarity", reply)
+    assert status == "filled"
+    status, reopened, _ = contract.reissue(written, "polarity")
+    assert status == "reissued"
+    assert reopened == before
+    assert contract.contract_digest(reopened) == contract.contract_digest(before)
+    assert opened == before
+
+
 def test_a_required_suite_holds_a_statement():
     """Python's syntax requires a block to hold a statement, though its abstract grammar writes ``stmt*``. The contract's
     grammar says so (``+``), in the schema the model is held to and in the build, so an empty block is never written;
@@ -2122,14 +2145,9 @@ def test_a_value_the_grammar_does_not_hold_is_refused_at_its_path(args, path):
     build refuses with ``_Bad`` carrying the path and a mutant raises another type or returns. The pin is Detective's
     own form (``converge._raises_witness_property``): the type caught and the path asserted, any other error and a return
     each a declared failure."""
-    try:
-        _result = contract._build(*args)
-    except contract._Bad as _exc:
-        assert str(_exc) == path
-    except BaseException as _exc:
-        pytest.fail(f"expected _Bad({path!r}), got {_exc!r}")
-    else:
-        pytest.fail(f"expected _Bad({path!r}), returned {_result!r}")
+    with pytest.raises(contract._Bad) as caught:
+        contract._build(*args)
+    assert str(caught.value) == path
 
 
 _ARGUMENTS = (("posonlyargs", "arg", "*"), ("args", "arg", "*"), ("vararg", "arg", "?"), ("kwonlyargs", "arg", "*"), ("kw_defaults", "expr", "*?"), ("kwarg", "arg", "?"), ("defaults", "expr", "*"))
@@ -2154,14 +2172,9 @@ def test_a_node_is_made_from_its_fields_as_pythons_own_parser_makes_it(args, sou
 def test_a_field_the_grammar_does_not_name_is_refused_at_its_path():
     """Pinned at Detective's ask (WRITE TEST, 2026-10-07, ``converge _make``): real raises ``_Bad`` at the field's path
     where a mutant raises another type. Detective's own raise form."""
-    try:
-        _result = contract._make("Return", (("value", "expr", "?"),), {"_type": "Return", "where": 1}, "$", ())
-    except contract._Bad as _exc:
-        assert str(_exc) == "$.where"
-    except BaseException as _exc:
-        pytest.fail(f"expected _Bad('$.where'), got {_exc!r}")
-    else:
-        pytest.fail(f"expected _Bad('$.where'), returned {_result!r}")
+    with pytest.raises(contract._Bad) as caught:
+        contract._make("Return", (("value", "expr", "?"),), {"_type": "Return", "where": 1}, "$", ())
+    assert str(caught.value) == "$.where"
 
 
 def test_two_parameters_never_share_a_name():
@@ -2287,8 +2300,9 @@ def test_a_derived_test_can_expect_a_refusal():
     derived = {**opened, "body": [{**node, "intent_test": {**node["intent_test"], "derived": [item]}}]}
     assert contract.contract_verdict(derived) == "ok"
     status, source = contract.render_tests(derived)
+    assert status == "ok"
     namespace: dict = {}
-    exec(compile(source.split("def test_polarity_derived_0")[0] and "def test_polarity_derived_0" + source.split("def test_polarity_derived_0")[1], "<t>", "exec"), namespace)
+    exec(compile(source.split("def test_polarity_derived_0")[0] and "def test_polarity_derived_0" + source.split("def test_polarity_derived_0")[1], "<t>", "exec"), namespace)  # noqa: S102 — exercise the generated test's behavior.
     def refusing(clause_sign):
         raise ValueError(clause_sign)
     namespace["polarity"] = refusing
@@ -2313,7 +2327,7 @@ def test_a_derived_test_can_refute_an_outcome_without_naming_one():
         status, source = contract.render_tests(derived)
         assert status == "ok" and repr("Computed from the confirmed premise: same_cover") in source
         namespace: dict = {}
-        exec(compile("def test_polarity_derived_0" + source.split("def test_polarity_derived_0")[1], "<t>", "exec"), namespace)
+        exec(compile("def test_polarity_derived_0" + source.split("def test_polarity_derived_0")[1], "<t>", "exec"), namespace)  # noqa: S102 — exercise the generated test's behavior.
         namespace["polarity"] = right
         namespace["test_polarity_derived_0"]()
         if wrong is None:
@@ -2425,7 +2439,6 @@ def _met_cases() -> list:
     pi = {"_type": "ImportFrom", "module": "math", "names": [{"name": "pi"}], "level": 0}
     e = {"_type": "ImportFrom", "module": "cmath", "names": [{"name": "e"}], "level": 0}
     os_ = {"_type": "Import", "names": [{"name": "os"}]}
-    os_path = {"_type": "Import", "names": [{"name": "os.path"}]}
     abc_ = {"_type": "Import", "names": [{"name": "collections.abc"}]}
     collections_ = {"_type": "Import", "names": [{"name": "collections"}]}
     with_os_path = {**opened, "imports": ["import os.path"]}
@@ -2437,10 +2450,10 @@ def _met_cases() -> list:
     without = {k: v for k, v in reply.items() if k != "signature"}
     without_code = {k: v for k, v in reply.items() if k != "code"}
     return [
-        ({**written, "body": [{**node, "code": None}]}, without, ("filled", {**written, "added_imports": []})),
-        ({**written, "body": [{**node, "signature": None}]}, without_code, ("filled", {**written, "added_imports": []})),
+        ({**written, "body": [{**node, "code": None}]}, without, ("filled", written)),
+        ({**written, "body": [{**node, "signature": None}]}, without_code, ("filled", written)),
         (opened, {**reply, "new_objects": [{"name": "a", "doc": "d", "value": one, "extra": 1}]}, ("bad_reply:new_objects[0]", opened)),
-        (two, {**reply, "objects": {"polarity.LIMIT": None, "polarity.OTHER": one}}, ("filled", {**two_filled, "added_imports": []})),
+        (two, {**reply, "objects": {"polarity.LIMIT": None, "polarity.OTHER": one}}, ("filled", two_filled)),
         (opened, {**reply, "imports": [pi, pi]}, ("filled", {**written, "added_imports": [pi]})),
         (opened, {**reply, "new_objects": [{"name": "a-b", "doc": "d", "value": one}]}, ("bad_reply:new_objects[0]:a-b", opened)),
         (opened, {**reply, "a_extra": 1, "z_extra": 1}, ("bad_reply:a_extra", opened)),

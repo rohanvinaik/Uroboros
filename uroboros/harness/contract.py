@@ -2442,7 +2442,9 @@ def fill(contract: dict, qualname: str, reply: object) -> tuple:
     different remedies. A templated reply's holes are read first for what they reach (``bad_reply:policy:<breach>``),
     then for what they name (``bad_reply:scope:<name>``, the first name outside the hole's scope: the same table
     ``call_schema`` held the reply to), then for what they are (``bad_reply:result_type:<hole>``, the first hole whose
-    root its result kind does not admit, or that indexes a list or tuple local by a tuple), then for the grammar."""
+    root its result kind does not admit, or that indexes a list or tuple local by a tuple), then for the grammar.
+    An absent ``added_imports`` stays absent unless this reply adds an import; an explicit field stays present.
+    Filling only open cells therefore does not change the reopened contract's import identity."""
     verdict = contract_verdict(contract)
     if verdict != "ok":
         return verdict, contract
@@ -2506,7 +2508,8 @@ def fill(contract: dict, qualname: str, reply: object) -> tuple:
         have.add(text)
         bound |= {a.asname or a.name.split(".")[0] for a in imp.names}
         added.append(copy.deepcopy(value))
-    new["added_imports"] = added
+    if added or "added_imports" in new:
+        new["added_imports"] = added
     new_objects = reply.get("new_objects", [])
     if not isinstance(new_objects, list):
         return "bad_reply:new_objects", contract
