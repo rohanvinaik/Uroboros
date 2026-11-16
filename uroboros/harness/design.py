@@ -27,6 +27,11 @@ Existing private names and historical constructions are never renamed. Catalogue
 patterns/rows and unknown kinds are explicitly unsupported; fixed catalogue
 locals that collide with protected bindings are unavailable, never renamed.
 The whole finite selection is enforced by an enum, with at most 256 alternatives.
+The shared family omits a selection only when scaffold_applicability derives a
+fixed pre-hole contradiction on its bounded, domain-admitted string witness.
+Unknown applicability leaves the choice available. Exact exclusions retain the
+selection, structural warrant and fresh confirmed-premise judgment; they neither
+generalize a failed fill nor alter historical scaffold reconstruction.
 
 Only target signature/code/ast_template/archetype may change. The new target is
 unwritten and its template preserves the exact original signature, including
@@ -53,7 +58,7 @@ import hashlib
 import itertools
 import json
 
-from . import archetypes, local_calls, premises, repair
+from . import archetypes, local_calls, premises, repair, scaffold_applicability
 from . import contract as contracts
 
 SUPPORTED = ('scan_merge', 'fold', 'filter_map', 'guard_then_compute', 'search_first', 'collect_mapping')
@@ -102,13 +107,13 @@ def _refused(code, basis=None, **detail):
             'basis': basis, 'revision': None}
 
 
-def _readiness(unit):
+def _readiness(unit, *, check_scaffolds=True):
     for name in contracts.call_order(unit):
         state = premises.state(unit, name)
         if state != 'known':
             return [{'code': state, 'function': name}]
     return [{'code': slip['code'], 'function': slip['function'], 'detail': slip['detail']}
-            for slip in contracts._authoring_slips(unit)]
+            for slip in contracts._authoring_slips(unit, check_scaffolds=check_scaffolds)]
 
 
 def _protected_names(unit, arguments):
@@ -150,12 +155,14 @@ def _context(unit, qualname):
         basis = _digest({'format': 'uroboros.design-basis/1', 'contract': unit, 'target': qualname,
                          'catalogue': archetypes.CATALOG, 'supported': list(SUPPORTED), 'literals': LITERALS,
                          'arities': list(ARITIES), 'max_choices': MAX_CHOICES,
-                         'allocation_policy': ALLOCATION_POLICY})
-        findings = _readiness(unit)
+                         'allocation_policy': ALLOCATION_POLICY,
+                         'applicability_policy': scaffold_applicability.POLICY})
+        findings = _readiness(unit, check_scaffolds=False)
         if findings:
             return _refused('design:unready', basis, findings=findings)
         return {'outcome': 'ready', 'basis': basis, 'node': node, 'signature': copy.deepcopy(signature),
-                'arguments': arguments, 'protected': _protected_names(unit, arguments)}
+                'arguments': arguments, 'protected': _protected_names(unit, arguments),
+                'contract': unit, 'qualname': qualname}
     except (KeyError, TypeError, ValueError, RecursionError) as exc:
         code = str(exc) if str(exc).startswith('design:') else 'design:input_invalid'
         return _refused(code)
@@ -186,6 +193,15 @@ def _fixed_locals(name):
     return stored - allocated
 
 
+def _applicability(context, selection):
+    """Check the same catalogue expansion apply uses; historical readers bypass it."""
+    code, template = archetypes.expand(_parameters(selection, context), context['node'])
+    if code != 'expanded':
+        return {'status': 'unresolved', 'code': 'scaffold:expansion_unavailable', 'basis': None, 'warrant': None}
+    template['signature'] = copy.deepcopy(context['signature'])
+    return scaffold_applicability.assess(context['contract'], context['qualname'], template)
+
+
 def _family(context):
     selections, excluded = [copy.deepcopy(ABSTAIN)], []
     for name, entry in archetypes.CATALOG.items():
@@ -213,7 +229,13 @@ def _family(context):
             excluded.append({'shape': name, 'code': 'design:no_argument'})
             continue
         for values in itertools.product(*choices):
-            selections.append({'shape': name, 'params': dict(zip(fields, values, strict=True))})
+            selection = {'shape': name, 'params': dict(zip(fields, values, strict=True))}
+            applicability = _applicability(context, selection)
+            if applicability['status'] == 'ruled_out':
+                excluded.append({'shape': name, 'selection': selection, 'code': applicability['code'],
+                                 'applicability': applicability})
+                continue
+            selections.append(selection)
             if len(selections) > MAX_CHOICES:
                 return None, [{'code': 'design:choice_bound', 'maximum': MAX_CHOICES}]
     return selections, excluded
@@ -362,7 +384,8 @@ def apply(contract, qualname, selection):
         return _refused('design:choice_bound', basis, exclusions=excluded)
     if key not in {repair.candidate_key(value) for value in selections}:
         shape = selection.get('shape') if isinstance(selection, dict) else None
-        finding = next((item for item in excluded if item.get('shape') == shape), None)
+        finding = next((item for item in excluded if item.get('shape') == shape
+                        and ('selection' not in item or repair.candidate_key(item['selection']) == key)), None)
         return _refused(finding['code'] if finding else 'design:selection_invalid', basis, exclusions=[finding] if finding else [])
     try:
         archetype = _parameters(selection, context)

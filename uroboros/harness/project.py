@@ -23,7 +23,10 @@ Completed proposals interrupted before snapshotting are applied from their saved
 record without another model call. Construction snapshots and attempt order must
 reconstruct the same ordered proposal history. Source bytes are read once per run.
 
-Only the latest attempt-local round contract may authorize redesign. Its parent
+Only the latest attempt-local round contract may authorize ordinary redesign.
+A fixed-scaffold contradiction discovered before any play instead binds the
+attempt's exact saved input and is recomputed before proposal and on resume;
+it is never represented as a runtime observation or a fabricated round. Its parent
 doc, premises/confirmation, domain, authored tests, dependencies and effective
 signatures must equal the frozen authority. Function code and monotone appended
 derived tests may vary; only design.apply may change the construction. Existing
@@ -72,12 +75,13 @@ def next_action(result: object) -> dict:
             if not isinstance(entry, dict) or not isinstance(entry.get("why"), str):
                 return {"action": "stop", "code": "design:invalid_escalation"}
         # An independent intent/tool residual cannot be repaired by changing form.
-        unresolved = [e for e in entries if e["why"] != "decompose" and not e["why"].startswith("blocked_by:")]
+        construction_reasons = ("decompose", "scaffold:fixed_unpack_contradiction")
+        unresolved = [e for e in entries if e["why"] not in construction_reasons and not e["why"].startswith("blocked_by:")]
         if unresolved:
             return {"action": "stop", "code": "design:unresolved", "evidence": unresolved}
-        candidates = [e for e in entries if e["why"] == "decompose" and isinstance(e.get("function"), str) and e["function"]]
+        candidates = [e for e in entries if e["why"] in construction_reasons and isinstance(e.get("function"), str) and e["function"]]
         if candidates:
-            return {"action": "propose", "code": "decompose", "function": candidates[0]["function"], "evidence": candidates[0]}
+            return {"action": "propose", "code": candidates[0]["why"], "function": candidates[0]["function"], "evidence": candidates[0]}
         return {"action": "stop", "code": "design:no_owner"}
     return {"action": "stop", "code": "line:" + outcome}
 
@@ -474,12 +478,14 @@ def _snapshot(folder: Path, state: dict, number: int, current: dict) -> Path:
 
 
 def _played_contract(folder: Path, state: dict, entry: dict | None = None) -> dict:
-    """Require the latest round of the latest completed attempt, never a fallback."""
+    """Require the latest round, or a freshly verified pre-play scaffold refusal."""
     entry = state["attempts"][-1] if entry is None else entry
     _completed(folder, state, entry)
     destination = _local(folder, entry["directory"], directory=True)
-    played = _owned_path(destination, entry["result"].get("played"), directory=True)
     rounds = [path for path in destination.iterdir() if path.is_dir() and path.name.startswith("round_") and path.name[6:].isdigit()]
+    if entry["result"].get("played") is None:
+        return _preflight_contract(folder, state, entry, rounds)
+    played = _owned_path(destination, entry["result"].get("played"), directory=True)
     if not rounds or played != max(rounds, key=lambda p: int(p.name[6:])):
         raise ValueError("design:latest_snapshot_missing")
     path = _checked_file(folder, state, (played / "contract.json").relative_to(folder).as_posix())
@@ -488,6 +494,25 @@ def _played_contract(folder: Path, state: dict, entry: dict | None = None) -> di
     authored = _load(_checked_file(folder, state, entry["contract"]))
     _authority(original, current, construction=True)
     _authority(authored, current)
+    return current
+
+
+def _preflight_contract(folder: Path, state: dict, entry: dict, rounds: list) -> dict:
+    """Re-establish the exact fixed-prefix warrant; no missing-round fallback."""
+    result = entry["result"]
+    path = _checked_file(folder, state, entry["contract"])
+    if rounds or result.get("rounds") != [] or result.get("outcome") != "escalated" or result.get("contract") != str(path):
+        raise ValueError("design:preflight_evidence_invalid")
+    current = _load(path)
+    findings = line.premises_unready(current)
+    if not findings or any(row.get("why") != "scaffold:fixed_unpack_contradiction" for row in findings):
+        raise ValueError("design:preflight_warrant_unavailable")
+    entries = result.get("escalated")
+    if (not isinstance(entries, list) or any(not isinstance(row, dict) for row in entries)
+            or not _same(findings, [{key: row.get(key) for key in ("function", "why", "detail")} for row in entries])):
+        raise ValueError("design:preflight_evidence_changed")
+    original = _load(_checked_file(folder, state, "original.json"))
+    _authority(original, current, construction=True)
     return current
 
 

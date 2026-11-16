@@ -3871,14 +3871,29 @@ def _revise_command(instructions: str, current_path: Path, handbacks_path: Path,
     return 2
 
 
-def _authoring_slips(built: dict) -> list:
+def _authoring_slips(built: dict, *, check_scaffolds: bool = True) -> list:
     """The authoring gate's findings that are the contract author's to correct before any code
     (``premises.authoring_gate``, docs/ARCHITECTURE.md, The build, item 8): premises that do not compile, fail an
     intent test, leave a region of the domain undecided or overlap. A function's premises missing or awaiting the
-    teacher's confirmation are states, not slips: ``premises`` shows them and the line escalates them."""
+    teacher's confirmation are states, not slips: ``premises`` shows them and the line escalates them.
+    When check_scaffolds is True, a freshly derived fixed-prefix contradiction also
+    refuses the construction before generation. Unknown applicability adds no slip.
+    Design reads parent authority with this check disabled so an incompatible old
+    construction can be replaced; the proposed replacement is checked normally."""
     from . import premises
 
-    return [f for f in premises.authoring_gate(built) if f["code"] not in (premises.MISSING, premises.UNCONFIRMED)]
+    findings = [f for f in premises.authoring_gate(built) if f["code"] not in (premises.MISSING, premises.UNCONFIRMED)]
+    if check_scaffolds:
+        from . import scaffold_applicability
+
+        for name, kind, node, _lineage in elements(built):
+            if kind != "function" or not isinstance(node.get("ast_template"), dict):
+                continue
+            reading = scaffold_applicability.assess(built, name, node["ast_template"])
+            if reading["status"] == "ruled_out":
+                findings.append({"function": name, "code": reading["code"],
+                                 "detail": json.dumps(reading, ensure_ascii=False, sort_keys=True)})
+    return findings
 
 
 def _slip_line(slip: dict) -> str:

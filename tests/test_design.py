@@ -266,7 +266,7 @@ def test_confirmation_must_remain_independent_and_current():
 def test_existing_authoring_gate_runs_on_both_sides(monkeypatch):
     supplied = unit()
     seen = []
-    def gate(value):
+    def gate(value, **_options):
         seen.append(copy.deepcopy(value))
         return [] if len(seen) == 1 else [{'function': 'f', 'code': 'premises:fixture_slip', 'detail': 'postcondition fixture'}]
     monkeypatch.setattr(contract, '_authoring_slips', gate)
@@ -276,7 +276,7 @@ def test_existing_authoring_gate_runs_on_both_sides(monkeypatch):
 
 
 def test_unavailable_readiness_is_never_a_pass(monkeypatch):
-    def unavailable(_):raise OSError('fixture unavailable')
+    def unavailable(_, **_options):raise OSError('fixture unavailable')
     monkeypatch.setattr(contract, '_authoring_slips', unavailable)
     assert code(design.apply(unit(), 'f', fold())) == 'design:readiness_unavailable'
 
