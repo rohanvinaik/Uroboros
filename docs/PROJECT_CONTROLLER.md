@@ -18,7 +18,7 @@ This increment handles one module with declared function dependencies. It does n
 
 Verification uses public adapters and adversarial checkpoint states, with scripted model and engine responses clearly identified. Installed CLI refusals exercise the real command. Local 4B results, independent acceptance, and cost evidence belong to their frozen campaign records. Passing these implementation tests alone establishes no general coding competence.
 
-Current build status and live evidence belong to [ARCHITECTURE](ARCHITECTURE.md#historical-live-build-record). This document specifies the controller interface and its limits.
+Current build status and live evidence belong to [ARCHITECTURE](ARCHITECTURE.md#23r-exclusions-scaffold-applicability-and-measurement-ownership-closed). This document specifies the controller interface and its limits.
 
 A bounded applicability reader filters the finite proposal family and checks directly authored templates. Only a freshly contradicted structural witness excludes a choice. The initial reader handles a fixed first loop unpacking characters of a confirmed string input; it verifies the domain, current premise judgment and eager-entry grammar. Potential generators and unsupported shapes remain unresolved. The exact choice, policy, contract and warrant stay recorded; an individual failed fill never rules out every fill.
 
