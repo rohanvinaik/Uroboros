@@ -28,6 +28,13 @@ Inquiry receives the current ledger. Fresh invocation-local inquiry rejections a
 remembered with source provenance and exact witnesses before final source selection;
 saved inquiry learning fields never supply authority. A surviving proposal still
 passes the ordinary final learning check and admission. No inquiry budget is added.
+
+Stage 23r: ``audit`` / ``converge`` measurement refusals belong to Detective.
+Their exact ending and decision remain in the hand-back; they preserve the filled
+candidate and stop before the receiver or code-repair ceiling. Missing or mismatched
+measurement records remain named instrument residuals, never evidence of wrong code.
+Command-bearing instrument remedies are already followed by the daemon; a terminal
+measurement stop supplies no authorization to rewrite code or raise an allowance.
 """
 
 from __future__ import annotations
@@ -100,11 +107,42 @@ def observer_fault(decision: object) -> str:
     return found.group(1) if found else ""
 
 
+def measurement_route(ending: object, decision: object) -> str:
+    """Keep a named measurement refusal with its instrument (pure).
+
+    A matching audit/converge stop retains its exact ending. An ending without a
+    record is ``unavailable_record``; inconsistent or malformed evidence is
+    ``invalid_record``. Either signal suffices to prevent a code judgment, including
+    when the other signal is absent. Unknown nonmeasurement evidence returns ``""``.
+    The caller preserves the complete hand-back alongside this routing code.
+    """
+    parts = ending.split(":") if isinstance(ending, str) else []
+    named_ending = len(parts) >= 2 and parts[0] in ("audit", "converge") and parts[1] == "repair_measurement"
+    named_decision = isinstance(decision, dict) and decision.get("code") == "repair_measurement"
+    if not named_ending and not named_decision:
+        return ""
+    prefix = "escalate:measurement:"
+    if named_ending and decision is None:
+        return f"{prefix}unavailable_record:{ending}"
+    if named_decision and isinstance(ending, str):
+        verb, route, step = decision.get("verb"), decision.get("route"), decision.get("step")
+        if (verb in ("audit", "converge") and isinstance(route, str) and route
+                and ending == f"{verb}:repair_measurement:{route}"
+                and isinstance(step, dict) and {"kind", "argv", "then", "remedy"} <= step.keys()
+                and step["kind"] == "stop" and step["argv"] is None
+                and isinstance(step["remedy"], str) and step["remedy"]
+                and (step["then"] is None or (isinstance(step["then"], list) and step["then"]
+                     and all(isinstance(part, str) and part for part in step["then"])))):
+            return prefix + ending
+    return prefix + "invalid_record:" + str(ending)
+
+
 def route_handback(ending: object, decision: object) -> str:
     """The step a hand-back's own ending decides, without a model (pure). ``ending`` is the hand-back's ending,
     ``decision`` Detective's last record for its function (the hand-back's ``decision``).
 
-    Returns, in this order: ``ROUTES[ending]`` (``code_wrong``: ``intent:contradicts``, ``bad_reply:repeated``;
+    Returns, in this order: a named measurement residual (``measurement_route``), preserving the candidate before
+    any code-repair ceiling; ``ROUTES[ending]`` (``code_wrong``: ``intent:contradicts``, ``bad_reply:repeated``;
     ``machine_wrong``: ``intent:unchecked``; ``escalate:question``: ``intent:not_entailed``; ``escalate:<the
     ending>``: ``intent:cannot_tell``, ``intent:unread``, ``intent:spec_conflict``, ``premises:missing``,
     ``premises:unconfirmed``, ``reply_budget``, ``decompose``) · ``code_wrong`` for a fill refused for naming what its
@@ -112,6 +150,9 @@ def route_handback(ending: object, decision: object) -> str:
     ``code_wrong`` for an observer failure in the model's code
     (``observer_fault`` names one of ``MODEL_OBSERVER_FAULTS``) · ``""``: the evidence is ambiguous, and the receiver
     decides."""
+    measurement = measurement_route(ending, decision)
+    if measurement:
+        return measurement
     if ending == "learning:contradicts":
         return "code_wrong"
     if ending == "learning:unavailable":
@@ -193,11 +234,13 @@ def repair_order(records: list, order: list, deferred: set) -> list:
 
 
 def escalation_receivers(why: str, handed_to: object, writer: list, earlier: dict) -> list:
-    """Who receives an escalation (pure): ``writer`` (the contract writer) for a contract fault, a request the window
+    """Who receives an escalation (pure): Detective for a measurement residual; ``writer`` (the contract writer) for a contract fault, a request the window
     cannot hold, a question, a hole to split, or premises missing, unconfirmed, uncompilable or in conflict
     (``_WRITER_WHYS``, and every ``premises:`` why); the founder for a second machine fault; for
     ``blocked_by:<callee>``, whoever receives that callee's escalation (``earlier``, by function); else the receivers
     its hand-back was routed to (``handed_to``), the founder when it names none."""
+    if why.startswith("measurement:"):
+        return ["Detective"]
     if why in _WRITER_WHYS or why.startswith(_PREMISES):
         return list(writer)
     if why == "second_machine_fault":
@@ -1235,10 +1278,13 @@ def execute_line(source, out, model_key, mode, ceiling, *, contract_writer=None,
         return result.values.get("decision", "cannot_tell") if result.status == "admitted" else "cannot_tell"
 
     def route(handback):
+        held = (evidence.get(handback["function"]) or {}).get("handback") or {}
+        routed = route_handback(handback["ending"], held.get("decision"))
+        if routed.startswith("escalate:measurement:"):
+            return routed
         if handback["ending"] == REPLY_BUDGET and inquiry_budget:
             return "investigate"
-        held = (evidence.get(handback["function"]) or {}).get("handback") or {}
-        return route_handback(handback["ending"], held.get("decision"))
+        return routed
 
     def at_ceiling(name):
         node = contract._find(seated, name)[0]
@@ -1476,7 +1522,16 @@ def _escalation_steps(escalation: dict, run: str, snapshot: str) -> list:
     independent = "a confirmer independent of the premises' author (a person, or a model call other than the one that wrote them)"
     flags = "--confirm --by WHO --kind person|model [--model M] --call ID"
     confirm = f"{independent} runs uv run uroboros premises NEXT.json {flags}"
-    if why == DECOMPOSE:
+    if why.startswith("measurement:"):
+        who = "Detective"
+        preserved = f"keep the candidate in {snapshot}; read the exact instrument hand-back in {run}/line.json"
+        if why.startswith(("measurement:invalid_record:", "measurement:unavailable_record:")):
+            step = f"repair the missing or inconsistent measurement record at the Detective adapter boundary; {preserved}"
+        elif why.endswith(":execution_budget"):
+            step = f"inspect the execution and its allowance before re-measuring; Detective supplied no automatic remedy command for execution_budget; {preserved}"
+        else:
+            step = f"resolve Detective's named measurement cause before re-measuring the same candidate; {preserved}"
+    elif why == DECOMPOSE:
         step = f"split its hole into smaller functions in the form; uv run uroboros seat FORM.json --out NEXT.json --revises {snapshot}; {line}"
     elif why in (PREMISES_UNCONFIRMED, NOT_INDEPENDENT):
         before = "its premises were confirmed in the call that wrote them, which cannot confirm what it wrote; " if why == NOT_INDEPENDENT else ""
