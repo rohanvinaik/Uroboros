@@ -27,7 +27,11 @@ correlated full-object ``anyOf`` branches, never ``not`` or lookahead. Unmatched
 source pairs are not widened to a whole-body exclusion. Scope validation belongs
 to inquiry's memory boundary and inquiry_render.request_feedback. Pattern and
 schema budgets refuse oversized forms rather than silently dropping exclusions.
-These are representation constraints, not semantic candidate eliminations.
+The caller owns exclusion authority. Existing static/refusal projections and the
+separate fresh Session behavior projection may supply these exact strings/tuples;
+this schema performs no behavioral judgment. Changed claim/revision labels do
+not evade a listed source or complete tuple. A different execute call remains
+available unless its exact full experiment is separately warranted and listed.
 Saved representation refusals are independently re-rendered under their exact
 frame, basis and scope; runtime faults never become representation exclusions.
 Execute allocates 3574 definition characters, 512 call characters and a 10-character

@@ -78,6 +78,15 @@ destination premises. Its ``learning`` records and ``learning_feedback`` remain
 separate from knowledge: exact contradicted replies are excluded, and concrete
 observed/expected/premise counterexamples reach the next request within the same
 selection budget. Unknown, unavailable and conflicting judgments exclude nothing.
+Before every next selection, ``behavior_exclusions`` freshly maps this session's
+contradicted replies through the current source selector into exact operation/source
+choices and complete construct tuples. The actual decode form excludes those exact
+representations independently of claim/revision labels. Different execute inputs
+and unrecorded representations are not generalized away. Full mapping evidence is
+transcript-only; a compact count/guidance record accompanies the actual pruned form.
+Inherited repair exclusions remain selector-only. This separate channel never
+changes compiler facts or static tool/representation constraints, and is recomputed
+after restored facts receive fresh current-ledger checks.
 Each candidate identity is checked once within this invocation; restored learning
 records/rejections/feedback have no authority and are never reused. The line imports
 only freshly produced rejection records, still runs final learning/admission, and
@@ -1017,6 +1026,7 @@ def investigate(contract, qualname, repair, folder, model_key, *, chat=None, bud
         return finish("refused")
     result["learning"] = learning_session.record()
     result["learning_feedback"] = learning_session.feedback()
+    result["behavior_exclusions"] = learning_session.exclusions(result)
     try:
         repair_context = rendering.repair_context(repair, inquiry_render)
     except ValueError as error:
@@ -1035,6 +1045,7 @@ def investigate(contract, qualname, repair, folder, model_key, *, chat=None, bud
         selected = learning_session.assess(result)
         result["learning"] = learning_session.record()
         result["learning_feedback"] = learning_session.feedback()
+        result["behavior_exclusions"] = learning_session.exclusions(result)
         return inquiry_candidate.feedback(selected)
 
     if knowledge["facts"]:
@@ -1062,11 +1073,23 @@ def investigate(contract, qualname, repair, folder, model_key, *, chat=None, bud
             result["residuals"].append({"code": original_exclusions})
             return finish("refused")
         request_exclusions = [{"operation": "execute", "source": row["source"]} for row in result["request_constraints"]]
-        exclusions = feedback["exclusions"] + original_exclusions + request_exclusions
+        behavior = learning_session.exclusions(result)
+        result["behavior_exclusions"] = behavior
+        exclusions = list({identities.candidate_key(row): row for row in (
+            feedback["exclusions"] + original_exclusions + request_exclusions + behavior["source_exclusions"]
+        )}.values())
+        construction_exclusions = list({identities.candidate_key(holes): holes for holes in (
+            [row["holes"] for row in result["construction_constraints"]] + behavior["construction_exclusions"]
+        )}.values())
+        behavior_context = {
+            "standing": behavior["standing"], "source_choices": len(behavior["source_exclusions"]),
+            "construction_tuples": len(behavior["construction_exclusions"]), "coverage": behavior["coverage"],
+            "guidance": "The decode form excludes these exact recorded choices because their freshly reconstructed typed candidates contradicted current destination premises. Changing only claim or revision_of does not change the excluded implementation. Revise source using learning_feedback. Other input calls and unrecorded source variants are outside this behavior projection; their behavior must still be checked.",
+        }
         planned = inquiry_schema.request(contract, qualname,
                                          revision_ids=[hypothesis["id"] for hypothesis in knowledge["hypotheses"]],
                                          exclusions=exclusions,
-                                         construction_exclusions=[row["holes"] for row in result["construction_constraints"]])
+                                         construction_exclusions=construction_exclusions)
         if planned["status"] != "ready":
             result["residuals"].append({"code": planned["code"]})
             return finish("refused")
@@ -1086,6 +1109,7 @@ def investigate(contract, qualname, repair, folder, model_key, *, chat=None, bud
             "basis": basis,
             "construction_feedback": result["construction_feedback"],
             "learning_feedback": result["learning_feedback"],
+            "behavior_exclusions": behavior_context,
             "hypothetical_frames": "Keep alternatives proposed. To revise one, choose its known current-basis id as revision_of and supply your new source and claim. Historical frames are not applicable to this intent. Runtime facts can be reused only for their exact source/runtime check. Compilation/returning checks only that experiment; an assertion failure does not automatically refute unrelated prose.",
             "allowed_names": NAMES, "expression_policy": POLICY,
             "execute": {
@@ -1108,6 +1132,7 @@ def investigate(contract, qualname, repair, folder, model_key, *, chat=None, bud
             result["residuals"].append({"code": "inquiry:selection_fault:" + type(exc).__name__})
             return finish("selection_failed")
         episode: dict = {"index": index, "selection": selected,
+                         "behavior_exclusions": copy.deepcopy(behavior_context),
                          "request_representation": {"format": inquiry_schema.FORMAT, "schema_bytes": planned["schema_bytes"],
                                                     "frame": planned["frame"], "exclusions": exclusions,
                                                     "residuals": planned["residuals"], "repair_render": inquiry_render}}

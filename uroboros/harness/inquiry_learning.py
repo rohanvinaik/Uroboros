@@ -13,6 +13,17 @@ data; each check records reply, source provenance and full learning result.
 It shows at most the newest two rejected sources and eight exact points per source,
 with explicit omission counts; typed whole-reply keys and full checks stay in record().
 ``residuals()`` names all selectable candidates rejected without claiming success.
+``exclusions(report)`` freshly maps this Session's contradicted typed replies to
+recorded source choices and construction tuples through the existing selector.
+It returns a separate ``fresh_behavior_exclusions`` record with exact
+``source_exclusions``, correlated ``construction_exclusions``, full ``mappings``
+and named ``residuals``. Each mapping is tied to this contract and ledger digest.
+Execute excludes only its exact original definition/call experiment, never all
+calls. Unrecorded source variants, claims and semantic equivalence are not inferred.
+Inherited ``rejected`` replies remain selector-only: they supply no fresh checked
+authority to this projection. Full mappings stay in transcripts; only counts and
+the exact schema constraints need reach the next request. Malformed/stale report
+data supplies no mapping. This channel is not a static observer constraint.
 No saved Session data is accepted: restoration must create a new session and check
 eligible compiler/runtime facts again. This module does not change facts, hypotheses,
 premises, observer constraints or the ledger, and adds no model calls. Ordinary final
@@ -26,6 +37,35 @@ import hashlib
 
 from . import contract, inquiry_candidate, learning
 from .repair import candidate_key
+
+
+def _choice_view(report, *, fact=None, construction=None):
+    """Isolate one recorded representation without inventing an observation."""
+    view = copy.deepcopy(report)
+    view["constructions"] = [] if construction is None else [copy.deepcopy(construction)]
+    if fact is not None:
+        view["knowledge"]["facts"] = [copy.deepcopy(fact)]
+    return view
+
+
+def _exclusion_record(contract_digest, ledger_digest):
+    return {"standing": "fresh_behavior_exclusions", "contract_digest": contract_digest,
+            "ledger_digest": ledger_digest, "source_exclusions": [], "construction_exclusions": [],
+            "mappings": [], "residuals": [], "coverage": "recorded_exact_representations_only"}
+
+
+def _mapped_choice(unit, qualname, view, rejected):
+    selected = inquiry_candidate.select(unit, qualname, view)
+    if selected["status"] != "proposed":
+        return None, selected["residuals"]
+    key = candidate_key(selected["reply"])
+    return (selected if key in rejected else None), []
+
+
+def _invalid_mapping(residuals):
+    return any(row["code"] in {"inquiry_candidate:construction_invalid", "inquiry_candidate:construction_unobserved",
+                               "inquiry_candidate:input_invalid", "inquiry_candidate:basis_changed", "inquiry:memory_invalid"}
+               for row in residuals)
 
 
 class Session:
@@ -90,6 +130,58 @@ class Session:
                 "unresolved": [{"candidate_sha256": hashlib.sha256(row["candidate_key"].encode()).hexdigest(), "residuals": copy.deepcopy(row["result"]["residuals"])}
                                for row in self.checked.values() if row["result"]["status"] == "unresolved"],
                 "guidance": "Each listed counterexample is a fresh observation of the displayed candidate on an exact input, judged by this contract's confirmed premises. Revise rejected source using its observed result and deciding premise within the unchanged intent and remaining selections. An empty list establishes no correctness. Compilation remains syntax evidence; unknown checks reject nothing."}
+
+    def exclusions(self, report):
+        """Reconstruct exact decode choices from fresh contradictions, never summaries."""
+        result = _exclusion_record(self.contract_digest, self.ledger_digest)
+        rejected = {row["candidate_key"] for row in self.rejected}
+        if not rejected:
+            return result
+        # The full selector validates the report's basis, knowledge and current
+        # construction before any narrower view can provide exclusion authority.
+        validated = inquiry_candidate.select(self.unit, self.qualname, report)
+        if validated["status"] != "proposed":
+            result["residuals"] = copy.deepcopy(validated["residuals"])
+            return result
+        for fact in report["knowledge"]["facts"]:
+            view = _choice_view(report, fact=fact)
+            selected, residuals = _mapped_choice(self.unit, self.qualname, view, rejected)
+            if selected is None:
+                if _invalid_mapping(residuals):
+                    refused = _exclusion_record(self.contract_digest, self.ledger_digest)
+                    refused["residuals"] = copy.deepcopy(residuals)
+                    return refused
+                result["residuals"].extend(copy.deepcopy(residuals))
+                continue
+            source = fact.get("representation", {}).get("source", fact["source"])
+            choice = {"operation": fact["operation"], "source": source}
+            if choice not in result["source_exclusions"]:
+                result["source_exclusions"].append(choice)
+                result["mappings"].append({"kind": "source", "choice": copy.deepcopy(choice),
+                                           "candidate_key": candidate_key(selected["reply"]),
+                                           "provenance": copy.deepcopy(selected["provenance"])})
+        for construction in report.get("constructions", []):
+            view = _choice_view(report, construction=construction)
+            # A newer ordinary source must not hide this particular warrant.
+            view["episodes"] = []
+            selected, residuals = _mapped_choice(self.unit, self.qualname, view, rejected)
+            if selected is None:
+                if _invalid_mapping(residuals):
+                    refused = _exclusion_record(self.contract_digest, self.ledger_digest)
+                    refused["residuals"] = copy.deepcopy(residuals)
+                    return refused
+                result["residuals"].extend(copy.deepcopy(residuals))
+                continue
+            if selected["provenance"]["kind"] != "inquiry_slots":
+                result["residuals"].append({"code": "inquiry:behavior_construction_unmapped"})
+                continue
+            holes = construction["holes"]
+            if holes not in result["construction_exclusions"]:
+                result["construction_exclusions"].append(copy.deepcopy(holes))
+                result["mappings"].append({"kind": "construct", "holes": copy.deepcopy(holes),
+                                           "candidate_key": candidate_key(selected["reply"]),
+                                           "provenance": copy.deepcopy(selected["provenance"])})
+        return result
 
     def residuals(self):
         """Retain a terminal obstruction without treating lack of a proposal as success."""

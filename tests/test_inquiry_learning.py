@@ -115,7 +115,8 @@ def test_repeated_bad_source_is_not_reobserved_or_selected(tmp_path, monkeypatch
     result = inquiry.investigate(unit, "clamp", {}, tmp_path / "inquiry", WRITER, chat=chat,
                                  learning_memory=ledger(unit), budget=2)
     assert len(calls) == 1 and chat.calls == 2
-    assert [e["status"] for e in result["episodes"]] == ["observed", "reused"]
+    assert [e["status"] for e in result["episodes"]] == ["observed", "selection_failed"]
+    assert result["episodes"][1]["selection"]["outcome"] == "schema_violation"
     assert len(result["learning"]["rejected"]) == 1
     assert any(r["code"] == "inquiry:learning_candidates_rejected" for r in result["residuals"])
     rejected = [row["reply"] for row in result["learning"]["rejected"]]
