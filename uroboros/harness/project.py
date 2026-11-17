@@ -75,7 +75,7 @@ def next_action(result: object) -> dict:
             if not isinstance(entry, dict) or not isinstance(entry.get("why"), str):
                 return {"action": "stop", "code": "design:invalid_escalation"}
         # An independent intent/tool residual cannot be repaired by changing form.
-        construction_reasons = ("decompose", "scaffold:fixed_unpack_contradiction")
+        construction_reasons = ("decompose", "scaffold:fixed_unpack_contradiction", "scaffold:fixed_empty_path_contradiction")
         unresolved = [e for e in entries if e["why"] not in construction_reasons and not e["why"].startswith("blocked_by:")]
         if unresolved:
             return {"action": "stop", "code": "design:unresolved", "evidence": unresolved}
@@ -498,14 +498,14 @@ def _played_contract(folder: Path, state: dict, entry: dict | None = None) -> di
 
 
 def _preflight_contract(folder: Path, state: dict, entry: dict, rounds: list) -> dict:
-    """Re-establish the exact fixed-prefix warrant; no missing-round fallback."""
+    """Re-establish the exact fixed-path warrant; no missing-round fallback."""
     result = entry["result"]
     path = _checked_file(folder, state, entry["contract"])
     if rounds or result.get("rounds") != [] or result.get("outcome") != "escalated" or result.get("contract") != str(path):
         raise ValueError("design:preflight_evidence_invalid")
     current = _load(path)
     findings = line.premises_unready(current)
-    if not findings or any(row.get("why") != "scaffold:fixed_unpack_contradiction" for row in findings):
+    if not findings or any(row.get("why") not in ("scaffold:fixed_unpack_contradiction", "scaffold:fixed_empty_path_contradiction") for row in findings):
         raise ValueError("design:preflight_warrant_unavailable")
     entries = result.get("escalated")
     if (not isinstance(entries, list) or any(not isinstance(row, dict) for row in entries)

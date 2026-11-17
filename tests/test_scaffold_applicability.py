@@ -366,4 +366,4 @@ def test_recursive_catalogue_grammar_still_warrants_eager_entry(monkeypatch):
     result = scaffold_applicability.assess(supplied, "f", template)
     assert result["status"] == "ruled_out" and len(seen) == 1
     assert seen[0] == [result["warrant"]["record"]]
-    assert scaffold_applicability.POLICY["format"] == "uroboros.scaffold-applicability/2"
+    assert scaffold_applicability.POLICY["format"] == "uroboros.scaffold-applicability/3"
