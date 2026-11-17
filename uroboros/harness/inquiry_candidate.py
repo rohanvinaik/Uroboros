@@ -44,7 +44,7 @@ An execution-policy residual also carries freshly computed ``diagnostics`` from
 inquiry.execution_diagnostics for that exact fact source. Feedback retains the
 bounded sites/source identity/coverage and adds the existing remedy to each site.
 This locates unsupported expressions without rewriting them or judging behavior.
-The current execution policy includes direct bounded list.append and str.join;
+The current execution policy includes direct bounded list.append, set.add and str.join;
 the bridge grants no additional method permission and still uses ordinary fill.
 """
 
@@ -301,7 +301,7 @@ def _construction_reason(code):
         return (
             f"{reason} This is the first policy refusal, not an exhaustive check of the body. "
             "The other body restrictions still apply: no imports, private names, f-strings, comprehensions or exception handlers; "
-            "no attribute operations except direct list.append(value) and bounded str.join(iterable) with one positional argument; exceptions only through direct raise ValueError(...) "
+            "no attribute operations except direct list.append(value), set.add(value) and bounded str.join(iterable) with one positional argument; exceptions only through direct raise ValueError(...) "
             "with positional expression arguments, without a cause, keyword/starred arguments or separate constructor value."
         )
     reasons = {

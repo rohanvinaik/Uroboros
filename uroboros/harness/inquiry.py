@@ -46,13 +46,21 @@ actionable guidance without changing their typed status or manufacturing a fact.
 These bounds and the closed capability grammar are policy limitations, not measured
 failures of the algorithm. The model proposes its own discriminating experiments.
 
-Execute's direct method capabilities are list.append(value) and str.join(iterable).
+Execute's direct method capabilities are list.append(value), set.add(value) and
+str.join(iterable).
 Append checks its exact builtin list receiver through a private helper before
 evaluating arguments. Unsupported receivers remain runtime_limit:append_receiver
 refusals; valid receivers retain argument evaluation, builtin arity errors, aliases
 and the existing post-argument value/capacity checks. Receiver and argument
 expressions are each evaluated once, in Python's order. The worker digest scopes
 these observations separately from older argument-first instrumentation.
+Add likewise checks an exact builtin set receiver before argument evaluation, with
+unsupported receivers refused as runtime_limit:add_receiver. Arguments retain
+builtin arity/keyword errors and Python hashing/equality, including True/1
+equivalence and the first stored element's type. At the existing 128-member limit,
+adding an equal member remains permitted; a new member is refused before growth.
+Native unhashable-value errors remain observations, never duplicate exemptions.
+Aliases, None returns, evaluation order and existing nested value bounds remain.
 Join requires exactly one positional argument, with no keywords or starred values
 (``inquiry:join_shape`` otherwise). The private worker helper requires an exact
 builtin str receiver and an exact list, tuple or str iterable of exact str items;
@@ -168,7 +176,7 @@ from . import inquiry_render as rendering
 from . import repair as identities
 
 FORMAT = "uroboros.inquiry/4"
-POLICY = "bounded-experiments/7"
+POLICY = "bounded-experiments/8"
 MAX_SOURCE = 4096
 MAX_NODES = 128
 MAX_BUDGET = 8
@@ -265,6 +273,27 @@ def append(receiver, /, *args, **kwargs):
     if len(args) == 1 and not kwargs and len(receiver) >= 128:
         raise Limit("collection_size")
     result = list.append(receiver, *args, **kwargs)
+    bounded(receiver)
+    return bounded(result)
+
+def add_receiver(receiver):
+    # Admit only the exact builtin method before evaluating any argument.
+    if type(receiver) is not set:
+        raise Limit("add_receiver")
+    return receiver
+
+def add(receiver, /, *args, **kwargs):
+    receiver = add_receiver(receiver)
+    bounded(receiver)
+    for value in (*args, *kwargs.values()):
+        bounded(value)
+    if len(args) == 1 and not kwargs and len(receiver) >= 128:
+        # Membership alone accepts an unhashable set as a frozenset lookup;
+        # set.add does not. Preserve its native TypeError before capacity checks.
+        hash(args[0])
+        if args[0] not in receiver:
+            raise Limit("collection_size")
+    result = set.add(receiver, *args, **kwargs)
     bounded(receiver)
     return bounded(result)
 
@@ -365,8 +394,8 @@ class Guards(ast.NodeTransformer):
     def visit_Call(self, node):
         self.generic_visit(node)
         if isinstance(node.func, ast.Attribute):
-            method = {"append": "_append", "join": "_join"}[node.func.attr]
-            receiver_check = {"append": "_append_receiver", "join": "_join_receiver"}[node.func.attr]
+            method = {"append": "_append", "add": "_add", "join": "_join"}[node.func.attr]
+            receiver_check = {"append": "_append_receiver", "add": "_add_receiver", "join": "_join_receiver"}[node.func.attr]
             receiver = helper(receiver_check, node.func.value)
             return ast.copy_location(ast.Call(ast.Name(method, ast.Load()), [receiver, *node.args], node.keywords), node)
         if node.func.id in allowed:
@@ -428,7 +457,7 @@ try:
     task = json.load(sys.stdin)
     mode = "exec" if task["operation"] == "execute" else "eval"
     tree = ast.fix_missing_locations(Guards().visit(ast.parse(task["source"], mode=mode)))
-    environment = {"__builtins__": {}, "_invoke": invoke, "_append": append, "_append_receiver": append_receiver, "_join": join, "_join_receiver": join_receiver, "_binary": binary, "_inplace": inplace, "_bounded": bounded, "_tick": tick, "_enter": enter, "_raise_value_error": raise_value_error, **allowed}
+    environment = {"__builtins__": {}, "_invoke": invoke, "_append": append, "_append_receiver": append_receiver, "_add": add, "_add_receiver": add_receiver, "_join": join, "_join_receiver": join_receiver, "_binary": binary, "_inplace": inplace, "_bounded": bounded, "_tick": tick, "_enter": enter, "_raise_value_error": raise_value_error, **allowed}
     code = compile(tree, "<inquiry>", mode, optimize=0)
 except Exception as exc:
     result = {"status": "fault", "code": "inquiry:instrumentation:" + type(exc).__name__}
@@ -536,16 +565,18 @@ def _join_shape(node: ast.Call) -> bool:
 
 
 def _node_failures(nodes: list[ast.AST], names: set[str], calls: set[str], statements: bool) -> Iterator[dict]:
-    """Canonical ordered checks; contextual append/join/ValueError sites grant no other calls."""
+    """Canonical ordered checks; contextual append/add/join/ValueError sites grant no other calls."""
     if len(nodes) > (512 if statements else MAX_NODES):
         yield {"code": "inquiry:execution_size" if statements else "inquiry:expression_size", "node": None}
         return
     allowed = _NODES + _STATEMENTS if statements else _NODES
     append_sites = {id(node.func) for node in nodes if isinstance(node, ast.Call)
                     and isinstance(node.func, ast.Attribute) and node.func.attr == "append"} if statements else set()
+    add_sites = {id(node.func) for node in nodes if isinstance(node, ast.Call)
+                 and isinstance(node.func, ast.Attribute) and node.func.attr == "add"} if statements else set()
     join_sites = {id(node.func) for node in nodes if isinstance(node, ast.Call)
                   and isinstance(node.func, ast.Attribute) and node.func.attr == "join"} if statements else set()
-    method_sites = append_sites | join_sites
+    method_sites = append_sites | add_sites | join_sites
     raise_sites = {id(node.exc) for node in nodes if isinstance(node, ast.Raise) and _value_error_raise(node)} if statements else set()
     raise_names = {id(node.func) for node in nodes if isinstance(node, ast.Call) and id(node) in raise_sites}
     for node in nodes:
@@ -812,7 +843,9 @@ def _feedback(observation: dict) -> str | None:
     if code == "inquiry:private_name":
         return "Use public local names without a leading underscore or double underscore; private names are reserved by the observer."
     if code == "inquiry:attribute_not_allowed":
-        return "Use indexing, allowed builtins and explicit loops. Only direct list.append(value) and bounded str.join(iterable) are admitted attribute operations; do not extract methods or reference a module/file."
+        return "Use indexing, allowed builtins and explicit loops. Only direct list.append(value), set.add(value) and bounded str.join(iterable) are admitted attribute operations; do not extract methods or reference a module/file."
+    if code == "inquiry:runtime_limit:add_receiver":
+        return "Use direct set.add(value) on an exact builtin set receiver. The set may contain at most 128 members; an equal member may be added at that limit. Python hashing, equality, unhashable-value errors and the None return are unchanged. No extracted method or arbitrary attribute access is supported."
     if code in {"inquiry:join_shape", "inquiry:runtime_limit:join_receiver", "inquiry:runtime_limit:join_iterable", "inquiry:runtime_limit:join_item"}:
         return "Use direct str.join(iterable) with exactly one positional argument and no keywords or starred values. The receiver must be an exact string; iterable must be an exact list, tuple or string containing exact strings. Existing value and collection bounds apply; joined output is limited to 2048 characters."
     if code == "inquiry:function_shape":
@@ -1095,7 +1128,7 @@ def investigate(contract, qualname, repair, folder, model_key, *, chat=None, bud
             return finish("refused")
         form = planned["form"]
         prompt = json.dumps({
-            "construction_task": "When repairing code, first use construct to propose a checkable implementation in the declared holes. Supply ordinary Python source fragments, not JSON AST and not a whole function for a body or expression hole. The harness supplies the fixed scaffold, compiles it, and checks retained input points before your next selection. Use the counterexamples to revise within the remaining budget. If a smaller experiment is needed, the other operations remain available. Keep construction source in the observer's language: explicit loops instead of comprehensions, list.append instead of other mutating methods, plain strings instead of f-strings, and only direct raise ValueError(...) for exceptions. These are tool capabilities, not the intended algorithm. Compiling alone never establishes correctness.",
+            "construction_task": "When repairing code, first use construct to propose a checkable implementation in the declared holes. Supply ordinary Python source fragments, not JSON AST and not a whole function for a body or expression hole. The harness supplies the fixed scaffold, compiles it, and checks retained input points before your next selection. Use the counterexamples to revise within the remaining budget. If a smaller experiment is needed, the other operations remain available. Keep construction source in the observer's language: explicit loops instead of comprehensions, direct list.append or set.add instead of other mutating methods, plain strings instead of f-strings, and only direct raise ValueError(...) for exceptions. These are tool capabilities, not the intended algorithm. Compiling alone never establishes correctness.",
             "construction": planned["construction"],
             "construction_refusals": result["construction_constraints"],
             "task": "Investigate the current difficulty with your own discriminating experiment; there is no expected-answer oracle. Execute replies use definition (complete Python function text beginning with the fixed header) and call (the target called with concrete Python literals), plus claim and revision_of. The harness appends result = call. Do not supply a filename or JSON AST. Compile/evaluate/hypothesize/stop replies use source, claim and revision_of. Compiler/runtime facts have only their recorded scope. Hypotheses are not correctness verdicts. Use earlier diagnostics to revise the next question.",
@@ -1116,12 +1149,13 @@ def investigate(contract, qualname, repair, folder, model_key, *, chat=None, bud
                 "statements": ["def", "assignment", "if", "for", "while", "assert", "return", "break", "continue", "raise ValueError(...)"],
                 "exceptions": "Only direct raise ValueError(...) with positional expression arguments; no bare raise, cause, keywords, starred arguments, rebinding, separate constructor/value, or handlers.",
                 "methods": ["direct list.append(value), with an exact builtin list receiver and at most 128 items",
+                            "direct set.add(value), with an exact builtin set receiver and at most 128 members; equal-member additions remain allowed at capacity; native Python hashing/equality, unhashable errors and None return",
                             "direct str.join(iterable): exact str receiver; exactly one positional exact list, tuple or str of exact str items; no keywords/starred values; existing value/collection limits and at most 2048 output characters"],
                 "result": "result", "steps": 4096, "function_calls": 256, "annotation_types": ANNOTATION_TYPES,
                 "example": {"definition": "def probe(value: int) -> int:\n    return value + 1", "call": "probe(2)"},
                 "note": "Choose your own discriminating inputs. Defining a function alone does not produce a result observation; call it and assign the output to result.",
             },
-            "unsupported": ["project imports/calls (write a self-contained experiment)", "attribute access other than direct list.append and bounded str.join", "imports", "comprehensions", "exponentiation", "indirect calls", "builtin/function rebinding", "decorators", "type parameters", "annotations beyond plain builtin type names", "exception handlers", "object identity except types and None/bool singletons"],
+            "unsupported": ["project imports/calls (write a self-contained experiment)", "attribute access other than direct list.append, set.add and bounded str.join", "imports", "comprehensions", "exponentiation", "indirect calls", "builtin/function rebinding", "decorators", "type parameters", "annotations beyond plain builtin type names", "exception handlers", "object identity except types and None/bool singletons"],
             "remaining_selections": budget - index, "knowledge": knowledge,
             "constraint_rule": "Tool constraints reject only that exact source/operation under this policy. Revise your experiment using the recorded feedback; an unchanged refused selection consumes a selection but is not rerun. They never judge the intended algorithm. Runtime faults remain retryable.",
             "episodes": [{**{key: item for key, item in episode.items() if key not in ("selection", "learning_feedback")}, "proposal": episode["selection"].get("value")} for episode in result["episodes"][-1:]],

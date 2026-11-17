@@ -174,7 +174,7 @@ def test_join_disclosures_and_static_remedy_reach_next_actual_request(tmp_path):
     chat = FakeChat(json.dumps({"answer": answer}), json.dumps({"answer": {"operation": "stop", "source": "", "claim": "No further experiment.", "revision_of": None}}))
     report = inquiry.investigate(unit, "f", {}, tmp_path / "inquiry", contract.DEFAULT_MODEL, chat=chat, budget=2)
     prompt = json.JSONDecoder().raw_decode(chat.payloads[1]["messages"][0]["content"])[0]
-    assert report["runtime"]["policy"] == "bounded-experiments/7"
+    assert report["runtime"]["policy"] == "bounded-experiments/8"
     assert any("direct str.join" in method for method in prompt["execute"]["methods"])
     diagnostic = prompt["construction_feedback"]["residuals"][0]
     assert diagnostic["code"] == "inquiry_candidate:execution_policy:inquiry:join_shape"

@@ -93,6 +93,8 @@ The measurement instruments must preserve these distinctions too. An exception's
 
 Instrumented execution must also preserve evaluation order within its supported capability domain. Receiver eligibility precedes method arguments: an unsupported receiver is a tool refusal, while a genuine exception from an admitted call's argument is an observation. Conflating those events can manufacture a false behavioral distinction, so changing that instrumentation invalidates old observation scope.
 
+Set insertion makes the equality distinction operational. The observer preserves Python's native hashing and equality: inserting `True` and then `1` leaves one boolean member; reversing that order leaves one integer member. The recorded member type remains explicit without inventing two Python set members. Typed candidate identity still distinguishes their AST representations. Extending this bounded capability allows a previously refused construction to be investigated; it supplies no behavioral verdict by itself.
+
 ## The design lineage as working mechanisms
 
 **TrialLedger** supplies explicit domains, scoped evidence, monotone constraint propagation, provenance for removals, common consequences across surviving designs and questions that distinguish them. Unknown evidence removes nothing. Uroboros carries those principles into choices, code constraints and repair.

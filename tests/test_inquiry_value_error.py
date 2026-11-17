@@ -118,7 +118,7 @@ def test_next_actual_selection_sees_raise_feedback_and_scoped_observation(tmp_pa
     assert "Only direct raise ValueError" in requests[1]["episodes"][0]["feedback"]
     assert "raise ValueError(...)" in requests[0]["execute"]["statements"]
     assert "ValueError" not in requests[0]["allowed_names"]
-    assert report["runtime"]["policy"] == "bounded-experiments/7"
+    assert report["runtime"]["policy"] == "bounded-experiments/8"
 
 
 def test_old_policy_scope_cannot_reuse_even_an_identical_experiment(tmp_path):
