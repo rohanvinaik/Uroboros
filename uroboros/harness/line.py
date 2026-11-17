@@ -1036,9 +1036,11 @@ def execute_line(source, out, model_key, mode, ceiling, *, contract_writer=None,
     the existing writer payload preserves that inquiry field in every repair render.
     A ``reply_budget`` hand-back with positive inquiry budget routes directly to investigation as
     ``representation_incomplete``. Its raw truncated evidence remains in the repair, but no parsed partial reply is
-    rejected or remembered as wrong. Only an inquiry candidate marked ``proposed_for_play`` resumes play; an unavailable
-    candidate returns ``refused:inquiry:no_candidate`` and a learned contradiction ``refused:learning:contradicts``.
-    Neither route retries the AST writer. Zero inquiry keeps the ordinary ``reply_budget`` escalation.
+    rejected or remembered as wrong. An inquiry candidate marked ``proposed_for_play`` resumes play directly. Fresh
+    actual candidates rejected by learning instead continue the ordinary AST writer with their checked witnesses,
+    under the existing round ceiling. That repair is ``code_wrong`` / ``learning:contradicts``; its ``origin`` and the
+    recorded round preserve ``reply_budget`` / ``representation_incomplete``. Inquiry with no candidate still returns
+    ``refused:inquiry:no_candidate``. Zero inquiry keeps the ordinary ``reply_budget`` escalation.
     ``learning_memory_file`` restores a validated learning ledger before output creation; malformed memory returns
     ``learning_memory_invalid``. The line owns one mutable ledger across all plays, exact junction observations and
     completed inquiry experiments. ``learning_budget`` (integer 0..8, default 0) bounds new finite-family questions
@@ -1419,9 +1421,20 @@ def execute_line(source, out, model_key, mode, ceiling, *, contract_writer=None,
                     reply_rounds[name] = str(out / f"round_{count:02d}")
             elif fresh_rejections:
                 candidate["disposition"] = "rejected_by_learning"
+            if incomplete and candidate.get("disposition") == "rejected_by_learning":
+                # Only a fresh check of actual code licenses this repair; truncated text remains origin evidence.
+                repair["origin"] = {"ending": repair["ending"], "judgment": repair["judgment"], "evidence_round": entry["round"]}
+                repair["judgment"] = "code_wrong"
+                repair["ending"] = "learning:contradicts"
+                repair["instruction"] = (
+                    "The executable inquiry candidate contradicts the checked witnesses. Use those witnesses to write "
+                    "a different implementation in the open AST cells under the unchanged contract. The earlier "
+                    "truncated AST reply was incomplete representation, not rejected code."
+                )
+                candidate["continuation"] = "writer:learning:contradicts"
             (out / f"inquiry_{count:02d}" / "candidate.json").write_text(json.dumps(candidate, indent=1, ensure_ascii=False))
-            if incomplete and candidate.get("disposition") != "proposed_for_play":
-                return "refused:learning:contradicts" if candidate.get("disposition") == "rejected_by_learning" else "refused:inquiry:no_candidate"
+            if incomplete and candidate.get("disposition") not in ("proposed_for_play", "rejected_by_learning"):
+                return "refused:inquiry:no_candidate"
         if repair_render != "record":  # the record stays as it is; the play shows the code writer its prompt
             holes = template.get("holes") or {}
             extra: dict = {}

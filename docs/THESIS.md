@@ -82,6 +82,8 @@ An empty-input path is another such distinction. If every loop skips and a fixed
 
 An exhausted representation budget observes the expression channel, not the candidate's behavior. It can justify changing how a construction is expressed: a compact executable experiment may be translated into the existing typed hole. The partial reply supplies no behavioral exclusion. The new proposal still requires the same independent observations and admission. Failure to obtain that proposal remains a named residual under the ordinary bounds.
 
+If inquiry then supplies actual code and a fresh contradiction, the state has acquired more than a representation failure. That distinction must reach any remaining generation path. The existing writer may consume the concrete witnesses and exclusions within its ordinary repair ceiling, while the earlier truncated reply retains its separate origin. This allows failure to guide a replacement without assigning behavior to incomplete text, adding an answer-giving teacher or granting an unbounded retry.
+
 ## Four relations that must stay explicit
 
 1. **Typed candidate identity:** whether two serialized AST replies are the same candidate. Boolean `True`, integer `1` and float `1.0` remain distinct here.

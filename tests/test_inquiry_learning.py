@@ -123,21 +123,34 @@ def test_repeated_bad_source_is_not_reobserved_or_selected(tmp_path, monkeypatch
     assert inquiry_candidate.select(unit, "clamp", result, rejected=rejected)["status"] == "unavailable"
 
 
-def test_all_rejected_budget_stops_with_remembered_evidence(tmp_path, monkeypatch):
+def test_exhausted_inquiry_carries_rejection_into_writer(tmp_path, monkeypatch):
     unit = whole_body()
     out = tmp_path / "run"
-    wire = TruncatedWire(experiment("return high", operation="compile"), experiment("return high", operation="compile"))
+    replacement = {"holes": {"body": fixture("clamp")["contract"]["body"][0]["code"]}}
+    wire = TruncatedWire(experiment("return high", operation="compile"), experiment("return high", operation="compile"),
+                         json.dumps(replacement))
     admitted = checked_admission(monkeypatch)
+    monkeypatch.setattr(junction, "run", Junctions(False))
+    runner = Rounds(out, initial_is_unmeasured, replay_round(fixture("clamp")))
     result = line.execute_line(written(tmp_path, unit), out, WRITER, "local", 2, chat=wire,
-                               runner=Rounds(out, initial_is_unmeasured), inquiry_budget=2,
+                               runner=runner, inquiry_budget=2,
                                learning_memory_file=written(tmp_path, ledger(unit), "learning.json"))
-    assert result["outcome"] == "escalated" and result["escalated"][0]["why"] == "refused:learning:contradicts"
-    assert not admitted and wire.calls == 4 and not (out / "round_01").exists()
+    assert result["outcome"] == "done" and len(result["rounds"]) == 1
+    assert len(admitted) == 1 and wire.calls == 5 and (out / "round_01").exists()
     candidate = json.loads((out / "inquiry_01/candidate.json").read_text())
     assert candidate["status"] == "unavailable" and candidate["reply"] is None
+    assert candidate["continuation"] == "writer:learning:contradicts"
     [rejected] = candidate["learning_rejections"]
     memory = json.loads((out / "repair-memory.json").read_text())["clamp"]
-    assert repair.recall(memory, memory["basis"], rejected["reply"])["witnesses"]
+    witnesses = repair.recall(memory, memory["basis"], rejected["reply"])["witnesses"]
+    guidance = prompt(wire.payloads[4])["repair"]
+    assert witnesses and guidance["witnesses"] == witnesses
+    assert guidance["rejected"] == [rejected["reply"]]
+    assert guidance["ending"] == "learning:contradicts"
+    assert guidance["origin"]["ending"] == "reply_budget"
+    report = json.loads((out / "inquiry_01/inquiry.json").read_text())
+    assert [row["status"] for row in report["episodes"]] == ["observed", "selection_failed"]
+    assert all(replay.left == 0 for replay in runner.replays.values())
 
 
 @pytest.mark.parametrize("observation", [
