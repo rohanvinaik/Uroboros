@@ -1,7 +1,9 @@
-"""Run the frozen span brief once through the installed project command and restore.
+"""Run a frozen brief once through the installed project command and restore.
 
 Use the repository interpreter: run_project.py --out NEW_DIRECTORY. The first
-invocation receives only brief.txt. Resume runs the identical installed command
+invocation receives only its brief. The default span workload exercises parsing
+and validation. --workload control tests the supported stamp-rate arithmetic
+and public interface. Resume runs the identical installed command
 with --resume inside Detective's network-denied sandbox. Acceptance receipts
 live outside the controller tree and are never fed to either invocation.
 """
@@ -24,6 +26,7 @@ HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[1]
 OPTIONS = ["--design-budget", "2", "--ceiling", "2", "--inquiry-budget", "2", "--learning-budget", "2"]
 TOOLS = runpy.run_path(str(HERE.parent / "fresh-campaign-20261113" / "run_campaign.py"))
+WORKLOADS = {"span": ("brief.txt", "accept_span.py"), "control": ("stamp_rate.txt", "accept_stamp.py")}
 
 
 def now():
@@ -38,13 +41,14 @@ def save(path, value):
     path.write_text(json.dumps(value, indent=2, ensure_ascii=True, allow_nan=False) + "\n")
 
 
-def basis():
+def basis(workload="span"):
     model = TOOLS["model_snapshot"]()  # Local Ollama metadata only.
     implementation = TOOLS["source_snapshot"]()
     git = subprocess.run(["git", "rev-parse", "HEAD"], cwd=ROOT, text=True, capture_output=True, check=False)
+    instruments = set(WORKLOADS[workload]) | {"run_project.py", "accept_span.py"}
     return {"model": model, "source": implementation, "runtime": TOOLS["runtime_snapshot"](),
             "revision": git.stdout.strip() if git.returncode == 0 else None,
-            "experiment": {name: digest(HERE / name) for name in ("brief.txt", "accept_span.py", "run_project.py")},
+            "experiment": {name: digest(HERE / name) for name in sorted(instruments)},
             "entrypoint": digest(TOOLS["CLI"])}
 
 
@@ -88,9 +92,9 @@ def evidence(project, checkpoint):
     return rows
 
 
-def acceptance(root, stage, delivery):
+def acceptance(root, stage, delivery, verifier="accept_span.py"):
     receipt = root / (stage + ".acceptance.json")
-    argv = [sys.executable, HERE / "accept_span.py", "check", delivery, "--receipt", receipt]
+    argv = [sys.executable, HERE / verifier, "check", delivery, "--receipt", receipt]
     if stage == "restored":
         argv += ["--resume-of", root / "first.acceptance.json"]
     process = invoke(root, stage + "-acceptance", argv)
@@ -99,13 +103,14 @@ def acceptance(root, stage, delivery):
             "resume": measured.get("resume"), "exit": process["exit"], "receipt_sha256": digest(receipt)}
 
 
-def run(root, report):
+def run(root, report, workload="span"):
     if detective.sandbox_state() != "sandboxed":
         raise ValueError("campaign:sandbox_unavailable")
-    initial = basis()
+    brief, verifier = WORKLOADS[workload]
+    initial = basis(workload)
     save(root / "basis-before.json", initial)
     project = root / "project"
-    argv = [str(TOOLS["CLI"]), "--model", "qwen3.5-4b", "project", "--from-brief", str(HERE / "brief.txt"), "--out", str(project), *OPTIONS]
+    argv = [str(TOOLS["CLI"]), "--model", "qwen3.5-4b", "project", "--from-brief", str(HERE / brief), "--out", str(project), *OPTIONS]
     report.update(model_digest=initial["model"]["digest"], source_sha256=initial["source"]["sha256"], command=argv)
     first = report["first"] = controller_result(root, "first", argv)
     if first["outcome"] not in ("done", "unresolved"):
@@ -115,7 +120,7 @@ def run(root, report):
     (root / "first.checkpoint.json").write_bytes(before)
     report["designs"] = evidence(project, json.loads(before))
     if first["outcome"] == "done":
-        report["acceptance"]["first"] = acceptance(root, "first", first["delivery"])
+        report["acceptance"]["first"] = acceptance(root, "first", first["delivery"], verifier)
     restored_argv = detective.sandboxed([*argv, "--resume"], project)
     if restored_argv[0] != detective.SANDBOX_EXEC:
         raise ValueError("campaign:sandbox_unavailable")
@@ -128,8 +133,8 @@ def run(root, report):
         "first_sha256": hashlib.sha256(before).hexdigest(), "restored_sha256": hashlib.sha256(after).hexdigest(),
     }
     if first["outcome"] == second["outcome"] == "done":
-        report["acceptance"]["restored"] = acceptance(root, "restored", second["delivery"])
-    final = basis()
+        report["acceptance"]["restored"] = acceptance(root, "restored", second["delivery"], verifier)
+    final = basis(workload)
     save(root / "basis-after.json", final)
     report["basis_stable"] = initial == final
     restoration = report["restoration"]
@@ -146,14 +151,18 @@ def run(root, report):
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--out", required=True, type=Path, help="fresh campaign evidence directory")
-    root = parser.parse_args(argv).out.resolve()
+    parser.add_argument("--workload", choices=WORKLOADS, default="span")
+    args = parser.parse_args(argv)
+    root = args.out.resolve()
     root.mkdir(mode=0o700, parents=True)  # refuse reuse before writing any evidence
     report = {"format": "uroboros.stage20-campaign/1", "started": now(), "outcome": "interrupted",
               "acceptance": {"first": {"outcome": "unmeasured"}, "restored": {"outcome": "unmeasured"}},
               "cost_scope": "Translation call records and per-attempt line telemetry only. Missing or partial counters do not measure total generation cost."}
+    if args.workload == "control":
+        report["workload"] = "stamp_rate_supported_semantics_control"
     save(root / "campaign.json", report)
     try:
-        report["outcome"] = run(root, report)
+        report["outcome"] = run(root, report, args.workload)
     except (OSError, ValueError, KeyError, TypeError, subprocess.SubprocessError) as error:
         report.update(outcome="instrument_error", detail=str(error))
     finally:

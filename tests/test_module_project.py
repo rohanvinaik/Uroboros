@@ -32,12 +32,11 @@ ABSTAIN = {"outcome": "abstain", "reason": "The requested project interface coul
 def proposal(*, width="Return the length of text.", measure="Return width(text) plus 1.", cli_module="measure_cmd"):
     return {
         "outcome": "proposed",
-        "functions": [
-            {"name": "measure", "module": "measure_logic", "inputs": [{"name": "text", "type": "str"}],
-             "prose": measure},
-            {"name": "width", "module": "width_logic", "inputs": [{"name": "text", "type": "str"}], "prose": width},
+        "public": {"name": "measure", "implementation_module": "measure_logic", "parameter": "text", "prose": measure},
+        "helpers": [
+            {"name": "width", "implementation_module": "width_logic", "inputs": [{"name": "text", "type": "str"}], "prose": width},
         ],
-        "cli": {"function": "measure", "module": cli_module, "error_text": "bad argument", "error_exit": 9},
+        "command": {"module": cli_module, "error_text": "bad argument", "error_exit": 9},
     }
 
 
@@ -162,15 +161,15 @@ def test_module_cycle_then_exact_repeat_spends_one_new_proposal_only(world, monk
     _, root, responses, requests, invoke = world
     line_calls = scripted_selection(monkeypatch)
     cycle = proposal(cli_module="width_logic")
-    responses.extend([cycle, AGREE, AGREE, AGREE, cycle])
+    responses.extend([cycle, AGREE, cycle])
     status, first = invoke()
     assert status == 1 and first["code"] == "project:repeated_translation"
     assert read_report(root, 0)["code"] == "layout:module_cycle"
     assert len(read_report(root, 1)["translation"]["calls"]) == 1
-    assert not line_calls and len(requests) == 5
+    assert not line_calls and len(requests) == 3
     status, restored = invoke("--resume")
     assert status == 1 and restored == {**first, "restored": True}
-    assert not line_calls and len(requests) == 5
+    assert not line_calls and len(requests) == 3
 
 
 @pytest.mark.parametrize("change", ["behavior", "interface"])
@@ -184,7 +183,7 @@ def test_reviewed_replan_preserves_first_confirmed_public_contract(world, monkey
         revised = proposal(measure="Return width(text) plus 2.")
         expression = "width(text) + 2"
     else:
-        revised["cli"]["error_exit"] = 8
+        revised["command"]["error_exit"] = 8
     line_calls = scripted_selection(monkeypatch, measure_expression=expression, decompose_first=True)
     responses.extend([proposal(), AGREE, AGREE, AGREE, revised, AGREE, AGREE, AGREE])
     status, receipt = invoke("--taste")
@@ -253,6 +252,21 @@ def test_abstention_and_basis_changes_consume_no_new_calls(world):
     status, changed = invoke("--resume")
     assert status == 2 and changed["code"] == "project:checkpoint_evidence_changed"
     assert len(requests) == 1 and not responses
+
+
+def test_review_dissent_reaches_next_translation_as_the_recorded_distinction(world):
+    _, root, responses, requests, invoke = world
+    counterexample = "A direct measure('abc') call should return 4. This proposal instead permits 3."
+    responses.extend([proposal(measure="Return width(text)."), {"decision": "dissent", "reason": counterexample}, ABSTAIN])
+    status, receipt = invoke()
+    assert status == 1 and receipt["code"] == "project:translation_abstained" and len(requests) == 3
+    first = read_report(root, 0)
+    assert first["code"] == "build:project_translation_review:dissent" and (root / "design_00" / "calls.json").is_file()
+    next_request = json.loads(requests[2]["messages"][0]["content"])
+    [previous] = next_request["previous_attempts"]
+    assert previous["residuals"] == first["translation"]["residuals"]
+    assert previous["residuals"][0]["detail"] == counterexample
+    assert previous["identity"] == first["translation"]["identity"]
 
 
 def test_rehashed_success_without_selection_or_integration_is_inconsistent(world):

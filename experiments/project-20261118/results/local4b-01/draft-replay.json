@@ -1,0 +1,159 @@
+{
+ "format": "uroboros.project-draft-replay/1",
+ "source_revision": "a0b80639f73fe6d813102cdb3ee4d5d70908d7ee",
+ "scope": "Counterfactual replay of saved proposals after the live review dissent. No model call. Identical repeated deterministic readings.",
+ "designs": [
+  {
+   "design": 0,
+   "observed_code": "build:project_translation_review:dissent",
+   "replay_outcome": "refused",
+   "contract_available": false,
+   "residuals": [
+    {
+     "code": "semantics:no_outcome",
+     "detail": {
+      "span": "Parse the input string to extract a start position and a stop position separated by a colon",
+      "why": "no_outcome"
+     },
+     "function": "measure"
+    },
+    {
+     "code": "semantics:no_outcome",
+     "detail": {
+      "span": "Validate that both positions are valid ASCII decimal digits (one to three characters) and that leading zeros are allowed",
+      "why": "no_outcome"
+     },
+     "function": "measure"
+    },
+    {
+     "code": "semantics:no_outcome",
+     "detail": {
+      "span": "Ensure the stop position is greater than or equal to the start position",
+      "why": "no_outcome"
+     },
+     "function": "measure"
+    },
+    {
+     "code": "semantics:no_outcome",
+     "detail": {
+      "span": "Calculate the width as the difference between the stop and start values",
+      "why": "no_outcome"
+     },
+     "function": "measure"
+    },
+    {
+     "code": "semantics:outcome_not_literal",
+     "detail": {
+      "span": "this integer result",
+      "why": "outcome_not_literal"
+     },
+     "function": "measure"
+    }
+   ]
+  },
+  {
+   "design": 1,
+   "observed_code": "build:project_translation_review:dissent",
+   "replay_outcome": "refused",
+   "contract_available": false,
+   "residuals": [
+    {
+     "code": "semantics:no_outcome",
+     "detail": {
+      "span": "Split the input string by a colon to extract start and stop substrings",
+      "why": "no_outcome"
+     },
+     "function": "measure"
+    },
+    {
+     "code": "semantics:no_outcome",
+     "detail": {
+      "span": "Validate that both substrings contain only ASCII decimal digits with length between one and three, allowing leading zeros",
+      "why": "no_outcome"
+     },
+     "function": "measure"
+    },
+    {
+     "code": "semantics:no_outcome",
+     "detail": {
+      "span": "Parse these substrings into integers",
+      "why": "no_outcome"
+     },
+     "function": "measure"
+    },
+    {
+     "code": "semantics:subject_unread",
+     "detail": {
+      "span": "the format is invalid",
+      "why": "subject_unread"
+     },
+     "function": "measure"
+    },
+    {
+     "code": "semantics:reference_unresolved",
+     "detail": {
+      "span": "the difference",
+      "why": "reference_unresolved"
+     },
+     "function": "measure"
+    }
+   ]
+  },
+  {
+   "design": 2,
+   "observed_code": "build:project_translation_review:dissent",
+   "replay_outcome": "refused",
+   "contract_available": false,
+   "residuals": [
+    {
+     "code": "semantics:no_outcome",
+     "detail": {
+      "span": "Split the input string by a colon to obtain exactly two non-empty substrings",
+      "why": "no_outcome"
+     },
+     "function": "measure"
+    },
+    {
+     "code": "semantics:no_outcome",
+     "detail": {
+      "span": "Validate that each substring contains only ASCII decimal digits and has a length between one and three characters, allowing leading zeros",
+      "why": "no_outcome"
+     },
+     "function": "measure"
+    },
+    {
+     "code": "semantics:no_outcome",
+     "detail": {
+      "span": "Parse both substrings into integers",
+      "why": "no_outcome"
+     },
+     "function": "measure"
+    },
+    {
+     "code": "semantics:subject_unread",
+     "detail": {
+      "span": "the split does not yield exactly two parts",
+      "why": "subject_unread"
+     },
+     "function": "measure"
+    },
+    {
+     "code": "semantics:subject_unread",
+     "detail": {
+      "span": "any part is empty",
+      "why": "subject_unread"
+     },
+     "function": "measure"
+    },
+    {
+     "code": "semantics:reference_unresolved",
+     "detail": {
+      "span": "the difference",
+      "why": "reference_unresolved"
+     },
+     "function": "measure"
+    }
+   ]
+  }
+ ]
+}

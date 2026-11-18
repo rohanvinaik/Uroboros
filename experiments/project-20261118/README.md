@@ -10,3 +10,5 @@ Give only `brief.txt` to the local model. The frozen workload has two public int
 ```
 
 A matching pair binds the tested sources and observed behavior. The controller separately records design revisions, component admission, integration and consumption of the checkpoint. Missing delivery leaves acceptance unmeasured.
+
+The first [4B run](results/local4b-01/report.json) ended during review. Offline semantic replay of each proposed function also refused its opening procedural sentence. To distinguish the project wiring from the reader's text-processing coverage, the second run includes a separate positive control. Its `stamp_rate` command computes a text charge using length and multiplication, operations the semantic platform can express. Freeze and score each workload independently. The span-width workload continues to own the parser and validation claim.

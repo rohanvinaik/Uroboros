@@ -169,6 +169,20 @@ def test_module_count_covers_the_whole_delivery_including_cli(unit):
     assert result["code"] == "layout:module_count" and result["detail"] == "4"
 
 
+def test_single_command_reaches_every_application_module_before_materialization(tmp_path):
+    separated = unit_for(node("measure", "return len(text)"))
+    separated["body"].extend(unit_for(node("unused", "return len(text)"))["body"])
+    mapping = {"measure": "measure_cmd", "unused": "spare_module"}
+    reason = {"outcome": "refused", "code": "layout:unreachable_modules", "detail": ["spare_module"]}
+    assert module_layout.check_layout(separated, mapping, CLI) == reason
+    assert module_layout.materialize(separated, selected(separated), mapping, CLI, tmp_path / "out") == reason
+    assert not (tmp_path / "out").exists()
+
+    single = unit_for(node("measure", "return len(text)"))
+    valid = module_layout.check_layout(single, {"measure": "measure_logic"}, CLI)
+    assert valid["outcome"] == "ready" and valid["edges"] == {"measure_cmd": ["measure_logic"], "measure_logic": []}
+
+
 def test_arity_and_annotated_string_input_match_the_confirmed_parameters(unit):
     arg = unit["body"][0]["signature"]["args"]["args"][0]
     arg["annotation"]["id"] = "int"

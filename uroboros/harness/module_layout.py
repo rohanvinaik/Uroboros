@@ -1,6 +1,9 @@
 """Materialize a selected, confirmed flat function contract into importable modules.
 
-check_layout(unit, layout, cli) validates the mapping from every emitted function
+check_bindings(layout, cli) validates flat names, module count and command shape
+before any review or compiler result. check_edges(unit, layout, cli) checks the
+module graph derived from the semantic contract. check_layout(unit, layout, cli)
+validates the mapping from every emitted function
 name to two or three modules including the unary string command. It returns ready + module edges,
 or refused + a code. materialize(unit, source, layout, cli, out) accepts only
 the selected filled contract's rendered AST. A direct call must name the helper
@@ -65,14 +68,8 @@ def _relationships(unit, layout, cli):
     return imports
 
 
-def check_layout(unit, layout, cli):
-    """Check interfaces before spending a construction call. No files are touched."""
-    try:
-        verdict = contract.contract_verdict(unit)
-    except (AttributeError, KeyError, RecursionError, TypeError, ValueError) as error:
-        return _refused("contract", str(error))
-    if verdict != "ok":
-        return _refused("contract", verdict)
+def check_bindings(layout, cli, *, names=None):
+    """Check declarations, fixed command values and the two- or three-module bound."""
     if not isinstance(layout, dict) or not layout or not all(_name(k) and _module(v) for k, v in layout.items()):
         return _refused("mapping")
     if not isinstance(cli, dict) or set(cli) != {"module", "function", "error_text", "error_exit"}:
@@ -86,20 +83,54 @@ def check_layout(unit, layout, cli):
     modules = set(layout.values()) | {cli["module"]}
     if len({name.casefold() for name in modules}) != len(modules):
         return _refused("module_collision")
-    if any(ast.unparse(node) != _FUTURE for node in contract._imports(unit)):
-        return _refused("module_import")
-    found = contract.elements(unit)
-    if any(kind != "function" for _, kind, _, _ in found):
-        return _refused("non_function_element")
-    names = [node["function"] for _, _, node, _ in found]
-    if set(names) != set(layout) or len(set(names)) != len(names):
+    if names is not None and (set(names) != set(layout) or len(set(names)) != len(names)):
         return _refused("function_mapping")
     if len(modules) not in (2, 3):
         return _refused("module_count", str(len(modules)))
-    for qualname, _, node, _ in found:
-        name = node["function"]
+    for name in layout:
         if name in vars(builtins):
             return _refused("shadowed_builtin", name)
+    return {"outcome": "ready", "code": "layout:bindings_ready"}
+
+
+def check_edges(unit, layout, cli):
+    """Read module dependencies from a seated contract's declared function calls."""
+    found = contract.elements(unit)
+    if any(kind != "function" for _, kind, _, _ in found):
+        return _refused("non_function_element")
+    bindings = check_bindings(layout, cli, names=[node["function"] for _, _, node, _ in found])
+    if bindings["outcome"] != "ready":
+        return bindings
+    edges = {module: sorted(set(bindings.values())) for module, bindings in _relationships(unit, layout, cli).items()}
+    try:
+        order = list(TopologicalSorter(edges).static_order())
+    except CycleError as error:
+        return _refused("module_cycle", error.args[1])
+    reachable = {cli["module"]}
+    for module in reversed(order):
+        if module in reachable:
+            reachable.update(edges[module])
+    if unreachable := sorted(set(edges) - reachable):
+        return _refused("unreachable_modules", unreachable)
+    return {"outcome": "ready", "code": "layout:ready", "edges": edges}
+
+
+def check_layout(unit, layout, cli):
+    """Check interfaces before spending a construction call. No files are touched."""
+    try:
+        verdict = contract.contract_verdict(unit)
+    except (AttributeError, KeyError, RecursionError, TypeError, ValueError) as error:
+        return _refused("contract", str(error))
+    if verdict != "ok":
+        return _refused("contract", verdict)
+    checked = check_edges(unit, layout, cli)
+    if checked["outcome"] != "ready":
+        return checked
+    if any(ast.unparse(node) != _FUTURE for node in contract._imports(unit)):
+        return _refused("module_import")
+    found = contract.elements(unit)
+    for qualname, _, node, _ in found:
+        name = node["function"]
         known = premises.state(unit, qualname)
         if known != "known":
             return _refused("premises", f"{qualname}: {known}")
@@ -112,12 +143,7 @@ def check_layout(unit, layout, cli):
                 return _refused("entry_input", name)
             if parameter.annotation is not None and not (isinstance(parameter.annotation, ast.Name) and parameter.annotation.id == "str"):
                 return _refused("entry_input", name)
-    edges = {module: sorted(set(bindings.values())) for module, bindings in _relationships(unit, layout, cli).items()}
-    try:
-        list(TopologicalSorter(edges).static_order())
-    except CycleError as error:
-        return _refused("module_cycle", error.args[1])
-    return {"outcome": "ready", "code": "layout:ready", "edges": edges}
+    return checked
 
 
 def _utf8(text):
