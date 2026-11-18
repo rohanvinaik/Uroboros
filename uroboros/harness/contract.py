@@ -2901,7 +2901,7 @@ def _write_budget(context: dict, prompt: str, record: dict) -> tuple:
     return {**options, "num_predict": cap["num_predict"]}, {**report, **cap, "source": "measured", "rows": stats["rows"]}
 
 
-def call_payload(contract: dict, qualname: str, record: dict, api: str, repair: dict | None = None, reply_tokens: int | None = None) -> dict | str:
+def call_payload(contract: dict, qualname: str, record: dict, api: str, repair: dict | None = None, reply_tokens: int | None = None, *, writer_brief: dict | None = None) -> dict | str:
     """The exact request one call sends and its weight, with a context budget for adaptive profiles (pure). The payload is
     built by the harness's wire (``model.request_payload``) with the call's schema as the format. A ``repair`` (the
     line's repair record) is shown to the call under the request's ``repair`` key, with ``learning`` projected once
@@ -2910,7 +2910,8 @@ def call_payload(contract: dict, qualname: str, record: dict, api: str, repair: 
     record's place. Either way its ``rejected`` replies (each a whole reply, ``{"choices": ...}`` and/or
     ``{"holes": ...}``) constrain finite complete assignments while preserving correlations between cells. Open
     AST spaces retain their exact repeat guard. Inquiry evidence and bounded learning guidance remain visible
-    beside a rendered repair prompt; neither supplies authority to certify a reply.
+    beside a rendered repair prompt. A supplied compact writer brief replaces only the displayed repair evidence.
+    The full repair still supplies schema exclusions and top-level learning guidance.
     ``reply_tokens`` replaces the reply
     allowance (a truncated call's one larger retry); its budget then records ``truncated_at``, the allowance it
     replaces. Codes: a contract verdict · ``unknown_target`` · ``written`` (its cells are filled; a filled cell is never
@@ -2928,7 +2929,10 @@ def call_payload(contract: dict, qualname: str, record: dict, api: str, repair: 
         return schema
     shown = repair.get("prompt") if isinstance(repair, dict) and isinstance(repair.get("prompt"), str) else ""
     if repair:
-        if not shown:
+        if writer_brief is not None:
+            context["repair"] = writer_brief
+            shown = ""
+        elif not shown:
             context["repair"] = {key: value for key, value in repair.items() if key != "learning"}
         elif "inquiry" in repair:
             context["inquiry"] = repair["inquiry"]
@@ -3019,7 +3023,7 @@ def _sent(send: Callable, endpoint: str, api: str, timeout_s: float, qualname: s
         return {**entry, "fill": decisions.reply_failure(telemetry.get("done_reason"))}, None
 
 
-def _ask(send: Callable, endpoint: str, api: str, timeout_s: float, contract: dict, qualname: str, record: dict, repair: dict | None, request: dict) -> tuple:
+def _ask(send: Callable, endpoint: str, api: str, timeout_s: float, contract: dict, qualname: str, record: dict, repair: dict | None, request: dict, *, writer_brief: dict | None = None) -> tuple:
     """The write call for one function, with its one larger retry (docs/ARCHITECTURE.md, The build, item 3): a reply
     truncated at its allowance is asked once more, the same call with ``_larger_reply``'s allowance. Returns
     ``(entries, reply, code)``: ``entries`` the calls' ``calls.jsonl`` records, in order (one, or the truncated call and
@@ -3030,7 +3034,7 @@ def _ask(send: Callable, endpoint: str, api: str, timeout_s: float, contract: di
     if entry.get("fill") != "truncated":
         return [entry], reply, "transport" if "transport" in entry else entry.get("fill", "")
     larger = _larger_reply(request, record)
-    retry = call_payload(contract, qualname, record, api, repair, reply_tokens=larger) if larger else "no_larger_reply"
+    retry = call_payload(contract, qualname, record, api, repair, reply_tokens=larger, writer_brief=writer_brief) if larger else "no_larger_reply"
     if isinstance(retry, str):
         return [{**entry, "retry": retry}], None, decisions.REPLY_BUDGET
     again, reply = _sent(send, endpoint, api, timeout_s, qualname, retry)
@@ -3572,6 +3576,7 @@ def play(
     repairs: dict | None = None,
     learning_memory: dict | None = None,
     learning_budget: int = 0,
+    compact_writer: bool = False,
 ) -> dict:
     """Play a contract through the model: one call per unwritten function, bottom-up, each answer filled into the
     contract, and the contract saved after every call (``out_dir/contract.json``: a run started from it asks only for
@@ -3615,7 +3620,7 @@ def play(
     and handed nothing back (a failed check with nothing handed back is handed back ``intent:unchecked``); any other
     ending records ``False``. Its ``sandbox`` is ``detective.sandbox_state()``, whether Detective's runs are contained. ``chat`` stands in for the wire in tests, and ``runner`` for Detective's CLI.
     """
-    from . import learning, learning_questions
+    from . import learning, learning_questions, writer_repair
 
     if type(learning_budget) is not int or not 0 <= learning_budget <= 8:
         return {"outcome": "learning_budget_invalid", "done": False, "skipped": [], "exit_code": 2}
@@ -3740,13 +3745,17 @@ def play(
             repair = {**(repair or {}), "rejected": rejected}
             if planned.get("constraints") or planned.get("question_count"):
                 repair["learning"] = _learning_context(planned)
-        request = call_payload(contract, qualname, model, api, repair)
+        brief = None
+        if compact_writer and repair and repair.get("ending"):
+            template = node.get("ast_template") or {}
+            brief = writer_repair.capture(out_dir, repair, template.get("holes") or {})
+        request = call_payload(contract, qualname, model, api, repair, writer_brief=brief)
         if request == "written":
             continue
         if isinstance(request, str):
             skip(qualname, request)
             continue
-        entries, reply, code = _ask(send, endpoint, api, timeout_s, contract, qualname, model, repair, request)
+        entries, reply, code = _ask(send, endpoint, api, timeout_s, contract, qualname, model, repair, request, writer_brief=brief)
         record["calls"] += sum(1 for entry in entries if "transport" not in entry)
         if reply is not None:
             if repair_memory.candidate_key(reply) in previously_rejected:
@@ -4031,7 +4040,9 @@ def main(argv: list | None = None) -> int:
     line.add_argument("--out", required=True)
     line.add_argument("--contract-writer", default=None)
     line.add_argument("--target", help="admit the completed unit into this repository")
-    line.add_argument("--repair-render", choices=("record", "plain", "prompt", "prohibition"), default="record")
+    from .line import REPAIR_RENDERS
+
+    line.add_argument("--repair-render", choices=REPAIR_RENDERS, default="record")
     line.add_argument("--inquiry-budget", type=int, default=0, choices=range(9), help="bounded compiler/runtime inquiry calls per repair")
     line.add_argument("--taste", action="store_true", help="investigate optional form improvements after behavioral admission")
     line.add_argument("--repair-memory", help="reuse matching evidence from an earlier run's repair-memory.json")

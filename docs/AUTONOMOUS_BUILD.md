@@ -83,6 +83,27 @@ Acceptance obligations: compiler diagnostics can revise an inquiry without a tea
 
 ## Integration sequence
 
+The optional writer factor `--repair-render compact` applies at the wire boundary
+of a substantive repair. Its input is the full repair after retained constraints
+have been applied. The writer receives the decision, checked witnesses and
+rejected source with a digest reference to a complete record in the play round.
+Bounded fields retain whole values and disclose omissions. The original rejection
+set drives schema narrowing and the repeat guard. Initial generation, inquiry,
+learning guidance and admission retain their own inputs. Compare against
+`--repair-render record` on the same repair, model, seed and budgets, counting
+completion, usable replacement and checked delivery separately.
+
+The no-call [archived request regression](../tests/test_writer_repair.py) reconstructs
+construction probe 03's `field_lengths` writer call 0004 from its saved contract
+and evidence. The record render reproduced the complete archived payload. With
+both concrete witnesses and the latest rejected body retained, the compact
+render reduced the full message from 90,589 to 6,086 UTF-8 bytes. The decode
+schema, top-level learning, temperature zero and 2,048-token output allowance
+were identical. Adaptive Ollama window sizing selected 131,072 and 16,384
+tokens respectively. A representation-only live comparison must hold the actual
+window fixed in both arms. Prompt bytes establish no change in model tokens,
+usable revisions or delivery without a live comparison.
+
 1. Record the existing-tree gate. Preserve repair-render and effects work already present.
 2. Integrate repair memory and explicit pytest outcomes in the richer failure report. Expose render selection through the CLI for the planned A/B/B0/C experiment.
 3. Integrate bounded taste through Detective's CLI. Keep the valid baseline and all preservation refusals. A failed rewrite's behavioral counterexample is not automatically a form censor.

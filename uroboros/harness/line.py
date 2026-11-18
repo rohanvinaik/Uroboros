@@ -470,7 +470,7 @@ def witness(handback: dict) -> dict:
 #   - ``prohibition`` (C): the imperative and the prohibition alone.
 # None of them names an ending code or Detective's decision record, or tells the code writer to run tests it cannot run.
 
-REPAIR_RENDERS = ("record", "plain", "prompt", "prohibition")
+REPAIR_RENDERS = ("record", "plain", "prompt", "prohibition", "compact")
 _CELL_WORDS = {"expr": "expression", "stmt": "statement", "body": "body"}
 _RESULT_WORDS = {"condition": "a condition (True or False)", "int": "an int", "str": "a str"}
 _FAILURES_FILE = "failures.json"
@@ -1150,6 +1150,7 @@ def execute_line(source, out, model_key, mode, ceiling, *, contract_writer=None,
             repairs=repairs,
             learning_memory=learned,
             learning_budget=learning_budget,
+            compact_writer=repair_render == "compact",
         )
         if replay_of:
             result["replay_of"] = replay_of
@@ -1435,7 +1436,7 @@ def execute_line(source, out, model_key, mode, ceiling, *, contract_writer=None,
             (out / f"inquiry_{count:02d}" / "candidate.json").write_text(json.dumps(candidate, indent=1, ensure_ascii=False))
             if incomplete and candidate.get("disposition") not in ("proposed_for_play", "rejected_by_learning"):
                 return "refused:inquiry:no_candidate"
-        if repair_render != "record":  # the record stays as it is; the play shows the code writer its prompt
+        if repair_render not in ("record", "compact"):  # plain-text renderers attach their prompt to the full record
             holes = template.get("holes") or {}
             extra: dict = {}
             if repair_render == "prompt":
