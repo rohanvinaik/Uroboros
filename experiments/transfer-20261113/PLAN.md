@@ -36,6 +36,10 @@ The current mechanism maps input points by ordered role and declared type, then 
 
 ## Measures and decision boundaries
 
+### Matched repair presentation at a single decision
+
+The follow-up writer probe uses archived `field_lengths` call 0004 from construction-03. Replay reconstructs the original request and checks its two witnesses through the current premises before any live request. In the two live arms, the model digest, temperature zero, 131,072-token context, 2,048-token reply allowance, candidate exclusions and complete decode schema are fixed. The record arm runs first, followed by the compact arm. Each receives one attempt. Save raw requests and replies, truncation, fill status, fresh witness judgments, actual token counts and elapsed time. This comparison measures the next writer decision. A single pair cannot estimate general delivery benefit; admission and independent delivery require the ordinary project line.
+
 - **Delivery:** selected source with checked admission and independent acceptance. Certificates retain all engine qualifications, including a conditional mutant floor. Process faults, unconfirmed contracts, unresolved cells and acceptance failures remain separate.
 - **Cost:** writer calls and input/output tokens, all-role calls and tokens, and process time. Missing counters remain unmeasured or partial. No cost-to-delivery value is invented for a failed cell.
 - **Mechanism:** actual fresh retained-rule contradictions, distinct candidate identities eliminated (construction-contract digest, function and typed reply identity), applicable checks, observed inquiry results, explicit hypothesis revisions and candidate-bridge outcomes. A larger ledger or a compatible check is not an elimination.
