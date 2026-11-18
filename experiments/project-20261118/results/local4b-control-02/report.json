@@ -1,0 +1,247 @@
+{
+  "format": "uroboros.stage20-campaign/1",
+  "started": "2026-11-18T21:23:29.623451+00:00",
+  "outcome": "unresolved_restored",
+  "acceptance": {
+    "first": {
+      "outcome": "unmeasured"
+    },
+    "restored": {
+      "outcome": "unmeasured"
+    }
+  },
+  "cost_scope": "Translation call records and per-attempt line telemetry only. Missing or partial counters do not measure total generation cost.",
+  "workload": "stamp_rate_supported_semantics_control",
+  "model_digest": "d8b0f5e9760cd1682034f292d7ef72ec46f432149be0df7574bf2d6e92e38c04",
+  "source_sha256": "7b71ef05d7340dad12ff48e679ed4a180b6ddae52acfe6b83d9dc0d1dc504458",
+  "command": [
+    "/Users/rohanvinaik/tools/Uroboros/.detective/landing/exports/58r2-declared-project-interface/Uroboros/.venv/bin/uroboros",
+    "--model",
+    "qwen3.5-4b",
+    "project",
+    "--from-brief",
+    "/Users/rohanvinaik/tools/Uroboros/.detective/landing/exports/58r2-declared-project-interface/Uroboros/experiments/project-20261118/stamp_rate.txt",
+    "--out",
+    "/Users/rohanvinaik/tools/Uroboros/.detective/campaigns/stage20-local4b-control-02/project",
+    "--design-budget",
+    "2",
+    "--ceiling",
+    "2",
+    "--inquiry-budget",
+    "2",
+    "--learning-budget",
+    "2"
+  ],
+  "first": {
+    "outcome": "unresolved",
+    "code": "build:project_translation_review:dissent",
+    "restored": false,
+    "checkpoint": "/Users/rohanvinaik/tools/Uroboros/.detective/campaigns/stage20-local4b-control-02/project/project.json"
+  },
+  "designs": [
+    {
+      "design": "design_00",
+      "decision": "layout:module_count",
+      "outcome": "unresolved",
+      "stage": "layout",
+      "translation_calls": [
+        {
+          "operation": "project_translation",
+          "identity": {
+            "kind": "model",
+            "model": "qwen3.5:4b",
+            "call": "project_translation:fdd1b7a347dd460cae8e36a179ab48f9"
+          },
+          "outcome": "admitted",
+          "attempts": [
+            {
+              "status": null,
+              "telemetry": {
+                "prompt_tokens": 490,
+                "output_tokens": 231,
+                "eval_ms": 4754.3,
+                "total_ms": 6819.9,
+                "load_ms": 1393.8,
+                "done_reason": "stop",
+                "api": "ollama",
+                "context": {
+                  "prompt_bytes": 2311,
+                  "reply_tokens": 2048,
+                  "minimum": 16384,
+                  "maximum": 262144,
+                  "num_ctx": 16384
+                }
+              }
+            }
+          ]
+        }
+      ],
+      "line": {},
+      "unit": null,
+      "parent": null,
+      "assembly": null,
+      "integration": null
+    },
+    {
+      "design": "design_01",
+      "decision": "build:project_translation_review:dissent",
+      "outcome": "unresolved",
+      "stage": "translation_review",
+      "translation_calls": [
+        {
+          "operation": "project_translation",
+          "identity": {
+            "kind": "model",
+            "model": "qwen3.5:4b",
+            "call": "project_translation:f8cd27fa80cc47c39f0a2ec1add511b2"
+          },
+          "outcome": "admitted",
+          "attempts": [
+            {
+              "status": null,
+              "telemetry": {
+                "prompt_tokens": 742,
+                "output_tokens": 230,
+                "eval_ms": 4422.4,
+                "total_ms": 5370.3,
+                "load_ms": 17.0,
+                "done_reason": "stop",
+                "api": "ollama",
+                "context": {
+                  "prompt_bytes": 3090,
+                  "reply_tokens": 2048,
+                  "minimum": 16384,
+                  "maximum": 262144,
+                  "num_ctx": 16384
+                }
+              }
+            }
+          ]
+        },
+        {
+          "operation": "project_translation_review",
+          "identity": {
+            "kind": "model",
+            "model": "qwen3.5:4b",
+            "call": "project_translation_review:b0f0ab0b11284f3482d22ee8991ccbb3"
+          },
+          "outcome": "admitted",
+          "attempts": [
+            {
+              "status": null,
+              "telemetry": {
+                "prompt_tokens": 650,
+                "output_tokens": 427,
+                "eval_ms": 7978.5,
+                "total_ms": 8836.2,
+                "load_ms": 4.2,
+                "done_reason": "stop",
+                "api": "ollama",
+                "context": {
+                  "prompt_bytes": 2775,
+                  "reply_tokens": 2048,
+                  "minimum": 16384,
+                  "maximum": 262144,
+                  "num_ctx": 16384
+                }
+              }
+            }
+          ]
+        }
+      ],
+      "line": {},
+      "unit": null,
+      "parent": null,
+      "assembly": null,
+      "integration": null
+    },
+    {
+      "design": "design_02",
+      "decision": "build:project_translation_review:dissent",
+      "outcome": "unresolved",
+      "stage": "translation_review",
+      "translation_calls": [
+        {
+          "operation": "project_translation",
+          "identity": {
+            "kind": "model",
+            "model": "qwen3.5:4b",
+            "call": "project_translation:5ca018cc36084335809fa9ced6ce30bf"
+          },
+          "outcome": "admitted",
+          "attempts": [
+            {
+              "status": null,
+              "telemetry": {
+                "prompt_tokens": 1386,
+                "output_tokens": 231,
+                "eval_ms": 5365.9,
+                "total_ms": 7106.4,
+                "load_ms": 2.7,
+                "done_reason": "stop",
+                "api": "ollama",
+                "context": {
+                  "prompt_bytes": 5893,
+                  "reply_tokens": 2048,
+                  "minimum": 16384,
+                  "maximum": 262144,
+                  "num_ctx": 16384
+                }
+              }
+            }
+          ]
+        },
+        {
+          "operation": "project_translation_review",
+          "identity": {
+            "kind": "model",
+            "model": "qwen3.5:4b",
+            "call": "project_translation_review:2d7cbf54aa464b01bbf3f5b47d9b6e6a"
+          },
+          "outcome": "admitted",
+          "attempts": [
+            {
+              "status": null,
+              "telemetry": {
+                "prompt_tokens": 651,
+                "output_tokens": 124,
+                "eval_ms": 2466.8,
+                "total_ms": 3304.6,
+                "load_ms": 3.0,
+                "done_reason": "stop",
+                "api": "ollama",
+                "context": {
+                  "prompt_bytes": 2778,
+                  "reply_tokens": 2048,
+                  "minimum": 16384,
+                  "maximum": 262144,
+                  "num_ctx": 16384
+                }
+              }
+            }
+          ]
+        }
+      ],
+      "line": {},
+      "unit": null,
+      "parent": null,
+      "assembly": null,
+      "integration": null
+    }
+  ],
+  "restored": {
+    "outcome": "unresolved",
+    "code": "build:project_translation_review:dissent",
+    "restored": true,
+    "checkpoint": "/Users/rohanvinaik/tools/Uroboros/.detective/campaigns/stage20-local4b-control-02/project/project.json"
+  },
+  "restoration": {
+    "historical_result": true,
+    "checkpoint_unchanged": true,
+    "network": "denied",
+    "first_sha256": "f14cde59ea7f0a9f6055b7df0b16760467788fb4c0e6dee60e5c5b2db2b0ac03",
+    "restored_sha256": "f14cde59ea7f0a9f6055b7df0b16760467788fb4c0e6dee60e5c5b2db2b0ac03"
+  },
+  "basis_stable": true,
+  "finished": "2026-11-18T21:24:02.066093+00:00"
+}

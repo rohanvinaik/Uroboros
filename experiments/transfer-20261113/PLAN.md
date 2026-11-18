@@ -36,10 +36,6 @@ The current mechanism maps input points by ordered role and declared type, then 
 
 ## Measures and decision boundaries
 
-### Matched repair presentation at a single decision
-
-The follow-up writer probe uses archived `field_lengths` call 0004 from construction-03. Replay reconstructs the original request and checks its two witnesses through the current premises before any live request. In the two live arms, the model digest, temperature zero, 131,072-token context, 2,048-token reply allowance, candidate exclusions and complete decode schema are fixed. The record arm runs first, followed by the compact arm. Each receives one attempt. Save raw requests and replies, truncation, fill status, fresh witness judgments, actual token counts and elapsed time. This comparison measures the next writer decision. A single pair cannot estimate general delivery benefit; admission and independent delivery require the ordinary project line.
-
 - **Delivery:** selected source with checked admission and independent acceptance. Certificates retain all engine qualifications, including a conditional mutant floor. Process faults, unconfirmed contracts, unresolved cells and acceptance failures remain separate.
 - **Cost:** writer calls and input/output tokens, all-role calls and tokens, and process time. Missing counters remain unmeasured or partial. No cost-to-delivery value is invented for a failed cell.
 - **Mechanism:** actual fresh retained-rule contradictions, distinct candidate identities eliminated (construction-contract digest, function and typed reply identity), applicable checks, observed inquiry results, explicit hypothesis revisions and candidate-bridge outcomes. A larger ledger or a compatible check is not an elimination.
@@ -50,3 +46,9 @@ Independent acceptance uses held-out input sets, excludes exact training values,
 A relevant arm that never receives applicable rules cannot test transfer. No delivery or elimination advantage over empty and sham arms is a negative result for this bounded comparison, not a universal refutation. A gain without measured rule use or comparable exposure does not establish the proposed mechanism. Six deterministic-temperature task cells per arm do not establish reliability across arbitrary briefs.
 
 The runner performs no opportunistic retries or tuning after viewing recipient acceptance. A changed implementation or condition needs a new explicitly identified campaign; failed artifacts stay intact.
+
+## Matched repair presentation at a single decision
+
+The follow-up writer probe uses archived `field_lengths` call 0004 from construction-03. Replay reconstructs the original request and checks its two witnesses through the current premises before any live request. In the two live arms, the model digest, temperature zero, 131,072-token context, 2,048-token reply allowance, candidate exclusions and complete decode schema are fixed. The record arm runs first, followed by the compact arm. Each receives one attempt. Save raw requests and replies, truncation, fill status, fresh witness judgments, actual token counts and elapsed time. This comparison measures the next writer decision. A single pair cannot estimate general delivery benefit; admission and independent delivery require the ordinary project line.
+
+The live pair used 29,147 prompt tokens with the full record and 1,996 with the compact display. Each writer used all 2,048 output tokens and returned a truncated reply. Neither yielded a complete fill to check against the two witnesses. Elapsed times were 159.2 and 69.8 seconds in the fixed order. Both requests and responses are archived beside the result. [Matched 4B record](results/local4b-writer-01/probe.json)
