@@ -211,3 +211,37 @@ def test_invalid_source_destination_and_partial_write_leave_no_delivery(unit, tm
     monkeypatch.setattr(Path, "write_bytes", fail_on_second_file)
     assert module_layout.materialize(unit, source, LAYOUT, CLI, out)["code"] == "layout:write"
     assert list(tmp_path.iterdir()) == []
+
+
+@pytest.mark.parametrize("bad", [None, True, [], "float", "int | str"])
+def test_invalid_declared_result_is_refused_before_construction(bad):
+    assert module_layout.check_bindings(LAYOUT, {**CLI, "return_type": bad})["code"] == "layout:return_type"
+
+
+def test_selected_annotation_must_match_before_the_function_is_published(unit, tmp_path):
+    cli = {**CLI, "return_type": "int"}
+    root = unit["body"][0]
+    for wrong in (None, {"_type": "Name", "id": "bool", "ctx": "Load"}):
+        root["signature"]["returns"] = wrong
+        result = module_layout.materialize(unit, selected(unit), LAYOUT, cli, tmp_path / "delivery")
+        assert result["code"] == "layout:entry_return_annotation" and result["detail"]["required"] == "int"
+        assert not (tmp_path / "delivery").exists()
+    root["signature"]["returns"] = {"_type": "Name", "id": "int", "ctx": "Load"}
+    root["ast_template"] = {"signature": root["signature"], "holes": {"result": "expr"}, "choices": {},
+                            "code": [{"_type": "Return", "value": {"$slot": "result"}}]}
+    root["signature"] = root["code"] = None
+    assert module_layout.check_layout(unit, LAYOUT, cli)["code"] == "layout:ready"
+
+
+@pytest.mark.parametrize(("result_type", "value"), [("int", "'1'"), ("int", "True"), ("str", "1")])
+def test_typed_process_never_prints_a_wrongly_typed_success(tmp_path, result_type, value):
+    root = node("measure", "return " + value)
+    root["signature"]["returns"] = {"_type": "Name", "id": result_type, "ctx": "Load"}
+    unit = unit_for(root)
+    cli = {**CLI, "return_type": result_type}
+    out = tmp_path / "delivery"
+    written = module_layout.materialize(unit, selected(unit), {"measure": "measure_logic"}, cli, out)
+    assert written["code"] == "layout:written", written
+    process = command(out, ["-m", cli["module"], "x"])
+    assert process[0] != 0 and process[0] != cli["error_exit"] and process[1] == b""
+    assert b"TypeError" in process[2]

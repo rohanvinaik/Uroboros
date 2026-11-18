@@ -254,3 +254,47 @@ def test_finalize_refuses_malformed_drafts_before_teaching(draft):
     result = authoring.finalize(draft)
     assert result["outcome"] == "refused" and result["contract"] is None
     assert result["residuals"]
+
+
+def test_declared_result_survives_finalization_and_appears_on_the_confirmation_sheet():
+    from uroboros.harness import confirmation
+
+    for prose, inputs, result_type in [
+        ("Return the length of label.", {"label": "str"}, "int"),
+        ("If size is negative, return 'small'. Otherwise, return 'large'.", {"size": "int"}, "str"),
+    ]:
+        spec = _spec(prose=prose, inputs=inputs)
+        spec["functions"][0]["returns"] = result_type
+        draft = _draft(spec)
+        assert draft["body"][0]["ast_template"]["signature"]["returns"]["id"] == result_type
+        confirmed = _confirm(draft)
+        compiled = premises.compile_premises(confirmed, "offset")
+        sheet = confirmation.request(spec, spec, "offset", premises.restatement(compiled))["sheet"]
+        assert sheet["declared_frames"][0]["returns"] == result_type
+        assert sheet["supplied_intent"]["functions"][0]["returns"] == result_type
+        finalized = authoring.finalize(confirmed)
+        assert finalized["outcome"] == "written", finalized["residuals"]
+        node = finalized["contract"]["body"][0]
+        signature = node["ast_template"]["signature"] if "ast_template" in node else node["signature"]
+        assert signature["returns"] == {"_type": "Name", "id": result_type, "ctx": "Load"}
+    untyped = _spec()
+    sheet = confirmation.request(untyped, untyped, "offset", "restated")["sheet"]
+    assert "returns" not in sheet["supplied_intent"]["functions"][0]
+    assert "returns" not in sheet["declared_frames"][0]
+
+
+def test_annotation_with_contradictory_premise_decided_value_refuses_before_admission():
+    spec = _spec()
+    spec["functions"][0]["returns"] = "str"
+    result = authoring.finalize(_confirm(_draft(spec)))
+    assert result["outcome"] == "refused" and result["contract"] is None
+    assert result["residuals"][0]["code"] == "teaching:return_type_mismatch"
+    assert result["residuals"][0]["function"] == "offset"
+
+
+def test_unsupported_explicit_returns_are_a_typed_refusal():
+    for invalid in (None, [], "float", "any", True):
+        spec = _spec()
+        spec["functions"][0]["returns"] = invalid
+        result = authoring.draft(spec, AUTHOR)
+        assert result["residuals"][0]["code"] == "authoring:returns"

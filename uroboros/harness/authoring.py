@@ -2,7 +2,8 @@
 
 Frozen interfaces (the autonomous-project pass in docs/ARCHITECTURE.md):
 
-``draft(spec, author)`` reads ``spec = {path, doc, functions: [{name, prose, inputs}]}``.
+``draft(spec, author)`` reads ``spec = {path, doc, functions: [{name, prose, inputs, returns?}]}``.
+An explicit return type (int or str) becomes a Python annotation on the draft and finalized function.
 Names and parameter types are declared; the semantic platform reads every function's
 whole prose. ``author`` is the existing typed person/model identity. The result is
 ``{outcome: drafted|refused, contract: dict|None, residuals: list, readings: list}``.
@@ -71,14 +72,16 @@ def _spec_findings(spec: object, author: object) -> list:
         return [_residual("authoring:functions", "at least one framed function is required")]
     names: set = set()
     for function in spec["functions"]:
-        if not isinstance(function, dict) or set(function) != {"name", "prose", "inputs"}:
-            return [_residual("authoring:function", "expected name, prose and inputs")]
+        if not isinstance(function, dict) or set(function) - {"returns"} != {"name", "prose", "inputs"}:
+            return [_residual("authoring:function", "expected name, prose and inputs, with optional returns")]
         name = function["name"]
         if not _name(name):
             return [_residual("authoring:name", "function name must be a Python identifier")]
         if name in names:
             return [_residual("name_clash:" + name, "function names must be unique", name)]
         names.add(name)
+        if "returns" in function and function["returns"] not in ("int", "str"):
+            return [_residual("authoring:returns", "a declared return type must be int or str", name)]
         if not isinstance(function["prose"], str) or not function["prose"].strip():
             return [_residual("authoring:prose", "complete function prose is required", name)]
         inputs = function["inputs"]
@@ -87,9 +90,10 @@ def _spec_findings(spec: object, author: object) -> list:
     return []
 
 
-def _signature(inputs: dict) -> dict:
+def _signature(inputs: dict, returns: str | None = None) -> dict:
     args = [{"arg": name, **({"annotation": {"_type": "Name", "id": kind, "ctx": "Load"}} if kind != "any" else {})} for name, kind in inputs.items()]
-    return {"args": {"args": args}, "returns": None, "decorator_list": []}
+    annotation = {"_type": "Name", "id": returns, "ctx": "Load"} if returns is not None else None
+    return {"args": {"args": args}, "returns": annotation, "decorator_list": []}
 
 
 def _template(signature: dict, guards: list | None = None) -> dict:
@@ -130,7 +134,7 @@ def draft(spec: object, author: object) -> dict:
             "intent_test": {"source": None, "covers": [], "never": []},
             "objects": [], "combines": [other for other in names if other in applied],
             "premises": {**copy.deepcopy(reading.premises), "authored": copy.deepcopy(author)},
-            "signature": None, "code": None, "ast_template": _template(_signature(function["inputs"])),
+            "signature": None, "code": None, "ast_template": _template(_signature(function["inputs"], function.get("returns"))),
         }
         if reading.domain is not None:
             node["domain"] = reading.domain
@@ -278,7 +282,12 @@ def finalize(confirmed_draft: object) -> dict:
         if scoped:
             findings.extend(scoped)
             continue
-        signature = _signature(compiled["inputs"])
+        annotation = node["ast_template"]["signature"].get("returns")
+        returns = annotation.get("id") if isinstance(annotation, dict) else None
+        signature = _signature(compiled["inputs"], returns)
+        if annotation != signature["returns"] or returns not in (None, "int", "str"):
+            findings.append(_residual("authoring:returns", "unsupported draft return annotation", qualname))
+            continue
         if scaffold["kind"] == "finite_rules":
             node["signature"], node["code"] = signature, scaffold["code"]
             node.pop("ast_template", None)
@@ -293,6 +302,11 @@ def finalize(confirmed_draft: object) -> dict:
         if any(taught["skipped"].values()):
             findings.append(_residual("authoring:teaching_residual", taught["skipped"], qualname))
             continue
+        if returns is not None:
+            type_finding = teaching.return_type_finding(taught, returns)
+            if type_finding is not None:
+                findings.append({"function": qualname, **type_finding})
+                continue
         status, coverage = teaching.operations(contract, qualname, taught)
         if status != "ok":
             findings.append(_residual(status, "teaching did not cover both signs of intent", qualname))

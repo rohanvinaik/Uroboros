@@ -69,6 +69,7 @@ function's ``signature``, how its call on named arguments is written; ``properti
 from __future__ import annotations
 
 import ast
+import hashlib
 import itertools
 import json
 import math
@@ -103,6 +104,43 @@ _LISTED = 12  # the skipped calls the header shows, of each kind
 _EVALUATOR_STATES = ("PremisesUndecided", "PremisesSilent", "PremisesConflict", "PremisesDefineNoResult", "PremisesNotBoolean")
 _SMALL = tuple(range(-2, 4))
 _FRESH = ((string.ascii_lowercase, 2), (" !_.", 1), ("éß中", 1))  # characters no constant names: (where from, how many)
+
+
+def return_type_finding(taught: dict, returns: str | None) -> dict | None:
+    """Check a declared int/str against all exact returns in a confirmed derivation.
+
+    A rule or definition decides an exact value. Refusals and properties supply
+    no return type. A contradiction names the witnessing call and premise. An
+    unwitnessed annotation stays unresolved. Untyped contracts need no finding.
+    """
+    if returns is None:
+        return None
+    if returns not in ("int", "str"):
+        return {"code": "teaching:return_type_invalid"}
+    required = int if returns == "int" else str
+    observed = False
+    for test in taught["tests"]:
+        if test["kind"] not in ("rule", "defines"):
+            continue
+        for row in test["cases"]:
+            if test["kind"] == "rule" and "raises" in row and "value" not in row:
+                continue
+            if "raises" in row or "value" not in row:
+                return {"code": "teaching:return_case_invalid", "premise": test["premise"]}
+            try:
+                value = ast.literal_eval(row["value"])
+            except (TypeError, ValueError, SyntaxError, RecursionError):
+                return {"code": "teaching:return_case_invalid", "premise": test["premise"]}
+            if type(value) is not required:
+                call = row["call"]
+                encoded = json.dumps(call, ensure_ascii=True, sort_keys=True).encode("ascii")
+                witness = {"premise": test["premise"], "expected_type": returns, "decided_type": type(value).__name__,
+                           "call_sha256": hashlib.sha256(encoded).hexdigest()}
+                if len(encoded) <= 1024:
+                    witness["call"] = call
+                return {"code": "teaching:return_type_mismatch", "counterexample": witness}
+            observed = True
+    return None if observed else {"code": "teaching:return_type_unobserved", "expected_type": returns}
 
 
 # ── The premises' own constants (pure) ──────────────────────────────────────────────────────────────────────────

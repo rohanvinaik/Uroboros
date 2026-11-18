@@ -1,6 +1,9 @@
 """Select public CLI observations from the confirmed entry point's teaching set.
 
-examples(unit, function) takes the flat exported name. Ready requires at least
+examples(unit, function, *, return_type=None) takes the flat exported name.
+For a declared int or str, each exact return in the full confirmed teaching
+set is checked before the argv and selection limits. A contradiction retains
+the deciding premise and argument. Ready requires at least
 one premise-decided exact int or str return from a positional string call. A
 rule or definition can decide the value. A refusal relation or rule can decide
 an exact ValueError. Properties, effects, the other side of a refusal, and the
@@ -81,9 +84,14 @@ def _select(cases, origins):
     return chosen
 
 
-def _receipt(taught):
+def _receipt(taught, return_type=None):
     omissions = Counter()
     cases, origins = {}, {}
+    finding = teaching.return_type_finding(taught, return_type)
+    if finding is not None and finding["code"] != "teaching:return_type_unobserved":
+        code = "project:examples_return_type_mismatch" if finding["code"] == "teaching:return_type_mismatch" else "project:examples_invalid_teaching_case"
+        return {"outcome": "refused", "code": code, "cases": [], "origins": [], "omissions": {}, "refusal_evidence": "not_examined",
+                "return_type": return_type, "digest": taught["digest"], "qualname": taught["qualname"], "finding": finding}
     for test in taught["tests"]:
         if test["kind"] not in ("refuses", "rule", "defines"):
             omissions["nondeciding_" + test["kind"]] += len(test["cases"])
@@ -112,6 +120,8 @@ def _receipt(taught):
         "cases": chosen, "origins": [{"argument": c["argument"], "premises": origins[c["argument"]]} for c in chosen],
         "omissions": dict(omissions), "refusal_evidence": "present" if any(c["kind"] == "raises" for c in chosen) else "none_usable",
     }
+    if return_type is not None:
+        result["return_type"] = return_type
     for reason in ("invalid_teaching_case", "conflicting_outcomes", "incompatible_outcome"):
         if omissions[reason]:
             return {**result, "outcome": "refused", "code": "project:examples_" + reason}
@@ -120,9 +130,11 @@ def _receipt(taught):
     return result
 
 
-def examples(unit: dict, function: str) -> dict:
+def examples(unit: dict, function: str, *, return_type: str | None = None) -> dict:
     """Derive bounded observations without reading the written implementation or external acceptance."""
     refused = {"outcome": "refused", "cases": [], "origins": [], "omissions": {}, "refusal_evidence": "not_examined"}
+    if return_type not in (None, "int", "str"):
+        return {**refused, "code": "project:examples_return_type"}
     found = [(q, node) for q, kind, node, _ in contract.elements(unit) if kind == "function" and node["function"] == function]
     if len(found) != 1:
         return {**refused, "code": "project:examples_entry"}
@@ -139,6 +151,6 @@ def examples(unit: dict, function: str) -> dict:
     if isinstance(taught, str):
         return {**refused, "code": "project:examples_teaching", "detail": taught}
     try:
-        return _receipt(taught)
+        return _receipt(taught, return_type)
     except (KeyError, TypeError, ValueError, SyntaxError, RecursionError) as error:
         return {**refused, "code": "project:examples_invalid_teaching_case", "detail": str(error)}

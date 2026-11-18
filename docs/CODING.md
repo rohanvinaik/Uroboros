@@ -13,6 +13,15 @@ uv run uroboros --model qwen3.5-4b build examples/offset.brief.txt --path offset
 
 Use a fresh output directory. Read `build.json` for the original brief, readings, independent calls, confirmation decisions, final contract, line outcome and residuals. Framing or semantic refusal stops with its actual code. An independent call can dissent or abstain; that never becomes a synthetic human confirmation. The existing authored-form path below covers explicit contracts beyond the current reader's register.
 
+For a two- or three-module command with one string argument, put the original prose in a text file and start the project controller directly. An explicit declaration such as `Expose quote(text: str) -> int from the importable module pricing.` fixes the public interface. Describe the required behavior and command-line outputs in the same brief.
+
+```sh
+uroboros --model qwen3.5-4b project --from-brief brief.txt --out run
+uroboros --model qwen3.5-4b project --from-brief brief.txt --out run --resume
+```
+
+Use the same options on restore. The command prints a delivery path after unit admission, module assembly and public-interface checks. An unresolved run records the exact stopping decision and each attempted translation in the output directory.
+
 ## Investigate and repair
 
 `build` defaults to `--inquiry-budget 2`; `line` defaults to zero for compatibility with earlier call sequences. Enable it there with `--inquiry-budget 2`, up to eight selections per repair. Generation and inquiry have separate bounds. A selection can compile a proposed construction, evaluate a bounded expression, execute a self-contained experiment, retain a tentative hypothesis, or stop. The harness performs the experiment and records the result. The model does not grade it.

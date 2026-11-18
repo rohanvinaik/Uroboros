@@ -10,6 +10,9 @@ the selected filled contract's rendered AST. A direct call must name the helper
 declared by the contract. A module imports exactly the helpers it uses. The CLI
 module exports its callable and adds a main guard. Success publishes one fresh
 directory and returns written + per-file SHA256 hashes and dependency edges.
+An optional return_type of int or str must match the selected callable's own
+return annotation. The command enforces that exact Python type on every return.
+Integration checks the declaration against confirmed teaching and runtime calls.
 
 This first boundary admits ordinary functions, a module docstring and postponed
 annotations. Other globals, executable signatures and reflective bindings have
@@ -40,6 +43,7 @@ _RESERVED_MODULES = {name.casefold() for name in sys.stdlib_module_names} | {
     "sitecustomize", "usercustomize", "pytest", "conftest", "obligations",
 }
 _FUTURE = "from __future__ import annotations"
+_CLI_FIELDS = {"module", "function", "error_text", "error_exit"}
 
 
 def _refused(code, detail=""):
@@ -72,8 +76,10 @@ def check_bindings(layout, cli, *, names=None):
     """Check declarations, fixed command values and the two- or three-module bound."""
     if not isinstance(layout, dict) or not layout or not all(_name(k) and _module(v) for k, v in layout.items()):
         return _refused("mapping")
-    if not isinstance(cli, dict) or set(cli) != {"module", "function", "error_text", "error_exit"}:
+    if not isinstance(cli, dict) or not _CLI_FIELDS <= cli.keys() <= _CLI_FIELDS | {"return_type"}:
         return _refused("cli")
+    if "return_type" in cli and cli["return_type"] not in ("int", "str"):
+        return _refused("return_type")
     if not _module(cli["module"]) or not _name(cli["function"]) or cli["function"] not in layout:
         return _refused("cli_name")
     message, status = cli["error_text"], cli["error_exit"]
@@ -141,8 +147,16 @@ def check_layout(unit, layout, cli):
             parameter = (args.posonlyargs + args.args)[0]
             if node["premises"]["inputs"].get(parameter.arg) not in ("str", "any"):
                 return _refused("entry_input", name)
+            if "return_type" in cli and parameter.annotation is None:
+                return _refused("entry_input", name)
             if parameter.annotation is not None and not (isinstance(parameter.annotation, ast.Name) and parameter.annotation.id == "str"):
                 return _refused("entry_input", name)
+            if "return_type" in cli:
+                signature = node.get("signature") or (node.get("ast_template") or {}).get("signature") or {}
+                _, annotation = contract.ast_from_json(signature.get("returns"), "expr", "?")
+                if not isinstance(annotation, ast.Name) or annotation.id != cli["return_type"]:
+                    return _refused("entry_return_annotation", {"function": name, "required": cli["return_type"],
+                                                               "selected": ast.unparse(annotation) if annotation is not None else None})
     return checked
 
 
@@ -203,6 +217,12 @@ def _function_check(fn, table, helpers, children):
 
 
 def _main_guard(cli):
+    if "return_type" in cli:
+        type_guard = (f'    if type(_cli_value) is not {cli["return_type"]}:\n'
+                      f'        raise TypeError("the command result must have exact type {cli["return_type"]}")\n')
+    else:
+        type_guard = ('    if type(_cli_value) not in (int, str):\n'
+                      '        raise TypeError("the command result must be an integer or text")\n')
     return (
         'if __name__ == "__main__":\n'
         '    import sys as _cli_sys\n'
@@ -213,8 +233,7 @@ def _main_guard(cli):
         '    except ValueError:\n'
         f'        print({cli["error_text"]!r}, file=_cli_sys.stderr)\n'
         f'        raise SystemExit({cli["error_exit"]})\n'
-        '    if type(_cli_value) not in (int, str):\n'
-        '        raise TypeError("the command result must be an integer or text")\n'
+        f'{type_guard}'
         '    print(_cli_value)\n'
     )
 

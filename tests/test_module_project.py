@@ -32,7 +32,7 @@ ABSTAIN = {"outcome": "abstain", "reason": "The requested project interface coul
 def proposal(*, width="Return the length of text.", measure="Return width(text) plus 1.", cli_module="measure_cmd"):
     return {
         "outcome": "proposed",
-        "public": {"name": "measure", "implementation_module": "measure_logic", "parameter": "text", "prose": measure},
+        "public": {"name": "measure", "parameter": "text", "return_type": "int", "implementation_module": "measure_logic", "prose": measure},
         "helpers": [
             {"name": "width", "implementation_module": "width_logic", "inputs": [{"name": "text", "type": "str"}], "prose": width},
         ],
@@ -108,7 +108,8 @@ def read_report(root, index):
 def test_revised_translation_uses_selected_source_integrates_and_restores(world, monkeypatch):
     if detective.sandbox_state() != "sandboxed":
         pytest.skip("Selected-module integration requires Detective's sandbox")
-    _, root, responses, requests, invoke = world
+    source, root, responses, requests, invoke = world
+    source.write_text(BRIEF + " Expose measure(text: str) -> int from the importable module measure_cmd.")
     line_calls = scripted_selection(monkeypatch)
     responses.extend([proposal(width="Return the fanciness of text."), AGREE, proposal(), AGREE, AGREE, AGREE])
     status, first = invoke("--taste")
@@ -120,6 +121,8 @@ def test_revised_translation_uses_selected_source_integrates_and_restores(world,
     assert not (root / "design_00" / "unit").exists()
     report = read_report(root, 1)
     term = report["translation"]
+    assert term["interface_reading"]["status"] == "identified"
+    assert term["interface_reading"]["return_type"] == term["cli"]["return_type"] == "int"
     assert [x["operation"] for x in term["calls"]] == [
         "project_translation", "project_translation_review", "build_confirm", "build_confirm",
     ]
@@ -146,7 +149,8 @@ def test_revised_translation_uses_selected_source_integrates_and_restores(world,
         case = row["case"]
         assert case["kind"] == "returns" and case["value"] == len(case["argument"]) + 1
         assert row["passed"] and row["api"]["exit"] == 0 and row["api"]["stderr"] == ""
-        assert json.loads(row["api"]["stdout"]) == {"kind": "returns", "value": case["value"], "type": "int"}
+        assert json.loads(row["api"]["stdout"]) == {"kind": "returns", "value": case["value"], "type": "int",
+                                                   "annotation_matches": True}
         assert row["command"] == {"exit": 0, "stdout": str(case["value"]) + "\n", "stderr": ""}
     status, restored = invoke("--taste", "--resume")
     assert status == 0 and restored == {**first, "restored": True}
@@ -172,7 +176,7 @@ def test_module_cycle_then_exact_repeat_spends_one_new_proposal_only(world, monk
     assert not line_calls and len(requests) == 3
 
 
-@pytest.mark.parametrize("change", ["behavior", "interface"])
+@pytest.mark.parametrize("change", ["behavior", "interface", "return_type"])
 def test_reviewed_replan_preserves_first_confirmed_public_contract(world, monkeypatch, change):
     if detective.sandbox_state() != "sandboxed":
         pytest.skip("Parent obligations require Detective's sandbox")
@@ -182,6 +186,9 @@ def test_reviewed_replan_preserves_first_confirmed_public_contract(world, monkey
     if change == "behavior":
         revised = proposal(measure="Return width(text) plus 2.")
         expression = "width(text) + 2"
+    elif change == "return_type":
+        revised = proposal(measure="Return width(text).", width="Return text.")
+        revised["public"]["return_type"] = "str"
     else:
         revised["command"]["error_exit"] = 8
     line_calls = scripted_selection(monkeypatch, measure_expression=expression, decompose_first=True)

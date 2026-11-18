@@ -15,6 +15,15 @@ str. The command exports and calls the public declaration by its own name.
 The reviewer receives these concrete bindings and the command's observable
 behavior before judging the entire translation. A dissent is preserved for the
 next attempt. Only declared, semantically read helper calls form graph edges.
+
+The semantic interface reader supplies the original source span of an explicit
+positive public declaration. Its function name, string parameter, result type
+and public module become singleton choices in the proposal's decoding form.
+Unresolved prose leaves each field open in the bounded proposal. Conflicting
+declarations stop the translation before any model call. Every proposed
+interface selects exactly one result type (int or str), which both the reviewer
+and the downstream command declaration receive. Reading an interface grants no
+confirmation of the proposed behavior.
 """
 
 from __future__ import annotations
@@ -22,7 +31,9 @@ from __future__ import annotations
 import hashlib
 from pathlib import Path
 
-from . import authoring, build, contract, module_layout, repair
+from uroboros.semantics.interface import read_interface
+
+from . import authoring, build, contract, local_calls, module_layout, repair
 
 
 def _object(fields):
@@ -32,14 +43,32 @@ def _object(fields):
 NAME = {"type": "string", "pattern": "^[A-Za-z][A-Za-z0-9_]{0,63}$"}
 TEXT = {"type": "string", "minLength": 1, "maxLength": 2000}
 ARG = _object({"name": NAME, "type": {"enum": list(contract.PREMISE_TYPES)}})
-PUBLIC = _object({"name": NAME, "parameter": NAME, "implementation_module": NAME, "prose": TEXT})
+RESULT = {"enum": ["int", "str"]}
 HELPER = _object({"name": NAME, "implementation_module": NAME, "inputs": {"type": "array", "items": ARG, "minItems": 1, "maxItems": 8}, "prose": TEXT})
-COMMAND = _object({"module": NAME, "error_text": TEXT, "error_exit": {"type": "integer", "minimum": 1, "maximum": 125}})
-FORM = {"anyOf": [
-    _object({"outcome": {"enum": ["proposed"]}, "public": PUBLIC, "command": COMMAND,
-             "helpers": {"type": "array", "items": HELPER, "maxItems": 7}}),
-    _object({"outcome": {"enum": ["abstain"]}, "reason": TEXT}),
-]}
+
+
+def proposal_form(reading):
+    """Build the constrained wire form from settled interface fields; validate their representability."""
+    domains = {"name": NAME, "parameter": NAME, "return_type": RESULT, "module": NAME}
+    if reading["status"] == "identified":
+        if not all(local_calls.matches(reading[field], domain) for field, domain in domains.items()):
+            raise ValueError("project:interface_unrepresentable")
+        domains = {field: {"enum": [reading[field]]} for field in domains}
+    elif reading["status"] == "conflict":
+        raise ValueError("project:interface_conflict")
+    elif reading["status"] == "unresolved":
+        if reading["reason"] in {"unsupported_signature", "unsupported_module", "missing_brief"}:
+            raise ValueError("project:interface_" + reading["reason"])
+    else:
+        raise ValueError("project:interface_reading_invalid")
+    public = _object({"name": domains["name"], "parameter": domains["parameter"], "return_type": domains["return_type"],
+                      "implementation_module": NAME, "prose": TEXT})
+    command = _object({"module": domains["module"], "error_text": TEXT, "error_exit": {"type": "integer", "minimum": 1, "maximum": 125}})
+    return {"anyOf": [
+        _object({"outcome": {"enum": ["proposed"]}, "public": public, "command": command,
+                 "helpers": {"type": "array", "items": HELPER, "maxItems": 7}}),
+        _object({"outcome": {"enum": ["abstain"]}, "reason": TEXT}),
+    ]}
 
 
 def _declarations(choice):
@@ -47,12 +76,15 @@ def _declarations(choice):
     rows = [{**public, "inputs": [{"name": public["parameter"], "type": "str"}]}, *choice["helpers"]]
     names = {row["name"] for row in rows}
     functions, layout = [], {}
-    cli = {**choice["command"], "function": public["name"]}
+    cli = {**choice["command"], "function": public["name"], "return_type": public["return_type"]}
     for row in rows:
         inputs = {arg["name"]: arg["type"] for arg in row["inputs"]}
         if len(inputs) != len(row["inputs"]) or row["name"] in layout:
             return {"outcome": "refused", "code": "project:duplicate_binding", "detail": row["name"]}, [], {}, cli
-        functions.append({"name": row["name"], "prose": row["prose"], "inputs": inputs})
+        function = {"name": row["name"], "prose": row["prose"], "inputs": inputs}
+        if row["name"] == public["name"]:
+            function["returns"] = public["return_type"]
+        functions.append(function)
         layout[row["name"]] = row["implementation_module"]
     checked = module_layout.check_bindings(layout, cli)
     if checked["outcome"] == "ready":
@@ -69,9 +101,9 @@ def _public_interface(public, cli):
     name, parameter, module = public["name"], public["parameter"], cli["module"]
     return {
         "import": f"from {module} import {name}", "implementation": f"{public['implementation_module']}.{name}",
-        "python_call": f"{name}({parameter})", "parameter_type": "str", "result_types": ["int", "str"],
+        "python_call": f"{name}({parameter})", "parameter_type": "str", "return_type": public["return_type"],
         "command": ["python", "-m", module, f"<{parameter}>"], "positional_arguments": 1,
-        "on_return": {"stdout": "the returned integer in decimal or the returned text", "stdout_suffix": "\n",
+        "on_return": {"stdout": "the returned integer in decimal" if public["return_type"] == "int" else "the returned text", "stdout_suffix": "\n",
                       "stderr": "", "exit": 0},
         "on_invalid_arity_or_ValueError": {"stdout": "", "stderr": cli["error_text"] + "\n", "exit": cli["error_exit"]},
         "direct_python_exception": "A ValueError raised by the implementation propagates to the Python caller.",
@@ -79,12 +111,17 @@ def _public_interface(public, cli):
 
 
 def translate(brief: str, directory: Path, model_key: str, previous: list, chat=None, *, taste=False) -> dict:
-
-    result = {"stage": "proposal", "original": {"prose": brief}, "calls": [], "artifacts": {},
+    reading = read_interface(brief)
+    result = {"stage": "proposal", "original": {"prose": brief}, "interface_reading": reading, "calls": [], "artifacts": {},
               "confirmations": [], "residuals": [], "code": "project:proposal_unavailable"}
+    try:
+        form = proposal_form(reading)
+    except ValueError as error:
+        result.update(stage="interface", code=str(error), residuals=[{"code": str(error), "detail": reading}])
+        return result
     request = {
         "task": "Design the project from the original brief. Specify each helper in precise executable prose, including refusals, boundary behavior and how its callers use it. Use declared names in prose. Choose simple local module names. Do not write Python bodies.",
-        "brief": brief,
+        "brief": brief, "interface_reading": reading,
         "interface": "Declare the exported callable once in public, with its one string parameter and the module that implements it. command.module is the public import and the python -m name. Use the module named by the original brief for that interface, even when the reusable implementation belongs in another module. The command exports the same callable, invokes it with one string, and handles printing and process exits. List any other functions in helpers. All two or three flat modules must be reachable from the command. Invalid arity or ValueError writes error_text and a newline to stderr with error_exit. Abstain if the brief is incompatible.",
         "reader": "Use simple sentences, for example 'Return x plus 7.' or 'Return scale(x) times n.' Parameter names must match the declarations. Preserve every obligation even where the semantic reader may have to abstain.",
         "previous_attempts": previous,
@@ -95,7 +132,7 @@ def translate(brief: str, directory: Path, model_key: str, previous: list, chat=
             "that can be checked through its inputs and result. Inspect shared state and the number "
             "of interfaces a change would affect. These are design preferences."
         )
-    call = build._ask(directory, result, model_key, "project_translation", request, FORM, chat)
+    call = build._ask(directory, result, model_key, "project_translation", request, form, chat)
     if call is None:
         return result
     choice = call["value"]
@@ -115,7 +152,8 @@ def translate(brief: str, directory: Path, model_key: str, previous: list, chat=
         return result
     review = build._review(directory, result, model_key, "project_translation_review", {
         "task": "Independently compare this proposal and its rendered public interface with the entire original brief. Check behavior, exceptions, input alphabet, boundaries, public interfaces and effects. Confirm only if the assembled design covers the brief. On dissent, give one concrete Python call, command argv, or public import. State what the brief requires there, what the proposal permits, and the missing case if relevant.",
-        "original": brief, "proposal": choice, "public_interface": _public_interface(choice["public"], cli),
+        "original": brief, "interface_reading": reading, "proposal": choice,
+        "public_interface": _public_interface(choice["public"], cli),
     }, call["identity"], chat)
     if review is None:
         result["code"] = result["residuals"][-1]["code"]

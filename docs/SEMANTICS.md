@@ -115,6 +115,12 @@ The optional `readings` mapping on `premises.authoring_gate` carries the per-fun
 
 The stage-19 regressions exercise the two recorded escapes. A leading nonnegative-domain sentence no longer hides a changed finite result. Changing “Return x plus 7” to “Return x plus 9” now produces a concrete input and both premise-defined outcomes. Reordering addition in that example produces an unresolved comparison with the sample count. The tests also exercise a refused second sentence, declared dependencies, independent confirmation and an unevaluable domain. [Comparison tests](../tests/test_semantic_gate.py)
 
+### Explicit Python interfaces in project briefs
+
+`semantics.interface.read_interface` reads a bounded register of positive export declarations. It returns an identified callable, module, single string parameter, result type and exact character spans in the original brief. Conflicting declarations, an incompatible declared signature and absence of a supported declaration have separate outcomes. The project proposer uses the identified fields as singleton decoding choices. Independent review still compares the proposed behavior and rendered command with the entire brief.
+
+A framed function may declare `returns` as `int` or `str`. The authoring path carries that annotation into the draft, confirmation sheet and finalized signature. A return value decided by the premises can contradict the declared type. The decision records that witness before code generation. The assembled project separately checks the actual annotation and actual returns at its public interface.
+
 ## The local model's place
 
 GSE's discipline is to give a model bounded, typed questions where deterministic structure leaves a choice. Unknown-word decompositions and archetype selection describe the intended extension; the current semantic reader refuses unsupported spans rather than invoking a model to invent their meaning. The running build already delegates bounded framing and independent restatement review to local calls, and the code writer fills typed AST cells under a decoding schema. The local model makes these autonomous decisions; deterministic checks retain their own authority, and abstention stays distinct from zero. Human approval is not a required intermediate gate.

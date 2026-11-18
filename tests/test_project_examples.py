@@ -105,3 +105,31 @@ def test_broken_or_duplicate_teaching_decisions_do_not_become_new_oracles(sandbo
     assert project_examples.examples(unit, "measure")["code"] == "project:examples_conflicting_outcomes"
     taught["tests"][0]["cases"] = [{**first, "value": "unknown()"}]
     assert project_examples.examples(unit, "measure")["code"] == "project:examples_invalid_teaching_case"
+
+
+def test_declared_type_checks_even_a_teaching_case_outside_the_smoke_selection(sandbox):
+    unit = entry(rules=[rule("one", "a", "returns:1"), rule("two", "b", "returns:2"),
+                        rule("three", "c", "returns:3"), rule("wrong", "d", "returns:'4'")])
+    legacy = project_examples.examples(unit, "measure")
+    assert legacy["outcome"] == "ready" and [c["value"] for c in legacy["cases"]] == [1, 2, 3]
+    typed = project_examples.examples(unit, "measure", return_type="int")
+    assert typed["code"] == "project:examples_return_type_mismatch"
+    witness = typed["finding"]["counterexample"]
+    assert witness["call"] == {"args": ["'d'"], "kwargs": {}} and witness["expected_type"] == "int" and witness["decided_type"] == "str"
+    assert witness["premise"] == "wrong"
+
+
+@pytest.mark.parametrize(("outcome", "decided"), [("returns:True", "bool"), ("returns:1.0", "float"), ("returns:'0'", "str")])
+def test_even_an_argv_unrepresentable_argument_can_disprove_the_callable_type(sandbox, outcome, decided):
+    unit = entry(rules=[rule("ok", "one", "returns:1"), rule("null", "\0", outcome)])
+    result = project_examples.examples(unit, "measure", return_type="int")
+    assert result["code"] == "project:examples_return_type_mismatch"
+    witness = result["finding"]["counterexample"]
+    assert witness["premise"] == "null" and witness["decided_type"] == decided
+
+
+def test_declared_type_needs_an_actual_success_and_is_not_a_return_oracle(sandbox):
+    unit = entry(rules=[rule("refusal", "bad", "raises:ValueError")])
+    result = project_examples.examples(unit, "measure", return_type="int")
+    assert result["code"] == "project:examples_no_success"
+    assert result["cases"] == [{"argument": "bad", "kind": "raises", "name": "ValueError"}]

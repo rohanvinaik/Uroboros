@@ -3,7 +3,10 @@
 check(unit, layout, cli, delivery) returns a sandboxed integration record. It
 rebinds only the generated test imports. Authored and derived observations run
 unchanged. The CLI's arity check separately observes exit status and both
-streams. Function mutation certificates continue to identify their selected
+streams. When return_type is declared, teaching checks every decided return
+before the smoke sample is selected. The public import must expose that
+annotation and return the exact built-in type at each successful observation.
+Function mutation certificates continue to identify their selected
 source unit. Held-out end-user acceptance is a separate campaign measurement.
 """
 
@@ -21,12 +24,19 @@ from . import contract, detective
 _API = """
 import importlib, json, sys
 fn = getattr(importlib.import_module(sys.argv[1]), sys.argv[2])
+required = {"int": int, "str": str}.get(sys.argv[4]) if len(sys.argv) == 5 else None
 try:
     returned = fn(sys.argv[3])
 except Exception as error:
     result = {"kind": "raises", "value": type(error).__name__, "builtin": type(error) is ValueError}
 else:
-    result = {"kind": "returns", "value": returned, "type": type(returned).__name__}
+    if required is not None and type(returned) is not required:
+        result = {"kind": "wrong_type", "type": type(returned).__name__}
+    else:
+        result = {"kind": "returns", "value": returned, "type": type(returned).__name__}
+if required is not None:
+    annotation = fn.__annotations__.get("return")
+    result["annotation_matches"] = annotation is required or (type(annotation) is str and annotation == required.__name__)
 print(json.dumps(result, ensure_ascii=True, allow_nan=False))
 """
 
@@ -34,14 +44,17 @@ print(json.dumps(result, ensure_ascii=True, allow_nan=False))
 def _public_case(observe, cli, case):
     flags = ["-E", "-s", "-S", "-B", "-X", "utf8"]
     module, fn, arg = cli["module"], cli["function"], case["argument"]
-    api = observe([*flags, "-c", _API, module, fn, arg])
+    return_type = cli.get("return_type")
+    api = observe([*flags, "-c", _API, module, fn, arg, *([return_type] if return_type is not None else [])])
     command = observe([*flags, "-m", module, arg])
     if case["kind"] == "raises":
         value = {"kind": "raises", "value": case["name"], "builtin": True}
         cli_expected = {"exit": cli["error_exit"], "stdout": "", "stderr": cli["error_text"] + "\n"}
     else:
-        value = {"kind": "returns", "value": case["value"], "type": type(case["value"]).__name__}
+        value = {"kind": "returns", "value": case["value"], "type": return_type or type(case["value"]).__name__}
         cli_expected = {"exit": 0, "stdout": str(case["value"]) + "\n", "stderr": ""}
+    if return_type is not None:
+        value["annotation_matches"] = True
     api_expected = {"exit": 0, "stdout": json.dumps(value, ensure_ascii=True) + "\n", "stderr": ""}
     return {"case": case, "api": api, "command": command, "passed": api == api_expected and command == cli_expected}
 
@@ -51,7 +64,9 @@ def check(unit: dict, layout: dict, cli: dict, delivery: Path, *, parent=None) -
 
     if detective.sandbox_state() != "sandboxed":
         return {"outcome": "refused", "code": "project:sandbox_unavailable"}
-    examples = project_examples.examples(unit, cli["function"])
+    if "return_type" in cli and cli["return_type"] not in ("int", "str"):
+        return {"outcome": "refused", "code": "layout:return_type"}
+    examples = project_examples.examples(unit, cli["function"], return_type=cli.get("return_type"))
     if examples["outcome"] != "ready":
         return {"outcome": "refused", "code": examples["code"], "examples": examples}
     imports = [f"from {owner} import {name}" for name, owner in sorted(layout.items())]
@@ -106,7 +121,7 @@ def check(unit: dict, layout: dict, cli: dict, delivery: Path, *, parent=None) -
             receipt["parent_intent"] = parent_intent
             if parent_intent.get("exit") != 0:
                 return {"outcome": "refused", "code": parent_intent.get("code", "project:parent_intent_failed"), **receipt}
-            prior = project_examples.examples(parent, cli["function"])
+            prior = project_examples.examples(parent, cli["function"], return_type=cli.get("return_type"))
             if prior["outcome"] != "ready":
                 return {"outcome": "refused", "code": prior["code"], "parent_examples": prior, **receipt}
             suites.append(("parent_", prior))

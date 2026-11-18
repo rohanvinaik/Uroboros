@@ -1,7 +1,7 @@
 """The neutral confirmation surface shared by local calls and review sheets.
 
 ``request(original, spec, qualname, restatement)`` emits only supplied intent,
-declared input types, the generated restatement and the fixed instructions below.
+declared input and optional return types, the generated restatement and the fixed instructions below.
 No prior confirmation, author identity, generated implementation or repair history
 is exposed. The glossary defines the harness's own notation, never a preferred
 reading of a particular brief. Consumers: build._confirm and confirmation_sheet.
@@ -28,11 +28,11 @@ def request(original: dict, spec: dict, qualname: str, restatement: str) -> dict
     brief = original.get("prose")
     if brief is None:
         brief = {"doc": original["doc"], "functions": [
-            {key: function[key] for key in ("name", "prose", "inputs")}
+            {key: function[key] for key in ("name", "prose", "inputs", "returns") if key in function}
             for function in original["functions"]
         ]}
     return {"instructions": INSTRUCTIONS, "sheet": {
         "supplied_intent": brief, "function": qualname, "restatement": restatement,
-        "declared_frames": [{"name": function["name"], "inputs": function["inputs"]} for function in spec["functions"]],
+        "declared_frames": [{key: function[key] for key in ("name", "inputs", "returns") if key in function} for function in spec["functions"]],
         "glossary": GLOSSARY,
     }}
