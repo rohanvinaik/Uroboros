@@ -1,0 +1,7 @@
+Build a local Python command called span_width that measures a half-open span of positions. Its input is one string containing the starting position, a colon, and the stopping position. Each position is one to three ASCII decimal digits. Leading zeroes are valid. The stop must be at least the start. The result is the number of positions in the span, including the start and excluding the stop. Equal endpoints describe an empty span.
+
+Expose measure(text: str) -> int from the importable module span_width. A valid string returns an integer. For every malformed string or reversed span, raise ValueError. The callable is pure and prints nothing.
+
+From the project directory, running python -m span_width with exactly one valid argument prints the decimal width followed by a newline, leaves standard error empty and exits zero. Invalid input or any other argument count exits two, leaves standard output empty and writes exactly "invalid span" followed by a newline to standard error.
+
+Use two or three Python application modules in the project directory. Keep the executable interface separate from reusable logic. The project runs with the Python standard library.
