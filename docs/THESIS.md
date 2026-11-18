@@ -176,6 +176,8 @@ None of the three live attempts delivered. The interval learner chose another un
 
 ## Source and implementation map
 
+A project translation is a hypothesis about how the original intent divides among helpers, callers and an external interface. A rejection at this level can change the question from how to fill a function to which contract that function should have. Each revised translation returns to the original brief for independent review. The module import graph gives the revision an executable consequence. The admitted function bodies must still satisfy their obligations when their callers import them from the assembled files. The checkpoint preserves both the abandoned designs and the evidence for the selected one. The live test of this claim requires an observed revision, delivery and independent acceptance after restore.
+
 The source theory is `Semantic_Specification_Learning/00_CONCEPTUAL_FRAMING.md`, `01_PAPER_SKELETON.md`, `04_SOCRATIC_SEPARATION.md` and `06_EXACT_SPECIFICATION_LEARNING.md` in the owner's Core Documents. The engineering process is `LLM_WORKFLOW/PROFESSIONAL_CODING_PERFORMANCE_ENGINEERING.md` there. The user's 2026-11-12 clarification governs this application: self-directed problem solving with compilers, not reproduction of K'mon's curriculum.
 
 [ARCHITECTURE.md](ARCHITECTURE.md) owns the implementation stages and evidence. [AUTONOMOUS_BUILD.md](AUTONOMOUS_BUILD.md) freezes the current build interfaces and acceptance obligations. [PROFESSIONAL_CODING.md](PROFESSIONAL_CODING.md) applies the engineering process to this repository. [CODING.md](CODING.md) gives the running commands.

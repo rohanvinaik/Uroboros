@@ -741,8 +741,10 @@ def _positive(value):
 
 
 def configure_parser(parser) -> None:
-    """Configure a single-unit construction loop; model selection stays with main."""
-    parser.add_argument("contract", metavar="CONTRACT", type=Path)
+    """Configure construction from a checked unit or an original project brief."""
+    parser.add_argument("contract", metavar="SOURCE", type=Path)
+    parser.add_argument("--from-brief", action="store_true",
+                        help="propose, review, build and check a multi-module command from a prose file")
     parser.add_argument("--out", type=Path, required=True)
     parser.add_argument("--resume", action="store_true")
     parser.add_argument("--design-budget", type=int, choices=range(9), default=2)
@@ -757,13 +759,19 @@ def configure_parser(parser) -> None:
 
 def command(args, model_key) -> int:
     """Print a compact result, retaining the full evidence in its checkpoint."""
-    result = run(args.contract, args.out, model_key, design_budget=args.design_budget,
+    execute = run
+    if getattr(args, "from_brief", False):
+        from . import module_project
+
+        execute = module_project.run
+    result = execute(args.contract, args.out, model_key, design_budget=args.design_budget,
                  resume=args.resume, ceiling=args.ceiling, inquiry_budget=args.inquiry_budget,
                  learning_budget=args.learning_budget, learning_memory_file=args.learning_memory,
                  repair_render=args.repair_render, taste=args.taste, target=args.target)
     print(json.dumps({"outcome": result.get("outcome"), "code": result.get("code"),
                       "restored": result.get("restored", False),
-                      "checkpoint": str(Path(args.out).resolve() / "project.json")}, ensure_ascii=False))
+                      "checkpoint": str(Path(args.out).resolve() / "project.json"),
+                      **({"delivery": result["delivery"]} if "delivery" in result else {})}, ensure_ascii=False))
     latest = result.get("line")
     if isinstance(latest, dict) and next_action(latest)["code"] not in ("design:invalid_line", "design:invalid_escalation", "design:admission_unchecked"):
         try:

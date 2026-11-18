@@ -163,6 +163,12 @@ Pass: exercise actual public adapters, named malformed/missing inputs, authority
 
 This completes the first bounded controller increment, not stage 20's full multi-module acceptance target. No helper contracts, parent translation changes or new cross-module interfaces are synthesized. Nonempty generated imports/objects remain supported for delivery but return an explicit unsupported redesign state. Model weight and external engine identities are campaign bindings, not controller checkpoint attestations. [PROJECT_CONTROLLER.md](PROJECT_CONTROLLER.md) freezes these interfaces and limitations.
 
+### 20b. Review and execute a multi-module project translation
+
+The installed `project --from-brief` command accepts original prose. Each proposed function, input type and owner module is explicit in the translation. A fresh local call compares the proposed project with the whole brief. A semantic or design residual can trigger another translation within the charged budget. The first finalized project design binds the public interface and retains its entry function's executable obligations. A replacement must pass those obligations on the assembled files as well as its own current checks.
+
+The existing unit controller checks all functions in dependency order. The assembler checks source identity, helper references, module imports and cycles before publishing. The integration verifier binds the selected functions to their new modules, reruns their obligations and exercises the public import and command on independently derived premise examples. The installed mode keeps an attempt inventory and validates the selected unit, assembly, integration and delivered bytes on restore. Evidence for local-model capability belongs to the [frozen campaign](../experiments/project-20261118/README.md). The exact command, supported CLI convention and checkpoint semantics are in [PROJECT_CONTROLLER.md](PROJECT_CONTROLLER.md).
+
 ### 21. Extend learning and design guidance from observed residuals
 
 The post-fix splitting diagnostic reached inquiry after reply exhaustion but twice proposed the filename `split_escaped.py` as executable source. Both observations were refused, yielding no candidate. Preserve this distinction from unsupported useful program syntax: the next pass must test experiment representation and response to repeated refusal, including the cost of carrying the truncated AST in context. The observer is not authorized to execute a filename merely because the model names it.
