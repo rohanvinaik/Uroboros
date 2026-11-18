@@ -243,7 +243,7 @@ def test_teaching_and_authoring_gate_failures_retain_their_codes(monkeypatch):
         result = authoring.finalize(contract)
         assert result["residuals"][0]["code"] == "teaching:nothing"
     finding = {"function": "offset", "code": "premises:intent_unsatisfied:test_value", "detail": "generated tests disagreed"}
-    monkeypatch.setattr(premises, "authoring_gate", lambda _: [finding])
+    monkeypatch.setattr(premises, "authoring_gate", lambda _, **kwargs: [finding])
     result = authoring.finalize(contract)
     assert result["outcome"] == "refused" and result["contract"] is None
     assert result["residuals"] == [finding]

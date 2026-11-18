@@ -19,7 +19,10 @@ finding   One authoring-gate result: ``{"function": <qualname>, "code": <code>, 
           ``premises:missing`` · ``premises:unconfirmed`` · ``premises:uncompilable:<why>`` ·
           ``premises:intent_unsatisfied:<test name>`` (the reference the premises define fails an intent test) ·
           ``premises:uncovered`` (detail names the region; a teacher question before any code) ·
-          ``premises:overlap:<id>,<id>`` (two rules decide differently; the author's).
+          ``premises:overlap:<id>,<id>`` (two rules decide differently; the author's) ·
+          ``premises:reading_differs`` (a supported shared semantic reading disagrees with the authored premises).
+readings  Optional output of ``authoring_gate(contract, readings=...)``, keyed by qualified name. Each report
+          gives matched, differs or unresolved, with its provenance, blocking findings and residuals.
 
 Besides the frozen shapes:
 
@@ -1560,48 +1563,11 @@ def _implication(rule: dict) -> object:
     return then if rule["premise"].when is None else entail.AnyOf((entail.Not(rule["premise"].when), then))
 
 
-def _meet(one: dict, other: dict, types: dict) -> bool:
-    """Whether two compiled rules' conditions hold together somewhere (``entail.decide``: one's condition entails the
-    other's negation exactly when they never do)."""
-    if one["premise"].when is None or other["premise"].when is None:
-        return True
-    apart = entail.decide([entail.Premise("one", None, one["premise"].when)], entail.Not(other["premise"].when), types)
-    return apart.result not in (entail.ENTAILED, entail.INCONSISTENT)
+def _reading(contract: dict, qualname: str, node: dict, compiled: dict, eng: dict | None = None) -> dict:
+    """Compare the complete GSE reading with the author's premises without confirming either."""
+    from . import semantic_gate
 
-
-def _reading(contract: dict, qualname: str, node: dict, compiled: dict) -> list:
-    """The brief reader's cross-check (docs/ARCHITECTURE.md, item 10): where ``brief.read`` reads the function's prose
-    into rules and the author wrote rules, the two translations must agree (``entail``). Every rule the brief, as
-    read, states must be entailed by the premises, so they may not drop or move what the brief says. No rule of the
-    premises may meet a rule of the reading that decides another outcome; where the brief says nothing, the premises
-    may say more, as a teacher's answer does. Each rule that fails is a ``premises:reading_differs`` finding naming it,
-    the author's to reconcile. A brief the reader refuses, or premises stated only as relations, are the author's
-    alone, and nothing is compared."""
-    from . import brief
-
-    prose = (node.get("doc") or {}).get("prose")
-    if not compiled["rules"] or not isinstance(prose, str):
-        return []
-    outcome, read = brief.read(prose, compiled["inputs"])
-    if outcome != "read":
-        return []
-    twin = copy.deepcopy(contract)
-    contracts._find(twin, qualname)[0]["premises"] = read
-    other = compile_premises(twin, qualname)
-    if isinstance(other, str):
-        return [_finding(qualname, READING_DIFFERS, f"the brief reader's reading does not compile ({other})")]
-    outcomes = tuple(dict.fromkeys([*compiled["results"], *other["results"], *(r["then"] for r in [*compiled["rules"], *other["rules"]])]))
-    types = {**compiled["types"], compiled["result_key"]: ("enum", outcomes)}
-    given = [rule["premise"] for rule in compiled["rules"]]
-    out = []
-    for rule in other["rules"]:
-        if entail.decide(given, _implication(rule), types).result != entail.ENTAILED:
-            out.append(_finding(qualname, READING_DIFFERS, f"the brief, as read, says {rule['clause']!r} ({rule['id']}), which the premises do not entail"))
-    for rule in compiled["rules"]:
-        clash = next((read_rule for read_rule in other["rules"] if read_rule["then"] != rule["then"] and _meet(rule, read_rule, types)), None)
-        if clash is not None:
-            out.append(_finding(qualname, READING_DIFFERS, f"the premises say {rule['clause']!r} ({rule['id']}), where the brief, as read, says {clash['clause']!r}"))
-    return out
+    return semantic_gate.compare(contract, qualname, node, compiled, eng=eng)
 
 
 def _point(assignment: dict, qualname: str) -> str:
@@ -1747,7 +1713,7 @@ def _intent_findings(contract: dict, checked: dict, eng: dict | None) -> list:
     ]
 
 
-def authoring_gate(contract: dict, eng: dict | None = None) -> list:
+def authoring_gate(contract: dict, eng: dict | None = None, *, readings: dict | None = None) -> list:
     """Every finding for the contract, before any code: missing or unconfirmed premises, premises that do not
     compile, intent tests the premises' reference fails, regions of the declared domain the premises leave
     undecided, and rules that overlap with different outcomes.
@@ -1757,7 +1723,9 @@ def authoring_gate(contract: dict, eng: dict | None = None) -> list:
     teacher would confirm them; its overlaps and its uncovered region (``entail.cover``, inside the declared domain).
     Then the intent tests of every function whose premises compile and define a result, run in the sandbox against
     the module those premises define (``premises:intent_unsatisfied:<test>``). ``[]`` is a contract whose premises are
-    ready for the teacher's confirmation, or confirmed."""
+    ready for the teacher's confirmation, or confirmed. Optional ``readings`` receives one comparison per
+    compilable function, including refused spans and unsupported comparisons. Only a demonstrated
+    discrepancy contributes a reading finding. Other checks retain their own authority."""
     findings: list = []
     checked: dict = {}
     for qualname in contracts.call_order(contract):
@@ -1772,7 +1740,10 @@ def authoring_gate(contract: dict, eng: dict | None = None) -> list:
         if _state(compiled) != "known":
             findings.append(_finding(qualname, UNCONFIRMED, f"{_explained(compiled)}:\n{restatement(compiled)}"))
         findings += _coverage(compiled, node)
-        findings += _reading(contract, qualname, node, compiled)
+        reading = _reading(contract, qualname, node, compiled, eng)
+        if readings is not None:
+            readings[qualname] = reading
+        findings.extend(reading["findings"])
         findings += _held_by(qualname, node, compiled)
         checked[qualname] = compiled
     return findings + _intent_findings(contract, checked, eng)
@@ -1805,12 +1776,17 @@ def premises_command(contract_path: Path, confirm_by: str | None = None, out_pat
         if isinstance(compiled, dict):
             print(restatement(compiled), end="")
         print(f"  state: {_state(compiled)}\n")
-    findings = authoring_gate(current)
+    readings: dict = {}
+    findings = authoring_gate(current, readings=readings)
+    for name, reading in readings.items():
+        if reading["residuals"]:
+            print(f"premises:reading_unresolved\t{name}\t{json.dumps(reading['residuals'], ensure_ascii=False)}")
     for finding in findings:
         print(f"{finding['code']}\t{finding['function']}\t{finding['detail'].splitlines()[0]}")
     blocking = [f for f in findings if f["code"] != UNCONFIRMED]
     if confirm_by is None:
-        print("ready" if not findings else "findings")
+        status = "ready_with_reading_residuals" if any(r["residuals"] for r in readings.values()) else "ready"
+        print("findings" if findings else status)
         return 1 if findings else 0
     if blocking:
         print("not confirmed: the findings above come first")

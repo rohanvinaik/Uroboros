@@ -13,7 +13,8 @@ whether those dependencies can be represented.
 
 ``finalize(confirmed_draft)`` takes the contract itself, after an independent caller
 has confirmed each function through ``premises.confirm``. It returns
-``{outcome: written|refused, contract: dict|None, residuals: list, derivations: list}``.
+``{outcome: written|refused, contract: dict|None, residuals: list, derivations: list, readings: dict}``.
+The readings map records each comparison performed at the final prose gate, keyed by qualified name.
 Real intent tests and both signs of coverage are derived from those confirmed premises.
 Finite rules fix their predicates and outcomes and emit filled code. One unconditional
 definition leaves an expression hole, preceded by fixed refusal guards where stated.
@@ -263,7 +264,7 @@ def finalize(confirmed_draft: object) -> dict:
     """Derive executable obligations only after each function is independently confirmed."""
     compiled_nodes, findings = _confirmed_nodes(confirmed_draft)
     derivations: list = []
-    result = {"outcome": "refused", "contract": None, "residuals": findings, "derivations": derivations}
+    result = {"outcome": "refused", "contract": None, "residuals": findings, "derivations": derivations, "readings": {}}
     if findings:
         return result
     contract = copy.deepcopy(cast(dict, confirmed_draft))  # _confirmed_nodes checked the seated mapping.
@@ -307,7 +308,7 @@ def finalize(confirmed_draft: object) -> dict:
     if status != "ok":
         findings.append(_residual(status, "derived contract failed structural admission"))
         return result
-    findings.extend(premises.authoring_gate(contract))
+    findings.extend(premises.authoring_gate(contract, readings=result["readings"]))
     if findings:
         return result
     return {**result, "outcome": "written", "contract": contract}

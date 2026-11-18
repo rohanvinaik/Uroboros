@@ -389,10 +389,13 @@ def test_the_gate_reads_the_declared_domain_and_names_what_it_cannot_check():
 
 
 def test_the_gate_runs_billing_intent_tests_against_the_relations():
-    assert premises.authoring_gate(bill()) == []
+    assert premises.authoring_gate(confirmed(seated("usage-bill.form.json", BILL))) == []
+    missing_domain = premises.authoring_gate(bill())
+    assert len(missing_domain) == 1 and missing_domain[0]["code"] == premises.READING_DIFFERS
+    assert "domain_differs" in missing_domain[0]["detail"]
     wrong = copy.deepcopy(BILL)
     wrong["total_cents"]["relations"][0]["holds"] = "result == base_cents + excess_units(used, included) * rate_cents + 1"
-    built = confirmed(seated("usage-bill.form.json", wrong, {}))
+    built = confirmed(seated("usage-bill.form.json", wrong))
     assert [f["code"] for f in premises.authoring_gate(built)] == ["premises:intent_unsatisfied:test_total_cents"]
 
 
@@ -556,7 +559,7 @@ def test_the_brief_readers_reading_must_agree_with_the_authors_rules():
     """Item 10's cross-check in the authoring gate: the age-band brief reads into five rules, and premises that agree
     give no finding. Premises that move the child and teen edge to 11 and 12 still cover every age and can pass weak
     intent tests, yet the brief, as read, says 0 through 12 is 'child': each side's rule the other does not entail is a
-    ``premises:reading_differs`` finding naming it. Premises stated only as relations are not compared."""
+    ``premises:reading_differs`` finding naming it. The property-only variant supplies no contradictory result at a sampled point."""
     assert [f for f in premises.authoring_gate(bands()) if f["code"] == premises.READING_DIFFERS] == []
     moved = copy.deepcopy(BANDS["rules"])
     moved[0]["when"] = [["age", ">=", 0], ["age", "<=", 11]]
