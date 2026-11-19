@@ -176,7 +176,7 @@ def _tree_guide(form: dict) -> str:
     return "For a result without a refusal condition, choose kind tree and put its expression in root. " + details
 
 
-def _unconfirmed_guide(form: dict) -> dict:
+def _unconfirmed_guide(form: dict, returns=None) -> dict:
     """Describe only the alternatives in this scoped reply form."""
     replacement = next(item["properties"] for item in form["anyOf"] if item["properties"]["outcome"]["enum"] == ["replace"])
     alternatives = replacement["behavior"]["anyOf"]
@@ -200,6 +200,18 @@ def _unconfirmed_guide(form: dict) -> dict:
             )
         elif kind == "delegate":
             guide[kind] = "Use only to propagate a unary helper's result and declared ValueError unchanged. Supply helper, parameter and exception."
+    if returns in _RESULT["enum"]:
+        exceptional = {item["properties"]["kind"]["enum"][0] for item in alternatives
+                       if item["properties"].get("exception", {}).get("enum") == ["ValueError"]}
+        exits = []
+        if "guarded" in exceptional:
+            exits.append("guarded can raise ValueError on its condition")
+        if "delegate" in exceptional:
+            exits.append("delegate can propagate a unary helper's declared ValueError")
+        if exits:
+            guide["return_on_success"] = (f"The {returns} annotation describes a successful return. "
+                                          f"With that same signature, {' and '.join(exits)}. "
+                                          "Choose an exceptional exit only if the function's obligations require it.")
     return guide
 
 
@@ -215,7 +227,7 @@ def _question(brief: str, basis: dict, current: dict, functions: dict, guide: di
         if unconfirmed else
         "Revise only this function's executable behavior. Keep the prior names, ordered parameters, input types, module owners and command interface. Add the result type if this helper had none. Use the whole original brief for intended behavior. Compiler and reader refusals report limits of expression and supply no correct result. Choose redesign if these declarations cannot express the brief or abstain to stop."
     )
-    grammar = _unconfirmed_guide(form) if unconfirmed else {
+    grammar = _unconfirmed_guide(form, current.get("returns")) if unconfirmed else {
         **guide,
         "tree": "For a total result use kind tree with a root. Every operation has named operands. A call supplies each declared parameter in arguments. For multiply or subtract fill both left and right. A length supplies its declared parameter. The unconfirmed repair form uses tree for total expressions and postfix only inside guarded behavior.",
     }

@@ -186,7 +186,7 @@ def test_unconfirmed_compiler_retry_requires_complete_typed_operands(tmp_path, c
     assert request["residuals"][0]["code"].startswith("semantics:")
     assert "printing and exits are outside this question" in request["task"]
     grammar = request["grammar"]
-    assert list(grammar) == ["tree", "prose", "guarded", "guarded_parsing", "delegate"]
+    assert list(grammar) == ["tree", "prose", "guarded", "guarded_parsing", "delegate", "return_on_success"]
     assert "result without a refusal condition" in grammar["tree"]
     assert "split_count" not in grammar["tree"]
     assert grammar["guarded"].startswith("Optional.")
@@ -216,5 +216,26 @@ def test_unconfirmed_question_omits_unavailable_helper_branches(tmp_path):
     record = project_translation.translate(BRIEF, revised, MODEL, [summary], _chat({"outcome": "abstain", "reason": "Fixture stop."}))
     call, = record["calls"]
     grammar = json.loads(call["request"]["payload"]["messages"][0]["content"])["grammar"]
-    assert list(grammar) == ["fragment", "tree", "prose", "guarded", "guarded_parsing"]
+    assert list(grammar) == ["fragment", "tree", "prose", "guarded", "guarded_parsing", "return_on_success"]
     assert "call names" not in grammar["tree"]
+    assert "guarded can raise ValueError" in grammar["return_on_success"] and "delegate" not in grammar["return_on_success"]
+
+
+def test_return_on_success_guide_follows_the_typed_exception_choices():
+    from uroboros.harness import project_behavior_repair as scoped
+
+    current = {"name": "score", "inputs": {"label": "str"}, "returns": "int"}
+    functions = {"score": current, "helper": {**current, "name": "helper"}}
+    basis = {"standing": "unconfirmed", "residuals": []}
+    form = scoped._form(current, functions, unconfirmed=True)
+
+    def guide():
+        return scoped._question("A sample function.", basis, current, functions, {}, form)["grammar"]
+
+    assert "int annotation describes a successful return" in guide()["return_on_success"]
+    assert "delegate can propagate" in guide()["return_on_success"]
+    options = form["anyOf"][0]["properties"]["behavior"]["anyOf"]
+    for option in options:
+        if "exception" in option["properties"]:
+            option["properties"]["exception"] = {"enum": ["RuntimeError"]}
+    assert "return_on_success" not in guide()
