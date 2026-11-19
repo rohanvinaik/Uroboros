@@ -84,3 +84,16 @@ owned_run=/path/to/SquishOS/ops/agents/bin/owned-run
 ```
 
 Only the archived contract and assigned ledger, or the selected prose brief, reach the installed generation path. The independent verifiers receive checked selected source after the run; their inputs, answers and outcomes never feed a model or seed acquisition.
+
+### Primary fresh-recipient transfer cohort
+
+The six new tasks are distinct from the historical recipients and the standalone breadth workload. For consecutive runs, `first_run_width` and `singleton_run_count` measure the first run and count length-one runs. For intervals, `overlap_pair_count` and `covered_component_count` count unordered positive-overlap pairs and connected covered segments. For escaped fields, `longest_field` and `leading_empty_fields` measure longest decoded field length and the empty prefix. Their forms and intent tests use the existing transfer authoring path. Forty-six hand-checked values and exception cases remain in a separate acceptance package.
+
+The plan requires the exact archived donor and sham ledgers, three distinct calls per nonempty arm and zero per empty arm, literal signature binding, and a true fresh recipient domain predicate for each mapped call. It verifies that all mapped calls and the model-visible intent examples are disjoint from the independent acceptance inputs. A malformed escaped string is within the declared string domain and must raise the specified exception. The plan measures neither candidate behavior nor premise authority. The launched study first obtains a separate actual local confirmation per proposed contract. Dissent, abstention, faults, or missing provenance make that recipient's six cells ineligible. No historical confirmation, held-out result, or alternate contract substitutes for the missing authority.
+
+Each eligible recipient then uses the same six-cell order, inquiry budgets, active learning allowance, archived memory arms, instrumentation, and post-delivery checks as the historical comparison. Preparation evidence and costs are reported once per recipient, independently of the repeated cells. Conclusions about transfer to genuinely new tasks use this cohort and its actual exposure, checked delivery, and independent acceptance. Historical reruns remain a reproducible comparator.
+
+```sh
+.venv/bin/python experiments/transfer-20261113/run_fresh_controlled.py plan --expected-head GATED_SHA --out FRESH_RECIPIENT_PLAN
+"$owned_run" --label fresh-transfer -- .venv/bin/python -B experiments/transfer-20261113/run_fresh_controlled.py run --plan FRESH_RECIPIENT_PLAN --prerequisite RAW_PROJECT_RUN --out FRESH_RECIPIENT_RUN
+```

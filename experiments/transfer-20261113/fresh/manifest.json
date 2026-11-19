@@ -1,0 +1,178 @@
+{
+  "format": "uroboros.transfer-fixtures/1",
+  "cohort": "fresh-compatible-recipients",
+  "families": {
+    "runs": {
+      "donor": "run_length_encode",
+      "recipients": [
+        "first_run_width",
+        "singleton_run_count"
+      ],
+      "sham_donor": "list_length"
+    },
+    "intervals": {
+      "donor": "merge_intervals",
+      "recipients": [
+        "overlap_pair_count",
+        "covered_component_count"
+      ],
+      "sham_donor": "list_length"
+    },
+    "escapes": {
+      "donor": "split_escaped",
+      "recipients": [
+        "longest_field",
+        "leading_empty_fields"
+      ],
+      "sham_donor": "character_count"
+    }
+  },
+  "tasks": {
+    "first_run_width": {
+      "family": "runs",
+      "role": "recipient",
+      "files": {
+        "brief": {
+          "path": "briefs/first_run_width.txt",
+          "bytes": 234,
+          "sha256": "13c680c397e7ad5ac4d8b93ee86f11a8c1f0f22cf97b737a9ec57d6a82fe85e4"
+        },
+        "form": {
+          "path": "forms/first_run_width.json",
+          "bytes": 4415,
+          "sha256": "7acf7bea10852a90a864d3b167b809383c98adcfa8725069a2e896fd6c97113f"
+        },
+        "contract": {
+          "path": "contracts/first_run_width.json",
+          "bytes": 4416,
+          "sha256": "bcb38e54abf6a32ecff7b943c43ceaece6e5098f29c36914c3103f45c7064098"
+        }
+      }
+    },
+    "singleton_run_count": {
+      "family": "runs",
+      "role": "recipient",
+      "files": {
+        "brief": {
+          "path": "briefs/singleton_run_count.txt",
+          "bytes": 241,
+          "sha256": "4053080e9fba503818c47b90682bc4bcede52acd80d396187ea01c1ef39fd40f"
+        },
+        "form": {
+          "path": "forms/singleton_run_count.json",
+          "bytes": 4470,
+          "sha256": "06ee9b77abfd17683a3a6eebe1951bf2b3c20049d21c57ec24aef36f757ae317"
+        },
+        "contract": {
+          "path": "contracts/singleton_run_count.json",
+          "bytes": 4471,
+          "sha256": "d149778ec5741e2b511abf423273a2c59aaba66c105709bd8ab490af452dbdf8"
+        }
+      }
+    },
+    "overlap_pair_count": {
+      "family": "intervals",
+      "role": "recipient",
+      "files": {
+        "brief": {
+          "path": "briefs/overlap_pair_count.txt",
+          "bytes": 452,
+          "sha256": "5832575e41499c94c91ef31b3eb747986675b79231f938c6ac45986b6e39e0de"
+        },
+        "form": {
+          "path": "forms/overlap_pair_count.json",
+          "bytes": 4953,
+          "sha256": "2f6742364e480984ac2ca767d2b63134b0693a2305b7051499c12c62c1003ca6"
+        },
+        "contract": {
+          "path": "contracts/overlap_pair_count.json",
+          "bytes": 4954,
+          "sha256": "172fb8902ace97930c6c27b1b7485dc08609920983c7faaf6402ada849fcfa03"
+        }
+      }
+    },
+    "covered_component_count": {
+      "family": "intervals",
+      "role": "recipient",
+      "files": {
+        "brief": {
+          "path": "briefs/covered_component_count.txt",
+          "bytes": 381,
+          "sha256": "452bbf60e9d6e15c4fcfec02f509ddab5dbe9fb0fbb736aa78a858cd8c44d219"
+        },
+        "form": {
+          "path": "forms/covered_component_count.json",
+          "bytes": 4819,
+          "sha256": "466de7de3f729a7f3321758c3ec5895e13cde37a331e9595006fe6414f793c78"
+        },
+        "contract": {
+          "path": "contracts/covered_component_count.json",
+          "bytes": 4820,
+          "sha256": "5b012597925ee25d8f18cbd1f2efd669a26942f7c91b7c4843abbb448bca795d"
+        }
+      }
+    },
+    "longest_field": {
+      "family": "escapes",
+      "role": "recipient",
+      "files": {
+        "brief": {
+          "path": "briefs/longest_field.txt",
+          "bytes": 494,
+          "sha256": "5c08390277f4bb88b589dc9388592d4a990c75cb26f1cb48f6f0c5d181190af0"
+        },
+        "form": {
+          "path": "forms/longest_field.json",
+          "bytes": 5624,
+          "sha256": "458765cb6e079a8382d279edc80ceae88faac3fbe4103a09b5cd87683574748f"
+        },
+        "contract": {
+          "path": "contracts/longest_field.json",
+          "bytes": 5625,
+          "sha256": "8528ea394e4305f36c1be544901a772399502a27675c21dd53f9c4728e1ba4d0"
+        }
+      }
+    },
+    "leading_empty_fields": {
+      "family": "escapes",
+      "role": "recipient",
+      "files": {
+        "brief": {
+          "path": "briefs/leading_empty_fields.txt",
+          "bytes": 526,
+          "sha256": "be32658867b5bb5083856253b04a4ecc96837ac1f6142b70ea7ace6141337b5a"
+        },
+        "form": {
+          "path": "forms/leading_empty_fields.json",
+          "bytes": 6174,
+          "sha256": "fe48c20deae454e2db255d9f10f7fc75f61f6531d30843b5a0851daac0d379ec"
+        },
+        "contract": {
+          "path": "contracts/leading_empty_fields.json",
+          "bytes": 6175,
+          "sha256": "2ce0a9cc410181be06916c1b51700c1fc59f4d2cd378088b3fb6eb27bd2a74ed"
+        }
+      }
+    }
+  },
+  "acceptance": {
+    "acceptance.py": {
+      "path": "acceptance/acceptance.py",
+      "sha256": "1a108a8abec4567fa5535ff43a866cdc74d58029f2375634f5cc52a60a4953d2"
+    },
+    "cases.py": {
+      "path": "acceptance/cases.py",
+      "sha256": "e92f8b914ecaaec7ff8f583d8b8ad617c2d93a1d705f801eb6383997add25e50"
+    }
+  },
+  "inverse_probes": {},
+  "authoring": {
+    "model": "Codex",
+    "call": "transfer-20261113:Codex:fresh-benchmark-intent"
+  },
+  "training_points": {
+    "path": "training_points.json",
+    "bytes": 994,
+    "sha256": "bbce0b6381e2c028e5372da72a820f7de7a0c02ad329acd7a1943a22d3943ddd"
+  }
+}

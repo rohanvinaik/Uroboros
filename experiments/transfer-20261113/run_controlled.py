@@ -137,7 +137,7 @@ def _unit_outcome(process, folder):
     return result
 
 
-def _inquiry(cell, folder, archived, timeout):
+def _inquiry(cell, folder, archived, timeout, *, manifest=inputs.FIXTURES):
     task = cell["task"]
     source = folder / "confirmed.contract.json"
     seed = folder / "seed.json"
@@ -162,7 +162,7 @@ def _inquiry(cell, folder, archived, timeout):
     if controller["outcome"] == "done" and selection["status"] != "selected":
         raise ValueError("controlled:delivery_unchecked")
     measurement = transfer.observations(run, folder / "process/learning-checks")
-    acceptance = transfer.acceptance(inputs.FIXTURES, task, selection, folder / "acceptance")
+    acceptance = transfer.acceptance(manifest, task, selection, folder / "acceptance")
     identities = {"contract": transfer.digest(source), "seed": transfer.digest(seed)}
     if identities != {"contract": _sha(archived[task]), "seed": _sha(archived[cell["family"], cell["seed"]])}:
         raise ValueError("controlled:cell_inputs_changed")
@@ -228,7 +228,7 @@ def _finish(report):
         report["matched_initial_translation"] = _guidance_pairs(cells)
     pairs = report.get("matched_initial_translation", {})
     counts = {status: sum(row["status"] == status for row in cells)
-              for status in ("observed", "unmeasured", "condition_invalid", "fault", "not_started", "interrupted")}
+              for status in ("observed", "unmeasured", "condition_invalid", "fault", "ineligible", "not_started", "interrupted")}
     counts.update(scheduled=len(cells), process_receipts=sum("process" in row for row in cells),
                   process_terminated=sum(row.get("process", {}).get("exit_code") is not None for row in cells))
     report["completion"] = {**counts, "all_ran": counts["process_terminated"] == len(cells),
@@ -256,13 +256,14 @@ def _check_basis(runner, basis, held, plan_file, plan_hash):
         raise ValueError("controlled:instrument_drift")
 
 
-def _execute_cell(runner, basis, held, cell, folder, archived, breadth):
+def _execute_cell(runner, basis, held, cell, folder, launch):
     folder.mkdir()
     process_folder = folder / "process"
     try:
-        result = (_inquiry(cell, folder, archived, held["timeout_seconds"]) if held["study"] == "inquiry"
-                  else _guidance(cell, folder, breadth, held["timeout_seconds"]))
+        result = launch(cell, folder)
         cell.update(result)
+        if result.get("status") == "ineligible":
+            return
         runner._request_checks(process_folder, basis, held["temperature"])
         cell["status"] = _cell_status(result)
     except (OSError, ValueError, TypeError, KeyError, subprocess.SubprocessError) as error:
@@ -289,6 +290,18 @@ def run(plan_file, prerequisite, out):
     runner._conditions(breadth, basis)
     readiness = _fresh("breadth_prerequisite").verify(prerequisite, basis, held["temperature"])
     archived = (inputs.archived(transfer.read(inputs.FIXTURES)["families"])[0] if held["study"] == "inquiry" else {})
+    def launch(cell, folder):
+        timeout = held["timeout_seconds"]
+        if held["study"] == "inquiry":
+            return _inquiry(cell, folder, archived, timeout)
+        return _guidance(cell, folder, breadth, timeout)
+
+    return run_cells(plan_file, held, basis, readiness, out, launch)
+
+
+def run_cells(plan_file, held, basis, readiness, out, launch):
+    """Schedule isolated cells once; use the same condition checks and receipts per cohort."""
+    runner = _fresh("breadth_run")
     plan_hash = transfer.digest(plan_file)
     out.mkdir(parents=True)
     transfer.save(out / "basis.json", basis)
@@ -296,6 +309,8 @@ def run(plan_file, prerequisite, out):
     report: dict = {"format": "uroboros.controlled-study-run/1", "status": "running", "study": held["study"],
                     "plan_sha256": plan_hash, "prerequisite": readiness, "active": None,
                     "cells": [{**cell, "status": "not_started"} for cell in held["cells"]]}
+    if "cohort" in held:
+        report["cohort"] = held["cohort"]
     receipt = out / "study.json"
     transfer.save(receipt, report)
     try:
@@ -306,7 +321,7 @@ def run(plan_file, prerequisite, out):
             _check_basis(runner, basis, held, plan_file, plan_hash)
             cell["status"] = "running"
             transfer.save(receipt, report)
-            _execute_cell(runner, basis, held, cell, folder, archived, breadth)
+            _execute_cell(runner, basis, held, cell, folder, launch)
             _check_basis(runner, basis, held, plan_file, plan_hash)
             report["active"] = None
             transfer.save(receipt, report)

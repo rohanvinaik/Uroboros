@@ -1,0 +1,3 @@
+Implement covered_component_count(intervals: list) -> int.
+
+Input is a list of half-open interval endpoint tuples (lo, hi), with exact integers excluding bool, 0 <= lo <= hi <= 12. Ignore zero-width intervals. Do not modify the input. Count maximal consecutive covered segments in the union as an exact int. Touching intervals lie in the same segment. No covered cells means zero.
