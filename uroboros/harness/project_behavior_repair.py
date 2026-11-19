@@ -142,17 +142,71 @@ def _form(current: dict, functions: dict, *, unconfirmed: bool) -> dict:
     return {"anyOf": [_object(fields), _object({"outcome": {"enum": ["redesign", "abstain"]}, "reason": _REASON})]}
 
 
-def _question(brief: str, basis: dict, current: dict, functions: dict, guide: dict) -> dict:
+def _tree_guide(form: dict) -> str:
+    root = form["properties"]["root"]
+    operations = {
+        "parameter": "parameter names an input.",
+        "integer": "integer supplies a literal value.",
+        "length": "length supplies its input in parameter.",
+        "call": "call names the callee and fills arguments with every required parameter.",
+        "multiply": "multiply needs a left and right operand.",
+        "subtract": "subtract needs a left and right operand.",
+    }
+    offered = [item["properties"]["kind"]["enum"][0] for item in root.get("anyOf", [root])]
+    details = " ".join(operations[kind] for kind in offered)
+    return "For a result without a refusal condition, choose kind tree and put its expression in root. " + details
+
+
+def _unconfirmed_guide(form: dict) -> dict:
+    """Describe only the alternatives in this scoped reply form."""
+    alternatives = form["anyOf"][0]["properties"]["behavior"]["anyOf"]
+    guide = {}
+    for item in alternatives:
+        kind = item["properties"]["kind"]["enum"][0]
+        if kind == "tree":
+            guide[kind] = _tree_guide(item)
+        elif kind == "prose":
+            guide[kind] = "Use text to state any behavior the other choices cannot express."
+        elif kind == "guarded":
+            guide[kind] = (
+                "Optional. Use guarded only if this function must raise ValueError on some inputs. "
+                "Write separate postfix condition and result steps, with operands before operators. A true condition raises ValueError. "
+                "A false condition evaluates the result. compare takes two integers and an operator. and and or test left first and short-circuit."
+            )
+            guide["guarded_parsing"] = (
+                "Only for guarded behavior that parses text. split_count uses delimiter and limit. The count saturates at limit plus one. Compare it to limit to test exact arity. "
+                "Establish the arity before component with delimiter and zero-based index. "
+                "Establish ascii_decimal, one through max_digits ASCII digits, on the same text before to_integer."
+            )
+        elif kind == "delegate":
+            guide[kind] = "Use only to propagate a unary helper's result and declared ValueError unchanged. Supply helper, parameter and exception."
+    return guide
+
+
+def _question(brief: str, basis: dict, current: dict, functions: dict, guide: dict, form: dict) -> dict:
     name = current["name"]
     declarations = [{"name": row["name"], "inputs": row["inputs"], "return_type": row.get("returns")} for row in functions.values()]
+    unconfirmed = basis["standing"] == "unconfirmed"
+    task = (
+        "Replace only this function's behavior. Keep its signature, module ownership and command interface. "
+        "Use the original brief for this function's obligations. The command's argv handling, printing and exits are outside this question. "
+        "The findings identify representation problems and supply no intended result. "
+        "Choose one offered behavior. Choose redesign if a different project design is required, or abstain to stop."
+        if unconfirmed else
+        "Revise only this function's executable behavior. Keep the prior names, ordered parameters, input types, module owners and command interface. Add the result type if this helper had none. Use the whole original brief for intended behavior. Compiler and reader refusals report limits of expression and supply no correct result. Choose redesign if these declarations cannot express the brief or abstain to stop."
+    )
+    grammar = _unconfirmed_guide(form) if unconfirmed else {
+        **guide,
+        "tree": "For a total result use kind tree with a root. Every operation has named operands. A call supplies each declared parameter in arguments. For multiply or subtract fill both left and right. A length supplies its declared parameter. The unconfirmed repair form uses tree for total expressions and postfix only inside guarded behavior.",
+    }
     return {
-        "task": "Revise only this function's executable behavior. Keep the prior names, ordered parameters, input types, module owners and command interface. Add the result type if this helper had none. Use the whole original brief for intended behavior. Compiler and reader refusals report limits of expression and supply no correct result. Choose redesign if these declarations cannot express the brief or abstain to stop.",
+        "task": task,
         "standing": basis["standing"],
         "original": brief, "function": current, "declarations": declarations,
         "scope": {"parameter_names": list(current["inputs"]),
                   "call_arities": {row["name"]: len(row["inputs"]) for row in declarations if row["name"] != name}},
         "residuals": [finding for finding in basis["residuals"] if finding["function"] == name],
-        "grammar": {**guide, "tree": "For a total result use kind tree with a root. Every operation has named operands. A call supplies each declared parameter in arguments. For multiply or subtract fill both left and right. A length supplies its declared parameter. The unconfirmed repair form uses tree for total expressions and postfix only inside guarded behavior."},
+        "grammar": grammar,
     }
 
 
@@ -195,8 +249,9 @@ def revise(brief, basis, directory, result, model_key, chat, guide):
     result["behavior_revision"] = {"basis": basis["identity"], "standing": basis["standing"], "targets": basis["targets"], "call_budget": MAX_REVISION_CALLS}
     for name in basis["targets"]:
         current = functions[name]
-        call = build._ask(directory, result, model_key, _OPERATION, _question(brief, basis, current, functions, guide),
-                          _form(current, functions, unconfirmed=unconfirmed), chat, name)
+        form = _form(current, functions, unconfirmed=unconfirmed)
+        call = build._ask(directory, result, model_key, _OPERATION, _question(brief, basis, current, functions, guide, form),
+                          form, chat, name)
         if call is None:
             return {"outcome": "refused", "code": result["residuals"][-1]["code"]}
         identity = call["identity"]

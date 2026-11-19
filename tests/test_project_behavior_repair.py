@@ -58,6 +58,9 @@ def test_repaired_open_functions_go_through_independent_whole_review(tmp_path):
         not_in_scope = copy.deepcopy(answer)
         not_in_scope["behavior"]["steps"][0]["name"] = "foreign"
         assert not local_calls.matches({"answer": not_in_scope}, form)
+        legacy = json.loads(call["request"]["payload"]["messages"][0]["content"])
+        assert legacy["standing"] == "reviewed"
+        assert set(legacy["grammar"]) == {"form", "steps", "guarded", "parsing", "delegate", "tree"}
     request = json.loads(whole_review["request"]["payload"]["messages"][0]["content"])
     assert request["original"] == BRIEF
     assert request["rendered_functions"] == result["spec"]["functions"]
@@ -174,4 +177,34 @@ def test_unconfirmed_compiler_retry_requires_complete_typed_operands(tmp_path):
     assert whole_review["operation"] == "project_translation_review"
     request = json.loads(public_call["request"]["payload"]["messages"][0]["content"])
     assert request["standing"] == "unconfirmed"
+    assert request["original"] == BRIEF
     assert request["residuals"][0]["code"].startswith("semantics:")
+    assert "printing and exits are outside this question" in request["task"]
+    grammar = request["grammar"]
+    assert list(grammar) == ["tree", "prose", "guarded", "guarded_parsing", "delegate"]
+    assert "result without a refusal condition" in grammar["tree"]
+    assert "split_count" not in grammar["tree"]
+    assert grammar["guarded"].startswith("Optional.")
+    assert grammar["guarded_parsing"].startswith("Only for guarded behavior that parses text.")
+    assert "split_count" in grammar["guarded_parsing"] and "ascii_decimal" in grammar["guarded_parsing"]
+    helper_request = json.loads(helper_call["request"]["payload"]["messages"][0]["content"])
+    assert helper_request["residuals"] == prior["residuals"]
+
+
+def test_unconfirmed_question_omits_unavailable_helper_branches(tmp_path):
+    choice = copy.deepcopy(LEGACY)
+    choice.update(outcome="composed", helpers=[])
+    public = choice["public"]
+    public.pop("prose")
+    public.update(implementation_module="field_math", behavior={"kind": "expression", "steps": [{"kind": "length"}]})
+    prior = project_translation.translate(BRIEF, tmp_path, MODEL, [], _chat(choice))
+    basis = project_translation.behavior_basis(prior)
+    summary = {"code": prior["code"], "identity": prior["identity"], "functions": prior["spec"]["functions"],
+               "layout": prior["layout"], "cli": prior["cli"], "residuals": prior["residuals"], "behavior_basis": basis}
+    revised = tmp_path / "revised"
+    revised.mkdir()
+    record = project_translation.translate(BRIEF, revised, MODEL, [summary], _chat({"outcome": "abstain", "reason": "Fixture stop."}))
+    call, = record["calls"]
+    grammar = json.loads(call["request"]["payload"]["messages"][0]["content"])["grammar"]
+    assert list(grammar) == ["tree", "prose", "guarded", "guarded_parsing"]
+    assert "call names" not in grammar["tree"]
