@@ -188,7 +188,18 @@ def _frame(folder: Path, result: dict, model_key: str, chat) -> tuple:
     return (framed, proposed["identity"]) if review is not None else (None, None)
 
 
-def _confirm(folder: Path, result: dict, draft: dict, model_key: str, chat) -> dict | None:
+def _confirmed_project_review(result: dict, project: dict) -> bool:
+    reviewer = project["reviewer"]
+    calls = [call for call in result["calls"] if call.get("operation") == "project_translation_review"
+             and call.get("identity") == reviewer and call.get("outcome") == "admitted"
+             and (call.get("value") or {}).get("decision") == "confirm"]
+    return len(calls) == 1 and all(premises.independence(author, reviewer) == "known" for author in project["authors"])
+
+
+def _confirm(folder: Path, result: dict, draft: dict, model_key: str, chat, *, project: dict | None = None) -> dict | None:
+    if project is not None and not _confirmed_project_review(result, project):
+        result["residuals"].append(_residual("project:confirmation_review_unverified", "Callable review requires independent whole-project confirmation."))
+        return None
     confirmed = draft
     for qualname in contract.call_order(draft):
         compiled = premises.compile_premises(confirmed, qualname)
@@ -196,12 +207,20 @@ def _confirm(folder: Path, result: dict, draft: dict, model_key: str, chat) -> d
             result["residuals"].append(_residual(compiled, "the proposed premises did not compile", qualname))
             return None
         restatement = premises.restatement(compiled)
-        review = _review(folder, result, model_key, "build_confirm",
-                         confirmation.request(result["original"], result["spec"], qualname, restatement),
-                         compiled["authored"], chat, qualname)
+        prompt = confirmation.request(result["original"], result["spec"], qualname, restatement) if project is None else (
+            confirmation.project_request(result["spec"], qualname, restatement, project)
+        )
+        review = _review(folder, result, model_key, "build_confirm", prompt, compiled["authored"], chat, qualname)
         if review is None:
             return None
-        status, updated = premises.confirm(confirmed, qualname, "independent local comparison with supplied intent", review["identity"])
+        attribution = "independent local comparison with supplied intent"
+        if project is not None:
+            earlier = [*project["authors"], project["reviewer"], *(row["identity"] for row in result["confirmations"])]
+            if any(premises.independence(prior, review["identity"]) != "known" for prior in earlier):
+                result["residuals"].append(_residual("premises:not_independent", "The callable reviewer must be a fresh call.", qualname))
+                return None
+            attribution = "independent local comparison with approved project callable"
+        status, updated = premises.confirm(confirmed, qualname, attribution, review["identity"])
         result["confirmations"].append({"function": qualname, "outcome": status, "identity": review["identity"], "restatement": restatement, "reason": review["value"]["reason"]})
         _write(folder, "confirmations", result["confirmations"], result)
         if status != "confirmed":

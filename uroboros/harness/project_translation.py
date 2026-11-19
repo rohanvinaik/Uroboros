@@ -364,10 +364,11 @@ def translate(brief: str, directory: Path, model_key: str, previous: list, chat=
                     "revision_prior_authors": revision_basis["prior_identities"]}
     else:
         rendered = {}
+    public_interface = _public_interface(choice["public"], cli)
     review = project_review.review(directory, result, model_key, {
         "task": "Independently compare this proposal and its rendered public interface with the entire original brief. Check behavior, exceptions, input alphabet, boundaries, public interfaces and effects. Confirm only if the assembled design covers the brief. On dissent, give one concrete Python call, command argv, or public import. State what the brief requires there, what the proposal permits, and the missing case if relevant.",
         "original": brief, "interface_reading": reading, "proposal": choice,
-        "public_interface": _public_interface(choice["public"], cli),
+        "public_interface": public_interface,
         **({"partition_revision": result["partition_revision"]} if partition_author is not None else {}),
         **rendered,
     }, authors[0], chat)
@@ -392,12 +393,10 @@ def translate(brief: str, directory: Path, model_key: str, previous: list, chat=
     if graph["outcome"] != "ready":
         result.update(stage="layout", code=graph["code"], residuals=[graph])
         return result
-    # Each helper is reviewed against its approved specification in the context
-    # of the whole translation. The earlier independent review binds that spec
-    # to the original. Keeping both sheets avoids attributing the whole CLI to
-    # an individual helper.
-    confirmation = {**result, "original": spec}
-    unit = build._confirm(directory, confirmation, draft["contract"], model_key, chat)
+    project = {"reviewer": review["identity"], "authors": [*identities, *([partition_author] if partition_author else [])],
+               "layout": layout, "cli": cli, "graph": contract.callees(draft["contract"]), "public_interface": public_interface}
+    result["confirmation_basis"] = {"whole_review": review["identity"], "translation": identity}
+    unit = build._confirm(directory, result, draft["contract"], model_key, chat, project=project)
     if unit is None:
         result.update(stage="confirmation", code=result["residuals"][-1]["code"])
         return result
