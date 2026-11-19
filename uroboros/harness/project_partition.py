@@ -20,7 +20,7 @@ from __future__ import annotations
 import copy
 import hashlib
 
-from . import contract, local_calls, module_layout, repair
+from . import build, contract, local_calls, module_layout, premises, repair
 
 
 def _digest(text):
@@ -95,7 +95,6 @@ def _moves(warrant):
     # exactly one representation of every nonempty subset.
     return [_object({
         "outcome": {"enum": ["move_owners"]},
-        "basis": {"enum": [warrant["proposal"]]},
         "module": {"type": "string", "pattern": "^[A-Za-z][A-Za-z0-9_]{0,63}$"},
         "owners": _object({
             name: {"type": "boolean"} if index > pivot else {"enum": [index == pivot]}
@@ -104,9 +103,9 @@ def _moves(warrant):
     }) for pivot in range(len(names))]
 
 
-def wire_form(form: dict, warrant: dict | None = None) -> dict:
+def wire_form(form: dict) -> dict:
     """Project each proposal branch onto both possible out-of-command roles."""
-    branches = _moves(warrant)
+    branches = []
     for branch in form["anyOf"]:
         fields = branch["properties"]
         if "public" not in fields:
@@ -132,7 +131,7 @@ def _fresh_name(suggested, command, owners):
 
 
 def _move(choice, warrant):
-    if not warrant or "basis" not in warrant or choice.get("basis") != warrant.get("proposal"):
+    if not warrant or "basis" not in warrant:
         raise ValueError("layout:partition_basis")
     if not local_calls.matches(choice, {"anyOf": _moves(warrant)}):
         raise ValueError("layout:partition_choice")
@@ -145,6 +144,39 @@ def _move(choice, warrant):
         if choice["owners"][row["name"]]:
             row["implementation_module"] = name
     return resolved
+
+
+def select(folder, result, model_key, brief, warrant, chat):
+    """Ask one checked ownership question, with explicit redesign and abstention."""
+    original = warrant["basis"]
+    check = {key: value for key, value in warrant.items() if key != "basis"}
+    form = {"anyOf": [
+        *_moves(warrant),
+        _object({"outcome": {"enum": ["redesign", "abstain"]},
+                 "reason": {"type": "string", "minLength": 1, "maxLength": 600}}),
+    ]}
+    prompt = {
+        "task": "Choose which declared functions move into a distinct module. Mark an owner true to move it; "
+                "false keeps it in the command module. At least one function must move. The command adapter "
+                "stays in its module. You may move every function. Choose redesign only if changing ownership "
+                "cannot address the brief, or abstain when the layout is unresolved.",
+        "checked_layout": check,
+        "brief": brief,
+        "draft": original["choice"],
+    }
+    operation = "project_partition_selection"
+    call = build._ask(folder, result, model_key, operation, prompt, form, chat)
+    if call is None:
+        return {"outcome": "refused", "code": result["residuals"][-1]["code"]}
+    identity = call["identity"]
+    status = premises.independence(original["author"], identity)
+    if status != "known":
+        code = "project:partition_selection_reused_identity"
+        result["residuals"].append(build._residual(code, status))
+        return {"outcome": "refused", "code": code}
+    raw = call["value"]
+    result["partition_revision"] = {"choice": raw, "check": check, "prior_author": original["author"], "author": identity}
+    return {"outcome": raw["outcome"], "identity": identity, "raw": raw}
 
 
 def resolve(choice: dict, warrant: dict | None = None) -> dict:

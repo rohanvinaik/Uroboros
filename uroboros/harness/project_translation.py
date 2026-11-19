@@ -150,6 +150,41 @@ def _public_interface(public, cli):
     }
 
 
+def _moved_predecessor(translation):
+    record = translation.get("partition_revision")
+    warrant = translation.get("partition_constraint")
+    if not isinstance(record, dict) or not isinstance(warrant, dict) or "basis" not in warrant:
+        return None
+    scoped = "choice" in record
+    raw = record["choice"] if scoped else record
+    if not isinstance(raw, dict) or raw.get("outcome") != "move_owners":
+        return None
+    operation = "project_partition_selection" if scoped else "project_translation"
+    proposal = next((call for call in translation["calls"] if call.get("operation") == operation
+                     and call.get("outcome") == "admitted" and call.get("value") == raw), None)
+    if proposal is None:
+        return None
+    prior = {"code": "layout:module_count", "layout": warrant["layout"], "cli": warrant["cli"],
+             "identity": warrant["proposal"], "partition_basis": warrant["basis"]}
+    brief = translation["original"]["prose"]
+    checked = project_partition.constraint([prior], brief=brief, form=proposal_form(read_interface(brief)),
+                                           declarations=_declarations)
+    if "basis" not in (checked or {}):
+        return None
+    author = checked["basis"]["author"]
+    if premises.independence(author, proposal["identity"]) != "known":
+        return None
+    if scoped:
+        public_check = {key: value for key, value in warrant.items() if key != "basis"}
+        if record != {"choice": raw, "check": public_check, "prior_author": author, "author": proposal["identity"]}:
+            return None
+    else:
+        if raw.get("basis") != checked["proposal"]:
+            return None
+        raw = {key: value for key, value in raw.items() if key != "basis"}
+    return proposal, project_partition.resolve(raw, checked), [author]
+
+
 def behavior_basis(translation):
     """Extract a reviewed prose failure or an explicitly unreviewed compiler refusal."""
     if translation.get("stage") != "draft" or translation.get("code") != "project:semantic_residual":
@@ -158,14 +193,30 @@ def behavior_basis(translation):
     proposal = next((call for call in calls if call.get("operation") == "project_translation" and call.get("outcome") == "admitted"), None)
     review = next((call for call in calls if call.get("operation") == "project_translation_review"
                    and call.get("outcome") == "admitted" and (call.get("value") or {}).get("decision") == "confirm"), None)
-    if proposal is None:
+    saved = translation.get("partition_revision") or {}
+    raw_move = saved.get("choice", saved) if isinstance(saved, dict) else None
+    if not isinstance(raw_move, dict):
         return None
-    raw = proposal["value"]
-    choice = project_partition.resolve(raw) if translation.get("partition_constraint") else raw
+    move = raw_move.get("outcome") == "move_owners"
+    inherited = {}
+    if move:
+        try:
+            predecessor = _moved_predecessor(translation)
+        except (KeyError, TypeError, ValueError):
+            return None
+        if predecessor is None:
+            return None
+        proposal, choice, authors = predecessor
+        inherited = {"prior_authors": authors}
+    elif proposal is not None:
+        raw = proposal["value"]
+        choice = project_partition.resolve(raw) if translation.get("partition_constraint") else raw
+    else:
+        return None
     if choice.get("outcome") == "composed":
         if any(call.get("operation") == "project_translation_review" for call in calls):
             return None
-        return {"choice": choice, "proposer": proposal["identity"], "reviewer": None}
+        return {"choice": choice, "proposer": proposal["identity"], "reviewer": None, **inherited}
     if review is None or choice.get("outcome") != "proposed" or premises.independence(proposal["identity"], review["identity"]) != "known":
         return None
     try:
@@ -174,7 +225,24 @@ def behavior_basis(translation):
             return None
     except (KeyError, IndexError, TypeError, ValueError):
         return None
-    return {"choice": choice, "proposer": proposal["identity"], "reviewer": review["identity"]}
+    if any(premises.independence(author, review["identity"]) != "known" for author in inherited.get("prior_authors", [])):
+        return None
+    return {"choice": choice, "proposer": proposal["identity"], "reviewer": review["identity"], **inherited}
+
+
+def _revision_basis(brief, previous, form):
+    current = previous[-1].get("behavior_basis") if previous else None
+    if not isinstance(current, dict) or "prior_authors" not in current:
+        return project_behavior_repair.prepare(brief, previous, form, _declarations, _render_behaviors)
+    inherited = current["prior_authors"]
+    if not isinstance(inherited, list) or len(inherited) != 1:
+        return None
+    standard = {key: value for key, value in current.items() if key != "prior_authors"}
+    last = {**previous[-1], "behavior_basis": standard}
+    prepared = project_behavior_repair.prepare(brief, [*previous[:-1], last], form, _declarations, _render_behaviors)
+    if prepared is None or any(premises.independence(inherited[0], other) != "known" for other in prepared["prior_identities"]):
+        return None
+    return {**prepared, "prior_identities": [*prepared["prior_identities"], *inherited]}
 
 
 def translate(brief: str, directory: Path, model_key: str, previous: list, chat=None, *, taste=False) -> dict:
@@ -186,11 +254,11 @@ def translate(brief: str, directory: Path, model_key: str, previous: list, chat=
     except ValueError as error:
         result.update(stage="interface", code=str(error), residuals=[{"code": str(error), "detail": reading}])
         return result
-    revision_basis = project_behavior_repair.prepare(brief, previous, form, _declarations, _render_behaviors)
+    revision_basis = _revision_basis(brief, previous, form)
     partition = project_partition.constraint(previous, brief=brief, form=form, declarations=_declarations)
     if partition:
         result["partition_constraint"] = partition
-        form = project_partition.wire_form(form, partition)
+        form = project_partition.wire_form(form)
     request = {
         "task": "Design the project from the original brief. Choose composed behavior when the available typed operations express its exact obligations. Specify each function's result, refusals, boundaries and calls. Use prose where the typed operations cannot state an obligation. Do not write Python bodies.",
         "brief": brief, "interface_reading": reading,
@@ -208,10 +276,8 @@ def translate(brief: str, directory: Path, model_key: str, previous: list, chat=
     if partition:
         request["required_layout_revision"] = {
             "evidence": {key: value for key, value in partition.items() if key != "basis"},
-            "task": "The previous design put every function in the command module. A move_owners reply, when available, keeps "
-                    "all existing declarations and changes only ownership. Copy the proposal identity into basis, choose a "
-                    "new module, and mark every declared name in owners true or false, with at least one true. The CLI stays "
-                    "in its original module. For a complete redesign, give public a separate_module or provide one "
+            "task": "The previous design put every function in the command module. In a full redesign, "
+                    "give public a separate_module or provide one "
                     "separate_helper and list each other helper once. You may abstain.",
         }
     if taste:
@@ -235,10 +301,26 @@ def translate(brief: str, directory: Path, model_key: str, previous: list, chat=
         authors = revision["identities"]
         result["behavior_traces"] = revision["traces"]
     else:
-        call = build._ask(directory, result, model_key, "project_translation", request, form, chat)
-        if call is None:
+        scoped = project_partition.select(directory, result, model_key, brief, partition, chat) if partition and "basis" in partition else None
+        if scoped is not None and scoped["outcome"] in {"refused", "abstain"}:
+            code = scoped.get("code", "project:partition_abstained")
+            result.update(stage="layout_revision", code=code)
+            if scoped["outcome"] == "abstain":
+                result["residuals"].append(build._residual(code, scoped["raw"]["reason"]))
             return result
-        raw = call["value"]
+        if scoped is not None:
+            partition_author = partition["basis"]["author"]
+        if scoped is not None and scoped["outcome"] == "move_owners":
+            raw = scoped["raw"]
+            authors = [scoped["identity"]]
+        else:
+            if scoped is not None:
+                request["layout_selection"] = result["partition_revision"]
+            call = build._ask(directory, result, model_key, "project_translation", request, form, chat)
+            if call is None:
+                return result
+            raw = call["value"]
+            authors = [call["identity"], scoped["identity"]] if scoped is not None else [call["identity"]]
         if raw["outcome"] == "abstain":
             result.update(code="project:translation_abstained", residuals=[{"code": "project:translation_abstained", "detail": raw["reason"]}])
             return result
@@ -248,10 +330,6 @@ def translate(brief: str, directory: Path, model_key: str, previous: list, chat=
             code = str(error)
             result.update(stage="layout", code=code, proposal=raw, residuals=[{"code": code}])
             return result
-        if raw["outcome"] == "move_owners":
-            partition_author = partition["basis"]["author"]
-            result["partition_revision"] = raw
-        authors = [call["identity"]]
     bindings, functions, layout, cli = _declarations(choice)
     spec = {"path": "project_unit.py", "doc": brief, "functions": functions}
     encoded = repair.candidate_key(choice)
@@ -279,7 +357,8 @@ def translate(brief: str, directory: Path, model_key: str, previous: list, chat=
         rendered = {"rendered_functions": functions, "expression_helper_calls": relationships}
     elif choice["outcome"] == "behavior_revision" and revision_basis is not None:
         rendered = {"rendered_functions": functions, "revision_basis": revision_basis["identity"],
-                    "revision_standing": revision_basis["standing"]}
+                    "revision_standing": revision_basis["standing"],
+                    "revision_prior_authors": revision_basis["prior_identities"]}
     else:
         rendered = {}
     review = project_review.review(directory, result, model_key, {

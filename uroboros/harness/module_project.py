@@ -46,6 +46,12 @@ def _summary(report):
     partition_basis = project_partition.basis(translation)
     if partition_basis is not None:
         summary["partition_basis"] = partition_basis
+    partition_revision = translation.get("partition_revision")
+    if (isinstance(partition_revision, dict) and {"choice", "check", "author"} <= partition_revision.keys()
+            and isinstance(partition_revision["check"], dict) and "proposal" in partition_revision["check"]):
+        summary["partition_choice"] = {"choice": partition_revision["choice"],
+                                       "basis": partition_revision["check"]["proposal"],
+                                       "author": partition_revision["author"]}
     if report["code"] == "project:semantic_residual" and translation.get("stage") == "draft":
         basis = project_translation.behavior_basis(translation)
         if basis is not None:

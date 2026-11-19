@@ -8,10 +8,16 @@ from pathlib import Path
 import pytest
 
 from tests.test_build import AGREE, MODEL, _chat
-from tests.test_module_project import BRIEF, proposal
+from tests.test_module_project import (  # noqa: F401 — shared public CLI fixture
+    BRIEF,
+    proposal,
+    read_report,
+    world,
+)
 from uroboros.harness import (
     local_calls,
     module_layout,
+    module_project,
     project_partition,
     project_translation,
 )
@@ -128,8 +134,8 @@ def test_scoped_move_changes_only_owners_and_preserves_cli_and_prose(tmp_path, o
     original, prior, form = retained_partition(tmp_path)
     warrant = check_basis(prior, form)
     assert warrant["basis"]["choice"] == original
-    move = {"outcome": "move_owners", "basis": prior["identity"], "module": "logic", "owners": owners}
-    revised_form = project_partition.wire_form(form, warrant)
+    move = {"outcome": "move_owners", "module": "logic", "owners": owners}
+    revised_form = {"anyOf": project_partition._moves(warrant)}
     assert local_calls.matches(move, revised_form)
     assert sum(local_calls.matches(move, branch) for branch in revised_form["anyOf"]) == 1
     resolved = project_partition.resolve(move, warrant)
@@ -165,10 +171,11 @@ def test_bad_retained_basis_cannot_authorize_scoped_move(tmp_path, case):
         prior["identity"] = project_partition._digest(project_partition.repair.candidate_key(basis))
     warrant = check_basis(prior, form, brief=brief)
     assert "basis" not in warrant
-    scoped = {"outcome": "move_owners", "basis": prior["identity"], "module": "logic",
+    scoped = {"outcome": "move_owners", "module": "logic",
               "owners": {"measure": True, "width": True}}
-    assert not local_calls.matches(scoped, project_partition.wire_form(form, warrant))
-    assert local_calls.matches({"outcome": "abstain", "reason": "Unresolved."}, project_partition.wire_form(form, warrant))
+    assert not project_partition._moves(warrant)
+    assert not local_calls.matches(scoped, project_partition.wire_form(form))
+    assert local_calls.matches({"outcome": "abstain", "reason": "Unresolved."}, project_partition.wire_form(form))
     with pytest.raises(ValueError, match="layout:partition_basis"):
         project_partition.resolve(scoped, warrant)
 
@@ -180,8 +187,8 @@ def test_bad_retained_basis_cannot_authorize_scoped_move(tmp_path, case):
 def test_move_subset_disallows_ambiguous_or_unlisted_choices(tmp_path, owners):
     _, prior, form = retained_partition(tmp_path)
     warrant = check_basis(prior, form)
-    move = {"outcome": "move_owners", "basis": prior["identity"], "module": "logic", "owners": owners}
-    assert not local_calls.matches(move, project_partition.wire_form(form, warrant))
+    move = {"outcome": "move_owners", "module": "logic", "owners": owners}
+    assert not local_calls.matches(move, {"anyOf": project_partition._moves(warrant)})
     with pytest.raises(ValueError, match="layout:partition_choice"):
         project_partition.resolve(move, warrant)
 
@@ -189,26 +196,32 @@ def test_move_subset_disallows_ambiguous_or_unlisted_choices(tmp_path, owners):
 def test_wrong_basis_and_reserved_module_refuse(tmp_path):
     _, prior, form = retained_partition(tmp_path)
     warrant = check_basis(prior, form)
-    move = {"outcome": "move_owners", "basis": "unrelated", "module": "logic", "owners": {"measure": True, "width": True}}
-    assert not local_calls.matches(move, project_partition.wire_form(form, warrant))
+    move = {"outcome": "move_owners", "module": "logic", "owners": {"measure": True, "width": True}}
+    assert not local_calls.matches({**move, "basis": "unrelated"}, {"anyOf": project_partition._moves(warrant)})
     with pytest.raises(ValueError, match="layout:partition_basis"):
-        project_partition.resolve(move, warrant)
+        project_partition.resolve(move)
     with pytest.raises(ValueError, match="layout:partition_module"):
-        project_partition.resolve({**move, "basis": prior["identity"], "module": "sys"}, warrant)
+        project_partition.resolve({**move, "module": "sys"}, warrant)
 
 
 def test_move_reaches_independent_whole_review_and_normal_authoring(tmp_path):
     original, prior, _ = retained_partition(tmp_path / "old")
     folder = tmp_path / "new"
     folder.mkdir()
-    move = {"outcome": "move_owners", "basis": prior["identity"], "module": "logic",
+    move = {"outcome": "move_owners", "module": "logic",
             "owners": {"measure": True, "width": True}}
     result = project_translation.translate(BRIEF, folder, MODEL, [prior], _chat(move, AGREE, AGREE, AGREE))
     assert result["code"] == "project:ready", result["residuals"]
-    assert result["proposal"] == result["partition_revision"] == move
+    assert result["proposal"] == result["partition_revision"]["choice"] == move
     proposed, reviewed, *_ = result["calls"]
     request = json.loads(reviewed["request"]["payload"]["messages"][0]["content"])
-    assert request["partition_revision"] == move
+    assert request["partition_revision"] == result["partition_revision"]
+    assert request["partition_revision"]["check"]["proposal"] == prior["identity"]
+    assert request["partition_revision"]["author"] == proposed["identity"]
+    assert request["partition_revision"]["prior_author"] == prior["partition_basis"]["author"]
+    assert [c["operation"] for c in result["calls"]] == [
+        "project_partition_selection", "project_translation_review", "build_confirm", "build_confirm",
+    ]
     assert request["proposal"] == project_partition.resolve(move, result["partition_constraint"])
     assert request["proposal"]["command"] == original["command"]
     assert reviewed["identity"] not in (proposed["identity"], prior["partition_basis"]["author"])
@@ -225,5 +238,105 @@ def test_declined_or_wrong_basis_move_never_reaches_review(tmp_path, branch):
     }
     result = project_translation.translate(BRIEF, folder, MODEL, [prior], _chat(choice))
     assert len(result["calls"]) == 1 and not (folder / "draft.json").exists()
-    expected = "project:translation_abstained" if branch == "decline" else "build:call:schema_violation"
+    expected = "project:partition_abstained" if branch == "decline" else "build:call:schema_violation"
     assert result["residuals"][0]["code"] == expected
+
+
+@pytest.mark.parametrize("reply,code,count", [
+    ({"outcome": "abstain", "reason": "Layout unresolved."}, "project:partition_abstained", 2),
+    (RuntimeError("layout transport failed"), "build:call:error", 2),
+    ({"outcome": "redesign", "reason": "Need different helper behavior."}, "project:translation_abstained", 3),
+])
+def test_public_project_only_explicit_redesign_opens_full_question_and_restores(request, reply, code, count):
+    _, root, responses, requests, invoke = request.getfixturevalue("world")
+    original = proposal()
+    original["public"]["implementation_module"] = original["command"]["module"]
+    original["helpers"][0]["implementation_module"] = original["command"]["module"]
+    responses.extend([original, reply])
+    if count == 3:
+        responses.append({"outcome": "abstain", "reason": "No usable redesigned behavior."})
+    status, result = invoke(budget=2)
+    assert status == 1 and result["code"] == code
+    assert len(requests) == count and not responses
+    revision = read_report(root, 1)["translation"]
+    assert revision["calls"][0]["operation"] == "project_partition_selection"
+    assert not (root / "design_02").exists()
+    if count == 3:
+        scoped, full = revision["calls"]
+        assert full["operation"] == "project_translation" and scoped["value"] == reply
+        full_request = json.loads(full["request"]["payload"]["messages"][0]["content"])
+        assert full_request["layout_selection"]["choice"] == reply
+    status, restored = invoke("--resume", budget=2)
+    assert status == 1 and restored == {**result, "restored": True}
+    assert len(requests) == count
+
+
+def test_scoped_move_can_lead_to_unconfirmed_behavior_repair(tmp_path):
+    composed = proposal()
+    composed.update(outcome="composed", helpers=[])
+    composed["public"].pop("prose")
+    composed["public"].update(implementation_module=composed["command"]["module"],
+                              behavior={"kind": "expression", "steps": [{"kind": "length"}]})
+    old, moved, revised = (tmp_path / kind for kind in ("old", "moved", "revised"))
+    for path in (old, moved, revised):
+        path.mkdir()
+    initial = project_translation.translate(BRIEF, old, MODEL, [], _chat(composed))
+    previous = module_project._summary({"code": initial["code"], "translation": initial})
+    move = {"outcome": "move_owners", "module": "logic", "owners": {"measure": True}}
+    middle = project_translation.translate(BRIEF, moved, MODEL, [previous], _chat(move))
+    assert middle["code"] == "project:semantic_residual" and not middle["confirmations"]
+    assert [call["operation"] for call in middle["calls"]] == ["project_partition_selection"]
+    intermediate = module_project._summary({"code": middle["code"], "translation": middle})
+    prior = intermediate["behavior_basis"]
+    assert prior["reviewer"] is None and prior["choice"]["public"]["implementation_module"] == "logic"
+    origins = [middle["calls"][0]["identity"], initial["calls"][0]["identity"]]
+    assert [prior["proposer"], *prior["prior_authors"]] == origins
+    replacement = {"outcome": "replace", "behavior": {"kind": "tree", "root": {"kind": "length", "parameter": "text"}}}
+    result = project_translation.translate(BRIEF, revised, MODEL, [previous, intermediate], _chat(replacement, AGREE, AGREE))
+    assert result["code"] == "project:ready", result["residuals"]
+    assert [call["operation"] for call in result["calls"]] == [
+        "project_behavior_revision", "project_translation_review", "build_confirm",
+    ]
+    review = result["calls"][1]
+    prompt = json.loads(review["request"]["payload"]["messages"][0]["content"])
+    assert prompt["revision_standing"] == "unconfirmed" and prompt["revision_prior_authors"] == origins
+    assert review["identity"] not in origins
+    assert result["layout_check"]["edges"] == {"logic": [], "measure_cmd": ["logic"]}
+
+
+def test_legacy_raw_move_can_still_be_summarized():
+    legacy = {"partition_revision": {"outcome": "move_owners", "basis": "old", "module": "logic", "owners": {"measure": True}}}
+    summary = module_project._summary({"code": "layout:module_cycle", "translation": legacy})
+    assert summary["code"] == "layout:module_cycle" and "partition_choice" not in summary
+
+
+def test_incomplete_scoped_wire_does_not_open_another_question(tmp_path):
+    _, prior, _ = retained_partition(tmp_path / "old")
+    folder = tmp_path / "revision"
+    folder.mkdir()
+    wire = []
+
+    def partial(_endpoint, payload, _timeout, _api):
+        wire.append(payload)
+        return "{", {"done_reason": "length"}
+
+    result = project_translation.translate(BRIEF, folder, MODEL, [prior], partial)
+    assert result["stage"] == "layout_revision" and result["code"].startswith("build:call:")
+    assert len(wire) == 1
+    [call] = json.loads((folder / "calls.json").read_text())
+    assert call["operation"] == "project_partition_selection"
+    assert call["records"]["records"][0]["content"] == "{"
+    assert not (folder / "draft.json").exists()
+
+
+def test_old_author_identity_cannot_choose_a_scoped_layout(tmp_path, monkeypatch):
+    _, prior, _ = retained_partition(tmp_path / "old")
+    folder = tmp_path / "revision"
+    folder.mkdir()
+    move = {"outcome": "move_owners", "module": "logic", "owners": {"measure": True, "width": True}}
+    monkeypatch.setattr(local_calls, "ask", lambda *_args, **_kwargs: {
+        "outcome": "admitted", "value": move, "identity": prior["partition_basis"]["author"],
+    })
+    result = project_translation.translate(BRIEF, folder, MODEL, [prior], _chat())
+    assert result["code"] == "project:partition_selection_reused_identity"
+    assert len(result["calls"]) == 1 and "partition_revision" not in result
