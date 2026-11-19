@@ -204,6 +204,10 @@ def test_static_body_refusal_can_be_revised_with_real_observations_on_the_same_s
     _, original, first_trial, retry, final, independent, *_ = result["calls"]
     assert retry["function"] == final["function"] == "total" and independent["operation"] == "project_translation_review"
     ask = _prompt(retry)
+    assert "minimal executable example that tests just that claim" in ask["task"]
+    assert "simplify the application and choose your own literal inputs" in ask["task"]
+    assert "If the current evidence suffices, make an ordinary scoped design choice" in ask["task"]
+    assert ask["task"] != _prompt(original)["task"] == _prompt(final)["task"]
     revision = ask["experiment_revision"]
     assert revision["exclusion"] == "definition" and revision["definition_sha256"] == hashlib.sha256(UNSUPPORTED["definition"].encode()).hexdigest()
     assert revision["origin"] == first_trial["identity"] and ask["objection"]["origin"] == original["identity"]
@@ -247,6 +251,7 @@ def test_runtime_limits_partial_observations_and_compile_errors_do_not_authorize
     assert "refusal_revision" not in result["behavior_revision"]
     assert result["code"] == "project:behavior_revision_abstained"
     assert "experiment_revision" not in _prompt(result["calls"][-1])
+    assert _prompt(result["calls"][-1])["task"] == _prompt(result["calls"][-2])["task"]
 
 
 def test_second_static_refusal_terminates_experiment_budget(tmp_path):
@@ -258,3 +263,20 @@ def test_second_static_refusal_terminates_experiment_budget(tmp_path):
     form = result["calls"][-1]["request"]["payload"]["format"]["properties"]["answer"]
     assert not local_calls.matches(EXPERIMENT, form) and local_calls.matches(STOP, form)
     assert result["behavior_revision"]["call_budget"] == 5
+
+
+def test_retry_without_an_encodable_experiment_keeps_the_scoped_design_task(tmp_path, monkeypatch):
+    ordinary_form = project_behavior_inquiry._form
+
+    def bounded_form(frame, **limits):
+        if limits.get("excluded_definitions"):
+            raise ValueError("inquiry_schema:exclusion_too_large")
+        return ordinary_form(frame, **limits)
+
+    monkeypatch.setattr(project_behavior_inquiry, "_form", bounded_form)
+    result = _run(tmp_path, UNSUPPORTED, STOP, budget=2)
+    _, trial, decision = result["calls"]
+    assert result["code"] == "project:behavior_revision_abstained"
+    assert _prompt(decision)["experiment_revision"]["exclusion"] == "unavailable"
+    assert _prompt(decision)["task"] == _prompt(trial)["task"]
+    assert not local_calls.matches(EXPERIMENT, decision["request"]["payload"]["format"]["properties"]["answer"])

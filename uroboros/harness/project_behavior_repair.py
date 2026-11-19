@@ -395,6 +395,13 @@ def _decision(basis, current, request, form, experiment, reconsider, allow_retry
         choices = {"anyOf": [*revision["forms"], *form["anyOf"]]}
         evidence["scope"] = "These refusals concern the tool's ability to execute the selected definition and calls. No behavior was observed."
         request_with_evidence = {**followup, "python_observations": evidence}
+        if revision["forms"]:
+            request_with_evidence["task"] = (
+                "Choose the next step for this declaration. If one claim in your objection or one uncertainty about Python "
+                "still matters, choose experiment. Write a minimal executable example that tests just that claim under "
+                "this function's signature. You may simplify the application and choose your own literal inputs. "
+                "If the current evidence suffices, make an ordinary scoped design choice. Use the original brief for intended behavior."
+            )
         retried = _ask_scoped(directory, result, model_key, chat, name, request_with_evidence, choices, [*prior, *contributors])
         if retried is None or retried["value"]["outcome"] != "experiment":
             return retried, contributors
