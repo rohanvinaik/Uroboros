@@ -187,3 +187,70 @@ def test_model_can_skip_retry_and_maintain_original_redesign(tmp_path, monkeypat
     assert result["withdrawal"] == {"initial": "redesign", "evidence_route": "no_new_runtime_observation",
                                     "final_scoped_choice": "redesign", "disposition": "redesign"}
     assert result["code"] == "project:translation_abstained"
+
+
+def test_paired_cpython_replays_only_the_model_calls_and_changes_one_field(tmp_path, monkeypatch):
+    if probe.detective.sandbox_state() != "sandboxed":
+        pytest.skip("paired specimen requires kernel sandbox")
+    monkeypatch.setattr(probe.model, "chat", lambda *_: pytest.fail("preparation reached inference"))
+    for name, switches in (("base", []), ("paired", ["--paired-python"])):
+        assert probe.main(["--retry-refusal", *switches, "--out", str(tmp_path / name)]) == 0
+    base, paired = (tmp_path / name for name in ("base", "paired"))
+    before, after = (json.loads((p / "first-live.request.json").read_bytes()) for p in (base, paired))
+    earlier, exposed = (probe.earlier._question(req["payload"]) for req in (before, after))
+    facts = exposed.pop(probe.PAIRED_FIELD)
+    assert facts == json.loads((paired / "probe.json").read_bytes())[probe.PAIRED_FIELD]
+    assert [r["observation"]["status"] for r in exposed["python_observations"]["observations"]] == ["refused", "refused"]
+    assert facts["origin"] == exposed["python_observations"]["origin"]
+    assert facts["observations"][0]["observation"] == {"status": "returned", "value": {"type": "int", "value": "2"}}
+    assert facts["observations"][1]["observation"] == {"status": "raised", "exception": {"type": "ValueError", "message": "invalid span"}}
+    [_, model_experiment] = json.loads((paired / "offline-prefix/calls.json").read_bytes())
+    assert (base / "offline-prefix/calls.json").read_bytes() == (paired / "offline-prefix/calls.json").read_bytes()
+    receipt = json.loads((paired / "paired-cpython-receipt.json").read_bytes())
+    assert receipt["exposure"] == facts and receipt["archive_sha256"] == probe.TRIAL_SHA
+    assert facts["origin"] == model_experiment["identity"]
+    assert [r["call"] for r in facts["observations"]] == model_experiment["value"]["calls"]
+    assert receipt["definition_sha256"] == hashlib.sha256(model_experiment["value"]["definition"].encode()).hexdigest()
+    assert receipt["runtime"]["sandbox"] == "sandboxed"
+    assert earlier == exposed
+    after["payload"]["messages"][0]["content"] = json.dumps(exposed, ensure_ascii=False)
+    assert after == before and probe.helper._digest(before) == probe.BASE_145
+
+
+@pytest.mark.parametrize("failure", ["specimen", "sandbox", "command"])
+def test_paired_diagnostic_fails_before_running_an_unbound_or_uncontained_specimen(monkeypatch, failure):
+    frozen = probe.earlier._archive()
+    frozen["refused_trial"] = probe._trial_archive(frozen)
+    if failure == "specimen":
+        frozen["refused_trial"]["row"]["value"]["calls"][1] = "parse_span('4:8')"
+    monkeypatch.setattr(probe.detective, "sandbox_state", lambda: "opted_out" if failure == "sandbox" else "sandboxed")
+    monkeypatch.setattr(probe.detective, "sandboxed", lambda argv, _folder: argv)
+    monkeypatch.setattr(probe.subprocess, "run", lambda *a, **kw: pytest.fail("unbound or uncontained worker ran"))
+    code = "paired_specimen_changed" if failure == "specimen" else "paired_sandbox_unavailable"
+    with pytest.raises(ValueError, match=code):
+        probe._paired_python(frozen)
+
+
+def test_paired_observation_and_following_transport_fault_have_separate_records(tmp_path, monkeypatch):
+    if probe.detective.sandbox_state() != "sandboxed":
+        pytest.skip("paired specimen requires kernel sandbox")
+    visited = []
+
+    def choose(question):
+        visited.append(probe.PAIRED_FIELD in question)
+        if len(visited) == 1:
+            return {"outcome": "redesign", "reason": "Changing this declaration still requires another design."}
+        raise probe.model.TransportError("synthetic downstream transport fault")
+
+    _script(monkeypatch, choose)
+    report = probe.execute(tmp_path / "paired", "test", retry_refusal=True, paired_python=True)
+    assert visited == [True, False] and report["model_calls"] == 2
+    assert report["status"] == "incomplete_transport" and report["cost_by_live_call"][-1] is None
+    assert report["decision_after_paired_observations"]["selection"]["outcome"] == "redesign"
+    assert report["decision_after_paired_observations"]["seat"] == "admitted"
+    assert not report["observed_int"] and not report["observed_value_error"]
+
+
+def test_paired_python_requires_the_recorded_refusal(tmp_path):
+    result = probe.execute(tmp_path / "unbound", paired_python=True)
+    assert result["model_calls"] == 0 and result["error"] == "objection_probe:paired_requires_retry"
