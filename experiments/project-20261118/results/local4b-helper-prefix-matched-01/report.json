@@ -1,0 +1,176 @@
+{
+  "status": "completed",
+  "model_calls": 2,
+  "historical": {
+    "helper": {
+      "status": "unreadable",
+      "frame": {
+        "name": "charge_impl",
+        "inputs": [
+          [
+            "text",
+            "str"
+          ]
+        ],
+        "return_type": "int",
+        "module": "stamp_rate_impl"
+      }
+    },
+    "edges": {
+      "outcome": "unmeasured"
+    },
+    "findings": [
+      {
+        "code": "project:behavior_call_arity",
+        "detail": {
+          "section": "result",
+          "index": 0,
+          "step": {
+            "kind": "call",
+            "name": "length_impl"
+          }
+        },
+        "function": "charge_impl"
+      },
+      {
+        "code": "project:behavior_operand_count",
+        "detail": {
+          "section": "result",
+          "index": 0,
+          "step": {
+            "kind": "length"
+          }
+        },
+        "function": "length_impl"
+      }
+    ],
+    "admission": "unmeasured",
+    "independent_acceptance": "unmeasured",
+    "functions": [
+      "charge",
+      "charge_impl",
+      "length_impl"
+    ],
+    "readable": [
+      "charge"
+    ],
+    "stage": "behavior"
+  },
+  "arms": {
+    "without_helper": {
+      "author": {
+        "kind": "model",
+        "model": "qwen3.5:4b",
+        "call": "project_translation:ad7b8ae05735484e9c3635d5153f8042"
+      },
+      "helper": {
+        "status": "unobserved"
+      },
+      "edges": {
+        "outcome": "unmeasured"
+      },
+      "findings": [
+        {
+          "outcome": "refused",
+          "code": "project:duplicate_binding",
+          "detail": "length"
+        }
+      ],
+      "admission": "unmeasured",
+      "independent_acceptance": "unmeasured",
+      "stage": "bindings",
+      "telemetry": {
+        "prompt_tokens": 1819,
+        "output_tokens": 515,
+        "eval_ms": 13359.3,
+        "total_ms": 18057.6,
+        "load_ms": 2359.8,
+        "done_reason": "stop",
+        "api": "ollama"
+      },
+      "reported_tokens": {
+        "prompt": 1819,
+        "output": 515
+      }
+    },
+    "with_helper": {
+      "author": {
+        "kind": "model",
+        "model": "qwen3.5:4b",
+        "call": "project_translation:b1ce4b830e6e45799a1a674c87405a98"
+      },
+      "helper": {
+        "status": "unreadable",
+        "frame": {
+          "name": "charge_impl",
+          "inputs": [
+            [
+              "text",
+              "str"
+            ]
+          ],
+          "return_type": "int",
+          "module": "stamp_rate_impl"
+        }
+      },
+      "edges": {
+        "outcome": "unmeasured"
+      },
+      "findings": [
+        {
+          "code": "project:behavior_call_arity",
+          "detail": {
+            "section": "result",
+            "index": 0,
+            "step": {
+              "kind": "call",
+              "name": "charge_impl"
+            }
+          },
+          "function": "charge"
+        },
+        {
+          "code": "project:behavior_unknown_helper",
+          "detail": {
+            "section": "result",
+            "index": 0,
+            "step": {
+              "kind": "call",
+              "name": "length"
+            }
+          },
+          "function": "charge_impl"
+        }
+      ],
+      "admission": "unmeasured",
+      "independent_acceptance": "unmeasured",
+      "functions": [
+        "charge",
+        "charge_impl"
+      ],
+      "readable": [],
+      "stage": "behavior",
+      "telemetry": {
+        "prompt_tokens": 2155,
+        "output_tokens": 365,
+        "eval_ms": 10028.2,
+        "total_ms": 12341.8,
+        "load_ms": 4.0,
+        "done_reason": "stop",
+        "api": "ollama"
+      },
+      "reported_tokens": {
+        "prompt": 2155,
+        "output": 365
+      }
+    }
+  },
+  "order": [
+    "without_helper",
+    "with_helper"
+  ],
+  "request_sha256": {
+    "without_helper": "9d081fce5bee50258eefe0cabcc663902cc838b74d6ab8605cf849c7cc34aa34",
+    "with_helper": "f58010cd6546a6a72a7678fd82f1101d10af71b1f9ccbeca30e9fc3898a9a74c"
+  }
+}

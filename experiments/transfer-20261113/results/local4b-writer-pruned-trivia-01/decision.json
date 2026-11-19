@@ -1,0 +1,100 @@
+{
+  "format": "uroboros.writer-source-handoff-probe/1",
+  "arm": "behavioral",
+  "representation": "definition",
+  "model_calls": 1,
+  "source_archive_sha256": "44955023fa693f37fa17494f4cf606df7e7fb135df9c7adc5284f13695108cfb",
+  "literal_archive_sha256": "b031b954f0b8d11245002dc17bab7c0a95d968be84bb3da540da6fc724e8f082",
+  "repair_archive_sha256": "a85f188374cb60207fbdc887211c979b1fdf5b8aa721a3c69dcfecf1dd8b28db",
+  "source_handoff": {
+    "code": "writer_source:contradicts",
+    "basis": "95d32e4f1a48ef6a653f2ac693ad5bebce6bce0d7336c9b98c3225e9bbea02db",
+    "standing": "fresh_contradiction",
+    "source": {
+      "sha256": "bbb4cc3f1ed6324f54d14495a52c78d18fdbea9503758778f2297ba0a65c29a0",
+      "bytes": 541,
+      "definition": "def field_lengths(text: str) -> list:\n    acc = []\n    i = 0\n    n = len(text)\n    while i < n:\n        if text[i] == ',':\n            acc.append(0)\n            i += 1\n        elif text[i] == '\\\\':\n            j = i + 1\n            if j >= n:\n                raise ValueError('trailing backslash')\n            a = text[j]\n            if a not in ',\\\\':\n                raise ValueError('invalid escape {a!r}')\n            acc.append(len(text[i:j]))\n            i += 2\n        else:\n            acc.append(0)\n            i += 1\n    return acc"
+    },
+    "record": {
+      "round": "play",
+      "file": "calls.jsonl",
+      "function": "field_lengths"
+    },
+    "witnesses": [
+      {
+        "call": "field_lengths(text='a\\\\,b,c')",
+        "observed": {
+          "returns": "[0, 1, 0, 0, 0]"
+        },
+        "verdict": "contradicts:relation:definition",
+        "expected": "[3, 1]",
+        "clause": "The result is exactly the stated mathematical value.",
+        "by": [
+          "definition"
+        ]
+      },
+      {
+        "call": "field_lengths(text='x\\\\\\\\y,')",
+        "observed": {
+          "returns": "[0, 1, 0, 0]"
+        },
+        "verdict": "contradicts:relation:definition",
+        "expected": "[3, 0]",
+        "clause": "The result is exactly the stated mathematical value.",
+        "by": [
+          "definition"
+        ]
+      }
+    ]
+  },
+  "status": "completed",
+  "behavioral_input": "behavioral-input.json",
+  "source_choice": {
+    "control_sha256": "e5b095136dad799373fd05454a355c2f94642c67ef4a8669c66d8a7ab152ab83",
+    "exclusions": [
+      {
+        "sha256": "bbb4cc3f1ed6324f54d14495a52c78d18fdbea9503758778f2297ba0a65c29a0",
+        "standing": "fresh_contradiction",
+        "code": "writer_source:contradicts",
+        "terminal_trivia": "ascii_space_tab_cr_lf"
+      },
+      {
+        "sha256": "da07554d7f1d464c167137399888cb93950ac5c5212dc6585e7a5419fd36bcb2",
+        "standing": "representation_refusal",
+        "code": "writer_source:execution_policy:inquiry:syntax_not_allowed:JoinedStr",
+        "terminal_trivia": "ascii_space_tab_cr_lf"
+      }
+    ]
+  },
+  "source_revision": "a18b8d8ec4a7ed5df049c43d85dd24f0d85ead18",
+  "decision": {
+    "parsed_reply": true,
+    "fill": "not_attempted",
+    "route": "writer_source:definition_shape",
+    "witnesses": [
+      {
+        "call": "field_lengths(text='a\\\\,b,c')",
+        "status": "not_observed"
+      },
+      {
+        "call": "field_lengths(text='x\\\\\\\\y,')",
+        "status": "not_observed"
+      }
+    ],
+    "admission": "unmeasured",
+    "independent_delivery": "unmeasured",
+    "definition_sha256": "b4e9cef01d0c3ceb7723f6d2a1efa38752969073d150166a612eb056c59d8921",
+    "typed_reply": false,
+    "source_checks": [],
+    "raw_reply_sha256": "e8fece3328a993544e03f207488951fb83809063416fa3acebaaec0dd2eb6c3a"
+  },
+  "telemetry": {
+    "prompt_tokens": 2634,
+    "output_tokens": 384,
+    "eval_ms": 37286.5,
+    "total_ms": 45462.4,
+    "load_ms": 4402.7,
+    "done_reason": "stop",
+    "api": "ollama"
+  }
+}
