@@ -254,3 +254,60 @@ def test_paired_observation_and_following_transport_fault_have_separate_records(
 def test_paired_python_requires_the_recorded_refusal(tmp_path):
     result = probe.execute(tmp_path / "unbound", paired_python=True)
     assert result["model_calls"] == 0 and result["error"] == "objection_probe:paired_requires_retry"
+
+
+def test_final_paired_decision_replays_the_actual_native_retry_and_two_refusals(tmp_path, monkeypatch):
+    if probe.detective.sandbox_state() != "sandboxed":
+        pytest.skip("paired specimen requires kernel sandbox")
+    monkeypatch.setattr(probe.model, "chat", lambda *_: pytest.fail("offline replay reached inference"))
+    folder = tmp_path / "final"
+    result = probe.execute(folder, retry_refusal=True, paired_python=True, carry_paired_from=probe.PAIRED_147)
+    assert result["format"] == "uroboros.parser-final-paired-python/1" and result["status"] == "prepared" and result["model_calls"] == 0
+    captured, original, final = probe._archive_members(probe.campaign.HERE / "results/local4b-parser-paired-python-01", probe.PAIRED_147,
+                                                       "translation/calls.json", "wire/call_0000.json", "wire/call_0001.json")
+    prefix = json.loads((folder / "offline-prefix/calls.json").read_bytes())
+    assert len(prefix) == 3
+    assert all(row[k] == actual[k] for row, actual in zip(prefix, captured[:3], strict=True)
+               for k in ("request", "value", "records", "identity", "outcome"))
+    assert prefix[-1]["request"]["payload"] == original["request"]
+    assert prefix[-1]["records"]["records"][0]["content"] == original["raw_response"]["message"]["content"]
+    assert prefix[-1]["historical_replay"] == {"archive_sha256": probe.PAIRED_147, "member": "translation/calls.json", "row": 2, "live": False}
+    request = json.loads((folder / "first-live.request.json").read_bytes())
+    prompt = probe.earlier._question(request["payload"])
+    independent = prompt.pop(probe.PAIRED_FIELD)
+    assert independent == probe.earlier._question(original["request"])[probe.PAIRED_FIELD] == result[probe.PAIRED_FIELD]
+    assert [r["observation"]["status"] for r in independent["observations"]] == ["returned", "raised"]
+    for key, row in zip(("prior_python_observations", "python_observations"), prefix[1:], strict=True):
+        assert prompt[key]["origin"] == row["identity"]
+        assert [r["observation"]["status"] for r in prompt[key]["observations"]] == ["refused", "refused"]
+    request["payload"]["messages"][0]["content"] = json.dumps(prompt, ensure_ascii=False)
+    assert request == {"payload": final["request"], "endpoint": final["endpoint"], "api": final["api"], "timeout_s": final["timeout_seconds"]}
+    assert result["baseline_first_request_sha256"] == probe.helper._digest(request)
+
+
+def test_final_mode_requires_exact_paired_archive_and_only_compares_its_specimen(tmp_path):
+    for index, (paired, digest) in enumerate(((False, probe.PAIRED_147), (True, "0" * 64))):
+        result = probe.execute(tmp_path / str(index), retry_refusal=True, paired_python=paired, carry_paired_from=digest)
+        assert result["model_calls"] == 0 and result["error"] == "objection_probe:paired_archive_unregistered"
+    original = {"definition": "def f(): return 1", "calls": ["f()"]}
+    repeated = {**original, "definition": original["definition"] + "\n"}
+    assert probe._same_specimen(original, repeated)
+    assert not probe._same_specimen(original, {**repeated, "calls": ["f(1)"]})
+    assert not probe._same_specimen(original, {**repeated, "definition": "def f(): return 2\n"})
+
+
+def test_final_paired_measurement_reports_only_the_fresh_scoped_choice(tmp_path, monkeypatch):
+    if probe.detective.sandbox_state() != "sandboxed":
+        pytest.skip("paired specimen requires kernel sandbox")
+    def choose(prompt):
+        assert prompt["python_observations"]["origin"] != prompt[probe.PAIRED_FIELD]["origin"]
+        assert "prior_python_observations" in prompt
+        return {"outcome": "abstain", "reason": "Stop this scripted final decision."}
+
+    _script(monkeypatch, choose)
+    report = probe.execute(tmp_path / "scripted", "test", retry_refusal=True, paired_python=True, carry_paired_from=probe.PAIRED_147)
+    assert report["status"] == "completed" and report["model_calls"] == 1
+    assert [r["selection"]["outcome"] for r in report["parser_decisions"]] == ["abstain"]
+    assert report["decision_after_paired_observations"]["origin"] == report["parser_decisions"][0]["identity"]
+    assert report["baseline_final_choice"]["outcome"] == "redesign"
+    assert not report["observed_int"] and not report["observed_value_error"]

@@ -9,11 +9,14 @@ inference; the default verifies and saves the full follow-up without inference.
 and independently reproduces both tool refusals before the first fresh decision.
 --paired-python adds results from independent CPython execution of that exact
 archived specimen to the first retry question. It requires --retry-refusal.
+--carry-paired-from replays the registered paired retry and exposes its same
+two point observations to the ordinary final decision.
 """
 
 from __future__ import annotations
 
 import argparse
+import ast
 import hashlib
 import json
 import subprocess
@@ -33,6 +36,7 @@ from uroboros.harness import detective, inquiry, local_calls, model, project_tra
 OPERATION = "project_behavior_objection"
 TRIAL_SHA = "f7cd3e9f8be1af2e43a238fd55b81093b0e012bee74866943f66adb42387e081"
 BASE_145 = "97198dc2d58ce5aa21ce0afa4c12599d8f9bfacd055ad7a080dea952ca96135e"
+PAIRED_147 = "0b22b2dc5cae69de70e16c18e66126f7e719d3f8da19d4d7ec7c6961333a863c"
 PAIRED_FIELD = "paired_cpython_observations"
 
 # This harness observes only the precommitted 136 reply and its two literal
@@ -54,23 +58,26 @@ print(json.dumps(fact, allow_nan=False))
 """
 
 
-def _trial_archive(frozen):
-    folder = campaign.HERE / "results/local4b-parser-objection-01"
+def _archive_members(folder, digest, *names):
     archive = folder / "evidence.tar.gz"
     manifest = json.loads((folder / "manifest.json").read_bytes())
-    if campaign.digest(archive) != TRIAL_SHA or manifest["evidence_sha256"] != TRIAL_SHA:
+    if campaign.digest(archive) != digest or manifest["evidence_sha256"] != digest:
         raise ValueError("objection_probe:trial_archive_changed")
+    result = []
     with tarfile.open(archive) as t:
-        def read(name):
+        for name in names:
             raw = t.extractfile("campaign/" + name).read()
             if hashlib.sha256(raw).hexdigest() != manifest["files"][name]:
                 raise ValueError("objection_probe:trial_member_changed")
-            return json.loads(raw)
+            result.append(json.loads(raw))
+    return result
 
-        earlier_decision, trial, later, *_ = read("translation/calls.json")
-        [receipt] = read("translation/behavior-inquiries.json")
-        wire = read("wire/call_0000.json")
-        baseline = read("probe.json")
+
+def _trial_archive(frozen):
+    folder = campaign.HERE / "results/local4b-parser-objection-01"
+    calls, [receipt], wire, baseline = _archive_members(folder, TRIAL_SHA, "translation/calls.json", "translation/behavior-inquiries.json",
+                                                        "wire/call_0000.json", "probe.json")
+    earlier_decision, trial, later, *_ = calls
     choice = trial["value"]
     if (any(earlier_decision[k] != frozen["historical"][k] for k in ("identity", "request", "records", "value", "outcome"))
             or trial["operation"] != OPERATION
@@ -87,6 +94,34 @@ def _trial_archive(frozen):
         "withdrawal": baseline["withdrawal"], "code": baseline["code"], "post_refusal_context": later["request"]["context"],
         "decision_identity": later["identity"], "decision": later["value"],
     }}
+
+
+def _same_specimen(original, repeated):
+    return (repeated["calls"] == original["calls"] and repeated["definition"] == original["definition"] + "\n"
+            and ast.dump(ast.parse(repeated["definition"])) == ast.dump(ast.parse(original["definition"])))
+
+
+def _paired_retry(frozen, digest):
+    if digest != PAIRED_147:
+        raise ValueError("objection_probe:paired_archive_unregistered")
+    folder = campaign.HERE / "results/local4b-parser-paired-python-01"
+    calls, receipts, first, final, report = _archive_members(folder, digest, "translation/calls.json", "translation/behavior-inquiries.json",
+                                                             "wire/call_0000.json", "wire/call_0001.json", "probe.json")
+    _, trial, repeat, decision, *_ = calls
+    if (report["format"] != "uroboros.parser-paired-python/1" or report["status"] != "completed"
+            or report[PAIRED_FIELD] != frozen[PAIRED_FIELD] or not _same_specimen(trial["value"], repeat["value"])
+            or trial["value"] != frozen["refused_trial"]["row"]["value"] or trial["identity"] != frozen["refused_trial"]["row"]["identity"]
+            or receipts[1]["origin"] != repeat["identity"] or receipts[1]["revision_of"] != trial["identity"]):
+        raise ValueError("objection_probe:paired_archive_mismatch")
+    for row, wire in ((repeat, first), (decision, final)):
+        [raw] = row["records"]["records"]
+        if (row["operation"] != "project_behavior_revision" or row["function"] != earlier.TARGET or row["outcome"] != "admitted"
+                or wire["status"] != "returned" or wire["request"] != row["request"]["payload"]
+                or wire["content"] != raw["content"] or wire["raw_response"]["message"]["content"] != raw["content"]
+                or json.loads(raw["content"]) != {"answer": row["value"]}):
+            raise ValueError("objection_probe:paired_wire_mismatch")
+    return {"row": repeat, "receipts": receipts, "baseline_choice": decision["value"],
+            "comparator": {"endpoint": final["endpoint"], "api": final["api"], "timeout_s": final["timeout_seconds"], "payload": final["request"]}}
 
 
 def _paired_python(frozen):
@@ -138,21 +173,25 @@ def _seeded_translation(frozen, directory, chat):
     stages = [(frozen["historical"], earlier.historical.SEALED, earlier.historical.MEMBER, 0)]
     if "refused_trial" in frozen:
         stages.append((frozen["refused_trial"]["row"], TRIAL_SHA, "translation/calls.json", 1))
+    if "paired_retry" in frozen:
+        stages.append((frozen["paired_retry"]["row"], PAIRED_147, "translation/calls.json", 2))
     replayed = 0
-    exposed = False
+    exposures = 0
 
     def select(key, prompt, form, operation, *, chat=None):
-        nonlocal replayed, exposed
+        nonlocal replayed, exposures
+        if PAIRED_FIELD in frozen and replayed >= 2 and exposures < (2 if "paired_retry" in frozen else 1):
+            question = json.loads(prompt)
+            first = frozen["refused_trial"]["receipt"]
+            receipt = first if exposures == 0 else frozen["paired_retry"]["receipts"][1]
+            if (operation != "project_behavior_revision" or question.get("experiment_revision", {}).get("origin") != first["origin"]
+                    or question.get("python_observations", {}).get("origin") != receipt["origin"]
+                    or question["python_observations"]["observations"] != [
+                        {"call": r["call"], "observation": r["observation"]} for r in receipt["observations"]]):
+                raise ValueError("objection_probe:paired_wrong_seat")
+            prompt = json.dumps({**question, PAIRED_FIELD: frozen[PAIRED_FIELD]}, ensure_ascii=False)
+            exposures += 1
         if replayed == len(stages):
-            if PAIRED_FIELD in frozen and not exposed:
-                question = json.loads(prompt)
-                receipt = frozen["refused_trial"]["receipt"]
-                if (operation != "project_behavior_revision" or question.get("experiment_revision", {}).get("origin") != receipt["origin"]
-                        or question.get("python_observations", {}).get("observations") != [
-                            {"call": r["call"], "observation": r["observation"]} for r in receipt["observations"]]):
-                    raise ValueError("objection_probe:paired_wrong_seat")
-                prompt = json.dumps({**question, PAIRED_FIELD: frozen[PAIRED_FIELD]}, ensure_ascii=False)
-                exposed = True
             return real_ask(key, prompt, form, operation, chat=chat)
         archived, sha, member, index = stages[replayed]
         original = archived["request"]["payload"]
@@ -182,19 +221,23 @@ def _seeded_translation(frozen, directory, chat):
 
     with model.temperature_policy(0), patch.object(local_calls, "ask", side_effect=select):
         return project_translation.translate(frozen["brief"], directory, frozen["served"]["profile_key"], frozen["previous"],
-                                             chat, design_inquiry_budget=len(stages), reconsider_objection=True)
+                                             chat, design_inquiry_budget=min(2, len(stages)), reconsider_objection=True)
 
 
-def prepare(out, *, retry_refusal=False, paired_python=False):
+def prepare(out, *, retry_refusal=False, paired_python=False, carry_paired_from=None):
     frozen = earlier._archive()
     if paired_python and not retry_refusal:
         raise ValueError("objection_probe:paired_requires_retry")
+    if carry_paired_from is not None and (not paired_python or carry_paired_from != PAIRED_147):
+        raise ValueError("objection_probe:paired_archive_unregistered")
     if retry_refusal:
         frozen["refused_trial"] = _trial_archive(frozen)
     if paired_python:
         receipt = _paired_python(frozen)
         campaign.save(out / "paired-cpython-receipt.json", receipt)
         frozen[PAIRED_FIELD] = receipt["exposure"]
+        if carry_paired_from:
+            frozen["paired_retry"] = _paired_retry(frozen, carry_paired_from)
     request = {}
 
     def freeze(endpoint, payload, timeout_s, api):
@@ -220,14 +263,21 @@ def prepare(out, *, retry_refusal=False, paired_python=False):
     options = [branch["properties"]["outcome"]["enum"] for branch in earlier._choices(request["payload"])]
     if retry_refusal:
         prior = frozen["refused_trial"]["receipt"]
-        [observed] = json.loads((out / "offline-prefix" / "behavior-inquiries.json").read_bytes())
+        observations = json.loads((out / "offline-prefix" / "behavior-inquiries.json").read_bytes())
+        observed, *later = observations
         for key in ("basis", "function", "origin", "definition"):
             if prior[key] != observed[key]:
                 raise ValueError("objection_probe:replayed_trial_changed")
         if [{k: r.get(k) for k in ("call", "source", "observation")} for r in observed["observations"]] != prior["observations"]:
             raise ValueError("objection_probe:refusal_not_reproduced")
         revision = held.get("experiment_revision", {})
-        if (revision.get("origin") != prior["origin"] or revision.get("definition_sha256") != hashlib.sha256(prior["definition"].encode()).hexdigest()
+        if carry_paired_from:
+            [actual] = later
+            last = frozen["paired_retry"]["receipts"][1]
+            if (any(actual[k] != last[k] for k in ("basis", "origin", "revision_of", "definition", "observations"))
+                    or ["experiment"] in options):
+                raise ValueError("objection_probe:paired_final_refusal_changed")
+        elif (later or revision.get("origin") != prior["origin"] or revision.get("definition_sha256") != hashlib.sha256(prior["definition"].encode()).hexdigest()
                 or held.get("python_observations", {}).get("origin") != prior["origin"] or not revision.get("diagnostics")
                 or ["experiment"] not in options or local_calls.matches(frozen["refused_trial"]["row"]["value"], request["payload"]["format"]["properties"]["answer"])):
             raise ValueError("objection_probe:refusal_not_actionable")
@@ -253,7 +303,8 @@ def prepare(out, *, retry_refusal=False, paired_python=False):
             raise ValueError("objection_probe:paired_observations_changed")
         message = {**payload["messages"][0], "content": json.dumps(question, ensure_ascii=False)}
         base = {**request, "payload": {**payload, "messages": [message]}}
-        if helper._digest(base) != BASE_145:
+        expected = helper._digest(frozen["paired_retry"]["comparator"]) if carry_paired_from else BASE_145
+        if helper._digest(base) != expected:
             raise ValueError("objection_probe:paired_comparator_changed")
     campaign.save(out / "first-live.request.json", request)
     campaign.save(out / "historical.json", row)
@@ -339,6 +390,13 @@ def _measure(translation, frozen):
         raise ValueError("objection_probe:missing_provenance")
     if not fresh or fresh[0]["operation"] != OPERATION:
         raise ValueError("objection_probe:wrong_first_operation")
+    if "paired_retry" in frozen:
+        trial, repeat, final, *later = fresh
+        if (trial.get("historical_replay", {}).get("archive_sha256") != TRIAL_SHA
+                or repeat.get("historical_replay", {}).get("archive_sha256") != PAIRED_147
+                or repeat["identity"] != frozen["paired_retry"]["row"]["identity"]):
+            raise ValueError("objection_probe:missing_provenance")
+        return earlier._measure({**translation, "calls": [final, *later]})
     if "refused_trial" in frozen:
         return _measure_retry(translation, fresh[0], fresh[1:], frozen["refused_trial"])
     result = earlier._measure({**translation, "calls": fresh})
@@ -349,7 +407,7 @@ def _measure(translation, frozen):
     return result
 
 
-def execute(out, expected_head=None, *, retry_refusal=False, paired_python=False):
+def execute(out, expected_head=None, *, retry_refusal=False, paired_python=False, carry_paired_from=None):
     out = out.resolve()
     clean = helper._clean() if expected_head is not None else None
     out.mkdir(parents=True)
@@ -362,12 +420,24 @@ def execute(out, expected_head=None, *, retry_refusal=False, paired_python=False
     if paired_python:
         report.update(format="uroboros.parser-paired-python/1", baseline_first_request_sha256=BASE_145,
                       scope="The first fresh decision sees the original static refusals and separate CPython observations of the two archived model-selected calls.")
+    if carry_paired_from is not None:
+        report.update(format="uroboros.parser-final-paired-python/1", paired_archive_sha256=carry_paired_from,
+                      scope="Three historical choices are replayed. The final scoped decision sees both refusal receipts and the same two independent CPython observations.")
     campaign.save(out / "probe.json", report)
     try:
-        frozen, request = prepare(out, retry_refusal=retry_refusal, paired_python=paired_python)
+        frozen, request = prepare(out, retry_refusal=retry_refusal, paired_python=paired_python, carry_paired_from=carry_paired_from)
         if paired_python:
             report[PAIRED_FIELD] = frozen[PAIRED_FIELD]
             report["paired_receipt_sha256"] = campaign.digest(out / "paired-cpython-receipt.json")
+        if carry_paired_from:
+            held = frozen["paired_retry"]
+            replay = held["row"]
+            report.update(baseline_first_request_sha256=helper._digest(held["comparator"]),
+                          baseline_final_choice=held["baseline_choice"], replayed_retry={
+                              "origin": replay["identity"], "selection_sha256": helper._digest(replay["value"]),
+                              "reply_sha256": hashlib.sha256(replay["records"]["records"][0]["content"].encode()).hexdigest(),
+                              "payload_sha256": helper._digest(replay["request"]["payload"]),
+                          })
         archived = frozen["historical"]
         [original_record] = archived["records"]["records"]
         report.update(status="prepared", historical={"selection": archived["value"], "identity": archived["identity"],
@@ -405,7 +475,7 @@ def execute(out, expected_head=None, *, retry_refusal=False, paired_python=False
             raise ValueError("objection_probe:wire_unavailable")
         report.update(_measure(translated, frozen))
         if paired_python:
-            first = translated["calls"][2]
+            first = translated["calls"][3 if carry_paired_from else 2]
             if (not first.get("request") or earlier._question(first["request"]["payload"]).get(PAIRED_FIELD) != frozen[PAIRED_FIELD]):
                 raise ValueError("objection_probe:paired_observations_changed")
             report["decision_after_paired_observations"] = {
@@ -433,8 +503,10 @@ def main(argv=None):
     parser.add_argument("--expected-head", help="Send the objection and its continuation on this exact clean revision")
     parser.add_argument("--retry-refusal", action="store_true", help="Begin fresh inference after reproducing the 4B's two recorded tool refusals")
     parser.add_argument("--paired-python", action="store_true", help="With --retry-refusal, expose independent CPython results for the same two archived calls")
+    parser.add_argument("--carry-paired-from", metavar="ARCHIVE_SHA256", help="With --paired-python, replay the registered paired retry before the final decision")
     args = parser.parse_args(argv)
-    report = execute(args.out, args.expected_head, retry_refusal=args.retry_refusal, paired_python=args.paired_python)
+    report = execute(args.out, args.expected_head, retry_refusal=args.retry_refusal, paired_python=args.paired_python,
+                     carry_paired_from=args.carry_paired_from)
     print(json.dumps({k: report.get(k) for k in ("status", "model_calls", "error")}))
     return int(report["status"] not in ("prepared", "completed", "incomplete_transport"))
 
