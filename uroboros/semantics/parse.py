@@ -606,9 +606,14 @@ def _transformed(cur: _Cursor, inner: object) -> object:
         return inner
 
 
-def _factor(cur: _Cursor) -> object:
+def _factor(cur: _Cursor, *, multiplier: bool = False) -> object:
     """A constant, a parenthesised term, a declared function applied, a count, or an input's reference; with
-    transforms, a length or an end character, and transforms written after a factor."""
+    transforms, a length or an end character. Explicit multiplication can read an unbound finite number word."""
+    token = cur.peek()
+    if multiplier and token is not None and token.token.kind == "WORD" and _names(token) is None:
+        number = _NUMBER_WORDS.get(_word_of(token))
+        if number is not None:
+            return _literal(number, cur.take())
     if _transforms(cur):
         measured = _measured(cur)
         return _transformed(cur, measured if measured is not None else _plain_factor(cur))
@@ -996,9 +1001,9 @@ def _rounding(ws: list) -> object | None:
 
 
 def _product(cur: _Cursor) -> object:
-    left = _factor(cur)
+    left = _factor(cur, multiplier=_MULTIPLYING.get(_mark(cur.peek(1))) == "TIMES")
     while (label := _operator(cur, _MULTIPLYING)) is not None:
-        left = _joined(label, left, _factor(cur))
+        left = _joined(label, left, _factor(cur, multiplier=label == "TIMES"))
     return left
 
 
