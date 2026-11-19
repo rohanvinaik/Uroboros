@@ -1166,11 +1166,14 @@ def execute_line(source, out, model_key, mode, ceiling, *, contract_writer=None,
             result["replay_of"] = replay_of
             (folder / "play.json").write_text(json.dumps(result, indent=1))
         touched = {skipped.partition("@")[2] for skipped in result.get("skipped") or []}
+        source_failures = {}
         calls = folder / "calls.jsonl"
         if calls.exists():
             for row in calls.read_text().splitlines():
                 entry = json.loads(row)
                 touched.add(entry["qualname"])
+                if isinstance(entry.get("prior_source_repair"), dict):
+                    source_failures[entry["qualname"]] = entry["prior_source_repair"]
                 try:
                     parsed = _writer_reply(entry)
                     repair_memory.candidate_key(parsed)
@@ -1212,6 +1215,8 @@ def execute_line(source, out, model_key, mode, ceiling, *, contract_writer=None,
             terminal = runs[-1] if runs else {}
             observations = {key: terminal[key] for key in ("failing_tests", "errored_tests", "load_failed") if key in terminal}
             backs[name] = {"handback": handback, "contract_entry": node, "round": str(folder), "observations": observations}
+            if name in source_failures:
+                backs[name]["source_repair"] = source_failures[name]
             if len(found) > 1:
                 backs[name]["handbacks"] = found
         evidence.update(backs)
@@ -1337,11 +1342,14 @@ def execute_line(source, out, model_key, mode, ceiling, *, contract_writer=None,
             "instruction": "Correct the rejected implementation in the open AST cells. Use the authored intent tests "
                            "to check your replacement. Return a different implementation that satisfies the contract.",
             # The call's own record, without the request it sent: a reissue never carries the previous prompt.
-            **({"fill_failure": {key: value for key, value in call.items() if key != "request"}} if failed else {}),
+            **({"fill_failure": {key: value for key, value in call.items() if key not in ("request", "prior_source_repair")}} if failed else {}),
             **({"witnesses": [witness(h) for h in contradictions]} if contradictions else {}),
             "basis": basis,
             "rejected": rejected,
         }
+        source_repair = entry.get("source_repair")
+        if isinstance(source_repair, dict) and source_repair.get("basis") == basis:
+            repair["source_repair"] = source_repair
         if incomplete:
             repair["instruction"] = "The AST reply exhausted its representation budget. Investigate a compact executable candidate under the unchanged contract; the partial representation is not a rejected implementation."
         learned_check = call.get("learning") if isinstance(call, dict) else None

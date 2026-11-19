@@ -11,6 +11,7 @@ from __future__ import annotations
 
 import ast
 import copy
+import hashlib
 import json
 
 from . import (
@@ -27,6 +28,7 @@ from . import (
 )
 
 MAX_WITNESSES = 8
+MAX_DISPLAY_BYTES = 2048
 _CODE = "writer_source:"
 
 
@@ -144,11 +146,57 @@ def attempt(send, endpoint, api, timeout_s, unit, qualname, planned, rejected):
     return entry, reply if converted["code"] == _CODE + "checked" else None
 
 
-def feedback(entry):
+def _definition(entry):
+    """Extract only an actual source-form reply, keeping its original bytes."""
+    try:
+        raw = json.loads(entry.get("reply"))
+    except (TypeError, ValueError):
+        return None
+    return raw.get("definition") if isinstance(raw, dict) and isinstance(raw.get("definition"), str) else None
+
+
+def _source_display(source, code):
+    """Bound displayed source and name a unique denied syntax occurrence when available."""
+    encoded = source.encode("utf-8", errors="surrogatepass")
+    display = {"sha256": hashlib.sha256(encoded).hexdigest(), "bytes": len(encoded)}
+    if len(json.dumps(source, ensure_ascii=True).encode()) <= MAX_DISPLAY_BYTES and not any(0xD800 <= ord(char) <= 0xDFFF for char in source):
+        display["definition"] = source
+    else:
+        prefix = encoded[:MAX_DISPLAY_BYTES].decode("utf-8", errors="ignore")
+        while len(json.dumps(prefix, ensure_ascii=True).encode()) > MAX_DISPLAY_BYTES:
+            prefix = prefix[:len(prefix) // 2]
+        display["prefix"] = prefix
+    syntax = code.partition(":syntax_not_allowed:")[2]
+    if syntax or code == _CODE + "syntax":
+        try:
+            tree = ast.parse(source)
+        except SyntaxError as error:
+            display["denied_syntax"] = {"type": "SyntaxError", "line": error.lineno, "column": error.offset,
+                                        "detail": error.msg[:256]}
+            return display
+        except (ValueError, UnicodeError, RecursionError):
+            return display
+        matches = [node for node in ast.walk(tree) if isinstance(node, ast.stmt | ast.expr) and type(node).__name__ == syntax]
+        if len(matches) == 1:
+            node = matches[0]
+            segment = ast.get_source_segment(source, node)
+            if segment is not None and len(segment.encode("utf-8")) <= 256:
+                display["denied_syntax"] = {"type": syntax, "line": node.lineno,
+                                            "column": node.col_offset, "source": segment}
+    return display
+
+
+def feedback(entry, basis, round_name):
     """Project the concrete source failure into an ordinary bounded AST follow-up."""
     evidence = entry["source_repair"]
-    result = {"code": evidence["code"]}
+    code = evidence["code"]
+    contradiction = code == _CODE + "contradicts"
+    result = {"code": code, "basis": basis, "standing": "fresh_contradiction" if contradiction else "no_behavioral_judgment"}
+    source = _definition(entry)
+    if source is not None:
+        result["source"] = _source_display(source, code)
+        result["record"] = {"round": round_name, "file": "calls.jsonl", "function": entry["qualname"]}
     witnesses = evidence.get("witnesses", [])
-    if witnesses and len(json.dumps(witnesses, ensure_ascii=False)) <= 3072:
+    if contradiction and witnesses and len(json.dumps(witnesses, ensure_ascii=False).encode("utf-8")) <= 3072:
         result["witnesses"] = witnesses
     return result

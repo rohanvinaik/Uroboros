@@ -3767,7 +3767,7 @@ def play(
                     rejected_reply = source_result["typed_reply"]
                     previously_rejected.add(repair_memory.candidate_key(rejected_reply))
                     repair = {**(repair or {}), "rejected": [*rejected, rejected_reply]}
-                brief = {**brief, "source_repair": writer_source.feedback(source_entry)}
+                brief = {**brief, "source_repair": writer_source.feedback(source_entry, contract_digest(contract), out_dir.name)}
                 request = call_payload(contract, qualname, model, api, repair, writer_brief=brief)
         if reply is None:
             if isinstance(request, str):
@@ -3776,6 +3776,8 @@ def play(
                 ast_entries, reply, code = _ask(send, endpoint, api, timeout_s, contract, qualname, model, repair, request,
                                                writer_brief=brief)
                 entries.extend(ast_entries)
+            if brief and brief.get("source_repair") and entries:
+                entries[-1]["prior_source_repair"] = brief["source_repair"]
         record["calls"] += sum(1 for entry in entries if "transport" not in entry)
         if reply is not None:
             if repair_memory.candidate_key(reply) in previously_rejected:

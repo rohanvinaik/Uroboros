@@ -53,7 +53,7 @@ from uroboros.harness.repair import candidate_key
 
 _FIELDS = (
     "judgment", "ending", "decision", "observations", "prior_code",
-    "instruction", "witnesses", "basis", "rejected",
+    "instruction", "witnesses", "basis", "rejected", "source_repair",
 )
 _MAX_ITEMS = 3
 _MAX_FIELDS = 8

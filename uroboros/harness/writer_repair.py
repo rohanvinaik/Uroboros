@@ -59,6 +59,9 @@ def _project(repair: dict, holes: dict, data: bytes) -> dict:
     failure = diagnosis.get("fill_failure")
     if isinstance(failure, dict):
         keep("fill", failure.get("fill"), 256)
+    source_repair = repair.get("source_repair")
+    if isinstance(source_repair, dict) and source_repair.get("basis") == repair.get("basis"):
+        keep("source_repair", source_repair, 8192)
 
     witnesses = repair.get("witnesses") or diagnosis.get("witnesses") or []
     shown = []
