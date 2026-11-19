@@ -271,11 +271,13 @@ def translate(brief: str, directory: Path, model_key: str, previous: list, chat=
             "parsing": "split_count consumes text with a literal delimiter and a positive limit. Its count saturates at limit plus one. Comparing it to that limit tests exact arity. component takes text with a literal delimiter and zero-based index. Establish enough components before extracting one. ascii_decimal takes text and max_digits and tests for one through that many ASCII digits, including leading zeroes. Establish that predicate on the same text before to_integer. Delimiters are 1 to 8 characters, limits 1 to 16, indices 0 to 15, and max_digits 1 to 128.",
             "delegate": "Name the helper and the caller parameter and set exception to ValueError. The helper must have the same input type and a declared ValueError refusal. Delegation returns the helper's result and propagates the same exception for the same input.",
         },
-        "previous_attempts": [{key: value for key, value in attempt.items() if key not in {"behavior_basis", "partition_basis"}} for attempt in previous],
+        "previous_attempts": [{key: value for key, value in attempt.items()
+                               if key not in {"behavior_basis", "partition_basis", "partition_memory"}}
+                              for attempt in previous],
     }
     if partition:
         request["required_layout_revision"] = {
-            "evidence": {key: value for key, value in partition.items() if key != "basis"},
+            "evidence": {key: value for key, value in partition.items() if key not in {"basis", "previous_selections"}},
             "task": "The previous design put every function in the command module. In a full redesign, "
                     "give public a separate_module or set separate_first_helper to true and put the helper to separate "
                     "first in helpers. Its implementation_module suggests the distinct module name. Declare each "

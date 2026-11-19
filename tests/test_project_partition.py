@@ -198,6 +198,66 @@ def test_new_guarded_whole_design_is_retained_at_resume(world):  # noqa: F811 â€
     assert len(requests) == count
 
 
+def test_same_scoped_redesign_reason_can_lead_to_a_fresh_whole_proposal(world):  # noqa: F811 â€” pytest fixture
+    _, root, responses, requests, invoke = world
+    initial = proposal()
+    command = initial["command"]["module"]
+    initial["public"]["implementation_module"] = command
+    initial["helpers"][0]["implementation_module"] = command
+    redraw: dict = {**copy.deepcopy(initial), "separate_first_helper": True}
+    duplicate = copy.deepcopy(redraw)
+    duplicate["helpers"].append({**duplicate["helpers"][0], "prose": "Return zero."})
+    reason = {"outcome": "redesign", "reason": "Redraw the ownership."}
+    blocker = {"outcome": "abstain", "reason": "Review unresolved."}
+    responses.extend((initial, reason, duplicate, reason, redraw, blocker))
+    status, result = invoke(budget=2)
+    assert status == 1 and not responses
+    failed, fresh = (read_report(root, index)["translation"] for index in (1, 2))
+    assert failed["code"] == "project:duplicate_binding" and fresh["proposal"] == redraw
+    assert failed["identity"] != fresh["identity"]
+    before, after = (json.loads(requests[index]["messages"][0]["content"]) for index in (1, 3))
+    history = after.pop("previous_selections")
+    assert before == after
+    assert history["decisions"] == [{
+        "choice": reason, "author": failed["calls"][0]["identity"],
+        "ending": "project:duplicate_binding", "translation": failed["identity"],
+    }]
+    assert fresh["calls"][0]["value"] == failed["calls"][0]["value"] == reason
+    assert all("partition_memory" not in module_project._summary(read_report(root, index)) for index in range(3))
+    count = len(requests)
+    status, restored = invoke("--resume", budget=2)
+    assert status == 1 and restored == {**result, "restored": True} and len(requests) == count
+
+
+def test_hard08_same_reason_retains_both_distinct_refusals(tmp_path):
+    directory = Path(__file__).parents[1] / ".detective/campaigns/stage20-local4b-hard-08/project"
+    if not directory.is_dir():
+        pytest.skip("sealed hard-08 replay evidence unavailable in this checkout")
+    reports = [json.loads((directory / f"design_{index:02d}/report.json").read_bytes()) for index in range(3)]
+    prior = [module_project._summary(report, partition_history=True) for report in reports]
+    baseline = reports[0]["translation"]
+    original = reports[1]["translation"]["calls"][0]
+    repeated = reports[2]["translation"]["calls"][0]
+    assert original["request"]["payload"] == repeated["request"]["payload"] and original["value"] == repeated["value"]
+    result = project_translation.translate(baseline["original"]["prose"], tmp_path, MODEL, prior,
+                                           _chat({"outcome": "abstain", "reason": "No new measured design."}))
+    [call] = result["calls"]
+    historical = json.loads(original["request"]["payload"]["messages"][0]["content"])
+    current = json.loads(call["request"]["payload"]["messages"][0]["content"])
+    history = current.pop("previous_selections")["decisions"]
+    assert current == historical and len(history) == 2
+    assert [item["ending"] for item in history] == ["project:duplicate_binding"] * 2
+    assert history[0]["choice"] == history[1]["choice"] == original["value"]
+    assert [item["translation"] for item in history] == [prior[1]["identity"], prior[2]["identity"]]
+    assert history[0]["translation"] != history[1]["translation"]
+    different = copy.deepcopy(prior)
+    different[2]["partition_memory"]["check"]["proposal"] = "different-warrant"
+    form = project_translation.proposal_form(project_translation.read_interface(baseline["original"]["prose"]))
+    warrant = project_partition.constraint(different, brief=baseline["original"]["prose"], form=form,
+                                           declarations=project_translation._declarations)
+    assert warrant is not None and warrant["previous_selections"] == history[:1]
+
+
 def retained_partition(tmp_path):
     tmp_path.mkdir(exist_ok=True)
     choice = proposal()

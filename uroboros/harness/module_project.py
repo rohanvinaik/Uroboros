@@ -37,7 +37,7 @@ def _inventory(folder):
     return {path.relative_to(folder).as_posix(): project._hash(path) for path in project._files(folder)}
 
 
-def _summary(report):
+def _summary(report, *, partition_history=False):
     translation = report.get("translation", {})
     summary = {"code": report["code"], "identity": translation.get("identity"),
             "functions": translation.get("spec", {}).get("functions", []),
@@ -52,6 +52,10 @@ def _summary(report):
         summary["partition_choice"] = {"choice": partition_revision["choice"],
                                        "basis": partition_revision["check"]["proposal"],
                                        "author": partition_revision["author"]}
+    if partition_history and report["outcome"] == "unresolved":
+        measured = project_partition.measured_selection(translation, report["code"])
+        if measured is not None:
+            summary["partition_memory"] = measured
     if report["code"] == "project:semantic_residual" and translation.get("stage") == "draft":
         basis = project_translation.behavior_basis(translation)
         if basis is not None:
@@ -101,7 +105,8 @@ def _comparison(folder, history, parent, candidate, cli, memory, budget):
 def _attempt(brief, folder, model, history, options, memory, parent, question_budget, chat, runner, *, guidance):
     from . import module_layout
 
-    translation = project_translation.translate(brief, folder, model, [_summary(old) for old in history], chat, taste=guidance)
+    previous = [_summary(old, partition_history=True) for old in history]
+    translation = project_translation.translate(brief, folder, model, previous, chat, taste=guidance)
     code = translation["code"]
     report = {"outcome": "unresolved", "code": code, "translation": translation,
               "revisable": code in REVISION or translation["stage"] == "layout"}

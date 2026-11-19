@@ -7,6 +7,8 @@ original draft and its call identity retained as hypothesis evidence. A new
 design can also give one function a distinguished owner outside the command
 module. A separated helper is the first existing entry in the helper list.
 Historical separate_helper replies retain their original declaration order.
+Scoped selection history is tied to the checked warrant and the original
+author. A fresh request carries earlier measured decisions and refusals.
 
 The distinguished owner's field is a suggested module name. If it matches the
 command name (including case), allocate a fresh flat Python module for that
@@ -20,6 +22,7 @@ from __future__ import annotations
 
 import copy
 import hashlib
+import json
 
 from . import build, contract, local_calls, module_layout, premises, repair
 
@@ -74,8 +77,50 @@ def constraint(previous: list, *, brief=None, form=None, declarations=None) -> d
             warrant = {"code": "layout:requires_separate_owner", "design": index,
                        "proposal": item.get("identity"), "layout": item["layout"], "cli": item["cli"]}
             saved = _validated_basis(item, brief, form, declarations)
-            return {**warrant, "basis": saved} if saved is not None else warrant
+            if saved is None:
+                return warrant
+            measured = _previous_selections(previous[index + 1:], warrant, saved)
+            return {**warrant, "basis": saved, **({"previous_selections": measured} if measured else {})}
     return None
+
+
+def measured_selection(translation, ending):
+    """Read one actual scoped response and its following attempt outcome."""
+    revision = translation.get("partition_revision")
+    if not isinstance(revision, dict) or set(revision) != {"choice", "check", "prior_author", "author"}:
+        return None
+    calls = [call for call in translation.get("calls", ()) if call.get("operation") == "project_partition_selection"]
+    if len(calls) != 1:
+        return None
+    [call] = calls
+    if (call.get("outcome") != "admitted"
+            or repair.candidate_key(call.get("value")) != repair.candidate_key(revision["choice"])
+            or call.get("identity") != revision["author"] or not isinstance(ending, str) or not ending):
+        return None
+    try:
+        [message] = call["request"]["payload"]["messages"]
+        request = json.loads(message["content"])
+    except (KeyError, TypeError, ValueError):
+        return None
+    if not isinstance(request, dict) or request.get("checked_layout") != revision["check"]:
+        return None
+    return {**revision, "ending": ending, "translation": translation.get("identity")}
+
+
+def _previous_selections(previous, warrant, saved):
+    form = _selection_form({**warrant, "basis": saved})
+    records = []
+    for item in previous:
+        decision = item.get("partition_memory")
+        if (not isinstance(decision, dict) or decision.get("check") != warrant
+                or decision.get("prior_author") != saved["author"]
+                or decision.get("ending") != item.get("code") or decision.get("translation") != item.get("identity")
+                or not contract._identity_ok(decision.get("author")) or decision["author"]["kind"] != "model"
+                or premises.independence(saved["author"], decision.get("author")) != "known"
+                or not local_calls.matches(decision.get("choice"), form)):
+            continue
+        records.append({key: decision[key] for key in ("choice", "author", "ending", "translation")})
+    return records
 
 
 def _object(fields):
@@ -147,15 +192,19 @@ def _move(choice, warrant):
     return resolved
 
 
-def select(folder, result, model_key, brief, warrant, chat):
-    """Ask one checked ownership question, with explicit redesign and abstention."""
-    original = warrant["basis"]
-    check = {key: value for key, value in warrant.items() if key != "basis"}
-    form = {"anyOf": [
+def _selection_form(warrant):
+    return {"anyOf": [
         *_moves(warrant),
         _object({"outcome": {"enum": ["redesign", "abstain"]},
                  "reason": {"type": "string", "minLength": 1, "maxLength": 600}}),
     ]}
+
+
+def select(folder, result, model_key, brief, warrant, chat):
+    """Ask one checked ownership question, with explicit redesign and abstention."""
+    original = warrant["basis"]
+    check = {key: value for key, value in warrant.items() if key not in {"basis", "previous_selections"}}
+    form = _selection_form(warrant)
     prompt = {
         "task": "Choose which declared functions move into a distinct module. Mark an owner true to move it; "
                 "false keeps it in the command module. At least one function must move. The command adapter "
@@ -165,6 +214,12 @@ def select(folder, result, model_key, brief, warrant, chat):
         "brief": brief,
         "draft": original["choice"],
     }
+    if "previous_selections" in warrant:
+        prompt["previous_selections"] = {
+            "decisions": warrant["previous_selections"],
+            "task": "These are measured choices on this same layout and the outcomes that followed. "
+                    "Consider what each refusal established. A redesign can still choose a different design.",
+        }
     operation = "project_partition_selection"
     call = build._ask(folder, result, model_key, operation, prompt, form, chat)
     if call is None:
