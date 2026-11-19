@@ -57,6 +57,8 @@ The next single-decision comparison fixes the compact evidence, 4B digest, 131,0
 
 ## Controlled follow-ups
 
+At the fixed writer decision immediately after the recorded source syntax refusal, compare the ordinary AST fallback with one complete-definition fallback. Both use the same failed source, diagnostic location, earlier checked witnesses, native model digest, temperature and token limits. The definition arm changes the response schema and its rendering instructions. Its body must pass the usual source observer, typed fill, retained-point checks and subsequent admission. Measure the next decision once per representation. A subsequent line run and fresh independent acceptance are required to count delivery. The archived literal substitution is a counterfactual replay and stays outside this live comparison.
+
 These are two separate comparisons. `run_controlled.py plan` freezes the exact order, inputs, old outcomes, and instrument hashes without inference. Both live runs require the landed HEAD, the pinned local 4B profile at temperature zero, and the raw native stage-20 receipt of an independently accepted multi-module project and verified network-denied restore on the same production and engine basis. Each cell starts in a fresh directory and runs the installed project command once. The repair and design ceilings are two, the active learning-question allowance is two, repair rendering is `record`, and post-admission taste is enabled. Controller-internal retries remain within the same production budget. There is no campaign retry. Cell-local faults retain their receipts and the next eligible cell runs. Source, runtime, model, or evaluation drift stops generation.
 
 ### Inquiry and donor memory

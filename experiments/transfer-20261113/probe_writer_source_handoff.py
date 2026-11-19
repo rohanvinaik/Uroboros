@@ -1,7 +1,8 @@
-"""Replay one exact AST fallback, with an explicit opt-in to one live decision.
+"""Replay the next writer request, with an explicit opt-in to one live decision.
 
-The source reply is always archived. The optional live call sends only the
-ordinary next AST request, with the original writer profile and witnesses.
+The first source reply is always archived. The default fallback is the ordinary
+AST request. The definition arm binds the response representation to the existing
+source observer and keeps the source failure, checked witnesses and options.
 """
 
 from __future__ import annotations
@@ -13,15 +14,18 @@ from pathlib import Path
 from unittest.mock import patch
 
 import probe_writer as writer
+import probe_writer_definition as definition
 
-from uroboros.harness import contract, model
+from uroboros.harness import contract, model, repair, writer_repair, writer_source
 
 _RESULTS = Path(__file__).resolve().parent / "results"
 _LIVE = _RESULTS / "local4b-writer-definition-01" / "evidence.tar.gz"
 _LITERAL = _RESULTS / "local4b-writer-definition-literal-diagnostic-01" / "evidence.tar.gz"
+_FALLBACK = _RESULTS / "local4b-writer-source-handoff-01" / "evidence.tar.gz"
 _ARCHIVES = {
     _LIVE: "44955023fa693f37fa17494f4cf606df7e7fb135df9c7adc5284f13695108cfb",
     _LITERAL: "b031b954f0b8d11245002dc17bab7c0a95d968be84bb3da540da6fc724e8f082",
+    _FALLBACK: "bde1f2dfd18a5be15951e6805e34b4d3bb3184959b6f3f61bff632ae51db8cc1",
 }
 
 
@@ -78,14 +82,62 @@ def replay(frozen, raw, folder):
     return requests[1], first, handoff
 
 
-def execute(out, kind, expected_head=None):
+def _definition_request(frozen, ordinary):
+    unit = frozen["unit"]
+    holes = contract._find(unit, writer.TARGET)[0]["ast_template"]["holes"]
+    brief = writer_repair.project(frozen["repair"], holes)
+    profile = {**contract.MODELS[writer.KEY], "context_limit": writer.OPTIONS["num_ctx"]}
+    wrapper = {"payload": ordinary, "ignored": [], "write_budget": {"num_predict": ordinary["options"]["num_predict"]}}
+    planned = writer_source.plan(unit, writer.TARGET, profile, "ollama", brief, wrapper)
+    if planned["code"] != "writer_source:ready":
+        raise ValueError("writer_source_handoff:definition_unavailable:" + planned["code"])
+    source_payload = planned["request"]["payload"]
+    if ({key: value for key, value in source_payload.items() if key not in {"messages", "format"}}
+            != {key: value for key, value in ordinary.items() if key not in {"messages", "format"}}):
+        raise ValueError("writer_source_handoff:definition_options_changed")
+    contexts = [json.loads(payload["messages"][0]["content"]) for payload in (ordinary, source_payload)]
+    for context in contexts:
+        context.pop("constructors", None)
+        context.pop("reply")
+        context["repair"].pop("instruction")
+    if contexts[0] != contexts[1]:
+        raise ValueError("writer_source_handoff:definition_evidence_changed")
+    return planned
+
+
+def _observe(frozen, request, source_plan, source_row, endpoint):
+    rejected = list(frozen["repair"]["rejected"])
+    prior = source_row["source_repair"]
+    if prior["code"] == "writer_source:contradicts":
+        rejected.append(prior["typed_reply"])
+    timeout = frozen["wire"]["timeout_seconds"]
+    if source_plan is None:
+        planned = {"weight": 0, "ignored": [], "write_budget": {"num_predict": request["options"]["num_predict"]}, "payload": request}
+        row, reply = contract._sent(model.chat, endpoint, "ollama", timeout, writer.TARGET, planned)
+        decision = row.get("fill") or ("transport" if "transport" in row else "parsed")
+    else:
+        row, reply = writer_source.attempt(model.chat, endpoint, "ollama", timeout, frozen["unit"], writer.TARGET,
+                                           source_plan, {repair.candidate_key(value) for value in rejected})
+        decision = row["source_repair"]["code"]
+    basis = {**frozen, "repair": {**frozen["repair"], "rejected": rejected}}
+    return {"row": row, "evaluation": writer.evaluate(basis, reply, decision)}
+
+
+def execute(out, kind, expected_head=None, *, representation="ast"):
+    if representation == "definition" and kind != "syntax" and expected_head is not None:
+        raise ValueError("writer_source_handoff:live_comparison_requires_original_source")
     frozen = writer.inputs()
     raw = _source(kind)
     out.mkdir(parents=True, exist_ok=False)
     request, source_row, handoff = replay(frozen, raw, out / "offline")
+    if kind == "syntax" and request != _member(_FALLBACK, "campaign/request.json"):
+        raise ValueError("writer_source_handoff:measured_ast_request_changed")
+    source_plan = _definition_request(frozen, request) if representation == "definition" else None
+    if source_plan is not None:
+        request = source_plan["request"]["payload"]
     baseline = writer.baseline(frozen)
     transfer, helper = writer.instruments()
-    report = {"format": "uroboros.writer-source-handoff-probe/1", "arm": kind, "model_calls": 0,
+    report = {"format": "uroboros.writer-source-handoff-probe/1", "arm": kind, "representation": representation, "model_calls": 0,
               "source_archive_sha256": writer.digest(_LIVE.read_bytes()), "literal_archive_sha256": writer.digest(_LITERAL.read_bytes()),
               "repair_archive_sha256": writer.ARCHIVE_SHA256, "source_handoff": handoff, "status": "replayed"}
     helper.save(out / "request.json", request)
@@ -97,19 +149,22 @@ def execute(out, kind, expected_head=None):
         if before["head"] != expected_head or any(not writer.same(observed[key], archived[key]) for key in ("profile_key", "api", "endpoint", "digest")):
             raise ValueError("writer_source_handoff:environment_changed")
         helper.save(out / "environment.json", before)
-        planned = {"weight": 0, "ignored": [], "write_budget": {"num_predict": request["options"]["num_predict"]}, "payload": request}
-        with helper.capture_wire(out / "wire"):
-            row, reply = contract._sent(model.chat, archived["endpoint"], "ollama", frozen["wire"]["timeout_seconds"], writer.TARGET, planned)
-        if not writer.same(before, writer._environment(transfer, helper)):
-            raise ValueError("writer_source_handoff:environment_drift")
-        evaluation_frozen = frozen
-        source_result = source_row["source_repair"]
-        if source_result["code"] == "writer_source:contradicts":
-            full = {**frozen["repair"], "rejected": [*frozen["repair"]["rejected"], source_result["typed_reply"]]}
-            evaluation_frozen = {**frozen, "repair": full}
-        decision = row.get("fill") or ("transport" if "transport" in row else "parsed")
-        helper.save(out / "live.json", {"row": row, "evaluation": writer.evaluate(evaluation_frozen, reply, decision)})
-        report.update(model_calls=1, status="completed")
+        report["status"] = "running"
+        helper.save(out / "probe.json", report)
+        try:
+            with helper.capture_wire(out / "wire"):
+                result = _observe(frozen, request, source_plan, source_row, archived["endpoint"])
+            helper.save(out / "live.json", result)
+            if not writer.same(before, writer._environment(transfer, helper)):
+                raise ValueError("writer_source_handoff:environment_drift")
+            if source_plan is not None:
+                definition._handoff(out, frozen, result, helper)
+            report["status"] = "completed"
+        finally:
+            if report["status"] == "running":
+                report["status"] = "interrupted"
+            report["model_calls"] = len(list((out / "wire").glob("call_*.json")))
+            helper.save(out / "probe.json", report)
     helper.save(out / "probe.json", report)
     return report
 
@@ -118,9 +173,10 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--out", type=Path, required=True)
     parser.add_argument("--arm", choices=("syntax", "literal"), default="syntax")
-    parser.add_argument("--run-at-head", help="Send one local AST request only at this exact Git head.")
+    parser.add_argument("--representation", choices=("ast", "definition"), default="ast")
+    parser.add_argument("--run-at-head", help="Send one local request only at this exact Git head.")
     options = parser.parse_args()
-    result = execute(options.out, options.arm, options.run_at_head)
+    result = execute(options.out, options.arm, options.run_at_head, representation=options.representation)
     print(json.dumps({"status": result["status"], "model_calls": result["model_calls"]}))
 
 
