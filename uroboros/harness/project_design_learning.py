@@ -25,6 +25,8 @@ from . import (
 )
 
 MAX_POINTS = 16
+MAX_FEEDBACK_WITNESSES = 3
+MAX_FEEDBACK_BYTES = 3072
 _EXCLUDED = "project:design_contradicts_parent"
 
 
@@ -215,3 +217,63 @@ def compare(parent, candidate, entry, memory, *, budget, alternatives=None, unav
             or any(receipt["family"]["tested"][label] < len(arguments) for label in live) or len(inventory) > MAX_POINTS):
         receipt["code"] = "project:design_comparison_unresolved"
     return receipt, ledger
+
+
+def _measured_point(receipt, design, argument, witness):
+    for point in receipt["points"]:
+        observed = point["alternatives"].get(design, {})
+        if (point["argument"] == argument and point.get("check") == "checked"
+                and observed.get("status") == "observed" and _same(observed.get("outcome"), witness["candidate"])
+                and _same(point.get("judgments", {}).get(design), witness["judgment"])):
+            return point
+    return None
+
+
+def feedback(parent, entry, memory, history):
+    """Project bounded historical exclusions for compatible confirmed parent points."""
+    qualname, node = _functions(parent)[entry]
+    authority = contract.contract_digest(parent)
+    mapped = {}
+    for row in learning._mapped(learning.validate(memory), parent, qualname):
+        argument = _literal_argument(row["call"], node)
+        if argument is not None:
+            mapped.setdefault(argument, []).append(row["rule"])
+    if not mapped:
+        return None
+    result = {
+        "standing": "historical_checks",
+        "task": "These earlier observations rule out only the named historical designs at the stated points. "
+                "Use them to avoid repeating a witnessed failure. Missing or unresolved observations supplied no "
+                "exclusion. Every new proposal still needs its own checks against the confirmed parent.",
+        "witnesses": [],
+    }
+    seen = set()
+    for report in reversed(history):
+        receipt = report.get("design_learning") or {}
+        family = receipt.get("family") or {}
+        ruled_out = family.get("ruled_out") or {}
+        if receipt.get("parent") != authority or family.get("authority") != authority or "candidate" in ruled_out:
+            continue
+        for design, witness in sorted(ruled_out.items()):
+            candidate = family["start"].get(design)
+            argument = _literal_argument(witness["call"], node)
+            rules = mapped.get(argument)
+            if not candidate or not rules or not witness["judgment"]["verdict"].startswith("contradicts:"):
+                continue
+            point = _measured_point(receipt, design, argument, witness)
+            key = (design, candidate, argument)
+            if point is None or key in seen:
+                continue
+            retained = next((question["retained_rule"] for question in receipt["questions"]
+                             if question["point"] == point["index"] and question["retained_rule"] in rules), rules[0])
+            row = {"parent": authority, "design": design, "candidate": candidate, "retained_rule": retained,
+                   "call": witness["call"], "parent_observation": point["parent"],
+                   "observed": witness["candidate"], "judgment": witness["judgment"]}
+            proposed = {**result, "witnesses": [*result["witnesses"], row]}
+            if len(repair.candidate_key(proposed).encode()) > MAX_FEEDBACK_BYTES:
+                continue
+            result = proposed
+            seen.add(key)
+            if len(result["witnesses"]) == MAX_FEEDBACK_WITNESSES:
+                return result
+    return result if result["witnesses"] else None

@@ -109,7 +109,11 @@ def _attempt(brief, folder, model, history, options, memory, parent, question_bu
     from . import module_layout
 
     previous = [_summary(old, partition_history=True) for old in history]
-    translation = project_translation.translate(brief, folder, model, previous, chat, taste=guidance)
+    feedback = project_design_learning.feedback(
+        parent["unit"], parent["cli"]["function"], project._load(memory), history,
+    ) if parent and memory else None
+    translation = project_translation.translate(brief, folder, model, previous, chat, taste=guidance,
+                                                **({"learning_feedback": feedback} if feedback else {}))
     code = translation["code"]
     report = {"outcome": "unresolved", "code": code, "translation": translation,
               "revisable": code in REVISION or translation["stage"] == "layout"}

@@ -249,7 +249,7 @@ def _compile(basis: dict, replacements: dict, functions: dict) -> tuple:
     return choice, traces, residuals
 
 
-def revise(brief, basis, directory, result, model_key, chat, guide):
+def revise(brief, basis, directory, result, model_key, chat, guide, *, learning_feedback=None):
     """Acquire one answer per open function and retain every local decision."""
     replacements, identities = {}, []
     functions = {row["name"]: dict(row) for row in basis["functions"]}
@@ -264,8 +264,10 @@ def revise(brief, basis, directory, result, model_key, chat, guide):
         fragment = project_fragment.plan(original[name], failure, current, functions) if unconfirmed and original[name] and failure else None
         if fragment is not None:
             form = {"anyOf": [fragment["form"], *form["anyOf"]]}
-        call = build._ask(directory, result, model_key, _OPERATION, _question(brief, basis, current, functions, guide, form, fragment),
-                          form, chat, name)
+        request = _question(brief, basis, current, functions, guide, form, fragment)
+        if learning_feedback:
+            request["retained_project_distinctions"] = learning_feedback
+        call = build._ask(directory, result, model_key, _OPERATION, request, form, chat, name)
         if call is None:
             return {"outcome": "refused", "code": result["residuals"][-1]["code"]}
         identity = call["identity"]

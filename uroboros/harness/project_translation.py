@@ -245,7 +245,7 @@ def _revision_basis(brief, previous, form):
     return {**prepared, "prior_identities": [*prepared["prior_identities"], *inherited]}
 
 
-def translate(brief: str, directory: Path, model_key: str, previous: list, chat=None, *, taste=False) -> dict:
+def translate(brief: str, directory: Path, model_key: str, previous: list, chat=None, *, taste=False, learning_feedback=None) -> dict:
     reading = read_interface(brief)
     result = {"stage": "proposal", "original": {"prose": brief}, "interface_reading": reading, "calls": [], "artifacts": {},
               "confirmations": [], "residuals": [], "code": "project:proposal_unavailable"}
@@ -277,6 +277,8 @@ def translate(brief: str, directory: Path, model_key: str, previous: list, chat=
     }
     if partition:
         request["required_layout_revision"] = _layout_revision(partition)
+    if learning_feedback:
+        request["retained_project_distinctions"] = learning_feedback
     if taste:
         request["design_guidance"] = (
             "Keep printing and process exit at the command boundary. Give each helper a responsibility "
@@ -286,7 +288,8 @@ def translate(brief: str, directory: Path, model_key: str, previous: list, chat=
     partition_author = None
     revision = None
     if revision_basis is not None:
-        revision = project_behavior_repair.revise(brief, revision_basis, directory, result, model_key, chat, request["behavior"])
+        revision = project_behavior_repair.revise(brief, revision_basis, directory, result, model_key, chat,
+                                                  request["behavior"], learning_feedback=learning_feedback)
         if revision["outcome"] not in ("redesign", "replaced"):
             code = revision.get("code", "project:behavior_revision_abstained")
             result.update(stage="behavior_revision", code=code)
@@ -298,7 +301,9 @@ def translate(brief: str, directory: Path, model_key: str, previous: list, chat=
         authors = revision["identities"]
         result["behavior_traces"] = revision["traces"]
     else:
-        scoped = project_partition.select(directory, result, model_key, brief, partition, chat) if partition and "basis" in partition else None
+        scoped = project_partition.select(
+            directory, result, model_key, brief, partition, chat, learning_feedback=learning_feedback,
+        ) if partition and "basis" in partition else None
         if scoped is not None and scoped["outcome"] in {"refused", "abstain"}:
             code = scoped.get("code", "project:partition_abstained")
             result.update(stage="layout_revision", code=code)
