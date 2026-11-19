@@ -1,0 +1,115 @@
+{
+  "format": "uroboros.parser-formula-revision/1",
+  "run_id": "1900591d840b44ecbb25edcb2ca0136d",
+  "archive_sha256": "23d2b1aac1749ae28ad7655303bca3b8731976cccacb1d51f2cda154de7d3d34",
+  "status": "completed",
+  "model_calls": 1,
+  "scope": "One fresh decision follows the 4B's refused prose. Both the corrective prompt and the native reply form change. Standalone case scoring uses the production lowering.",
+  "project_review": "unmeasured",
+  "admission": "unmeasured",
+  "delivery": "unmeasured",
+  "conclusion_archive_sha256": "a199a8cdd7e78ec021e89dd468897135968c42a4aa6533e0283c0523504b4197",
+  "original_identity": {
+    "kind": "model",
+    "model": "qwen3.5:4b",
+    "call": "project_behavior_construction:f613b04541ff4a8a9d1902a5f6099a4d"
+  },
+  "original_raw_sha256": "1be89733c2d7c8c462c596f3d6ff64bc653c73f9b5351f089ffe0dce475244f8",
+  "request_sha256": "1974b00e08e344150b9b42f7432f9d15ecd2bfef1b5f0ec119308ed1224fa0cb",
+  "previous_reading": "8baa282abf75211238d911b5bea20a9e8260979931af1124ae66447aedb3d9c4",
+  "previous_refusals": [
+    {
+      "span": "The function `parse_span` must validate the input format and order before returning a result",
+      "why": "modal"
+    },
+    {
+      "span": "It refuses with a ValueError if the text does not contain exactly one colon, or if the resulting start position is greater than the stop position",
+      "why": "no_outcome"
+    },
+    {
+      "span": "the difference",
+      "why": "reference_unresolved"
+    }
+  ],
+  "original_request_sha256": "121d5f18e3503a77ca99caf00c6d6f8daa35c5ba927d9ec6baf615b3e4c5b244",
+  "original_form_sha256": "008d8488e2e4cdcc8b620aa3258dfd75098138b9ee8750e776021a60166482d2",
+  "formula_form_sha256": "b4ff2b2cce11fb8428dd00c4d4b82fef68f1930fcdaadcbbdc6ce302ccf9fa29",
+  "identity": {
+    "kind": "model",
+    "model": "qwen3.5:4b",
+    "call": "project_behavior_formula:1ea6aa464fdd43868c27bebf123e2ba1"
+  },
+  "selection_sha256": "2f81e9c4d1718dcbd87637889bd7c535023b9f58d925c31816867a84f9f50dc6",
+  "cost": {
+    "prompt_eval_count": 2967,
+    "eval_count": 140
+  },
+  "wire_status": "returned",
+  "native_reply_sha256": "372441dff46f64eb698a3ff5ae251751b18201784472da1b0d30d9269ab4481b",
+  "native_disposition": "express",
+  "formula_selection": {
+    "outcome": "express",
+    "refuse_when": [
+      "not (text == ':') or not (split_count(text, ':', 2) == 1)",
+      "ascii_decimal(component(split_count(text, ':', 2), 0), 3) < ascii_decimal(component(split_count(text, ':', 2), 1), 3)"
+    ],
+    "result": "ascii_decimal(component(split_count(text, ':', 2), 1), 3) - ascii_decimal(component(split_count(text, ':', 2), 0), 3)"
+  },
+  "lowered_selection": {
+    "outcome": "replace",
+    "behavior": {
+      "kind": "prose",
+      "text": "Refuse with ValueError when: (not (text == ':') or not (split_count(text, ':', 2) == 1)) or (ascii_decimal(component(split_count(text, ':', 2), 0), 3) < ascii_decimal(component(split_count(text, ':', 2), 1), 3))\nReturn typed result: ascii_decimal(component(split_count(text, ':', 2), 1), 3) - ascii_decimal(component(split_count(text, ':', 2), 0), 3)"
+    }
+  },
+  "assessment": {
+    "disposition": "replace",
+    "readability": "reader_refused",
+    "case_status": "unmeasured",
+    "choice": {
+      "outcome": "replace",
+      "behavior": {
+        "kind": "prose",
+        "text": "Refuse with ValueError when: (not (text == ':') or not (split_count(text, ':', 2) == 1)) or (ascii_decimal(component(split_count(text, ':', 2), 0), 3) < ascii_decimal(component(split_count(text, ':', 2), 1), 3))\nReturn typed result: ascii_decimal(component(split_count(text, ':', 2), 1), 3) - ascii_decimal(component(split_count(text, ':', 2), 0), 3)"
+      }
+    },
+    "compiler": {
+      "proposal": {
+        "kind": "prose",
+        "text": "Refuse with ValueError when: (not (text == ':') or not (split_count(text, ':', 2) == 1)) or (ascii_decimal(component(split_count(text, ':', 2), 0), 3) < ascii_decimal(component(split_count(text, ':', 2), 1), 3))\nReturn typed result: ascii_decimal(component(split_count(text, ':', 2), 1), 3) - ascii_decimal(component(split_count(text, ':', 2), 0), 3)"
+      }
+    },
+    "prose": "Refuse with ValueError when: (not (text == ':') or not (split_count(text, ':', 2) == 1)) or (ascii_decimal(component(split_count(text, ':', 2), 0), 3) < ascii_decimal(component(split_count(text, ':', 2), 1), 3))\nReturn typed result: ascii_decimal(component(split_count(text, ':', 2), 1), 3) - ascii_decimal(component(split_count(text, ':', 2), 0), 3)",
+    "residuals": [
+      {
+        "code": "semantics:typed_literal",
+        "detail": {
+          "span": "Refuse with ValueError when: (not (text == ':') or not (split_count(text, ':', 2) == 1)) or (ascii_decimal(component(split_count(text, ':', 2), 0), 3) < ascii_decimal(component(split_count(text, ':', 2), 1), 3))",
+          "why": "typed_literal"
+        },
+        "function": "parse_span"
+      },
+      {
+        "code": "semantics:typed_operand",
+        "detail": {
+          "span": "Return typed result: ascii_decimal(component(split_count(text, ':', 2), 1), 3) - ascii_decimal(component(split_count(text, ':', 2), 0), 3)",
+          "why": "typed_operand"
+        },
+        "function": "parse_span"
+      }
+    ],
+    "reading": "a0dd1ef8c0cedba0546b7b571167008b690162b3643f90cc29ae817e469fc69e",
+    "refused": [
+      {
+        "span": "Refuse with ValueError when: (not (text == ':') or not (split_count(text, ':', 2) == 1)) or (ascii_decimal(component(split_count(text, ':', 2), 0), 3) < ascii_decimal(component(split_count(text, ':', 2), 1), 3))",
+        "why": "typed_literal"
+      },
+      {
+        "span": "Return typed result: ascii_decimal(component(split_count(text, ':', 2), 1), 3) - ascii_decimal(component(split_count(text, ':', 2), 0), 3)",
+        "why": "typed_operand"
+      }
+    ],
+    "non_bearing": [],
+    "unexpressed": []
+  }
+}
