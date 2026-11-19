@@ -4,8 +4,12 @@
 interface form and fresh authoring residuals. ``revise`` reserves one decision
 per refused function. A separate design inquiry budget permits a scoped author
 to test its own Python hypothesis before deciding. Each experiment costs one
-additional call. A zero design inquiry budget preserves the decision-only wire. It
-returns a candidate, a request for a new design, or a named stop. The caller
+additional call. An enabled objection review may use one further call after
+an explicit redesign or abstention. The author can uphold the objection,
+reconsider from the declared roles, or run the still-available experiment. This policy
+permits one such inquiry opportunity across the scoped revision. A zero design
+inquiry budget preserves the decision-only wire. The driver returns a
+candidate, a request for a new design, or a named stop. The caller
 must review any changed project independently and author it again.
 """
 
@@ -325,16 +329,59 @@ def _checked_prefix(basis, attempts, functions, directory, result):
     return projection if projection["hypotheses"] else None
 
 
-def _ask_scoped(directory, result, model_key, chat, name, request, form, prior):
+def _ask_scoped(directory, result, model_key, chat, name, request, form, prior, *, operation=_OPERATION):
     """Check the identity before a selection can execute Python or change a design."""
-    call = build._ask(directory, result, model_key, _OPERATION, request, form, chat, name)
+    call = build._ask(directory, result, model_key, operation, request, form, chat, name)
     if call and any(premises.independence(other, call["identity"]) != "known" for other in prior):
         result["residuals"].append({"code": "project:behavior_revision_reused_identity", "detail": call["identity"], "function": name})
         return None
     return call
 
 
-def revise(brief, basis, directory, result, model_key, chat, guide, *, learning_feedback=None, design_inquiry_budget=1):
+def _decision(basis, current, request, form, experiment, reconsider, directory, result, model_key, chat, prior):
+    """Return the design decision and all distinct calls which contributed to it."""
+    name = current["name"]
+    choices = {"anyOf": [experiment["form"], *form["anyOf"]]} if experiment else form
+    initial = {**request, "python_experiment": experiment["guidance"]} if experiment else request
+    first = _ask_scoped(directory, result, model_key, chat, name, initial, choices, prior)
+    if first is None or experiment is None:
+        return first, []
+    trial, contributors = first, []
+    followup = request
+    if reconsider and first["value"]["outcome"] in ("redesign", "abstain"):
+        objection = project_behavior_inquiry.objection_question(basis, current, request, first, experiment)
+        records = result["behavior_revision"].setdefault("objections", [])
+        record = {"basis": basis["identity"], "function": name, "roles": objection["roles"], "objection": objection["objection"]}
+        records.append(record)
+        build._write(directory, "behavior-objections", records, result)
+        disposition = _object({"outcome": {"enum": ["uphold", "reconsider"]}, "reason": _REASON})
+        trial = _ask_scoped(directory, result, model_key, chat, name, objection, {"anyOf": [experiment["form"], disposition]},
+                            [*prior, first["identity"]], operation="project_behavior_objection")
+        if trial is None:
+            return None, []
+        record["review"] = {"origin": trial["identity"], "selection": trial["value"]}
+        build._write(directory, "behavior-objections", records, result)
+        if trial["value"]["outcome"] == "uphold":
+            return first, [trial["identity"]]
+        contributors.append(first["identity"])
+        followup = {**request, "objection": objection["objection"], "roles": objection["roles"], "objection_review": record["review"]}
+        if trial["value"]["outcome"] == "reconsider":
+            contributors.append(trial["identity"])
+            return _ask_scoped(directory, result, model_key, chat, name, followup, form, [*prior, *contributors]), contributors
+    if trial["value"]["outcome"] != "experiment":
+        return first, []
+    origin = trial["identity"]
+    observed = project_behavior_inquiry.observe(experiment, trial["value"], basis["identity"], origin)
+    experiments = result["behavior_revision"].setdefault("inquiries", [])
+    experiments.append(observed)
+    build._write(directory, "behavior-inquiries", experiments, result)
+    contributors.append(origin)
+    followup = {**followup, "python_observations": project_behavior_inquiry.feedback(observed)}
+    return _ask_scoped(directory, result, model_key, chat, name, followup, form, [*prior, *contributors]), contributors
+
+
+def revise(brief, basis, directory, result, model_key, chat, guide, *, learning_feedback=None, design_inquiry_budget=1,
+           reconsider_objection=False):
     """Acquire a final decision per target and preserve any earlier Python experiments."""
     replacements, identities = {}, []
     functions = {row["name"]: dict(row) for row in basis["functions"]}
@@ -347,9 +394,16 @@ def revise(brief, basis, directory, result, model_key, chat, guide, *, learning_
         code = "project:design_inquiry_budget_invalid"
         result["residuals"].append({"code": code})
         return {"outcome": "refused", "code": code}
+    if type(reconsider_objection) is not bool:
+        code = "project:design_objection_policy_invalid"
+        result["residuals"].append({"code": code})
+        return {"outcome": "refused", "code": code}
     remaining = min(design_inquiry_budget, len(basis["targets"]))
+    if reconsider_objection:
+        remaining = min(1, remaining)
+        result["behavior_revision"]["objection_budget"] = remaining
     result["behavior_revision"].update(decision_budget=len(basis["targets"]), inquiry_budget=remaining,
-                                       call_budget=len(basis["targets"]) + remaining)
+                                       call_budget=len(basis["targets"]) + remaining * (2 if reconsider_objection else 1))
     experiment_authors = []
     for name in basis["targets"]:
         current = functions[name]
@@ -363,20 +417,12 @@ def revise(brief, basis, directory, result, model_key, chat, guide, *, learning_
             request["retained_project_distinctions"] = learning_feedback
         # The fixed-prefix strings use the same native wire grammar as implementation inquiry.
         experiment = project_behavior_inquiry.offer(current) if remaining and contract.MODELS[model_key]["api"] == "ollama" else None
-        choices = {"anyOf": [experiment["form"], *form["anyOf"]]} if experiment else form
-        initial = {**request, "python_experiment": experiment["guidance"]} if experiment else request
         prior = [*basis["prior_identities"], *identities, *experiment_authors]
-        call = _ask_scoped(directory, result, model_key, chat, name, initial, choices, prior)
-        if call and experiment and call["value"]["outcome"] == "experiment":
-            origin = call["identity"]
-            observed = project_behavior_inquiry.observe(experiment, call["value"], basis["identity"], origin)
-            experiments = result["behavior_revision"].setdefault("inquiries", [])
-            experiments.append(observed)
-            build._write(directory, "behavior-inquiries", experiments, result)
-            experiment_authors.append(origin)
+        call, contributors = _decision(basis, current, request, form, experiment, reconsider_objection,
+                                       directory, result, model_key, chat, prior)
+        if contributors:
+            experiment_authors.extend(contributors)
             remaining -= 1
-            followup = {**request, "python_observations": project_behavior_inquiry.feedback(observed)}
-            call = _ask_scoped(directory, result, model_key, chat, name, followup, form, [*prior, origin])
         if call is None:
             return {"outcome": "refused", "code": result["residuals"][-1]["code"]}
         identity = call["identity"]

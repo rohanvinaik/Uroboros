@@ -1,6 +1,7 @@
 """Design experiments return checked Python observations to a fresh scoped decision."""
 
 import copy
+import hashlib
 import json
 
 import pytest
@@ -23,11 +24,12 @@ def _prompt(row):
     return json.loads(row["request"]["payload"]["messages"][0]["content"])
 
 
-def _run(tmp_path, *choices, budget=1):
+def _run(tmp_path, *choices, budget=1, reconsider=False):
     _, summary = _past(tmp_path)
     folder = tmp_path / "retry"
     folder.mkdir()
-    return project_translation.translate(BRIEF, folder, MODEL, [summary], _chat(HELPER, *choices), design_inquiry_budget=budget)
+    options = {"reconsider_objection": True} if reconsider else {}
+    return project_translation.translate(BRIEF, folder, MODEL, [summary], _chat(HELPER, *choices), design_inquiry_budget=budget, **options)
 
 
 def test_model_authors_experiment_then_revises_under_same_scope_and_independent_review(tmp_path):
@@ -118,3 +120,76 @@ def test_second_experiment_at_same_target_and_reused_call_identity_fail_closed(m
     reused = _run(other, EXPERIMENT, PUBLIC)
     assert reused["code"] == "project:behavior_revision_reused_identity"
     assert reused["calls"][-1]["function"] == "total" and "contract" not in reused["artifacts"]
+
+
+STOP = {"outcome": "abstain", "reason": "I think the callable is responsible for process I/O."}
+
+
+def test_exact_objection_can_trigger_one_experiment_then_an_ordinary_replacement(tmp_path):
+    result = _run(tmp_path, STOP, EXPERIMENT, PUBLIC, AGREE, AGREE, AGREE, reconsider=True)
+    assert result["code"] == "project:ready", result["residuals"]
+    _, first, trial, decision, review, *_ = result["calls"]
+    assert trial["operation"] == "project_behavior_objection" and review["operation"] == "project_translation_review"
+    f, q, answer = _prompt(first), _prompt(trial), _prompt(decision)
+    raw = first["records"]["records"][0]["content"]
+    assert q["objection"] == {"origin": first["identity"], "selection": STOP, "reply_sha256": hashlib.sha256(raw.encode()).hexdigest()}
+    assert q["basis"] == result["behavior_revision"]["basis"]
+    assert q["roles"]["standing"] == q["standing"] == "reviewed"
+    assert q["roles"]["owners"] == {"character_count": "field_math", "total": "field_command"}
+    assert q["roles"]["target_role"] == "public_callable"
+    assert q["roles"]["public_interface"]["on_invalid_arity_or_ValueError"] == {"stdout": "", "stderr": "Bad request\n", "exit": 5}
+    assert f["function"] == q["function"] == answer["function"]
+    assert answer["objection"] == q["objection"] and answer["roles"] == q["roles"]
+    assert answer["python_observations"]["origin"] == trial["identity"]
+    assert [row["observation"]["status"] for row in answer["python_observations"]["observations"]] == ["returned", "raised"]
+    assert {row["operation"] for row in result["calls"]} >= {"build_confirm", "project_translation_review"}
+    record, = json.loads((tmp_path / "retry/behavior-objections.json").read_text())
+    assert record["objection"] == q["objection"] and record["review"]["selection"] == EXPERIMENT
+    assert result["behavior_revision"]["call_budget"] == 4
+
+
+@pytest.mark.parametrize("outcome", ["abstain", "redesign"])
+def test_upholding_preserves_the_original_disposition_and_its_author(tmp_path, outcome):
+    original = {**STOP, "outcome": outcome}
+    answer = {"outcome": "uphold", "reason": "An open question about the brief remains."}
+    later = [STOP] if outcome == "redesign" else []
+    result = _run(tmp_path, original, answer, *later, reconsider=True)
+    assert result["behavior_revision"]["decision"] == outcome and result["behavior_revision"]["reason"] == STOP["reason"]
+    _, first, objection, *next_calls = result["calls"]
+    assert objection["operation"] == "project_behavior_objection" and "inquiries" not in result["behavior_revision"]
+    assert result["behavior_revision"]["objections"][0]["review"]["origin"] == objection["identity"]
+    if outcome == "redesign":
+        next_question = _prompt(next_calls[0])["behavior_redesign"]
+        assert next_question["requested_by"] == first["identity"] and next_question["reason"] == original["reason"]
+    else:
+        assert result["code"] == "project:behavior_revision_abstained" and not next_calls
+
+
+def test_role_facts_alone_can_reopen_the_same_decision_without_running_python(tmp_path):
+    answer = {"outcome": "reconsider", "reason": "The command owns stderr and the exit status."}
+    result = _run(tmp_path, STOP, answer, PUBLIC, AGREE, AGREE, AGREE, reconsider=True)
+    assert result["code"] == "project:ready" and "inquiries" not in result["behavior_revision"]
+    _, original, review, revised, *later = result["calls"]
+    question = _prompt(revised)
+    assert "python_observations" not in question
+    assert question["objection_review"] == {"origin": review["identity"], "selection": answer}
+    assert question["roles"] == _prompt(review)["roles"]
+    assert question["objection"]["origin"] == original["identity"]
+    assert question["objection"] == _prompt(review)["objection"]
+    assert [row["operation"] for row in later] == ["project_translation_review", "build_confirm", "build_confirm"]
+
+
+@pytest.mark.parametrize("budget", [0, 1])
+def test_faults_and_used_opportunities_cannot_open_another_objection(tmp_path, budget):
+    if budget:
+        choices = [EXPERIMENT, STOP]
+    else:
+        choices = [STOP]
+    result = _run(tmp_path, *choices, budget=budget, reconsider=True)
+    assert result["code"] == "project:behavior_revision_abstained"
+    assert not any(row["operation"] == "project_behavior_objection" for row in result["calls"])
+    assert len(result["behavior_revision"].get("inquiries", [])) == budget
+    another = tmp_path / "machine_fault"
+    another.mkdir()
+    fault = _run(another, None, budget=budget, reconsider=True)
+    assert fault["code"].startswith("build:call:") and "objections" not in fault["behavior_revision"]

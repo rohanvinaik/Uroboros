@@ -417,3 +417,23 @@ def test_project_cli_controls_design_inquiry_and_restores_its_observations(world
         assert "inquiries" not in receipt and "python_experiment" not in json.loads(requests[-1]["messages"][0]["content"])
     used = len(requests)
     assert invoke(*options, "--resume")[1]["restored"] and len(requests) == used
+
+
+def test_project_cli_brings_an_actual_objection_back_to_the_model(world):
+    from tests.test_project_behavior_repair import BRIEF as repair_brief
+    from tests.test_project_behavior_repair import HELPER, LEGACY
+
+    source, root, responses, requests, invoke = world
+    source.write_text(repair_brief)
+    objection = {"outcome": "abstain", "reason": "The obligation seems undecided."}
+    responses.extend([LEGACY, AGREE, HELPER, objection, {"outcome": "uphold", "reason": "Intent remains open."}])
+    _, first = invoke("--inquiry-budget", "1")
+    assert first["code"] == "project:behavior_revision_abstained" and not responses
+    calls = json.loads((root / "design_01/calls.json").read_bytes())
+    initial, review = calls[-2:]
+    question = json.loads(requests[-1]["messages"][0]["content"])
+    assert review["operation"] == "project_behavior_objection" and initial["value"] == objection
+    assert question["objection"]["origin"] == initial["identity"] and question["objection"]["selection"] == objection
+    assert question["roles"]["target_role"] == "public_callable"
+    used = len(requests)
+    assert invoke("--inquiry-budget", "1", "--resume")[1]["restored"] and len(requests) == used

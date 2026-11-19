@@ -303,7 +303,7 @@ def _revision_basis(brief, previous, form):
 
 
 def translate(brief: str, directory: Path, model_key: str, previous: list, chat=None, *, taste=False,
-              learning_feedback=None, design_inquiry_budget=0) -> dict:
+              learning_feedback=None, design_inquiry_budget=0, reconsider_objection=False) -> dict:
     reading = read_interface(brief)
     result = {"stage": "proposal", "original": {"prose": brief}, "interface_reading": reading, "calls": [], "artifacts": {},
               "confirmations": [], "residuals": [], "code": "project:proposal_unavailable"}
@@ -349,7 +349,8 @@ def translate(brief: str, directory: Path, model_key: str, previous: list, chat=
     if revision_basis is not None:
         revision = project_behavior_repair.revise(brief, revision_basis, directory, result, model_key, chat,
                                                   request["behavior"], learning_feedback=learning_feedback,
-                                                  design_inquiry_budget=design_inquiry_budget)
+                                                  design_inquiry_budget=design_inquiry_budget,
+                                                  reconsider_objection=reconsider_objection)
         if revision["outcome"] not in ("redesign", "replaced"):
             code = revision.get("code", "project:behavior_revision_abstained")
             result.update(stage="behavior_revision", code=code)

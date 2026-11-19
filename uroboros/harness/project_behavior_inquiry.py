@@ -41,6 +41,35 @@ def offer(current):
             }}
 
 
+def objection_question(basis, current, request, first, experiment):
+    """Return the exact objection alongside the existing project binding and CLI contract."""
+    # Translation imports the revision driver. Read its authoritative interface
+    # projection here, once the modules and the previously checked basis exist.
+    from . import project_translation
+
+    proposal = basis["choice"]
+    _, _, owners, cli = project_translation._declarations(proposal)
+    public = proposal["public"]
+    roles = {"standing": basis["standing"], "owners": owners,
+             "target_role": "public_callable" if current["name"] == public["name"] else "helper",
+             "public_interface": project_translation._public_interface(public, cli)}
+    # The native receiver has one raw response for its one constrained answer.
+    # Bind the objection to its exact bytes, including the original JSON formatting.
+    [raw] = first["records"]["records"]
+    objection = {"origin": first["identity"], "selection": first["value"],
+                 "reply_sha256": hashlib.sha256(raw["content"].encode("utf-8")).hexdigest()}
+    return {
+        "task": "Review the stated objection for this function. The binding record identifies the callable, its owner "
+                "and the command that handles process I/O. Choose reconsider if these facts resolve the objection, "
+                "and explain which binding changed your decision. If execution can distinguish the possibilities, "
+                "choose experiment and supply your own definition and literal calls. If the objection survives "
+                "this scope check or concerns intent Python cannot settle, choose uphold and state the reason.",
+        "original": request["original"], "basis": basis["identity"], "function": current, "declarations": request["declarations"],
+        "scope": request["scope"], "residuals": request["residuals"], "standing": basis["standing"],
+        "roles": roles, "objection": objection, "python_experiment": experiment["guidance"],
+    }
+
+
 def observe(offer, choice, basis, origin):
     """Record what Python did for each literal call or why the observer refused."""
     frame = offer["frame"]
