@@ -1,0 +1,75 @@
+{
+  "source_revision": "c3d7a2bb1e7e225bd50f94e4a49bb92c39edc1e0",
+  "model_digest": "d8b0f5e9760cd1682034f292d7ef72ec46f432149be0df7574bf2d6e92e38c04",
+  "evidence_sha256": "361a350cc5d8bf73742389d48da8a5d9debeb9c178ed3030d4d4891b6afab03e",
+  "files": {
+    "basis-before.json": "5b33cebe10c3b1a5768c82775015639bc13e7df0b5a4cc1cff4e8a68e46b0db9",
+    "decision_only/behavior.json": "c693120eecf4786986e9008127685ce678cc1a89bc3c56f1852160ee27ec747b",
+    "decision_only/calls.json": "ec7a81dec216033784d1f5042ba4eab7226cebef63399ece4758dddeeadf32ea",
+    "decision_only/translation.json": "bff3b9e27c313bca9d1a5d54b9fa3eec92deee66150ea046adcecc1f52f4ec73",
+    "decision_only-wire/call_0000.json": "73cf448b7ce1d5f7130edcb692e7d43bf34109c3b9922828bb00945caa24f294",
+    "decision_only-wire/call_0001.json": "795b5b7133d1bd7fbad332f5d3f386f517734f319dd2cffa257b71e5384b1297",
+    "decision_only-wire/capture.json": "1396231a4a392c6ebd24745f011e105c99a15aa2a63ea34b0db5d255acb8a7f7",
+    "decision_only.basis-after.json": "5b33cebe10c3b1a5768c82775015639bc13e7df0b5a4cc1cff4e8a68e46b0db9",
+    "decision_only.request.json": "278e14520f4712d0f957af12ee2b9ff318303f6d5220032f7f0042fa17dac242",
+    "historical.json": "5cbc4781880dea66b9888677013ed02d143c4de271e706b583b8190fc9a506e4",
+    "inquiry/calls.json": "ac0afedf653cfc596949a3d26b0e90719a22b8ede313a0c4640f789d4519652a",
+    "inquiry/draft.json": "6219f87c587988aa511a027f5f9c948b623284ccdae3741cadd589e5ffa4746e",
+    "inquiry/translation.json": "dd35259e9ab172613fabe37a62e919e32b59bce7461bfff732f7bef015cff76d",
+    "inquiry-wire/call_0000.json": "d63945662c57cc03dcbf174bc8b3f04c093164960d5cd394130007d69ca484f5",
+    "inquiry-wire/call_0001.json": "bba3dc1478f637b2ad8b49b81034d28fee55ca50339ec8f1676e774077d1aeee",
+    "inquiry-wire/call_0002.json": "6d55028f25faa256a83c0ecca3f13507b55d20710c99feec140731dc69cfd254",
+    "inquiry-wire/capture.json": "6ef6f11a71bde4ada6bdb566968cf462fb115318c5df3dda174230ddde61b4c3",
+    "inquiry.basis-after.json": "5b33cebe10c3b1a5768c82775015639bc13e7df0b5a4cc1cff4e8a68e46b0db9",
+    "inquiry.request.json": "91f466e37b28fc73aff6b1c9c4baa00184688d6e6424b3e141af21ba63579cc4",
+    "prefix.json": "a0dcc4e23def1f23a9b4251d773c214e6068b9695454cdc0e67f3d42cb61e437",
+    "probe.json": "4fb7149bc68557d2151d049a8418fb01d4fc780ce257f5f13d87cfd2f5739f1a"
+  },
+  "scored_parser_sha256": "c64d46a644f0e4d9d092d782ee8edc5c26ad187ebcbc8e24f5ec09056bdb0852",
+  "arms": {
+    "inquiry": {
+      "parser_choices": [
+        "redesign"
+      ],
+      "python_calls": 0,
+      "design_review": [
+        "confirm"
+      ],
+      "code": "project:semantic_residual",
+      "finding_counts": {
+        "semantics:reference_unresolved": 3,
+        "semantics:unread": 2,
+        "semantics:outcome_not_literal": 1,
+        "semantics:no_outcome": 8,
+        "semantics:subject_unread": 2,
+        "semantics:complement_of_unread": 1
+      },
+      "model_calls": 3,
+      "tokens": {
+        "prompt_eval_count": 5854,
+        "eval_count": 1179
+      },
+      "transport_faults": 0,
+      "contract_ready": false
+    },
+    "decision_only": {
+      "parser_choices": [
+        "redesign"
+      ],
+      "python_calls": 0,
+      "design_review": [],
+      "code": "project:semantic_residual",
+      "finding_counts": {
+        "project:behavior_call_arity": 6
+      },
+      "model_calls": 2,
+      "tokens": {
+        "prompt_eval_count": 4242,
+        "eval_count": 1347
+      },
+      "transport_faults": 0,
+      "contract_ready": false
+    }
+  },
+  "delivery": "unmeasured"
+}
