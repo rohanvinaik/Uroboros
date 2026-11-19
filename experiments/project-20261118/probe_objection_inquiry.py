@@ -340,7 +340,7 @@ def _withdrawal(fresh, archived, construction):
     next_parser = next((row for row in fresh[1:] if row["operation"] == "project_behavior_revision"
                         and row.get("function") == earlier.TARGET), None)
     final = _scoped_outcome(next_parser, construction)
-    progress = "changed_to_replacement" if final in ("replace", "complete_fragment") else final
+    progress = "changed_to_replacement" if final in ("replace", "complete_fragment", "express") else final
     info = {"initial": archived["value"]["outcome"], "objection_choice": selected, "evidence_route": "unobserved",
             "final_scoped_choice": final, "disposition": progress or "no_final_selection"}
     if selected == "uphold":
@@ -386,7 +386,7 @@ def _measure_retry(translation, replayed, fresh, trial):
     final = _scoped_outcome(decision, result.get("final_construction"))
     return {**result, "retry": details, "baseline": trial["baseline"], "withdrawal": {
         "initial": "redesign", "evidence_route": route, "final_scoped_choice": final,
-        "disposition": "changed_to_replacement" if final in ("replace", "complete_fragment") else final or "no_final_selection",
+        "disposition": "changed_to_replacement" if final in ("replace", "complete_fragment", "express") else final or "no_final_selection",
     }}
 
 

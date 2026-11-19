@@ -12,6 +12,10 @@ two experiment selections available, one static refusal can be revised within
 that same declaration. After an experiment, the public policy permits one
 further construction if the scoped decision requests redesign. It uses the same
 design form and preserves the author's original reason and experiment evidence.
+If that construction selects prose that the semantic reader refuses, one
+checked re-encoding can supply ordered refusal conditions and a result in
+the existing typed register. Its form constrains the vocabulary of each
+expression. The ordinary compiler, review and confirmation still apply.
 The original design alternatives remain available throughout. A zero design
 inquiry budget preserves the decision-only wire. The driver returns a
 candidate, a request for a new design, or a named stop. The caller
@@ -37,6 +41,7 @@ from . import (
     project_behavior,
     project_behavior_inquiry,
     project_expression,
+    project_formula,
     project_fragment,
     repair,
 )
@@ -355,7 +360,29 @@ def _observe(experiment, trial, basis, directory, result, contributors, *, revis
     return observed
 
 
-def _after_experiment(decision, question, form, reconsider, directory, result, model_key, chat, prior, contributors):
+def formula_revision(question, decision, functions):
+    """Reproduce a prose refusal in its original declaration before asking for a formula."""
+    value = decision["value"]
+    if value["outcome"] != "replace" or value["behavior"]["kind"] != "prose":
+        return None
+    current = question["function"]
+    _, _, reading, findings = _render_replacement(current["name"], value, functions)
+    if not findings or reading is None or reading.premises is not None:
+        return None
+    prompt = {key: item for key, item in question.items() if key not in ("typed_behavior", "grammar")}
+    refusal = {**project_behavior_inquiry._design_selection(decision), "findings": findings}
+    prompt.update(
+        task="Express the behavior for this declaration. The reader could not compile your previous wording. "
+             "For express, write the conditions on which this function raises ValueError in refuse_when, "
+             "in the order they must be checked. Write the successful expression in result. Use the brief "
+             "for bounds and obligations. You may instead request a redesign or abstain.",
+        prose_refusal=refusal, formula=project_formula.SYNTAX,
+    )
+    stop = _object({"outcome": {"enum": ["redesign", "abstain"]}, "reason": _REASON})
+    return prompt, {"anyOf": [project_formula.form(current), stop]}
+
+
+def _after_experiment(decision, question, form, functions, reconsider, directory, result, model_key, chat, prior, contributors):
     """Let a redesign author attempt one executable construction before redrawing the project."""
     if not reconsider or decision is None or decision["value"]["outcome"] != "redesign":
         return decision, contributors
@@ -366,13 +393,25 @@ def _after_experiment(decision, question, form, reconsider, directory, result, m
     result["behavior_revision"]["construction"] = record
     call = _ask_scoped(directory, result, model_key, chat, name, request, form,
                        [*prior, *contributors], operation="project_behavior_construction")
-    if call is not None:
-        record.update(origin=call["identity"], selection=call["value"])
-    return call, contributors
+    if call is None:
+        return None, contributors
+    record.update(origin=call["identity"], selection=call["value"])
+    revision = formula_revision(request, call, functions)
+    if revision is None:
+        return call, contributors
+    prompt, formula_form = revision
+    record["prose_refusal"] = prompt["prose_refusal"]
+    contributors.append(call["identity"])
+    revised = _ask_scoped(directory, result, model_key, chat, name, prompt, formula_form,
+                          [*prior, *contributors], operation="project_behavior_formula")
+    if revised is not None:
+        record["formula"] = {"origin": revised["identity"], "selection": revised["value"]}
+    return revised, contributors
 
 
-def _decision(basis, current, request, form, experiment, reconsider, allow_retry, directory, result, model_key, chat, prior):
+def _decision(basis, functions, request, form, experiment, reconsider, allow_retry, directory, result, model_key, chat, prior):
     """Return the design decision and all distinct calls which contributed to it."""
+    current = request["function"]
     name = current["name"]
     choices = {"anyOf": [experiment["form"], *form["anyOf"]]} if experiment else form
     initial = {**request, "python_experiment": experiment["guidance"]} if experiment else request
@@ -423,13 +462,32 @@ def _decision(basis, current, request, form, experiment, reconsider, allow_retry
             )
         retried = _ask_scoped(directory, result, model_key, chat, name, request_with_evidence, choices, [*prior, *contributors])
         if retried is None or retried["value"]["outcome"] != "experiment":
-            return _after_experiment(retried, request_with_evidence, form, reconsider, directory, result, model_key, chat, prior, contributors)
+            return _after_experiment(retried, request_with_evidence, form, functions, reconsider, directory, result, model_key, chat, prior, contributors)
         observed = _observe(experiment, retried, basis, directory, result, contributors, revision_of=observed["origin"])
         followup = {**followup, "prior_python_observations": evidence}
         evidence = project_behavior_inquiry.feedback(observed)
     followup = {**followup, "python_observations": evidence}
     decision = _ask_scoped(directory, result, model_key, chat, name, followup, form, [*prior, *contributors])
-    return _after_experiment(decision, followup, form, reconsider, directory, result, model_key, chat, prior, contributors)
+    return _after_experiment(decision, followup, form, functions, reconsider, directory, result, model_key, chat, prior, contributors)
+
+
+def _check_formula(name, selection, construction, functions):
+    """Check the selected formula now, even if a later declaration stops the project."""
+    try:
+        replacement = project_formula.lower(selection)
+    except project_formula.FormulaSyntaxError as error:
+        finding = {"code": error.code, "function": name, "field": error.field}
+        return None, {"outcome": "refused", "code": error.code, "residuals": [finding]}
+    if "return_type" in construction["selection"]:
+        replacement["return_type"] = construction["selection"]["return_type"]
+    trace, prose, reading, findings = _render_replacement(name, replacement, functions)
+    readable = reading is not None and reading.premises is not None
+    check = {"outcome": "readable" if readable else "refused", "behavior": replacement["behavior"],
+             "trace": trace, "prose": prose, "residuals": findings,
+             "reading": trace_hash(reading) if reading is not None else None}
+    if not readable:
+        return None, {**check, "code": "project:semantic_residual"}
+    return replacement, check
 
 
 def revise(brief, basis, directory, result, model_key, chat, guide, *, learning_feedback=None, design_inquiry_budget=1,
@@ -457,9 +515,10 @@ def revise(brief, basis, directory, result, model_key, chat, guide, *, learning_
         remaining = min(1, remaining)
         result["behavior_revision"]["objection_budget"] = remaining
         result["behavior_revision"]["construction_budget"] = remaining
+        result["behavior_revision"]["formula_budget"] = remaining
     budget = remaining + int(retry_remaining and reconsider_objection)
     result["behavior_revision"].update(decision_budget=len(basis["targets"]), inquiry_budget=budget,
-                                       call_budget=len(basis["targets"]) + budget + (2 * remaining if reconsider_objection else 0))
+                                       call_budget=len(basis["targets"]) + budget + (3 * remaining if reconsider_objection else 0))
     if retry_remaining:
         result["behavior_revision"]["refusal_retry_budget"] = 1
     experiment_authors = []
@@ -477,7 +536,7 @@ def revise(brief, basis, directory, result, model_key, chat, guide, *, learning_
         experiment = project_behavior_inquiry.offer(current) if remaining and contract.MODELS[model_key]["api"] == "ollama" else None
         prior = [*basis["prior_identities"], *identities, *experiment_authors]
         allow_retry = retry_remaining and "refusal_revision" not in result["behavior_revision"] and (reconsider_objection or remaining >= 2)
-        call, contributors = _decision(basis, current, request, form, experiment, reconsider_objection, allow_retry,
+        call, contributors = _decision(basis, functions, request, form, experiment, reconsider_objection, allow_retry,
                                        directory, result, model_key, chat, prior)
         if contributors:
             experiment_authors.extend(contributors)
@@ -487,6 +546,13 @@ def revise(brief, basis, directory, result, model_key, chat, guide, *, learning_
         identity = call["identity"]
         identities.append(identity)
         value = call["value"]
+        if value["outcome"] == "express":
+            construction = result["behavior_revision"]["construction"]
+            value, check = _check_formula(name, value, construction, functions)
+            construction["formula_check"] = check
+            if value is None:
+                result["residuals"].extend(check["residuals"])
+                return {"outcome": "refused", "code": check["code"]}
         if value["outcome"] == "complete_fragment" and fragment is not None:
             completed = project_fragment.complete(fragment, value)
             fragments[name] = {"record": fragment["record"], "selection": value, "behavior": completed}

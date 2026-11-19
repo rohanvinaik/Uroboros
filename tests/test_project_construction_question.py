@@ -5,7 +5,7 @@ import json
 
 import pytest
 
-from tests.test_build import AGREE
+from tests.test_build import AGREE, MODEL, _chat
 from tests.test_project_behavior_inquiry import (
     EXPERIMENT,
     STOP,
@@ -13,8 +13,13 @@ from tests.test_project_behavior_inquiry import (
     _prompt,
     _run,
 )
-from tests.test_project_behavior_repair import PUBLIC
-from uroboros.harness import local_calls, model
+from tests.test_project_behavior_repair import BRIEF, PUBLIC, _past
+from uroboros.harness import (
+    local_calls,
+    model,
+    project_behavior_inquiry,
+    project_translation,
+)
 
 REDESIGN = {"outcome": "redesign", "reason": "The expression I considered does not handle all the stated cases."}
 REPLACE = {"outcome": "replace", "behavior": {"kind": "prose", "text": "Return character_count(label)."}}
@@ -123,3 +128,41 @@ def test_construction_failure_preserves_the_prior_model_judgment(tmp_path, monke
 def test_other_decisions_keep_their_routes(tmp_path, answers, budget, reconsider, terminal):
     result = _run(tmp_path, *answers, budget=budget, reconsider=reconsider)
     assert result["code"] == terminal and not _constructions(result)
+
+
+@pytest.mark.parametrize("return_expr", ["size(word)", "integer(word)", "(word"])
+def test_reencode_refused_prose_with_the_same_type_and_recheck_its_premises(tmp_path, return_expr):
+    _, previous = _past(tmp_path)
+    helper = next(row for row in previous["functions"] if row["name"] == "character_count")
+    prefix = project_behavior_inquiry.offer(helper)["frame"]["prefix"]
+    experiment = {"outcome": "experiment", "definition": prefix + "    return len(word)", "calls": ['character_count("xy")']}
+    unreadable = {"outcome": "replace", "return_type": "int",
+                  "behavior": {"kind": "prose", "text": "The function must calculate the desired quantity."}}
+    choice = {"outcome": "express", "refuse_when": [], "result": return_expr}
+    folder = tmp_path / "repair"
+    folder.mkdir()
+    result = project_translation.translate(BRIEF, folder, MODEL, [previous], _chat(experiment, REDESIGN, unreadable, choice,
+                                           PUBLIC, AGREE, AGREE, AGREE), design_inquiry_budget=1, reconsider_objection=True)
+    [formula] = [c for c in result["calls"] if c["operation"] == "project_behavior_formula"]
+    question = _prompt(formula)
+    record = result["behavior_revision"]["construction"]
+    assert record["origin"] == question["prose_refusal"]["origin"]
+    assert record["selection"] == question["prose_refusal"]["selection"] == unreadable
+    assert record["formula"] == {"origin": formula["identity"], "selection": choice}
+    assert record["prose_refusal"]["findings"][0]["function"] == helper["name"]
+    assert question["python_observations"]["observations"][0]["observation"]["value"] == {"type": "int", "value": "2"}
+    if return_expr == "(word":
+        assert result["code"] == "project:formula_syntax" and record["formula_check"]["outcome"] == "refused"
+        assert result["residuals"] == [{"code": "project:formula_syntax", "function": helper["name"], "field": "result"}]
+        assert result["calls"][-1] == formula
+    elif return_expr == "integer(word)":
+        assert result["code"] == "project:semantic_residual"
+        assert any(r["code"] == "semantics:typed_unchecked_integer" for r in result["residuals"])
+        assert record["formula_check"]["outcome"] == "refused" and result["calls"][-1] == formula
+        assert not result["confirmations"]
+    else:
+        assert result["code"] == "project:ready", result["residuals"]
+        assert record["formula_check"]["outcome"] == "readable" and record["formula_check"]["reading"]
+        [selected] = [r for r in result["proposal"]["helpers"] if r["name"] == helper["name"]]
+        assert selected["return_type"] == "int" and selected["prose"] == "Return typed result: size(word)"
+        assert [r["operation"] for r in result["calls"][-3:]] == ["project_translation_review", "build_confirm", "build_confirm"]

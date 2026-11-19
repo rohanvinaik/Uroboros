@@ -14,6 +14,7 @@ import probe_design_inquiry as probe
 import probe_scoped_return as scoped
 
 import uroboros
+from uroboros.harness import project_formula
 from uroboros.harness.repair import candidate_key
 
 
@@ -52,7 +53,16 @@ def _replay_parser(row, wire, original, model):
     if selected["outcome"] != "admitted" or candidate_key(selected["value"]) != candidate_key(row["value"]):
         raise ValueError("parser_score:seat_changed")
     # The scoped return study uses the same behavior compiler and GSE reader.
-    assessment = scoped._result(frame, selected)
+    if selected["value"]["outcome"] == "express":
+        try:
+            behavior = project_formula.lower(selected["value"])
+        except project_formula.FormulaSyntaxError as error:
+            assessment = {"readable": False, "residuals": [{"code": "project:formula_syntax", "function": frame["function"], "field": error.field}]}
+        else:
+            assessment = scoped._result(frame, {**selected, "value": behavior})
+        assessment = {**assessment, "disposition": "express", "choice": selected["value"]}
+    else:
+        assessment = scoped._result(frame, selected)
     status = "unmeasured"
     if "readable" in assessment:
         status = "readable" if assessment["readable"] else "refused"
@@ -83,7 +93,7 @@ def score(run):
             if row["operation"] in probe.PARSER_DECISIONS and row.get("function") == probe.TARGET:
                 wire = json.loads((run / (arm + "-wire") / f"call_{index:04d}.json").read_bytes())
                 choice = _replay_parser(row, wire, original, before["model"])
-                if row["operation"] == "project_behavior_construction":
+                if row["operation"] in ("project_behavior_construction", "project_behavior_formula"):
                     choice["operation"] = row["operation"]
                 choices.append(choice)
             elif choices and row["operation"] == "project_behavior_revision":
