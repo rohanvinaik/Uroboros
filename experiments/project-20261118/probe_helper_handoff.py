@@ -2,6 +2,9 @@
 
 Without --expected-head this writes the frozen pair and historical replay only.
 With --expected-head it sends each request once, in order, to the local 4B.
+If the current controller reaches a different decision, record its actual
+request and stop before supplying the archived reply. The original matched
+wires and outcomes remain available from their sealed measurement.
 """
 
 from __future__ import annotations
@@ -37,6 +40,9 @@ ARCHIVE = campaign.HERE / "results/local4b-control-08/evidence.tar.gz"
 ARCHIVE_SHA = "16a993b31888ea61c63f3dd7f80a15b5ca22d310a91dfd091d212185899e9645"
 TARGET = "charge_impl"
 ARMS = ("without_helper", "with_helper")
+MEASURED = campaign.HERE / "results/local4b-helper-prefix-matched-01"
+MEASURED_SHA = "2271e5554226cdf9311b162560d74fe1c9c7c41ab91bca362c5a6c5272c67add"
+MEASURED_REVISION = "63e61ffd36b31d18ec63d4a4e2c9dd343fdb746c"
 
 
 def _digest(value):
@@ -45,6 +51,32 @@ def _digest(value):
 
 def _claims(reading):
     return [canonical(claim.predicate) for claim in reading.claims]
+
+
+def recorded_pair():
+    """Read the original two requests and grades, bound to the actual wire records."""
+    archive = MEASURED / "evidence.tar.gz"
+    if campaign.digest(archive) != MEASURED_SHA:
+        raise ValueError("helper_probe:measured_archive_changed")
+    with tarfile.open(archive) as evidence:
+        def record(path):
+            return json.load(evidence.extractfile("campaign/" + path))
+
+        frozen = record("frozen.json")
+        measured = record("probe.json")
+        if (record("basis-before.json")["revision"] != MEASURED_REVISION or frozen["archive_sha256"] != ARCHIVE_SHA
+                or measured["status"] != "completed" or measured["model_calls"] != 2):
+            raise ValueError("helper_probe:measured_basis_changed")
+        for arm in ARMS:
+            wire = record(arm + "/call_0000.json")
+            if (wire["status"] != "returned" or wire["request"] != frozen["payloads"][arm]
+                    or _digest(wire["request"]) != measured["request_sha256"][arm]):
+                raise ValueError("helper_probe:measured_wire_changed")
+    return frozen, measured
+
+
+class _DifferentQuestion(BaseException):
+    """Stop a scripted replay before its archived answer reaches a different request."""
 
 
 def prepare(out, archive=ARCHIVE):
@@ -63,16 +95,42 @@ def prepare(out, archive=ARCHIVE):
     replay.mkdir()
     # These identities bind the *original* two recorded judgments. The generated
     # requests are labeled replay; they do not receive a fresh reviewer identity.
-    replies = iter(row["value"] for row in calls)
-    ids = [uuid.UUID(row["identity"]["call"].split(":")[1]) for row in calls]
     transport = []
+    native_ask = project_translation.build._ask
+    changed = {}
 
-    def replay_reply(endpoint, payload, timeout, api):
-        transport.append((endpoint, payload, timeout, api))
-        return json.dumps({"answer": next(replies)}), {"scripted_replay": True}
+    def step(folder, result, model_key, operation, prompt, form, _chat, function=None):
+        index = len(transport)
+        expected = calls[index] if index < len(calls) else None
+        same = expected is not None and (operation, function) == (expected["operation"], expected.get("function"))
+        if same and function is not None:
+            old = json.loads(expected["request"]["payload"]["messages"][0]["content"])
+            same = all(prompt.get(key) == old.get(key) for key in ("function", "original", "standing", "scope", "declarations", "residuals"))
 
-    with patch.object(local_calls.uuid, "uuid4", side_effect=ids):
-        translated = project_translation.translate(brief, replay, served["profile_key"], prior, replay_reply)
+        def replay_reply(endpoint, payload, timeout, api):
+            if not same:
+                changed.update(status="not_applicable", answered=len(transport),
+                               expected={"operation": expected["operation"], "function": expected.get("function")} if expected else None,
+                               actual={"operation": operation, "function": function},
+                               completed=[{"operation": c["operation"], "function": c.get("function"),
+                                           "identity": c["identity"], "outcome": c["value"]["outcome"]} for c in result["calls"]])
+                campaign.save(replay / "changed-request.json", {"endpoint": endpoint, "api": api, "timeout": timeout, "payload": payload})
+                raise _DifferentQuestion
+            transport.append((endpoint, payload, timeout, api))
+            return json.dumps({"answer": expected["value"]}), {"scripted_replay": True}
+
+        # Only replies to the same archived question retain their historic identity.
+        if not same:
+            return native_ask(folder, result, model_key, operation, prompt, form, replay_reply, function)
+        identity = uuid.UUID(expected["identity"]["call"].split(":")[1])
+        with patch.object(local_calls.uuid, "uuid4", return_value=identity):
+            return native_ask(folder, result, model_key, operation, prompt, form, replay_reply, function)
+
+    try:
+        with patch.object(project_translation.build, "_ask", side_effect=step):
+            translated = project_translation.translate(brief, replay, served["profile_key"], prior)
+    except _DifferentQuestion:
+        return {"applicability": changed}
     rows = translated["calls"]
     if ([(row["operation"], row.get("function"), row["identity"], row["value"]) for row in rows]
             != [(row["operation"], row.get("function"), row["identity"], row["value"]) for row in calls]
@@ -193,6 +251,13 @@ def execute(out, expected_head=None):
     clean = _clean() if expected_head is not None else None
     out.mkdir(parents=True, exist_ok=False)
     frozen = prepare(out)
+    if frozen.get("applicability", {}).get("status") == "not_applicable":
+        _, recorded = recorded_pair()
+        result = {"status": "not_applicable", "model_calls": 0, "arms": {}, **frozen,
+                  "recorded": {"revision": MEASURED_REVISION, "archive_sha256": MEASURED_SHA,
+                               "request_sha256": recorded["request_sha256"], "report": recorded}}
+        campaign.save(out / "probe.json", result)
+        return result
     campaign.save(out / "frozen.json", frozen)
     historical = grade(frozen, json.dumps({"answer": frozen["historical_full"]}), frozen["historical_author"])
     result = {"status": "replayed", "model_calls": 0, "historical": historical, "arms": {},

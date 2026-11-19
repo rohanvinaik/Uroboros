@@ -11,8 +11,8 @@ from uroboros.semantics.interface import read_interface
 
 
 @pytest.fixture
-def frozen(tmp_path):
-    return probe.prepare(tmp_path)
+def frozen():
+    return probe.recorded_pair()[0]
 
 
 def _proposal(frozen):
@@ -40,6 +40,27 @@ def test_pair_uses_exact_archived_authors_and_removes_one_field(frozen):
     intervention["messages"][0]["content"] = json.dumps(prompt, ensure_ascii=False)
     assert intervention == no
     assert no["options"] == {"temperature": 0, "num_ctx": 16384, "num_predict": 2048}
+
+
+def test_current_semantics_reaches_review_before_the_archived_length_redesign(tmp_path, monkeypatch):
+    monkeypatch.setattr(probe.model, "chat", lambda *_: pytest.fail("the historical redesign no longer applies"))
+    monkeypatch.setattr(probe, "_basis", lambda: pytest.fail("no live preflight is needed after path divergence"))
+    out = tmp_path / "current"
+    result = probe.execute(out, "a-live-run-was-requested")
+    assert result["status"] == "not_applicable" and result["model_calls"] == 0 and result["arms"] == {}
+    observed = result["applicability"]
+    assert observed["expected"] == {"operation": "project_behavior_revision", "function": "length"}
+    assert observed["actual"] == {"operation": "project_translation_review", "function": None}
+    assert observed["answered"] == 1 and observed["completed"][0]["function"] == "charge_impl"
+    calls = json.loads((out / "scripted-replay/calls.json").read_bytes())
+    assert [row["value"]["outcome"] for row in calls] == ["replace"]
+    current = json.loads((out / "scripted-replay/changed-request.json").read_bytes())
+    assert "rendered_functions" in json.loads(current["payload"]["messages"][0]["content"])
+    archive = result["recorded"]
+    assert archive["revision"] == probe.MEASURED_REVISION
+    assert archive["report"]["arms"]["without_helper"]["stage"] == "bindings"
+    assert archive["report"]["arms"]["with_helper"]["helper"]["status"] == "unreadable"
+    assert not list(out.rglob("call_*.json"))
 
 
 def test_grade_distinguishes_changed_behavior_frame_and_scope(frozen):
@@ -88,6 +109,9 @@ def test_prose_choice_relative_owners_and_reply_envelope(frozen):
 
 
 def test_scripted_http_pair_persists_both_wires_and_actual_counters(frozen, tmp_path, monkeypatch):
+    # Exercise the transport on the sealed pair, independently of whether the
+    # current controller still makes the historical paired decision.
+    monkeypatch.setattr(probe, "prepare", lambda _out: frozen)
     basis = {"revision": "fixture", "model": frozen["model"]}
     monkeypatch.setattr(probe, "_basis", lambda: basis)
     monkeypatch.setattr(probe, "_clean", lambda: True)
@@ -115,6 +139,7 @@ def test_scripted_http_pair_persists_both_wires_and_actual_counters(frozen, tmp_
 
 
 def test_missing_and_null_envelopes_keep_both_observations(frozen, tmp_path, monkeypatch):
+    monkeypatch.setattr(probe, "prepare", lambda _out: frozen)
     monkeypatch.setattr(probe, "_basis", lambda: {"revision": "fixture", "model": frozen["model"]})
     monkeypatch.setattr(probe, "_clean", lambda: True)
     monkeypatch.setattr(probe.model, "_note_used", lambda *_: None)
