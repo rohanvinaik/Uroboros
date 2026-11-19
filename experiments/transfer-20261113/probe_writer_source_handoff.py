@@ -111,16 +111,17 @@ def _observe(frozen, request, source_plan, source_row, endpoint):
     if prior["code"] == "writer_source:contradicts":
         rejected.append(prior["typed_reply"])
     timeout = frozen["wire"]["timeout_seconds"]
+    basis = {**frozen, "repair": {**frozen["repair"], "rejected": rejected}}
     if source_plan is None:
         planned = {"weight": 0, "ignored": [], "write_budget": {"num_predict": request["options"]["num_predict"]}, "payload": request}
         row, reply = contract._sent(model.chat, endpoint, "ollama", timeout, writer.TARGET, planned)
         decision = row.get("fill") or ("transport" if "transport" in row else "parsed")
+        evaluated = writer.evaluate(basis, reply, decision)
     else:
         row, reply = writer_source.attempt(model.chat, endpoint, "ollama", timeout, frozen["unit"], writer.TARGET,
                                            source_plan, {repair.candidate_key(value) for value in rejected})
-        decision = row["source_repair"]["code"]
-    basis = {**frozen, "repair": {**frozen["repair"], "rejected": rejected}}
-    return {"row": row, "evaluation": writer.evaluate(basis, reply, decision)}
+        evaluated = definition.evaluate_source(basis, row, reply)
+    return {"row": row, "evaluation": evaluated}
 
 
 def execute(out, kind, expected_head=None, *, representation="ast"):

@@ -9,6 +9,7 @@ No later AST fallback, certification or delivery is measured here.
 from __future__ import annotations
 
 import argparse
+import copy
 import json
 import tarfile
 from pathlib import Path
@@ -51,11 +52,41 @@ def _plan(frozen):
     return planned
 
 
+def evaluate_source(basis, row, admitted_reply):
+    """Separate the decoded source, the typed candidate and the continuation."""
+    source = row["source_repair"]
+    evaluated = writer.evaluate(basis, admitted_reply, source["code"])
+    raw = row.get("reply")
+    try:
+        decoded = json.loads(raw)
+        repair.candidate_key(decoded)
+    except (TypeError, ValueError):
+        evaluated["parsed_reply"] = False
+    else:
+        evaluated["parsed_reply"] = True
+        if isinstance(decoded, dict) and isinstance(decoded.get("definition"), str):
+            evaluated["definition_sha256"] = writer.digest(decoded["definition"].encode("utf-8", errors="surrogatepass"))
+    candidate = source.get("typed_reply")
+    checks = copy.deepcopy(source.get("witnesses", []))
+    evaluated.update(typed_reply=candidate is not None, source_checks=checks)
+    if isinstance(raw, str):
+        evaluated["raw_reply_sha256"] = writer.digest(raw.encode("utf-8", errors="surrogatepass"))
+    if candidate is not None:
+        evaluated["typed_reply_sha256"] = writer.digest(repair.candidate_key(candidate).encode("utf-8"))
+    if admitted_reply is None:
+        executed = {check["call"]: check for check in checks if "observed" in check}
+        for witness in evaluated["witnesses"]:
+            got = executed.get(witness["call"])
+            if got is not None:
+                witness.update(got, status="contradicts" if got.get("verdict", "").startswith("contradicts:") else "observed")
+    return evaluated
+
+
 def _observe(frozen, planned, send, endpoint):
     rejected = {repair.candidate_key(reply) for reply in frozen["repair"]["rejected"]}
     entry, typed = writer_source.attempt(send, endpoint, "ollama", frozen["wire"]["timeout_seconds"],
                                          frozen["unit"], writer.TARGET, planned, rejected)
-    result = writer.evaluate(frozen, typed, entry["source_repair"]["code"])
+    result = evaluate_source(frozen, entry, typed)
     return {"row": entry, "evaluation": result}
 
 
