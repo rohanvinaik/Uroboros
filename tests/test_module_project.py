@@ -176,14 +176,14 @@ def test_module_cycle_then_exact_repeat_spends_one_new_proposal_only(world, monk
     assert not line_calls and len(requests) == 3
 
 
-@pytest.mark.parametrize("change", ["behavior", "interface", "return_type"])
+@pytest.mark.parametrize("change", ["behavior", "behavior_without_questions", "interface", "return_type"])
 def test_reviewed_replan_preserves_first_confirmed_public_contract(world, monkeypatch, change):
     if detective.sandbox_state() != "sandboxed":
         pytest.skip("Parent obligations require Detective's sandbox")
     _, root, responses, requests, invoke = world
     revised = proposal()
     expression = "width(text) + 1"
-    if change == "behavior":
+    if change in ("behavior", "behavior_without_questions"):
         revised = proposal(measure="Return width(text) plus 2.")
         expression = "width(text) + 2"
     elif change == "return_type":
@@ -193,7 +193,8 @@ def test_reviewed_replan_preserves_first_confirmed_public_contract(world, monkey
         revised["command"]["error_exit"] = 8
     line_calls = scripted_selection(monkeypatch, measure_expression=expression, decompose_first=True)
     responses.extend([proposal(), AGREE, AGREE, AGREE, revised, AGREE, AGREE, AGREE])
-    status, receipt = invoke("--taste")
+    options = ("--taste", "--learning-budget", "0" if change == "behavior_without_questions" else "2")
+    status, receipt = invoke(*options)
     initial = read_report(root, 0)
     assert initial["translation"]["code"] == "project:ready"
     assert initial["revisable"] and initial["code"] == "design:budget"
@@ -205,6 +206,10 @@ def test_reviewed_replan_preserves_first_confirmed_public_contract(world, monkey
     original_hash = hashlib.sha256((root / "design_00" / "contract.json").read_bytes()).hexdigest()
     assert later["parent"]["contract_sha256"] == original_hash
     if change == "behavior":
+        assert len(line_calls) == 1
+        assert receipt["code"] == later["design_learning"]["code"] == "project:design_contradicts_parent"
+        assert not any(key in later for key in ("unit", "assembly", "integration"))
+    elif change == "behavior_without_questions":
         assert len(line_calls) == 2
         assert later["unit"]["outcome"] == "done" and later["assembly"]["outcome"] == "written"
         assert receipt["code"] in {"project:parent_intent_failed", "project:parent_public_case_failed"}, receipt
@@ -219,7 +224,7 @@ def test_reviewed_replan_preserves_first_confirmed_public_contract(world, monkey
         assert len(line_calls) == 1
     assert status == 1 and receipt["outcome"] == "unresolved" and "delivery" not in receipt
     counts = len(requests), len(line_calls)
-    status, restored = invoke("--taste", "--resume")
+    status, restored = invoke(*options, "--resume")
     assert status == 1 and restored == {**receipt, "restored": True}
     assert (len(requests), len(line_calls)) == counts
 

@@ -15,14 +15,21 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
-from . import contract, learning, project, project_integration, project_translation
+from . import (
+    contract,
+    learning,
+    project,
+    project_design_learning,
+    project_integration,
+    project_translation,
+)
 
 FORMAT = "uroboros.module-project/1"
 REVISION = {"project:duplicate_binding", "project:semantic_residual", "project:authoring_residual",
             "project:repeated_translation", "project:interrupted", "project:integration_cli_failed",
             "project:integration_intent_failed", "project:public_case_failed", "build:project_translation_review:dissent",
             "build:build_confirm:dissent", "project:parent_interface_changed",
-            "project:parent_intent_failed", "project:parent_public_case_failed"}
+            "project:parent_intent_failed", "project:parent_public_case_failed", "project:design_contradicts_parent"}
 
 
 def _inventory(folder):
@@ -42,10 +49,44 @@ def _public_inputs(unit, cli):
                 if kind == "function" and node["function"] == cli["function"])
 
 
-def _attempt(brief, folder, model, previous, options, memory, parent, chat, runner):
+def _same_interface(parent, current):
+    return (parent["cli"] == current["cli"]
+            and _public_inputs(parent["unit"], parent["cli"]) == _public_inputs(current["unit"], current["cli"]))
+
+
+def _alternatives(root, history, parent):
+    alternatives, unavailable = {}, {}
+    ruled_out = {name for report in history for name in report.get("design_learning", {}).get("family", {}).get("ruled_out", {})
+                 if name != "candidate"}
+    for index, report in enumerate(history):
+        label = f"design_{index:02d}"
+        if label == parent["design"]:
+            continue
+        translation = report.get("translation", {})
+        code = report["code"]
+        if label in ruled_out:
+            code = "project:design_contradicts_parent"
+        elif translation.get("code") == "project:ready" and code != "project:design_contradicts_parent":
+            recorded = _finalized(project._local(root, label, directory=True), translation)
+            if _same_interface(parent, recorded):
+                alternatives[label] = recorded["unit"]
+                continue
+            code = "project:parent_interface_changed"
+        unavailable[label] = {"code": code, "proposal": translation.get("identity")}
+    return alternatives, unavailable
+
+
+def _comparison(folder, history, parent, candidate, cli, memory, budget):
+    ledger = project._load(memory) if memory else learning.empty()
+    alternatives, unavailable = _alternatives(folder.parent, history, parent)
+    return project_design_learning.compare(parent["unit"], candidate, cli["function"], ledger, budget=budget,
+                                           alternatives=alternatives, unavailable=unavailable)
+
+
+def _attempt(brief, folder, model, history, options, memory, parent, question_budget, chat, runner):
     from . import module_layout
 
-    translation = project_translation.translate(brief, folder, model, previous, chat, taste=options["taste"])
+    translation = project_translation.translate(brief, folder, model, [_summary(old) for old in history], chat, taste=options["taste"])
     code = translation["code"]
     report = {"outcome": "unresolved", "code": code, "translation": translation,
               "revisable": code in REVISION or translation["stage"] == "layout"}
@@ -53,12 +94,24 @@ def _attempt(brief, folder, model, previous, options, memory, parent, chat, runn
         return report
     if parent:
         cli = translation["cli"]
-        inputs = _public_inputs(project._load(folder / "contract.json"), cli)
+        candidate = project._load(folder / "contract.json")
+        inputs = _public_inputs(candidate, cli)
         report["parent"] = {"design": parent["design"], "contract_sha256": parent["digest"]}
         if cli != parent["cli"] or inputs != _public_inputs(parent["unit"], parent["cli"]):
             return {**report, "code": "project:parent_interface_changed", "revisable": True,
                     "residuals": [{"code": "project:parent_interface_changed", "confirmed_cli": parent["cli"],
                                    "confirmed_inputs": _public_inputs(parent["unit"], parent["cli"])}]}
+        comparison, ledger = _comparison(folder, history, parent, candidate, cli, memory, question_budget)
+        report["design_learning"] = comparison
+        project._save(folder / "design-learning.json", comparison)
+        if comparison["retained_rule"]:
+            report["design_memory"] = "design-learning-memory.json"
+            memory = folder / report["design_memory"]
+            project._save(memory, ledger)
+        if comparison["code"] == "project:design_contradicts_parent":
+            report.update(code=comparison["code"], revisable=True,
+                          residuals=[{"code": comparison["code"], "detail": comparison["witness"]}])
+            return report
     child = project.run(folder / "contract.json", folder / "unit", model, design_budget=0,
                         learning_memory_file=memory, chat=chat, runner=runner, **options)
     report["unit"] = {"code": child.get("code"), "outcome": child["outcome"], "decisions": child.get("decisions", [])}
@@ -125,6 +178,43 @@ def _check_delivery(folder, report, basis, memory):
         raise ValueError("project:delivery_changed")
 
 
+def _finalized(folder, translation):
+    path = project._local(folder, "contract.json")
+    unit = project._load(path)
+    finalized = project._load(project._local(folder, "finalized.json"))
+    if finalized.get("outcome") != "written" or not project._same(finalized.get("contract"), unit):
+        raise ValueError("project:translation_evidence_changed")
+    return {"unit": unit, "digest": project._hash(path), "cli": translation["cli"], "design": folder.name}
+
+
+def _check_comparison(folder, report, history, parent, memory, budget):
+    translation = report.get("translation", {})
+    ready = translation.get("code") == "project:ready"
+    current = _finalized(folder, translation) if ready else None
+    eligible = parent is not None and current is not None and _same_interface(parent, current)
+    receipt = report.get("design_learning")
+    if not eligible:
+        if receipt is not None or report.get("code") == "project:design_contradicts_parent":
+            raise ValueError("project:design_learning_evidence_changed")
+        return parent or current, budget
+    stored = project._load(project._local(folder, "design-learning.json"))
+    comparison, ledger = _comparison(folder, history, parent, current["unit"], current["cli"], memory, budget)
+    if not project._same(stored, comparison) or not project._same(receipt, comparison):
+        raise ValueError("project:design_learning_evidence_changed")
+    if comparison["code"] == "project:design_contradicts_parent":
+        expected = [{"code": comparison["code"], "detail": comparison["witness"]}]
+        if report["code"] != comparison["code"] or not project._same(report.get("residuals"), expected):
+            raise ValueError("project:design_learning_evidence_changed")
+    elif report.get("code") == "project:design_contradicts_parent":
+        raise ValueError("project:design_learning_evidence_changed")
+    design_memory = report.get("design_memory")
+    if bool(comparison["retained_rule"]) != bool(design_memory) or (design_memory and (
+            design_memory != "design-learning-memory.json"
+            or not project._same(project._load(project._local(folder, design_memory)), ledger))):
+        raise ValueError("project:design_learning_evidence_changed")
+    return parent, budget - comparison["questions_used"]
+
+
 def _restore(root, basis):
     state = project._load(project._local(root, "project.json"))
     if not isinstance(state, dict) or set(state) != {"format", "root", "basis", "sealed", "running"} or state["format"] != FORMAT:
@@ -140,6 +230,8 @@ def _restore(root, basis):
         raise ValueError("project:checkpoint_invalid")
     reports = []
     memory = root / "memory.json" if basis["initial_learning"] is not None else None
+    parent = None
+    budget = basis["options"]["learning_budget"]
     for index, entry in enumerate(sealed):
         name = f"design_{index:02d}"
         if not isinstance(entry, dict) or entry.get("directory") != name or (reports and not reports[-1]["revisable"]):
@@ -150,6 +242,9 @@ def _restore(root, basis):
         report = project._load(attempt / "report.json")
         if not isinstance(report, dict) or report.get("outcome") not in ("done", "unresolved") or type(report.get("revisable")) is not bool:
             raise ValueError("project:checkpoint_invalid")
+        parent, budget = _check_comparison(attempt, report, reports, parent, memory, budget)
+        if report.get("design_memory"):
+            memory = project._local(attempt, report["design_memory"])
         if report["outcome"] == "done":
             _check_delivery(attempt, report, basis, memory)
         elif report.get("code") == "project:checked" or "delivery" in report:
@@ -188,18 +283,22 @@ def _drive(brief, root, state, reports, model, opts, chat, runner, restored):
     while len(reports) < limit and (not reports or reports[-1]["revisable"]):
         memory = root / "memory.json" if state["basis"]["initial_learning"] else None
         parent = None
+        budget = opts["learning_budget"]
         for entry, old in zip(state["sealed"], reports, strict=True):
             if parent is None and old.get("translation", {}).get("code") == "project:ready":
                 path = project._local(root / entry["directory"], "contract.json")
                 parent = {"unit": project._load(path), "digest": project._hash(path),
                           "cli": old["translation"]["cli"], "design": entry["directory"]}
-            if old.get("memory"):
-                memory = project._local(root / entry["directory"], old["memory"])
+            if "design_learning" in old:
+                budget -= old["design_learning"]["questions_used"]
+            retained = old.get("memory") or old.get("design_memory")
+            if retained:
+                memory = project._local(root / entry["directory"], retained)
         folder = root / f"design_{len(reports):02d}"
         state["running"] = folder.name
         project._save(root / "project.json", state)
         folder.mkdir()
-        report = _attempt(brief, folder, model, [_summary(old) for old in reports], opts, memory, parent, chat, runner)
+        report = _attempt(brief, folder, model, reports, opts, memory, parent, budget, chat, runner)
         _seal(root, state, folder, report)
         reports.append(report)
         restored = False
