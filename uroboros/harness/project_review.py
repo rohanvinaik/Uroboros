@@ -7,7 +7,8 @@ witness addresses the disclosed project and agrees with fixed interface facts.
 For behavioral obligations the resulting judgment remains the reviewer's
 reading of the cited prose. This seat never executes witnesses, supplies new
 premises or certifies behavior. One fresh review can replace an unsupported
-objection. The original reply and the reason it was unsupported stay recorded.
+objection. The retry carries the verifier findings. The original reply stays
+in the call and result records.
 """
 
 from __future__ import annotations
@@ -35,11 +36,12 @@ _FIELDS = {
 }
 _REVIEW_GUIDE = (
     "Use confirm, dissent or abstain. For dissent, quote one exact contiguous excerpt from the original "
-    "brief and give one concrete witness. Describe the expected behavior and the discrepancy separately. "
+    "brief and give one concrete witness. Add quotation marks only if they occur in the brief. "
+    "Describe the expected behavior and the discrepancy separately. "
     "Python calls take one string, and the supplied argv arguments are literal OS argument strings after the "
     "module name. An empty string is a valid argument. Use proposal_quote to cite the exact helper or public "
     "prose governing the behavior in dispute. For a composed proposal, quote rendered_functions. "
-    "For a missing import, name its module and exported function. "
+    "For a missing import, name its module and exported function. Use a Python call or argv for exceptions and exits. "
     "For a fixed interface discrepancy, name the field and give its exact actual value, then state the "
     "required value in expected. For a helper dependency, name the caller and callee and use present or absent "
     "for the declared direction. Use abstain to identify an unresolved distinction if you cannot ground an objection."
@@ -147,7 +149,7 @@ def _import_issue(witness, proposal):
     actual = {(proposal["command"]["module"], public["name"]), (public["implementation_module"], public["name"])}
     actual.update((helper["implementation_module"], helper["name"]) for helper in proposal["helpers"])
     if binding in actual:
-        return "The proposal already declares that module and name."
+        return f"The proposal already declares from {binding[0]} import {binding[1]}."
     return None
 
 
@@ -172,19 +174,24 @@ def _behavior_issue(surface, witness, prompt):
     return None
 
 
-def _objection_issue(objection, prompt):
+def _objection_issues(objection, prompt):
     quote = objection["brief_quote"]
+    issues = []
     if not quote.strip() or quote not in prompt["original"]:
-        return "Quote the original obligation exactly."
+        issues.append("Quote the original obligation exactly, without adding quotation marks.")
     surface, witness = objection["surface"], objection["witness"]
     expected, discrepancy = objection["expected"], objection["discrepancy"].strip()
     if not discrepancy or (surface != "structural" and (not expected.strip() or expected.strip() == discrepancy)):
-        return "State a concrete requirement and a distinct discrepancy."
+        issues.append("State a concrete requirement and a distinct discrepancy.")
     if surface == "structural":
-        return _structural_issue(witness, expected, prompt)
-    if surface == "public_import":
-        return _import_issue(witness, prompt["proposal"])
-    return _behavior_issue(surface, witness, prompt)
+        surface_issue = _structural_issue(witness, expected, prompt)
+    elif surface == "public_import":
+        surface_issue = _import_issue(witness, prompt["proposal"])
+    else:
+        surface_issue = _behavior_issue(surface, witness, prompt)
+    if surface_issue:
+        issues.append(surface_issue)
+    return issues
 
 
 def review(folder, result, model_key, prompt, author, chat):
@@ -192,7 +199,7 @@ def review(folder, result, model_key, prompt, author, chat):
     request = {**prompt, "objection_guide": _REVIEW_GUIDE, "structural_fields": _FIELDS}
     form = _OLLAMA_REVIEW_FORM if contract.MODELS[model_key].get("api") == "ollama" else REVIEW_FORM
     prior = None
-    issue = None
+    detail = ""
     for _ in range(2):
         call = build._ask(folder, result, model_key, _OPERATION, request, form, chat)
         if call is None:
@@ -210,15 +217,15 @@ def review(folder, result, model_key, prompt, author, chat):
             result["residuals"].append(build._residual(f"build:{_OPERATION}:abstain", value["reason"]))
             return None
         objection = value["objection"]
-        issue = _objection_issue(objection, prompt)
-        if issue is None:
+        issues = _objection_issues(objection, prompt)
+        if not issues:
             result["residuals"].append({**build._residual(f"build:{_OPERATION}:dissent", value["reason"]),
                                         "objection": objection})
             return None
-        unsupported = {"detail": issue, "objection": objection, "identity": identity}
+        detail = " ".join(issues)
+        unsupported = {"detail": detail, "findings": issues, "objection": objection, "identity": identity}
         result.setdefault("unsupported_objections", []).append(unsupported)
-        request = {**request, "review_question": f"{issue} Can you ground a discrepancy, confirm, or abstain on this proposal?",
-                   "unsupported_objection": objection}
+        request = {**request, "review_question": f"{detail} Can you ground a discrepancy, confirm, or abstain on this proposal?"}
         prior = identity
-    result["residuals"].append(build._residual(f"project:{_OPERATION}:unsupported_objection", issue))
+    result["residuals"].append(build._residual(f"project:{_OPERATION}:unsupported_objection", detail))
     return None

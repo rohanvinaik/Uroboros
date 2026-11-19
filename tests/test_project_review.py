@@ -65,6 +65,39 @@ def test_wrong_rendered_type_gets_one_fresh_review_and_retains_first_dissent(tmp
     assert revised["proposal"] == review_prompt()["proposal"] and revised["original"] == review_prompt()["original"]
 
 
+def test_retry_reports_invalid_quote_and_existing_import_without_echoing_narrative(tmp_path):
+    record, prompt = result_record(), review_prompt()
+    narrative = "This detailed narrative belongs only in the recorded objection."
+    dissent = {
+        "decision": "dissent", "reason": narrative,
+        "objection": {
+            "surface": "public_import", "brief_quote": '"Return that count plus one with measure."',
+            "witness": {"module": "measure_logic", "name": "measure"},
+            "expected": "The direct call should return four.", "discrepancy": narrative,
+        },
+    }
+    abstain = {"decision": "abstain", "reason": "I have no supported change to the proposed behavior."}
+    assert project_review.review(tmp_path, record, MODEL, prompt, AUTHOR, _chat(dissent, abstain)) is None
+    first, revised = record["calls"]
+    assert first["value"] == dissent and record["unsupported_objections"][0]["objection"] == dissent["objection"]
+    assert len(record["unsupported_objections"][0]["findings"]) == 2
+    request = json.loads(revised["request"]["payload"]["messages"][0]["content"])
+    assert "without adding quotation marks" in request["review_question"]
+    assert "already declares from measure_logic import measure" in request["review_question"]
+    assert "unsupported_objection" not in request and narrative not in json.dumps(request)
+    assert record["residuals"][0]["code"] == "build:project_translation_review:abstain"
+
+
+def test_one_exact_excerpt_can_cite_multiple_adjacent_clauses(tmp_path):
+    record = result_record()
+    dissent = behavioral_dissent()
+    dissent["objection"]["brief_quote"] = (
+        "Count the characters in text with width. Return that count plus one with measure."
+    )
+    assert project_review.review(tmp_path, record, MODEL, review_prompt(), AUTHOR, _chat(dissent)) is None
+    assert record["residuals"][0]["objection"] == dissent["objection"]
+
+
 @pytest.mark.parametrize("change", ["invented_brief", "invented_proposal", "wrong_function", "wrong_import", "nul_argv"])
 def test_unfounded_repeated_objection_stops_without_confirmation(tmp_path, change):
     record = result_record()
