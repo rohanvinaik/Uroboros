@@ -11,24 +11,36 @@ from tests.test_inquiry_candidate_line import experiment, whole_body
 from tests.test_loop import WRITER, Junctions, Rounds, written
 from tests.test_repair_line import checked_admission, replay_round
 from tests.test_repair_prompt import seated
-from uroboros.harness import budget, contract, junction, line, writer_repair
+from uroboros.harness import (
+    budget,
+    contract,
+    inquiry_slots,
+    junction,
+    line,
+    writer_repair,
+)
 
 
 def test_line_sends_compact_witnesses_and_preserves_complete_repair(tmp_path, monkeypatch):
     checked_admission(monkeypatch)
     monkeypatch.setattr(junction, "run", Junctions(False))
     good = {"holes": {"body": fixture("clamp")["contract"]["body"][0]["code"]}}
-    wire = TruncatedWire(experiment("return high"), json.dumps(good))
+    frame = inquiry_slots.frame(whole_body(), "clamp")
+    prefix = frame["preview"].splitlines()[0] + "\n    "
+    source = json.dumps({"definition": prefix + 'return f"{low}"'})
+    wire = TruncatedWire(experiment("return high"), source, json.dumps(good))
     out = tmp_path / "run"
     result = line.execute_line(
         written(tmp_path, whole_body()), out, WRITER, "local", 2, chat=wire,
         runner=Rounds(out, initial_is_unmeasured, replay_round(fixture("clamp"))),
         inquiry_budget=1, repair_render="compact",
     )
-    assert result["outcome"] == "done" and wire.calls == 4
-    initial, _, inquiry, writer = [json.loads(payload["messages"][0]["content"]) for payload in wire.payloads]
+    assert result["outcome"] == "done" and wire.calls == 5
+    initial, _, inquiry, source_request, writer = [json.loads(payload["messages"][0]["content"]) for payload in wire.payloads]
+    assert source_request["reply"]["prefix"] == prefix
     assert "repair" not in initial and "record" not in inquiry["repair"]
     brief = writer["repair"]
+    assert brief["source_repair"]["code"].startswith("writer_source:execution_policy:")
     assert brief["ending"] == "learning:contradicts"
     assert brief["origin"] == {"ending": "reply_budget", "judgment": "representation_incomplete"}
     assert brief["latest_rejected_cells"] == [{"cell": "body", "source": "return high"}]

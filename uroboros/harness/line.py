@@ -567,14 +567,24 @@ def _rejected_cells(reply: object, holes: dict) -> list:
 
 def _refused_reply(repair: dict) -> object:
     """The reply the record's ending refused (pure): its call's own reply, read as JSON, else the last rejected one."""
-    import json
-
     call = repair.get("fill_failure") if isinstance(repair.get("fill_failure"), dict) else {}
     try:
-        return json.loads(call["reply"])
+        return _writer_reply(call)
     except (KeyError, TypeError, ValueError):
         rejected = repair.get("rejected") or []
         return rejected[-1] if rejected else None
+
+
+def _writer_reply(call: dict) -> object:
+    """The typed assignment a writer call supplied, separate from its raw transport text."""
+    import json
+
+    source = call.get("source_repair")
+    if isinstance(source, dict):
+        if source.get("code") == "writer_source:checked":
+            return source["typed_reply"]
+        raise ValueError("writer_source:unfilled")
+    return json.loads(call["reply"])
 
 
 def _test_name(test: object) -> str:
@@ -1162,11 +1172,11 @@ def execute_line(source, out, model_key, mode, ceiling, *, contract_writer=None,
                 entry = json.loads(row)
                 touched.add(entry["qualname"])
                 try:
-                    parsed = json.loads(entry.get("reply") or "")
+                    parsed = _writer_reply(entry)
                     repair_memory.candidate_key(parsed)
                     replies[entry["qualname"]] = parsed
                     reply_rounds[entry["qualname"]] = str(folder)
-                except ValueError:
+                except (KeyError, TypeError, ValueError):
                     continue
         ran = set((result.get("detective") or {}).get("functions") or {})
         junctions[folder] = result.get("junction") or {}

@@ -3620,7 +3620,7 @@ def play(
     and handed nothing back (a failed check with nothing handed back is handed back ``intent:unchecked``); any other
     ending records ``False``. Its ``sandbox`` is ``detective.sandbox_state()``, whether Detective's runs are contained. ``chat`` stands in for the wire in tests, and ``runner`` for Detective's CLI.
     """
-    from . import learning, learning_questions, writer_repair
+    from . import learning, learning_questions, writer_repair, writer_source
 
     if type(learning_budget) is not int or not 0 <= learning_budget <= 8:
         return {"outcome": "learning_budget_invalid", "done": False, "skipped": [], "exit_code": 2}
@@ -3755,7 +3755,27 @@ def play(
         if isinstance(request, str):
             skip(qualname, request)
             continue
-        entries, reply, code = _ask(send, endpoint, api, timeout_s, contract, qualname, model, repair, request, writer_brief=brief)
+        entries, reply, code = [], None, ""
+        source_plan = writer_source.plan(contract, qualname, model, api, brief, request)
+        if source_plan["code"] == "writer_source:ready":
+            source_entry, reply = writer_source.attempt(send, endpoint, api, timeout_s, contract, qualname, source_plan,
+                                                        previously_rejected)
+            entries.append(source_entry)
+            if reply is None:
+                source_result = source_entry["source_repair"]
+                if source_result["code"] == "writer_source:contradicts":
+                    rejected_reply = source_result["typed_reply"]
+                    previously_rejected.add(repair_memory.candidate_key(rejected_reply))
+                    repair = {**(repair or {}), "rejected": [*rejected, rejected_reply]}
+                brief = {**brief, "source_repair": writer_source.feedback(source_entry)}
+                request = call_payload(contract, qualname, model, api, repair, writer_brief=brief)
+        if reply is None:
+            if isinstance(request, str):
+                code = request
+            else:
+                ast_entries, reply, code = _ask(send, endpoint, api, timeout_s, contract, qualname, model, repair, request,
+                                               writer_brief=brief)
+                entries.extend(ast_entries)
         record["calls"] += sum(1 for entry in entries if "transport" not in entry)
         if reply is not None:
             if repair_memory.candidate_key(reply) in previously_rejected:
@@ -3775,7 +3795,7 @@ def play(
             _log(out_dir, entry)
         calls.extend(entries)
         if code != "filled":
-            skip(qualname, code, entries[-1])
+            skip(qualname, code, entries[-1] if entries else None)
             continue
         snapshot.write_text(json.dumps(contract, indent=1, ensure_ascii=False))
     if record["skipped"]:
