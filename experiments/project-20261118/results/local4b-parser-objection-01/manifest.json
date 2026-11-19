@@ -1,0 +1,47 @@
+{
+  "source_revision": "ad7396bb11317106327d015892cc078b821bab1e",
+  "model_digest": "d8b0f5e9760cd1682034f292d7ef72ec46f432149be0df7574bf2d6e92e38c04",
+  "evidence_sha256": "f7cd3e9f8be1af2e43a238fd55b81093b0e012bee74866943f66adb42387e081",
+  "files": {
+    "basis-after.json": "6186d63504ac7d8ca3848e5656013d7554d60ac982844890c6fe8dc60990d311",
+    "basis-before.json": "6186d63504ac7d8ca3848e5656013d7554d60ac982844890c6fe8dc60990d311",
+    "first-live.request.json": "63466413a0a9347ae9d6523b5bb6e92540a7b3aa97a05b2b75977db92b69dfd0",
+    "historical.json": "5cbc4781880dea66b9888677013ed02d143c4de271e706b583b8190fc9a506e4",
+    "offline-prefix/behavior-objections.json": "bc00638754500731812be472cdd95eeb6ebecdac772fe48491d72885b3eea118",
+    "offline-prefix/calls.json": "cfe15595a6816f14d36ee72243764fae8a572292d34affa02ac1566f17179f9d",
+    "prefix.json": "a0dcc4e23def1f23a9b4251d773c214e6068b9695454cdc0e67f3d42cb61e437",
+    "probe.json": "cfd0077c388e55214f733db5aefa902b947f28e5e1de8708cf16a5935366f3f4",
+    "translation/behavior-inquiries.json": "445791dc433a957347a5cd7434700a4ed2695d8d51892a348280e0c05ed2c9c1",
+    "translation/behavior-objections.json": "3bb166e6ccece5926ba80e1fd44284d32f4c3068f33ad2f4910a11085c027999",
+    "translation/calls.json": "f650dd278dcd8fd4b25b7d1efa09452b44f6698681e641153a97d025e7d70ba6",
+    "translation/report.json": "be596d5173520768ea91ceaf2ae3f1cb1420d99aef28b1d84e0b200054f93cb1",
+    "wire/call_0000.json": "f8e118bc6d88d650468ac74d2b5da74037e2feedadbbafb9749fe607f4b3c2d8",
+    "wire/call_0001.json": "9863d5fe322b7cf18ab2d887e3bfda97cf9377b3918ac424787ae4c86a738af5",
+    "wire/call_0002.json": "d96c958fbc4a7a67014657095a5248d081736425153a12d2c42a1c7e29ca88c3",
+    "wire/capture.json": "5d4c898da33803bcfea0ee1ca848c3ace0d9ff3519cd9d843c2c63df1717b4d3"
+  },
+  "objection": {
+    "selection": {
+      "outcome": "redesign",
+      "reason": "The original specification requires a pure function `measure` that raises `ValueError` on malformed input or reversed spans, while the CLI interface handles all error cases by printing to stderr and exiting with code 2. The provided `parse_span` function signature (`text: str -> int`) cannot express the requirement to raise an exception for invalid inputs (like non-numeric characters, missing colons, or reversed spans) without changing its return type or behavior. To satisfy the 'redesign' choice while keeping the module ownership and command interface separate, a new internal structure is not"
+    },
+    "identity": {
+      "kind": "model",
+      "model": "qwen3.5:4b",
+      "call": "project_behavior_revision:4f30219e2a7e4f389cdf60cd5147f144"
+    },
+    "raw_content_sha256": "7b300d97e7ccfdb6664d988f6c7064cdb4775a96fbbbbe5fa2a9f4e64213b589",
+    "selection_sha256": "b377f127341c86b43aec4e07fda00229527c175ddb56907185ab6b854975ed8c",
+    "payload_sha256": "2027ca88599d83d2a33b27f0a78709d60287e9e791f6e91561ed34d68c9bac8a"
+  },
+  "withdrawal": {
+    "initial": "redesign",
+    "objection_choice": "experiment",
+    "evidence_route": "python_without_runtime_observation",
+    "final_scoped_choice": "redesign",
+    "disposition": "redesign"
+  },
+  "translation": "project:duplicate_binding",
+  "delivery": "unmeasured",
+  "model_calls": 3
+}
