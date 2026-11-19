@@ -1,0 +1,100 @@
+"""Replay the parser's scoped answer, including when a later declaration stopped the project.
+
+Run this reader with the Python environment of the measured source revision.
+It prints a receipt to stdout and does not call the model or modify the run.
+"""
+
+from __future__ import annotations
+
+import argparse
+import json
+from pathlib import Path
+
+import probe_design_inquiry as probe
+import probe_scoped_return as scoped
+
+import uroboros
+from uroboros.harness.repair import candidate_key
+
+
+def _verify_reader(basis):
+    root = Path(uroboros.__file__).resolve().parent
+    prefix = "Uroboros/uroboros/"
+    measured = {key.removeprefix(prefix): digest for key, digest in basis["source"]["files"].items() if key.startswith(prefix)}
+    if "harness/project_behavior_repair.py" not in measured or "semantics/read.py" not in measured:
+        raise ValueError("parser_score:source_basis_missing")
+    for name, digest in measured.items():
+        if probe.campaign.digest(root / name) != digest:
+            raise ValueError("parser_score:source_basis_changed:" + name)
+
+
+def _replay_parser(row, wire, original, model):
+    request = row.get("request")
+    payload = wire["request"]
+    question = probe._question(payload)
+    if any(question[key] != original[key] for key in probe.HELD):
+        raise ValueError("parser_score:wrong_declaration")
+    if request and (request["payload"] != payload or (wire["endpoint"], wire["api"]) != (request["endpoint"], request["api"])):
+        raise ValueError("parser_score:wire_changed")
+    answer = {"origin": row.get("identity"), "seat": row["outcome"]}
+    if row["outcome"] != "admitted":
+        return {**answer, "disposition": "seat:" + row["outcome"], "readability": "unmeasured"}
+    [record] = row["records"]["records"]
+    if not request or wire["status"] != "returned" or wire["raw_response"]["message"]["content"] != record["content"]:
+        raise ValueError("parser_score:reply_changed")
+    # The production cassette parser must admit the original text under the
+    # actual wire form. Its synthetic replay identity has no standing as author.
+    frame = {"function": question["function"]["name"], "functions": {
+        item["name"]: {"name": item["name"], "inputs": item["inputs"], "returns": item["return_type"]}
+        for item in question["declarations"]
+    }, "endpoint": request["endpoint"], "api": request["api"], "model": model, "operation": row["operation"]}
+    selected = scoped._ask(frame, payload, lambda *_: (record["content"], record["telemetry"]))
+    if selected["outcome"] != "admitted" or candidate_key(selected["value"]) != candidate_key(row["value"]):
+        raise ValueError("parser_score:seat_changed")
+    # The scoped return study uses the same behavior compiler and GSE reader.
+    assessment = scoped._result(frame, selected)
+    status = "unmeasured"
+    if "readable" in assessment:
+        status = "readable" if assessment["readable"] else "refused"
+    return {**answer, **assessment, "readability": status}
+
+
+def score(run):
+    summary = json.loads((run / "probe.json").read_bytes())
+    if summary["format"] != "uroboros.parser-design-inquiry/1" or summary["status"] not in ("completed", "incomplete_transport"):
+        raise ValueError("parser_score:incomplete_run")
+    before = json.loads((run / "basis-before.json").read_bytes())
+    _verify_reader(before)
+    archive = probe._archive()
+    if summary["archive_sha256"] != probe.historical.SEALED or before["model"] != archive["served"]:
+        raise ValueError("parser_score:wrong_basis")
+    original = probe._question(archive["historical"]["request"]["payload"])
+    arms = {}
+    for arm in summary["order"]:
+        if arm not in probe.ARMS or json.loads((run / (arm + ".basis-after.json")).read_bytes()) != before:
+            raise ValueError("parser_score:arm_basis_changed")
+        translation_path = run / arm / "translation.json"
+        translation = json.loads(translation_path.read_bytes())
+        measured = probe._measure(translation)
+        if any(value != summary["arms"][arm][key] for key, value in measured.items()):
+            raise ValueError("parser_score:translation_changed")
+        choices, later_targets, reviews = [], [], []
+        for index, row in enumerate(translation["calls"]):
+            if row["operation"] == "project_behavior_revision" and row.get("function") == probe.TARGET:
+                wire = json.loads((run / (arm + "-wire") / f"call_{index:04d}.json").read_bytes())
+                choices.append(_replay_parser(row, wire, original, before["model"]))
+            elif choices and row["operation"] == "project_behavior_revision":
+                later_targets.append(row["function"])
+            elif row["operation"] == "project_translation_review":
+                reviews.append({"seat": row["outcome"], "selection": row.get("value"), "origin": row.get("identity")})
+        arms[arm] = {"translation_sha256": probe.campaign.digest(translation_path), "parser_choices": choices,
+                     "later_scoped_targets": later_targets, "whole_review": reviews, "stage": measured["stage"],
+                     "code": measured["code"], "contract_ready": measured["contract_ready"]}
+    return {"format": "uroboros.parser-decision-replay/1", "revision": before["revision"], "arms": arms,
+            "delivery": summary["delivery"], "inference_calls_during_replay": 0}
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("run", type=Path)
+    print(json.dumps(score(parser.parse_args().run), ensure_ascii=False, indent=2))
