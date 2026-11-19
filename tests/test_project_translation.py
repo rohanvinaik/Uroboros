@@ -179,3 +179,61 @@ def test_explicitly_unsupported_result_stays_unresolved_without_issuing_a_guesse
     assert record["calls"] == [] and not (tmp_path / "calls.json").exists()
     assert record["interface_reading"]["reason"] == "unsupported_signature"
     assert record["interface_reading"]["provenance"]
+
+
+def composed_proposal():
+    choice = proposal()
+    public, helper = choice["public"], choice["helpers"][0]
+    choice["outcome"] = "composed"
+    public.pop("prose")
+    public["behavior"] = {"kind": "expression", "steps": [
+        {"kind": "parameter", "name": public["parameter"]}, {"kind": "call", "name": helper["name"]},
+        {"kind": "integer", "value": 3}, {"kind": "multiply"},
+    ]}
+    helper.pop("prose")
+    helper.update(return_type="int", behavior={"kind": "expression", "steps": [
+        {"kind": "parameter", "name": helper["inputs"][0]["name"]}, {"kind": "length"},
+    ]})
+    return choice
+
+
+def test_composed_proposal_reaches_real_review_and_authoring(tmp_path):
+    choice = composed_proposal()
+    record = project_translation.translate(BRIEF, tmp_path, MODEL, [], _chat(choice, AGREE, AGREE, AGREE))
+    assert record["code"] == "project:ready", record["residuals"]
+    proposal_call, review_call, *confirmations = record["calls"]
+    assert local_calls.matches({"answer": choice}, proposal_call["request"]["payload"]["format"])
+    review = json.loads(review_call["request"]["payload"]["messages"][0]["content"])
+    assert review["proposal"] == record["proposal"] == choice
+    assert review["rendered_functions"] == record["spec"]["functions"]
+    assert review["expression_helper_calls"] == {"measure": ["width"], "width": []}
+    assert review["rendered_functions"][0]["prose"] == "Return (width(text) times 3)."
+    assert all(call["identity"]["call"] != proposal_call["identity"]["call"] for call in confirmations)
+    finalized = json.loads((tmp_path / "finalized.json").read_text())
+    assert finalized["outcome"] == "written"
+    assert finalized["contract"]["body"][0]["premises"]["relations"][0]["holds"] == "result == width(text) * 3"
+    artifact = json.loads((tmp_path / "behavior.json").read_text())
+    assert artifact["proposal"] == choice and artifact["traces"] == record["behavior_traces"]
+
+
+def test_composed_unknown_helper_yields_revisable_residual_before_review(tmp_path):
+    choice = composed_proposal()
+    choice["public"]["behavior"]["steps"][1]["name"] = "absent"
+    record = project_translation.translate(BRIEF, tmp_path, MODEL, [], _chat(choice))
+    assert record["stage"] == "draft" and record["code"] == "project:semantic_residual"
+    assert record["residuals"][0]["code"] == "project:behavior_unknown_helper"
+    assert [call["operation"] for call in record["calls"]] == ["project_translation"]
+    assert "prose" not in record["spec"]["functions"][0]
+    assert record["behavior_traces"]["measure"]["proposal"] == choice["public"]["behavior"]
+
+
+def test_composed_prose_outside_gse_keeps_the_words_and_semantic_refusal(tmp_path):
+    choice = composed_proposal()
+    prose = "Return the score according to the mood of the crowd."
+    choice["helpers"][0]["behavior"] = {"kind": "prose", "text": prose}
+    record = project_translation.translate(BRIEF, tmp_path, MODEL, [], _chat(choice, AGREE))
+    assert record["stage"] == "draft" and record["code"] == "project:semantic_residual"
+    assert record["residuals"][0]["code"].startswith("semantics:")
+    assert record["spec"]["functions"][1]["prose"] == prose
+    request = json.loads(record["calls"][1]["request"]["payload"]["messages"][0]["content"])
+    assert request["rendered_functions"][1]["prose"] == prose

@@ -10,8 +10,11 @@ request. This first project interface supports a flat unary string command.
 
 The decode form declares one public callable with its name, parameter,
 implementation module and prose, an independent command module and error
-convention, and zero to seven other helpers. The public parameter is always
-str. The command exports and calls the public declaration by its own name.
+convention, and zero to seven other helpers. The composed proposal additionally
+declares each helper's result type and chooses typed expression or verbatim prose
+for each function. Typed expressions must reread as their exact GSE predicate
+before review. The public parameter is always str. The command exports and calls
+the public declaration by its own name.
 The reviewer receives these concrete bindings and the command's observable
 behavior before judging the entire translation. A dissent is preserved for the
 next attempt. Only declared, semantically read helper calls form graph edges.
@@ -33,7 +36,15 @@ from pathlib import Path
 
 from uroboros.semantics.interface import read_interface
 
-from . import authoring, build, contract, local_calls, module_layout, repair
+from . import (
+    authoring,
+    build,
+    contract,
+    local_calls,
+    module_layout,
+    project_behavior,
+    repair,
+)
 
 
 def _object(fields):
@@ -61,13 +72,20 @@ def proposal_form(reading):
             raise ValueError("project:interface_" + reading["reason"])
     else:
         raise ValueError("project:interface_reading_invalid")
-    public = _object({"name": domains["name"], "parameter": domains["parameter"], "return_type": domains["return_type"],
-                      "implementation_module": NAME, "prose": TEXT})
+    public_fields = {"name": domains["name"], "parameter": domains["parameter"], "return_type": domains["return_type"],
+                     "implementation_module": NAME}
+    public = _object({**public_fields, "prose": TEXT})
     command = _object({"module": domains["module"], "error_text": TEXT, "error_exit": {"type": "integer", "minimum": 1, "maximum": 125}})
+    behavior = project_behavior.schema()
+    composed_public = _object({**public_fields, "behavior": behavior})
+    composed_helper = _object({"name": NAME, "implementation_module": NAME, "inputs": HELPER["properties"]["inputs"],
+                               "return_type": RESULT, "behavior": behavior})
     return {"anyOf": [
         _object({"outcome": {"enum": ["proposed"]}, "public": public, "command": command,
                  "helpers": {"type": "array", "items": HELPER, "maxItems": 7}}),
         _object({"outcome": {"enum": ["abstain"]}, "reason": TEXT}),
+        _object({"outcome": {"enum": ["composed"]}, "public": composed_public, "command": command,
+                 "helpers": {"type": "array", "items": composed_helper, "maxItems": 7}}),
     ]}
 
 
@@ -81,9 +99,11 @@ def _declarations(choice):
         inputs = {arg["name"]: arg["type"] for arg in row["inputs"]}
         if len(inputs) != len(row["inputs"]) or row["name"] in layout:
             return {"outcome": "refused", "code": "project:duplicate_binding", "detail": row["name"]}, [], {}, cli
-        function = {"name": row["name"], "prose": row["prose"], "inputs": inputs}
-        if row["name"] == public["name"]:
-            function["returns"] = public["return_type"]
+        function = {"name": row["name"], "inputs": inputs}
+        if "prose" in row:
+            function["prose"] = row["prose"]
+        if "return_type" in row:
+            function["returns"] = row["return_type"]
         functions.append(function)
         layout[row["name"]] = row["implementation_module"]
     checked = module_layout.check_bindings(layout, cli)
@@ -95,6 +115,21 @@ def _declarations(choice):
                 if parameter in names:
                     return {"outcome": "refused", "code": "layout:shadowed_function", "detail": parameter}, functions, layout, cli
     return checked, functions, layout, cli
+
+
+def _render_behaviors(choice, functions):
+    """Compile the composed proposal in its validated declaration scope."""
+    declarations = {function["name"]: function for function in functions}
+    behaviors = {row["name"]: row["behavior"] for row in [choice["public"], *choice["helpers"]]}
+    traces, residuals = {}, []
+    for name, behavior in behaviors.items():
+        compiled = project_behavior.compile_behavior(behavior, function=name, functions=declarations)
+        traces[name] = compiled["trace"]
+        if compiled["outcome"] == "rendered":
+            declarations[name]["prose"] = compiled["prose"]
+        else:
+            residuals.extend(compiled["residuals"])
+    return traces, residuals
 
 
 def _public_interface(public, cli):
@@ -124,6 +159,10 @@ def translate(brief: str, directory: Path, model_key: str, previous: list, chat=
         "brief": brief, "interface_reading": reading,
         "interface": "Declare the exported callable once in public, with its one string parameter and the module that implements it. command.module is the public import and the python -m name. Use the module named by the original brief for that interface, even when the reusable implementation belongs in another module. The command exports the same callable, invokes it with one string, and handles printing and process exits. List any other functions in helpers. All two or three flat modules must be reachable from the command. Invalid arity or ValueError writes error_text and a newline to stderr with error_exit. Abstain if the brief is incompatible.",
         "reader": "Use simple sentences, for example 'Return x plus 7.' or 'Return scale(x) times n.' Parameter names must match the declarations. Preserve every obligation even where the semantic reader may have to abstain.",
+        "behavior": {
+            "form": "Choose outcome composed to give each function a behavior. Each helper then declares return_type. Choose expression when the whole behavior is a result you can express with the steps below, or prose with text for general behavior, including boundaries, domain and refusals. You may mix them across functions. The proposed outcome accepts prose fields directly.",
+            "steps": "List steps in postfix order. parameter pushes a declared input by name, integer pushes its value, length replaces the most recent collection or text value with its integer length, multiply consumes two integers, and call consumes the declared helper inputs in their declaration order and pushes its result. Push arguments before their call. Leave exactly one result. Use only declared inputs and helpers.",
+        },
         "previous_attempts": previous,
     }
     if taste:
@@ -143,17 +182,32 @@ def translate(brief: str, directory: Path, model_key: str, previous: list, chat=
     spec = {"path": "project_unit.py", "doc": brief, "functions": functions}
     encoded = repair.candidate_key(choice)
     identity = hashlib.sha256(encoded.encode()).hexdigest()
-    result.update(spec=spec, layout=layout, cli=cli, identity=identity, stage="translation_review")
+    result.update(spec=spec, layout=layout, cli=cli, identity=identity, stage="translation_review", proposal=choice)
     if any(item.get("identity") == identity for item in previous):
         result["code"] = "project:repeated_translation"
         return result
     if bindings["outcome"] != "ready":
         result.update(stage="layout", code=bindings["code"], residuals=[bindings])
         return result
+    if choice["outcome"] == "composed":
+        traces, findings = _render_behaviors(choice, functions)
+        result["behavior_traces"] = traces
+        build._write(directory, "behavior", {"proposal": choice, "traces": traces, "residuals": findings}, result)
+        if findings:
+            result.update(stage="draft", code="project:semantic_residual", residuals=findings)
+            return result
+        relationships = {
+            name: list(dict.fromkeys(step["name"] for step in trace["proposal"].get("steps", []) if step["kind"] == "call"))
+            for name, trace in traces.items() if trace["proposal"]["kind"] == "expression"
+        }
+        rendered = {"rendered_functions": functions, "expression_helper_calls": relationships}
+    else:
+        rendered = {}
     review = build._review(directory, result, model_key, "project_translation_review", {
         "task": "Independently compare this proposal and its rendered public interface with the entire original brief. Check behavior, exceptions, input alphabet, boundaries, public interfaces and effects. Confirm only if the assembled design covers the brief. On dissent, give one concrete Python call, command argv, or public import. State what the brief requires there, what the proposal permits, and the missing case if relevant.",
         "original": brief, "interface_reading": reading, "proposal": choice,
         "public_interface": _public_interface(choice["public"], cli),
+        **rendered,
     }, call["identity"], chat)
     if review is None:
         result["code"] = result["residuals"][-1]["code"]
