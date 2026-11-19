@@ -1,6 +1,7 @@
 """Recheck the failed module partition and propagate it into the actual decode form."""
 
 import copy
+import hashlib
 import json
 import tarfile
 from pathlib import Path
@@ -230,10 +231,17 @@ def test_same_scoped_redesign_reason_can_lead_to_a_fresh_whole_proposal(world): 
 
 
 def test_hard08_same_reason_retains_both_distinct_refusals(tmp_path):
-    directory = Path(__file__).parents[1] / ".detective/campaigns/stage20-local4b-hard-08/project"
-    if not directory.is_dir():
-        pytest.skip("sealed hard-08 replay evidence unavailable in this checkout")
-    reports = [json.loads((directory / f"design_{index:02d}/report.json").read_bytes()) for index in range(3)]
+    directory = Path(__file__).parents[1] / "experiments/project-20261118/results/local4b-hard-08"
+    manifest = json.loads((directory / "manifest.json").read_bytes())
+    reports = []
+    with tarfile.open(directory / "evidence.tar.gz") as archive:
+        for index in range(3):
+            name = f"project/design_{index:02d}/report.json"
+            member = archive.extractfile("campaign/" + name)
+            assert member is not None
+            data = member.read()
+            assert hashlib.sha256(data).hexdigest() == manifest["files"][name]
+            reports.append(json.loads(data))
     prior = [module_project._summary(report, partition_history=True) for report in reports]
     baseline = reports[0]["translation"]
     original = reports[1]["translation"]["calls"][0]
