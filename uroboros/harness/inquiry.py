@@ -15,6 +15,11 @@ operations remain available. Exact pure construction refusals are pruned from th
 correlated hole-string schema, and revalidated on restoration. Stored feedback never
 grants authority; no extra selection or behavioral oracle is introduced.
 
+After a recorded failure, a single confirmed, unconditional definition may supply
+a finite ``try_definition`` choice alongside ordinary ``construct``. Its exact
+typed frame and checked failed/replacement string witness come from inquiry_definition.
+The model selects the hypothesis. The line still owns play, measurement and admission.
+
 Compile calls Python's compiler in exec mode without executing source. Evaluate
 accepts only the explicit bounded expression grammar below, then uses Detective's
 sandbox wrapper and a timed, fixed Python worker. Named primitive builtins retain
@@ -1072,7 +1077,11 @@ def investigate(contract, qualname, repair, folder, model_key, *, chat=None, bud
         result["residuals"].append({"code": knowledge})
         return finish("refused")
     result["knowledge"] = knowledge
-    from . import inquiry_candidate
+    from . import inquiry_candidate, inquiry_definition
+
+    definition = inquiry_definition.offer(contract, qualname, repair) if budget else None
+    if definition is not None and definition.get("code") != "inquiry_definition:no_failed_candidate":
+        result["definition_offer"] = definition
 
     def assess_construction():
         selected = learning_session.assess(result)
@@ -1122,13 +1131,19 @@ def investigate(contract, qualname, repair, folder, model_key, *, chat=None, bud
         planned = inquiry_schema.request(contract, qualname,
                                          revision_ids=[hypothesis["id"] for hypothesis in knowledge["hypotheses"]],
                                          exclusions=exclusions,
-                                         construction_exclusions=construction_exclusions)
+                                         construction_exclusions=construction_exclusions,
+                                         definition=definition)
         if planned["status"] != "ready":
             result["residuals"].append({"code": planned["code"]})
             return finish("refused")
         form = planned["form"]
+        construction_task = (
+            "Choose try_definition to submit the displayed confirmed expression for repair, or construct to try your own implementation. The recorded observations cover one input. The selected candidate still needs admission."
+            if "try_definition" in planned["construction"] else
+            "When repairing code, first use construct to propose a checkable implementation in the declared holes."
+        )
         prompt = json.dumps({
-            "construction_task": "When repairing code, first use construct to propose a checkable implementation in the declared holes. Supply ordinary Python source fragments, not JSON AST and not a whole function for a body or expression hole. The harness supplies the fixed scaffold, compiles it, and checks retained input points before your next selection. Use the counterexamples to revise within the remaining budget. If a smaller experiment is needed, the other operations remain available. Keep construction source in the observer's language: explicit loops instead of comprehensions, direct list.append or set.add instead of other mutating methods, plain strings instead of f-strings, and only direct raise ValueError(...) for exceptions. These are tool capabilities, not the intended algorithm. Compiling alone never establishes correctness.",
+            "construction_task": construction_task + " Supply ordinary Python source fragments, not JSON AST and not a whole function for a body or expression hole. The harness supplies the fixed scaffold, compiles it, and checks retained input points before your next selection. Use the counterexamples to revise within the remaining budget. If a smaller experiment is needed, the other operations remain available. Keep construction source in the observer's language: explicit loops instead of comprehensions, direct list.append or set.add instead of other mutating methods, plain strings instead of f-strings, and only direct raise ValueError(...) for exceptions. These are tool capabilities, not the intended algorithm. Compiling alone never establishes correctness.",
             "construction": planned["construction"],
             "construction_refusals": result["construction_constraints"],
             "task": "Investigate the current difficulty with your own discriminating experiment; there is no expected-answer oracle. Execute replies use definition (complete Python function text beginning with the fixed header) and call (the target called with concrete Python literals), plus claim and revision_of. The harness appends result = call. Do not supply a filename or JSON AST. Compile/evaluate/hypothesize/stop replies use source, claim and revision_of. Compiler/runtime facts have only their recorded scope. Hypotheses are not correctness verdicts. Use earlier diagnostics to revise the next question.",
@@ -1186,7 +1201,10 @@ def investigate(contract, qualname, repair, folder, model_key, *, chat=None, bud
             episode["status"] = "selection_failed"
             result["residuals"].append({"code": "inquiry:selection:schema_violation", "episode": index})
             return finish("selection_failed")
-        constructed = value["operation"] == "construct"
+        chose_definition = value["operation"] == "try_definition"
+        if chose_definition:
+            value = {**value, "holes": planned["construction"]["try_definition"]["holes"]}
+        constructed = chose_definition or value["operation"] == "construct"
         rendered = (inquiry_slots.render(contract, qualname, value["holes"]) if constructed
                     else inquiry_schema.render(planned["frame"], value))
         episode["source_rendering"] = {key: item for key, item in rendered.items() if key not in ("contract", "reply")}
@@ -1304,6 +1322,10 @@ def investigate(contract, qualname, repair, folder, model_key, *, chat=None, bud
             result["construction_feedback"] = assess_construction()
             episode["construction_feedback"] = copy.deepcopy(result["construction_feedback"])
             episode["learning_feedback"] = copy.deepcopy(result["learning_feedback"])
+            if chose_definition and learning_session.candidate.get("status") == "proposed" and (
+                learning_session.candidate["provenance"]["experiment"] == key
+            ):
+                return finish("construction_proposed")
     # The line attaches this result to its repair record after return. Retain a
     # snapshot: sharing that mutable record would make the next request cyclic.
     result["residuals"].append({"code": "inquiry:budget_exhausted", "question": copy.deepcopy(repair)})

@@ -34,7 +34,7 @@
   "python": "3.14.7 (main, Sep  1 2026, 14:05:28) [Clang 22.1.3 ]",
   "source_sha256": {
    "uroboros.harness.contract": "b3d9638cbb9c24ff7e6ef49202c2afc403d6e326e0ec4fb2bdcf0d4f5540c659",
-   "uroboros.harness.inquiry": "10ae3d7b50b50e970ad03b322f35796264e353c8326388795bf2283b8ca2ac81",
+   "uroboros.harness.inquiry": "7d155134d3c117990fd6cb98524933586aca480a6704ef765734ce00bb5644f7",
    "uroboros.harness.learning": "72cb5fb71006cf45971426860e5ebd02f886b3b8096f682ff9c47b8d64b7d4e8",
    "uroboros.harness.observer_bindings": "3ea396cc5009b45c278c7785a141fbd9f2770966fe9afa3fb9d59aa2f668c7f5",
    "uroboros.harness.premises": "5d956bf78581b0ce28ba250fddc0e03ad30419a783676d1f9349ea5b43d1ebd1"

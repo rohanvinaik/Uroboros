@@ -117,3 +117,5 @@ The source-exclusion change at `488ca668` changed the fingerprint of `uroboros.h
 .venv/bin/python experiments/transfer-20261113/run_fresh_controlled.py plan --expected-head GATED_SHA --out FRESH_RECIPIENT_PLAN
 "$owned_run" --label fresh-transfer -- .venv/bin/python -B experiments/transfer-20261113/run_fresh_controlled.py run --plan FRESH_RECIPIENT_PLAN --prerequisite RAW_PROJECT_RUN --out FRESH_RECIPIENT_RUN
 ```
+
+The confirmed-expression repair changed the fingerprint of the inquiry module. Offline recapture reobserved the archived donor on all three selected inputs and retokenized all six recipients with the pinned native Qwen tokenizer. All 18 first-writer projections, three donor judgments and rule identities, held-out mask, sham memory bytes and tokenizer identity reproduced exactly. Relevant and sham again matched in complete prompt bytes and tokens, learning-section bytes and tokens, and the request outside the learning section. Only the recorded inquiry source hash changed. [Repair-stage exposure receipt](fresh/first-writer-exposure.json)

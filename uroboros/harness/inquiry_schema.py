@@ -345,7 +345,7 @@ def restore_constructions(memory, unit, qualname, basis, scope):
     return {"status": "ready", "constraints": copy.deepcopy(rows)}
 
 
-def request(unit, qualname, *, revision_ids=(), exclusions=(), construction_exclusions=()):
+def request(unit, qualname, *, revision_ids=(), exclusions=(), construction_exclusions=(), definition=None):
     """Construct all correlated whole replies; an exclusion never drops another call."""
     from . import inquiry_slots
 
@@ -369,6 +369,10 @@ def request(unit, qualname, *, revision_ids=(), exclusions=(), construction_excl
             return _refused("inquiry_schema:construction_exclusions_invalid")
         choices = []
         if construction["status"] == "ready":
+            if definition and definition["status"] == "offered" and definition["holes"] not in construction_exclusions:
+                construction["try_definition"] = definition
+                choices.append(_object({"operation": {"enum": ["try_definition"]},
+                                        "relation": {"enum": [definition["relation"]]}, **common}))
             for properties in _construction_forms(list(construction["holes"]), construction_exclusions):
                 choices.append(_object({"operation": {"enum": ["construct"]}, "holes": _object(properties), **common}))
         for operation in ("compile", "evaluate", "hypothesize", "stop"):
