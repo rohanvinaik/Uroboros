@@ -2901,6 +2901,15 @@ def _write_budget(context: dict, prompt: str, record: dict) -> tuple:
     return {**options, "num_predict": cap["num_predict"]}, {**report, **cap, "source": "measured", "rows": stats["rows"]}
 
 
+def _without_source_history(repair: dict) -> dict:
+    """Keep private decode history out of repair diagnostics and prior diagnosis."""
+    visible = {key: value for key, value in repair.items() if key != "source_history"}
+    diagnosis = visible.get("diagnosis")
+    if isinstance(diagnosis, dict) and "source_history" in diagnosis:
+        visible["diagnosis"] = {key: value for key, value in diagnosis.items() if key != "source_history"}
+    return visible
+
+
 def call_payload(contract: dict, qualname: str, record: dict, api: str, repair: dict | None = None, reply_tokens: int | None = None, *, writer_brief: dict | None = None) -> dict | str:
     """The exact request one call sends and its weight, with a context budget for adaptive profiles (pure). The payload is
     built by the harness's wire (``model.request_payload``) with the call's schema as the format. A ``repair`` (the
@@ -2933,7 +2942,7 @@ def call_payload(contract: dict, qualname: str, record: dict, api: str, repair: 
             context["repair"] = writer_brief
             shown = ""
         elif not shown:
-            context["repair"] = {key: value for key, value in repair.items() if key != "learning"}
+            context["repair"] = {key: value for key, value in _without_source_history(repair).items() if key != "learning"}
         elif "inquiry" in repair:
             context["inquiry"] = repair["inquiry"]
         if "learning" in repair:
@@ -3756,18 +3765,22 @@ def play(
             skip(qualname, request)
             continue
         entries, reply, code = [], None, ""
-        source_plan = writer_source.plan(contract, qualname, model, api, brief, request)
+        source_plan = writer_source.plan(contract, qualname, model, api, brief, request,
+                                         source_history=(repair or {}).get("source_history", ()))
         if source_plan["code"] == "writer_source:ready":
             source_entry, reply = writer_source.attempt(send, endpoint, api, timeout_s, contract, qualname, source_plan,
                                                         previously_rejected)
             entries.append(source_entry)
             if reply is None:
+                source_basis = contract_digest(contract)
+                if writer_source.history_row(source_entry, source_basis, qualname) is not None:
+                    source_entry["source_basis"] = source_basis
                 source_result = source_entry["source_repair"]
                 if source_result["code"] == "writer_source:contradicts":
                     rejected_reply = source_result["typed_reply"]
                     previously_rejected.add(repair_memory.candidate_key(rejected_reply))
                     repair = {**(repair or {}), "rejected": [*rejected, rejected_reply]}
-                brief = {**brief, "source_repair": writer_source.feedback(source_entry, contract_digest(contract), out_dir.name)}
+                brief = {**brief, "source_repair": writer_source.feedback(source_entry, source_basis, out_dir.name)}
                 request = call_payload(contract, qualname, model, api, repair, writer_brief=brief)
         if reply is None:
             if isinstance(request, str):

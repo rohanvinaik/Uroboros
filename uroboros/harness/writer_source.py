@@ -1,6 +1,7 @@
 """One fixed-definition source attempt for an eligible witnessed writer repair.
 
-plan returns an Ollama request or a named unavailability. attempt validates
+plan returns an Ollama request or a named unavailability. It can revalidate
+exact same-contract source history for bounded exclusions. attempt validates
 its native envelope, bridges the sole definition body into the ordinary typed
 reply, excludes typed repeats and freshly checks the selected witnesses. A
 refusal leaves the caller's ordinary AST writer request available. Nothing here
@@ -29,6 +30,9 @@ from . import (
 
 MAX_WITNESSES = 8
 MAX_DISPLAY_BYTES = 2048
+MAX_SOURCE_EXCLUSIONS = 3
+_MAX_EXCLUSION_BYTES = 1024
+_MAX_CALL_BYTES = 512
 _CODE = "writer_source:"
 
 
@@ -45,7 +49,7 @@ def _witnesses(unit, qualname, brief):
     return [row["call"] for row in records if judged.get(row["id"], {}).get("verdict", "").startswith("contradicts:")]
 
 
-def plan(unit, qualname, profile, api, brief, ordinary):
+def plan(unit, qualname, profile, api, brief, ordinary, *, source_history=()):
     """Choose only compact, witnessed, fixed whole-function repairs."""
     if api != "ollama" or not brief or brief.get("judgment") != "code_wrong":
         return {"code": _CODE + "ineligible"}
@@ -63,6 +67,9 @@ def plan(unit, qualname, profile, api, brief, ordinary):
         "properties": {"definition": inquiry_schema.string_form(prefix=header, excluded=(header,), maximum=inquiry.MAX_SOURCE)},
         "required": ["definition"], "additionalProperties": False,
     }
+    hole = next(iter(frame["holes"]))
+    token = {"form": form, "header": header, "hole": hole}
+    form, exclusions = _pruned_form(unit, qualname, token, source_history)
     request = copy.deepcopy(ordinary)
     payload = request["payload"]
     context = json.loads(payload["messages"][0]["content"])
@@ -84,7 +91,7 @@ def plan(unit, qualname, profile, api, brief, ordinary):
     if window is not None:
         request["context"] = window
     return {"code": _CODE + "ready", "request": request, "form": form, "calls": calls,
-            "header": header, "hole": next(iter(frame["holes"]))}
+            "header": header, "hole": hole, **({"source_exclusions": exclusions} if exclusions else {})}
 
 
 def _convert(unit, qualname, plan_, raw):
@@ -132,6 +139,8 @@ def _check(unit, qualname, reply, calls):
 def attempt(send, endpoint, api, timeout_s, unit, qualname, planned, rejected):
     """Send one source request and retain raw and bridge evidence in its call row."""
     entry, raw = contract._sent(send, endpoint, api, timeout_s, qualname, planned["request"])
+    if planned.get("source_exclusions"):
+        entry["source_exclusions"] = planned["source_exclusions"]
     if raw is None:
         converted = {"code": _CODE + ("transport" if "transport" in entry else entry.get("fill", "unparseable"))}
     else:
@@ -153,6 +162,137 @@ def _definition(entry):
     except (TypeError, ValueError):
         return None
     return raw.get("definition") if isinstance(raw, dict) and isinstance(raw.get("definition"), str) else None
+
+
+def _exclusion_kind(code):
+    if not isinstance(code, str):
+        return None
+    if code == _CODE + "contradicts":
+        return "fresh_contradiction"
+    if code == _CODE + "syntax" or code.startswith(_CODE + "execution_policy:inquiry:syntax_not_allowed:"):
+        return "representation_refusal"
+    return None
+
+
+def history_row(entry, basis, qualname):
+    """Capture an exact failed definition from its durable source call."""
+    if not isinstance(entry, dict) or not isinstance(basis, str) or not isinstance(qualname, str):
+        return None
+    evidence = entry.get("source_repair")
+    if not isinstance(evidence, dict):
+        return None
+    code = evidence.get("code")
+    standing = _exclusion_kind(code)
+    source = _definition(entry)
+    if standing is None or source is None or entry.get("qualname") != qualname:
+        return None
+    try:
+        encoded = source.encode("utf-8")
+    except UnicodeEncodeError:
+        return None
+    if len(encoded) > _MAX_EXCLUSION_BYTES:
+        return None
+    checks = evidence.get("witnesses", [])
+    if standing == "fresh_contradiction" and not _known_checks(checks):
+        return None
+    return {"basis": basis, "function": qualname, "code": code, "standing": standing, "source": source,
+            "sha256": hashlib.sha256(encoded).hexdigest(),
+            **({"witnesses": checks} if standing == "fresh_contradiction" else {})}
+
+
+def prior_history_row(entry, handoff, round_name, qualname):
+    """Bind a legacy AST handoff to its complete source in the same call log."""
+    if not isinstance(handoff, dict):
+        return None
+    expected = {"round": round_name, "file": "calls.jsonl", "function": qualname}
+    if handoff.get("record") != expected:
+        return None
+    source = handoff.get("source")
+    if not isinstance(source, dict) or not isinstance(source.get("definition"), str):
+        return None
+    row = history_row(entry, handoff.get("basis"), qualname)
+    if (row is None or row["code"] != handoff.get("code") or row["source"] != source["definition"]
+            or row["sha256"] != source.get("sha256")):
+        return None
+    if "witnesses" in handoff and row.get("witnesses") != handoff["witnesses"]:
+        return None
+    return row
+
+
+def _known_checks(checks):
+    return (isinstance(checks, list) and 1 <= len(checks) <= MAX_WITNESSES
+            and all(isinstance(row, dict) and isinstance(row.get("call"), str)
+                    and 0 < len(row["call"]) <= _MAX_CALL_BYTES
+                    and len(row["call"].encode("utf-8", errors="surrogatepass")) <= _MAX_CALL_BYTES
+                    and "observed" in row for row in checks)
+            and any(isinstance(row.get("verdict"), str) and row["verdict"].startswith("contradicts:") for row in checks))
+
+
+def merge_history(prior, fresh, basis, qualname):
+    """Keep at most three distinct recent same-basis definitions."""
+    rows, seen = [], set()
+    for items in (fresh, prior):
+        if not isinstance(items, tuple | list):
+            continue
+        for row in reversed(items[-MAX_SOURCE_EXCLUSIONS:]):
+            if not isinstance(row, dict) or row.get("basis") != basis or row.get("function") != qualname:
+                continue
+            source = row.get("source")
+            if not isinstance(source, str) or len(source) > _MAX_EXCLUSION_BYTES or source in seen:
+                continue
+            rows.append(row)
+            seen.add(source)
+            if len(rows) == MAX_SOURCE_EXCLUSIONS:
+                return list(reversed(rows))
+    return list(reversed(rows))
+
+
+def _recheck(unit, qualname, base, row):
+    code = row.get("code")
+    kind = _exclusion_kind(code)
+    if kind is None or kind != row.get("standing"):
+        return False
+    source = row.get("source")
+    if not isinstance(source, str) or len(source) > _MAX_EXCLUSION_BYTES:
+        return False
+    try:
+        encoded = source.encode("utf-8")
+    except UnicodeEncodeError:
+        return False
+    if len(encoded) > _MAX_EXCLUSION_BYTES or hashlib.sha256(encoded).hexdigest() != row.get("sha256"):
+        return False
+    converted = _convert(unit, qualname, base, {"definition": source})
+    if kind == "representation_refusal":
+        return converted["code"] == code
+    checks = row.get("witnesses")
+    if converted["code"] != _CODE + "typed" or not _known_checks(checks):
+        return False
+    fresh_code, fresh = _check(unit, qualname, converted["typed_reply"], [item["call"] for item in checks])
+    return fresh_code == code and fresh == checks
+
+
+def _pruned_form(unit, qualname, base, history):
+    exclusions, sources = [], []
+    form = base["form"]
+    rows = merge_history((), history, contract.contract_digest(unit), qualname)
+    for row in reversed(rows):
+        if not _recheck(unit, qualname, base, row):
+            continue
+        candidate = {"definition": row["source"]}
+        if not local_calls.matches(candidate, base["form"]):
+            continue
+        header = base["header"]
+        try:
+            pattern = inquiry_schema.string_form(prefix=header, excluded=(header, *sources, row["source"]), maximum=inquiry.MAX_SOURCE)
+        except ValueError:
+            continue
+        proposed = {**form, "properties": {"definition": pattern}}
+        if local_calls.matches(candidate, proposed):
+            continue
+        sources.append(row["source"])
+        exclusions.append({key: row[key] for key in ("sha256", "standing", "code")})
+        form = proposed
+    return form, exclusions
 
 
 def _source_display(source, code):

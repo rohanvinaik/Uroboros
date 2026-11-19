@@ -1166,14 +1166,29 @@ def execute_line(source, out, model_key, mode, ceiling, *, contract_writer=None,
             result["replay_of"] = replay_of
             (folder / "play.json").write_text(json.dumps(result, indent=1))
         touched = {skipped.partition("@")[2] for skipped in result.get("skipped") or []}
-        source_failures = {}
+        source_failures, source_histories, source_calls = {}, {}, {}
         calls = folder / "calls.jsonl"
         if calls.exists():
             for row in calls.read_text().splitlines():
                 entry = json.loads(row)
-                touched.add(entry["qualname"])
+                name = entry["qualname"]
+                touched.add(name)
+                if isinstance(entry.get("source_repair"), dict):
+                    source_calls[name] = entry
                 if isinstance(entry.get("prior_source_repair"), dict):
-                    source_failures[entry["qualname"]] = entry["prior_source_repair"]
+                    source_failures[name] = entry["prior_source_repair"]
+                    if name not in source_histories and name in source_calls:
+                        from . import writer_source
+
+                        prior = writer_source.prior_history_row(source_calls[name], source_failures[name], folder.name, name)
+                        if prior is not None:
+                            source_histories[name] = [prior]
+                if isinstance(entry.get("source_basis"), str):
+                    from . import writer_source
+
+                    current = writer_source.history_row(entry, entry["source_basis"], name)
+                    if current is not None:
+                        source_histories.setdefault(name, []).append(current)
                 try:
                     parsed = _writer_reply(entry)
                     repair_memory.candidate_key(parsed)
@@ -1217,6 +1232,8 @@ def execute_line(source, out, model_key, mode, ceiling, *, contract_writer=None,
             backs[name] = {"handback": handback, "contract_entry": node, "round": str(folder), "observations": observations}
             if name in source_failures:
                 backs[name]["source_repair"] = source_failures[name]
+            if name in source_histories:
+                backs[name]["source_history"] = source_histories[name]
             if len(found) > 1:
                 backs[name]["handbacks"] = found
         evidence.update(backs)
@@ -1350,6 +1367,12 @@ def execute_line(source, out, model_key, mode, ceiling, *, contract_writer=None,
         source_repair = entry.get("source_repair")
         if isinstance(source_repair, dict) and source_repair.get("basis") == basis:
             repair["source_repair"] = source_repair
+        if previous.get("source_history") or entry.get("source_history"):
+            from . import writer_source
+
+            history = writer_source.merge_history(previous.get("source_history", ()), entry.get("source_history", ()), basis, name)
+            if history:
+                repair["source_history"] = history
         if incomplete:
             repair["instruction"] = "The AST reply exhausted its representation budget. Investigate a compact executable candidate under the unchanged contract; the partial representation is not a rejected implementation."
         learned_check = call.get("learning") if isinstance(call, dict) else None
@@ -1405,7 +1428,7 @@ def execute_line(source, out, model_key, mode, ceiling, *, contract_writer=None,
                 (out / "repair-memory.json").write_text(json.dumps(memories, indent=1, ensure_ascii=False))
 
             inquiry = investigate(
-                updated, name, repair, out / f"inquiry_{count:02d}", model_key,
+                updated, name, contract._without_source_history(repair), out / f"inquiry_{count:02d}", model_key,
                 chat=chat, budget=inquiry_budget, memory=inquiries.get(name), learning_memory=learned,
             )
             inquiries[name] = inquiry
