@@ -1,0 +1,38 @@
+{
+ "source_revision": "339f5da7366ea57b45a5e4ce76b60533083cf0bd",
+ "model_digest": "d8b0f5e9760cd1682034f292d7ef72ec46f432149be0df7574bf2d6e92e38c04",
+ "evidence_sha256": "ce60102235391a1fe340870b5445d6c029ced4ee7e04f7e934c3a6142f12539d",
+ "files": {
+  "basis-after.json": "4ffa04a961d1e1319f334474df36798c4c236538cc836683c11c1ee1c784387c",
+  "basis-before.json": "4ffa04a961d1e1319f334474df36798c4c236538cc836683c11c1ee1c784387c",
+  "first-live.request.json": "a7e59d6303eb67c755dfc1180b0964b386d9c48f5daead33f662bfb221eb6604",
+  "historical-trial.json": "04d67621acfbd0ad88586c10aae224206b405e9ddb2b46faea54a942630425fc",
+  "historical.json": "5cbc4781880dea66b9888677013ed02d143c4de271e706b583b8190fc9a506e4",
+  "offline-prefix/behavior-inquiries.json": "6f4049489667309d29d99f09ea42c0f9f3325933cd70608bb3c2c49ef8f2a153",
+  "offline-prefix/behavior-objections.json": "3bb166e6ccece5926ba80e1fd44284d32f4c3068f33ad2f4910a11085c027999",
+  "offline-prefix/calls.json": "7cb28481ef6f9358ccdf8cb38c0e20e8f49934e7eeaa9875783722af5eb95d9c",
+  "prefix.json": "a0dcc4e23def1f23a9b4251d773c214e6068b9695454cdc0e67f3d42cb61e437",
+  "probe.json": "cb0246da9399528257209b3e7296b63a90ae3cae0e479396f006870a62c9037b",
+  "translation/behavior-inquiries.json": "799cbebef9b63a8abc3e7f18e80e029bc72a5832e6564357c20727377916d76d",
+  "translation/behavior-objections.json": "3bb166e6ccece5926ba80e1fd44284d32f4c3068f33ad2f4910a11085c027999",
+  "translation/calls.json": "42f0e12fe8e1d21e5eb46398c5195633225ed9392c01af8cfbf6d90752029fc1",
+  "translation/report.json": "d419d15e204109223c9623621ae39b8bb8003b51121f5bc8714a665866279c6b",
+  "wire/call_0000.json": "b918d737e3c90bc53b7d361158c9a4851ff3767aa2f8b6c6d54b4d260a1a09ce",
+  "wire/call_0001.json": "f380af595a5d5ad702d3902ad37d9e4e24ce51cae7ae940764916db33fd1583e",
+  "wire/call_0002.json": "240520582b0c22e97dda4e479a04a2b05f79f5381f6ff96cf37393e2dcfcd68f",
+  "wire/capture.json": "afa4a0e4eead1e0133ab8a24d3d9c47fd26d50ceff22cd4b3ff74593aac714d1"
+ },
+ "status": "completed",
+ "model_calls": 3,
+ "trial_archive_sha256": "f7cd3e9f8be1af2e43a238fd55b81093b0e012bee74866943f66adb42387e081",
+ "refused_definition_sha256": "6fad7fa3fdc7eb070ce7e267a4e4cc4ae04d296ee3d256b0fee63046ba40b90d",
+ "withdrawal": {
+  "initial": "redesign",
+  "evidence_route": "python_without_runtime_observation",
+  "final_scoped_choice": "redesign",
+  "disposition": "redesign"
+ },
+ "translation": "project:duplicate_binding",
+ "delivery": "unmeasured",
+ "request_sha256": "97198dc2d58ce5aa21ce0afa4c12599d8f9bfacd055ad7a080dea952ca96135e"
+}

@@ -1,0 +1,41 @@
+{
+ "source_revision": "d84a8eaa24448847202c74fe27cb2003381a1687",
+ "model_digest": "d8b0f5e9760cd1682034f292d7ef72ec46f432149be0df7574bf2d6e92e38c04",
+ "evidence_sha256": "0b22b2dc5cae69de70e16c18e66126f7e719d3f8da19d4d7ec7c6961333a863c",
+ "files": {
+  "basis-after.json": "687af020e747fff005ad80534922f6f42d3ff7c55a1567363c58b30b09c10d9f",
+  "basis-before.json": "687af020e747fff005ad80534922f6f42d3ff7c55a1567363c58b30b09c10d9f",
+  "first-live.request.json": "f23cee97ca29708a0bdf8d8fc87623ddb485479af133097196d9ed234408f898",
+  "historical-trial.json": "04d67621acfbd0ad88586c10aae224206b405e9ddb2b46faea54a942630425fc",
+  "historical.json": "5cbc4781880dea66b9888677013ed02d143c4de271e706b583b8190fc9a506e4",
+  "offline-prefix/behavior-inquiries.json": "1bb1588ee056ed864e1ce0f32ea8ae2bbd1a685b8716be4204a82b5eec09ec26",
+  "offline-prefix/behavior-objections.json": "3bb166e6ccece5926ba80e1fd44284d32f4c3068f33ad2f4910a11085c027999",
+  "offline-prefix/calls.json": "7cb28481ef6f9358ccdf8cb38c0e20e8f49934e7eeaa9875783722af5eb95d9c",
+  "paired-cpython-receipt.json": "ed38a82634e8fb42b93f44419d34bf06f19398fd8a72641ac21ee154b2e22efe",
+  "prefix.json": "a0dcc4e23def1f23a9b4251d773c214e6068b9695454cdc0e67f3d42cb61e437",
+  "probe.json": "70ad45219a1001cd80ddf7b3221e933073615c7ca2f31399daeda6da9d2bfa67",
+  "translation/behavior-inquiries.json": "da719497e9e631bc90220239a0e3e08de63d3bffc89199ad4fc30b253deb80cb",
+  "translation/behavior-objections.json": "3bb166e6ccece5926ba80e1fd44284d32f4c3068f33ad2f4910a11085c027999",
+  "translation/calls.json": "934d26cdcf43525d6136b9b570944ccd142e941a8ab9cb1058274decc25d3299",
+  "translation/report.json": "ccabeb9ed9ad547755b216ec694b0e74fad485dce1239e865d17613634b948ac",
+  "wire/call_0000.json": "7870911722d10670ebd3d33f83afe9c016eb95750efb6b73bacd4e00b69a3a2c",
+  "wire/call_0001.json": "6d5cdc334737fa2e5d2e77549c514b185ebce04b8bc11aef7b86f90baea03d48",
+  "wire/call_0002.json": "0dd843e586f4323146168563f2a1500fb0ea915c589e308de5ae2605b300b489",
+  "wire/call_0003.json": "d7cec213a8c193077d38a96808e3ea9875d90a20537300ad6b0ab2a70c96908b",
+  "wire/call_0004.json": "eda5e894d60edde6353ae2268fefd0bbdad53396d5e072ea19830d5d29c0826d",
+  "wire/capture.json": "594dbeba16b97580d5f7708eed288f4a5f9a5dffe14e59593368b656a2c867e5"
+ },
+ "status": "completed",
+ "model_calls": 5,
+ "trial_archive_sha256": "f7cd3e9f8be1af2e43a238fd55b81093b0e012bee74866943f66adb42387e081",
+ "refused_definition_sha256": "6fad7fa3fdc7eb070ce7e267a4e4cc4ae04d296ee3d256b0fee63046ba40b90d",
+ "withdrawal": {
+  "initial": "redesign",
+  "evidence_route": "python_without_runtime_observation",
+  "final_scoped_choice": "redesign",
+  "disposition": "redesign"
+ },
+ "translation": "project:project_translation_review:unsupported_objection",
+ "delivery": "unmeasured",
+ "request_sha256": "b1d0ad07be901fe838f365085c2d593323e02d8263ade4c7ac17ebead6d7c63b"
+}
