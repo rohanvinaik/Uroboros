@@ -22,6 +22,7 @@ from . import (
     premises,
     project_behavior,
     project_expression,
+    project_fragment,
     repair,
 )
 
@@ -159,7 +160,8 @@ def _tree_guide(form: dict) -> str:
 
 def _unconfirmed_guide(form: dict) -> dict:
     """Describe only the alternatives in this scoped reply form."""
-    alternatives = form["anyOf"][0]["properties"]["behavior"]["anyOf"]
+    replacement = next(item["properties"] for item in form["anyOf"] if item["properties"]["outcome"]["enum"] == ["replace"])
+    alternatives = replacement["behavior"]["anyOf"]
     guide = {}
     for item in alternatives:
         kind = item["properties"]["kind"]["enum"][0]
@@ -183,7 +185,7 @@ def _unconfirmed_guide(form: dict) -> dict:
     return guide
 
 
-def _question(brief: str, basis: dict, current: dict, functions: dict, guide: dict, form: dict) -> dict:
+def _question(brief: str, basis: dict, current: dict, functions: dict, guide: dict, form: dict, fragment: dict | None = None) -> dict:
     name = current["name"]
     declarations = [{"name": row["name"], "inputs": row["inputs"], "return_type": row.get("returns")} for row in functions.values()]
     unconfirmed = basis["standing"] == "unconfirmed"
@@ -199,6 +201,11 @@ def _question(brief: str, basis: dict, current: dict, functions: dict, guide: di
         **guide,
         "tree": "For a total result use kind tree with a root. Every operation has named operands. A call supplies each declared parameter in arguments. For multiply or subtract fill both left and right. A length supplies its declared parameter. The unconfirmed repair form uses tree for total expressions and postfix only inside guarded behavior.",
     }
+    if fragment is not None:
+        grammar = {"fragment": "Choose complete_fragment to keep the selected operations and supply just the missing operands. "
+                               "An operand is a declared parameter name or an integer where the slot offers it. "
+                               "If an ordering slot is present, place the retained operand on the chosen side. "
+                               "Choose replace if the partial operations do not express this function.", **grammar}
     return {
         "task": task,
         "standing": basis["standing"],
@@ -207,6 +214,7 @@ def _question(brief: str, basis: dict, current: dict, functions: dict, guide: di
                   "call_arities": {row["name"]: len(row["inputs"]) for row in declarations if row["name"] != name}},
         "residuals": [finding for finding in basis["residuals"] if finding["function"] == name],
         "grammar": grammar,
+        **({"fragment": fragment["record"]} if fragment is not None else {}),
     }
 
 
@@ -246,11 +254,17 @@ def revise(brief, basis, directory, result, model_key, chat, guide):
     replacements, identities = {}, []
     functions = {row["name"]: dict(row) for row in basis["functions"]}
     unconfirmed = basis["standing"] == "unconfirmed"
+    original = {row["name"]: row.get("behavior") for row in [basis["choice"]["public"], *basis["choice"]["helpers"]]}
+    fragments = {}
     result["behavior_revision"] = {"basis": basis["identity"], "standing": basis["standing"], "targets": basis["targets"], "call_budget": MAX_REVISION_CALLS}
     for name in basis["targets"]:
         current = functions[name]
         form = _form(current, functions, unconfirmed=unconfirmed)
-        call = build._ask(directory, result, model_key, _OPERATION, _question(brief, basis, current, functions, guide, form),
+        failure = next((finding for finding in basis["residuals"] if finding["function"] == name), None)
+        fragment = project_fragment.plan(original[name], failure, current, functions) if unconfirmed and original[name] and failure else None
+        if fragment is not None:
+            form = {"anyOf": [fragment["form"], *form["anyOf"]]}
+        call = build._ask(directory, result, model_key, _OPERATION, _question(brief, basis, current, functions, guide, form, fragment),
                           form, chat, name)
         if call is None:
             return {"outcome": "refused", "code": result["residuals"][-1]["code"]}
@@ -261,6 +275,10 @@ def revise(brief, basis, directory, result, model_key, chat, guide):
             return {"outcome": "refused", "code": code}
         identities.append(identity)
         value = call["value"]
+        if value["outcome"] == "complete_fragment" and fragment is not None:
+            completed = project_fragment.complete(fragment, value)
+            fragments[name] = {"record": fragment["record"], "selection": value, "behavior": completed}
+            value = {"outcome": "replace", "behavior": completed}
         if value["outcome"] != "replace":
             result["behavior_revision"].update(decision=value["outcome"], reason=value["reason"])
             return {"outcome": value["outcome"], "reason": value["reason"]}
@@ -270,6 +288,7 @@ def revise(brief, basis, directory, result, model_key, chat, guide):
     choice, traces, findings = _compile(basis, replacements, functions)
     build._write(directory, "behavior-revision", {
         "basis": basis["identity"], "replacements": replacements, "traces": traces, "residuals": findings,
+        **({"fragments": fragments} if fragments else {}),
     }, result)
     if findings:
         result["residuals"].extend(findings)

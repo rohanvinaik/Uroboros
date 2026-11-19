@@ -3,6 +3,8 @@
 import copy
 import json
 
+import pytest
+
 from tests.test_build import AGREE, MODEL, _chat
 from uroboros.harness import local_calls, project_translation
 
@@ -137,7 +139,8 @@ def test_changed_executable_relation_needs_reviewer_consent(tmp_path):
     assert record["confirmations"] == [] and not (folder / "contract.json").exists()
 
 
-def test_unconfirmed_compiler_retry_requires_complete_typed_operands(tmp_path):
+@pytest.mark.parametrize("complete_fragment", [False, True])
+def test_unconfirmed_compiler_retry_requires_complete_typed_operands(tmp_path, complete_fragment):
     composed = copy.deepcopy(LEGACY)
     composed["outcome"] = "composed"
     public, helper = composed["public"], composed["helpers"][0]
@@ -153,7 +156,9 @@ def test_unconfirmed_compiler_retry_requires_complete_typed_operands(tmp_path):
                "layout": prior["layout"], "cli": prior["cli"], "residuals": prior["residuals"], "behavior_basis": basis}
     folder = tmp_path / "retry"
     folder.mkdir()
-    helper_answer = {"outcome": "replace", "behavior": {"kind": "tree", "root": {"kind": "length", "parameter": "word"}}}
+    helper_answer = ({"outcome": "complete_fragment", "operands": {"operand_1": "word"}}
+                     if complete_fragment else
+                     {"outcome": "replace", "behavior": {"kind": "tree", "root": {"kind": "length", "parameter": "word"}}})
     public_answer: dict = {"outcome": "replace", "behavior": {"kind": "tree", "root": {
         "kind": "call", "name": "character_count", "arguments": {"word": {"kind": "parameter", "name": "label"}},
     }}}
@@ -189,6 +194,11 @@ def test_unconfirmed_compiler_retry_requires_complete_typed_operands(tmp_path):
     assert "split_count" in grammar["guarded_parsing"] and "ascii_decimal" in grammar["guarded_parsing"]
     helper_request = json.loads(helper_call["request"]["payload"]["messages"][0]["content"])
     assert helper_request["residuals"] == prior["residuals"]
+    assert helper_request["fragment"]["original_steps"] == [{"kind": "length"}]
+    assert next(iter(helper_request["grammar"])) == "fragment"
+    if complete_fragment:
+        artifact = json.loads((folder / "behavior-revision.json").read_text())
+        assert artifact["fragments"]["character_count"]["selection"] == helper_answer
 
 
 def test_unconfirmed_question_omits_unavailable_helper_branches(tmp_path):
@@ -206,5 +216,5 @@ def test_unconfirmed_question_omits_unavailable_helper_branches(tmp_path):
     record = project_translation.translate(BRIEF, revised, MODEL, [summary], _chat({"outcome": "abstain", "reason": "Fixture stop."}))
     call, = record["calls"]
     grammar = json.loads(call["request"]["payload"]["messages"][0]["content"])["grammar"]
-    assert list(grammar) == ["tree", "prose", "guarded", "guarded_parsing"]
+    assert list(grammar) == ["fragment", "tree", "prose", "guarded", "guarded_parsing"]
     assert "call names" not in grammar["tree"]
