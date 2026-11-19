@@ -1,0 +1,561 @@
+{
+  "format": "uroboros.confirmed-unit-repair/1",
+  "status": "completed",
+  "model_calls": 6,
+  "contract_sha256": "19b15cb22a917f57c50b59516aeb4846b548850e6140bf33d61cc740018d5ad7",
+  "project_acceptance": "unmeasured",
+  "expected_head": "6953f091a95507e696caf5328a65099f93f1c98a",
+  "first_writers": [
+    {
+      "function": "charge",
+      "wire": "process/wire/call_0000.json",
+      "messages_matched": true,
+      "form_matched": true,
+      "request_matched": true,
+      "reply_matched": true
+    },
+    {
+      "function": "charge_impl",
+      "wire": "process/wire/call_0001.json",
+      "messages_matched": true,
+      "form_matched": true,
+      "request_matched": true,
+      "reply_matched": true
+    }
+  ],
+  "temperature_violations": [],
+  "wire_faults": [],
+  "inquiries": [
+    {
+      "receipt": "inquiry_01/inquiry.json",
+      "status": "construction_proposed",
+      "definition_offer": {
+        "status": "offered",
+        "relation": "r1",
+        "holes": {
+          "result": "3 * len(text)"
+        },
+        "operation": "try_definition",
+        "basis": "bc1de33187ef6080f13cb231f58c15f0aed903e9092822fd22fa673f46ba5c44",
+        "restatement": "8914a92b6030dc350d498320021c64979cc38a7cc98369cb44617e7c122df6d1",
+        "previous": {
+          "record": {
+            "id": "observation:a60df158746bf1948d9b29775c23d02d7f79310b3c29317b47c8ace35f1c4a1a",
+            "call": "charge('x')",
+            "observed": {
+              "raises": "TypeError"
+            }
+          },
+          "judgment": {
+            "verdict": "contradicts:relation:r1",
+            "expected": "3",
+            "clause": "Return three times the length of text",
+            "by": [
+              "r1"
+            ]
+          }
+        },
+        "proposed": {
+          "record": {
+            "id": "observation:90034b8b98cc8ea72706993eeee64ecd0c6d7b4a039b5df9cf885fcc53582f8a",
+            "call": "charge('x')",
+            "observed": {
+              "returns": "3"
+            }
+          },
+          "judgment": {
+            "verdict": "entailed",
+            "expected": null,
+            "clause": "Return three times the length of text",
+            "by": [
+              "r1"
+            ]
+          }
+        }
+      },
+      "episodes": [
+        {
+          "index": 0,
+          "function": "charge",
+          "wire": [
+            "process/wire/call_0003.json"
+          ],
+          "offered_operations": [
+            "compile",
+            "construct",
+            "evaluate",
+            "execute",
+            "hypothesize",
+            "stop",
+            "try_definition"
+          ],
+          "selected": {
+            "operation": "construct",
+            "holes": {
+              "result": "3 * len(text)"
+            },
+            "claim": "The implementation correctly returns three times the length of the input string.",
+            "revision_of": null
+          },
+          "selection_outcome": "admitted",
+          "status": "observed",
+          "experiment": {
+            "status": "compiled",
+            "executed": false
+          },
+          "construction_feedback": {
+            "standing": "construction_only",
+            "status": "proposed",
+            "residuals": [],
+            "guidance": "These checks concern whether retained source can fill the current construction. Compilation remains syntax evidence only. No behavioral contradiction, observer constraint or new exclusion follows from this guidance; every proposal still needs ordinary learning, line and admission checks."
+          },
+          "learning_feedback": {
+            "standing": "fresh_destination_checks",
+            "contract_digest": "bc1de33187ef6080f13cb231f58c15f0aed903e9092822fd22fa673f46ba5c44",
+            "ledger_digest": "d2ad02e66e68db41444a4fe918671d21eb1be139528095262fd23b9967748b15",
+            "counterexamples": [],
+            "omitted_candidates": 0,
+            "unresolved": [],
+            "guidance": "Each listed counterexample is a fresh observation of the displayed candidate on an exact input, judged by this contract's confirmed premises. Revise rejected source using its observed result and deciding premise within the unchanged intent and remaining selections. An empty list establishes no correctness. Compilation remains syntax evidence; unknown checks reject nothing."
+          }
+        }
+      ],
+      "candidate": {
+        "status": "proposed",
+        "disposition": "proposed_for_play",
+        "provenance": {
+          "kind": "inquiry_slots",
+          "standing": "proposed",
+          "function": "charge",
+          "basis": "bdbcd0074175ad561ac23c16f9bc4ed7c1d94d48bef04d81df0c8281ff6c0d84",
+          "scope": "9b67d240b22e03ae5618c14afb465728abc7dce8236296f88d25fcc6daaef47e",
+          "runtime": {
+            "implementation": "cpython",
+            "version": "3.14.7 (main, Sep  1 2026, 14:05:28) [Clang 22.1.3 ]",
+            "executable": "/Users/rohanvinaik/tools/Uroboros/.detective/landing/exports/130-open-definition-handoff/Uroboros/.venv/bin/python",
+            "platform": "darwin",
+            "hash_seed": "0",
+            "site": false,
+            "safe_path": true,
+            "sandbox": "sandboxed",
+            "policy": "bounded-experiments/8",
+            "worker_digest": "50b23e330a7edbe683f6f910e40d10740430bd42b5fc3d5e8f2ab69aa7081b5f",
+            "source_representation": {
+              "format": "uroboros.inquiry-source/1",
+              "implementation_sha256": "d92b60972d1687504152c2dec8faea9ce87b86873eb2f6211780929f9accadcf",
+              "construction_sha256": "f24595233b98c34feb2cb80c88a6d42571c993f3debb4f2fc364ed1025802fb6",
+              "observer_bindings": {
+                "format": "uroboros.observer-bindings/1",
+                "module_sha256": {
+                  "observer_bindings.py": "3ea396cc5009b45c278c7785a141fbd9f2770966fe9afa3fb9d59aa2f668c7f5",
+                  "design.py": "49bbcc2e4a2d7abd5b23abd37130823ed6710a1ca5d55555f11ad3e96a7f7b69",
+                  "archetypes.py": "384f142b197e2cc00b1bfa91d806a5d7d5b19bfaa423d19d333e59ea097db1de",
+                  "contract.py": "b3d9638cbb9c24ff7e6ef49202c2afc403d6e326e0ec4fb2bdcf0d4f5540c659"
+                },
+                "allocation": {
+                  "format": "uroboros.design-local-allocation/1",
+                  "prefix": "design_",
+                  "collision": "first_unused_nonnegative_index"
+                },
+                "historical_allocation": {
+                  "format": "uroboros.design-local-allocation/legacy-private",
+                  "prefix": "_design_",
+                  "collision": "first_unused_nonnegative_index"
+                },
+                "catalogue_digest": "b8945c22a2b6ccef86e8a579fa706641813f35da63933c8426f0ce20383f2961",
+                "supported": [
+                  "scan_merge",
+                  "fold",
+                  "filter_map",
+                  "guard_then_compute",
+                  "search_first",
+                  "collect_mapping"
+                ],
+                "literals": {
+                  "none": null,
+                  "false": false,
+                  "true": true,
+                  "minus_one": -1,
+                  "zero": 0,
+                  "one": 1,
+                  "empty_str": "",
+                  "empty_list": [],
+                  "empty_dict": {}
+                },
+                "arities": [
+                  1,
+                  2,
+                  3
+                ]
+              }
+            },
+            "policy_digest": "faf9cfdb014b803fae0c0b2bd97f369f232d28b5c73983fbcfe9f46bb181950a"
+          },
+          "operation": "compile",
+          "observation_status": "compiled",
+          "experiment": "5d4a9916a1d523d60dcc23df821f3d2e438c587d2f1d31195b0444848693d633",
+          "source": "def charge(text: str) -> int:\n    return 3 * len(text)",
+          "origin": {
+            "transcript": "/Users/rohanvinaik/tools/Uroboros/.detective/campaigns/stamp-confirmed-unit-live-02/line/inquiry_01/inquiry.json",
+            "episode": 0
+          },
+          "observation_basis": "bdbcd0074175ad561ac23c16f9bc4ed7c1d94d48bef04d81df0c8281ff6c0d84",
+          "observation_origin": {
+            "transcript": "/Users/rohanvinaik/tools/Uroboros/.detective/campaigns/stamp-confirmed-unit-live-02/line/inquiry_01/inquiry.json",
+            "episode": 0
+          },
+          "assumption_refs": [
+            "hypothesis:0fd4b16cc6c8c8eb8d1c00ff088e2ff1ad38ed0c76995f64dc68c14cd70fc6c5"
+          ],
+          "construction": {
+            "format": "uroboros.inquiry-construction/1",
+            "basis": "bdbcd0074175ad561ac23c16f9bc4ed7c1d94d48bef04d81df0c8281ff6c0d84",
+            "scope": "9b67d240b22e03ae5618c14afb465728abc7dce8236296f88d25fcc6daaef47e",
+            "experiment": "5d4a9916a1d523d60dcc23df821f3d2e438c587d2f1d31195b0444848693d633",
+            "holes": {
+              "result": "3 * len(text)"
+            },
+            "source": "def charge(text: str) -> int:\n    return 3 * len(text)",
+            "representation": {
+              "status": "prepared",
+              "source": "def charge(text: str) -> int:\n    return 3 * len(text)",
+              "rendered_source": "def charge(text: str) -> int:\n    return 3 * len(text)",
+              "attestation": {
+                "format": "uroboros.observer-bindings/1",
+                "contract_digest": "bc1de33187ef6080f13cb231f58c15f0aed903e9092822fd22fa673f46ba5c44",
+                "target": "charge",
+                "source_sha256": "f3764cd1ea019f89b3a87a1b6573cfc255aacf2eb18f3fc0995722383327c60d",
+                "rendered_sha256": "f3764cd1ea019f89b3a87a1b6573cfc255aacf2eb18f3fc0995722383327c60d",
+                "bindings": []
+              }
+            },
+            "local_names": {},
+            "provenance": {
+              "transcript": "/Users/rohanvinaik/tools/Uroboros/.detective/campaigns/stamp-confirmed-unit-live-02/line/inquiry_01/inquiry.json",
+              "episode": 0
+            }
+          },
+          "local_names": {}
+        },
+        "residuals": []
+      }
+    },
+    {
+      "receipt": "inquiry_02/inquiry.json",
+      "status": "construction_proposed",
+      "definition_offer": {
+        "status": "offered",
+        "relation": "r1",
+        "holes": {
+          "result": "len(text) * 3"
+        },
+        "operation": "try_definition",
+        "basis": "813aedbc35029b76d6f3be3eb79071a9094cfed234c6cc7b3930251b27e24f80",
+        "restatement": "c6b8d54d848f2f55faa5666b68f53131539d0d2aade3cd2a62b6ab1d3193c248",
+        "previous": {
+          "record": {
+            "id": "observation:bc93d3596a0ce72419a1aa8bd268242d35d609f0101dc9694d0f2f5ceba4c540",
+            "call": "charge_impl('x')",
+            "observed": {
+              "raises": "TypeError"
+            }
+          },
+          "judgment": {
+            "verdict": "contradicts:relation:r1",
+            "expected": "3",
+            "clause": "Return (the length of text times 3)",
+            "by": [
+              "r1"
+            ]
+          }
+        },
+        "proposed": {
+          "record": {
+            "id": "observation:c7afa731f9e790781fd8d0a4a694989e6f25fa0bc39480d217ed7606ca11c675",
+            "call": "charge_impl('x')",
+            "observed": {
+              "returns": "3"
+            }
+          },
+          "judgment": {
+            "verdict": "entailed",
+            "expected": null,
+            "clause": "Return (the length of text times 3)",
+            "by": [
+              "r1"
+            ]
+          }
+        }
+      },
+      "episodes": [
+        {
+          "index": 0,
+          "function": "charge_impl",
+          "wire": [
+            "process/wire/call_0005.json"
+          ],
+          "offered_operations": [
+            "compile",
+            "construct",
+            "evaluate",
+            "execute",
+            "hypothesize",
+            "stop",
+            "try_definition"
+          ],
+          "selected": {
+            "operation": "construct",
+            "holes": {
+              "result": "len(text) * 3"
+            },
+            "claim": "The implementation correctly computes three times the length of the input string.",
+            "revision_of": null
+          },
+          "selection_outcome": "admitted",
+          "status": "observed",
+          "experiment": {
+            "status": "compiled",
+            "executed": false
+          },
+          "construction_feedback": {
+            "standing": "construction_only",
+            "status": "proposed",
+            "residuals": [],
+            "guidance": "These checks concern whether retained source can fill the current construction. Compilation remains syntax evidence only. No behavioral contradiction, observer constraint or new exclusion follows from this guidance; every proposal still needs ordinary learning, line and admission checks."
+          },
+          "learning_feedback": {
+            "standing": "fresh_destination_checks",
+            "contract_digest": "813aedbc35029b76d6f3be3eb79071a9094cfed234c6cc7b3930251b27e24f80",
+            "ledger_digest": "d2ad02e66e68db41444a4fe918671d21eb1be139528095262fd23b9967748b15",
+            "counterexamples": [],
+            "omitted_candidates": 0,
+            "unresolved": [],
+            "guidance": "Each listed counterexample is a fresh observation of the displayed candidate on an exact input, judged by this contract's confirmed premises. Revise rejected source using its observed result and deciding premise within the unchanged intent and remaining selections. An empty list establishes no correctness. Compilation remains syntax evidence; unknown checks reject nothing."
+          }
+        }
+      ],
+      "candidate": {
+        "status": "proposed",
+        "disposition": "proposed_for_play",
+        "provenance": {
+          "kind": "inquiry_slots",
+          "standing": "proposed",
+          "function": "charge_impl",
+          "basis": "3f0c9e184b6f4c314ed766b8ef3969292f53b710446987235e3f1a8ecb21aa0b",
+          "scope": "9b67d240b22e03ae5618c14afb465728abc7dce8236296f88d25fcc6daaef47e",
+          "runtime": {
+            "implementation": "cpython",
+            "version": "3.14.7 (main, Sep  1 2026, 14:05:28) [Clang 22.1.3 ]",
+            "executable": "/Users/rohanvinaik/tools/Uroboros/.detective/landing/exports/130-open-definition-handoff/Uroboros/.venv/bin/python",
+            "platform": "darwin",
+            "hash_seed": "0",
+            "site": false,
+            "safe_path": true,
+            "sandbox": "sandboxed",
+            "policy": "bounded-experiments/8",
+            "worker_digest": "50b23e330a7edbe683f6f910e40d10740430bd42b5fc3d5e8f2ab69aa7081b5f",
+            "source_representation": {
+              "format": "uroboros.inquiry-source/1",
+              "implementation_sha256": "d92b60972d1687504152c2dec8faea9ce87b86873eb2f6211780929f9accadcf",
+              "construction_sha256": "f24595233b98c34feb2cb80c88a6d42571c993f3debb4f2fc364ed1025802fb6",
+              "observer_bindings": {
+                "format": "uroboros.observer-bindings/1",
+                "module_sha256": {
+                  "observer_bindings.py": "3ea396cc5009b45c278c7785a141fbd9f2770966fe9afa3fb9d59aa2f668c7f5",
+                  "design.py": "49bbcc2e4a2d7abd5b23abd37130823ed6710a1ca5d55555f11ad3e96a7f7b69",
+                  "archetypes.py": "384f142b197e2cc00b1bfa91d806a5d7d5b19bfaa423d19d333e59ea097db1de",
+                  "contract.py": "b3d9638cbb9c24ff7e6ef49202c2afc403d6e326e0ec4fb2bdcf0d4f5540c659"
+                },
+                "allocation": {
+                  "format": "uroboros.design-local-allocation/1",
+                  "prefix": "design_",
+                  "collision": "first_unused_nonnegative_index"
+                },
+                "historical_allocation": {
+                  "format": "uroboros.design-local-allocation/legacy-private",
+                  "prefix": "_design_",
+                  "collision": "first_unused_nonnegative_index"
+                },
+                "catalogue_digest": "b8945c22a2b6ccef86e8a579fa706641813f35da63933c8426f0ce20383f2961",
+                "supported": [
+                  "scan_merge",
+                  "fold",
+                  "filter_map",
+                  "guard_then_compute",
+                  "search_first",
+                  "collect_mapping"
+                ],
+                "literals": {
+                  "none": null,
+                  "false": false,
+                  "true": true,
+                  "minus_one": -1,
+                  "zero": 0,
+                  "one": 1,
+                  "empty_str": "",
+                  "empty_list": [],
+                  "empty_dict": {}
+                },
+                "arities": [
+                  1,
+                  2,
+                  3
+                ]
+              }
+            },
+            "policy_digest": "faf9cfdb014b803fae0c0b2bd97f369f232d28b5c73983fbcfe9f46bb181950a"
+          },
+          "operation": "compile",
+          "observation_status": "compiled",
+          "experiment": "63453db614faf3401e4c63c5c9205b07cfdc5e88a1a6fa071f9ced0131bfdede",
+          "source": "def charge_impl(text: str) -> int:\n    return len(text) * 3",
+          "origin": {
+            "transcript": "/Users/rohanvinaik/tools/Uroboros/.detective/campaigns/stamp-confirmed-unit-live-02/line/inquiry_02/inquiry.json",
+            "episode": 0
+          },
+          "observation_basis": "3f0c9e184b6f4c314ed766b8ef3969292f53b710446987235e3f1a8ecb21aa0b",
+          "observation_origin": {
+            "transcript": "/Users/rohanvinaik/tools/Uroboros/.detective/campaigns/stamp-confirmed-unit-live-02/line/inquiry_02/inquiry.json",
+            "episode": 0
+          },
+          "assumption_refs": [
+            "hypothesis:aa3db5a8723df4b94f741c08a521ef434364290ed0cfcefd3900a35763dcb5ae"
+          ],
+          "construction": {
+            "format": "uroboros.inquiry-construction/1",
+            "basis": "3f0c9e184b6f4c314ed766b8ef3969292f53b710446987235e3f1a8ecb21aa0b",
+            "scope": "9b67d240b22e03ae5618c14afb465728abc7dce8236296f88d25fcc6daaef47e",
+            "experiment": "63453db614faf3401e4c63c5c9205b07cfdc5e88a1a6fa071f9ced0131bfdede",
+            "holes": {
+              "result": "len(text) * 3"
+            },
+            "source": "def charge_impl(text: str) -> int:\n    return len(text) * 3",
+            "representation": {
+              "status": "prepared",
+              "source": "def charge_impl(text: str) -> int:\n    return len(text) * 3",
+              "rendered_source": "def charge_impl(text: str) -> int:\n    return len(text) * 3",
+              "attestation": {
+                "format": "uroboros.observer-bindings/1",
+                "contract_digest": "813aedbc35029b76d6f3be3eb79071a9094cfed234c6cc7b3930251b27e24f80",
+                "target": "charge_impl",
+                "source_sha256": "ebd1121995a8205a6a08e1e91bcdf722dfc870f4511c5983599d9e81fc283595",
+                "rendered_sha256": "ebd1121995a8205a6a08e1e91bcdf722dfc870f4511c5983599d9e81fc283595",
+                "bindings": []
+              }
+            },
+            "local_names": {},
+            "provenance": {
+              "transcript": "/Users/rohanvinaik/tools/Uroboros/.detective/campaigns/stamp-confirmed-unit-live-02/line/inquiry_02/inquiry.json",
+              "episode": 0
+            }
+          },
+          "local_names": {}
+        },
+        "residuals": []
+      }
+    }
+  ],
+  "line_outcome": "done",
+  "escalated": [],
+  "admission": {
+    "unit": "/Users/rohanvinaik/tools/Uroboros/.detective/campaigns/stamp-confirmed-unit-live-02/line/round_02",
+    "outcome": "checked",
+    "grant": {
+      "contract_writer": null,
+      "code_writer": "qwen3.5-4b",
+      "admission": "local-harness"
+    },
+    "bar": "pass",
+    "survivors": {
+      "charge": {
+        "standing": "complete",
+        "residual": {
+          "basis": "probed",
+          "flaggable_ids": [
+            "OUTPUT_635da844"
+          ]
+        },
+        "killable": [],
+        "candidate_equivalent": [
+          "OUTPUT_635da844"
+        ],
+        "history_dependent": [],
+        "crash_only": [],
+        "step_budget_divergent": [],
+        "refused_floor": [],
+        "engine_ownership": "ordinary"
+      },
+      "charge_impl": {
+        "standing": "complete",
+        "residual": {
+          "basis": "probed",
+          "flaggable_ids": [
+            "OUTPUT_75df98b2"
+          ]
+        },
+        "killable": [],
+        "candidate_equivalent": [
+          "OUTPUT_75df98b2"
+        ],
+        "history_dependent": [],
+        "crash_only": [],
+        "step_budget_divergent": [],
+        "refused_floor": [],
+        "engine_ownership": "ordinary"
+      }
+    },
+    "premises": {
+      "charge": {
+        "authored": {
+          "kind": "model",
+          "model": "qwen3.5:4b",
+          "call": "project_behavior_revision:dade852c3e4441488be3dbd3566fc8b4"
+        },
+        "confirmer": {
+          "kind": "model",
+          "model": "qwen3.5:4b",
+          "call": "build_confirm:50ed4df66bdd47b99da39c5566b9b489"
+        },
+        "by": "independent local comparison with approved project callable"
+      },
+      "charge_impl": {
+        "authored": {
+          "kind": "model",
+          "model": "qwen3.5:4b",
+          "call": "project_behavior_revision:dade852c3e4441488be3dbd3566fc8b4"
+        },
+        "confirmer": {
+          "kind": "model",
+          "model": "qwen3.5:4b",
+          "call": "build_confirm:ab2d0951670c4a309a641445be8edb62"
+        },
+        "by": "independent local comparison with approved project callable"
+      }
+    },
+    "judge": "premises",
+    "writer": "qwen3.5-4b",
+    "self_judged": false,
+    "sandbox": "sandboxed",
+    "intent_check": {
+      "functions": {
+        "project_unit.py::charge": {
+          "check": "nothing_to_check",
+          "reused": false
+        },
+        "project_unit.py::charge_impl": {
+          "check": "nothing_to_check",
+          "reused": false
+        }
+      }
+    },
+    "contract_digest": "7d5572f250c4a43b38e4ee796aa8ef2a8bcf8d7d065799024b332b7e52d1e448"
+  },
+  "code": {
+    "role": "checked_unit",
+    "file": "line/round_02/project_unit.py",
+    "sha256": "2d39f403351c97564a523cf52349b1a039844b5f3e86f9bb976d183cc0dbb7a9",
+    "source": "\"\"\"Build a local Python command called stamp_rate. A stamp costs three units per character of its text. The charge is three times the length of the supplied Python string. The empty string costs zero.\n\nExpose the pure function charge(text: str) -> int from the importable module stamp_rate. It returns the charge without printing anything. Keep reusable charging logic in a separate Python module which this public interface uses. Deliver two or three flat Python application modules with only standard-library dependencies.\n\nFrom the project directory, python -m stamp_rate with exactly one argument prints its charge as a decimal integer followed by a newline, leaves standard error empty and exits zero. For any other number of arguments, leave standard output empty, write exactly \"expected one argument\" followed by a newline to standard error and exit two.\n\"\"\"\n\ndef charge(text: str) -> int:\n    \"\"\"Return three times the length of text.\n\n    Operations:\n        BOUNDARY: r1: Return three times the length of text\n        ARITHMETIC: r1: Return three times the length of text\n        SWAP: r1: Return three times the length of text\n        OUTPUT: the result\n        OUTPUT: the result\n        OUTPUT: the result\n        OUTPUT: the result\n    \"\"\"\n    return 3 * len(text)\n\ndef charge_impl(text: str) -> int:\n    \"\"\"Return (the length of text times 3).\n\n    Operations:\n        BOUNDARY: r1: Return (the length of text times 3)\n        ARITHMETIC: r1: Return (the length of text times 3)\n        SWAP: r1: Return (the length of text times 3)\n        OUTPUT: the result\n        OUTPUT: the result\n        OUTPUT: the result\n        OUTPUT: the result\n    \"\"\"\n    return len(text) * 3\n"
+  },
+  "process_status": "exited",
+  "exit_code": 0
+}
