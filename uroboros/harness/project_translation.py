@@ -12,7 +12,8 @@ The decode form declares one public callable with its name, parameter,
 implementation module and prose, an independent command module and error
 convention, and zero to seven other helpers. The composed proposal additionally
 declares each helper's result type and chooses a typed expression, a guarded
-result, or verbatim prose for each function. Typed expressions must reread as their exact GSE predicate
+result, delegation or verbatim prose for each function. In a draft expression
+tree each call supplies its positional operands. Typed expressions must reread as their exact GSE predicate
 before review. The public parameter is always str. The command exports and calls
 the public declaration by its own name.
 The reviewer receives these concrete bindings and the command's observable
@@ -81,7 +82,7 @@ def proposal_form(reading):
                      "implementation_module": NAME}
     public = _object({**public_fields, "prose": TEXT})
     command = _object({"module": domains["module"], "error_text": TEXT, "error_exit": {"type": "integer", "minimum": 1, "maximum": 125}})
-    behavior = project_behavior.schema()
+    behavior = project_behavior.schema(full_draft=True)
     composed_public = _object({**public_fields, "behavior": behavior})
     composed_helper = _object({"name": NAME, "implementation_module": NAME, "inputs": HELPER["properties"]["inputs"],
                                "return_type": RESULT, "behavior": behavior})
@@ -265,7 +266,8 @@ def translate(brief: str, directory: Path, model_key: str, previous: list, chat=
         "interface": "Declare the exported callable once in public, with its one string parameter and the module that implements it. command.module is the public import and the python -m name. Use the module named by the original brief for that interface. The command exports the same callable, invokes it with one string, and handles printing and process exits. Make the two or three flat modules reachable from the command. A separate public implementation module works with no helpers. If a function lives in a separate helper module, its caller must actually call it with declared arguments. Invalid arity or ValueError writes error_text and a newline to stderr with error_exit. Abstain if the brief is incompatible.",
         "reader": "Use simple sentences, for example 'Return x plus 7.' or 'Return scale(x) times n.' Parameter names must match the declarations. Preserve every obligation even where the semantic reader may have to abstain.",
         "behavior": {
-            "form": "Choose outcome composed and give each function behavior. Each helper declares ordered inputs with exact names and types and a return_type of int or str. Use expression with steps for a result, guarded with condition, exception and steps for a refused region and a result, delegate to propagate a unary helper's declared ValueError and result unchanged, or prose with text for other behavior. The proposed outcome accepts prose fields directly.",
+            "form": "Choose outcome composed and give each function behavior. Each helper declares ordered inputs with exact names and types and a return_type of int or str. For a result use tree or expression. Use guarded for a refused region and a result, delegate to propagate a unary helper's ValueError and result unchanged, or prose with text for other behavior. The proposed outcome accepts prose fields directly.",
+            "tree": "For a helper call choose tree with root kind call. Give its name and an arguments array in its declared order. Each argument names an input using kind parameter or supplies a literal using kind integer. For multiplication or subtraction the root holds left and right operands. A length operand supplies its input in parameter.",
             "steps": "List postfix operations. Push operands before their operation, with the left operand first. parameter uses the declared input name, integer uses a literal value, length consumes a string or collection, and multiply and subtract consume integers. A call names a declared helper, consumes its positional arguments in declaration order and pushes its result. Ordinary helper calls can appear in an expression; guarded parsing requires operations on the declared inputs. Leave exactly one result.",
             "guarded": "condition is a separate postfix program that leaves one boolean. True raises ValueError. False evaluates steps. compare takes two integers and an operator (==, !=, <, <=, >, >=). and and or test their left operand first and short-circuit. not takes one boolean.",
             "parsing": "split_count consumes text with a literal delimiter and a positive limit. Its count saturates at limit plus one. Comparing it to that limit tests exact arity. component takes text with a literal delimiter and zero-based index. Establish enough components before extracting one. ascii_decimal takes text and max_digits and tests for one through that many ASCII digits, including leading zeroes. Establish that predicate on the same text before to_integer. Delimiters are 1 to 8 characters, limits 1 to 16, indices 0 to 15, and max_digits 1 to 128.",
@@ -366,8 +368,9 @@ def translate(brief: str, directory: Path, model_key: str, previous: list, chat=
             result.update(stage="draft", code="project:semantic_residual", residuals=findings)
             return result
         relationships = {
-            name: list(dict.fromkeys(step["name"] for step in trace["proposal"].get("steps", []) if step["kind"] == "call"))
-            for name, trace in traces.items() if trace["proposal"]["kind"] == "expression"
+            name: list(dict.fromkeys(step["name"] for step in trace.get("lowered_steps", trace["proposal"].get("steps", []))
+                                    if step["kind"] == "call"))
+            for name, trace in traces.items() if trace["proposal"]["kind"] in {"expression", "tree"}
         }
         relationships.update({name: [trace["proposal"]["helper"]] for name, trace in traces.items()
                               if trace["proposal"]["kind"] == "delegate"})

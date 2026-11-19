@@ -1,8 +1,9 @@
 """Render typed project behavior into the ordinary GSE authoring register.
 
-``schema() -> dict`` describes a bounded wire choice between verbatim behavior
-prose, a postfix expression and an expression guarded by a typed ValueError
-condition. A call consumes its declared positional inputs and requires a
+``schema(full_draft=True) -> dict`` describes bounded choices of verbatim
+prose, an expression tree, postfix steps, guarded behavior and delegation.
+The scoped repair constructs its own tree in a fixed declaration frame.
+A call consumes its declared positional inputs and requires a
 declared result type. Expression steps consume their operands in source order.
 The ordinary helper-call register and the bounded parsing register have
 separate forms. The parsing register checks that each component extraction and
@@ -39,7 +40,7 @@ from uroboros.semantics.predicates import (
     canonical,
 )
 
-from . import local_calls
+from . import local_calls, project_expression
 
 _MAX_STEPS = 16
 _NAME = {"type": "string", "pattern": "^[A-Za-z_][A-Za-z0-9_]{0,63}$"}
@@ -57,7 +58,7 @@ def _bounds(minimum: int, maximum: int) -> dict:
     return {"type": "integer", "minimum": minimum, "maximum": maximum}
 
 
-def schema() -> dict:
+def schema(*, full_draft: bool = False) -> dict:
     """Use the bounded, nonrecursive JSON Schema vocabulary of local seats."""
     steps = {"anyOf": [
         _object("parameter", name=_NAME),
@@ -77,6 +78,7 @@ def schema() -> dict:
     ]}
     program = {"type": "array", "items": steps, "minItems": 1, "maxItems": _MAX_STEPS}
     return {"anyOf": [
+        *([project_expression.draft_form(_NAME)] if full_draft else []),
         _object("prose", text={"type": "string", "minLength": 1, "maxLength": 2000}),
         _object("expression", steps=program),
         _object("guarded", condition={**program, "maxItems": 32}, exception={"enum": ["ValueError"]}, steps=program),
@@ -223,14 +225,24 @@ def _program(steps: list, section: str, function: str, functions: dict, trace: d
 
 def compile_behavior(behavior: object, *, function: str, functions: dict) -> dict:
     """Translate a validated expression only when the ordinary reader agrees."""
-    if not isinstance(behavior, dict) or not local_calls.matches(behavior, schema()):
+    if not isinstance(behavior, dict) or not local_calls.matches(behavior, schema(full_draft=behavior.get("kind") == "tree")):
         return _refuse(function, "project:behavior_shape", behavior)
     trace = {"proposal": copy.deepcopy(behavior)}
     if behavior["kind"] == "prose":
         return {"outcome": "rendered", "prose": behavior["text"], "trace": trace, "residuals": []}
     delegates = behavior["kind"] == "delegate"
-    steps = [{"kind": "parameter", "name": behavior["parameter"]},
-             {"kind": "call", "name": behavior["helper"]}] if delegates else behavior["steps"]
+    if delegates:
+        steps = [{"kind": "parameter", "name": behavior["parameter"]}, {"kind": "call", "name": behavior["helper"]}]
+    elif behavior["kind"] == "tree":
+        root = trace["proposal"]["root"]
+        if root["kind"] == "call" and root["name"] in functions:
+            expected = len(functions[root["name"]]["inputs"])
+            if len(root["arguments"]) != expected:
+                return _refuse(function, "project:behavior_call_arity",
+                               {"root": root, "expected": expected, "actual": len(root["arguments"])}, trace)
+        steps = trace["lowered_steps"] = project_expression.steps(root, functions)
+    else:
+        steps = behavior["steps"]
     term = _program(steps, "result", function, functions, trace)
     if isinstance(term, dict):
         return term

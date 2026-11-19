@@ -1,8 +1,8 @@
-"""Form a finite result expression for scoped project behavior revision.
+"""Form finite result expressions for full and scoped project proposals.
 
-Operands are required object fields. Typed names, helper arguments and the
-result type come from the declaration frame. ``steps`` lowers the admitted form
-to the existing project behavior compiler, which checks GSE and scope again.
+A full draft supplies positional operands while declaring its own helper
+signatures. A scoped repair supplies named operands from its fixed declaration
+frame. Both lower through ``steps`` into the same project behavior compiler.
 """
 
 from __future__ import annotations
@@ -17,15 +17,30 @@ def _choice(alternatives: list[dict]) -> dict:
     return alternatives[0] if len(alternatives) == 1 else {"anyOf": alternatives}
 
 
+def _leaves(parameter: dict | None, integer: bool, length: dict | None) -> list[dict]:
+    values = [_object("parameter", name=parameter)] if parameter else []
+    if integer:
+        values.append(_object("integer", value={"type": "integer", "minimum": -(2**31), "maximum": 2**31 - 1}))
+    if length:
+        values.append(_object("length", parameter=length))
+    return values
+
+
 def _values(expected: str, inputs: dict, *, length: bool = True) -> list[dict]:
     names = [name for name, kind in inputs.items() if kind == expected or expected == "any"]
-    values = [_object("parameter", name={"enum": names})] if names else []
-    if expected in ("int", "any"):
-        values.append(_object("integer", value={"type": "integer", "minimum": -(2**31), "maximum": 2**31 - 1}))
-        collections = [name for name, kind in inputs.items() if kind in ("str", "list", "tuple", "dict")]
-        if collections and length:
-            values.append(_object("length", parameter={"enum": collections}))
-    return values
+    integers = expected in ("int", "any")
+    collections = [name for name, kind in inputs.items() if kind in ("str", "list", "tuple", "dict")]
+    return _leaves({"enum": names} if names else None, integers,
+                   {"enum": collections} if length and integers and collections else None)
+
+
+def draft_form(name: dict) -> dict:
+    """Full drafts introduce names in the same reply. Require operands on the wire."""
+    leaves = _leaves(name, True, None)
+    scalar = _choice([*leaves, _object("length", parameter=name)])
+    call = _object("call", name=name, arguments={"type": "array", "minItems": 1, "maxItems": 8, "items": _choice(leaves)})
+    return _object("tree", root=_choice([call, scalar, _object("multiply", left=scalar, right=scalar),
+                                         _object("subtract", left=scalar, right=scalar)]))
 
 
 def form(current: dict, functions: dict) -> dict | None:
@@ -68,6 +83,9 @@ def steps(expression: dict, functions: dict) -> list[dict]:
         return [{"kind": "parameter", "name": expression["parameter"]}, {"kind": "length"}]
     if kind == "call":
         name = expression["name"]
-        arguments = [step for param in functions[name]["inputs"] for step in steps(expression["arguments"][param], functions)]
-        return [*arguments, {"kind": "call", "name": name}]
+        arguments = expression["arguments"]
+        if isinstance(arguments, dict):
+            arguments = [arguments[param] for param in functions[name]["inputs"]]
+        operands = [step for argument in arguments for step in steps(argument, functions)]
+        return [*operands, {"kind": "call", "name": name}]
     return [*steps(expression["left"], functions), *steps(expression["right"], functions), {"kind": kind}]
