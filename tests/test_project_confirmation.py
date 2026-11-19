@@ -118,18 +118,69 @@ def test_callable_formula_and_refusal_dissent_remain_binding(tmp_path, change):
         if change == "formula":
             assert "4 * len(text)" in sheet["restatement"]
             reason = "The callable promises triple length, but the relation computes four times length."
+            source, quote = "restatement", "4 * len(text)"
         elif change == "refusal":
             assert "ValueError" not in sheet["restatement"]
             reason = "The callable promises ValueError for empty text but the restatement returns on that input."
+            source, quote = "declaration", "raise ValueError"
         else:
             assert "stdout" not in sheet["restatement"] and "stderr" not in sheet["restatement"]
             assert "writes nothing to stdout or stderr" in sheet["supplied_intent"]["prose"]
             reason = "The restatement omits the callable's own requirement to leave both streams empty."
-        return json.dumps({"answer": {"decision": "dissent", "reason": reason}}), {}
+            source, quote = "declaration", "writes nothing to stdout or stderr"
+        return json.dumps({"answer": {"decision": "dissent", "reason": reason, "source": source, "quote": quote}}), {}
 
     assert build._confirm(tmp_path, result, draft["contract"], MODEL, answer, project=context) is None
     assert result["residuals"][-1]["code"] == "build:build_confirm:dissent"
     assert result["residuals"][-1]["function"] == "measure"
+    assert "unsupported_callable_objections" not in result
+
+
+@pytest.mark.parametrize("second,expected", [
+    (AGREE, "project:ready"),
+    ({"decision": "abstain", "reason": "The obligation remains unclear."}, "build:build_confirm:abstain"),
+    ({"decision": "dissent", "source": "declaration", "quote": "ValueError", "reason": "An exception is listed."},
+     "project:callable_review_unsupported_objection"),
+])
+def test_sealed_control_11_unsupported_objection_gets_one_fresh_comparison(tmp_path, second, expected):
+    directory = EXPERIMENT / "results/local4b-control-11"
+    manifest = json.loads((directory / "manifest.json").read_bytes())
+    with tarfile.open(directory / "evidence.tar.gz") as archive:
+        member = "project/design_01/calls.json"
+        stream = archive.extractfile("campaign/" + member)
+        assert stream is not None
+        data = stream.read()
+        assert hashlib.sha256(data).hexdigest() == manifest["files"][member]
+    revision, whole, dissent = json.loads(data)
+    assert revision["value"] == CONTROL_REPAIR
+    assert "ValueError" not in json.dumps(dissent["request"]["payload"], ensure_ascii=False)
+    assert "explicitly lists `ValueError`" in dissent["value"]["reason"]
+    unsupported = {**dissent["value"], "source": "declaration", "quote": "ValueError"}
+    brief = BRIEF_FILE.read_text()
+    first, current = (tmp_path / name for name in ("first", "current"))
+    first.mkdir()
+    current.mkdir()
+    prior = project_translation.translate(brief, first, MODEL, [], _chat(CONTROL_PROPOSAL))
+    history = module_project._summary({"code": prior["code"], "translation": prior})
+    record = project_translation.translate(brief, current, MODEL, [history],
+                                          _chat(revision["value"], whole["value"], unsupported, second, AGREE))
+    assert record["code"] == expected, record["residuals"]
+    old_sheet = wire_request(dissent)["sheet"]
+    questioned, repeated = record["calls"][2:4]
+    a, b = wire_request(questioned), wire_request(repeated)
+    assert a["sheet"] == b["sheet"]
+    assert old_sheet["supplied_intent"] == a["sheet"]["supplied_intent"]
+    assert old_sheet["restatement"] == a["sheet"]["restatement"]
+    assert "review_question" not in a and b["review_question"]
+    assert questioned["identity"] != repeated["identity"] and questioned["value"] == unsupported
+    finding = record["unsupported_callable_objections"][0]
+    assert finding == {"function": "charge", "identity": questioned["identity"], "source": "declaration",
+                       "quote": "ValueError", "code": "project:callable_quote_absent"}
+    if expected == "project:ready":
+        assert record["confirmations"][0]["identity"] == repeated["identity"]
+        assert len(record["confirmations"]) == 2
+    else:
+        assert not record["confirmations"] and len(record["calls"]) == 4
 
 
 @pytest.mark.parametrize("run", ["09", "10"])
@@ -201,6 +252,27 @@ def test_callable_confirmation_cannot_reuse_whole_review_identity(tmp_path, monk
     record = project_translation.translate(BRIEF, tmp_path, MODEL, [], _chat(proposal(), AGREE, AGREE))
     assert record["code"] == "premises:not_independent" and not record["confirmations"]
     assert record["calls"][-1]["identity"] == whole
+
+
+def test_callable_retry_cannot_confirm_its_own_disputed_quote(tmp_path, monkeypatch):
+    original = local_calls.ask
+    callable_calls = []
+
+    def same_reviewer(*args, **kwargs):
+        call = original(*args, **kwargs)
+        if args[3] == "build_confirm":
+            callable_calls.append(call["identity"])
+            return {**call, "identity": callable_calls[0]}
+        return call
+
+    monkeypatch.setattr(local_calls, "ask", same_reviewer)
+    # This phrase occurs in the compiled restatement. Citing it as part of the
+    # approved declaration cannot ground a dissent about what the author said.
+    unsupported = {"decision": "dissent", "source": "declaration", "quote": "Outside its refusals",
+                   "reason": "The declaration explicitly allows another refusal."}
+    record = project_translation.translate(BRIEF, tmp_path, MODEL, [], _chat(proposal(), AGREE, unsupported, AGREE))
+    assert record["code"] == "premises:not_independent" and not record["confirmations"]
+    assert len(callable_calls) == 2 and len(record["unsupported_callable_objections"]) == 1
 
 
 def test_standalone_build_keeps_original_confirmation_sheet(tmp_path, monkeypatch):

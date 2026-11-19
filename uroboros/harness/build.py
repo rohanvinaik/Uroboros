@@ -196,6 +196,42 @@ def _confirmed_project_review(result: dict, project: dict) -> bool:
     return len(calls) == 1 and all(premises.independence(author, reviewer) == "known" for author in project["authors"])
 
 
+def _review_callable(folder, result, model_key, prompt, compiled, chat, project):
+    """Keep one independent reconsideration for a quotation absent from its cited source."""
+    qualname = compiled["qualname"]
+    sources = confirmation.objection_sources(prompt["sheet"])
+    form = confirmation.project_review_form(sources)
+    earlier = [compiled["authored"], *project["authors"], project["reviewer"]]
+    earlier.extend(row["identity"] for row in result["calls"] if row["operation"] == "build_confirm" and "identity" in row)
+    for _ in range(2):
+        call = _ask(folder, result, model_key, "build_confirm", prompt, form, chat, qualname)
+        if call is None:
+            return None
+        if any(premises.independence(prior, call["identity"]) != "known" for prior in earlier):
+            result["residuals"].append(_residual("premises:not_independent", "The callable reviewer must be a fresh call.", qualname))
+            return None
+        value = call["value"]
+        if value["decision"] == "confirm":
+            return call
+        if value["decision"] == "abstain":
+            result["residuals"].append(_residual("build:build_confirm:abstain", value["reason"], qualname))
+            return None
+        source, quote = value["source"], value["quote"]
+        if quote.strip() and any(quote in text for text in sources[source]):
+            finding = _residual("build:build_confirm:dissent", value["reason"], qualname)
+            result["residuals"].append({**finding, "source": source, "quote": quote})
+            return None
+        finding = {"function": qualname, "identity": call["identity"], "source": source, "quote": quote,
+                   "code": "project:callable_quote_absent"}
+        result.setdefault("unsupported_callable_objections", []).append(finding)
+        earlier.append(call["identity"])
+        prompt = {**prompt, "review_question": f"The previous excerpt did not occur in {source}. "
+                  "Compare the original sheet afresh. You may confirm, cite a difference, or abstain."}
+    result["residuals"].append(_residual("project:callable_review_unsupported_objection",
+                                         "Two independent objections lacked an excerpt in their cited source.", qualname))
+    return None
+
+
 def _confirm(folder: Path, result: dict, draft: dict, model_key: str, chat, *, project: dict | None = None) -> dict | None:
     if project is not None and not _confirmed_project_review(result, project):
         result["residuals"].append(_residual("project:confirmation_review_unverified", "Callable review requires independent whole-project confirmation."))
@@ -207,19 +243,16 @@ def _confirm(folder: Path, result: dict, draft: dict, model_key: str, chat, *, p
             result["residuals"].append(_residual(compiled, "the proposed premises did not compile", qualname))
             return None
         restatement = premises.restatement(compiled)
-        prompt = confirmation.request(result["original"], result["spec"], qualname, restatement) if project is None else (
-            confirmation.project_request(result["spec"], qualname, restatement, project)
-        )
-        review = _review(folder, result, model_key, "build_confirm", prompt, compiled["authored"], chat, qualname)
+        if project is None:
+            prompt = confirmation.request(result["original"], result["spec"], qualname, restatement)
+            review = _review(folder, result, model_key, "build_confirm", prompt, compiled["authored"], chat, qualname)
+            attribution = "independent local comparison with supplied intent"
+        else:
+            prompt = confirmation.project_request(result["spec"], qualname, restatement, project)
+            review = _review_callable(folder, result, model_key, prompt, compiled, chat, project)
+            attribution = "independent local comparison with approved project callable"
         if review is None:
             return None
-        attribution = "independent local comparison with supplied intent"
-        if project is not None:
-            earlier = [*project["authors"], project["reviewer"], *(row["identity"] for row in result["confirmations"])]
-            if any(premises.independence(prior, review["identity"]) != "known" for prior in earlier):
-                result["residuals"].append(_residual("premises:not_independent", "The callable reviewer must be a fresh call.", qualname))
-                return None
-            attribution = "independent local comparison with approved project callable"
         status, updated = premises.confirm(confirmed, qualname, attribution, review["identity"])
         result["confirmations"].append({"function": qualname, "outcome": status, "identity": review["identity"], "restatement": restatement, "reason": review["value"]["reason"]})
         _write(folder, "confirmations", result["confirmations"], result)

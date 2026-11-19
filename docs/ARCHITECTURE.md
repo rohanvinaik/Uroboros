@@ -246,6 +246,8 @@ Hard-12 passed the scoped reason and reproduced arity finding to the next propos
 
 In the matched field-length decision, the grammar excluded the two previously checked source strings. The 4B appended one newline to the first rejected definition. Parsing yields the same Python AST, including the same refused f-string. The observer reached neither witness. Every model message and option matched the earlier decision, with only the decode form changed. [Writer decision](../experiments/transfer-20261113/results/local4b-writer-pruned-history-01/decision.json)
 
+The next callable-review experiment binds each objection to an excerpt on the sheet. A reviewer may cite the approved callable declaration, a declared dependency or the compiled restatement. A quote missing from its named source triggers one fresh comparison with the same authority. A grounded dissent, an abstention and two unsupported objections all keep the draft unconfirmed. The original control is measured separately on the helper-handoff tree. The subsequent comparison asks whether a fresh reviewer can settle the same declaration or locate a genuine difference.
+
 ### 21. Extend learning and design guidance from observed residuals
 
 The post-fix splitting diagnostic reached inquiry after reply exhaustion but twice proposed the filename `split_escaped.py` as executable source. Both observations were refused, yielding no candidate. Preserve this distinction from unsupported useful program syntax: the next pass must test experiment representation and response to repeated refusal, including the cost of carrying the truncated AST in context. The observer is not authorized to execute a filename merely because the model names it.

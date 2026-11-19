@@ -8,6 +8,8 @@ reading of a particular brief. Consumers: build._confirm and confirmation_sheet.
 Only the translated-project path uses project_request after independent whole
 review. Callable and dependency declarations supply the comparison scope. An
 opaque digest binds the sheet to the persisted whole-project authority.
+Project dissent cites an exact excerpt from one of those declarations or the
+restatement. The check verifies the quoted words; the judgment is the model's.
 """
 
 import hashlib
@@ -31,7 +33,28 @@ Confirm only if every stated outcome, refusal, formula and domain agrees, nothin
 
 PROJECT_INSTRUCTIONS = """Independently compare this callable's approved declaration with the restatement. Consider direct Python calls, including its formula, domain, return values, exceptions, and any declared effects on inputs or streams. Use the dependency declarations to interpret its calls.
 
-Confirm only if these obligations agree. Dissent with a concrete difference if the restatement changes, adds or omits an obligation. Abstain when a material distinction remains unsettled. Return your decision and reason."""
+Confirm only if these obligations agree. To dissent, name the source of the disputed obligation and quote its exact words. If the declaration requires something the restatement omits, cite the declaration. If the restatement adds an obligation, cite the restatement. Include the spelling in your quote when claiming a particular exception, type or other name is explicitly listed. You may cite a declared dependency by its name. Explain the difference in your reason. Abstain when a material distinction remains unsettled."""
+
+
+def _declared_terms(declaration: dict) -> tuple[str, ...]:
+    inputs = declaration["inputs"]
+    return (declaration["name"], declaration["prose"], declaration.get("returns", ""), *inputs, *inputs.values())
+
+
+def objection_sources(sheet: dict) -> dict[str, tuple[str, ...]]:
+    """Only text the independent comparison actually received can ground a quotation."""
+    return {"declaration": _declared_terms(sheet["supplied_intent"]),
+            "restatement": (sheet["restatement"],),
+            **{"dependency:" + row["name"]: _declared_terms(row) for row in sheet["declared_dependencies"]}}
+
+
+def project_review_form(sources: dict) -> dict:
+    reason = {"type": "string", "minLength": 1, "maxLength": 2000}
+    ordinary = {"decision": {"enum": ["confirm", "abstain"]}, "reason": reason}
+    objection = {"decision": {"enum": ["dissent"]}, "source": {"enum": list(sources)},
+                 "quote": {"type": "string", "minLength": 1, "maxLength": 500}, "reason": reason}
+    return {"anyOf": [{"type": "object", "properties": fields, "required": list(fields), "additionalProperties": False}
+                      for fields in (ordinary, objection)]}
 
 
 def request(original: dict, spec: dict, qualname: str, restatement: str) -> dict:
