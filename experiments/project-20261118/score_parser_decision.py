@@ -80,9 +80,12 @@ def score(run):
             raise ValueError("parser_score:translation_changed")
         choices, later_targets, reviews = [], [], []
         for index, row in enumerate(translation["calls"]):
-            if row["operation"] == "project_behavior_revision" and row.get("function") == probe.TARGET:
+            if row["operation"] in probe.PARSER_DECISIONS and row.get("function") == probe.TARGET:
                 wire = json.loads((run / (arm + "-wire") / f"call_{index:04d}.json").read_bytes())
-                choices.append(_replay_parser(row, wire, original, before["model"]))
+                choice = _replay_parser(row, wire, original, before["model"])
+                if row["operation"] == "project_behavior_construction":
+                    choice["operation"] = row["operation"]
+                choices.append(choice)
             elif choices and row["operation"] == "project_behavior_revision":
                 later_targets.append(row["function"])
             elif row["operation"] == "project_translation_review":

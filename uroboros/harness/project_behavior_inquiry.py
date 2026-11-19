@@ -23,6 +23,8 @@ import json
 import sys
 from pathlib import Path
 
+from uroboros.semantics import formal
+
 from . import authoring, detective, inquiry, inquiry_schema, writer_source
 
 
@@ -57,6 +59,36 @@ def offer(current):
             }}
 
 
+def _design_selection(call):
+    [raw] = call["records"]["records"]
+    return {"origin": call["identity"], "selection": call["value"],
+            "reply_sha256": hashlib.sha256(raw["content"].encode("utf-8")).hexdigest()}
+
+
+def construction_question(request, decision):
+    """Offer to express the author's post-experiment redesign in the same declaration.
+
+    The input is the scoped question and its admitted redesign reply. Leave the
+    previous experiment's retry instructions in its recorded request. Preserve
+    the actual observations, including any capability refusals. The two line prefixes
+    and operations below belong to the existing GSE reader for the prose choice.
+    The author supplies all predicates, literals, parameter choices and results.
+    """
+    return {
+        **{key: value for key, value in request.items() if key != "experiment_revision"},
+        "prior_design_decision": _design_selection(decision),
+        "task": "Express your conclusion for this function. Choose replace if it fits. For typed notation use "
+                "behavior.kind=prose and put the lines below in behavior.text. The brief sets the obligation. "
+                "Python facts apply to their calls. If an interface must change, choose redesign and name it, or abstain.",
+        "typed_behavior": {
+            "lines": [formal.REFUSE + "<condition that raises>", formal.RETURN + "<successful result>"],
+            "syntax": "One expression per line. Guard optional. Use inputs, integers, *, -, comparisons, and/or/not.",
+            "operations": "size(x), split_count(s, delim, limit), component(s, delim, index), ascii_decimal(s, digits), integer(s). "
+                          "Quote delimiters. Check count before component and ASCII digits before integer. Guards short-circuit.",
+        },
+    }
+
+
 def objection_question(basis, current, request, first, experiment):
     """Return the exact objection alongside the existing project binding and CLI contract."""
     # Translation imports the revision driver. Read its authoritative interface
@@ -71,9 +103,7 @@ def objection_question(basis, current, request, first, experiment):
              "public_interface": project_translation._public_interface(public, cli)}
     # The native receiver has one raw response for its one constrained answer.
     # Bind the objection to its exact bytes, including the original JSON formatting.
-    [raw] = first["records"]["records"]
-    objection = {"origin": first["identity"], "selection": first["value"],
-                 "reply_sha256": hashlib.sha256(raw["content"].encode("utf-8")).hexdigest()}
+    objection = _design_selection(first)
     return {
         "task": "Review the stated objection for this function. The binding record identifies the callable, its owner "
                 "and the command that handles process I/O. Choose reconsider if these facts resolve the objection, "

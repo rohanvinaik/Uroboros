@@ -89,6 +89,7 @@ def test_scripted_experiment_observations_revision_and_actual_next_target(tmp_pa
     assert result["withdrawal"]["evidence_route"] == "python_demonstrated_return_and_raise"
     assert result["withdrawal"]["disposition"] == "changed_to_replacement"
     assert [r["selection"]["outcome"] for r in result["parser_decisions"]] == ["replace"]
+    assert "final_construction" not in result
     assert result["code"] == "project:behavior_revision_abstained" and not result["contract_ready"]
 
 
@@ -200,7 +201,7 @@ def test_scripted_retry_after_refusal_observes_two_paths_from_same_new_definitio
     assert result["cost_by_live_call"] == [{"prompt_eval_count": 4, "eval_count": 1}] * 3
 
 
-def test_model_can_skip_retry_and_maintain_original_redesign(tmp_path, monkeypatch):
+def test_construction_abstention_supersedes_the_initial_retry_redesign(tmp_path, monkeypatch):
     answers = iter(("redesign", "abstain"))
 
     def choose(_prompt):
@@ -209,9 +210,27 @@ def test_model_can_skip_retry_and_maintain_original_redesign(tmp_path, monkeypat
     _script(monkeypatch, choose)
     result = probe.execute(tmp_path / "declined", "test", retry_refusal=True)
     assert result["status"] == "completed" and result["model_calls"] == 2
+    first, last = result["parser_decisions"]
+    assert first["selection"]["outcome"] == "redesign" and first["identity"] != last["identity"]
+    assert result["final_construction"] == {**last, "operation": "project_behavior_construction"}
+    assert last["selection"] == {"outcome": "abstain", "reason": "End scripted continuation."}
     assert result["withdrawal"] == {"initial": "redesign", "evidence_route": "no_new_runtime_observation",
-                                    "final_scoped_choice": "redesign", "disposition": "redesign"}
-    assert result["code"] == "project:translation_abstained"
+                                    "final_scoped_choice": "abstain", "disposition": "abstain"}
+    assert result["later_calls"] == [] and result["code"] == "project:behavior_revision_abstained"
+
+
+def test_objection_experiment_keeps_its_evidence_when_later_construction_abstains(tmp_path, monkeypatch):
+    experiment = {"outcome": "experiment", "definition": "def parse_span(text: str) -> int:\n    return 3",
+                  "calls": ["parse_span('a')"]}
+    replies = iter((experiment, {"outcome": "redesign", "reason": "Reconsider the declaration."},
+                    {"outcome": "abstain", "reason": "No scoped construction."}))
+    _script(monkeypatch, lambda _: next(replies))
+    report = probe.execute(tmp_path / "objection-construction", "test")
+    assert report["status"] == "completed" and report["model_calls"] == 3
+    assert report["withdrawal"] == {"initial": "redesign", "objection_choice": "experiment",
+                                    "evidence_route": "python_observed_other_or_partial_result",
+                                    "final_scoped_choice": "abstain", "disposition": "abstain"}
+    assert report["final_construction"]["identity"] == report["parser_decisions"][-1]["identity"]
 
 
 def test_paired_cpython_replays_only_the_model_calls_and_changes_one_field(tmp_path, monkeypatch, archived_exact_exclusion):
@@ -273,6 +292,9 @@ def test_paired_observation_and_following_transport_fault_have_separate_records(
     assert report["status"] == "incomplete_transport" and report["cost_by_live_call"][-1] is None
     assert report["decision_after_paired_observations"]["selection"]["outcome"] == "redesign"
     assert report["decision_after_paired_observations"]["seat"] == "admitted"
+    assert report["final_construction"]["seat"] == "failed" and report["final_construction"]["selection"] is None
+    assert report["final_construction"]["identity"] != report["decision_after_paired_observations"]["origin"]
+    assert report["withdrawal"]["final_scoped_choice"] is None and report["withdrawal"]["disposition"] == "no_final_selection"
     assert not report["observed_int"] and not report["observed_value_error"]
 
 

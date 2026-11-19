@@ -119,9 +119,12 @@ def prepare(out):
     return frozen, requests
 
 
+PARSER_DECISIONS = ("project_behavior_revision", "project_behavior_construction")
+
+
 def _measure(translation):
     calls = translation["calls"]
-    parser = [row for row in calls if row.get("function") == TARGET and row["operation"] == "project_behavior_revision"]
+    parser = [row for row in calls if row.get("function") == TARGET and row["operation"] in PARSER_DECISIONS]
     inquiries = [entry for entry in translation.get("behavior_revision", {}).get("inquiries", []) if entry["function"] == TARGET]
     seen = [row["observation"] for entry in inquiries for row in entry["observations"]]
     parser_decisions = [{"seat": row["outcome"], "selection": row.get("value"), "identity": row.get("identity")} for row in parser]
@@ -132,6 +135,8 @@ def _measure(translation):
               "later_calls": [{"operation": row["operation"], "function": row.get("function"), "seat": row["outcome"]}
                               for row in calls if row not in parser], "stage": translation["stage"], "code": translation["code"],
               "residuals": translation["residuals"], "contract_ready": translation["code"] == "project:ready"}
+    if parser and parser[-1]["operation"] == "project_behavior_construction":
+        result["final_construction"] = {"operation": parser[-1]["operation"], **parser_decisions[-1]}
     return result
 
 

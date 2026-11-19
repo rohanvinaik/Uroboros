@@ -9,7 +9,10 @@ an explicit redesign or abstention. The author can uphold the objection,
 reconsider from the declared roles, or run the still-available experiment. This policy
 opens one declaration for inquiry across the scoped revision. With at least
 two experiment selections available, one static refusal can be revised within
-that same declaration. The original design alternatives remain available throughout. A zero design
+that same declaration. After an experiment, the public policy permits one
+further construction if the scoped decision requests redesign. It uses the same
+design form and preserves the author's original reason and experiment evidence.
+The original design alternatives remain available throughout. A zero design
 inquiry budget preserves the decision-only wire. The driver returns a
 candidate, a request for a new design, or a named stop. The caller
 must review any changed project independently and author it again.
@@ -352,6 +355,22 @@ def _observe(experiment, trial, basis, directory, result, contributors, *, revis
     return observed
 
 
+def _after_experiment(decision, question, form, reconsider, directory, result, model_key, chat, prior, contributors):
+    """Let a redesign author attempt one executable construction before redrawing the project."""
+    if not reconsider or decision is None or decision["value"]["outcome"] != "redesign":
+        return decision, contributors
+    name = question["function"]["name"]
+    request = project_behavior_inquiry.construction_question(question, decision)
+    contributors.append(decision["identity"])
+    record = {"function": name, "prior_design_decision": request["prior_design_decision"]}
+    result["behavior_revision"]["construction"] = record
+    call = _ask_scoped(directory, result, model_key, chat, name, request, form,
+                       [*prior, *contributors], operation="project_behavior_construction")
+    if call is not None:
+        record.update(origin=call["identity"], selection=call["value"])
+    return call, contributors
+
+
 def _decision(basis, current, request, form, experiment, reconsider, allow_retry, directory, result, model_key, chat, prior):
     """Return the design decision and all distinct calls which contributed to it."""
     name = current["name"]
@@ -404,12 +423,13 @@ def _decision(basis, current, request, form, experiment, reconsider, allow_retry
             )
         retried = _ask_scoped(directory, result, model_key, chat, name, request_with_evidence, choices, [*prior, *contributors])
         if retried is None or retried["value"]["outcome"] != "experiment":
-            return retried, contributors
+            return _after_experiment(retried, request_with_evidence, form, reconsider, directory, result, model_key, chat, prior, contributors)
         observed = _observe(experiment, retried, basis, directory, result, contributors, revision_of=observed["origin"])
         followup = {**followup, "prior_python_observations": evidence}
         evidence = project_behavior_inquiry.feedback(observed)
     followup = {**followup, "python_observations": evidence}
-    return _ask_scoped(directory, result, model_key, chat, name, followup, form, [*prior, *contributors]), contributors
+    decision = _ask_scoped(directory, result, model_key, chat, name, followup, form, [*prior, *contributors])
+    return _after_experiment(decision, followup, form, reconsider, directory, result, model_key, chat, prior, contributors)
 
 
 def revise(brief, basis, directory, result, model_key, chat, guide, *, learning_feedback=None, design_inquiry_budget=1,
@@ -436,9 +456,10 @@ def revise(brief, basis, directory, result, model_key, chat, guide, *, learning_
     if reconsider_objection:
         remaining = min(1, remaining)
         result["behavior_revision"]["objection_budget"] = remaining
+        result["behavior_revision"]["construction_budget"] = remaining
     budget = remaining + int(retry_remaining and reconsider_objection)
     result["behavior_revision"].update(decision_budget=len(basis["targets"]), inquiry_budget=budget,
-                                       call_budget=len(basis["targets"]) + budget + (remaining if reconsider_objection else 0))
+                                       call_budget=len(basis["targets"]) + budget + (2 * remaining if reconsider_objection else 0))
     if retry_remaining:
         result["behavior_revision"]["refusal_retry_budget"] = 1
     experiment_authors = []

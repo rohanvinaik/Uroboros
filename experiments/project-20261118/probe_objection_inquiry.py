@@ -326,13 +326,20 @@ def _python_route(evidence, trial):
     return "python_without_runtime_observation"
 
 
-def _withdrawal(fresh, archived):
+def _scoped_outcome(revision, construction):
+    if construction is not None and construction["seat"] != "admitted":
+        return None
+    selection = construction["selection"] if construction is not None else (revision or {}).get("value")
+    return (selection or {}).get("outcome")
+
+
+def _withdrawal(fresh, archived, construction):
     """Identify the actually exposed source and final choice on the original objection."""
     first = fresh[0]
     selected = (first.get("value") or {}).get("outcome")
     next_parser = next((row for row in fresh[1:] if row["operation"] == "project_behavior_revision"
                         and row.get("function") == earlier.TARGET), None)
-    final = (next_parser.get("value") or {}).get("outcome") if next_parser else None
+    final = _scoped_outcome(next_parser, construction)
     progress = "changed_to_replacement" if final in ("replace", "complete_fragment") else final
     info = {"initial": archived["value"]["outcome"], "objection_choice": selected, "evidence_route": "unobserved",
             "final_scoped_choice": final, "disposition": progress or "no_final_selection"}
@@ -362,21 +369,21 @@ def _measure_retry(translation, replayed, fresh, trial):
         raise ValueError("objection_probe:retry_scope_changed")
     result = earlier._measure({**translation, "calls": fresh})
     choice = first.get("value") or {}
-    final = choice.get("outcome")
+    decision = first
     route = "no_new_runtime_observation"
     details = {"selection": choice, "identity": first.get("identity"), "seat": first["outcome"]}
-    if final == "experiment":
+    if choice.get("outcome") == "experiment":
         prior = trial["receipt"]
         details.update(prior_source_bytes=len(prior["definition"].encode()), new_source_bytes=len(choice["definition"].encode()),
                        same_definition=prior["definition"] == choice["definition"], prior_calls=trial["row"]["value"]["calls"],
                        revised_calls=choice["calls"])
-        later = next((r for r in fresh[1:] if r["operation"] == "project_behavior_revision" and r.get("function") == earlier.TARGET), {})
-        final = (later.get("value") or {}).get("outcome")
-        if later.get("request"):
-            prompt = earlier._question(later["request"]["payload"])
+        decision = next((r for r in fresh[1:] if r["operation"] == "project_behavior_revision" and r.get("function") == earlier.TARGET), {})
+        if decision.get("request"):
+            prompt = earlier._question(decision["request"]["payload"])
             if prompt.get("prior_python_observations", {}).get("origin") != prior["origin"]:
                 raise ValueError("objection_probe:prior_refusal_lost")
             route = _python_route(prompt.get("python_observations", {}), first)
+    final = _scoped_outcome(decision, result.get("final_construction"))
     return {**result, "retry": details, "baseline": trial["baseline"], "withdrawal": {
         "initial": "redesign", "evidence_route": route, "final_scoped_choice": final,
         "disposition": "changed_to_replacement" if final in ("replace", "complete_fragment") else final or "no_final_selection",
@@ -403,7 +410,7 @@ def _measure(translation, frozen):
     first_objection = fresh[0]
     result["objection_decision"] = {"identity": first_objection.get("identity"), "seat": first_objection["outcome"],
                                     "selection": first_objection.get("value")}
-    result["withdrawal"] = _withdrawal(fresh, frozen["historical"])
+    result["withdrawal"] = _withdrawal(fresh, frozen["historical"], result.get("final_construction"))
     return result
 
 
