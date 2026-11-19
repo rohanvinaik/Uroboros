@@ -1,7 +1,9 @@
 """Review one approved project callable through the production request adapter."""
 
 import copy
+import hashlib
 import json
+import tarfile
 from pathlib import Path
 
 import pytest
@@ -18,14 +20,17 @@ from uroboros.harness import (
     authoring,
     build,
     confirmation,
+    contract,
     detective,
     line,
     local_calls,
     module_project,
+    premises,
     project_translation,
 )
 
-BRIEF_FILE = Path(__file__).parents[1] / "experiments/project-20261118/stamp_rate.txt"
+EXPERIMENT = Path(__file__).parents[1] / "experiments/project-20261118"
+BRIEF_FILE = EXPERIMENT / "stamp_rate.txt"
 # Exact control-09 design_00 reply and design_01 scoped repair.
 CONTROL_PROPOSAL = {
     "outcome": "composed",
@@ -62,31 +67,42 @@ def test_control_09_replays_exact_draft_into_role_correct_confirmation(tmp_path)
         "project_behavior_revision", "project_translation_review", "build_confirm", "build_confirm",
     ]
     assert record["confirmation_basis"] == {"whole_review": whole["identity"], "translation": record["identity"]}
+    whole_prompt = wire_request(whole)
+    assert whole_prompt["original"] == brief and whole_prompt["public_interface"]["on_invalid_arity_or_ValueError"]["exit"] == 2
     assert len({call["identity"]["call"] for call in (revision, whole, public, helper)}) == 4
     assert [f["prose"] for f in record["spec"]["functions"]] == [
         "Return three times the length of text.", "Return (the length of text times 3).",
     ]
+    digests = set()
     for call, kind, function in zip((public, helper), ("public_callable", "helper"), record["spec"]["functions"], strict=True):
         request = wire_request(call)
         sheet = request["sheet"]
         assert request["instructions"] == confirmation.PROJECT_INSTRUCTIONS
         assert sheet["supplied_intent"] == function
-        assert sheet["callable_role"] == {"kind": kind, "implementation_module": "stamp_rate_impl"}
-        assert sheet["project_context"]["original_brief"] == brief
-        assert sheet["project_context"]["command_adapter"]["module"] == "stamp_rate"
-        assert sheet["project_context"]["command_adapter"]["on_invalid_arity_or_ValueError"]["exit"] == 2
+        assert sheet["callable_role"] == {"kind": kind}
+        assert "project_context" not in sheet and not sheet["declared_dependencies"]
+        assert "stamp_rate_impl" not in json.dumps(request) and "expected one argument" not in json.dumps(request)
+        digests.add(sheet["authority_sha256"])
         assert "len(text)" in sheet["restatement"]
+    [authority] = digests
+    assert len(authority) == 64 and int(authority, 16) >= 0
     assert json.loads((new / "calls.json").read_text()) == record["calls"]
 
 
-@pytest.mark.parametrize("change", ["formula", "refusal"])
+@pytest.mark.parametrize("change", ["formula", "refusal", "direct_stream"])
 def test_callable_formula_and_refusal_dissent_remain_binding(tmp_path, change):
     prose = "If the length of text is 0, raise ValueError. Return 3 times the length of text."
     chosen = proposal(measure=prose)
     _, functions, layout, cli = project_translation._declarations(chosen)
-    spec = {"path": "project_unit.py", "doc": BRIEF, "functions": functions}
+    spec: dict = {"path": "project_unit.py", "doc": BRIEF, "functions": functions}
     altered = copy.deepcopy(spec)
-    altered["functions"][0]["prose"] = prose.replace("3 times", "4 times") if change == "formula" else prose.split(". ", 1)[1]
+    if change == "formula":
+        altered["functions"][0]["prose"] = prose.replace("3 times", "4 times")
+    elif change == "refusal":
+        altered["functions"][0]["prose"] = prose.split(". ", 1)[1]
+    else:
+        prose += " A direct call writes nothing to stdout or stderr."
+        spec["functions"][0]["prose"] = prose
     draft = authoring.draft(altered, AUTHOR)
     assert draft["outcome"] == "drafted", draft["residuals"]
     context = {"reviewer": REVIEWER, "authors": [AUTHOR], "layout": layout, "cli": cli, "graph": {},
@@ -102,14 +118,57 @@ def test_callable_formula_and_refusal_dissent_remain_binding(tmp_path, change):
         if change == "formula":
             assert "4 * len(text)" in sheet["restatement"]
             reason = "The callable promises triple length, but the relation computes four times length."
-        else:
+        elif change == "refusal":
             assert "ValueError" not in sheet["restatement"]
             reason = "The callable promises ValueError for empty text but the restatement returns on that input."
+        else:
+            assert "stdout" not in sheet["restatement"] and "stderr" not in sheet["restatement"]
+            assert "writes nothing to stdout or stderr" in sheet["supplied_intent"]["prose"]
+            reason = "The restatement omits the callable's own requirement to leave both streams empty."
         return json.dumps({"answer": {"decision": "dissent", "reason": reason}}), {}
 
     assert build._confirm(tmp_path, result, draft["contract"], MODEL, answer, project=context) is None
     assert result["residuals"][-1]["code"] == "build:build_confirm:dissent"
     assert result["residuals"][-1]["function"] == "measure"
+
+
+@pytest.mark.parametrize("run", ["09", "10"])
+def test_sealed_callable_dissent_replay_projects_away_the_adapter(run):
+    directory = EXPERIMENT / f"results/local4b-control-{run}"
+    archive_path = directory / "evidence.tar.gz"
+    if not archive_path.is_file():
+        pytest.skip(f"sealed control-{run} receipt unavailable in this checkout")
+    manifest = json.loads((directory / "manifest.json").read_bytes())
+    assert hashlib.sha256(archive_path.read_bytes()).hexdigest() == manifest["evidence_sha256"]
+    saved = {}
+    with tarfile.open(archive_path) as archive:
+        for name in ("report.json", "draft.json"):
+            path = f"project/design_01/{name}"
+            item = archive.extractfile(f"campaign/{path}")
+            assert item is not None
+            data = item.read()
+            assert hashlib.sha256(data).hexdigest() == manifest["files"][path]
+            saved[name] = json.loads(data)
+    record = saved["report.json"]["translation"]
+    [whole] = [row for row in record["calls"] if row["operation"] == "project_translation_review"]
+    [old] = [row for row in record["calls"] if row["operation"] == "build_confirm"]
+    previous = wire_request(old)
+    assert old["value"]["decision"] == "dissent" and "argument" in old["value"]["reason"]
+    assert "python -m stamp_rate" in json.dumps(previous) and "expected one argument" in json.dumps(previous)
+    spec, draft = record["spec"], saved["draft.json"]["contract"]
+    compiled = premises.compile_premises(draft, "charge")
+    assert isinstance(compiled, dict)
+    basis = {"reviewer": whole["identity"], "authors": [compiled["authored"]], "layout": record["layout"],
+             "cli": record["cli"], "graph": contract.callees(draft), "public_interface": wire_request(whole)["public_interface"]}
+    restatement = premises.restatement(compiled)
+    shaped = confirmation.project_request(spec, "charge", restatement, basis)
+    assert shaped["sheet"]["supplied_intent"] == spec["functions"][0] and shaped["sheet"]["restatement"] == previous["sheet"]["restatement"]
+    assert "project_context" not in shaped["sheet"] and not shaped["sheet"]["declared_dependencies"]
+    for absent in ("python -m stamp_rate", "expected one argument", "command_adapter", "positional_arguments", "exit two", "charge_impl"):
+        assert absent not in json.dumps(shaped)
+    changed = confirmation.project_request(spec, "charge", restatement, {**basis, "reviewer": REVIEWER})
+    assert changed["sheet"].pop("authority_sha256") != shaped["sheet"].pop("authority_sha256")
+    assert changed == shaped
 
 
 def test_whole_project_dissent_never_opens_callable_confirmation(tmp_path):

@@ -6,8 +6,13 @@ No prior confirmation, author identity, generated implementation or repair histo
 is exposed. The glossary defines the harness's own notation, never a preferred
 reading of a particular brief. Consumers: build._confirm and confirmation_sheet.
 Only the translated-project path uses project_request after independent whole
-review. Its callable declaration supplies the target's comparison scope.
+review. Callable and dependency declarations supply the comparison scope. An
+opaque digest binds the sheet to the persisted whole-project authority.
 """
+
+import hashlib
+
+from .repair import candidate_key
 
 GLOSSARY = [
     "Glossary of the restatement's own terms (what the harness means by them; not guidance on reading any brief):",
@@ -24,9 +29,9 @@ INSTRUCTIONS = """You are an independent confirmer for Uroboros. You are a fresh
 
 Confirm only if every stated outcome, refusal, formula and domain agrees, nothing the brief states is missing, and nothing contradicts it. If the restatement adds an obligation, misses one, leaves open something the brief decides, or decides something the brief leaves open, dissent and quote the disagreement. Use your own judgment about the brief's words. Abstain when the supplied text does not settle a material distinction. Return the requested decision and reason; the harness records your actual call identity and performs any confirmation."""
 
-PROJECT_INSTRUCTIONS = """You are independently checking the generated premises for one callable. Compare the restatement with sheet.supplied_intent, the declaration for this callable in the reviewed project translation. Confirm only if its formula, domain, outcomes, refusals, required effects and declared calls agree. Check behavior of a direct Python call, including exceptions and effects on inputs. Dissent with a concrete difference if the restatement changes, adds or omits an obligation assigned to this callable. Abstain if the supplied declaration and context leave a material distinction unsettled. An earlier project review does not settle this comparison.
+PROJECT_INSTRUCTIONS = """Independently compare this callable's approved declaration with the restatement. Consider direct Python calls, including its formula, domain, return values, exceptions, and any declared effects on inputs or streams. Use the dependency declarations to interpret its calls.
 
-The original brief and project ownership are context for reading the callable. A command's argument count, stdout, stderr and exit statuses belong to the command adapter. Assembled integration checks public module bindings, command behavior, and the streams of observed direct public calls. Other callables have their own premise reviews. Keep effects in this callable's declaration in scope and use the declared dependency contracts to interpret its calls. Return the requested decision and reason."""
+Confirm only if these obligations agree. Dissent with a concrete difference if the restatement changes, adds or omits an obligation. Abstain when a material distinction remains unsettled. Return your decision and reason."""
 
 
 def request(original: dict, spec: dict, qualname: str, restatement: str) -> dict:
@@ -48,21 +53,11 @@ def project_request(spec: dict, qualname: str, restatement: str, project: dict) 
     """Compare one callable against the exact declaration covered by whole review."""
     functions = {function["name"]: function for function in spec["functions"]}
     name = qualname.rsplit(".", 1)[-1]
-    cli, layout, graph = project["cli"], project["layout"], project["graph"]
-    interface = project["public_interface"]
+    authority = hashlib.sha256(candidate_key({"spec": spec, "project": project}).encode()).hexdigest()
     return {"instructions": PROJECT_INSTRUCTIONS, "sheet": {
         "supplied_intent": functions[name], "function": qualname, "restatement": restatement,
-        "callable_role": {"kind": "public_callable" if name == cli["function"] else "helper",
-                          "implementation_module": layout[name]},
-        "declared_dependencies": [functions[dependency] for dependency in graph.get(qualname, [])],
-        "project_context": {
-            "original_brief": spec["doc"],
-            "public_python": {key: interface[key] for key in ("import", "implementation", "python_call", "return_type",
-                                                               "parameter_type", "direct_python_exception")},
-            "command_adapter": {"module": cli["module"], **{key: interface[key] for key in (
-                "command", "positional_arguments", "on_return", "on_invalid_arity_or_ValueError",
-            )}},
-            "other_callables": {other: owner for other, owner in layout.items() if other != name},
-        },
+        "callable_role": {"kind": "public_callable" if name == project["cli"]["function"] else "helper"},
+        "declared_dependencies": [functions[dependency] for dependency in project["graph"].get(qualname, [])],
+        "authority_sha256": authority,
         "glossary": GLOSSARY,
     }}
