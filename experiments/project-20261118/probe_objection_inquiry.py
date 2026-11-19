@@ -5,6 +5,8 @@ Enter ordinary project translation with that recorded selection, then send the
 first fresh request at the objection. Only the model chooses the ensuing
 experiment, its inputs and every later decision. A clean --expected-head enables
 inference; the default verifies and saves the full follow-up without inference.
+--retry-refusal additionally replays the actual local experiment from stage 136
+and independently reproduces both tool refusals before the first fresh decision.
 """
 
 from __future__ import annotations
@@ -12,6 +14,7 @@ from __future__ import annotations
 import argparse
 import hashlib
 import json
+import tarfile
 import uuid
 from pathlib import Path
 from unittest.mock import patch
@@ -23,24 +26,65 @@ import run_project as campaign
 from uroboros.harness import detective, local_calls, model, project_translation
 
 OPERATION = "project_behavior_objection"
+TRIAL_SHA = "f7cd3e9f8be1af2e43a238fd55b81093b0e012bee74866943f66adb42387e081"
+
+
+def _trial_archive(frozen):
+    folder = campaign.HERE / "results/local4b-parser-objection-01"
+    archive = folder / "evidence.tar.gz"
+    manifest = json.loads((folder / "manifest.json").read_bytes())
+    if campaign.digest(archive) != TRIAL_SHA or manifest["evidence_sha256"] != TRIAL_SHA:
+        raise ValueError("objection_probe:trial_archive_changed")
+    with tarfile.open(archive) as t:
+        def read(name):
+            raw = t.extractfile("campaign/" + name).read()
+            if hashlib.sha256(raw).hexdigest() != manifest["files"][name]:
+                raise ValueError("objection_probe:trial_member_changed")
+            return json.loads(raw)
+
+        earlier_decision, trial, later, *_ = read("translation/calls.json")
+        [receipt] = read("translation/behavior-inquiries.json")
+        wire = read("wire/call_0000.json")
+        baseline = read("probe.json")
+    choice = trial["value"]
+    if (any(earlier_decision[k] != frozen["historical"][k] for k in ("identity", "request", "records", "value", "outcome"))
+            or trial["operation"] != OPERATION
+            or trial["outcome"] != "admitted" or choice["outcome"] != "experiment" or choice["definition"] != receipt["definition"]
+            or receipt["origin"] != trial["identity"] or receipt["function"] != earlier.TARGET
+            or wire["request"] != trial["request"]["payload"] or wire["content"] != trial["records"]["records"][0]["content"]
+            or [r["call"] for r in receipt["observations"]] != choice["calls"]
+            or choice["calls"] != ["parse_span('1:3')", "parse_span('3:1')"]
+            or any(r["observation"] != {"status": "refused", "code": "inquiry:syntax_not_allowed:Try"} for r in receipt["observations"])):
+        raise ValueError("objection_probe:trial_archive_mismatch")
+    if later["operation"] != "project_behavior_revision" or earlier._question(later["request"]["payload"])["python_observations"]["origin"] != trial["identity"]:
+        raise ValueError("objection_probe:baseline_followup_changed")
+    return {"row": trial, "receipt": receipt, "baseline": {
+        "withdrawal": baseline["withdrawal"], "code": baseline["code"], "post_refusal_context": later["request"]["context"],
+        "decision_identity": later["identity"], "decision": later["value"],
+    }}
 
 
 def _seeded_translation(frozen, directory, chat):
     directory.mkdir()
-    archived = frozen["historical"]
-    original = archived["request"]["payload"]
-    [record] = archived["records"]["records"]
     real_ask = local_calls.ask
-    replayed = False
+    stages = [(frozen["historical"], earlier.historical.SEALED, earlier.historical.MEMBER, 0)]
+    if "refused_trial" in frozen:
+        stages.append((frozen["refused_trial"]["row"], TRIAL_SHA, "translation/calls.json", 1))
+    replayed = 0
 
     def select(key, prompt, form, operation, *, chat=None):
         nonlocal replayed
-        if replayed:
+        if replayed == len(stages):
             return real_ask(key, prompt, form, operation, chat=chat)
+        archived, sha, member, index = stages[replayed]
+        original = archived["request"]["payload"]
+        [record] = archived["records"]["records"]
         current, old = json.loads(prompt), earlier._question(original)
         if (operation != archived["operation"] or any(current.get(field) != old[field] for field in earlier.HELD)
                 or not local_calls.matches(archived["value"], form) or key != frozen["served"]["profile_key"]):
             raise ValueError("objection_probe:predecessor_unreachable")
+        if replayed and (current != old or form != original["format"]["properties"]["answer"]):
+            raise ValueError("objection_probe:original_trial_question_changed")
 
         def from_record(endpoint, payload, timeout, api):
             if (payload != original or endpoint != archived["request"]["endpoint"] or api != archived["request"]["api"]
@@ -54,18 +98,19 @@ def _seeded_translation(frozen, directory, chat):
                                 operation, chat=from_record)
         if any(response[field] != archived[field] for field in ("outcome", "value", "identity", "records", "request")):
             raise ValueError("objection_probe:historical_replay_changed")
-        replayed = True
-        response["historical_replay"] = {"archive_sha256": earlier.historical.SEALED, "member": earlier.historical.MEMBER,
-                                         "row": 0, "live": False}
+        replayed += 1
+        response["historical_replay"] = {"archive_sha256": sha, "member": member, "row": index, "live": False}
         return response
 
     with model.temperature_policy(0), patch.object(local_calls, "ask", side_effect=select):
         return project_translation.translate(frozen["brief"], directory, frozen["served"]["profile_key"], frozen["previous"],
-                                             chat, design_inquiry_budget=1, reconsider_objection=True)
+                                             chat, design_inquiry_budget=len(stages), reconsider_objection=True)
 
 
-def prepare(out):
+def prepare(out, *, retry_refusal=False):
     frozen = earlier._archive()
+    if retry_refusal:
+        frozen["refused_trial"] = _trial_archive(frozen)
     request = {}
 
     def freeze(endpoint, payload, timeout_s, api):
@@ -86,13 +131,34 @@ def prepare(out):
             or held.get("standing") != old["standing"]
             or held.get("objection", {}).get("origin") != row["identity"]
             or held["objection"].get("selection") != row["value"] or held["objection"].get("reply_sha256") != reply_sha
-            or held.get("basis") != frozen["previous"][-1]["identity"] or not held.get("roles")
-            or held.get("python_experiment", {}).get("header") != "def parse_span(text: str) -> int:"):
+            or not held.get("roles")):
         raise ValueError("objection_probe:objection_or_scope_changed")
     options = [branch["properties"]["outcome"]["enum"] for branch in earlier._choices(request["payload"])]
-    if sorted(value for branch in options for value in branch) != ["experiment", "reconsider", "uphold"]:
+    if retry_refusal:
+        prior = frozen["refused_trial"]["receipt"]
+        [observed] = json.loads((out / "offline-prefix" / "behavior-inquiries.json").read_bytes())
+        for key in ("basis", "function", "origin", "definition"):
+            if prior[key] != observed[key]:
+                raise ValueError("objection_probe:replayed_trial_changed")
+        if [{k: r.get(k) for k in ("call", "source", "observation")} for r in observed["observations"]] != prior["observations"]:
+            raise ValueError("objection_probe:refusal_not_reproduced")
+        revision = held.get("experiment_revision", {})
+        if (revision.get("origin") != prior["origin"] or revision.get("definition_sha256") != hashlib.sha256(prior["definition"].encode()).hexdigest()
+                or held.get("python_observations", {}).get("origin") != prior["origin"] or not revision.get("diagnostics")
+                or ["experiment"] not in options or local_calls.matches(frozen["refused_trial"]["row"]["value"], request["payload"]["format"]["properties"]["answer"])):
+            raise ValueError("objection_probe:refusal_not_actionable")
+        campaign.save(out / "historical-trial.json", frozen["refused_trial"])
+    elif (sorted(value for branch in options for value in branch) != ["experiment", "reconsider", "uphold"]
+          or held.get("basis") != frozen["previous"][-1]["identity"]
+          or held.get("python_experiment", {}).get("header") != "def parse_span(text: str) -> int:"):
         raise ValueError("objection_probe:choices_changed")
-    if (earlier._settings(request["payload"]) != earlier._settings(row["request"]["payload"])
+    settings = earlier._settings(row["request"]["payload"])
+    if retry_refusal:
+        context = row["request"]["context"]
+        settings["options"], sizing = model.context_budget(request["api"], request["payload"]["messages"],
+                                                           {**settings["options"], "num_ctx": context["minimum"]}, context["maximum"])
+        frozen["refused_trial"]["retry_context"] = sizing
+    if (earlier._settings(request["payload"]) != settings
             or request["endpoint"] != row["request"]["endpoint"] or request["api"] != row["request"]["api"]
             or request["timeout_s"] != frozen["served"]["profile"]["timeout_s"]):
         raise ValueError("objection_probe:pinned_settings_changed")
@@ -100,6 +166,20 @@ def prepare(out):
     campaign.save(out / "historical.json", row)
     campaign.save(out / "prefix.json", frozen["previous"])
     return frozen, request
+
+
+def _python_route(evidence, trial):
+    if (evidence.get("origin") != trial["identity"] or evidence.get("definition") != trial["value"]["definition"]
+            or [r["call"] for r in evidence.get("observations", [])] != trial["value"]["calls"]):
+        raise ValueError("objection_probe:python_followup_changed")
+    facts = [r["observation"] for r in evidence["observations"]]
+    has_int = any(f["status"] == "returned" and f.get("value", {}).get("type") == "int" for f in facts)
+    has_exception = any(f["status"] == "raised" and f.get("exception", {}).get("type") == "ValueError" for f in facts)
+    if has_int and has_exception:
+        return "python_demonstrated_return_and_raise"
+    if any(f["status"] in ("returned", "raised") for f in facts):
+        return "python_observed_other_or_partial_result"
+    return "python_without_runtime_observation"
 
 
 def _withdrawal(fresh, archived):
@@ -127,20 +207,36 @@ def _withdrawal(fresh, archived):
         return {**info, "evidence_route": "role_facts_without_execution"}
     if selected != "experiment":
         return info
-    evidence = prompt.get("python_observations", {})
-    if (evidence.get("origin") != first["identity"] or evidence.get("definition") != first["value"]["definition"]
-            or [r["call"] for r in evidence.get("observations", [])] != first["value"]["calls"]):
-        raise ValueError("objection_probe:python_followup_changed")
-    facts = [r["observation"] for r in evidence["observations"]]
-    has_int = any(f["status"] == "returned" and f.get("value", {}).get("type") == "int" for f in facts)
-    has_exception = any(f["status"] == "raised" and f.get("exception", {}).get("type") == "ValueError" for f in facts)
-    if has_int and has_exception:
-        route = "python_demonstrated_return_and_raise"
-    elif any(f["status"] in ("returned", "raised") for f in facts):
-        route = "python_observed_other_or_partial_result"
-    else:
-        route = "python_without_runtime_observation"
-    return {**info, "evidence_route": route}
+    return {**info, "evidence_route": _python_route(prompt.get("python_observations", {}), first)}
+
+
+def _measure_retry(translation, replayed, fresh, trial):
+    if replayed["identity"] != trial["row"]["identity"] or replayed.get("historical_replay", {}).get("archive_sha256") != TRIAL_SHA:
+        raise ValueError("objection_probe:retry_provenance_missing")
+    first = fresh[0]
+    if first["operation"] != "project_behavior_revision" or first.get("function") != earlier.TARGET:
+        raise ValueError("objection_probe:retry_scope_changed")
+    result = earlier._measure({**translation, "calls": fresh})
+    choice = first.get("value") or {}
+    final = choice.get("outcome")
+    route = "no_new_runtime_observation"
+    details = {"selection": choice, "identity": first.get("identity"), "seat": first["outcome"]}
+    if final == "experiment":
+        prior = trial["receipt"]
+        details.update(prior_source_bytes=len(prior["definition"].encode()), new_source_bytes=len(choice["definition"].encode()),
+                       same_definition=prior["definition"] == choice["definition"], prior_calls=trial["row"]["value"]["calls"],
+                       revised_calls=choice["calls"])
+        later = next((r for r in fresh[1:] if r["operation"] == "project_behavior_revision" and r.get("function") == earlier.TARGET), {})
+        final = (later.get("value") or {}).get("outcome")
+        if later.get("request"):
+            prompt = earlier._question(later["request"]["payload"])
+            if prompt.get("prior_python_observations", {}).get("origin") != prior["origin"]:
+                raise ValueError("objection_probe:prior_refusal_lost")
+            route = _python_route(prompt.get("python_observations", {}), first)
+    return {**result, "retry": details, "baseline": trial["baseline"], "withdrawal": {
+        "initial": "redesign", "evidence_route": route, "final_scoped_choice": final,
+        "disposition": "changed_to_replacement" if final in ("replace", "complete_fragment") else final or "no_final_selection",
+    }}
 
 
 def _measure(translation, frozen):
@@ -150,6 +246,8 @@ def _measure(translation, frozen):
         raise ValueError("objection_probe:missing_provenance")
     if not fresh or fresh[0]["operation"] != OPERATION:
         raise ValueError("objection_probe:wrong_first_operation")
+    if "refused_trial" in frozen:
+        return _measure_retry(translation, fresh[0], fresh[1:], frozen["refused_trial"])
     result = earlier._measure({**translation, "calls": fresh})
     first_objection = fresh[0]
     result["objection_decision"] = {"identity": first_objection.get("identity"), "seat": first_objection["outcome"],
@@ -158,16 +256,19 @@ def _measure(translation, frozen):
     return result
 
 
-def execute(out, expected_head=None):
+def execute(out, expected_head=None, *, retry_refusal=False):
     out = out.resolve()
     clean = helper._clean() if expected_head is not None else None
     out.mkdir(parents=True)
     report = {"format": "uroboros.parser-objection-inquiry/1", "status": "preflight", "model_calls": 0,
               "delivery": "unmeasured", "source": earlier.historical.SEALED,
               "scope": "The recorded redesign conditions this diagnostic. Its tokens are historical. Fresh inference begins at the model's own objection and ends at the terminal translation result."}
+    if retry_refusal:
+        report.update(format="uroboros.parser-refusal-retry/1", trial_archive_sha256=TRIAL_SHA,
+                      scope="The historical redesign and the 4B's first experiment are replayed. Fresh inference starts only after the observer reproduces both exact refusals. A decision may use ordinary design options or attempt one new experiment.")
     campaign.save(out / "probe.json", report)
     try:
-        frozen, request = prepare(out)
+        frozen, request = prepare(out, retry_refusal=retry_refusal)
         archived = frozen["historical"]
         [original_record] = archived["records"]["records"]
         report.update(status="prepared", historical={"selection": archived["value"], "identity": archived["identity"],
@@ -175,6 +276,11 @@ def execute(out, expected_head=None):
                       "selection_sha256": helper._digest(archived["value"]), "payload_sha256": helper._digest(archived["request"]["payload"])},
                       frame=earlier._question(request["payload"])["function"], standing=earlier._question(request["payload"])["standing"],
                       request_sha256=helper._digest(request))
+        if retry_refusal:
+            prior = frozen["refused_trial"]
+            report.update(baseline=prior["baseline"], original_calls=prior["row"]["value"]["calls"],
+                          refused_definition_sha256=hashlib.sha256(prior["receipt"]["definition"].encode()).hexdigest(),
+                          historical_context=prior["baseline"]["post_refusal_context"], retry_context=prior["retry_context"])
         if expected_head is None:
             return report
         before = {**campaign.basis("span"), "instrument_sha256": campaign.digest(Path(__file__))}
@@ -218,8 +324,9 @@ def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--out", type=Path, required=True)
     parser.add_argument("--expected-head", help="Send the objection and its continuation on this exact clean revision")
+    parser.add_argument("--retry-refusal", action="store_true", help="Begin fresh inference after reproducing the 4B's two recorded tool refusals")
     args = parser.parse_args(argv)
-    report = execute(args.out, args.expected_head)
+    report = execute(args.out, args.expected_head, retry_refusal=args.retry_refusal)
     print(json.dumps({k: report.get(k) for k in ("status", "model_calls", "error")}))
     return int(report["status"] not in ("prepared", "completed", "incomplete_transport"))
 

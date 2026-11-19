@@ -13,6 +13,7 @@ def test_preparation_replays_actual_historical_wire_and_no_inference(tmp_path, m
     assert probe.main(["--out", str(out)]) == 0
     result = json.loads((out / "probe.json").read_bytes())
     assert result["status"] == "prepared" and result["model_calls"] == 0
+    assert result["request_sha256"] == "31f2b060a725d166bbaf8c4d7c6a367684d093570cc0672ebd79ee2d77683aeb"
     stored = json.loads((out / "historical.json").read_bytes())
     [replayed] = json.loads((out / "offline-prefix/calls.json").read_bytes())
     assert replayed["historical_replay"]["live"] is False
@@ -128,3 +129,61 @@ def test_basis_mismatch_is_zero_calls(tmp_path, monkeypatch):
     report = probe.execute(tmp_path / "wrong", "pinned")
     assert report["status"] == "instrument_error" and report["error"] == "objection_probe:live_basis_changed"
     assert report["model_calls"] == 0
+
+
+def test_retry_starts_after_both_exact_replayed_refusals(tmp_path, monkeypatch):
+    monkeypatch.setattr(probe.model, "chat", lambda *_: pytest.fail("replay used inference"))
+    out = tmp_path / "retry"
+    assert probe.main(["--retry-refusal", "--out", str(out)]) == 0
+    result = json.loads((out / "probe.json").read_bytes())
+    assert result["model_calls"] == 0 and result["baseline"]["withdrawal"]["final_scoped_choice"] == "redesign"
+    held = json.loads((out / "historical-trial.json").read_bytes())
+    _, second = json.loads((out / "offline-prefix/calls.json").read_bytes())
+    assert second["identity"] == held["row"]["identity"] and second["request"] == held["row"]["request"]
+    assert second["historical_replay"]["archive_sha256"] == probe.TRIAL_SHA
+    wire = json.loads((out / "first-live.request.json").read_bytes())
+    question = probe.earlier._question(wire["payload"])
+    assert question["experiment_revision"]["definition_sha256"] == result["refused_definition_sha256"]
+    assert [r["call"] for r in question["python_observations"]["observations"]] == ["parse_span('1:3')", "parse_span('3:1')"]
+    assert not probe.local_calls.matches(second["value"], wire["payload"]["format"]["properties"]["answer"])
+    assert result["retry_context"]["num_ctx"] == wire["payload"]["options"]["num_ctx"]
+    assert not list(out.rglob("call_*.json"))
+
+
+def test_scripted_retry_after_refusal_observes_two_paths_from_same_new_definition(tmp_path, monkeypatch):
+    answers = iter(("experiment", "replace", "abstain"))
+
+    def choose(prompt):
+        action = next(answers)
+        if action == "experiment":
+            assert prompt["experiment_revision"]["exclusion"] == "definition"
+            return {"outcome": action, "definition": 'def parse_span(text: str) -> int:\n    if not text:\n        raise ValueError("empty")\n    return 1',
+                    "calls": ['parse_span("a")', 'parse_span("")']}
+        if action == "replace":
+            assert prompt["prior_python_observations"]["observations"][0]["observation"]["status"] == "refused"
+            assert [r["observation"]["status"] for r in prompt["python_observations"]["observations"]] == ["returned", "raised"]
+            return {"outcome": action, "behavior": {"kind": "delegate", "helper": "validate_format", "parameter": "text", "exception": "ValueError"}}
+        return {"outcome": action, "reason": "End scripted continuation."}
+
+    _script(monkeypatch, choose)
+    result = probe.execute(tmp_path / "retry-live", "test", retry_refusal=True)
+    assert result["status"] == "completed" and result["model_calls"] == 3
+    assert result["retry"]["new_source_bytes"] < result["retry"]["prior_source_bytes"]
+    assert result["retry"]["revised_calls"] != result["retry"]["prior_calls"]
+    assert result["withdrawal"]["evidence_route"] == "python_demonstrated_return_and_raise"
+    assert result["withdrawal"]["disposition"] == "changed_to_replacement" and result["later_calls"][0]["function"] == "validate_format"
+    assert result["cost_by_live_call"] == [{"prompt_eval_count": 4, "eval_count": 1}] * 3
+
+
+def test_model_can_skip_retry_and_maintain_original_redesign(tmp_path, monkeypatch):
+    answers = iter(("redesign", "abstain"))
+
+    def choose(_prompt):
+        return {"outcome": next(answers), "reason": "End scripted continuation."}
+
+    _script(monkeypatch, choose)
+    result = probe.execute(tmp_path / "declined", "test", retry_refusal=True)
+    assert result["status"] == "completed" and result["model_calls"] == 2
+    assert result["withdrawal"] == {"initial": "redesign", "evidence_route": "no_new_runtime_observation",
+                                    "final_scoped_choice": "redesign", "disposition": "redesign"}
+    assert result["code"] == "project:translation_abstained"
