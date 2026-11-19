@@ -171,9 +171,23 @@ _NONTRIVIA_ATOM = _negative(_TRIVIA, True)
 
 
 def _nonblank_tail(limit, fixed=False):
-    """A bounded wire suffix containing a nontrivia character."""
+    """Match a nonblank in a bounded suffix. Long suffixes have fixed block boundaries."""
     if limit == 1:
         return _NONTRIVIA_ATOM
+    if not fixed and limit > 8:
+        # The first complete block containing a nonblank determines its branch.
+        # Only the final partial block can vary in width before the input ends.
+        # Otherwise a long suffix of ordinary code would admit many parse splits.
+        block = 256 if limit >= 256 else (16 if limit >= 32 else 4)
+        full, remainder = divmod(limit, block)
+        blank_block = "(" + _repeat(_TRIVIA_ATOM, block, block) + ")"
+        filled_block = _nonblank_tail(block, fixed=True)
+        choices = [_repeat(blank_block, index, index) + filled_block + _repeat(ANY, 0, limit - (index + 1) * block)
+                   for index in range(full)]
+        choices.append(_repeat(blank_block, 0, full - 1) + _nonblank_tail(block - 1))
+        if remainder:
+            choices.append(_repeat(blank_block, full, full) + _nonblank_tail(remainder))
+        return "(" + "|".join(choices) + ")"
     left = (limit + 1) // 2
     right = limit - left
     # Either the first block contains a nonblank, or it is full and all trivia.

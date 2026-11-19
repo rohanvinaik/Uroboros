@@ -178,6 +178,18 @@ def test_terminal_exclusions_preserve_the_bound_and_meaningful_changes():
         assert local_calls.matches(value, form)
 
 
+@pytest.mark.parametrize("space", [8, 9, 17, 31, 32, 255, 256, 257, 513])
+def test_first_nonblank_can_occur_in_any_complete_or_partial_block(space):
+    form = inquiry_schema.string_form(prefix="P", excluded=("P",), terminal_trivia=("Pa",), maximum=2 + space)
+    for length in (space - 1, space):
+        assert not local_calls.matches("Pa" + "\t" * length, form)
+        for index in (0, 3, 4, 7, 8, 15, 16, 31, 32, 255, 256, length - 1):
+            if index < length:
+                candidate = "Pa" + "\t" * index + "x" + " " * (length - index - 1)
+                assert local_calls.matches(candidate, form)
+    assert not local_calls.matches("Pax" + " " * space, form)
+
+
 def test_budget_keeps_newest_eligible_standing(archived, monkeypatch):
     probe, frozen, _, history = archived
     base = probe._plan(frozen)
