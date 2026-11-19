@@ -14,7 +14,7 @@ from __future__ import annotations
 
 from uroboros.semantics.read import read
 
-from . import authoring, build, premises
+from . import authoring, build, contract, inquiry_schema, premises
 
 _OPERATION = "project_translation_review"
 _REASON = {"type": "string", "minLength": 1, "maxLength": 600}
@@ -55,18 +55,25 @@ def _objection(surface, witness, expected=_REASON):
                     "expected": expected, "discrepancy": _REASON})
 
 
-REVIEW_FORM = {"anyOf": [
-    _object({"decision": {"enum": ["confirm", "abstain"]}, "reason": _REASON}),
-    _object({"decision": {"enum": ["dissent"]}, "reason": _REASON, "objection": {"anyOf": [
-        _objection("python_call", {"function": _NAME, "argument": _STRING, "proposal_quote": _QUOTE}),
-        _objection("argv", {"module": _NAME, "arguments": {"type": "array", "items": _STRING, "maxItems": 8},
-                            "proposal_quote": _QUOTE}),
-        _objection("public_import", {"module": _NAME, "name": _NAME}),
-        _objection("structural", {"field": {"enum": list(_FIELDS)}, "actual": _FIELD_TEXT}, _FIELD_TEXT),
-        _objection("structural", {"field": {"enum": ["helper_dependency"]}, "caller": _NAME, "callee": _NAME,
-                                  "actual": {"enum": ["present", "absent"]}}, {"enum": ["present", "absent"]}),
-    ]}}),
-]}
+def _review_form(field_text):
+    return {"anyOf": [
+        _object({"decision": {"enum": ["confirm", "abstain"]}, "reason": _REASON}),
+        _object({"decision": {"enum": ["dissent"]}, "reason": _REASON, "objection": {"anyOf": [
+            _objection("python_call", {"function": _NAME, "argument": _STRING, "proposal_quote": _QUOTE}),
+            _objection("argv", {"module": _NAME, "arguments": {"type": "array", "items": _STRING, "maxItems": 8},
+                                "proposal_quote": _QUOTE}),
+            _objection("public_import", {"module": _NAME, "name": _NAME}),
+            _objection("structural", {"field": {"enum": list(_FIELDS)}, "actual": field_text}, field_text),
+            _objection("structural", {"field": {"enum": ["helper_dependency"]}, "caller": _NAME, "callee": _NAME,
+                                      "actual": {"enum": ["present", "absent"]}}, {"enum": ["present", "absent"]}),
+        ]}}),
+    ]}
+
+
+REVIEW_FORM = _review_form(_FIELD_TEXT)
+# The native converter drops plain maxLength above 2,000. CLI errors can
+# contain 2,000 text characters followed by the emitted newline.
+_OLLAMA_REVIEW_FORM = _review_form(inquiry_schema.string_form(maximum=2001))
 
 
 def _structural_issue(witness, expected, prompt):
@@ -183,10 +190,11 @@ def _objection_issue(objection, prompt):
 def review(folder, result, model_key, prompt, author, chat):
     """Admit only a fresh explicit confirmation or retain a grounded residual."""
     request = {**prompt, "objection_guide": _REVIEW_GUIDE, "structural_fields": _FIELDS}
+    form = _OLLAMA_REVIEW_FORM if contract.MODELS[model_key].get("api") == "ollama" else REVIEW_FORM
     prior = None
     issue = None
     for _ in range(2):
-        call = build._ask(folder, result, model_key, _OPERATION, request, REVIEW_FORM, chat)
+        call = build._ask(folder, result, model_key, _OPERATION, request, form, chat)
         if call is None:
             return None
         identity = call["identity"]

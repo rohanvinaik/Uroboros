@@ -209,3 +209,20 @@ def test_composed_false_dependency_objection_uses_rendered_edges(tmp_path):
     answer = project_review.review(tmp_path, record, MODEL, prompt, AUTHOR, _chat(dissent, AGREE))
     assert answer is not None and len(record["calls"]) == 2
     assert "disagrees with the declared applications" in record["unsupported_objections"][0]["detail"]
+
+
+@pytest.mark.parametrize(("text", "accepted"), [
+    ("é" * 2000 + "\n", True), ("é" * 2001 + "\n", False),
+])
+def test_ollama_review_enforces_full_stream_text_bound_during_decoding(tmp_path, text, accepted):
+    record = result_record()
+    project_review.review(tmp_path, record, MODEL, review_prompt(), AUTHOR, _chat(AGREE))
+    [call] = record["calls"]
+    form = call["request"]["payload"]["format"]
+    dissent = behavioral_dissent()
+    dissent["objection"].update(surface="structural", witness={"field": "error_stderr", "actual": text},
+                                expected="", discrepancy="The declared error stream should be empty.")
+    assert local_calls.matches({"answer": dissent}, form) is accepted
+    structural = form["properties"]["answer"]["anyOf"][1]["properties"]["objection"]["anyOf"][3]
+    for field in (structural["properties"]["expected"], structural["properties"]["witness"]["properties"]["actual"]):
+        assert field["x-uroboros-string-encoding"] == "canonical-json/1"
