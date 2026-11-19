@@ -334,3 +334,44 @@ def test_interrupted_proposal_spends_its_slot_and_preserves_partial_evidence(wor
     status, final = invoke("--resume", budget=budget)
     assert status == 1 and final == {**result, "restored": True}
     assert len(requests) == 1 + budget
+
+
+@pytest.mark.parametrize(("options", "exposed", "post_taste"), [
+    (("--taste", "--project-guidance", "off"), False, True),
+    (("--taste", "--project-guidance", "on"), True, True),
+    (("--project-guidance", "on"), True, False),
+    (("--taste",), True, True),
+])
+def test_project_guidance_is_independent_of_child_taste(world, monkeypatch, options, exposed, post_taste):
+    from uroboros.harness import project
+
+    _, root, responses, requests, invoke = world
+    children = []
+
+    def observe_child(*args, **kwargs):
+        children.append(kwargs)
+        return {"code": "design:unresolved", "outcome": "unresolved"}
+
+    monkeypatch.setattr(project, "run", observe_child)
+    responses.extend([proposal(), AGREE, AGREE, AGREE])
+    _, first = invoke(*options, budget=0)
+    assert first["code"] == "design:unresolved"
+    assert ["design_guidance" in json.loads(request["messages"][0]["content"]) for request in requests] == [
+        exposed, False, False, False,
+    ]
+    assert [child["taste"] for child in children] == [post_taste]
+    basis = json.loads((root / "project.json").read_bytes())["basis"]
+    assert basis["project_guidance"] is exposed and basis["options"]["taste"] is post_taste
+    assert invoke(*options, "--resume", budget=0)[1]["restored"]
+    changed = (("--taste",) if post_taste else ()) + ("--project-guidance", "off" if exposed else "on")
+    assert invoke(*changed, "--resume", budget=0)[1]["code"] == "project:checkpoint_basis_changed"
+    assert len(children) == 1 and not responses
+
+
+def test_contract_input_refuses_project_guidance_without_creating_a_checkpoint(tmp_path):
+    executable = Path(sys.executable).parent / "uroboros"
+    out = tmp_path / "unopened"
+    run = subprocess.run([str(executable), "project", "unused.json", "--out", str(out), "--project-guidance", "on"],
+                         capture_output=True, text=True, check=False)
+    assert run.returncode == 2 and json.loads(run.stdout)["code"] == "project:guidance_requires_brief"
+    assert not out.exists()

@@ -26,7 +26,7 @@ A scaffold contradiction found before generation has no played round. For this c
 
 ## Building a project from a prose file
 
-With `--taste`, the recorded proposal request includes design guidance about effects at the CLI boundary, helper responsibilities and change across interfaces. The existing unit-level taste pass can investigate the admitted implementation. The two exposures are recorded at their respective stages.
+On `project --from-brief`, `--project-guidance on` exposes design criteria about effects at the CLI boundary, helper responsibilities and change across interfaces in each proposal. The separate `--taste` flag enables the unit-level taste pass on admitted code. Omitting the guidance flag inherits the value of `--taste`. A matched study can set guidance to `on` and `off` while keeping the post-admission workflow fixed. The checkpoint binds the effective exposure, and the saved proposal requests show what the model received.
 
 `uroboros --model qwen3.5-4b project --from-brief BRIEF --out RUN` starts with the original text. The bounded interface is a flat project with two or three modules and a unary command. The local proposer names functions, module owners, parameters and types, describes helper obligations and selects the public command's error behavior. A separate local call reviews the entire translation against the original text, including the CLI. GSE derives the helper premises. Each receives a separate restatement review in the context of the approved specification and original brief.
 

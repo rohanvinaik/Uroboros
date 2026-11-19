@@ -83,10 +83,10 @@ def _comparison(folder, history, parent, candidate, cli, memory, budget):
                                            alternatives=alternatives, unavailable=unavailable)
 
 
-def _attempt(brief, folder, model, history, options, memory, parent, question_budget, chat, runner):
+def _attempt(brief, folder, model, history, options, memory, parent, question_budget, chat, runner, *, guidance):
     from . import module_layout
 
-    translation = project_translation.translate(brief, folder, model, [_summary(old) for old in history], chat, taste=options["taste"])
+    translation = project_translation.translate(brief, folder, model, [_summary(old) for old in history], chat, taste=guidance)
     code = translation["code"]
     report = {"outcome": "unresolved", "code": code, "translation": translation,
               "revisable": code in REVISION or translation["stage"] == "layout"}
@@ -298,7 +298,8 @@ def _drive(brief, root, state, reports, model, opts, chat, runner, restored):
         state["running"] = folder.name
         project._save(root / "project.json", state)
         folder.mkdir()
-        report = _attempt(brief, folder, model, reports, opts, memory, parent, budget, chat, runner)
+        report = _attempt(brief, folder, model, reports, opts, memory, parent, budget, chat, runner,
+                          guidance=state["basis"]["project_guidance"])
         _seal(root, state, folder, report)
         reports.append(report)
         restored = False
@@ -312,7 +313,9 @@ def _drive(brief, root, state, reports, model, opts, chat, runner, restored):
 
 def run(source, out, model_key, *, design_budget=2, resume=False, ceiling=2, inquiry_budget=2,
         learning_budget=2, repair_render="record", taste=False, target=None, learning_memory_file=None,
-        chat=None, runner=None):
+        project_guidance=None, chat=None, runner=None):
+    if project_guidance is not None and type(project_guidance) is not bool:
+        return {"outcome": "refused", "code": "project:guidance_option"}
     if target is not None or not project._options_ok(model_key, design_budget, resume, ceiling, inquiry_budget,
                                                      learning_budget, taste, repair_render):
         return {"outcome": "refused", "code": "project:options"}
@@ -327,6 +330,7 @@ def run(source, out, model_key, *, design_budget=2, resume=False, ceiling=2, inq
         opts = {"ceiling": ceiling, "inquiry_budget": inquiry_budget, "learning_budget": learning_budget,
                 "repair_render": repair_render, "taste": taste}
         basis = project._basis(data, model_key, design_budget, opts, initial)
+        basis["project_guidance"] = taste if project_guidance is None else project_guidance
         root = Path(out).resolve()
         if not resume:
             root.mkdir(parents=True)
