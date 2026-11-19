@@ -1,6 +1,7 @@
 """Independent parser replay distinguishes a readable choice from advancing to the next target."""
 
 import json
+from functools import partial
 
 import probe_design_inquiry as probe
 import pytest
@@ -12,10 +13,11 @@ GUARD: dict = {"outcome": "replace", "behavior": {"kind": "guarded", "condition"
 ], "exception": "ValueError", "steps": [{"kind": "integer", "value": 1}]}}
 
 
-def _run(out, monkeypatch, selection):
+def _run(out, monkeypatch, *parser_choices):
+    choices = iter(parser_choices)
     def dispatch(prompt):
         if prompt.get("function", {}).get("name") == "parse_span":
-            return selection
+            return next(choices)
         return {"outcome": "abstain", "reason": "Stop at the second declaration."}
 
     _setup_transport(monkeypatch, dispatch)
@@ -24,6 +26,30 @@ def _run(out, monkeypatch, selection):
     monkeypatch.setattr(probe, "_basis", lambda: basis)
     assert probe.execute(out, "scripted-test")["status"] == "completed"
     monkeypatch.setattr(probe.model, "_post", lambda *_: pytest.fail("a replay must never send a model call"))
+
+
+@pytest.mark.parametrize(("final", "expected"), [
+    ({"outcome": "express", "refuse_when": [], "result": "size(text)"}, "readable"),
+    ({"outcome": "express", "refuse_when": [], "result": "integer(text)"}, "refused"),
+    ({"outcome": "abstain", "reason": "I cannot choose."}, "unmeasured"),
+])
+def test_operand_decision_keeps_its_own_author_and_terminal_reading(tmp_path, monkeypatch, final, expected):
+    monkeypatch.setattr(probe.project_translation, "translate", partial(probe.project_translation.translate, reconsider_objection=True))
+    folder = tmp_path / "operand-run"
+    trial = {"outcome": "experiment", "definition": "def parse_span(text: str) -> int:\n    return 4", "calls": ["parse_span('x')"]}
+    _run(folder, monkeypatch, trial, {"outcome": "redesign", "reason": "Check the representation."},
+         {"outcome": "replace", "behavior": {"kind": "prose", "text": "It must validate the input."}},
+         {"outcome": "express", "refuse_when": ["text == 1"], "result": "0"}, final)
+    report = json.loads((folder / "probe.json").read_bytes())["arms"]["inquiry"]
+    operand = report["final_construction"]
+    assert operand["operation"] == "project_behavior_operands" and operand["selection"] == final
+    assert report["parser_decisions"][-1]["identity"] == operand["identity"]
+    choices = score.score(folder)["arms"]["inquiry"]["parser_choices"]
+    formula, corrected = choices[-2:]
+    assert formula["operation"] == "project_behavior_formula" and formula["readability"] == "refused"
+    assert corrected["origin"] == operand["identity"] and corrected["origin"] != formula["origin"]
+    assert corrected["operation"] == operand["operation"] and corrected["choice"] == final
+    assert corrected["readability"] == expected
 
 
 @pytest.mark.parametrize("readable", [True, False])

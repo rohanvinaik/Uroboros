@@ -1,5 +1,6 @@
 """Scripted wiring and pointwise checks for the recorded parser conclusion."""
 
+import ast
 import copy
 import json
 
@@ -194,8 +195,6 @@ def test_formula_instrument_refuses_altered_predecessor_identity_and_compiler_re
 
 def _span_formula(frame):
     """Transport fixture from the preexisting checked behavior; never a prompt field."""
-    import ast
-
     from uroboros.semantics import formal
 
     _, prose, _, findings = probe.repair._render_replacement(frame["function"], {"outcome": "replace", "behavior": _guarded_span()}, frame["functions"])
@@ -269,3 +268,69 @@ def test_malformed_admitted_formula_preserves_the_named_field_and_raw_reply(tmp_
     assert report["assessment"] == {"disposition": "express", "choice": choice, "readability": "compiler_refused",
                                      "case_status": "unmeasured", "residuals": [
                                          {"code": "project:formula_syntax", "field": field, "function": "parse_span"}]}
+
+
+def test_operand_preflight_reconstructs_the_exact_157_formula_and_its_two_type_findings(tmp_path, monkeypatch):
+    monkeypatch.setattr(probe.model, "chat", lambda *_: pytest.fail("Preflight sent inference"))
+    monkeypatch.setattr(probe.accept_span, "cases", lambda: pytest.fail("Preflight requested held-out cases"))
+    run = tmp_path / "operands"
+    assert probe.main(["--revise-operands", "--out", str(run)]) == 0
+    report = json.loads((run / "probe.json").read_bytes())
+    original, request = (json.loads((run / (key + ".request.json")).read_bytes()) for key in ("historical", "operands"))
+    before, after = (probe.historical.earlier._question(r["payload"]) for r in (original, request))
+    refused = after["formula_refusal"]
+    assert report["format"] == probe.OPERAND_FORMAT and report["archive_sha256"] == probe.FORMULA_ARCHIVE
+    assert report["status"] == "prepared" and report["model_calls"] == 0
+    assert refused["origin"]["call"] == probe.FORMULA_CALL and refused["reply_sha256"] == probe.FORMULA_RAW_SHA
+    assert [r["code"] for r in refused["findings"]] == ["semantics:typed_literal", "semantics:typed_operand"]
+    assert report["previous_refusals"] == [r["detail"] for r in refused["findings"]]
+    assert {k: v for k, v in before.items() if k not in ("task", "formula")} == {
+        k: v for k, v in after.items() if k not in ("task", "formula_refusal", "typed_operands")}
+    form = request["payload"]["format"]["properties"]["answer"]
+    assert probe.local_calls.matches(refused["selection"], original["payload"]["format"]["properties"]["answer"])
+    assert not probe.local_calls.matches(refused["selection"], form)
+    assert probe.local_calls.matches(DECISION, form)
+    assert original == {**request, "payload": {**request["payload"], "messages": original["payload"]["messages"],
+                                               "format": original["payload"]["format"]}}
+
+
+@pytest.mark.parametrize("changed", ["selection", "reading"])
+def test_operand_preflight_rejects_changed_formula_provenance_or_reading(monkeypatch, changed):
+    load = probe.historical._archive_members
+    def tampered(folder, digest, *names):
+        rows = load(folder, digest, *names)
+        if digest == probe.FORMULA_ARCHIVE:
+            if changed == "selection":
+                rows[0]["value"]["result"] = "0"
+            else:
+                rows[-1]["assessment"]["reading"] = "forged"
+        return rows
+    monkeypatch.setattr(probe.historical, "_archive_members", tampered)
+    with pytest.raises(ValueError, match="(construction_selection|operand_refusal)_changed"):
+        probe.prepare(revise_operands=True)
+
+
+@pytest.mark.parametrize("expected_passes", [5, 40])
+def test_scripted_operand_choice_reaches_ordinary_scorer_and_restores_without_inference(tmp_path, monkeypatch, expected_passes):
+    choice = {"outcome": "express", "refuse_when": [], "result": "0"}
+    if expected_passes == 40:
+        frame, *_ = probe.prepare(revise_operands=True)
+        choice = _span_formula(frame)
+        choice["result"] = ast.unparse(ast.parse(choice["result"], mode="eval"))
+    seen = []
+    def respond(_url, payload, _timeout):
+        seen.append(payload)
+        assert probe.local_calls.matches(choice, payload["format"]["properties"]["answer"])
+        return _answer(choice)
+    _script(monkeypatch, respond)
+    run = tmp_path / "operands"
+    report = probe.execute(run, "test", revise_operands=True)
+    assert report["status"] == "completed", report
+    assert report["model_calls"] == len(seen) == 1 and report["original_identity"]["call"] == probe.FORMULA_CALL
+    assert report["identity"]["call"].startswith(probe.OPERAND_OPERATION + ":") and report["native_disposition"] == "express"
+    assert report["formula_selection"] == choice and report["assessment"]["choice"] == report["lowered_selection"]
+    assert report["assessment"]["readability"] == "readable" and report["assessment"]["case_status"] == "measured"
+    assert report["assessment"]["counts"] == {"passed": expected_passes, "failed": 40 - expected_passes, "unobserved": 0}
+    assert report["delivery"] == "unmeasured"
+    monkeypatch.setattr(probe.model, "chat", lambda *_: pytest.fail("Resume sent inference"))
+    assert probe.execute(run, resume=True) == report
