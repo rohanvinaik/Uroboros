@@ -1322,9 +1322,10 @@ def investigate(contract, qualname, repair, folder, model_key, *, chat=None, bud
             result["construction_feedback"] = assess_construction()
             episode["construction_feedback"] = copy.deepcopy(result["construction_feedback"])
             episode["learning_feedback"] = copy.deepcopy(result["learning_feedback"])
-            if chose_definition and learning_session.candidate.get("status") == "proposed" and (
-                learning_session.candidate["provenance"]["experiment"] == key
-            ):
+            candidate = learning_session.candidate
+            if (constructed and candidate["status"] == "proposed" and candidate["provenance"]["experiment"] == key
+                    and inquiry_definition.matches_choice(contract, qualname, planned["construction"].get("try_definition"),
+                                                          value["holes"], candidate["reply"])):
                 return finish("construction_proposed")
     # The line attaches this result to its repair record after return. Retain a
     # snapshot: sharing that mutable record would make the next request cyclic.

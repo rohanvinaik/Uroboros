@@ -17,6 +17,7 @@ from uroboros.harness import (
     admission,
     contract,
     daemon,
+    inquiry,
     inquiry_definition,
     inquiry_schema,
     local_calls,
@@ -131,20 +132,30 @@ def test_original_non_ascii_counterexample_against_both_archived_writer_replies(
         assert result["judgment"]["verdict"] == "contradicts:relation:r1" and result["judgment"]["expected"] == "3"
 
 
-def test_control_writer_replies_then_two_selected_repairs_reach_cli_admission(tmp_path, monkeypatch, recorded):
+@pytest.mark.parametrize("operation", ["try_definition", "construct", "recorded"])
+def test_control_writer_replies_then_two_selected_repairs_reach_cli_admission(tmp_path, monkeypatch, recorded, operation):
     original, _, _, writers, initial_audit = recorded
     out = tmp_path / "line"
     source = tmp_path / "contract.json"
     source.write_text(json.dumps(original))
     pending = list(writers)
     offers = []
+    selections = []
+    live = json.loads((ARCHIVE.parent / "local4b-confirmed-unit-01/report.json").read_bytes())
+    recorded_selections = {row["episodes"][0]["function"]: row["episodes"][0]["selected"] for row in live["inquiries"]}
 
     def send(_endpoint, payload, _timeout, _api):
         context = json.loads(payload["messages"][0]["content"])
         if "construction_task" in context:
             offer = context["construction"]["try_definition"]
             offers.append((context["function"], offer["holes"]))
-            return json.dumps({"answer": _answer()}), {}
+            answer = _answer(operation)
+            if operation == "construct":
+                answer["holes"] = {"result": "(" + offer["holes"]["result"] + ")"}
+            elif operation == "recorded":
+                answer = recorded_selections[context["function"]]
+            selections.append(answer)
+            return json.dumps({"answer": answer}), {}
         if pending:
             row = pending.pop(0)
             assert payload["messages"] == row["request"]["messages"] and payload["format"] == row["request"]["format"]
@@ -174,10 +185,25 @@ def test_control_writer_replies_then_two_selected_repairs_reach_cli_admission(tm
     assert status == 1 and json.loads((out / "line.json").read_bytes())["outcome"] == "admission_failed"
     assert admissions == [out / "round_02"] and not pending
     assert offers == [("charge", {"result": "3 * len(text)"}), ("charge_impl", {"result": "len(text) * 3"})]
-    for stage in ("01", "02"):
+    for stage, selected in zip(("01", "02"), selections, strict=True):
         report = json.loads((out / f"inquiry_{stage}/inquiry.json").read_bytes())
         candidate = json.loads((out / f"inquiry_{stage}/candidate.json").read_bytes())
         assert report["status"] == "construction_proposed" and len(report["episodes"]) == 1
-        assert report["episodes"][0]["selection"]["value"] == _answer()
+        assert report["episodes"][0]["selection"]["value"] == selected
         assert candidate["status"] == "proposed" and candidate["disposition"] == "proposed_for_play"
         assert not (out / f"round_{stage}/calls.jsonl").exists()
+
+
+@pytest.mark.parametrize("expression", ["3", "len(text) * 3"])
+def test_different_ast_with_same_witness_value_keeps_next_inquiry(tmp_path, recorded, expression):
+    _, unit, repair, _, _ = recorded
+    choices = iter([
+        {**_answer("construct"), "holes": {"result": expression}},
+        {"operation": "stop", "source": "", "claim": "Finish this inquiry.", "revision_of": None},
+    ])
+    def ask(*_args):
+        return json.dumps({"answer": next(choices)}), {}
+    result = inquiry.investigate(unit, "charge", repair, tmp_path / "probe", "qwen3.5-4b", chat=ask, budget=2)
+    assert result["status"] == "stopped"
+    first, second = result["episodes"]
+    assert first["observation"]["status"] == "compiled" and second["status"] == "stopped"

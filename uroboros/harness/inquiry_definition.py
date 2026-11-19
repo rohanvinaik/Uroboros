@@ -104,3 +104,13 @@ def offer(unit, qualname, repair):
     return {**proposal, "status": "offered", "operation": "try_definition",
             "basis": repair["basis"], "restatement": compiled["confirmation"]["restatement"],
             "previous": previous, "proposed": proposed}
+
+
+def matches_choice(unit, qualname, offered, holes, reply):
+    """Compare a checked construction with the available definition in this frame."""
+    if offered is None:
+        return False
+    if holes == offered["holes"]:
+        return True
+    expected = inquiry_slots.render(unit, qualname, offered["holes"])
+    return expected["status"] == "rendered" and candidate_key(reply) == candidate_key(expected["reply"])
