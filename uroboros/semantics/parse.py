@@ -330,20 +330,29 @@ def _atoms(toks: list, lexicon: object) -> list:
         token = merged[0] if length == 1 else Token(" ".join(t.text for t in merged), "WORD", (merged[0].span[0], merged[-1].span[1]), " ".join(entry.form))
         out.append(_W(len(out), Atom(token, entry), role(entry)))
         j += length
-    return _named(out)
+    return out
 
 
-def _named(ws: list) -> list:
+def _multiplied_by(first: _W | None, second: _W | None) -> bool:
+    """The two unbound words in the infix spelling; declared names keep their role."""
+    return all(w is not None and w.role is None and isinstance(w.token, Token) and w.token.kind == "WORD" and w.token.value == spelling
+               for w, spelling in ((first, "multiplied"), (second, "by")))
+
+
+def _named(ws: list, arithmetic: bool) -> list:
     """The positions with each plain word that names exactly one input marked with it: a content word the brief puts
     right after an input as written ("the included allowance") names that input, everywhere in the brief, unless it
     names two. A function word never names one (``_FUNCTION_WORDS``: "used plus included" names nothing). Only an
     operand or a term's reference reads the mark; the positions are this read's own."""
+    infix = {w.i for w, after in itertools.pairwise(ws) if _multiplied_by(w, after)} if arithmetic else set()
     named: dict = {}
     for w, after in itertools.pairwise(ws):
+        if after.i in infix:
+            continue
         if w.role is None and w.token.kind == "INPUT" and word(w.token) is None and after.role is None and after.token.kind == "WORD" and word(after.token) not in _FUNCTION_WORDS:
             named.setdefault(word(after.token), set()).add(w.token.value)
     for w in ws:
-        inputs = named.get(word(w.token)) if w.role is None and w.token.kind == "WORD" else None
+        inputs = named.get(word(w.token)) if w.i not in infix and w.role is None and w.token.kind == "WORD" else None
         w.names = next(iter(inputs)) if inputs and len(inputs) == 1 else None
     return ws
 
@@ -453,6 +462,9 @@ def _operator(cur: _Cursor, table: dict) -> str | None:
     """The arithmetic operator at the cursor from ``table``, taken, or None: "divided by" and ``//`` among the
     multiplying ones."""
     mark = _mark(cur.peek())
+    if table is _MULTIPLYING and _multiplied_by(cur.peek(), cur.peek(1)):
+        cur.at += 2
+        return "TIMES"
     if table is _MULTIPLYING and mark == "/" and _mark(cur.peek(1)) == "/":
         cur.at += 2
         return "FLOOR_DIVIDE"
@@ -1001,7 +1013,8 @@ def _rounding(ws: list) -> object | None:
 
 
 def _product(cur: _Cursor) -> object:
-    left = _factor(cur, multiplier=_MULTIPLYING.get(_mark(cur.peek(1))) == "TIMES")
+    times = _MULTIPLYING.get(_mark(cur.peek(1))) == "TIMES" or _multiplied_by(cur.peek(1), cur.peek(2))
+    left = _factor(cur, multiplier=times)
     while (label := _operator(cur, _MULTIPLYING)) is not None:
         left = _joined(label, left, _factor(cur, multiplier=label == "TIMES"))
     return left
@@ -1665,7 +1678,7 @@ def parse(tokens: list, lexicon: object, registers: frozenset | None = None) -> 
     """One tree per sentence, in order; ``registers`` those read (``lexicon.REGISTERS``, every one when None)."""
     regs = frozenset(REGISTERS if registers is None else registers)
     typed, arith = "domains" in regs, "arithmetic" in regs
-    positions = _atoms(tokens, lexicon)
+    positions = _named(_atoms(tokens, lexicon), arith)
     for w in positions:
         w.regs = regs
     return [_sentence(ws, end, typed, arith) for ws, end in _sentences(positions)]

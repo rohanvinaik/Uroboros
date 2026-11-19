@@ -10,13 +10,23 @@ import pytest
 
 from tests.test_build import AGREE
 from tests.test_module_project import read_report, world  # noqa: F401 -- pytest fixture
-from uroboros.harness import module_project, project_translation
+from uroboros.harness import authoring, module_project, project_translation
 from uroboros.semantics.interface import read_interface
 
 LENGTH = {"outcome": "replace", "behavior": {"kind": "tree", "root": {"kind": "length", "parameter": "text"}}}
 MULTIPLY = {"outcome": "replace", "behavior": {"kind": "tree", "root": {
     "kind": "multiply", "left": {"kind": "parameter", "name": "left"}, "right": {"kind": "parameter", "name": "right"}}}}
 STOP = {"decision": "abstain", "reason": "The changed design needs a separate premise judgment."}
+REPLACEMENTS = {"length": LENGTH, "multiply": MULTIPLY}
+READABLE = {"length": "Return the length of text.", "multiply": "Return (left times right)."}
+# Scripted phrasings independent of the archived model and the two reader additions.
+UNREAD = {"length": "Return the code-point count denoted by the notation |text|.",
+          "multiply": "Return the mathematical product written left × right."}
+HISTORICAL = [
+    {"code": "semantics:reference_unresolved", "function": "length",
+     "detail": {"span": "the number", "why": "reference_unresolved"}},
+    {"code": "semantics:unread", "function": "multiply", "detail": {"span": "by right", "why": "unread"}},
+]
 
 
 @pytest.fixture
@@ -36,63 +46,97 @@ def historical():
         return record("report"), record("calls")
 
 
-def test_cli_asks_only_unread_helpers_and_submits_all_functions_to_fresh_review(world, historical):  # noqa: F811
+@pytest.mark.parametrize("fixture_targets", [None, ("length", "multiply"), ("multiply",), ()],
+                         ids=["archived-model-replies", "two-scripted-refusals", "one-scripted-refusal", "no-refusal"])
+def test_cli_asks_only_unread_helpers_and_submits_all_functions_to_fresh_review(world, historical, fixture_targets):  # noqa: F811
     source, root, responses, requests, invoke = world
     report, recorded = historical
     old = report["translation"]
-    assert [call["value"].get("decision") for call in recorded[1:]] == ["dissent", "confirm"]
     source.write_text(old["original"]["prose"])
-    responses.extend([*(call["value"] for call in recorded), LENGTH, MULTIPLY, AGREE, STOP])
+    proposal = copy.deepcopy(recorded[0]["value"])
+    if fixture_targets is None:
+        assert old["residuals"] == HISTORICAL
+        reviews = [call["value"] for call in recorded[1:]]
+        assert [row["decision"] for row in reviews] == ["dissent", "confirm"]
+        current = authoring.draft(old["spec"], recorded[0]["identity"])["residuals"]
+        assert all(finding in HISTORICAL for finding in current)
+        targets = [finding["function"] for finding in current]
+    else:
+        targets = list(fixture_targets)
+        for helper in proposal["helpers"]:
+            name = helper["name"]
+            if name in READABLE:
+                helper["behavior"]["text"] = (UNREAD if name in targets else READABLE)[name]
+        reviews = [{"decision": "confirm", "reason": "The public charge uses three units per character. The two helpers express a character count and an integer product."}]
+    responses.extend([proposal, *reviews, *(REPLACEMENTS[name] for name in targets), *([AGREE] if targets else []), STOP])
     status, _ = invoke(budget=1)
-    assert status == 1 and not responses and len(requests) == 7
+    assert status == 1 and not responses and len(requests) == 2 + len(reviews) + len(targets) + bool(targets)
     first = read_report(root, 0)
-    assert first["translation"]["residuals"] == old["residuals"]
+    initial = first["translation"]
+    if not targets:
+        assert initial["code"] == "build:build_confirm:abstain" and initial["stage"] == "confirmation"
+        assert [call["operation"] for call in initial["calls"]] == [
+            "project_translation", *(["project_translation_review"] * len(reviews)), "build_confirm"]
+        assert not (root / "design_01").exists()
+        return
+    assert [finding["function"] for finding in initial["residuals"]] == targets
     assert "behavior_basis" not in module_project._summary(first)
+    _check_scoped_warrant(first, root / "design_00", targets)
     revised = read_report(root, 1)["translation"]
     assert revised["code"] == "build:build_confirm:abstain" and revised["stage"] == "confirmation"
-    assert revised["behavior_revision"]["targets"] == ["length", "multiply"]
+    assert revised["behavior_revision"]["targets"] == targets
     assert revised["behavior_revision"]["standing"] == "reviewed"
-    left, right, review, local = revised["calls"]
-    assert [c["operation"] for c in (left, right, review, local)] == [
-        "project_behavior_revision", "project_behavior_revision", "project_translation_review", "build_confirm",
-    ]
-    for c, name in ((left, "length"), (right, "multiply")):
+    *scoped, review, local = revised["calls"]
+    assert review["operation"] == "project_translation_review" and local["operation"] == "build_confirm"
+    for c, name in zip(scoped, targets, strict=True):
+        assert c["operation"] == "project_behavior_revision"
         prompt = json.loads(c["request"]["payload"]["messages"][0]["content"])
         assert prompt["function"]["returns"] == "int" and prompt["function"]["name"] == name
         assert [f["function"] for f in prompt["residuals"]] == [name]
     whole = json.loads(review["request"]["payload"]["messages"][0]["content"])
-    assert whole["revision_basis"] == old["identity"] and whole["original"] == source.read_text()
-    assert whole["rendered_functions"][:2] == old["spec"]["functions"][:2]
-    assert [r["prose"] for r in whole["rendered_functions"][2:]] == ["Return the length of text.", "Return (left times right)."]
-    assert whole["revision_prior_authors"] == [first["translation"]["calls"][i]["identity"] for i in (0, 2)]
-    assert all(c["identity"] != review["identity"] for c in first["translation"]["calls"])
+    assert whole["revision_basis"] == initial["identity"] and whole["original"] == source.read_text()
+    assert whole["rendered_functions"] == [
+        {**row, "prose": READABLE[row["name"]]} if row["name"] in targets else row for row in initial["spec"]["functions"]]
+    assert whole["revision_prior_authors"] == [initial["calls"][i]["identity"] for i in (0, -1)]
+    assert all(c["identity"] != review["identity"] for c in initial["calls"])
     assert not (root / "design_01" / "contract.json").exists()
 
 
-def test_sealed_copies_and_recomputed_findings_are_required(tmp_path, historical):
-    report, recorded = historical
+def _check_scoped_warrant(report, directory, targets):
     t = report["translation"]
-    directory = tmp_path / "sealed"
-    directory.mkdir()
-    (directory / "calls.json").write_text(json.dumps(recorded))
     summary = module_project._summary(report, partition_history=True, directory=directory)
     brief = t["original"]["prose"]
     form = project_translation.proposal_form(read_interface(brief))
-    assert project_translation._revision_basis(brief, [summary], form)["targets"] == ["length", "multiply"]
-    for index, key, value in [(2, "identity", recorded[1]["identity"]), (0, "outcome", "refused")]:
-        other = copy.deepcopy(recorded)
-        other[index][key] = value
-        assert project_translation.behavior_basis(t, recorded_calls=other) is None
+    assert project_translation._revision_basis(brief, [summary], form)["targets"] == targets
     for change in ("finding", "reviewer", "brief", "render"):
         stale = copy.deepcopy(summary)
         if change == "finding":
             stale["residuals"][0]["detail"]["span"] = "other"
         elif change == "reviewer":
-            stale["behavior_basis"]["reviewer"] = recorded[1]["identity"]
+            stale["behavior_basis"]["reviewer"] = t["calls"][0]["identity"]
         elif change == "render":
             stale["functions"][0]["prose"] = "Return zero."
         presented = brief + " Changed." if change == "brief" else brief
         assert project_translation._revision_basis(presented, [stale], form) is None
+
+
+def test_archived_record_requires_its_call_copy_and_exact_present_finding_set(tmp_path, historical):
+    report, recorded = historical
+    t = report["translation"]
+    (tmp_path / "calls.json").write_text(json.dumps(recorded))
+    summary = module_project._summary(report, partition_history=True, directory=tmp_path)
+    assert summary["residuals"] == HISTORICAL and summary["behavior_basis"]["reviewer"] == recorded[-1]["identity"]
+    brief = t["original"]["prose"]
+    form = project_translation.proposal_form(read_interface(brief))
+    basis = project_translation._revision_basis(brief, [summary], form)
+    if authoring.draft(t["spec"], recorded[0]["identity"])["residuals"] == HISTORICAL:
+        assert basis["targets"] == ["length", "multiply"]
+    else:
+        assert basis is None
+    for index, key, value in [(2, "identity", recorded[1]["identity"]), (0, "outcome", "refused")]:
+        other = copy.deepcopy(recorded)
+        other[index][key] = value
+        assert project_translation.behavior_basis(t, recorded_calls=other) is None
 
 
 @pytest.mark.parametrize("change", ["approval", "reuse", "swap", "wrong_model", "prompt", "field_type", "trace", "raw_reply", "order"])
