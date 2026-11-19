@@ -1,0 +1,60 @@
+{
+  "format": "uroboros.parser-operand-revision/1",
+  "run_id": "09276d44d3d04d71a14487af38a2b791",
+  "archive_sha256": "de845d8428fcadbb2476cf80e0aca6b8830140bb3e2a67530d14f49213ebab48",
+  "status": "completed",
+  "model_calls": 1,
+  "scope": "One fresh decision follows the 4B's refused formula. The prompt reports its checked type findings and the native form constrains operands. The same unary cases score a standalone executable reference.",
+  "project_review": "unmeasured",
+  "admission": "unmeasured",
+  "delivery": "unmeasured",
+  "conclusion_archive_sha256": "a199a8cdd7e78ec021e89dd468897135968c42a4aa6533e0283c0523504b4197",
+  "construction_archive_sha256": "23d2b1aac1749ae28ad7655303bca3b8731976cccacb1d51f2cda154de7d3d34",
+  "original_identity": {
+    "kind": "model",
+    "model": "qwen3.5:4b",
+    "call": "project_behavior_formula:1ea6aa464fdd43868c27bebf123e2ba1"
+  },
+  "original_raw_sha256": "372441dff46f64eb698a3ff5ae251751b18201784472da1b0d30d9269ab4481b",
+  "request_sha256": "3d4cc4d05050a4d033325ea3611c84eb2d439139cdd86e3a89991e6aa8f5e230",
+  "previous_reading": "a0dd1ef8c0cedba0546b7b571167008b690162b3643f90cc29ae817e469fc69e",
+  "previous_refusals": [
+    {
+      "span": "Refuse with ValueError when: (not (text == ':') or not (split_count(text, ':', 2) == 1)) or (ascii_decimal(component(split_count(text, ':', 2), 0), 3) < ascii_decimal(component(split_count(text, ':', 2), 1), 3))",
+      "why": "typed_literal"
+    },
+    {
+      "span": "Return typed result: ascii_decimal(component(split_count(text, ':', 2), 1), 3) - ascii_decimal(component(split_count(text, ':', 2), 0), 3)",
+      "why": "typed_operand"
+    }
+  ],
+  "original_request_sha256": "1974b00e08e344150b9b42f7432f9d15ecd2bfef1b5f0ec119308ed1224fa0cb",
+  "original_form_sha256": "b4ff2b2cce11fb8428dd00c4d4b82fef68f1930fcdaadcbbdc6ce302ccf9fa29",
+  "operand_form_sha256": "76b410198cb0e6eb828db7e1d83c83684a249b35810c15e4602c37d1896de203",
+  "identity": {
+    "kind": "model",
+    "model": "qwen3.5:4b",
+    "call": "project_behavior_operands:21b207f4c3f1479abc7ce713195de636"
+  },
+  "selection_sha256": "b91282583d738ece32d438d8dfa119ef8708900457fcb995a5ef3ebf534838a3",
+  "cost": {
+    "prompt_eval_count": 3420,
+    "eval_count": 125
+  },
+  "wire_status": "returned",
+  "native_reply_sha256": "1a874368cae44ed79aaee8b7535176f7dd75ade432d475bdb30197fd61cf5255",
+  "native_disposition": "redesign",
+  "formula_selection": {
+    "outcome": "redesign",
+    "reason": "The original specification requires `parse_span` to raise `ValueError` for malformed input (e.g., missing colon, non-numeric characters) or reversed spans. The previous attempt using `try/except` was refused due to environment constraints prohibiting exception handling blocks. Therefore, the function must perform all validation logic explicitly using conditional checks before returning a result. This ensures that invalid inputs trigger an immediate refusal via `raise ValueError`, while valid inputs proceed to arithmetic calculation without attempting conversion first."
+  },
+  "assessment": {
+    "disposition": "redesign",
+    "readability": "unmeasured",
+    "case_status": "unmeasured",
+    "choice": {
+      "outcome": "redesign",
+      "reason": "The original specification requires `parse_span` to raise `ValueError` for malformed input (e.g., missing colon, non-numeric characters) or reversed spans. The previous attempt using `try/except` was refused due to environment constraints prohibiting exception handling blocks. Therefore, the function must perform all validation logic explicitly using conditional checks before returning a result. This ensures that invalid inputs trigger an immediate refusal via `raise ValueError`, while valid inputs proceed to arithmetic calculation without attempting conversion first."
+    }
+  }
+}

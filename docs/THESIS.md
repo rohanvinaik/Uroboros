@@ -34,6 +34,8 @@ In two focused parser decisions the 4B supplied syntactically valid formulas and
 
 The controller now propagates that type distinction into a single follow-up decode. A Boolean validation result can occupy a guard. An integer conversion can occupy a subtraction. The compiler still needs evidence that a conversion is defined wherever evaluation reaches it. The model must choose the checks that establish that evidence and the computation the original brief requires.
 
+The first 4B response to that question asked for explicit validation followed by arithmetic. It requested a redesign even though its current declaration could express both. The next comparison holds the native grammar fixed and explains when an authored guard raises and when the successful expression runs. This tests whether the author recognizes a means of construction already available to it.
+
 A relational witness can identify useful inputs without stating either call's return value. Materializing those points requires fresh bounded execution, with ordered calls, immediate snapshots and the exact source and witness identities retained. The original relation and the resulting point observations remain separate evidence. Confirmed premises decide each point; neither the inequality nor its successful execution supplies an invented expected answer.
 
 K'mon and Code illustrates how a person can organize this inquiry and accumulate competence. Its particular levels, exercise bank, grading options and mastery thresholds are not Uroboros's architecture. Uroboros's questions arise from the current residual problem. A Python beginner's guide similarly supplies concepts and possible distinctions, not executable authority merely because its prose is present in a prompt.

@@ -14,6 +14,8 @@ from uroboros.semantics import formal
 from . import inquiry_schema, module_layout, project_formula
 
 GUIDANCE = (
+    "The express fields construct executable control flow under the current signature. "
+    "A true refuse_when guard raises ValueError immediately, and result runs only after every guard is false. "
     "Write one typed expression per field. Each refuse_when entry is a Boolean test, checked in order. "
     "An integer comparison takes two integers. split_count(text, delimiter, limit) is the number of fields, "
     "saturated at limit plus one. When the count equals that limit, component(text, delimiter, index) "
