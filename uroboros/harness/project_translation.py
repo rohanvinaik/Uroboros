@@ -44,6 +44,7 @@ from . import (
     module_layout,
     project_behavior,
     project_partition,
+    project_review,
     repair,
 )
 
@@ -216,7 +217,7 @@ def translate(brief: str, directory: Path, model_key: str, previous: list, chat=
         rendered = {"rendered_functions": functions, "expression_helper_calls": relationships}
     else:
         rendered = {}
-    review = build._review(directory, result, model_key, "project_translation_review", {
+    review = project_review.review(directory, result, model_key, {
         "task": "Independently compare this proposal and its rendered public interface with the entire original brief. Check behavior, exceptions, input alphabet, boundaries, public interfaces and effects. Confirm only if the assembled design covers the brief. On dissent, give one concrete Python call, command argv, or public import. State what the brief requires there, what the proposal permits, and the missing case if relevant.",
         "original": brief, "interface_reading": reading, "proposal": choice,
         "public_interface": _public_interface(choice["public"], cli),

@@ -14,8 +14,14 @@ from uroboros.harness import local_calls, project_translation
 ARCHIVES = Path(__file__).parents[1] / "experiments/project-20261118/results"
 
 
-def review_only(tmp_path, choice, reason="The brief does not give this operation."):
-    return project_translation.translate(BRIEF, tmp_path, MODEL, [], _chat(choice, {"decision": "dissent", "reason": reason}))
+def review_only(tmp_path, choice, reason=None):
+    review = {"decision": "abstain", "reason": "No judgment supplied."}
+    if reason:
+        review = {"decision": "dissent", "reason": reason, "objection": {
+            "surface": "python_call", "brief_quote": "Return that count plus one with measure.",
+            "witness": {"function": "measure", "argument": "abc", "proposal_quote": "Return width(text)."},
+            "expected": "4", "discrepancy": "3"}}
+    return project_translation.translate(BRIEF, tmp_path, MODEL, [], _chat(choice, review))
 
 
 def test_historical_proposals_are_outside_the_actual_new_wire_form(tmp_path):
@@ -58,7 +64,7 @@ def test_distinguished_public_has_one_string_parameter_and_no_second_identity(tm
 
 def test_actual_review_exposes_call_import_arity_and_exact_streams(tmp_path):
     reason = "The input 'abc' requires 4 but the proposed expression permits 3."
-    sent = proposal()
+    sent = proposal(measure="Return width(text).")
     result = review_only(tmp_path, sent, reason)
     assert result["code"] == "build:project_translation_review:dissent"
     assert result["residuals"][-1]["detail"] == reason
@@ -151,8 +157,8 @@ def test_string_declaration_is_rendered_with_one_precise_result_to_the_independe
     chosen["public"].update(name="label", parameter="word", return_type="str")
     chosen["command"]["module"] = "labels"
     reason = "The original brief does not decide what label('') should return."
-    result = project_translation.translate(brief, tmp_path, MODEL, [], _chat(chosen, {"decision": "dissent", "reason": reason}))
-    assert result["code"] == "build:project_translation_review:dissent"
+    result = project_translation.translate(brief, tmp_path, MODEL, [], _chat(chosen, {"decision": "abstain", "reason": reason}))
+    assert result["code"] == "build:project_translation_review:abstain"
     first, second = result["calls"]
     assert first["identity"]["call"] != second["identity"]["call"]
     request = json.loads(second["request"]["payload"]["messages"][0]["content"])

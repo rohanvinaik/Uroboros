@@ -264,7 +264,11 @@ def test_abstention_and_basis_changes_consume_no_new_calls(world):
 def test_review_dissent_reaches_next_translation_as_the_recorded_distinction(world):
     _, root, responses, requests, invoke = world
     counterexample = "A direct measure('abc') call should return 4. This proposal instead permits 3."
-    responses.extend([proposal(measure="Return width(text)."), {"decision": "dissent", "reason": counterexample}, ABSTAIN])
+    objection = {"surface": "python_call", "brief_quote": "Return that count plus one with measure.",
+                 "witness": {"function": "measure", "argument": "abc", "proposal_quote": "Return width(text)."},
+                 "expected": "4", "discrepancy": "3"}
+    responses.extend([proposal(measure="Return width(text)."),
+                      {"decision": "dissent", "reason": counterexample, "objection": objection}, ABSTAIN])
     status, receipt = invoke()
     assert status == 1 and receipt["code"] == "project:translation_abstained" and len(requests) == 3
     first = read_report(root, 0)
@@ -273,6 +277,7 @@ def test_review_dissent_reaches_next_translation_as_the_recorded_distinction(wor
     [previous] = next_request["previous_attempts"]
     assert previous["residuals"] == first["translation"]["residuals"]
     assert previous["residuals"][0]["detail"] == counterexample
+    assert previous["residuals"][0]["objection"] == objection
     assert previous["identity"] == first["translation"]["identity"]
 
 
