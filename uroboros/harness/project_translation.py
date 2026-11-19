@@ -277,8 +277,9 @@ def translate(brief: str, directory: Path, model_key: str, previous: list, chat=
         request["required_layout_revision"] = {
             "evidence": {key: value for key, value in partition.items() if key != "basis"},
             "task": "The previous design put every function in the command module. In a full redesign, "
-                    "give public a separate_module or provide one "
-                    "separate_helper and list each other helper once. You may abstain.",
+                    "give public a separate_module or set separate_first_helper to true and put the helper to separate "
+                    "first in helpers. Its implementation_module suggests the distinct module name. Declare each "
+                    "helper once in helpers. You may abstain.",
         }
     if taste:
         request["design_guidance"] = (

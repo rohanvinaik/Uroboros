@@ -28,7 +28,9 @@ ARCHIVES = Path(__file__).parents[1] / "experiments/project-20261118/results"
 @pytest.mark.parametrize("run", ["hard-03", "control-02"])
 def test_archived_single_module_designs_cannot_be_repeated_by_rewording(tmp_path, run):
     with tarfile.open(ARCHIVES / ("local4b-" + run) / "evidence.tar.gz") as archive:
-        report = json.load(archive.extractfile("campaign/project/design_00/report.json"))
+        member = archive.extractfile("campaign/project/design_00/report.json")
+        assert member is not None
+        report = json.load(member)
     previous = report["translation"]
     raw = previous["calls"][0]["value"]
     summary = {"code": report["code"], "layout": previous["layout"], "cli": previous["cli"], "identity": previous["identity"]}
@@ -43,10 +45,11 @@ def test_archived_single_module_designs_cannot_be_repeated_by_rewording(tmp_path
     assert local_calls.matches(stop, form)
     for owner in ("public", "helper"):
         fresh = copy.deepcopy(changed)
-        row = fresh["public"] if owner == "public" else fresh["helpers"].pop(0)
-        row["separate_module"] = row.pop("implementation_module")
-        if owner == "helper":
-            fresh["separate_helper"] = row
+        if owner == "public":
+            row = fresh["public"]
+            row["separate_module"] = row.pop("implementation_module")
+        else:
+            fresh["separate_first_helper"] = True
         assert local_calls.matches(fresh, form)
         resolved = project_partition.resolve(fresh)
         checked, _, layout, cli = project_translation._declarations(resolved)
@@ -63,18 +66,18 @@ def test_partition_is_a_fresh_binding_warrant_and_never_a_generic_ban():
     assert project_partition.constraint([{"code": "project:semantic_residual", "layout": same, "cli": cli}]) is None
     assert project_partition.constraint([{"code": "layout:module_count"}]) is None
     origin = {"code": "layout:module_count", "identity": "old", "layout": same, "cli": cli}
-    assert project_partition.constraint([{}, origin])["design"] == 1
+    warrant = project_partition.constraint([{}, origin])
+    assert warrant is not None and warrant["design"] == 1
     assert module_layout.check_bindings(same, cli)["detail"] == "1"
 
 
 def test_named_helper_is_available_at_its_proposed_noncolliding_module():
     choice = proposal()
-    helper = choice["helpers"].pop()
-    helper["separate_module"] = helper.pop("implementation_module")
-    choice["separate_helper"] = helper
+    choice["separate_first_helper"] = True
+    before = copy.deepcopy(choice)
     resolved = project_partition.resolve(choice)
-    assert resolved["helpers"][0]["implementation_module"] == "width_logic"
-    assert choice["separate_helper"] is helper and "implementation_module" not in helper
+    assert resolved["helpers"] == before["helpers"] and resolved["public"] == before["public"]
+    assert "separate_first_helper" not in resolved and choice == before
 
 
 def test_distinguished_public_owner_avoids_case_collisions_and_keeps_other_bindings():
@@ -94,9 +97,7 @@ def test_resolved_design_and_warrant_reach_review_and_ordinary_authoring(tmp_pat
     prior = [{"code": "layout:module_count", "identity": "old", "cli": cli,
               "layout": {"measure": cli["module"], "width": cli["module"]}}]
     first["public"]["implementation_module"] = cli["module"]
-    helper = first["helpers"].pop()
-    helper["separate_module"] = helper.pop("implementation_module")
-    first["separate_helper"] = helper
+    first["separate_first_helper"] = True
     record = project_translation.translate(BRIEF, tmp_path, MODEL, prior, _chat(first, AGREE, AGREE, AGREE))
     assert record["code"] == "project:ready", record["residuals"]
     assert record["partition_constraint"]["proposal"] == "old"
@@ -104,6 +105,97 @@ def test_resolved_design_and_warrant_reach_review_and_ordinary_authoring(tmp_pat
     request = json.loads(record["calls"][1]["request"]["payload"]["messages"][0]["content"])
     assert request["proposal"]["helpers"][0]["implementation_module"] == "width_logic"
     assert record["layout_check"]["edges"] == {"measure_cmd": ["width_logic"], "width_logic": []}
+
+
+def test_guarded_helper_form_requires_one_helper_but_public_owner_allows_none():
+    form = project_partition.wire_form(project_translation.proposal_form(project_translation.read_interface(BRIEF)))
+    helper: dict = {**proposal(), "separate_first_helper": True}
+    assert local_calls.matches(helper, form)
+    assert not local_calls.matches({**helper, "helpers": []}, form)
+    assert not local_calls.matches({**helper, "separate_first_helper": False}, form)
+    assert not local_calls.matches({**helper, "separate_helper": helper["helpers"][0]}, form)
+    with pytest.raises(ValueError, match="layout:partition_choice"):
+        project_partition.resolve({**helper, "helpers": []})
+    with pytest.raises(ValueError, match="layout:partition_choice"):
+        project_partition.resolve({**helper, "separate_helper": helper["helpers"][0]})
+    with pytest.raises(ValueError, match="layout:partition_choice"):
+        project_partition.resolve({**helper, "public": None})
+    public = proposal()
+    public["helpers"] = []
+    public["public"]["separate_module"] = public["public"].pop("implementation_module")
+    assert local_calls.matches(public, form)
+    assert project_partition.resolve(public)["helpers"] == []
+
+
+def test_separated_first_helper_keeps_other_owners_and_ordinary_duplicate_refusal():
+    choice: dict = {**proposal(), "separate_first_helper": True}
+    first = choice["helpers"][0]
+    first["implementation_module"] = "MEASURE_CMD"
+    other = {**first, "name": "other", "implementation_module": "measure_cmd_logic"}
+    choice["helpers"].append(other)
+    before = copy.deepcopy(choice)
+    resolved = project_partition.resolve(choice)
+    assert resolved["helpers"] == [{**first, "implementation_module": "MEASURE_CMD_logic_2"}, other]
+    assert choice == before
+    duplicate = {**choice, "helpers": [first, {**other, "name": first["name"], "prose": "Different behavior."}]}
+    checked, *_ = project_translation._declarations(project_partition.resolve(duplicate))
+    assert checked["code"] == "project:duplicate_binding"
+
+
+@pytest.mark.parametrize("design", ["design_01", "design_02"])
+def test_hard08_old_duplicate_stays_refused_and_cannot_decode_in_new_form(design):
+    run = Path(__file__).parents[1] / ".detective/campaigns/stage20-local4b-hard-08/project"
+    archive = ARCHIVES / "local4b-hard-08/evidence.tar.gz"
+    if archive.is_file():
+        with tarfile.open(archive) as saved:
+            member = saved.extractfile(f"campaign/project/{design}/report.json")
+            assert member is not None
+            report = json.load(member)
+    elif run.is_dir():
+        report = json.loads((run / design / "report.json").read_bytes())
+    else:
+        pytest.skip("sealed hard-08 replay evidence unavailable in this checkout")
+    translation = report["translation"]
+    raw = translation["proposal"]
+    assert raw["helpers"][0]["name"] == raw["separate_helper"]["name"] == "parse_span"
+    assert (raw["helpers"][0]["behavior"] == raw["separate_helper"]["behavior"]) is (design == "design_01")
+    base = project_translation.proposal_form(project_translation.read_interface(translation["original"]["prose"]))
+    assert not local_calls.matches(raw, project_partition.wire_form(base))
+    resolved = project_partition.resolve(raw)
+    assert [row["name"] for row in resolved["helpers"][:2]] == ["parse_span", "parse_span"]
+    checked, *_ = project_translation._declarations(resolved)
+    assert checked["code"] == report["code"] == "project:duplicate_binding"
+    if design == "design_02" and run.is_dir():
+        checkpoint = run / "project.json"
+        before = checkpoint.read_bytes()
+        checkpoint_state, reports = module_project._restore(run.resolve(), json.loads(before)["basis"])
+        assert checkpoint_state["running"] is None and checkpoint.read_bytes() == before
+        assert [row["code"] for row in reports] == [
+            "layout:module_count", "project:duplicate_binding", "project:duplicate_binding",
+        ]
+
+
+def test_new_guarded_whole_design_is_retained_at_resume(world):  # noqa: F811 — pytest fixture
+    _, root, responses, requests, invoke = world
+    initial = proposal()
+    command = initial["command"]["module"]
+    initial["public"]["implementation_module"] = command
+    initial["helpers"][0]["implementation_module"] = command
+    redesign = {**copy.deepcopy(initial), "separate_first_helper": True}
+    blocker = {"outcome": "abstain", "reason": "Review unresolved."}
+    responses.extend((initial, {"outcome": "redesign", "reason": "Redraw the ownership."}, redesign, blocker))
+    status, result = invoke(budget=1)
+    assert status == 1 and not responses
+    translation = read_report(root, 1)["translation"]
+    assert translation["proposal"] == redesign
+    assert translation["layout"] == {"measure": command, "width": command + "_logic"}
+    assert [row["operation"] for row in translation["calls"]] == [
+        "project_partition_selection", "project_translation", "project_translation_review",
+    ]
+    count = len(requests)
+    status, restored = invoke("--resume", budget=1)
+    assert status == 1 and restored == {**result, "restored": True}
+    assert len(requests) == count
 
 
 def retained_partition(tmp_path):

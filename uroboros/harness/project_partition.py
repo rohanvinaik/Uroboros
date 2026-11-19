@@ -5,7 +5,8 @@ Recheck the old binding at this boundary before changing the wire form. The
 repair can move already declared functions as a nonempty subset, with the
 original draft and its call identity retained as hypothesis evidence. A new
 design can also give one function a distinguished owner outside the command
-module through the existing whole-design form.
+module. A separated helper is the first existing entry in the helper list.
+Historical separate_helper replies retain their original declaration order.
 
 The distinguished owner's field is a suggested module name. If it matches the
 command name (including case), allocate a fresh flat Python module for that
@@ -113,8 +114,8 @@ def wire_form(form: dict) -> dict:
             continue
         helpers = fields["helpers"]
         branches.append(_object({**fields, "public": _separate(fields["public"])}))
-        branches.append(_object({**fields, "separate_helper": _separate(helpers["items"]),
-                                 "helpers": {**helpers, "maxItems": helpers["maxItems"] - 1}}))
+        branches.append(_object({**fields, "separate_first_helper": {"enum": [True]},
+                                 "helpers": {**helpers, "minItems": 1}}))
     return {"anyOf": branches}
 
 
@@ -181,8 +182,26 @@ def select(folder, result, model_key, brief, warrant, chat):
 
 def resolve(choice: dict, warrant: dict | None = None) -> dict:
     """Render the distinguished role without changing the raw model evidence."""
-    if choice["outcome"] == "move_owners":
+    if choice.get("outcome") == "move_owners":
         return _move(choice, warrant)
+    if "separate_first_helper" in choice:
+        public, helpers, command = (choice.get(key) for key in ("public", "helpers", "command"))
+        if (choice["separate_first_helper"] is not True or "separate_helper" in choice
+                or choice.get("outcome") not in ("proposed", "composed")
+                or not isinstance(public, dict)
+                or not isinstance(command, dict) or not isinstance(command.get("module"), str)
+                or not isinstance(helpers, list) or not helpers
+                or any(not isinstance(row, dict) or "separate_module" in row
+                       or not isinstance(row.get("implementation_module"), str)
+                       for row in [public, *helpers])):
+            raise ValueError("layout:partition_choice")
+        first, *other = helpers
+        name = _fresh_name(first["implementation_module"], command["module"],
+                           (row["implementation_module"] for row in [public, *other]))
+        fields = {key: value for key, value in choice.items() if key != "separate_first_helper"}
+        return {**fields, "helpers": [{**first, "implementation_module": name}, *other]}
+    # Old guarded wire replies had a separate declaration. Replay it exactly,
+    # including duplicates that the ordinary declaration checker refused.
     public = choice["public"]
     helpers = choice["helpers"]
     separate = choice.get("separate_helper", public)
