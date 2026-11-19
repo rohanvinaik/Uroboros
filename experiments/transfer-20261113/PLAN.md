@@ -111,6 +111,8 @@ The frozen search selected `qthpk`, `voooooooo`, and `zmmkzy2lbia` on its second
 .venv/bin/python -B experiments/transfer-20261113/fresh_exposure.py replay
 ```
 
+The source-exclusion change at `488ca668` changed the fingerprint of `uroboros.harness.contract`, one of the five observer modules recorded in the receipt. The fresh plan refused the earlier receipt. Offline recapture on `a4a2fc08` used the same pinned Qwen tokenizer and executed the archived donor’s reply at the three selected inputs under its confirmed premises. It reproduced all three rule identities, the sham ledger bytes, the held-out input mask, and all 18 first-writer projections across six recipients. The relevant and sham arms again matched on full prompt bytes and tokens, learning-section bytes and tokens, and the request outside that section. Only the contract module fingerprint changed. This replay used zero model calls. [Recaptured observer and comparisons](fresh/first-writer-exposure.json)
+
 ```sh
 .venv/bin/python experiments/transfer-20261113/run_fresh_controlled.py plan --expected-head GATED_SHA --out FRESH_RECIPIENT_PLAN
 "$owned_run" --label fresh-transfer -- .venv/bin/python -B experiments/transfer-20261113/run_fresh_controlled.py run --plan FRESH_RECIPIENT_PLAN --prerequisite RAW_PROJECT_RUN --out FRESH_RECIPIENT_RUN
