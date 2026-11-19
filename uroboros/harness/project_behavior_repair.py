@@ -1,8 +1,10 @@
 """Revise functions with replayed compiler or reader refusals.
 
 ``prepare`` verifies the sealed summary against the old proposal, the fresh
-interface form and fresh authoring residuals. ``revise`` asks at most one local
-question per refused function, bounded by the project declaration limit. It
+interface form and fresh authoring residuals. ``revise`` reserves one decision
+per refused function. A separate design inquiry budget permits a scoped author
+to test its own Python hypothesis before deciding. Each experiment costs one
+additional call. A zero design inquiry budget preserves the decision-only wire. It
 returns a candidate, a request for a new design, or a named stop. The caller
 must review any changed project independently and author it again.
 """
@@ -24,6 +26,7 @@ from . import (
     local_calls,
     premises,
     project_behavior,
+    project_behavior_inquiry,
     project_expression,
     project_fragment,
     repair,
@@ -322,8 +325,17 @@ def _checked_prefix(basis, attempts, functions, directory, result):
     return projection if projection["hypotheses"] else None
 
 
-def revise(brief, basis, directory, result, model_key, chat, guide, *, learning_feedback=None):
-    """Acquire one answer per open function and retain every local decision."""
+def _ask_scoped(directory, result, model_key, chat, name, request, form, prior):
+    """Check the identity before a selection can execute Python or change a design."""
+    call = build._ask(directory, result, model_key, _OPERATION, request, form, chat, name)
+    if call and any(premises.independence(other, call["identity"]) != "known" for other in prior):
+        result["residuals"].append({"code": "project:behavior_revision_reused_identity", "detail": call["identity"], "function": name})
+        return None
+    return call
+
+
+def revise(brief, basis, directory, result, model_key, chat, guide, *, learning_feedback=None, design_inquiry_budget=1):
+    """Acquire a final decision per target and preserve any earlier Python experiments."""
     replacements, identities = {}, []
     functions = {row["name"]: dict(row) for row in basis["functions"]}
     unconfirmed = basis["standing"] == "unconfirmed"
@@ -331,6 +343,14 @@ def revise(brief, basis, directory, result, model_key, chat, guide, *, learning_
     fragments = {}
     prefix = []
     result["behavior_revision"] = {"basis": basis["identity"], "standing": basis["standing"], "targets": basis["targets"], "call_budget": MAX_REVISION_CALLS}
+    if type(design_inquiry_budget) is not int or not 0 <= design_inquiry_budget <= MAX_REVISION_CALLS:
+        code = "project:design_inquiry_budget_invalid"
+        result["residuals"].append({"code": code})
+        return {"outcome": "refused", "code": code}
+    remaining = min(design_inquiry_budget, len(basis["targets"]))
+    result["behavior_revision"].update(decision_budget=len(basis["targets"]), inquiry_budget=remaining,
+                                       call_budget=len(basis["targets"]) + remaining)
+    experiment_authors = []
     for name in basis["targets"]:
         current = functions[name]
         form = _form(current, functions, unconfirmed=unconfirmed)
@@ -341,14 +361,25 @@ def revise(brief, basis, directory, result, model_key, chat, guide, *, learning_
         request = _question(brief, basis, current, functions, guide, form, fragment)
         if learning_feedback:
             request["retained_project_distinctions"] = learning_feedback
-        call = build._ask(directory, result, model_key, _OPERATION, request, form, chat, name)
+        # The fixed-prefix strings use the same native wire grammar as implementation inquiry.
+        experiment = project_behavior_inquiry.offer(current) if remaining and contract.MODELS[model_key]["api"] == "ollama" else None
+        choices = {"anyOf": [experiment["form"], *form["anyOf"]]} if experiment else form
+        initial = {**request, "python_experiment": experiment["guidance"]} if experiment else request
+        prior = [*basis["prior_identities"], *identities, *experiment_authors]
+        call = _ask_scoped(directory, result, model_key, chat, name, initial, choices, prior)
+        if call and experiment and call["value"]["outcome"] == "experiment":
+            origin = call["identity"]
+            observed = project_behavior_inquiry.observe(experiment, call["value"], basis["identity"], origin)
+            experiments = result["behavior_revision"].setdefault("inquiries", [])
+            experiments.append(observed)
+            build._write(directory, "behavior-inquiries", experiments, result)
+            experiment_authors.append(origin)
+            remaining -= 1
+            followup = {**request, "python_observations": project_behavior_inquiry.feedback(observed)}
+            call = _ask_scoped(directory, result, model_key, chat, name, followup, form, [*prior, origin])
         if call is None:
             return {"outcome": "refused", "code": result["residuals"][-1]["code"]}
         identity = call["identity"]
-        if any(premises.independence(other, identity) != "known" for other in [*basis["prior_identities"], *identities]):
-            code = "project:behavior_revision_reused_identity"
-            result["residuals"].append({"code": code, "detail": identity, "function": name})
-            return {"outcome": "refused", "code": code}
         identities.append(identity)
         value = call["value"]
         if value["outcome"] == "complete_fragment" and fragment is not None:
@@ -374,4 +405,6 @@ def revise(brief, basis, directory, result, model_key, chat, guide, *, learning_
     if findings:
         result["residuals"].extend(findings)
         return {"outcome": "refused", "code": "project:semantic_residual"}
-    return {"outcome": "replaced", "choice": choice, "traces": traces, "identities": identities}
+    # The first identity authors the revised draft. Experiment authors also need
+    # independence from its review and confirmation, but did not select a replacement.
+    return {"outcome": "replaced", "choice": choice, "traces": traces, "identities": [*identities, *experiment_authors]}

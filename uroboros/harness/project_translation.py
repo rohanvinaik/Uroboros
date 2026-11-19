@@ -7,6 +7,8 @@ translation, including the CLI and the relationships between helpers, to the
 original brief on every attempt. The ordinary compiler and authoring gate then
 check each function. No acceptance cases or reference implementation enter a
 request. This first project interface supports a flat unary string command.
+The project controller can enable one model-selected Python experiment per
+scoped repair. Direct decision replays default to their original, zero budget.
 
 The decode form declares one public callable with its name, parameter,
 implementation module and prose, an independent command module and error
@@ -300,7 +302,8 @@ def _revision_basis(brief, previous, form):
     return {**prepared, "prior_identities": [*prepared["prior_identities"], *inherited]}
 
 
-def translate(brief: str, directory: Path, model_key: str, previous: list, chat=None, *, taste=False, learning_feedback=None) -> dict:
+def translate(brief: str, directory: Path, model_key: str, previous: list, chat=None, *, taste=False,
+              learning_feedback=None, design_inquiry_budget=0) -> dict:
     reading = read_interface(brief)
     result = {"stage": "proposal", "original": {"prose": brief}, "interface_reading": reading, "calls": [], "artifacts": {},
               "confirmations": [], "residuals": [], "code": "project:proposal_unavailable"}
@@ -345,7 +348,8 @@ def translate(brief: str, directory: Path, model_key: str, previous: list, chat=
     revision = None
     if revision_basis is not None:
         revision = project_behavior_repair.revise(brief, revision_basis, directory, result, model_key, chat,
-                                                  request["behavior"], learning_feedback=learning_feedback)
+                                                  request["behavior"], learning_feedback=learning_feedback,
+                                                  design_inquiry_budget=design_inquiry_budget)
         if revision["outcome"] not in ("redesign", "replaced"):
             code = revision.get("code", "project:behavior_revision_abstained")
             result.update(stage="behavior_revision", code=code)
