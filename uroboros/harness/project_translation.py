@@ -11,8 +11,8 @@ request. This first project interface supports a flat unary string command.
 The decode form declares one public callable with its name, parameter,
 implementation module and prose, an independent command module and error
 convention, and zero to seven other helpers. The composed proposal additionally
-declares each helper's result type and chooses typed expression or verbatim prose
-for each function. Typed expressions must reread as their exact GSE predicate
+declares each helper's result type and chooses a typed expression, a guarded
+result, or verbatim prose for each function. Typed expressions must reread as their exact GSE predicate
 before review. The public parameter is always str. The command exports and calls
 the public declaration by its own name.
 The reviewer receives these concrete bindings and the command's observable
@@ -161,13 +161,15 @@ def translate(brief: str, directory: Path, model_key: str, previous: list, chat=
         result["partition_constraint"] = partition
         form = project_partition.wire_form(form)
     request = {
-        "task": "Design the project from the original brief. Specify each helper in precise executable prose, including refusals, boundary behavior and how its callers use it. Use declared names in prose. Choose simple local module names. Do not write Python bodies.",
+        "task": "Design the project from the original brief. Choose composed behavior when the available typed operations express its exact obligations. Specify each function's result, refusals, boundaries and calls. Use prose where the typed operations cannot state an obligation. Do not write Python bodies.",
         "brief": brief, "interface_reading": reading,
-        "interface": "Declare the exported callable once in public, with its one string parameter and the module that implements it. command.module is the public import and the python -m name. Use the module named by the original brief for that interface, even when the reusable implementation belongs in another module. The command exports the same callable, invokes it with one string, and handles printing and process exits. List any other functions in helpers. All two or three flat modules must be reachable from the command. Invalid arity or ValueError writes error_text and a newline to stderr with error_exit. Abstain if the brief is incompatible.",
+        "interface": "Declare the exported callable once in public, with its one string parameter and the module that implements it. command.module is the public import and the python -m name. Use the module named by the original brief for that interface. The command exports the same callable, invokes it with one string, and handles printing and process exits. Make the two or three flat modules reachable from the command. A separate public implementation module works with no helpers. If a function lives in a separate helper module, its caller must actually call it with declared arguments. Invalid arity or ValueError writes error_text and a newline to stderr with error_exit. Abstain if the brief is incompatible.",
         "reader": "Use simple sentences, for example 'Return x plus 7.' or 'Return scale(x) times n.' Parameter names must match the declarations. Preserve every obligation even where the semantic reader may have to abstain.",
         "behavior": {
-            "form": "Choose outcome composed to give each function a behavior. Each helper then declares return_type. Choose expression when the whole behavior is a result you can express with the steps below, or prose with text for general behavior, including boundaries, domain and refusals. You may mix them across functions. The proposed outcome accepts prose fields directly.",
-            "steps": "List steps in postfix order. parameter pushes a declared input by name, integer pushes its value, length replaces the most recent collection or text value with its integer length, multiply consumes two integers, and call consumes the declared helper inputs in their declaration order and pushes its result. Push arguments before their call. Leave exactly one result. Use only declared inputs and helpers.",
+            "form": "Choose outcome composed and give each function behavior. Each helper declares ordered inputs with exact names and types and a return_type of int or str. Use expression with steps for a result, guarded with condition, exception and steps for a refused region and a result, or prose with text for other behavior. The proposed outcome accepts prose fields directly.",
+            "steps": "List postfix operations. Push operands before their operation, with the left operand first. parameter uses the declared input name, integer uses a literal value, length consumes a string or collection, and multiply and subtract consume integers. A call names a declared helper, consumes its positional arguments in declaration order and pushes its result. Ordinary helper calls can appear in an expression; guarded parsing requires operations on the declared inputs. Leave exactly one result.",
+            "guarded": "condition is a separate postfix program that leaves one boolean. True raises ValueError. False evaluates steps. compare takes two integers and an operator (==, !=, <, <=, >, >=). and and or test their left operand first and short-circuit. not takes one boolean.",
+            "parsing": "split_count consumes text with a literal delimiter and a positive limit. Its count saturates at limit plus one. Comparing it to that limit tests exact arity. component takes text with a literal delimiter and zero-based index. Establish enough components before extracting one. ascii_decimal takes text and max_digits and tests for one through that many ASCII digits, including leading zeroes. Establish that predicate on the same text before to_integer. Delimiters are 1 to 8 characters, limits 1 to 16, indices 0 to 15, and max_digits 1 to 128.",
         },
         "previous_attempts": previous,
     }

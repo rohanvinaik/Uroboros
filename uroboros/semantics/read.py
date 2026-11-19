@@ -15,6 +15,10 @@ A malformed frame is the caller's fault, not the prose's: ValueError, exactly wh
 non-empty ``{name: type}`` of identifiers, each a premises type or ``{"enum": [...]}``), and for ``functions`` that
 are not a list of identifiers. ``trace["trees"]`` holds each tree in ``predicates.canonical`` form; ``trace_hash``
 is the sha256 of the trace's canonical JSON.
+
+An explicit typed-result source marker selects the bounded formal register
+when the caller uses the default registers. Its trace records the same canonical
+claim predicates and exact source spans under ``typed``.
 """
 
 from __future__ import annotations
@@ -24,7 +28,7 @@ import hashlib
 import json
 import re
 
-from uroboros.semantics import basis, claims, emit, parse, tokens
+from uroboros.semantics import basis, claims, emit, formal, parse, tokens
 from uroboros.semantics import lexicon as lexicon_module
 from uroboros.semantics.predicates import canonical
 
@@ -83,7 +87,14 @@ def read(prose: str, frame: dict, lexicon: object = None) -> Reading:
     """The prose read over ``frame`` into contract parts, or refused by span."""
     _check_frame(frame)
     lexicon = lexicon if lexicon is not None else lexicon_module.seed()
+    use_typed = "registers" not in frame
     frame = {"inputs": dict(frame["inputs"]), "functions": list(frame.get("functions", [])), "registers": tuple(sorted(lexicon_module.registers(frame)))}
+    typed = formal.read(prose, frame["inputs"], frame["functions"]) if use_typed else None
+    if typed is not None:
+        parts = emit.emit(typed, {**frame, "prose": prose})
+        trace = {"basis": basis.FINGERPRINT, "lexicon": lexicon.root(), "registers": [*frame["registers"], "typed-result/1"],
+                 "typed": [canonical(claim) for claim in typed]}
+        return Reading(parts["premises"], parts["domain"], parts["frame"], tuple(typed), tuple(parts["refused"]), tuple(parts["non_bearing"]), trace)
     toks = tokens.tokenize(prose, frame)
     trees = parse.parse(toks, lexicon, lexicon_module.registers(frame))
     found = claims.claims(trees, frame)

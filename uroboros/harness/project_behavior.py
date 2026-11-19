@@ -1,9 +1,12 @@
 """Render typed project behavior into the ordinary GSE authoring register.
 
 ``schema() -> dict`` describes a bounded wire choice between verbatim behavior
-prose and a postfix expression. A call consumes its declared positional inputs
-and requires a declared result type. Expression steps consume their operands in
-source order.
+prose, a postfix expression and an expression guarded by a typed ValueError
+condition. A call consumes its declared positional inputs and requires a
+declared result type. Expression steps consume their operands in source order.
+The ordinary helper-call register and the bounded parsing register have
+separate forms. The parsing register checks that each component extraction and
+conversion follows the required arity and ASCII guards.
 
 ``compile_behavior(behavior, *, function, functions)`` takes the exact proposal
 and a mapping from function names to validated declarations with ``inputs`` and
@@ -19,12 +22,18 @@ from __future__ import annotations
 import copy
 from dataclasses import dataclass
 
-from uroboros.semantics import read
+from uroboros.semantics import formal, read
 from uroboros.semantics.predicates import (
     Apply,
     Arithmetic,
+    Comparison,
+    Conditional,
+    Conjunction,
+    Disjunction,
     Literal,
+    Negation,
     Outcome,
+    Refusal,
     Var,
     canonical,
 )
@@ -34,11 +43,17 @@ from . import local_calls
 _MAX_STEPS = 16
 _NAME = {"type": "string", "pattern": "^[A-Za-z_][A-Za-z0-9_]{0,63}$"}
 _INTEGER = {"type": "integer", "minimum": -(2**31), "maximum": 2**31 - 1}
+_DELIMITER = {"type": "string", "minLength": 1, "maxLength": formal.MAX_DELIMITER}
+_COMPARISONS = {"==": {0}, "!=": {-1, 1}, "<": {-1}, "<=": {-1, 0}, ">": {1}, ">=": {0, 1}}
 
 
 def _object(kind: str, **fields: dict) -> dict:
     fields = {"kind": {"enum": [kind]}, **fields}
     return {"type": "object", "properties": fields, "required": list(fields), "additionalProperties": False}
+
+
+def _bounds(minimum: int, maximum: int) -> dict:
+    return {"type": "integer", "minimum": minimum, "maximum": maximum}
 
 
 def schema() -> dict:
@@ -49,10 +64,21 @@ def schema() -> dict:
         _object("length"),
         _object("multiply"),
         _object("call", name=_NAME),
+        _object("split_count", delimiter=_DELIMITER, limit=_bounds(1, formal.MAX_PARTS)),
+        _object("component", delimiter=_DELIMITER, index=_bounds(0, formal.MAX_PARTS - 1)),
+        _object("ascii_decimal", max_digits=_bounds(1, formal.MAX_DIGITS)),
+        _object("to_integer"),
+        _object("compare", operator={"enum": list(_COMPARISONS)}),
+        _object("subtract"),
+        _object("and"),
+        _object("or"),
+        _object("not"),
     ]}
+    program = {"type": "array", "items": steps, "minItems": 1, "maxItems": _MAX_STEPS}
     return {"anyOf": [
         _object("prose", text={"type": "string", "minLength": 1, "maxLength": 2000}),
-        _object("expression", steps={"type": "array", "items": steps, "minItems": 1, "maxItems": _MAX_STEPS}),
+        _object("expression", steps=program),
+        _object("guarded", condition={**program, "maxItems": 32}, exception={"enum": ["ValueError"]}, steps=program),
     ]}
 
 
@@ -60,7 +86,9 @@ def schema() -> dict:
 class _Term:
     prose: str
     kind: str
-    predicate: Apply | Arithmetic | Literal | Var
+    predicate: object
+    notation: str | None = None
+    typed: bool = False
 
 
 def _call(name: str, stack: list[_Term], function: str, functions: dict) -> _Term | str:
@@ -91,13 +119,67 @@ def _operation(kind: str, stack: list[_Term], *, len_shadowed: bool) -> _Term | 
         term = stack.pop()
         if term.kind not in ("str", "list", "tuple", "dict"):
             return "project:behavior_length_type"
-        return _Term(f"the length of {term.prose}", "int", Apply("len", (term.predicate,)))
+        notation = None if term.notation is None else f"size({term.notation})"
+        return _Term(f"the length of {term.prose}", "int", Apply("len", (term.predicate,)), notation, term.typed)
     if len(stack) < 2:
         return "project:behavior_operand_count"
     right, left = stack.pop(), stack.pop()
     if left.kind != "int" or right.kind != "int":
         return "project:behavior_multiply_type"
-    return _Term(f"({left.prose} times {right.prose})", "int", Arithmetic("*", (left.predicate, right.predicate)))
+    notation = None if left.notation is None or right.notation is None else f"({left.notation} * {right.notation})"
+    return _Term(f"({left.prose} times {right.prose})", "int", Arithmetic("*", (left.predicate, right.predicate)),
+                 notation, left.typed or right.typed)
+
+
+def _intrinsic(step: dict, stack: list[_Term]) -> _Term | str:
+    if not stack:
+        return "project:behavior_operand_count"
+    arg = stack.pop()
+    if arg.notation is None or arg.kind != "str":
+        return "project:behavior_string_operation_type"
+    name = step["kind"]
+    extras: tuple = ()
+    result_type = "int"
+    if name == "to_integer":
+        name = "integer"
+    elif name == "ascii_decimal":
+        result_type = "bool"
+        extras = (Literal(step["max_digits"], "int"),)
+    else:
+        field = "index" if name == "component" else "limit"
+        result_type = "str" if name == "component" else "int"
+        extras = (Literal(step["delimiter"], "str"), Literal(step[field], "int"))
+    suffix = "".join(f", {extra.value!r}" for extra in extras)
+    notation = f"{name}({arg.notation}{suffix})"
+    return _Term(notation, result_type, Apply("@" + name, (arg.predicate, *extras)), notation, True)
+
+
+def _combine(step: dict, stack: list[_Term]) -> _Term | str:
+    kind = step["kind"]
+    if len(stack) < (1 if kind == "not" else 2):
+        return "project:behavior_operand_count"
+    right = stack.pop()
+    if kind == "not":
+        if right.kind != "bool" or right.notation is None:
+            return "project:behavior_condition_type"
+        notation = f"(not {right.notation})"
+        return _Term(notation, "bool", Negation(right.predicate), notation, True)
+    left = stack.pop()
+    if left.notation is None or right.notation is None:
+        return "project:behavior_typed_helper_call"
+    if kind in ("and", "or"):
+        if left.kind != "bool" or right.kind != "bool":
+            return "project:behavior_condition_type"
+        connective = Conjunction if kind == "and" else Disjunction
+        notation = f"({left.notation} {kind} {right.notation})"
+        return _Term(notation, "bool", connective((left.predicate, right.predicate)), notation, True)
+    if left.kind != "int" or right.kind != "int":
+        return "project:behavior_comparison_type" if kind == "compare" else "project:behavior_subtract_type"
+    op = step["operator"] if kind == "compare" else "-"
+    notation = f"({left.notation} {op} {right.notation})"
+    if kind == "compare":
+        return _Term(notation, "bool", Comparison(left.predicate, right.predicate, frozenset(_COMPARISONS[op])), notation, True)
+    return _Term(notation, "int", Arithmetic("-", (left.predicate, right.predicate)), notation, True)
 
 
 def _step(step: dict, stack: list[_Term], function: str, functions: dict) -> _Term | str:
@@ -107,18 +189,34 @@ def _step(step: dict, stack: list[_Term], function: str, functions: dict) -> _Te
         name = step["name"]
         if name not in inputs:
             return "project:behavior_unknown_parameter"
-        return _Term(name, inputs[name], Var(name, inputs[name]))
+        return _Term(name, inputs[name], Var(name, inputs[name]), name)
     if kind == "integer":
         value = step["value"]
-        return _Term(str(value), "int", Literal(value, "int"))
+        return _Term(str(value), "int", Literal(value, "int"), str(value))
     if kind == "call":
         return _call(step["name"], stack, function, functions)
+    if kind in ("split_count", "component", "ascii_decimal", "to_integer"):
+        return _intrinsic(step, stack)
+    if kind in ("compare", "subtract", "and", "or", "not"):
+        return _combine(step, stack)
     return _operation(kind, stack, len_shadowed="len" in inputs or "len" in functions)
 
 
 def _refuse(function: str, code: str, detail: object, trace: dict | None = None) -> dict:
     return {"outcome": "refused", "prose": None, "trace": trace,
             "residuals": [{"code": code, "detail": detail, "function": function}]}
+
+
+def _program(steps: list, section: str, function: str, functions: dict, trace: dict) -> _Term | dict:
+    stack: list[_Term] = []
+    for number, step in enumerate(steps):
+        term = _step(step, stack, function, functions)
+        if isinstance(term, str):
+            return _refuse(function, term, {"section": section, "index": number, "step": step}, trace)
+        stack.append(term)
+    if len(stack) != 1:
+        return _refuse(function, "project:behavior_result_count", {"section": section, "count": len(stack)}, trace)
+    return stack.pop()
 
 
 def compile_behavior(behavior: object, *, function: str, functions: dict) -> dict:
@@ -128,25 +226,32 @@ def compile_behavior(behavior: object, *, function: str, functions: dict) -> dic
     trace = {"proposal": copy.deepcopy(behavior)}
     if behavior["kind"] == "prose":
         return {"outcome": "rendered", "prose": behavior["text"], "trace": trace, "residuals": []}
-    stack: list[_Term] = []
-    for number, step in enumerate(behavior["steps"]):
-        term = _step(step, stack, function, functions)
-        if isinstance(term, str):
-            return _refuse(function, term, {"index": number, "step": step}, trace)
-        stack.append(term)
-    if len(stack) != 1:
-        return _refuse(function, "project:behavior_result_count", len(stack), trace)
-    term = stack.pop()
+    term = _program(behavior["steps"], "result", function, functions, trace)
+    if isinstance(term, dict):
+        return term
     declaration = functions[function]
     if declaration.get("returns", term.kind) != term.kind:
         return _refuse(function, "project:behavior_result_type",
                        {"expected": declaration["returns"], "actual": term.kind}, trace)
+    program: list = [Outcome(term.predicate)]
     prose = f"Return {term.prose}."
+    if term.typed or behavior["kind"] == "guarded":
+        if term.notation is None:
+            return _refuse(function, "project:behavior_typed_helper_call", "result", trace)
+        prose = formal.RETURN + term.notation
+    if behavior["kind"] == "guarded":
+        condition = _program(behavior["condition"], "condition", function, functions, trace)
+        if isinstance(condition, dict):
+            return condition
+        if condition.kind != "bool" or condition.notation is None:
+            return _refuse(function, "project:behavior_condition_type", condition.kind, trace)
+        program.insert(0, Conditional(Conjunction((condition.predicate,)), Refusal(Literal("ValueError", "exception"))))
+        prose = formal.REFUSE + condition.notation + "\n" + prose
     reading = read(prose, {"inputs": declaration["inputs"], "functions": list(functions)})
-    expected = canonical(Outcome(term.predicate))
+    expected = [canonical(predicate) for predicate in program]
     interpreted = [canonical(claim.predicate) for claim in reading.claims]
-    trace.update(prose=prose, expected=expected, interpreted=interpreted,
+    trace.update(prose=prose, expected=expected[0] if len(expected) == 1 else expected, interpreted=interpreted,
                  reader=reading.trace, refused=list(reading.refused), non_bearing=list(reading.non_bearing))
-    if reading.premises is None or interpreted != [expected]:
+    if reading.premises is None or interpreted != expected:
         return _refuse(function, "project:behavior_unrepresented", prose, trace)
     return {"outcome": "rendered", "prose": prose, "trace": trace, "residuals": []}

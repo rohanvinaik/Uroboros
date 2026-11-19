@@ -173,6 +173,38 @@ def _len_call(node: ast.AST) -> bool:
     return isinstance(node, ast.Call) and isinstance(node.func, ast.Name) and node.func.id == "len"
 
 
+def _split_profile(node: ast.AST, inputs: dict) -> tuple[str, int] | None:
+    """Recognize a bounded exact-arity comparison in an emitted premise."""
+    if not isinstance(node, ast.Compare) or len(node.ops) != 1 or not isinstance(node.ops[0], ast.Eq | ast.NotEq):
+        return None
+    measured, literal = node.left, node.comparators[0]
+    if not _len_call(measured) or not isinstance(measured, ast.Call) or len(measured.args) != 1:
+        return None
+    if not isinstance(literal, ast.Constant) or type(literal.value) is not int or not 1 <= literal.value <= 16:
+        return None
+    split = measured.args[0]
+    if not isinstance(split, ast.Call) or len(split.args) != 2 or split.keywords or not isinstance(split.func, ast.Attribute) or split.func.attr != "split":
+        return None
+    receiver, (delimiter, limit) = split.func.value, split.args
+    if not isinstance(receiver, ast.Name) or inputs.get(receiver.id) != "str":
+        return None
+    if not isinstance(delimiter, ast.Constant) or type(delimiter.value) is not str or not 1 <= len(delimiter.value) <= 8:
+        return None
+    if not isinstance(limit, ast.Constant) or type(limit.value) is not int or limit.value != literal.value:
+        return None
+    return delimiter.value, literal.value
+
+
+def _split_seeds(delimiter: str, arity: int) -> list[str]:
+    """Candidate points on and beside an exact split arity; no outcome is assigned."""
+    digits = [digit for digit in "0123456789" if digit not in delimiter]
+    low, high = digits[0], digits[-1]
+    uniform = [delimiter.join([digit] * arity) for digit in (low, high)]
+    varied = [delimiter.join(high if i == change else low for i in range(arity)) for change in range(arity)]
+    empty = [delimiter.join("" if i == change else low for i in range(arity)) for change in range(arity)]
+    return [*uniform, *varied, *empty, delimiter.join([low] * (arity - 1)), delimiter.join([low] * (arity + 1))]
+
+
 def _own_constants(compiled: dict, node: dict) -> dict:
     """The constants one function's premises name: ``{"numbers", "strings", "lengths"}``, each sorted. Numbers from the
     rules' and relations' conditions and every numeric literal (a negated one negative); strings likewise; lengths,
@@ -180,6 +212,7 @@ def _own_constants(compiled: dict, node: dict) -> dict:
     numbers: list = []
     strings: list = []
     lengths: list = []
+    split_profiles: set[tuple[str, int]] = set()
     conditions = [c for item in [*compiled["rules"], *compiled["relations"]] for c in item["when"]]
     for _name, _op, value in conditions:
         (numbers if _number(value) else strings if isinstance(value, str) else []).append(value)
@@ -194,10 +227,14 @@ def _own_constants(compiled: dict, node: dict) -> dict:
             elif isinstance(sub, ast.UnaryOp) and isinstance(sub.op, ast.USub) and isinstance(sub.operand, ast.Constant) and _number(sub.operand.value):
                 numbers.append(-sub.operand.value)
             elif isinstance(sub, ast.Compare):
+                profile = _split_profile(sub, compiled["inputs"])
+                if profile is not None:
+                    split_profiles.add(profile)
                 sides = [sub.left, *sub.comparators]
                 if any(_len_call(side) for side in sides):
                     lengths += [side.value for side in sides if isinstance(side, ast.Constant) and isinstance(side.value, int) and not isinstance(side.value, bool)]
-    return {"numbers": sorted(set(numbers)), "strings": sorted(set(strings)), "lengths": sorted(set(lengths))}
+    return {"numbers": sorted(set(numbers)), "strings": sorted(set(strings)), "lengths": sorted(set(lengths)),
+            "split_profiles": sorted(split_profiles)[:8]}
 
 
 def _constants(contract: dict, compiled: dict, node: dict) -> dict:
@@ -729,6 +766,13 @@ def _candidates(contract: dict, compiled: dict, node: dict, rng: random.Random, 
         rule_columns = [sample.get(name) or columns[i][:3] for i, name in enumerate(names)]
         rule_points = _product(names, rule_columns, POOL, rng, keep)
     pool = _product(names, columns, POOL, rng, keep)
+    profiles = constants["split_profiles"][:8]
+    if profiles:
+        seeds = list(dict.fromkeys(seed for delimiter, arity in profiles for seed in _split_seeds(delimiter, arity)))
+        baseline = {name: column[0] for name, column in zip(names, columns, strict=True)}
+        string_names = [name for name in names if compiled["inputs"][name] == "str"]
+        structured = [{**baseline, name: seed} for seed in seeds for name in string_names]
+        pool = _spread([point for point in structured if keep(point)], POOL) + pool
     return rule_points, pool
 
 

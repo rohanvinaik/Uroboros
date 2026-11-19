@@ -2,7 +2,14 @@ import ast
 
 import pytest
 
-from uroboros.harness import authoring, contract, premises, project_behavior
+from tests.test_build import AGREE, MODEL, _chat
+from uroboros.harness import (
+    authoring,
+    contract,
+    premises,
+    project_behavior,
+    project_translation,
+)
 from uroboros.harness.local_calls import matches
 
 AUTHOR = {"kind": "model", "model": "local-proposer", "call": "proposal"}
@@ -113,3 +120,84 @@ def test_builtin_length_does_not_create_dependency_on_a_declared_len():
         {"kind": "parameter", "name": "label"}, {"kind": "length"},
     ]}, function="score", functions={**FUNCTIONS, "len": FUNCTIONS["measure"]})
     assert compiled["residuals"][0]["code"] == "project:behavior_shadowed_length"
+
+
+def _field(index, *, delimiter="~"):
+    return [{"kind": "parameter", "name": "label"}, {"kind": "component", "delimiter": delimiter, "index": index}]
+
+
+def _guarded_difference():
+    arity = [
+        {"kind": "parameter", "name": "label"},
+        {"kind": "split_count", "delimiter": "~", "limit": 3},
+        {"kind": "integer", "value": 3},
+        {"kind": "compare", "operator": "!="},
+    ]
+    condition = arity
+    for index in range(3):
+        condition += [*_field(index), {"kind": "ascii_decimal", "max_digits": 4}, {"kind": "not"}, {"kind": "or"}]
+    return {"kind": "guarded", "exception": "ValueError", "condition": condition, "steps": [
+        *_field(0), {"kind": "to_integer"}, *_field(2), {"kind": "to_integer"}, {"kind": "subtract"},
+    ]}
+
+
+def test_guarded_behavior_reaches_the_original_premise_decider_and_authoring_gate():
+    compiled = project_behavior.compile_behavior(_guarded_difference(), function="score", functions=FUNCTIONS)
+    assert compiled["outcome"] == "rendered", compiled
+    assert compiled["trace"]["expected"] == compiled["trace"]["interpreted"]
+    spec = {"path": "component_delta.py", "doc": "Compare two components in a delimited record.",
+            "functions": [{"name": "score", "prose": compiled["prose"], **FUNCTIONS["score"]}]}
+    drafted = authoring.draft(spec, AUTHOR)
+    assert drafted["outcome"] == "drafted", drafted["residuals"]
+    status, seated = premises.confirm(drafted["contract"], "score", "Independently reviewed.", {**AUTHOR, "call": "review"})
+    assert status == "confirmed"
+    finalized = authoring.finalize(seated)
+    assert finalized["outcome"] == "written", finalized["residuals"]
+    artifact = finalized["contract"]
+    assert finalized["derivations"][0]["kind"] == "refusal_definition"
+    reference = premises.reference(artifact, "score")
+    assert reference is not None
+    assert reference("11~0~4") == 7
+    assert reference("0009~17~10") == -1
+    malformed = ("", "1~2", "1~2~3~4", "1~~3", "1~2~", "1~2~٣", "１~2~3", "1~2~+3", "1~2~00003", "1~2~ 3")
+    for label in malformed:
+        with pytest.raises(ValueError):
+            reference(label)
+    verdict = premises.decide_witness(artifact, "score", {"id": "bool", "call": "score(True)", "observed": {"raises": "ValueError"}})
+    assert verdict["verdict"] == "outside_domain"
+
+
+def test_guarded_public_function_reaches_a_two_module_project(tmp_path):
+    brief = "Expose score(label: str) -> int from the importable module field_command."
+    choice = {"outcome": "composed", "helpers": [],
+              "public": {"name": "score", "parameter": "label", "return_type": "int",
+                         "implementation_module": "field_math", "behavior": _guarded_difference()},
+              "command": {"module": "field_command", "error_text": "Bad record", "error_exit": 4}}
+    result = project_translation.translate(brief, tmp_path, MODEL, [], _chat(choice, AGREE, AGREE))
+    assert result["code"] == "project:ready", result["residuals"]
+    assert result["layout_check"]["edges"] == {"field_command": ["field_math"], "field_math": []}
+    assert result["behavior_traces"]["score"]["proposal"] == choice["public"]["behavior"]
+
+
+def test_guard_order_must_establish_partial_operations_before_use():
+    choice = _guarded_difference()
+    condition = choice["condition"]
+    choice["condition"] = [*condition[4:8], *condition[:4], *condition[8:]]
+    compiled = project_behavior.compile_behavior(choice, function="score", functions=FUNCTIONS)
+    assert compiled["outcome"] == "refused"
+    assert any(finding["why"] == "typed_unchecked_component" for finding in compiled["trace"]["refused"])
+
+
+def test_integer_conversion_requires_ascii_even_without_splitting():
+    proposal = {"kind": "expression", "steps": [{"kind": "parameter", "name": "label"}, {"kind": "to_integer"}]}
+    compiled = project_behavior.compile_behavior(proposal, function="score", functions=FUNCTIONS)
+    assert compiled["outcome"] == "refused"
+    assert compiled["trace"]["refused"][0]["why"] == "typed_unchecked_integer"
+
+
+@pytest.mark.parametrize("field,value", [("index", True), ("index", 16), ("delimiter", ""), ("delimiter", "123456789")])
+def test_component_schema_rejects_invalid_bounds(field, value):
+    proposal = _guarded_difference()
+    proposal["steps"][1][field] = value
+    compiled = project_behavior.compile_behavior(proposal, function="score", functions=FUNCTIONS)
+    assert compiled["residuals"][0]["code"] == "project:behavior_shape"

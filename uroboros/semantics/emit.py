@@ -64,10 +64,13 @@ from __future__ import annotations
 import copy
 import re
 
+from uroboros.semantics import formal
 from uroboros.semantics.predicates import (
     Apply,
     Arithmetic,
     Comparison,
+    Conjunction,
+    Disjunction,
     Index,
     Interval,
     Literal,
@@ -139,6 +142,17 @@ def python(term: object, top: bool = False) -> str:
         left, right = term.operands
         text = f"{python(left)} {term.op} {python(right)}"
         return text if top else f"({text})"
+    if isinstance(term, Apply) and term.callee == "@integer":
+        return f"int({python(term.args[0])})"
+    if isinstance(term, Apply) and term.callee == "@component":
+        subject, delimiter, index = (python(arg) for arg in term.args)
+        return f"({subject}).split({delimiter}, {formal.MAX_PARTS})[{index}]"
+    if isinstance(term, Apply) and term.callee == "@split_count":
+        subject, delimiter, limit = (python(arg) for arg in term.args)
+        return f"len(({subject}).split({delimiter}, {limit}))"
+    if isinstance(term, Apply) and term.callee == "@ascii_decimal":
+        subject, limit = (python(arg) for arg in term.args)
+        return f"(0 < len({subject}) <= {limit} and ({subject}).isascii() and ({subject}).isdecimal())"
     if isinstance(term, Apply) and term.callee in _LIBRARY:
         return _LIBRARY[term.callee].format(*(python(a) for a in term.args))
     if isinstance(term, Apply):
@@ -170,6 +184,16 @@ def _part(part: object, negated: bool) -> str:
     _line in text.split('\\n'))``)."""
     if isinstance(part, Negation):
         return _part(part.part, not negated)
+    if isinstance(part, Conjunction | Disjunction):
+        connector = " and " if isinstance(part, Conjunction) else " or "
+        text = "(" + connector.join(_part(term, False) for term in part.parts) + ")"
+        return f"not {text}" if negated else text
+    if isinstance(part, Apply) and part.callee == "@ascii_decimal":
+        text = python(part)
+        return f"not {text}" if negated else text
+    if isinstance(part, Var) and part.type == "bool":
+        text = python(part)
+        return f"not {text}" if negated else text
     if isinstance(part, Interval):
         return f"not ({_range(part)})" if negated else _range(part)
     if isinstance(part, TypeAssertion):
@@ -281,7 +305,7 @@ def _consequent(claim: object) -> object:
 def _ruled(claim: object) -> bool:
     """Whether a rule claim is a rule in the premises form: one input against literals, a literal outcome (pure)."""
     parts = claim.predicate.condition.parts
-    return _literal(claim.predicate.consequent) and all(isinstance(c, Comparison) and isinstance(c.lhs, Var) and isinstance(c.rhs, Literal) for c in parts)
+    return claim.provenance.get("register") != "typed-result/1" and _literal(claim.predicate.consequent) and all(isinstance(c, Comparison) and isinstance(c.lhs, Var) and isinstance(c.rhs, Literal) for c in parts)
 
 
 def _condition(condition: object) -> str:
