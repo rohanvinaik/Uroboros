@@ -1,0 +1,5 @@
+Build a local Python command called zone_slots. A zone has one digit for its row count, a lowercase x, and one digit for its column count. Both digits are ASCII characters 1 through 9. The number of zones is the row count multiplied by the column count.
+
+Expose the pure function measure(text: str) -> int from the importable module zone_slots. A valid string returns the exact integer zone count. Every malformed string raises ValueError. The function prints nothing. Keep reusable computation in a separate Python module and call it from the public function. Deliver two or three flat Python application modules with only standard-library dependencies.
+
+From the project directory, python -m zone_slots with exactly one valid argument prints the decimal result followed by a newline, leaves standard error empty and exits zero. For malformed input or any other argument count, exit two, leave standard output empty and write exactly "invalid zone shape" followed by a newline to standard error.

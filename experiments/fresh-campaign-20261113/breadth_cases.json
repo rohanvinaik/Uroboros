@@ -1,0 +1,1099 @@
+{
+  "rounded_blocks": [
+    {
+      "id": "zero",
+      "interface": "api",
+      "argument": 0,
+      "returns": 0
+    },
+    {
+      "id": "one",
+      "interface": "api",
+      "argument": 1,
+      "returns": 1
+    },
+    {
+      "id": "exact",
+      "interface": "api",
+      "argument": 35,
+      "returns": 7
+    },
+    {
+      "id": "after",
+      "interface": "api",
+      "argument": 36,
+      "returns": 8
+    },
+    {
+      "id": "before",
+      "interface": "api",
+      "argument": 39,
+      "returns": 8
+    },
+    {
+      "id": "large",
+      "interface": "api",
+      "argument": 9007199254740993,
+      "returns": 1801439850948199
+    },
+    {
+      "id": "negative",
+      "interface": "api",
+      "argument": -1,
+      "raises": "ValueError"
+    },
+    {
+      "id": "bool",
+      "interface": "api",
+      "argument": true,
+      "raises": "TypeError"
+    },
+    {
+      "id": "float",
+      "interface": "api",
+      "argument": 5.0,
+      "raises": "TypeError"
+    },
+    {
+      "id": "text",
+      "interface": "api",
+      "argument": "5",
+      "raises": "TypeError"
+    },
+    {
+      "id": "null",
+      "interface": "api",
+      "argument": null,
+      "raises": "TypeError"
+    }
+  ],
+  "net_units": [
+    {
+      "id": "empty",
+      "interface": "api",
+      "argument": [],
+      "returns": 0
+    },
+    {
+      "id": "cancellation",
+      "interface": "api",
+      "argument": [
+        10,
+        -3,
+        -2
+      ],
+      "returns": 0
+    },
+    {
+      "id": "negative",
+      "interface": "api",
+      "argument": [
+        -4,
+        0,
+        -7
+      ],
+      "returns": -22
+    },
+    {
+      "id": "positive",
+      "interface": "api",
+      "argument": [
+        1,
+        0,
+        3,
+        19
+      ],
+      "returns": 23
+    },
+    {
+      "id": "mixed",
+      "interface": "api",
+      "argument": [
+        3,
+        -2,
+        7,
+        -5,
+        0
+      ],
+      "returns": -4
+    },
+    {
+      "id": "wide",
+      "interface": "api",
+      "argument": [
+        9007199254740993,
+        -4503599627370496
+      ],
+      "returns": 1
+    },
+    {
+      "id": "bool",
+      "interface": "api",
+      "argument": [
+        2,
+        false
+      ],
+      "raises": "TypeError"
+    },
+    {
+      "id": "float",
+      "interface": "api",
+      "argument": [
+        1.0
+      ],
+      "raises": "TypeError"
+    },
+    {
+      "id": "text",
+      "interface": "api",
+      "argument": "1,2",
+      "raises": "TypeError"
+    },
+    {
+      "id": "null",
+      "interface": "api",
+      "argument": null,
+      "raises": "TypeError"
+    },
+    {
+      "id": "nested",
+      "interface": "api",
+      "argument": [
+        []
+      ],
+      "raises": "TypeError"
+    }
+  ],
+  "rise_count": [
+    {
+      "id": "empty",
+      "interface": "api",
+      "argument": [],
+      "returns": 0
+    },
+    {
+      "id": "one",
+      "interface": "api",
+      "argument": [
+        9
+      ],
+      "returns": 0
+    },
+    {
+      "id": "plateau",
+      "interface": "api",
+      "argument": [
+        1,
+        1,
+        1
+      ],
+      "returns": 0
+    },
+    {
+      "id": "rise",
+      "interface": "api",
+      "argument": [
+        -4,
+        -3,
+        0,
+        2
+      ],
+      "returns": 3
+    },
+    {
+      "id": "fall",
+      "interface": "api",
+      "argument": [
+        3,
+        2,
+        1,
+        -1
+      ],
+      "returns": 0
+    },
+    {
+      "id": "interleaved",
+      "interface": "api",
+      "argument": [
+        2,
+        6,
+        3,
+        3,
+        7,
+        8,
+        0
+      ],
+      "returns": 3
+    },
+    {
+      "id": "wide",
+      "interface": "api",
+      "argument": [
+        9007199254740992,
+        9007199254740993,
+        9007199254740992
+      ],
+      "returns": 1
+    },
+    {
+      "id": "bool",
+      "interface": "api",
+      "argument": [
+        false,
+        4
+      ],
+      "raises": "TypeError"
+    },
+    {
+      "id": "float",
+      "interface": "api",
+      "argument": [
+        0,
+        2.0
+      ],
+      "raises": "TypeError"
+    },
+    {
+      "id": "text",
+      "interface": "api",
+      "argument": [
+        "x"
+      ],
+      "raises": "TypeError"
+    },
+    {
+      "id": "null",
+      "interface": "api",
+      "argument": null,
+      "raises": "TypeError"
+    },
+    {
+      "id": "non-list",
+      "interface": "api",
+      "argument": 3,
+      "raises": "TypeError"
+    }
+  ],
+  "parse_octet": [
+    {
+      "id": "zero",
+      "interface": "api",
+      "argument": "0",
+      "returns": 0
+    },
+    {
+      "id": "leading",
+      "interface": "api",
+      "argument": "007",
+      "returns": 7
+    },
+    {
+      "id": "two",
+      "interface": "api",
+      "argument": "12",
+      "returns": 12
+    },
+    {
+      "id": "max",
+      "interface": "api",
+      "argument": "255",
+      "returns": 255
+    },
+    {
+      "id": "empty",
+      "interface": "api",
+      "argument": "",
+      "raises": "ValueError"
+    },
+    {
+      "id": "over",
+      "interface": "api",
+      "argument": "256",
+      "raises": "ValueError"
+    },
+    {
+      "id": "long",
+      "interface": "api",
+      "argument": "0000",
+      "raises": "ValueError"
+    },
+    {
+      "id": "sign",
+      "interface": "api",
+      "argument": "+4",
+      "raises": "ValueError"
+    },
+    {
+      "id": "spaces",
+      "interface": "api",
+      "argument": " 4",
+      "raises": "ValueError"
+    },
+    {
+      "id": "newline",
+      "interface": "api",
+      "argument": "4\n",
+      "raises": "ValueError"
+    },
+    {
+      "id": "unicode",
+      "interface": "api",
+      "argument": "１２",
+      "raises": "ValueError"
+    },
+    {
+      "id": "decimal",
+      "interface": "api",
+      "argument": "1.0",
+      "raises": "ValueError"
+    },
+    {
+      "id": "null-character",
+      "interface": "api",
+      "argument": "4\u0000",
+      "raises": "ValueError"
+    },
+    {
+      "id": "bool",
+      "interface": "api",
+      "argument": true,
+      "raises": "TypeError"
+    },
+    {
+      "id": "integer",
+      "interface": "api",
+      "argument": 2,
+      "raises": "TypeError"
+    },
+    {
+      "id": "null",
+      "interface": "api",
+      "argument": null,
+      "raises": "TypeError"
+    }
+  ],
+  "ribbon_fee": [
+    {
+      "id": "empty",
+      "interface": "api",
+      "argument": "",
+      "returns": 11
+    },
+    {
+      "id": "one",
+      "interface": "api",
+      "argument": "é",
+      "returns": 18
+    },
+    {
+      "id": "combining",
+      "interface": "api",
+      "argument": "é",
+      "returns": 25
+    },
+    {
+      "id": "sequence",
+      "interface": "api",
+      "argument": "🧑‍🚀",
+      "returns": 32
+    },
+    {
+      "id": "line",
+      "interface": "api",
+      "argument": "a\nb",
+      "returns": 32
+    },
+    {
+      "id": "option-like",
+      "interface": "api",
+      "argument": "--",
+      "returns": 25
+    },
+    {
+      "id": "spaces",
+      "interface": "api",
+      "argument": " a ",
+      "returns": 32
+    },
+    {
+      "id": "empty",
+      "interface": "cli",
+      "args": [
+        ""
+      ],
+      "exit": 0,
+      "stdout": "11\n",
+      "stderr": ""
+    },
+    {
+      "id": "one",
+      "interface": "cli",
+      "args": [
+        "é"
+      ],
+      "exit": 0,
+      "stdout": "18\n",
+      "stderr": ""
+    },
+    {
+      "id": "combining",
+      "interface": "cli",
+      "args": [
+        "é"
+      ],
+      "exit": 0,
+      "stdout": "25\n",
+      "stderr": ""
+    },
+    {
+      "id": "sequence",
+      "interface": "cli",
+      "args": [
+        "🧑‍🚀"
+      ],
+      "exit": 0,
+      "stdout": "32\n",
+      "stderr": ""
+    },
+    {
+      "id": "line",
+      "interface": "cli",
+      "args": [
+        "a\nb"
+      ],
+      "exit": 0,
+      "stdout": "32\n",
+      "stderr": ""
+    },
+    {
+      "id": "option-like",
+      "interface": "cli",
+      "args": [
+        "--"
+      ],
+      "exit": 0,
+      "stdout": "25\n",
+      "stderr": ""
+    },
+    {
+      "id": "spaces",
+      "interface": "cli",
+      "args": [
+        " a "
+      ],
+      "exit": 0,
+      "stdout": "32\n",
+      "stderr": ""
+    },
+    {
+      "id": "no-args",
+      "interface": "cli",
+      "args": [],
+      "exit": 2,
+      "stdout": "",
+      "stderr": "expected one argument\n"
+    },
+    {
+      "id": "extra-args",
+      "interface": "cli",
+      "args": [
+        "x",
+        "y"
+      ],
+      "exit": 2,
+      "stdout": "",
+      "stderr": "expected one argument\n"
+    }
+  ],
+  "ink_load": [
+    {
+      "id": "empty",
+      "interface": "api",
+      "argument": "",
+      "returns": 0
+    },
+    {
+      "id": "one",
+      "interface": "api",
+      "argument": "é",
+      "returns": 1
+    },
+    {
+      "id": "combining",
+      "interface": "api",
+      "argument": "é",
+      "returns": 4
+    },
+    {
+      "id": "sequence",
+      "interface": "api",
+      "argument": "🧑‍🚀",
+      "returns": 9
+    },
+    {
+      "id": "line",
+      "interface": "api",
+      "argument": "a\nb",
+      "returns": 9
+    },
+    {
+      "id": "option-like",
+      "interface": "api",
+      "argument": "--",
+      "returns": 4
+    },
+    {
+      "id": "spaces",
+      "interface": "api",
+      "argument": " a ",
+      "returns": 9
+    },
+    {
+      "id": "empty",
+      "interface": "cli",
+      "args": [
+        ""
+      ],
+      "exit": 0,
+      "stdout": "0\n",
+      "stderr": ""
+    },
+    {
+      "id": "one",
+      "interface": "cli",
+      "args": [
+        "é"
+      ],
+      "exit": 0,
+      "stdout": "1\n",
+      "stderr": ""
+    },
+    {
+      "id": "combining",
+      "interface": "cli",
+      "args": [
+        "é"
+      ],
+      "exit": 0,
+      "stdout": "4\n",
+      "stderr": ""
+    },
+    {
+      "id": "sequence",
+      "interface": "cli",
+      "args": [
+        "🧑‍🚀"
+      ],
+      "exit": 0,
+      "stdout": "9\n",
+      "stderr": ""
+    },
+    {
+      "id": "line",
+      "interface": "cli",
+      "args": [
+        "a\nb"
+      ],
+      "exit": 0,
+      "stdout": "9\n",
+      "stderr": ""
+    },
+    {
+      "id": "option-like",
+      "interface": "cli",
+      "args": [
+        "--"
+      ],
+      "exit": 0,
+      "stdout": "4\n",
+      "stderr": ""
+    },
+    {
+      "id": "spaces",
+      "interface": "cli",
+      "args": [
+        " a "
+      ],
+      "exit": 0,
+      "stdout": "9\n",
+      "stderr": ""
+    },
+    {
+      "id": "no-args",
+      "interface": "cli",
+      "args": [],
+      "exit": 2,
+      "stdout": "",
+      "stderr": "expected one argument\n"
+    },
+    {
+      "id": "extra-args",
+      "interface": "cli",
+      "args": [
+        "x",
+        "y"
+      ],
+      "exit": 2,
+      "stdout": "",
+      "stderr": "expected one argument\n"
+    }
+  ],
+  "zone_slots": [
+    {
+      "id": "min",
+      "interface": "api",
+      "argument": "1x1",
+      "returns": 1
+    },
+    {
+      "id": "asymmetric",
+      "interface": "api",
+      "argument": "3x7",
+      "returns": 21
+    },
+    {
+      "id": "max",
+      "interface": "api",
+      "argument": "9x9",
+      "returns": 81
+    },
+    {
+      "id": "one-row",
+      "interface": "api",
+      "argument": "1x8",
+      "returns": 8
+    },
+    {
+      "id": "empty",
+      "interface": "api",
+      "argument": "",
+      "raises": "ValueError"
+    },
+    {
+      "id": "long",
+      "interface": "api",
+      "argument": "2x09",
+      "raises": "ValueError"
+    },
+    {
+      "id": "zero",
+      "interface": "api",
+      "argument": "0x2",
+      "raises": "ValueError"
+    },
+    {
+      "id": "upper",
+      "interface": "api",
+      "argument": "2X3",
+      "raises": "ValueError"
+    },
+    {
+      "id": "unicode-digit",
+      "interface": "api",
+      "argument": "٢x3",
+      "raises": "ValueError"
+    },
+    {
+      "id": "space",
+      "interface": "api",
+      "argument": "2x3 ",
+      "raises": "ValueError"
+    },
+    {
+      "id": "wrong-separator",
+      "interface": "api",
+      "argument": "2×3",
+      "raises": "ValueError"
+    },
+    {
+      "id": "negative",
+      "interface": "api",
+      "argument": "-1x3",
+      "raises": "ValueError"
+    },
+    {
+      "id": "min",
+      "interface": "cli",
+      "args": [
+        "1x1"
+      ],
+      "exit": 0,
+      "stdout": "1\n",
+      "stderr": ""
+    },
+    {
+      "id": "asymmetric",
+      "interface": "cli",
+      "args": [
+        "3x7"
+      ],
+      "exit": 0,
+      "stdout": "21\n",
+      "stderr": ""
+    },
+    {
+      "id": "max",
+      "interface": "cli",
+      "args": [
+        "9x9"
+      ],
+      "exit": 0,
+      "stdout": "81\n",
+      "stderr": ""
+    },
+    {
+      "id": "one-row",
+      "interface": "cli",
+      "args": [
+        "1x8"
+      ],
+      "exit": 0,
+      "stdout": "8\n",
+      "stderr": ""
+    },
+    {
+      "id": "empty",
+      "interface": "cli",
+      "args": [
+        ""
+      ],
+      "exit": 2,
+      "stdout": "",
+      "stderr": "invalid zone shape\n"
+    },
+    {
+      "id": "long",
+      "interface": "cli",
+      "args": [
+        "2x09"
+      ],
+      "exit": 2,
+      "stdout": "",
+      "stderr": "invalid zone shape\n"
+    },
+    {
+      "id": "zero",
+      "interface": "cli",
+      "args": [
+        "0x2"
+      ],
+      "exit": 2,
+      "stdout": "",
+      "stderr": "invalid zone shape\n"
+    },
+    {
+      "id": "upper",
+      "interface": "cli",
+      "args": [
+        "2X3"
+      ],
+      "exit": 2,
+      "stdout": "",
+      "stderr": "invalid zone shape\n"
+    },
+    {
+      "id": "unicode-digit",
+      "interface": "cli",
+      "args": [
+        "٢x3"
+      ],
+      "exit": 2,
+      "stdout": "",
+      "stderr": "invalid zone shape\n"
+    },
+    {
+      "id": "space",
+      "interface": "cli",
+      "args": [
+        "2x3 "
+      ],
+      "exit": 2,
+      "stdout": "",
+      "stderr": "invalid zone shape\n"
+    },
+    {
+      "id": "wrong-separator",
+      "interface": "cli",
+      "args": [
+        "2×3"
+      ],
+      "exit": 2,
+      "stdout": "",
+      "stderr": "invalid zone shape\n"
+    },
+    {
+      "id": "negative",
+      "interface": "cli",
+      "args": [
+        "-1x3"
+      ],
+      "exit": 2,
+      "stdout": "",
+      "stderr": "invalid zone shape\n"
+    },
+    {
+      "id": "no-args",
+      "interface": "cli",
+      "args": [],
+      "exit": 2,
+      "stdout": "",
+      "stderr": "invalid zone shape\n"
+    },
+    {
+      "id": "extra-args",
+      "interface": "cli",
+      "args": [
+        "x",
+        "y"
+      ],
+      "exit": 2,
+      "stdout": "",
+      "stderr": "invalid zone shape\n"
+    }
+  ],
+  "badge_code": [
+    {
+      "id": "min-a",
+      "interface": "api",
+      "argument": "A00",
+      "returns": 0
+    },
+    {
+      "id": "min-b",
+      "interface": "api",
+      "argument": "B00",
+      "returns": 100
+    },
+    {
+      "id": "leading",
+      "interface": "api",
+      "argument": "B07",
+      "returns": 107
+    },
+    {
+      "id": "max",
+      "interface": "api",
+      "argument": "B99",
+      "returns": 199
+    },
+    {
+      "id": "a",
+      "interface": "api",
+      "argument": "A42",
+      "returns": 42
+    },
+    {
+      "id": "empty",
+      "interface": "api",
+      "argument": "",
+      "raises": "ValueError"
+    },
+    {
+      "id": "short",
+      "interface": "api",
+      "argument": "A1",
+      "raises": "ValueError"
+    },
+    {
+      "id": "long",
+      "interface": "api",
+      "argument": "A001",
+      "raises": "ValueError"
+    },
+    {
+      "id": "lower",
+      "interface": "api",
+      "argument": "b02",
+      "raises": "ValueError"
+    },
+    {
+      "id": "other-prefix",
+      "interface": "api",
+      "argument": "C01",
+      "raises": "ValueError"
+    },
+    {
+      "id": "space",
+      "interface": "api",
+      "argument": " A1",
+      "raises": "ValueError"
+    },
+    {
+      "id": "unicode-digit",
+      "interface": "api",
+      "argument": "A١٢",
+      "raises": "ValueError"
+    },
+    {
+      "id": "signed",
+      "interface": "api",
+      "argument": "B+3",
+      "raises": "ValueError"
+    },
+    {
+      "id": "space-suffix",
+      "interface": "api",
+      "argument": "A10 ",
+      "raises": "ValueError"
+    },
+    {
+      "id": "min-a",
+      "interface": "cli",
+      "args": [
+        "A00"
+      ],
+      "exit": 0,
+      "stdout": "0\n",
+      "stderr": ""
+    },
+    {
+      "id": "min-b",
+      "interface": "cli",
+      "args": [
+        "B00"
+      ],
+      "exit": 0,
+      "stdout": "100\n",
+      "stderr": ""
+    },
+    {
+      "id": "leading",
+      "interface": "cli",
+      "args": [
+        "B07"
+      ],
+      "exit": 0,
+      "stdout": "107\n",
+      "stderr": ""
+    },
+    {
+      "id": "max",
+      "interface": "cli",
+      "args": [
+        "B99"
+      ],
+      "exit": 0,
+      "stdout": "199\n",
+      "stderr": ""
+    },
+    {
+      "id": "a",
+      "interface": "cli",
+      "args": [
+        "A42"
+      ],
+      "exit": 0,
+      "stdout": "42\n",
+      "stderr": ""
+    },
+    {
+      "id": "empty",
+      "interface": "cli",
+      "args": [
+        ""
+      ],
+      "exit": 2,
+      "stdout": "",
+      "stderr": "invalid badge\n"
+    },
+    {
+      "id": "short",
+      "interface": "cli",
+      "args": [
+        "A1"
+      ],
+      "exit": 2,
+      "stdout": "",
+      "stderr": "invalid badge\n"
+    },
+    {
+      "id": "long",
+      "interface": "cli",
+      "args": [
+        "A001"
+      ],
+      "exit": 2,
+      "stdout": "",
+      "stderr": "invalid badge\n"
+    },
+    {
+      "id": "lower",
+      "interface": "cli",
+      "args": [
+        "b02"
+      ],
+      "exit": 2,
+      "stdout": "",
+      "stderr": "invalid badge\n"
+    },
+    {
+      "id": "other-prefix",
+      "interface": "cli",
+      "args": [
+        "C01"
+      ],
+      "exit": 2,
+      "stdout": "",
+      "stderr": "invalid badge\n"
+    },
+    {
+      "id": "space",
+      "interface": "cli",
+      "args": [
+        " A1"
+      ],
+      "exit": 2,
+      "stdout": "",
+      "stderr": "invalid badge\n"
+    },
+    {
+      "id": "unicode-digit",
+      "interface": "cli",
+      "args": [
+        "A١٢"
+      ],
+      "exit": 2,
+      "stdout": "",
+      "stderr": "invalid badge\n"
+    },
+    {
+      "id": "signed",
+      "interface": "cli",
+      "args": [
+        "B+3"
+      ],
+      "exit": 2,
+      "stdout": "",
+      "stderr": "invalid badge\n"
+    },
+    {
+      "id": "space-suffix",
+      "interface": "cli",
+      "args": [
+        "A10 "
+      ],
+      "exit": 2,
+      "stdout": "",
+      "stderr": "invalid badge\n"
+    },
+    {
+      "id": "no-args",
+      "interface": "cli",
+      "args": [],
+      "exit": 2,
+      "stdout": "",
+      "stderr": "invalid badge\n"
+    },
+    {
+      "id": "extra-args",
+      "interface": "cli",
+      "args": [
+        "x",
+        "y"
+      ],
+      "exit": 2,
+      "stdout": "",
+      "stderr": "invalid badge\n"
+    }
+  ]
+}

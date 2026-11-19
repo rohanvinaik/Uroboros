@@ -1,0 +1,13 @@
+{
+  "path": "net_units.py",
+  "doc": "Implement net_units(values: list) -> int. The input is a list of exact integers. Return the sum of the positive entries plus twice the sum of the negative entries. Empty input returns zero. Do not modify the input. Raise TypeError when the input is not a list or contains an element whose type is not exactly int, including a boolean.",
+  "functions": [
+    {
+      "name": "net_units",
+      "prose": "The input is a list of exact integers. Return the sum of the positive entries plus twice the sum of the negative entries. Empty input returns zero. Do not modify the input. Raise TypeError when the input is not a list or contains an element whose type is not exactly int, including a boolean.",
+      "inputs": {
+        "values": "list"
+      }
+    }
+  ]
+}

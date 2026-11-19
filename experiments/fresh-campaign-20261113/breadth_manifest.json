@@ -1,0 +1,163 @@
+{
+  "format": "uroboros.breadth-workload/1",
+  "scope": {
+    "single_unit": "Framed single-function unit build through the installed CLI.",
+    "unary_project": "Prose to two or three flat modules, one unary str-to-int callable and a matching CLI. This measures only that project shape."
+  },
+  "tasks": [
+    {
+      "task": "rounded_blocks",
+      "scope": "single_unit",
+      "module": "rounded_blocks",
+      "function": "rounded_blocks",
+      "brief": {
+        "path": "breadth_briefs/rounded_blocks.json",
+        "sha256": "654665058b146a48705a558ece6abe5c62f9151261b3c1066e9812af7fd409d3"
+      }
+    },
+    {
+      "task": "net_units",
+      "scope": "single_unit",
+      "module": "net_units",
+      "function": "net_units",
+      "brief": {
+        "path": "breadth_briefs/net_units.json",
+        "sha256": "3354367243e871b578f4562987f3b40012cf76f2fab188c94fc3e06c1861f673"
+      }
+    },
+    {
+      "task": "rise_count",
+      "scope": "single_unit",
+      "module": "rise_count",
+      "function": "rise_count",
+      "brief": {
+        "path": "breadth_briefs/rise_count.json",
+        "sha256": "4e5ba9ad35f6766eed7687819b1c77ded1c46e3f097f827057306e0cdf314664"
+      }
+    },
+    {
+      "task": "parse_octet",
+      "scope": "single_unit",
+      "module": "parse_octet",
+      "function": "parse_octet",
+      "brief": {
+        "path": "breadth_briefs/parse_octet.json",
+        "sha256": "dd533b2bb948a4a2bf0a91a9cd6163ec79b68d26388d678f4a45f784c4ddfb6a"
+      }
+    },
+    {
+      "task": "ribbon_fee",
+      "scope": "unary_project",
+      "module": "ribbon_fee",
+      "function": "charge",
+      "brief": {
+        "path": "breadth_briefs/ribbon_fee.txt",
+        "sha256": "d979710dc02d05ea6232a2887085f69cfc164389f1a6dcee328ac30f800b3e64"
+      }
+    },
+    {
+      "task": "ink_load",
+      "scope": "unary_project",
+      "module": "ink_load",
+      "function": "measure",
+      "brief": {
+        "path": "breadth_briefs/ink_load.txt",
+        "sha256": "4b384964d232b1cb3eb8024463404431c31226fc1aeb4471f832b1cf7af65157"
+      }
+    },
+    {
+      "task": "zone_slots",
+      "scope": "unary_project",
+      "module": "zone_slots",
+      "function": "measure",
+      "brief": {
+        "path": "breadth_briefs/zone_slots.txt",
+        "sha256": "043b95636b18bb7807b746303b95eca6521f9c81ed285a9f8abd6280acb1caad"
+      }
+    },
+    {
+      "task": "badge_code",
+      "scope": "unary_project",
+      "module": "badge_code",
+      "function": "decode",
+      "brief": {
+        "path": "breadth_briefs/badge_code.txt",
+        "sha256": "eae757f07b62534f1c32999b0813281eb5cf202ccb4e9373e803c0fe34c89a03"
+      }
+    }
+  ],
+  "cases": {
+    "path": "breadth_cases.json",
+    "sha256": "f72023dac17201162220ebc47608574018e08a0996698b1dc276dcc23e322c18"
+  },
+  "instruments": [
+    {
+      "path": "breadth_verify.py",
+      "sha256": "5da118d70f17771893b08e9d66486e7fe6791a7eef130c5a5893971eb74e52ee"
+    },
+    {
+      "path": "breadth_run.py",
+      "sha256": "088d4a9baab14fa820c0ad9f3f119504c389c181e003e81d898caa0648902b4c"
+    },
+    {
+      "path": "breadth_prerequisite.py",
+      "sha256": "d259262e0ce785d7fd18208b32d859db7386c931ac54a68ebb819dfdc4eda037"
+    },
+    {
+      "path": "run_campaign.py",
+      "sha256": "bfe15ec765919cb80fdb4b702a3c1999fdb0c52e18d6e5b1dea8364782a334e6"
+    }
+  ],
+  "conditions": {
+    "model_key": "qwen3.5-4b",
+    "model_digest": "d8b0f5e9760cd1682034f292d7ef72ec46f432149be0df7574bf2d6e92e38c04",
+    "model_profile_sha256": "429a2b5dc744745300c8789546ab285655daacd8b0b86bc99b1e7e625bea3f31",
+    "temperature": 0,
+    "runs_per_task": 1,
+    "timeout_seconds": 900,
+    "build_repair_render_default": "record",
+    "starting_memory": "fresh",
+    "arguments": {
+      "single_unit": [
+        "--model",
+        "qwen3.5-4b",
+        "build",
+        "{brief}",
+        "--out",
+        "{run}",
+        "--ceiling",
+        "2",
+        "--inquiry-budget",
+        "2",
+        "--learning-budget",
+        "0",
+        "--design-budget",
+        "2",
+        "--taste"
+      ],
+      "unary_project": [
+        "--model",
+        "qwen3.5-4b",
+        "project",
+        "--from-brief",
+        "{brief}",
+        "--out",
+        "{run}",
+        "--ceiling",
+        "2",
+        "--inquiry-budget",
+        "2",
+        "--learning-budget",
+        "0",
+        "--design-budget",
+        "2",
+        "--taste",
+        "--repair-render",
+        "record"
+      ]
+    }
+  },
+  "prerequisite": "A newly checked live stage-20 raw run on the same production, engines, runtime and model. Require independently accepted multi-module delivery and byte-identical sealed checkpoint restored with networking denied. An unresolved restore and scripted fixtures do not qualify.",
+  "selection": "Run serially in listed order. Score checked selections only, from separate subprocesses with no model access. No fallback, rerun, confirmation supplied by the verifier, cross-task memory or acceptance feedback.",
+  "observations": "Keep every native status and active fault, per-interface held-out outcomes, exact wire trace, reported and missing counters, and process wall time per task. A single task observation is not a reliability estimate."
+}
