@@ -37,7 +37,7 @@ def _inventory(folder):
     return {path.relative_to(folder).as_posix(): project._hash(path) for path in project._files(folder)}
 
 
-def _summary(report, *, partition_history=False):
+def _summary(report, *, partition_history=False, directory=None):
     translation = report.get("translation", {})
     summary = {"code": report["code"], "identity": translation.get("identity"),
             "functions": translation.get("spec", {}).get("functions", []),
@@ -60,7 +60,14 @@ def _summary(report, *, partition_history=False):
         if resolved is not None:
             summary["partition_resolution"] = resolved
     if report["code"] == "project:semantic_residual" and translation.get("stage") == "draft":
-        basis = project_translation.behavior_basis(translation)
+        recorded = None
+        if (directory is not None and "behavior_traces" in translation
+                and any(c.get("operation") == "project_translation_review" for c in translation.get("calls", []))):
+            try:
+                recorded = project._load(project._local(directory, "calls.json"))
+            except (OSError, ValueError):
+                pass
+        basis = project_translation.behavior_basis(translation, recorded_calls=recorded)
         if basis is not None:
             summary["behavior_basis"] = basis
     return summary
@@ -108,7 +115,8 @@ def _comparison(folder, history, parent, candidate, cli, memory, budget):
 def _attempt(brief, folder, model, history, options, memory, parent, question_budget, chat, runner, *, guidance):
     from . import module_layout
 
-    previous = [_summary(old, partition_history=True) for old in history]
+    previous = [_summary(old, partition_history=True, directory=folder.parent / f"design_{index:02d}")
+                for index, old in enumerate(history)]
     feedback = project_design_learning.feedback(
         parent["unit"], parent["cli"]["function"], project._load(memory), history,
     ) if parent and memory else None

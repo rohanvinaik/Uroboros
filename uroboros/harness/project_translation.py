@@ -151,6 +151,54 @@ def _public_interface(public, cli):
     }
 
 
+def _rendered_frame(functions, traces):
+    calls = {name: list(dict.fromkeys(step["name"] for step in trace.get("lowered_steps", trace["proposal"].get("steps", []))
+                                      if step["kind"] == "call"))
+             for name, trace in traces.items() if trace["proposal"]["kind"] in {"expression", "tree"}}
+    calls.update({name: [trace["proposal"]["helper"]] for name, trace in traces.items()
+                  if trace["proposal"]["kind"] == "delegate"})
+    return {"rendered_functions": functions, "expression_helper_calls": calls}
+
+
+def _review_prompt(brief, reading, choice, public_interface, partition, rendered):
+    return {
+        "task": "Independently compare this proposal and its rendered public interface with the entire original brief. Check behavior, exceptions, input alphabet, boundaries, public interfaces and effects. Confirm only if the assembled design covers the brief. On dissent, give one concrete Python call, command argv, or public import. State what the brief requires there, what the proposal permits, and the missing case if relevant.",
+        "original": brief, "interface_reading": reading, "proposal": choice, "public_interface": public_interface,
+        **({"partition_revision": partition} if partition is not None else {}), **rendered,
+    }
+
+
+def _reviewed_composition(translation, choice, proposal, inherited):
+    """Reconstruct what the previous reviewer actually approved before reusing its typed frame."""
+    brief = translation["original"]["prose"]
+    calls = translation["calls"]
+    first = next(i for i, call in enumerate(calls) if call["operation"] == "project_translation_review")
+    origin = project_review.recorded_prompt(proposal)
+    if (origin is None or repair.candidate_key(proposal["value"]) != repair.candidate_key(translation["proposal"])
+            or (proposal["operation"] == "project_translation" and origin.get("brief") != brief)):
+        return None
+    contributors = calls[:first]
+    if any(project_review.recorded_prompt(call) is None for call in contributors if call is not proposal):
+        return None
+    authors = [call["identity"] for call in contributors] + inherited.get("prior_authors", [])
+    reading = read_interface(brief)
+    bindings, functions, layout, cli = _declarations(choice)
+    if (reading != translation["interface_reading"] or bindings["outcome"] != "ready"
+            or layout != translation["layout"] or cli != translation["cli"]):
+        return None
+    traces, findings = _render_behaviors(choice, functions)
+    if findings or traces != translation["behavior_traces"] or translation["spec"] != {"path": "project_unit.py", "doc": brief, "functions": functions}:
+        return None
+    partition = translation.get("partition_revision") if any(c["operation"] == "project_partition_selection" for c in contributors) else None
+    prompt = _review_prompt(brief, reading, choice, _public_interface(choice["public"], cli), partition,
+                            _rendered_frame(functions, traces))
+    review = project_review.replay_confirmation(calls[first:], prompt, authors, translation.get("unsupported_objections", []))
+    if review is None:
+        return None
+    basis = {"choice": choice, "proposer": proposal["identity"], "reviewer": review["identity"]}
+    return {**basis, "reviewed_composition": project_behavior_repair.composition_key(brief, basis), **inherited}
+
+
 def _moved_predecessor(translation):
     record = translation.get("partition_revision")
     warrant = translation.get("partition_constraint")
@@ -186,8 +234,8 @@ def _moved_predecessor(translation):
     return proposal, project_partition.resolve(raw, checked), [author]
 
 
-def behavior_basis(translation):
-    """Extract a reviewed prose failure or an explicitly unreviewed compiler refusal."""
+def behavior_basis(translation, *, recorded_calls=None):
+    """Extract a measured semantic refusal eligible for a scoped revision."""
     if translation.get("stage") != "draft" or translation.get("code") != "project:semantic_residual":
         return None
     calls = translation.get("calls", [])
@@ -216,6 +264,12 @@ def behavior_basis(translation):
         return None
     if choice.get("outcome") == "composed":
         if any(call.get("operation") == "project_translation_review" for call in calls):
+            if recorded_calls is not None and review is not None:
+                try:
+                    if repair.candidate_key(recorded_calls) == repair.candidate_key(calls):
+                        return _reviewed_composition(translation, choice, proposal, inherited)
+                except (AttributeError, IndexError, KeyError, TypeError, ValueError):
+                    return None
             return None
         return {"choice": choice, "proposer": proposal["identity"], "reviewer": None, **inherited}
     if review is None or choice.get("outcome") != "proposed" or premises.independence(proposal["identity"], review["identity"]) != "known":
@@ -367,14 +421,7 @@ def translate(brief: str, directory: Path, model_key: str, previous: list, chat=
         if findings:
             result.update(stage="draft", code="project:semantic_residual", residuals=findings)
             return result
-        relationships = {
-            name: list(dict.fromkeys(step["name"] for step in trace.get("lowered_steps", trace["proposal"].get("steps", []))
-                                    if step["kind"] == "call"))
-            for name, trace in traces.items() if trace["proposal"]["kind"] in {"expression", "tree"}
-        }
-        relationships.update({name: [trace["proposal"]["helper"]] for name, trace in traces.items()
-                              if trace["proposal"]["kind"] == "delegate"})
-        rendered = {"rendered_functions": functions, "expression_helper_calls": relationships}
+        rendered = _rendered_frame(functions, traces)
     elif choice["outcome"] == "behavior_revision" and revision_basis is not None:
         rendered = {"rendered_functions": functions, "revision_basis": revision_basis["identity"],
                     "revision_standing": revision_basis["standing"],
@@ -382,13 +429,9 @@ def translate(brief: str, directory: Path, model_key: str, previous: list, chat=
     else:
         rendered = {}
     public_interface = _public_interface(choice["public"], cli)
-    review = project_review.review(directory, result, model_key, {
-        "task": "Independently compare this proposal and its rendered public interface with the entire original brief. Check behavior, exceptions, input alphabet, boundaries, public interfaces and effects. Confirm only if the assembled design covers the brief. On dissent, give one concrete Python call, command argv, or public import. State what the brief requires there, what the proposal permits, and the missing case if relevant.",
-        "original": brief, "interface_reading": reading, "proposal": choice,
-        "public_interface": public_interface,
-        **({"partition_revision": result["partition_revision"]} if partition_author is not None else {}),
-        **rendered,
-    }, authors[0], chat)
+    review_prompt = _review_prompt(brief, reading, choice, public_interface,
+                                   result["partition_revision"] if partition_author is not None else None, rendered)
+    review = project_review.review(directory, result, model_key, review_prompt, authors[0], chat)
     if review is None:
         result["code"] = result["residuals"][-1]["code"]
         return result

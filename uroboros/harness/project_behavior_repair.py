@@ -41,6 +41,11 @@ def _identity(choice: dict) -> str:
     return hashlib.sha256(repair.candidate_key(choice).encode()).hexdigest()
 
 
+def composition_key(brief: str, basis: dict) -> str:
+    """Bind an already checked composition review to the brief, choice and its two origins."""
+    return _identity({"brief": brief, **{key: basis[key] for key in ("choice", "proposer", "reviewer")}})
+
+
 def _readings(functions: list, excluded: set) -> list:
     names = [row["name"] for row in functions]
     findings = []
@@ -60,7 +65,9 @@ def prepare(brief: str, previous: list, form: dict, declarations, render) -> dic
     basis = summary.get("behavior_basis")
     if summary.get("code") != "project:semantic_residual" or not isinstance(basis, dict):
         return None
-    if set(basis) != {"choice", "proposer", "reviewer"}:
+    keys = {"choice", "proposer", "reviewer"}
+    checked_composition = set(basis) == keys | {"reviewed_composition"}
+    if set(basis) != keys and not checked_composition:
         return None
     choice = basis["choice"]
     if not isinstance(choice, dict) or choice.get("outcome") not in ("proposed", "composed") or not local_calls.matches(choice, form):
@@ -71,9 +78,15 @@ def prepare(brief: str, previous: list, form: dict, declarations, render) -> dic
     binds, functions, layout, cli = declarations(choice)
     if binds["outcome"] != "ready" or layout != summary.get("layout") or cli != summary.get("cli"):
         return None
-    reviewed = choice["outcome"] == "proposed" and premises.independence(basis["proposer"], basis["reviewer"]) == "known"
-    unconfirmed = choice["outcome"] == "composed" and basis["reviewer"] is None
+    if checked_composition and (choice["outcome"] != "composed" or basis["reviewed_composition"] != composition_key(brief, basis)):
+        return None
+    reviewed = (choice["outcome"] == "proposed" or checked_composition) and premises.independence(basis["proposer"], basis["reviewer"]) == "known"
+    unconfirmed = choice["outcome"] == "composed" and basis["reviewer"] is None and not checked_composition
     if reviewed:
+        if checked_composition:
+            _, failures = render(choice, functions)
+            if failures:
+                return None
         spec = {"path": "project_unit.py", "doc": brief, "functions": functions}
         draft = authoring.draft(spec, basis["proposer"])
         findings = draft["residuals"]
@@ -244,7 +257,7 @@ def _compile(basis: dict, replacements: dict, functions: dict) -> tuple:
     for row in [choice["public"], *choice["helpers"]]:
         name = row["name"]
         if name not in replacements:
-            if basis["standing"] == "unconfirmed":
+            if basis["choice"]["outcome"] == "composed":
                 row["prose"] = functions[name]["prose"]
                 row.pop("behavior")
             continue

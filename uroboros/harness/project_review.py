@@ -13,9 +13,11 @@ in the call and result records.
 
 from __future__ import annotations
 
+import json
+
 from uroboros.semantics.read import read
 
-from . import authoring, build, contract, inquiry_schema, premises
+from . import authoring, build, contract, inquiry_schema, local_calls, premises, repair
 
 _OPERATION = "project_translation_review"
 _REASON = {"type": "string", "minLength": 1, "maxLength": 600}
@@ -194,14 +196,64 @@ def _objection_issues(objection, prompt):
     return issues
 
 
+def _request(prompt, detail=""):
+    request = {**prompt, "objection_guide": _REVIEW_GUIDE, "structural_fields": _FIELDS}
+    if detail:
+        request["review_question"] = f"{detail} Can you ground a discrepancy, confirm, or abstain on this proposal?"
+    return request
+
+
+def recorded_prompt(call):
+    """Recover a model request only when its operation, author and admitted raw answer agree."""
+    try:
+        operation, identity, wire, records = call["operation"], call["identity"], call["request"], call["records"]
+        last = records["records"][-1]
+        answer = {"answer": call["value"]}
+        [message] = wire["payload"]["messages"]
+        if (call["outcome"] != "admitted" or records["status"] != "admitted" or last["move"] != "accept"
+                or last["admission"] != "admitted" or wire["cassette"] != operation or records["cassette"] != operation
+                or not contract._identity_ok(identity) or identity["kind"] != "model"
+                or not identity["call"].startswith(operation + ":") or identity["model"] != wire["payload"]["model"]
+                or identity["model"] != records["model"] or message["role"] != "user"
+                or repair.candidate_key(records["values"]) != repair.candidate_key(answer)
+                or repair.candidate_key(json.loads(last["content"])) != repair.candidate_key(answer)
+                or not local_calls.matches(answer, wire["payload"]["format"])):
+            return None
+        return json.loads(message["content"])
+    except (AttributeError, IndexError, KeyError, TypeError, ValueError):
+        return None
+
+
+def replay_confirmation(calls, prompt, authors, unsupported):
+    """Verify the recorded review sequence on a freshly rendered whole design."""
+    if not 1 <= len(calls) <= 2:
+        return None
+    prior = list(authors)
+    objections = []
+    detail = ""
+    for index, call in enumerate(calls):
+        if call.get("operation") != _OPERATION or repair.candidate_key(recorded_prompt(call)) != repair.candidate_key(_request(prompt, detail)):
+            return None
+        if any(premises.independence(author, call["identity"]) != "known" for author in prior):
+            return None
+        value = call["value"]
+        if value.get("decision") == "confirm":
+            return call if index == len(calls) - 1 and objections == unsupported else None
+        if value.get("decision") != "dissent" or not (issues := _objection_issues(value["objection"], prompt)):
+            return None
+        prior.append(call["identity"])
+        detail = " ".join(issues)
+        objections.append({"detail": detail, "findings": issues, "objection": value["objection"], "identity": call["identity"]})
+    return None
+
+
 def review(folder, result, model_key, prompt, author, chat):
     """Admit only a fresh explicit confirmation or retain a grounded residual."""
-    request = {**prompt, "objection_guide": _REVIEW_GUIDE, "structural_fields": _FIELDS}
     form = _OLLAMA_REVIEW_FORM if contract.MODELS[model_key].get("api") == "ollama" else REVIEW_FORM
     prior = None
     detail = ""
     for _ in range(2):
-        call = build._ask(folder, result, model_key, _OPERATION, request, form, chat)
+        call = build._ask(folder, result, model_key, _OPERATION, _request(prompt, detail), form, chat)
         if call is None:
             return None
         identity = call["identity"]
@@ -225,7 +277,6 @@ def review(folder, result, model_key, prompt, author, chat):
         detail = " ".join(issues)
         unsupported = {"detail": detail, "findings": issues, "objection": objection, "identity": identity}
         result.setdefault("unsupported_objections", []).append(unsupported)
-        request = {**request, "review_question": f"{detail} Can you ground a discrepancy, confirm, or abstain on this proposal?"}
         prior = identity
     result["residuals"].append(build._residual(f"project:{_OPERATION}:unsupported_objection", detail))
     return None
