@@ -21,6 +21,7 @@ from . import (
     project,
     project_design_learning,
     project_integration,
+    project_partition,
     project_translation,
 )
 
@@ -42,6 +43,9 @@ def _summary(report):
             "functions": translation.get("spec", {}).get("functions", []),
             "layout": translation.get("layout"), "cli": translation.get("cli"),
             "residuals": report.get("residuals", translation.get("residuals", []))}
+    partition_basis = project_partition.basis(translation)
+    if partition_basis is not None:
+        summary["partition_basis"] = partition_basis
     if report["code"] == "project:semantic_residual" and translation.get("stage") == "draft":
         basis = project_translation.behavior_basis(translation)
         if basis is not None:

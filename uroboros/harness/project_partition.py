@@ -2,9 +2,10 @@
 
 A one-module design fails the public controller's two/three-module contract.
 Recheck the old binding at this boundary before changing the wire form. The
-repair gives one function a distinguished owner outside the command module.
-The proposer can put the public function there, or nominate one helper and
-leave the public function anywhere. The other function owners remain open.
+repair can move already declared functions as a nonempty subset, with the
+original draft and its call identity retained as hypothesis evidence. A new
+design can also give one function a distinguished owner outside the command
+module through the existing whole-design form.
 
 The distinguished owner's field is a suggested module name. If it matches the
 command name (including case), allocate a fresh flat Python module for that
@@ -16,18 +17,63 @@ cycles and the upper module bound. No behavioral equivalence is inferred.
 
 from __future__ import annotations
 
-from . import module_layout
+import copy
+import hashlib
+
+from . import contract, local_calls, module_layout, repair
 
 
-def constraint(previous: list) -> dict | None:
+def _digest(text):
+    return hashlib.sha256(text.encode()).hexdigest()
+
+
+def basis(translation):
+    """Read the unchanged proposal and its actual author from a failed attempt."""
+    if translation.get("code") != "layout:module_count" or translation.get("stage") != "layout":
+        return None
+    calls = translation.get("calls")
+    original = translation.get("original", {}).get("prose")
+    if not isinstance(calls, list) or len(calls) != 1 or not isinstance(original, str):
+        return None
+    call = calls[0]
+    choice, author = call.get("value"), call.get("identity")
+    if (call.get("operation") != "project_translation" or call.get("outcome") != "admitted"
+            or not isinstance(choice, dict) or choice.get("outcome") not in ("proposed", "composed")
+            or not contract._identity_ok(author) or author["kind"] != "model"):
+        return None
+    if "proposal" in translation and repair.candidate_key(translation["proposal"]) != repair.candidate_key(choice):
+        return None
+    return {"brief": _digest(original), "choice": choice, "author": author}
+
+
+def _validated_basis(item, brief, form, declarations):
+    saved = item.get("partition_basis")
+    if not isinstance(brief, str) or not isinstance(form, dict) or declarations is None or not isinstance(saved, dict):
+        return None
+    choice, author = saved.get("choice"), saved.get("author")
+    if (saved.get("brief") != _digest(brief) or not contract._identity_ok(author) or author["kind"] != "model"
+            or not isinstance(choice, dict) or choice.get("outcome") not in ("proposed", "composed")
+            or not local_calls.matches(choice, form)
+            or item.get("identity") != _digest(repair.candidate_key(choice))):
+        return None
+    verdict, _, layout, cli = declarations(choice)
+    if (verdict.get("code") != "layout:module_count" or verdict.get("detail") != "1"
+            or layout != item["layout"] or cli != item["cli"]):
+        return None
+    return saved
+
+
+def constraint(previous: list, *, brief=None, form=None, declarations=None) -> dict | None:
     """Recover a concrete warrant using the actual bindings of a saved design."""
     for index, item in enumerate(previous):
         if item.get("code") != "layout:module_count":
             continue
         checked = module_layout.check_bindings(item.get("layout"), item.get("cli"))
         if checked["code"] == "layout:module_count" and checked["detail"] == "1":
-            return {"code": "layout:requires_separate_owner", "design": index,
-                    "proposal": item.get("identity"), "layout": item["layout"], "cli": item["cli"]}
+            warrant = {"code": "layout:requires_separate_owner", "design": index,
+                       "proposal": item.get("identity"), "layout": item["layout"], "cli": item["cli"]}
+            saved = _validated_basis(item, brief, form, declarations)
+            return {**warrant, "basis": saved} if saved is not None else warrant
     return None
 
 
@@ -41,9 +87,26 @@ def _separate(row):
     return _object(fields)
 
 
-def wire_form(form: dict) -> dict:
+def _moves(warrant):
+    if not warrant or "basis" not in warrant:
+        return []
+    names = sorted(warrant["layout"])
+    # Qualify each branch by its first selected name so the native form admits
+    # exactly one representation of every nonempty subset.
+    return [_object({
+        "outcome": {"enum": ["move_owners"]},
+        "basis": {"enum": [warrant["proposal"]]},
+        "module": {"type": "string", "pattern": "^[A-Za-z][A-Za-z0-9_]{0,63}$"},
+        "owners": _object({
+            name: {"type": "boolean"} if index > pivot else {"enum": [index == pivot]}
+            for index, name in enumerate(names)
+        }),
+    }) for pivot in range(len(names))]
+
+
+def wire_form(form: dict, warrant: dict | None = None) -> dict:
     """Project each proposal branch onto both possible out-of-command roles."""
-    branches = []
+    branches = _moves(warrant)
     for branch in form["anyOf"]:
         fields = branch["properties"]
         if "public" not in fields:
@@ -56,24 +119,46 @@ def wire_form(form: dict) -> dict:
     return {"anyOf": branches}
 
 
-def resolve(choice: dict) -> dict:
+def _fresh_name(suggested, command, owners):
+    if suggested.casefold() != command.casefold():
+        return suggested
+    used = {owner.casefold() for owner in owners} | {command.casefold()}
+    stem = suggested[:54] + "_logic"
+    name, suffix = stem, 2
+    while name.casefold() in used:
+        name = f"{stem}_{suffix}"
+        suffix += 1
+    return name
+
+
+def _move(choice, warrant):
+    if not warrant or "basis" not in warrant or choice.get("basis") != warrant.get("proposal"):
+        raise ValueError("layout:partition_basis")
+    if not local_calls.matches(choice, {"anyOf": _moves(warrant)}):
+        raise ValueError("layout:partition_choice")
+    command = warrant["cli"]["module"]
+    name = _fresh_name(choice["module"], command, warrant["layout"].values())
+    if not module_layout._module(name):
+        raise ValueError("layout:partition_module")
+    resolved = copy.deepcopy(warrant["basis"]["choice"])
+    for row in [resolved["public"], *resolved["helpers"]]:
+        if choice["owners"][row["name"]]:
+            row["implementation_module"] = name
+    return resolved
+
+
+def resolve(choice: dict, warrant: dict | None = None) -> dict:
     """Render the distinguished role without changing the raw model evidence."""
+    if choice["outcome"] == "move_owners":
+        return _move(choice, warrant)
     public = choice["public"]
     helpers = choice["helpers"]
     separate = choice.get("separate_helper", public)
     if "separate_module" not in separate:
         return choice
     suggested = separate["separate_module"]
-    name = suggested
-    if name.casefold() == choice["command"]["module"].casefold():
-        used = {row["implementation_module"].casefold() for row in [public, *helpers] if "implementation_module" in row}
-        used.add(name.casefold())
-        stem = suggested[:54] + "_logic"
-        name = stem
-        suffix = 2
-        while name.casefold() in used:
-            name = f"{stem}_{suffix}"
-            suffix += 1
+    name = _fresh_name(suggested, choice["command"]["module"],
+                       (row["implementation_module"] for row in [public, *helpers] if "implementation_module" in row))
     resolved = {k: v for k, v in separate.items() if k != "separate_module"}
     resolved["implementation_module"] = name
     fields = {k: v for k, v in choice.items() if k != "separate_helper"}

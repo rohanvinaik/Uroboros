@@ -187,10 +187,10 @@ def translate(brief: str, directory: Path, model_key: str, previous: list, chat=
         result.update(stage="interface", code=str(error), residuals=[{"code": str(error), "detail": reading}])
         return result
     revision_basis = project_behavior_repair.prepare(brief, previous, form, _declarations, _render_behaviors)
-    partition = project_partition.constraint(previous)
+    partition = project_partition.constraint(previous, brief=brief, form=form, declarations=_declarations)
     if partition:
         result["partition_constraint"] = partition
-        form = project_partition.wire_form(form)
+        form = project_partition.wire_form(form, partition)
     request = {
         "task": "Design the project from the original brief. Choose composed behavior when the available typed operations express its exact obligations. Specify each function's result, refusals, boundaries and calls. Use prose where the typed operations cannot state an obligation. Do not write Python bodies.",
         "brief": brief, "interface_reading": reading,
@@ -203,14 +203,16 @@ def translate(brief: str, directory: Path, model_key: str, previous: list, chat=
             "parsing": "split_count consumes text with a literal delimiter and a positive limit. Its count saturates at limit plus one. Comparing it to that limit tests exact arity. component takes text with a literal delimiter and zero-based index. Establish enough components before extracting one. ascii_decimal takes text and max_digits and tests for one through that many ASCII digits, including leading zeroes. Establish that predicate on the same text before to_integer. Delimiters are 1 to 8 characters, limits 1 to 16, indices 0 to 15, and max_digits 1 to 128.",
             "delegate": "Name the helper and the caller parameter and set exception to ValueError. The helper must have the same input type and a declared ValueError refusal. Delegation returns the helper's result and propagates the same exception for the same input.",
         },
-        "previous_attempts": [{key: value for key, value in attempt.items() if key != "behavior_basis"} for attempt in previous],
+        "previous_attempts": [{key: value for key, value in attempt.items() if key not in {"behavior_basis", "partition_basis"}} for attempt in previous],
     }
     if partition:
         request["required_layout_revision"] = {
-            "evidence": partition,
-            "task": "The previous design put every function in the command module. Choose one function to own a different module. "
-                    "Either give public a separate_module, or give one separate_helper its own separate_module and list other helpers in helpers. "
-                    "Use a distinct file stem. A stem colliding with the command gets a fresh name. The reviewer sees the actual file owners.",
+            "evidence": {key: value for key, value in partition.items() if key != "basis"},
+            "task": "The previous design put every function in the command module. A move_owners reply, when available, keeps "
+                    "all existing declarations and changes only ownership. Copy the proposal identity into basis, choose a "
+                    "new module, and mark every declared name in owners true or false, with at least one true. The CLI stays "
+                    "in its original module. For a complete redesign, give public a separate_module or provide one "
+                    "separate_helper and list each other helper once. You may abstain.",
         }
     if taste:
         request["design_guidance"] = (
@@ -218,6 +220,7 @@ def translate(brief: str, directory: Path, model_key: str, previous: list, chat=
             "that can be checked through its inputs and result. Inspect shared state and the number "
             "of interfaces a change would affect. These are design preferences."
         )
+    partition_author = None
     revision = None
     if revision_basis is not None:
         revision = project_behavior_repair.revise(brief, revision_basis, directory, result, model_key, chat, request["behavior"])
@@ -239,7 +242,15 @@ def translate(brief: str, directory: Path, model_key: str, previous: list, chat=
         if raw["outcome"] == "abstain":
             result.update(code="project:translation_abstained", residuals=[{"code": "project:translation_abstained", "detail": raw["reason"]}])
             return result
-        choice = project_partition.resolve(raw) if partition else raw
+        try:
+            choice = project_partition.resolve(raw, partition)
+        except ValueError as error:
+            code = str(error)
+            result.update(stage="layout", code=code, proposal=raw, residuals=[{"code": code}])
+            return result
+        if raw["outcome"] == "move_owners":
+            partition_author = partition["basis"]["author"]
+            result["partition_revision"] = raw
         authors = [call["identity"]]
     bindings, functions, layout, cli = _declarations(choice)
     spec = {"path": "project_unit.py", "doc": brief, "functions": functions}
@@ -275,12 +286,17 @@ def translate(brief: str, directory: Path, model_key: str, previous: list, chat=
         "task": "Independently compare this proposal and its rendered public interface with the entire original brief. Check behavior, exceptions, input alphabet, boundaries, public interfaces and effects. Confirm only if the assembled design covers the brief. On dissent, give one concrete Python call, command argv, or public import. State what the brief requires there, what the proposal permits, and the missing case if relevant.",
         "original": brief, "interface_reading": reading, "proposal": choice,
         "public_interface": _public_interface(choice["public"], cli),
+        **({"partition_revision": result["partition_revision"]} if partition_author is not None else {}),
         **rendered,
     }, authors[0], chat)
     if review is None:
         result["code"] = result["residuals"][-1]["code"]
         return result
     identities = [*authors, *revision_basis["prior_identities"]] if choice["outcome"] == "behavior_revision" and revision_basis is not None else authors
+    if partition_author is not None and premises.independence(partition_author, review["identity"]) != "known":
+        code = "project:partition_review_reused_identity"
+        result.update(code=code, residuals=[{"code": code, "detail": "A layout move requires fresh whole-project review."}])
+        return result
     if any(premises.independence(author, review["identity"]) != "known" for author in identities):
         code = "project:behavior_revision_review_reused_identity"
         result.update(code=code, residuals=[{"code": code, "detail": "A changed translation requires fresh whole-project review."}])
