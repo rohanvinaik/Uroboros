@@ -19,7 +19,7 @@ import pytest
 
 from tests.test_build import AGREE, MODEL
 from tests.test_project import _line_result, _write
-from uroboros.harness import contract, detective, line, model, premises
+from uroboros.harness import contract, detective, line, model, module_project, premises
 
 BRIEF = (
     "Count the characters in text with width. Return that count plus one with measure. "
@@ -111,8 +111,23 @@ def test_revised_translation_uses_selected_source_integrates_and_restores(world,
     source, root, responses, requests, invoke = world
     source.write_text(BRIEF + " Expose measure(text: str) -> int from the importable module measure_cmd.")
     line_calls = scripted_selection(monkeypatch)
-    responses.extend([proposal(width="Return the fanciness of text."), AGREE, proposal(), AGREE, AGREE, AGREE])
-    status, first = invoke("--taste")
+    width_revision = {"outcome": "replace", "return_type": "int", "behavior": {"kind": "expression", "steps": [
+        {"kind": "parameter", "name": "text"}, {"kind": "length"},
+    ]}}
+    responses.extend([proposal(width="Return the fanciness of text."), AGREE, width_revision, AGREE, AGREE, AGREE])
+    seal = module_project._seal
+
+    def interrupt_after_first(*args):
+        seal(*args)
+        if args[2].name == "design_00":
+            raise KeyboardInterrupt
+
+    with monkeypatch.context() as interrupted:
+        interrupted.setattr(module_project, "_seal", interrupt_after_first)
+        with pytest.raises(KeyboardInterrupt):
+            invoke("--taste")
+    assert len(requests) == 2
+    status, first = invoke("--taste", "--resume")
     assert status == 0 and first["code"] == "project:checked", first
     assert len(requests) == 6 and len(line_calls) == 1 and not responses
     rejected = read_report(root, 0)
@@ -124,10 +139,10 @@ def test_revised_translation_uses_selected_source_integrates_and_restores(world,
     assert term["interface_reading"]["status"] == "identified"
     assert term["interface_reading"]["return_type"] == term["cli"]["return_type"] == "int"
     assert [x["operation"] for x in term["calls"]] == [
-        "project_translation", "project_translation_review", "build_confirm", "build_confirm",
+        "project_behavior_revision", "project_translation_review", "build_confirm", "build_confirm",
     ]
     assert len({c["identity"]["call"] for c in term["calls"]}) == 4
-    assert "project:semantic_residual" in json.dumps(term["calls"][0]["request"])
+    assert "the fanciness of text" in json.dumps(term["calls"][0]["request"])
     assert BRIEF in json.dumps(term["calls"][1]["request"])
     unit = json.loads((root / "design_01" / "contract.json").read_text())
     assert contract.call_order(unit) == ["measure.width", "measure"]

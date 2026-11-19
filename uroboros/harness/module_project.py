@@ -38,10 +38,15 @@ def _inventory(folder):
 
 def _summary(report):
     translation = report.get("translation", {})
-    return {"code": report["code"], "identity": translation.get("identity"),
+    summary = {"code": report["code"], "identity": translation.get("identity"),
             "functions": translation.get("spec", {}).get("functions", []),
             "layout": translation.get("layout"), "cli": translation.get("cli"),
             "residuals": report.get("residuals", translation.get("residuals", []))}
+    if report["code"] == "project:semantic_residual" and translation.get("stage") == "draft":
+        basis = project_translation.behavior_basis(translation)
+        if basis is not None:
+            summary["behavior_basis"] = basis
+    return summary
 
 
 def _public_inputs(unit, cli):
