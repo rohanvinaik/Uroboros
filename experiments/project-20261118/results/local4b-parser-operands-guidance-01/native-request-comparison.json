@@ -1,0 +1,24 @@
+{
+  "before": "bc47f703ce233ab5537d6e560101e15d37a0181d",
+  "after": "0802b3369e9e8245b2642dbd61e0ee8b3555f1ea",
+  "before_request": "3d4cc4d05050a4d033325ea3611c84eb2d439139cdd86e3a89991e6aa8f5e230",
+  "after_request": "d4ab949d38c29f9d076eaf8f9b0c2a14f0efacbe7cb36a473e881063202fa12c",
+  "native_schema": "76b410198cb0e6eb828db7e1d83c83684a249b35810c15e4602c37d1896de203",
+  "options": {
+    "temperature": 0,
+    "num_ctx": 16384,
+    "num_predict": 2048
+  },
+  "changed_fields": {
+    "typed_operands": [
+      "Write one typed expression per field. Each refuse_when entry is a Boolean test, checked in order. An integer comparison takes two integers. split_count(text, delimiter, limit) is the number of fields, saturated at limit plus one. When the count equals that limit, component(text, delimiter, index) can read one zero-based field. A field and a string input both have type str. ascii_decimal(string, max_digits) tests for one through max_digits ASCII digits; it returns a Boolean. Use not to negate a test. integer(string) gives its numeric value once a preceding check establishes ascii_decimal for that same string. size gives a length. The successful result has its declared type; use - or * between integer terms for arithmetic. Use single quotes around a delimiter.",
+      "The express fields construct executable control flow under the current signature. A true refuse_when guard raises ValueError immediately, and result runs only after every guard is false. Write one typed expression per field. Each refuse_when entry is a Boolean test, checked in order. An integer comparison takes two integers. split_count(text, delimiter, limit) is the number of fields, saturated at limit plus one. When the count equals that limit, component(text, delimiter, index) can read one zero-based field. A field and a string input both have type str. ascii_decimal(string, max_digits) tests for one through max_digits ASCII digits; it returns a Boolean. Use not to negate a test. integer(string) gives its numeric value once a preceding check establishes ascii_decimal for that same string. size gives a length. The successful result has its declared type; use - or * between integer terms for arithmetic. Use single quotes around a delimiter."
+    ]
+  },
+  "new_inference_calls": 0,
+  "equal_after_restoring_these_fields": true,
+  "prompt_bytes": [
+    11694,
+    11881
+  ]
+}
