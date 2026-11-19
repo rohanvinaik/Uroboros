@@ -21,10 +21,10 @@ Linked      ``Linked(linker, clauses, span)``: clauses joined by a linker: ``IMP
             quantified scope).
 Unread      ``Unread(span, why)``: what the machine could not read, with a refusal code (brief.py's codes); never
             dropped.
-parse(tokens, lexicon, registers=None) -> list   one tree per sentence, in order: a Linked, a Clause, or an Unread;
+parse(tokens, lexicon, registers=None, *, bound_names=frozenset()) -> list   one tree per sentence, in order: a Linked, a Clause, or an Unread;
                                  ``registers`` the registers read (``lexicon.REGISTERS``, all of them when None; the
                                  argument added with the integrator, 2026-11-12), since domains segments a sentence
-                                 at a type sentence.
+                                 at a type sentence. The frame's bound names identify shadowed intrinsic spellings.
 restated(clause) -> tuple        a type sentence's ``Clause("statement")`` decoded: ``(names, every, count, signs,
                                  stated type)``, ``every`` meaning all the inputs before ``names``, ``signs`` the sign
                                  word's truth set or None.
@@ -211,6 +211,7 @@ class _W:
     role: tuple | None
     names: str | None = None
     regs: frozenset = frozenset()  # the registers this reading reads, the same at every position
+    bound_names: frozenset = frozenset()  # declarations in scope, including names absent from the prose
 
     @property
     def token(self) -> object:
@@ -575,11 +576,19 @@ def _count_of_characters(cur: _Cursor) -> Atom | None:
 
 
 def _measured(cur: _Cursor) -> object | None:
-    """``the length of <factor>`` or ``the first|last character of <factor>``: Op("APPLY", (len, x)) or
-    Op("INDEX", (x, 0 | -1)); taken, or None."""
+    """A length, the number of characters in a named input, or the first or last character of a factor."""
     start = cur.at
     j = 1 if _word(cur.peek(), _ARTICLES) else 0
     first = cur.peek()
+    if _words(cur, "the", "number", "of", "characters", "in"):
+        param = cur.peek(5)
+        prefix = cur.ws[start : start + 5]
+        if (param is not None and param.role is None and isinstance(param.token, Token) and param.token.kind == "INPUT"
+                and all(w.token.kind == "WORD" and w.names is None for w in prefix)):
+            cur.at += 6
+            if "len" in param.bound_names:
+                return _unread(cur.ws[start : cur.at], "reference_mismatch")
+            return Op("CHARACTER_COUNT", (param.atom,), 1, (prefix[0].token.span[0], param.token.span[1]))
     if _words(cur, "length", "of", at=j):
         cur.at += j + 2
         inner = _factor(cur)
@@ -1674,11 +1683,12 @@ def _sentences(ws: list) -> list:
     return out
 
 
-def parse(tokens: list, lexicon: object, registers: frozenset | None = None) -> list:
-    """One tree per sentence, in order; ``registers`` those read (``lexicon.REGISTERS``, every one when None)."""
+def parse(tokens: list, lexicon: object, registers: frozenset | None = None, *, bound_names: frozenset = frozenset()) -> list:
+    """One tree per sentence for the selected registers; bound names identify shadowed intrinsic spellings."""
     regs = frozenset(REGISTERS if registers is None else registers)
     typed, arith = "domains" in regs, "arithmetic" in regs
     positions = _named(_atoms(tokens, lexicon), arith)
     for w in positions:
         w.regs = regs
+        w.bound_names = bound_names
     return [_sentence(ws, end, typed, arith) for ws, end in _sentences(positions)]

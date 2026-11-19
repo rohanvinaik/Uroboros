@@ -527,8 +527,10 @@ _FAIL = object()  # what typing gives for a name that is no input
 
 def _typed_any(value: object, inputs: dict) -> object:
     """A predicate or term with every input it reads typed, the variables a count or a quantifier binds kept;
-    ``_FAIL`` where it reads a name that is no input (pure). Walks ``OPERAND_FIELDS``, the single recursion map."""
+    ``_FAIL`` for an unknown input or a required string outside its domain. Walks ``OPERAND_FIELDS``."""
     if isinstance(value, Var):
+        if value.type == operators.REQUIRES_STR:
+            return _var(value.name, inputs) if _kind(inputs.get(value.name)).removeprefix("enum:") == "str" else _FAIL
         if value in (operators.UNIT, operators.LINE):
             return value
         return _var(value.name, inputs) if value.name in inputs else _FAIL

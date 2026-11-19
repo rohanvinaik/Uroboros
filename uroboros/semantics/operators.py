@@ -34,7 +34,8 @@ apply: APPLY is a declared function applied to its arguments, ``Apply(f, args)``
 (never its written code); REFUSES is "f refuses x", ``TypeAssertion(Apply(f, (x,)), "RAISE")``, whether f's premises
 refuse that call, and under NOT its negation. ``REFUSES`` is a label beside the frozen list (added for apply).
 
-transforms: LENGTH is "<n> characters", the subject's length compared with n; IN is "with|without '<c>'",
+transforms: CHARACTER_COUNT measures a named string input in Python code points; LENGTH is "<n> characters", the
+subject's length compared with n; IN is "with|without '<c>'",
 ``Membership``; INDEX is "the first|last character of x", ``Index(x, 0 | -1)``; APPLY of a ``LIBRARY`` transform
 (``len``, ``strip``, ``lower``, ``remove``, ``lines``) is that transform; ANY over "any line of x" quantifies the
 predicate that takes it.
@@ -199,6 +200,7 @@ def _sum(operands: tuple, sign: int, signs: frozenset | None) -> object:
 _TERMS = (Literal, Var, Arithmetic, Apply, Index)
 LIBRARY = frozenset({"len", "strip", "lower", "remove", "lines"})  # the library transforms the transforms register reads
 LINE = Var("_line", "str")  # what "any line of x" ranges over: a name no input has
+REQUIRES_STR = "required:str"  # a lexical input requirement, discharged against the frame before emitting a claim
 
 
 def _apply(operands: tuple, sign: int, signs: frozenset | None) -> object:
@@ -229,6 +231,13 @@ def _any(operands: tuple, sign: int, signs: frozenset | None) -> object:
     if len(operands) == 1 and isinstance(operands[0], Apply) and operands[0].callee == "lines":
         return Quantified("ANY", LINE, operands[0], None)
     return _every(operands, sign, signs)
+
+
+def _character_count(operands: tuple, sign: int, signs: frozenset | None) -> object:
+    """Python string length, carrying the input type required by the word “characters” into binding."""
+    if len(operands) != 1 or not isinstance(operands[0], Var) or sign < 0:
+        return "constant_type"
+    return Apply("len", (Var(operands[0].name, REQUIRES_STR),))
 
 
 def _length(operands: tuple, sign: int, signs: frozenset | None) -> object:
@@ -288,6 +297,7 @@ OPERATIONS: dict = {
     "COMPARE": _compare,
     "APPLY": _apply,
     "REFUSES": _refuses,
+    "CHARACTER_COUNT": _character_count,
     "LENGTH": _length,
     "DEFINES": _defines,
     "DIVISIBLE": _divisible,

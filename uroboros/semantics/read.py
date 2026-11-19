@@ -96,7 +96,7 @@ def read(prose: str, frame: dict, lexicon: object = None) -> Reading:
                  "typed": [canonical(claim) for claim in typed]}
         return Reading(parts["premises"], parts["domain"], parts["frame"], tuple(typed), tuple(parts["refused"]), tuple(parts["non_bearing"]), trace)
     toks = tokens.tokenize(prose, frame)
-    trees = parse.parse(toks, lexicon, lexicon_module.registers(frame))
+    trees = parse.parse(toks, lexicon, lexicon_module.registers(frame), bound_names=frozenset((*frame["inputs"], *frame["functions"])))
     found = claims.claims(trees, frame)
     parts = emit.emit(found, {**frame, "prose": prose})
     trace = {"basis": basis.FINGERPRINT, "lexicon": lexicon.root(), "registers": list(frame["registers"]), "tokens": len(toks), "trees": [_tree(t) for t in trees]}
