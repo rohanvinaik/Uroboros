@@ -13,7 +13,9 @@ from __future__ import annotations
 import ast
 import copy
 import hashlib
+import io
 import json
+import tokenize
 
 from . import (
     contract,
@@ -271,6 +273,26 @@ def _recheck(unit, qualname, base, row):
     return fresh_code == code and fresh == checks
 
 
+def _terminal_stem(source):
+    """Remove only ASCII terminal trivia after the final complete Python token."""
+    stem = source.rstrip(" \t\r\n")
+    if not stem:
+        return None
+    try:
+        original = ast.parse(source, type_comments=True)
+        trimmed = ast.parse(stem, type_comments=True)
+        if len(original.body) != 1 or not isinstance(original.body[0], ast.FunctionDef) or ast.dump(trimmed) != ast.dump(original):
+            return None
+        tokens = tokenize.generate_tokens(io.StringIO(stem).readline)
+        ignored = {tokenize.INDENT, tokenize.DEDENT, tokenize.NEWLINE, tokenize.NL, tokenize.ENDMARKER}
+        final = [token for token in tokens if token.type not in ignored][-1]
+        if final.type in {tokenize.COMMENT, tokenize.ERRORTOKEN} or final.end != (stem.count("\n") + 1, len(stem.rsplit("\n", 1)[-1])):
+            return None
+    except (SyntaxError, ValueError, tokenize.TokenError, RecursionError):
+        return None
+    return stem
+
+
 def _pruned_form(unit, qualname, base, history):
     exclusions, sources = [], []
     form = base["form"]
@@ -292,6 +314,23 @@ def _pruned_form(unit, qualname, base, history):
         sources.append(row["source"])
         exclusions.append({key: row[key] for key in ("sha256", "standing", "code")})
         form = proposed
+    terminals = []
+    for source, evidence in zip(sources, exclusions, strict=True):
+        stem = _terminal_stem(source)
+        if stem is None:
+            continue
+        if stem not in terminals:
+            try:
+                pattern = inquiry_schema.string_form(prefix=base["header"], excluded=(base["header"], *sources),
+                                                     terminal_trivia=(*terminals, stem), maximum=inquiry.MAX_SOURCE)
+            except ValueError:
+                continue
+            proposed = {**form, "properties": {"definition": pattern}}
+            if len(json.dumps(proposed, ensure_ascii=False, separators=(",", ":")).encode()) > inquiry_schema.MAX_SCHEMA_BYTES:
+                continue
+            terminals.append(stem)
+            form = proposed
+        evidence["terminal_trivia"] = "ascii_space_tab_cr_lf"
     return form, exclusions
 
 

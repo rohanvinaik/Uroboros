@@ -31,7 +31,9 @@ def test_cycle_replay_varies_only_the_measured_source_grammar(tmp_path, monkeypa
     for archive in (probe._LIVE, probe._SECOND, probe._CYCLE):
         candidate = json.loads(probe._member(archive, "campaign/live.json")["row"]["reply"])
         assert local_calls.matches(candidate, control["format"]) and not local_calls.matches(candidate, request["format"])
-        assert local_calls.matches({"definition": candidate["definition"] + "\n"}, request["format"])
+        padded = {"definition": candidate["definition"] + "\n"}
+        assert local_calls.matches(padded, control["format"]) and not local_calls.matches(padded, request["format"])
+        assert local_calls.matches({"definition": candidate["definition"].replace("invalid escape", "invalid Escape", 1)}, request["format"])
     with pytest.raises(ValueError, match="cycle_requires_behavioral_definition"):
         probe.execute(tmp_path / "bad", "syntax", prune_history=True)
 

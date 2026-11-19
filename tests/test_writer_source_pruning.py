@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import ast
 import hashlib
 import importlib
 import json
@@ -15,6 +16,7 @@ from uroboros.harness import (
     contract,
     detective,
     inquiry_render,
+    inquiry_schema,
     line,
     local_calls,
     model,
@@ -90,14 +92,25 @@ def test_archived_a_b_a_prunes_both_exact_strings_at_the_real_writer_request(tmp
     form = payload["format"]
     for row in history:
         assert not local_calls.matches({"definition": row["source"]}, form)
-    for neighbor in (history[1]["source"] + "\n", history[1]["source"].replace("invalid escape", "invalid Escape", 1)):
+    for neighbor in (history[1]["source"] + "\n    pass", history[1]["source"].replace("invalid escape", "invalid Escape", 1)):
         assert local_calls.matches({"definition": neighbor}, form)
+    variant = _RESULTS / "local4b-writer-pruned-history-01" / "evidence.tar.gz"
+    assert hashlib.sha256(variant.read_bytes()).hexdigest() == "7e89dc1ebaff761d371809c62974d759c9fa1ba955e826917a95f4b04725dc8d"
+    with tarfile.open(variant) as archive:
+        saved = json.load(archive.extractfile("campaign/wire/call_0000.json"))
+    decoded = json.loads(saved["content"])
+    assert decoded["definition"] == history[0]["source"] + "\n"
+    assert ast.dump(ast.parse(decoded["definition"])) == ast.dump(ast.parse(history[0]["source"]))
+    assert local_calls.matches(decoded, saved["request"]["format"])
+    assert not local_calls.matches(decoded, form)
+    assert not local_calls.matches({"definition": history[1]["source"] + "\t\r\n " * 8}, form)
     plan = probe._plan(frozen)
     assert not local_calls.matches({"definition": plan["header"][:-1]}, form)
     assert not local_calls.matches({"definition": plan["header"]}, form)
     first, second = [json.loads(row) for row in (folder / "calls.jsonl").read_text().splitlines()]
     assert first["fill"] == "writer_source:envelope" and "witnesses" not in first["source_repair"]
     assert {row["standing"] for row in first["source_exclusions"]} == {"representation_refusal", "fresh_contradiction"}
+    assert all(row["terminal_trivia"] == "ascii_space_tab_cr_lf" for row in first["source_exclusions"])
     assert list(second["request"]["format"]["properties"]) == ["holes"]
 
 
@@ -134,6 +147,37 @@ def test_legacy_handoff_requires_complete_body_hash_and_call_record(archived):
     assert writer_source.prior_history_row(rows[1], handoff, "round_00", name) is None
 
 
+def test_terminal_evidence_ends_after_a_complete_python_token():
+    literal = 'def f():\n    return """inside \t\n """'
+    assert writer_source._terminal_stem(literal + " \t\r\n") == literal
+    assert writer_source._terminal_stem("def f():\n    return 'unterminated") is None
+    assert writer_source._terminal_stem("def f():\n    pass  # type: ignore ") is None
+    assert writer_source._terminal_stem(" \t\r\n") is None
+
+
+def test_malformed_rechecked_source_keeps_only_its_exact_exclusion(archived):
+    probe, frozen, _, _ = archived
+    unit, name = frozen["unit"], probe.writer.TARGET
+    base = probe._plan(frozen)
+    source = base["header"] + "return ("
+    refusal = writer_source._convert(unit, name, base, {"definition": source})
+    assert refusal["code"] == "writer_source:syntax"
+    entry = {"qualname": name, "reply": json.dumps({"definition": source}), "source_repair": refusal}
+    history = [writer_source.history_row(entry, contract.contract_digest(unit), name)]
+    form, [evidence] = writer_source._pruned_form(unit, name, base, history)
+    assert "terminal_trivia" not in evidence
+    assert not local_calls.matches({"definition": source}, form)
+    assert local_calls.matches({"definition": source + "\n"}, form)
+
+
+def test_terminal_exclusions_preserve_the_bound_and_meaningful_changes():
+    form = inquiry_schema.string_form(prefix="P", excluded=("P", "Pbc"), terminal_trivia=("Pa",), maximum=9)
+    for value in ("P", "Pbc", "Pa", "Pa  \t\n", "Pa" + "\r" * 7, "Pax" + " " * 7):
+        assert not local_calls.matches(value, form)
+    for value in ("Pbc\n", "Px", "Pax" + " " * 6, "Pa" + "\n" * 6 + "x", "Pa  x\t"):
+        assert local_calls.matches(value, form)
+
+
 def test_budget_keeps_newest_eligible_standing(archived, monkeypatch):
     probe, frozen, _, history = archived
     base = probe._plan(frozen)
@@ -149,6 +193,41 @@ def test_budget_keeps_newest_eligible_standing(archived, monkeypatch):
     assert [row["standing"] for row in accepted] == ["fresh_contradiction"]
     assert not local_calls.matches({"definition": history[1]["source"]}, form)
     assert local_calls.matches({"definition": history[0]["source"]}, form)
+
+
+def test_terminal_budget_preserves_all_available_exact_exclusions(archived, monkeypatch):
+    probe, frozen, _, history = archived
+    base = probe._plan(frozen)
+    sources = [row["source"] for row in history[:2]]
+    exact = inquiry_schema.string_form(prefix=base["header"], excluded=(base["header"], *sources))
+    monkeypatch.setattr(inquiry_schema, "MAX_SCHEMA_BYTES", len(exact["pattern"].encode()) + 128)
+    form, accepted = writer_source._pruned_form(frozen["unit"], probe.writer.TARGET, base, history[:2])
+    assert form["properties"]["definition"] == exact
+    assert len(accepted) == 2 and all("terminal_trivia" not in row for row in accepted)
+    assert all(not local_calls.matches({"definition": source}, form) for source in sources)
+    assert all(local_calls.matches({"definition": source + "\n"}, form) for source in sources)
+
+
+def test_three_maximum_byte_histories_preserve_exact_coverage(archived):
+    probe, frozen, _, _ = archived
+    unit, name = frozen["unit"], probe.writer.TARGET
+    base = probe._plan(frozen)
+    basis = contract.contract_digest(unit)
+    history = []
+    for letter, pad in (("x", "\\"), ("y", '"'), ("z", "\t")):
+        prefix, end = base["header"] + "#" + letter, "\n    return f'{text}'"
+        source = prefix + pad * (1024 - len(prefix) - len(end)) + end
+        refused = writer_source._convert(unit, name, base, {"definition": source})
+        assert refused["code"].endswith("syntax_not_allowed:JoinedStr")
+        row = {"qualname": name, "reply": json.dumps({"definition": source}), "source_repair": refused}
+        history.append(writer_source.history_row(row, basis, name))
+    form, accepted = writer_source._pruned_form(unit, name, base, history)
+    assert len(json.dumps(form, separators=(",", ":")).encode()) <= inquiry_schema.MAX_SCHEMA_BYTES
+    assert len(accepted) == 3 and all("terminal_trivia" in row for row in accepted)
+    for row in history:
+        for suffix in ("", "  \t\r\n"):
+            assert not local_calls.matches({"definition": row["source"] + suffix}, form)
+        assert local_calls.matches({"definition": row["source"].replace("{text}", "{text!r}")}, form)
 
 
 def test_deduplication_keeps_three_distinct_recent_definitions(archived):

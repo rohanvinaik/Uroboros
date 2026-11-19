@@ -29,7 +29,10 @@ to inquiry's memory boundary and inquiry_render.request_feedback. Pattern and
 schema budgets refuse oversized forms rather than silently dropping exclusions.
 The caller owns exclusion authority. Existing static/refusal projections and the
 separate fresh Session behavior projection may supply these exact strings/tuples;
-this schema performs no behavioral judgment. Changed claim/revision labels do
+this schema performs no behavioral judgment. Only the fixed-definition writer
+may supply verified complete stems to string_form's terminal_trivia argument.
+Each excludes its own ASCII space/tab/CR/LF suffix family within the source
+length ceiling. Inquiry operation exclusions stay exact. Changed claim/revision labels do
 not evade a listed source or complete tuple. A different execute call remains
 available unless its exact full experiment is separately warranted and listed.
 Saved representation refusals are independently re-rendered under their exact
@@ -162,25 +165,67 @@ def _different_words(words, width, atom, multiline):
     return "(" + "|".join(options) + ")"
 
 
-def string_form(*, prefix="", suffix="", excluded=(), multiline=True, maximum=MAX_SOURCE):
-    """Bounded positive pattern accepting exactly the envelope minus listed strings."""
-    atom = ANY if multiline else LINE
-    limit = maximum - len(prefix) - len(suffix)
-    if limit < 0:
-        raise ValueError("inquiry_schema:source_limit")
-    words = set()
-    for value in excluded:
-        if type(value) is not str:
-            raise ValueError("inquiry_schema:exclusions_invalid")
-        if not value.startswith(prefix) or not value.endswith(suffix) or len(value) < len(prefix) + len(suffix):
-            continue
-        middle = value[len(prefix):len(value) - len(suffix) if suffix else len(value)]
-        tokens = _tokens(middle)
-        if len(middle) <= limit and _canonical_tokens(tokens, multiline):
-            words.add(tokens)
-    lengths = sorted({len(word) for word in words})
+_TRIVIA = _tokens(" \t\r\n")
+_TRIVIA_ATOM = r"( |\\[nrt])"
+_NONTRIVIA_ATOM = _negative(_TRIVIA, True)
+
+
+def _nonblank_tail(limit, fixed=False):
+    """A bounded wire suffix containing a nontrivia character."""
+    if limit == 1:
+        return _NONTRIVIA_ATOM
+    left = (limit + 1) // 2
+    right = limit - left
+    # Either the first block contains a nonblank, or it is full and all trivia.
+    return ("(" + _nonblank_tail(left, fixed) + _repeat(ANY, right if fixed else 0, right) + "|"
+            + _repeat(_TRIVIA_ATOM, left, left) + _nonblank_tail(right, fixed) + ")")
+
+
+def _terminal_middle(words, terminals, limit, fixed=False):
+    """Complement through the longest excluded prefix, at bounded or exact width."""
+    if () in terminals:
+        if any(word and any(char not in _TRIVIA for char in word) for word in words):
+            # Overlapping stems need a larger grammar. The caller retains exact exclusions.
+            raise ValueError("inquiry_schema:overlapping_terminal")
+        return _nonblank_tail(limit, fixed) if limit else None
+    first = int(() in words)
+    longer = [word for word in words if word]
+    if not longer:
+        return _repeat(ANY, limit if fixed else first, limit) if first <= limit else None
+    width = min(map(len, longer))
+    groups = defaultdict(set)
+    for word in longer:
+        groups[word[:width]].add(word[width:])
+    options = [_repeat(ANY, first, width - 1)] if not fixed and first < width else []
+    options.append(_different_words(list(groups), width, ANY, True) + _repeat(ANY, limit - width if fixed else 0, limit - width))
+    for prefix, tails in sorted(groups.items()):
+        ends = {word[width:] for word in terminals if word[:width] == prefix}
+        remainder = _terminal_middle(tails, ends, limit - width, fixed)
+        if remainder is not None:
+            options.append(_literal("".join(prefix)) + remainder)
+    return "(" + "|".join(options) + ")"
+
+
+def _terminal_pattern(words, terminals, limit):
+    width = max(map(len, words))
+    short = _terminal_middle(words, terminals, width)
+    if width == limit:
+        return short
+    # Past every excluded word, one nonblank is enough to distinguish the source.
+    # Share that suffix across all stems, and admit all-trivia extensions only
+    # when their full-width prefix was already outside every terminal family.
+    space = limit - width
+    long = _repeat(ANY, width, width) + _nonblank_tail(space)
+    clear = _terminal_middle(terminals, terminals, width, fixed=True)
+    choices = [value for value in (short, long) if value is not None]
+    if clear is not None:
+        choices.append(clear + _repeat(_TRIVIA_ATOM, 1, space))
+    return "(" + "|".join(choices) + ")"
+
+
+def _exact_middle(words, atom, multiline, limit):
     alternatives, cursor = [], 0
-    for length in lengths:
+    for length in sorted({len(word) for word in words}):
         if cursor < length:
             alternatives.append(_repeat(atom, cursor, length - 1))
         different = _different_words([word for word in words if len(word) == length], length, atom, multiline)
@@ -190,8 +235,34 @@ def string_form(*, prefix="", suffix="", excluded=(), multiline=True, maximum=MA
     if cursor <= limit:
         alternatives.append(_repeat(atom, cursor, limit))
     if not alternatives:
+        return None
+    return alternatives[0] if len(alternatives) == 1 else "(" + "|".join(alternatives) + ")"
+
+
+def string_form(*, prefix="", suffix="", excluded=(), multiline=True, maximum=MAX_SOURCE, terminal_trivia=()):
+    """Bounded positive pattern. Optional whole terminals exclude ASCII space, tab and CR/LF suffixes."""
+    limit = maximum - len(prefix) - len(suffix)
+    if limit < 0:
+        raise ValueError("inquiry_schema:source_limit")
+    words, terminals = set(), set()
+    if terminal_trivia and (suffix or not multiline):
+        raise ValueError("inquiry_schema:terminal_envelope")
+    if terminal_trivia and (maximum > MAX_SOURCE or len(terminal_trivia) > MAX_EXCLUSIONS):
+        raise ValueError("inquiry_schema:pruning_budget")
+    for value in (*excluded, *terminal_trivia):
+        if type(value) is not str:
+            raise ValueError("inquiry_schema:exclusions_invalid")
+        if not value.startswith(prefix) or not value.endswith(suffix) or len(value) < len(prefix) + len(suffix):
+            continue
+        middle = value[len(prefix):len(value) - len(suffix) if suffix else len(value)]
+        tokens = _tokens(middle)
+        if len(middle) <= limit and _canonical_tokens(tokens, multiline):
+            words.add(tokens)
+            if value in terminal_trivia:
+                terminals.add(tokens)
+    middle = _terminal_pattern(words, terminals, limit) if terminals else _exact_middle(words, ANY if multiline else LINE, multiline, limit)
+    if middle is None:
         raise ValueError("inquiry_schema:source_exhausted")
-    middle = alternatives[0] if len(alternatives) == 1 else "(" + "|".join(alternatives) + ")"
     pattern = "^" + _literal("".join(_tokens(prefix))) + middle + _literal("".join(_tokens(suffix))) + "$"
     if len(pattern.encode()) > MAX_SCHEMA_BYTES:
         raise ValueError("inquiry_schema:pruning_budget")
