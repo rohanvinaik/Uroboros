@@ -23,11 +23,13 @@ _LIVE = _RESULTS / "local4b-writer-definition-01" / "evidence.tar.gz"
 _LITERAL = _RESULTS / "local4b-writer-definition-literal-diagnostic-01" / "evidence.tar.gz"
 _FALLBACK = _RESULTS / "local4b-writer-source-handoff-01" / "evidence.tar.gz"
 _SECOND = _RESULTS / "local4b-writer-second-definition-01" / "evidence.tar.gz"
+_CYCLE = _RESULTS / "local4b-writer-behavioral-definition-01" / "evidence.tar.gz"
 _ARCHIVES = {
     _LIVE: "44955023fa693f37fa17494f4cf606df7e7fb135df9c7adc5284f13695108cfb",
     _LITERAL: "b031b954f0b8d11245002dc17bab7c0a95d968be84bb3da540da6fc724e8f082",
     _FALLBACK: "bde1f2dfd18a5be15951e6805e34b4d3bb3184959b6f3f61bff632ae51db8cc1",
     _SECOND: "bc2bad15a57468dcc85fe87a9093a3f23cb3d0a6ca9765cfc8a51203cea5fc27",
+    _CYCLE: "e5b095136dad799373fd05454a355c2f94642c67ef4a8669c66d8a7ab152ab83",
 }
 
 
@@ -84,13 +86,13 @@ def replay(frozen, raw, folder):
     return requests[1], first, handoff
 
 
-def _definition_request(frozen, ordinary):
+def _definition_request(frozen, ordinary, *, source_history=()):
     unit = frozen["unit"]
     holes = contract._find(unit, writer.TARGET)[0]["ast_template"]["holes"]
     brief = writer_repair.project(frozen["repair"], holes)
     profile = {**contract.MODELS[writer.KEY], "context_limit": writer.OPTIONS["num_ctx"]}
     wrapper = {"payload": ordinary, "ignored": [], "write_budget": {"num_predict": ordinary["options"]["num_predict"]}}
-    planned = writer_source.plan(unit, writer.TARGET, profile, "ollama", brief, wrapper)
+    planned = writer_source.plan(unit, writer.TARGET, profile, "ollama", brief, wrapper, source_history=source_history)
     if planned["code"] != "writer_source:ready":
         raise ValueError("writer_source_handoff:definition_unavailable:" + planned["code"])
     source_payload = planned["request"]["payload"]
@@ -177,7 +179,27 @@ def _behavioral_evidence(frozen, source_plan, handoff, replayed, archived, wire)
             "prior": evidence, "exact_repeat": repeated}
 
 
-def execute(out, kind, expected_head=None, *, representation="ast"):
+def _prune_measured_cycle(frozen, ordinary, source_plan, source_row):
+    """Vary only the grammar at the decision that reproduced the first source."""
+    control = _member(_CYCLE, "campaign/wire/call_0000.json")
+    old = _member(_LIVE, "campaign/live.json")["row"]
+    measured = source_plan["request"]["payload"]
+    if (control["request"] != measured or control["raw_response"]["message"]["content"] != control["content"]
+            or json.loads(control["content"]) != json.loads(old["reply"])):
+        raise ValueError("writer_source_handoff:cycle_control_changed")
+    basis = contract.contract_digest(frozen["unit"])
+    history = [writer_source.history_row(row, basis, writer.TARGET) for row in (old, source_row)]
+    plan = _definition_request(frozen, ordinary, source_history=history)
+    payload = plan["request"]["payload"]
+    if (not all(history) or {entry["sha256"] for entry in plan.get("source_exclusions", [])} != {row["sha256"] for row in history}
+            or payload == measured or {**payload, "format": measured["format"]} != measured):
+        raise ValueError("writer_source_handoff:cycle_exclusion_changed")
+    return plan
+
+
+def execute(out, kind, expected_head=None, *, representation="ast", prune_history=False):
+    if prune_history and (kind, representation) != ("behavioral", "definition"):
+        raise ValueError("writer_source_handoff:cycle_requires_behavioral_definition")
     if representation == "definition" and kind == "literal" and expected_head is not None:
         raise ValueError("writer_source_handoff:live_comparison_requires_original_source")
     if kind == "behavioral" and representation != "definition":
@@ -190,7 +212,8 @@ def execute(out, kind, expected_head=None, *, representation="ast"):
     else:
         archived_wire = archived_row = None
         raw = _source(kind)
-    request, source_row, handoff = replay(frozen, raw, out / "offline")
+    ordinary, source_row, handoff = replay(frozen, raw, out / "offline")
+    request = ordinary
     if kind == "syntax" and request != _member(_FALLBACK, "campaign/request.json"):
         raise ValueError("writer_source_handoff:measured_ast_request_changed")
     source_plan = _definition_request(frozen, request) if representation == "definition" else None
@@ -201,12 +224,16 @@ def execute(out, kind, expected_head=None, *, representation="ast"):
     report = {"format": "uroboros.writer-source-handoff-probe/1", "arm": kind, "representation": representation, "model_calls": 0,
               "source_archive_sha256": writer.digest(_LIVE.read_bytes()), "literal_archive_sha256": writer.digest(_LITERAL.read_bytes()),
               "repair_archive_sha256": writer.ARCHIVE_SHA256, "source_handoff": handoff, "status": "replayed"}
-    helper.save(out / "request.json", request)
     helper.save(out / "archived-witness-checks.json", baseline)
     if archived_wire is not None and archived_row is not None:
         evidence = _behavioral_evidence(frozen, source_plan, handoff, source_row, archived_row, archived_wire)
         helper.save(out / "behavioral-input.json", evidence)
         report["behavioral_input"] = "behavioral-input.json"
+    if prune_history:
+        source_plan = _prune_measured_cycle(frozen, ordinary, source_plan, source_row)
+        request = source_plan["request"]["payload"]
+        report["source_choice"] = {"control_sha256": _ARCHIVES[_CYCLE], "exclusions": source_plan["source_exclusions"]}
+    helper.save(out / "request.json", request)
     if expected_head is not None:
         before = writer._environment(transfer, helper)
         archived = frozen["model"]
@@ -214,7 +241,7 @@ def execute(out, kind, expected_head=None, *, representation="ast"):
         if before["head"] != expected_head or any(not writer.same(observed[key], archived[key]) for key in ("profile_key", "api", "endpoint", "digest")):
             raise ValueError("writer_source_handoff:environment_changed")
         if kind == "behavioral":
-            controlled = _member(_SECOND, "campaign/environment.json")
+            controlled = _member(_CYCLE if prune_history else _SECOND, "campaign/environment.json")
             if before["server"] != controlled["server"] or before["model"] != controlled["model"]:
                 raise ValueError("writer_source_handoff:behavioral_environment_changed")
         helper.save(out / "environment.json", before)
@@ -243,9 +270,10 @@ def main():
     parser.add_argument("--out", type=Path, required=True)
     parser.add_argument("--arm", choices=("syntax", "literal", "behavioral"), default="syntax")
     parser.add_argument("--representation", choices=("ast", "definition"), default="ast")
+    parser.add_argument("--prune-history", action="store_true", help="Change only the definition grammar at the measured repeated-source decision.")
     parser.add_argument("--run-at-head", help="Send one local request only at this exact Git head.")
     options = parser.parse_args()
-    result = execute(options.out, options.arm, options.run_at_head, representation=options.representation)
+    result = execute(options.out, options.arm, options.run_at_head, representation=options.representation, prune_history=options.prune_history)
     print(json.dumps({"status": result["status"], "model_calls": result["model_calls"]}))
 
 

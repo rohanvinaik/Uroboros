@@ -11,9 +11,29 @@ from uroboros.harness import (
     contract,
     inquiry_slots,
     learning,
+    local_calls,
     writer_repair,
     writer_source,
 )
+
+
+def test_cycle_replay_varies_only_the_measured_source_grammar(tmp_path, monkeypatch):
+    def no_live(*_args):
+        pytest.fail("offline replay contacted a model")
+
+    monkeypatch.setattr(probe.model, "chat", no_live)
+    out = tmp_path / "cycle"
+    report = probe.execute(out, "behavioral", representation="definition", prune_history=True)
+    request = json.loads((out / "request.json").read_bytes())
+    control = probe._member(probe._CYCLE, "campaign/request.json")
+    assert report["model_calls"] == 0 and {**request, "format": control["format"]} == control
+    assert {row["standing"] for row in report["source_choice"]["exclusions"]} == {"representation_refusal", "fresh_contradiction"}
+    for archive in (probe._LIVE, probe._SECOND, probe._CYCLE):
+        candidate = json.loads(probe._member(archive, "campaign/live.json")["row"]["reply"])
+        assert local_calls.matches(candidate, control["format"]) and not local_calls.matches(candidate, request["format"])
+        assert local_calls.matches({"definition": candidate["definition"] + "\n"}, request["format"])
+    with pytest.raises(ValueError, match="cycle_requires_behavioral_definition"):
+        probe.execute(tmp_path / "bad", "syntax", prune_history=True)
 
 
 def test_definition_fallback_preserves_measured_evidence_and_observer(tmp_path, monkeypatch):
