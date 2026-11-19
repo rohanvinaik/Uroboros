@@ -22,10 +22,12 @@ _RESULTS = Path(__file__).resolve().parent / "results"
 _LIVE = _RESULTS / "local4b-writer-definition-01" / "evidence.tar.gz"
 _LITERAL = _RESULTS / "local4b-writer-definition-literal-diagnostic-01" / "evidence.tar.gz"
 _FALLBACK = _RESULTS / "local4b-writer-source-handoff-01" / "evidence.tar.gz"
+_SECOND = _RESULTS / "local4b-writer-second-definition-01" / "evidence.tar.gz"
 _ARCHIVES = {
     _LIVE: "44955023fa693f37fa17494f4cf606df7e7fb135df9c7adc5284f13695108cfb",
     _LITERAL: "b031b954f0b8d11245002dc17bab7c0a95d968be84bb3da540da6fc724e8f082",
     _FALLBACK: "bde1f2dfd18a5be15951e6805e34b4d3bb3184959b6f3f61bff632ae51db8cc1",
+    _SECOND: "bc2bad15a57468dcc85fe87a9093a3f23cb3d0a6ca9765cfc8a51203cea5fc27",
 }
 
 
@@ -105,31 +107,89 @@ def _definition_request(frozen, ordinary):
     return planned
 
 
-def _observe(frozen, request, source_plan, source_row, endpoint):
+def _observe(frozen, request, source_plan, source_row, endpoint, *, send=None):
     rejected = list(frozen["repair"]["rejected"])
     prior = source_row["source_repair"]
     if prior["code"] == "writer_source:contradicts":
         rejected.append(prior["typed_reply"])
     timeout = frozen["wire"]["timeout_seconds"]
+    send = model.chat if send is None else send
     basis = {**frozen, "repair": {**frozen["repair"], "rejected": rejected}}
     if source_plan is None:
         planned = {"weight": 0, "ignored": [], "write_budget": {"num_predict": request["options"]["num_predict"]}, "payload": request}
-        row, reply = contract._sent(model.chat, endpoint, "ollama", timeout, writer.TARGET, planned)
+        row, reply = contract._sent(send, endpoint, "ollama", timeout, writer.TARGET, planned)
         decision = row.get("fill") or ("transport" if "transport" in row else "parsed")
         evaluated = writer.evaluate(basis, reply, decision)
     else:
-        row, reply = writer_source.attempt(model.chat, endpoint, "ollama", timeout, frozen["unit"], writer.TARGET,
+        row, reply = writer_source.attempt(send, endpoint, "ollama", timeout, frozen["unit"], writer.TARGET,
                                            source_plan, {repair.candidate_key(value) for value in rejected})
         evaluated = definition.evaluate_source(basis, row, reply)
     return {"row": row, "evaluation": evaluated}
 
 
+def _behavioral_input(frozen, folder):
+    """Bind the actual second-definition wire and reproduce its controlled request."""
+    stored = _member(_SECOND, "campaign/live.json")["row"]
+    wire = _member(_SECOND, "campaign/wire/call_0000.json")
+    request = _member(_SECOND, "campaign/request.json")
+    if (request != wire["request"] or request != stored["request"]
+            or wire["content"] != stored["reply"] or wire["content"] != wire["raw_response"]["message"]["content"]
+            or wire["telemetry"] != stored["telemetry"] or wire["telemetry"].get("done_reason") != "stop"
+            or wire["api"] != "ollama" or wire["endpoint"] != frozen["model"]["endpoint"]
+            or wire["timeout_seconds"] != frozen["wire"]["timeout_seconds"] or request["options"] != writer.OPTIONS):
+        raise ValueError("writer_source_handoff:behavioral_wire_changed")
+    ordinary, _, _ = replay(frozen, _source("syntax"), folder)
+    if (ordinary != _member(_FALLBACK, "campaign/request.json")
+            or _definition_request(frozen, ordinary)["request"]["payload"] != request):
+        raise ValueError("writer_source_handoff:behavioral_control_changed")
+    return wire, stored
+
+
+def _without_handoff(request):
+    content = json.loads(request["messages"][0]["content"])
+    del content["repair"]["source_repair"]
+    return {**request, "messages": [{**request["messages"][0], "content": content}]}
+
+
+def _behavioral_evidence(frozen, source_plan, handoff, replayed, archived, wire):
+    """Require the exact newly contradicted candidate, both checks and repeat guard."""
+    observed = replayed["source_repair"]
+    evidence = definition.evaluate_source(frozen, replayed, None)
+    checks = evidence["source_checks"]
+    request = source_plan["request"]["payload"]
+    if (_without_handoff(request) != _without_handoff(wire["request"])
+            or observed != archived["source_repair"] or handoff.get("witnesses") != checks
+            or evidence["route"] != "writer_source:contradicts" or not evidence["parsed_reply"] or not evidence["typed_reply"]
+            or len(checks) != 2 or [row["call"] for row in checks] != source_plan["calls"]
+            or any("observed" not in row or not row["verdict"].startswith("contradicts:") for row in checks)):
+        raise ValueError("writer_source_handoff:behavioral_evidence_changed")
+
+    def echo(_endpoint, payload, _timeout, _api):
+        if payload != request:
+            raise ValueError("writer_source_handoff:behavioral_repeat_request_changed")
+        return wire["content"], wire["telemetry"]
+
+    repeated = _observe(frozen, request, source_plan, replayed, wire["endpoint"], send=echo)["evaluation"]
+    if (repeated["route"] != "writer_source:repeated" or repeated["source_checks"]
+            or repeated["typed_reply_sha256"] != evidence["typed_reply_sha256"]):
+        raise ValueError("writer_source_handoff:behavioral_repeat_changed")
+    return {"archive_sha256": _ARCHIVES[_SECOND], "wire": "campaign/wire/call_0000.json",
+            "prior": evidence, "exact_repeat": repeated}
+
+
 def execute(out, kind, expected_head=None, *, representation="ast"):
-    if representation == "definition" and kind != "syntax" and expected_head is not None:
+    if representation == "definition" and kind == "literal" and expected_head is not None:
         raise ValueError("writer_source_handoff:live_comparison_requires_original_source")
+    if kind == "behavioral" and representation != "definition":
+        raise ValueError("writer_source_handoff:behavioral_requires_definition")
     frozen = writer.inputs()
-    raw = _source(kind)
     out.mkdir(parents=True, exist_ok=False)
+    if kind == "behavioral":
+        archived_wire, archived_row = _behavioral_input(frozen, out / "offline-control")
+        raw = archived_wire["content"]
+    else:
+        archived_wire = archived_row = None
+        raw = _source(kind)
     request, source_row, handoff = replay(frozen, raw, out / "offline")
     if kind == "syntax" and request != _member(_FALLBACK, "campaign/request.json"):
         raise ValueError("writer_source_handoff:measured_ast_request_changed")
@@ -143,12 +203,20 @@ def execute(out, kind, expected_head=None, *, representation="ast"):
               "repair_archive_sha256": writer.ARCHIVE_SHA256, "source_handoff": handoff, "status": "replayed"}
     helper.save(out / "request.json", request)
     helper.save(out / "archived-witness-checks.json", baseline)
+    if archived_wire is not None and archived_row is not None:
+        evidence = _behavioral_evidence(frozen, source_plan, handoff, source_row, archived_row, archived_wire)
+        helper.save(out / "behavioral-input.json", evidence)
+        report["behavioral_input"] = "behavioral-input.json"
     if expected_head is not None:
         before = writer._environment(transfer, helper)
         archived = frozen["model"]
         observed = before["model"]
         if before["head"] != expected_head or any(not writer.same(observed[key], archived[key]) for key in ("profile_key", "api", "endpoint", "digest")):
             raise ValueError("writer_source_handoff:environment_changed")
+        if kind == "behavioral":
+            controlled = _member(_SECOND, "campaign/environment.json")
+            if before["server"] != controlled["server"] or before["model"] != controlled["model"]:
+                raise ValueError("writer_source_handoff:behavioral_environment_changed")
         helper.save(out / "environment.json", before)
         report["status"] = "running"
         helper.save(out / "probe.json", report)
@@ -173,7 +241,7 @@ def execute(out, kind, expected_head=None, *, representation="ast"):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--out", type=Path, required=True)
-    parser.add_argument("--arm", choices=("syntax", "literal"), default="syntax")
+    parser.add_argument("--arm", choices=("syntax", "literal", "behavioral"), default="syntax")
     parser.add_argument("--representation", choices=("ast", "definition"), default="ast")
     parser.add_argument("--run-at-head", help="Send one local request only at this exact Git head.")
     options = parser.parse_args()

@@ -48,6 +48,61 @@ def test_counterfactual_has_no_live_definition_cell(tmp_path):
     assert not (tmp_path / "unused").exists()
 
 
+def test_behavioral_followup_uses_actual_wire_checks_and_exact_repeat(tmp_path, monkeypatch):
+    def no_model(*_args):
+        pytest.fail("offline behavioral replay must not use the model")
+
+    monkeypatch.setattr(probe.model, "chat", no_model)
+    out = tmp_path / "behavioral"
+    report = probe.execute(out, "behavioral", representation="definition")
+    assert report["status"] == "replayed" and report["model_calls"] == 0
+    request = json.loads((out / "request.json").read_text())
+    control = probe._member(probe._SECOND, "campaign/request.json")
+    assert probe._without_handoff(request) == probe._without_handoff(control)
+    assert request["options"] == probe.writer.OPTIONS
+    evidence = json.loads((out / report["behavioral_input"]).read_text())
+    prior, repeated = evidence["prior"], evidence["exact_repeat"]
+    assert prior["typed_reply"] and prior["route"] == "writer_source:contradicts"
+    assert [(row["observed"]["returns"], row["expected"]) for row in prior["source_checks"]] == [
+        ("[0, 1, 0, 0, 0]", "[3, 1]"), ("[0, 1, 0, 0]", "[3, 0]"),
+    ]
+    assert repeated["route"] == "writer_source:repeated"
+    assert repeated["typed_reply_sha256"] == prior["typed_reply_sha256"]
+    assert repeated["source_checks"] == []
+    assert report["source_handoff"]["source"]["sha256"] == prior["definition_sha256"]
+    assert report["source_handoff"]["witnesses"] == prior["source_checks"]
+    assert not (out / "candidate-contract.json").exists()
+
+
+def test_behavioral_followup_refuses_bad_wire_and_wrong_representation(tmp_path, monkeypatch):
+    with pytest.raises(ValueError, match="behavioral_requires_definition"):
+        probe.execute(tmp_path / "invalid", "behavioral", representation="ast")
+    assert not (tmp_path / "invalid").exists()
+    member = probe._member
+
+    def changed(path, name):
+        read = member(path, name)
+        return {**read, "content": "changed"} if path == probe._SECOND and name == "campaign/wire/call_0000.json" else read
+
+    monkeypatch.setattr(probe, "_member", changed)
+    with pytest.raises(ValueError, match="behavioral_wire_changed"):
+        probe.execute(tmp_path / "changed", "behavioral", representation="definition")
+
+
+def test_behavioral_followup_refuses_stale_archived_witness(tmp_path, monkeypatch):
+    member = probe._member
+
+    def changed(path, name):
+        read = member(path, name)
+        if path == probe._SECOND and name == "campaign/live.json":
+            read["row"]["source_repair"]["witnesses"][0]["expected"] = "[0]"
+        return read
+
+    monkeypatch.setattr(probe, "_member", changed)
+    with pytest.raises(ValueError, match="behavioral_evidence_changed"):
+        probe.execute(tmp_path / "changed", "behavioral", representation="definition")
+
+
 def test_archived_second_definition_preserves_actual_witnesses(tmp_path, monkeypatch):
     archived = probe._RESULTS / "local4b-writer-second-definition-01" / "evidence.tar.gz"
     monkeypatch.setitem(probe._ARCHIVES, archived, "bc2bad15a57468dcc85fe87a9093a3f23cb3d0a6ca9765cfc8a51203cea5fc27")
