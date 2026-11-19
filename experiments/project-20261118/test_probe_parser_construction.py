@@ -28,6 +28,7 @@ def test_preparation_verifies_native_149_and_only_the_production_prompt_delta(tm
     monkeypatch.setattr(probe.model, "chat", lambda *_: pytest.fail("Unexpected inference"))
     assert probe.main(["--out", str(tmp_path / "run")]) == 0
     run = tmp_path / "run"
+    assert json.loads((run / "probe.json").read_bytes())["request_sha256"] == "121d5f18e3503a77ca99caf00c6d6f8daa35c5ba927d9ec6baf615b3e4c5b244"
     original, derived = (json.loads((run / (key + ".request.json")).read_bytes()) for key in ("historical", "construction"))
     old, new = (probe.historical.earlier._question(r["payload"]) for r in (original, derived))
     prior = new.pop("prior_design_decision")
@@ -149,3 +150,122 @@ def test_recovery_distinguishes_true_on_the_native_wire_from_selected_integer_on
     refused = probe.execute(run, resume=True)
     assert refused["status"] == "instrument_error" and refused["error"] == "construction_probe:admitted_value_changed"
     assert "assessment" not in refused
+
+
+def test_formula_revision_enters_after_exact_154_prose_and_all_three_refusals(tmp_path, monkeypatch):
+    monkeypatch.setattr(probe.model, "chat", lambda *_: pytest.fail("Preflight sent inference"))
+    monkeypatch.setattr(probe.accept_span, "cases", lambda: pytest.fail("Preflight requested held-out cases"))
+    run = tmp_path / "formula"
+    assert probe.main(["--revise-prose", "--out", str(run)]) == 0
+    report = json.loads((run / "probe.json").read_bytes())
+    old, new = (json.loads((run / (name + ".request.json")).read_bytes()) for name in ("historical", "formula"))
+    before, prompt = (probe.historical.earlier._question(r["payload"]) for r in (old, new))
+    origins = prompt["prose_refusal"]
+    assert report["archive_sha256"] == probe.CONSTRUCTION_ARCHIVE and report["model_calls"] == 0
+    assert origins["origin"]["call"] == probe.CONSTRUCTION_CALL and origins["reply_sha256"] == probe.CONSTRUCTION_RAW_SHA
+    assert [r["code"] for r in origins["findings"]] == ["semantics:modal", "semantics:no_outcome", "semantics:reference_unresolved"]
+    assert origins["selection"]["behavior"]["text"].startswith("The function `parse_span` must validate")
+    assert report["previous_refusals"] == [r["detail"] for r in origins["findings"]]
+    preserve = {k: v for k, v in before.items() if k not in ("task", "typed_behavior", "grammar")}
+    assert preserve == {k: v for k, v in prompt.items() if k not in ("task", "prose_refusal", "formula")}
+    assert old == {**new, "payload": {**new["payload"], "messages": old["payload"]["messages"], "format": old["payload"]["format"]}}
+    assert old["payload"]["format"] != new["payload"]["format"]
+    assert new["payload"]["options"] == {"temperature": 0, "num_ctx": 16384, "num_predict": 2048}
+    form = new["payload"]["format"]["properties"]["answer"]
+    assert not probe.local_calls.matches(origins["selection"], form)
+    assert probe.local_calls.matches(DECISION, form)
+
+
+def test_formula_instrument_refuses_altered_predecessor_identity_and_compiler_read(monkeypatch):
+    actual = probe.historical._archive_members
+    def changed(folder, digest, *names):
+        data = actual(folder, digest, *names)
+        if digest == probe.CONSTRUCTION_ARCHIVE:
+            data[0]["identity"]["call"] = "invented"
+        return data
+    monkeypatch.setattr(probe.historical, "_archive_members", changed)
+    with pytest.raises(ValueError, match="construction_selection_changed"):
+        probe.prepare(revise_prose=True)
+    monkeypatch.setattr(probe.historical, "_archive_members", actual)
+    monkeypatch.setattr(probe.repair, "_render_replacement", lambda *_: (None, None, None, []))
+    with pytest.raises(ValueError, match="reader_refusal_changed"):
+        probe.prepare(revise_prose=True)
+
+
+def _span_formula(frame):
+    """Transport fixture from the preexisting checked behavior; never a prompt field."""
+    import ast
+
+    from uroboros.semantics import formal
+
+    _, prose, _, findings = probe.repair._render_replacement(frame["function"], {"outcome": "replace", "behavior": _guarded_span()}, frame["functions"])
+    assert not findings
+    condition, result = prose.splitlines()
+
+    def ordered_disjunctions(node):
+        if isinstance(node, ast.BoolOp) and isinstance(node.op, ast.Or):
+            return [part for term in node.values for part in ordered_disjunctions(term)]
+        return [ast.unparse(node)]
+
+    guards = ordered_disjunctions(ast.parse(condition.removeprefix(formal.REFUSE), mode="eval").body)
+    return {"outcome": "express", "refuse_when": guards, "result": result.removeprefix(formal.RETURN)}
+
+
+def test_native_formula_selection_lowers_to_an_executable_helper_and_restores(tmp_path, monkeypatch):
+    frame, _, _, request = probe.prepare(revise_prose=True)
+    choice = _span_formula(frame)
+    assert probe.local_calls.matches(choice, request["payload"]["format"]["properties"]["answer"])
+    seen = []
+    def respond(_url, payload, _timeout):
+        seen.append(payload)
+        assert payload == request["payload"]
+        return _answer(choice)
+    _script(monkeypatch, respond)
+    run = tmp_path / "express"
+    report = probe.execute(run, "test", revise_prose=True)
+    assert report["status"] == "completed", report
+    assert report["native_disposition"] == "express" and report["formula_selection"] == choice
+    assert report["identity"]["call"].startswith(probe.FORMULA_OPERATION + ":")
+    assert report["lowered_selection"] == report["assessment"]["choice"]
+    assert report["assessment"]["counts"] == {"passed": 40, "failed": 0, "unobserved": 0}
+    assert report["model_calls"] == len(seen) == 1 and report["delivery"] == "unmeasured"
+    monkeypatch.setattr(probe.model, "chat", lambda *_: pytest.fail("Resume sent inference"))
+    assert probe.execute(run, resume=True) == report
+
+
+@pytest.mark.parametrize(("choice", "outcome", "passed"), [
+    ({"outcome": "express", "refuse_when": [], "result": "0"}, "readable", 5),
+    ({"outcome": "express", "refuse_when": [], "result": "integer(text)"}, "reader_refused", None),
+    ({"outcome": "abstain", "reason": "Cannot express this yet."}, "unmeasured", None),
+])
+def test_formula_constraint_is_separate_from_readability_and_case_success(tmp_path, monkeypatch, choice, outcome, passed):
+    _script(monkeypatch, lambda *_: _answer(choice))
+    result = probe.execute(tmp_path / "sample", "test", revise_prose=True)
+    assert result["status"] == "completed", result
+    assert result["native_disposition"] == choice["outcome"] and result["formula_selection"] == choice
+    assessment = result["assessment"]
+    assert assessment["readability"] == outcome
+    if passed is None:
+        assert assessment["case_status"] == "unmeasured" and "cases" not in assessment
+    else:
+        assert assessment["counts"] == {"passed": passed, "failed": 40 - passed, "unobserved": 0}
+
+
+@pytest.mark.parametrize(("guards", "result", "field"), [
+    (["(1 == 0", "1 == 0)"], "0", "refuse_when[0]"),
+    (["1 == 0"], "(1", "result"),
+])
+def test_malformed_admitted_formula_preserves_the_named_field_and_raw_reply(tmp_path, monkeypatch, guards, result, field):
+    choice = {"outcome": "express", "refuse_when": guards, "result": result}
+    _script(monkeypatch, lambda *_: _answer(choice))
+    monkeypatch.setattr(probe.accept_span, "cases", lambda: pytest.fail("Uncompiled formula reached the case scorer"))
+    run = tmp_path / "malformed"
+    report = probe.execute(run, "test", revise_prose=True)
+    assert report["status"] == "completed", report
+    assert report["formula_selection"] == choice and report["native_disposition"] == "express"
+    wire = json.loads((run / "wire/call_0000.json").read_bytes())
+    assert json.loads(wire["raw_response"]["message"]["content"]) == {"answer": choice}
+    assert "lowered_selection" not in report
+    assert report["assessment"] == {"disposition": "express", "choice": choice, "readability": "compiler_refused",
+                                     "case_status": "unmeasured", "residuals": [
+                                         {"code": "project:formula_syntax", "field": field, "function": "parse_span"}]}

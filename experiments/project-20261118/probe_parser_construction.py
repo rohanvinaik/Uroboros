@@ -7,6 +7,12 @@ No earlier call is sent. Independent cases enter only the post-selection scorer.
 Readability, standalone premise execution, project admission and delivery have
 distinct standing. --resume finishes scoring saved native evidence without
 inference. An interrupted call without a recoverable identity stays incomplete.
+
+--revise-prose starts from the following 154 construction reply and its three
+GSE refusals. Its fresh seat receives a corrective question and a different
+native reply form. The same declaration, local model, inference budget and
+independent cases are held. An express selection is lowered by production
+before the usual compiler, reader and unary case scoring.
 """
 
 from __future__ import annotations
@@ -40,9 +46,14 @@ RAW_SHA = "65b49f27e6d43ccf72f16ee7af8d78bd9da97614067b5623e80afc3df9e6fee3"
 CALL = "project_behavior_revision:5f22d230a65042d5a5c11b21893fd8fd"
 OPERATION = "project_behavior_construction"
 FORMAT = "uroboros.parser-scoped-construction/1"
+CONSTRUCTION_ARCHIVE = "23d2b1aac1749ae28ad7655303bca3b8731976cccacb1d51f2cda154de7d3d34"
+CONSTRUCTION_CALL = "project_behavior_construction:f613b04541ff4a8a9d1902a5f6099a4d"
+CONSTRUCTION_RAW_SHA = "1be89733c2d7c8c462c596f3d6ff64bc653c73f9b5351f089ffe0dce475244f8"
+FORMULA_OPERATION = "project_behavior_formula"
+FORMULA_FORMAT = "uroboros.parser-formula-revision/1"
 
 
-def prepare():
+def prepare(*, revise_prose=False):
     """Reconstruct the request from attested source, without running a model."""
     folder = campaign.HERE / "results/local4b-parser-final-decision-01"
     rows, wire, basis, after, original, previous, paired, inquiries = historical._archive_members(
@@ -100,7 +111,64 @@ def prepare():
             or not local_calls.matches(row["value"], form)
             or basis["model"]["profile"]["timeout_s"] != original["timeout_s"]):
         raise ValueError("construction_probe:declaration_or_options_changed")
+    if revise_prose:
+        return _after_refusal(frame, row, original, request)
     return frame, row, original, request
+
+
+def _after_refusal(frame, conclusion, conclusion_request, construction_request):
+    folder = campaign.HERE / "results/local4b-parser-construction-01"
+    selected, wire, before, after, prior, prior_request, original, report = historical._archive_members(
+        folder, CONSTRUCTION_ARCHIVE, "selection.json", "wire/call_0000.json", "basis-before.json", "basis-after.json",
+        "historical-selection.json", "historical.request.json", "construction.request.json", "probe.json",
+    )
+    if (report["format"] != FORMAT or report["status"] != "completed" or report["model_calls"] != 1
+            or report["archive_sha256"] != ARCHIVE or before != after or before["model"] != frame["model"]
+            or prior != conclusion or prior_request != conclusion_request or original != construction_request):
+        raise ValueError("construction_probe:prior_run_changed")
+    content = wire["content"]
+    record, = selected["records"]["records"]
+    if (selected["outcome"] != "admitted" or selected["identity"] != report["identity"]
+            or selected["identity"]["call"] != CONSTRUCTION_CALL or selected["identity"] in frame["prior_identities"]
+            or selected["identity"]["model"] != frame["model"]["profile"]["name"]
+            or selected["request"]["cassette"] != OPERATION or wire["status"] != "returned"
+            or record["content"] != content or wire["raw_response"]["message"]["content"] != content
+            or hashlib.sha256(content.encode()).hexdigest() != CONSTRUCTION_RAW_SHA
+            or candidate_key(json.loads(content)) != candidate_key({"answer": selected["value"]})
+            or not local_calls.matches(selected["value"], original["payload"]["format"]["properties"]["answer"])
+            or selected["request"]["payload"] != original["payload"] or wire["request"] != original["payload"]
+            or (wire["endpoint"], wire["api"], wire["timeout_seconds"]) !=
+               (original["endpoint"], original["api"], original["timeout_s"])):
+        raise ValueError("construction_probe:construction_selection_changed")
+    baseline = report["assessment"]
+    _, _, reading, findings = repair._render_replacement(frame["function"], selected["value"], frame["functions"])
+    if (reading is None or reading.premises is not None or baseline["readability"] != "reader_refused"
+            or trace_hash(reading) != baseline["reading"] or list(reading.refused) != baseline["refused"]
+            or candidate_key(findings) != candidate_key(baseline["residuals"])
+            or [r["why"] for r in reading.refused] != ["modal", "no_outcome", "reference_unresolved"]):
+        raise ValueError("construction_probe:reader_refusal_changed")
+    question = historical.earlier._question(original["payload"])
+    revision = repair.formula_revision(copy.deepcopy(question), selected, frame["functions"])
+    if revision is None:
+        raise ValueError("construction_probe:formula_revision_unavailable")
+    prompt, form = revision
+    retained = set(question) - {"task", "grammar", "typed_behavior"}
+    evidence = {"origin": selected["identity"], "selection": selected["value"],
+                "reply_sha256": CONSTRUCTION_RAW_SHA, "findings": baseline["residuals"]}
+    if (set(prompt) != retained | {"task", "prose_refusal", "formula"} or prompt["task"] == question["task"]
+            or candidate_key(prompt["prose_refusal"]) != candidate_key(evidence)
+            or any(candidate_key(prompt[key]) != candidate_key(question[key]) for key in retained)):
+        raise ValueError("construction_probe:formula_question_changed")
+    request = copy.deepcopy(original)
+    request["payload"]["messages"][0]["content"] = json.dumps(prompt, ensure_ascii=False)
+    request["payload"]["format"]["properties"]["answer"] = form
+    options, _ = model.context_budget(request["api"], request["payload"]["messages"], original["payload"]["options"],
+                                      frame["model"]["profile"]["context_limit"])
+    if options != original["payload"]["options"] or form == original["payload"]["format"]["properties"]["answer"]:
+        raise ValueError("construction_probe:formula_comparator_changed")
+    revised = {**frame, "operation": FORMULA_OPERATION, "prior_identities": [*frame["prior_identities"], selected["identity"]],
+               "previous_reading": baseline["reading"], "previous_refusals": baseline["refused"]}
+    return revised, selected, original, request
 
 
 def assess(frame, selected):
@@ -110,6 +178,15 @@ def assess(frame, selected):
         return {**result, "reason": selected.get("reason")}
     choice = selected["value"]
     result.update(disposition=choice["outcome"], choice=choice)
+    if frame["operation"] == FORMULA_OPERATION and choice["outcome"] == "express":
+        from uroboros.harness import project_formula
+
+        try:
+            choice = project_formula.lower(choice)
+        except project_formula.FormulaSyntaxError as error:
+            return {**result, "readability": "compiler_refused", "residuals": [
+                {"code": error.code, "field": error.field, "function": frame["function"]}]}
+        result.update(disposition=choice["outcome"], choice=choice)
     if choice["outcome"] != "replace":
         return result
     target, functions = frame["function"], frame["functions"]
@@ -179,37 +256,53 @@ def _finish(out, report, frame, request):
     if (wire["content"] != raw["message"]["content"] or record["content"] != wire["content"]
             or selected["request"]["payload"] != request["payload"] or identity in frame["prior_identities"]
             or identity.get("model") != frame["model"]["profile"]["name"] or identity.get("kind") != "model"
-            or not identity.get("call", "").startswith(OPERATION + ":")):
+            or not identity.get("call", "").startswith(frame["operation"] + ":")):
         raise ValueError("construction_probe:selection_changed")
     if selected["outcome"] == "admitted" and (candidate_key(json.loads(wire["content"])) != candidate_key({"answer": selected["value"]})
             or not local_calls.matches(selected["value"], wire["request"]["format"]["properties"]["answer"])):
         raise ValueError("construction_probe:admitted_value_changed")
     if report.get("selection_sha256") != campaign.digest(out / "selection.json") or identity != report.get("identity"):
         raise ValueError("construction_probe:identity_unattested")
-    report.update(status="completed", assessment=assess(frame, selected))
+    assessment = assess(frame, selected)
+    if frame["operation"] == FORMULA_OPERATION:
+        report["native_reply_sha256"] = hashlib.sha256(wire["content"].encode()).hexdigest()
+        report["native_disposition"] = selected["value"]["outcome"] if selected["outcome"] == "admitted" else selected["outcome"]
+        if selected["outcome"] == "admitted":
+            report["formula_selection"] = selected["value"]
+            if assessment["disposition"] == "replace":
+                report["lowered_selection"] = assessment["choice"]
+    report.update(status="completed", assessment=assessment)
 
 
-def execute(out, expected_head=None, *, resume=False):
+def execute(out, expected_head=None, *, resume=False, revise_prose=False):
     out = out.resolve()
     clean = historical.helper._clean() if expected_head is not None and not resume else None
     if resume:
         report = json.loads((out / "probe.json").read_bytes())
-        if expected_head is not None or report["format"] != FORMAT or report["archive_sha256"] != ARCHIVE:
+        if report["format"] == FORMULA_FORMAT:
+            revise_prose = True
+        if (expected_head is not None or report["format"] != (FORMULA_FORMAT if revise_prose else FORMAT)
+                or report["archive_sha256"] != (CONSTRUCTION_ARCHIVE if revise_prose else ARCHIVE)):
             raise ValueError("construction_probe:wrong_resume")
-        for key in ("assessment", "detail", "error", "cost", "wire_status"):
+        for key in ("assessment", "detail", "error", "cost", "wire_status", "native_disposition", "native_reply_sha256",
+                    "formula_selection", "lowered_selection"):
             report.pop(key, None)
     else:
         out.mkdir(parents=True)
         report = {"format": FORMAT, "run_id": uuid.uuid4().hex, "archive_sha256": ARCHIVE, "status": "preflight", "model_calls": 0,
                   "scope": "One scoped decision conditioned on archived model and CPython evidence. Scores concern the selected helper's premises.",
                   "project_review": "unmeasured", "admission": "unmeasured", "delivery": "unmeasured"}
+        if revise_prose:
+            report.update(format=FORMULA_FORMAT, archive_sha256=CONSTRUCTION_ARCHIVE, conclusion_archive_sha256=ARCHIVE,
+                          scope="One fresh decision follows the 4B's refused prose. Both the corrective prompt and the native reply form change. Standalone case scoring uses the production lowering.")
         campaign.save(out / "probe.json", report)
     try:
-        frame, historical_row, original, request = prepare()
+        frame, historical_row, original, request = prepare(revise_prose=revise_prose)
+        request_file = out / ("formula.request.json" if revise_prose else "construction.request.json")
         if resume:
             if not (out / "basis-before.json").is_file() or not (out / "wire/call_0000.json").is_file():
                 raise ValueError("construction_probe:no_captured_run")
-            if (json.loads((out / "construction.request.json").read_bytes()) != request
+            if (json.loads(request_file.read_bytes()) != request
                     or json.loads((out / "historical.request.json").read_bytes()) != original
                     or json.loads((out / "historical-selection.json").read_bytes()) != historical_row
                     or report["request_sha256"] != historical.helper._digest(request)):
@@ -218,9 +311,15 @@ def execute(out, expected_head=None, *, resume=False):
         else:
             campaign.save(out / "historical-selection.json", historical_row)
             campaign.save(out / "historical.request.json", original)
-            campaign.save(out / "construction.request.json", request)
-            report.update(status="prepared", original_identity=historical_row["identity"], original_raw_sha256=RAW_SHA,
+            campaign.save(request_file, request)
+            report.update(status="prepared", original_identity=historical_row["identity"],
+                          original_raw_sha256=CONSTRUCTION_RAW_SHA if revise_prose else RAW_SHA,
                           request_sha256=historical.helper._digest(request))
+            if revise_prose:
+                report.update(previous_reading=frame["previous_reading"], previous_refusals=frame["previous_refusals"],
+                              original_request_sha256=historical.helper._digest(original),
+                              original_form_sha256=historical.helper._digest(original["payload"]["format"]),
+                              formula_form_sha256=historical.helper._digest(request["payload"]["format"]))
             if expected_head is None:
                 return report
             before = _basis()
@@ -259,11 +358,12 @@ def execute(out, expected_head=None, *, resume=False):
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--out", required=True, type=Path)
+    parser.add_argument("--revise-prose", action="store_true", help="Start from the recorded 154 prose refusal")
     flags = parser.add_mutually_exclusive_group()
     flags.add_argument("--expected-head")
     flags.add_argument("--resume", action="store_true", help="Score recorded evidence without a new generation")
     args = parser.parse_args(argv)
-    report = execute(args.out, args.expected_head, resume=args.resume)
+    report = execute(args.out, args.expected_head, resume=args.resume, revise_prose=args.revise_prose)
     print(json.dumps({k: report.get(k) for k in ("status", "model_calls", "error")}))
     return int(report["status"] not in ("completed", "prepared", "incomplete_transport", "incomplete_capture"))
 
