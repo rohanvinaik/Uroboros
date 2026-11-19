@@ -1,4 +1,4 @@
-"""Revise only semantic refusals of a previously reviewed project declaration.
+"""Revise functions with replayed compiler or reader refusals.
 
 ``prepare`` verifies the sealed summary against the old proposal, the fresh
 interface form and fresh authoring residuals. ``revise`` asks at most one local
@@ -14,7 +14,16 @@ import hashlib
 
 from uroboros.semantics import read
 
-from . import authoring, build, local_calls, premises, project_behavior, repair
+from . import (
+    authoring,
+    build,
+    contract,
+    local_calls,
+    premises,
+    project_behavior,
+    project_expression,
+    repair,
+)
 
 MAX_REVISION_CALLS = 8
 _OPERATION = "project_behavior_revision"
@@ -26,7 +35,18 @@ def _identity(choice: dict) -> str:
     return hashlib.sha256(repair.candidate_key(choice).encode()).hexdigest()
 
 
-def prepare(brief: str, previous: list, form: dict, declarations) -> dict | None:
+def _readings(functions: list, excluded: set) -> list:
+    names = [row["name"] for row in functions]
+    findings = []
+    for row in functions:
+        if row["name"] in excluded:
+            continue
+        reading = read(row["prose"], {"inputs": row["inputs"], "functions": names})
+        findings.extend({"code": "semantics:" + span["why"], "detail": span, "function": row["name"]} for span in reading.refused)
+    return findings
+
+
+def prepare(brief: str, previous: list, form: dict, declarations, render) -> dict | None:
     """Recompute the failed semantic read before selecting scoped questions."""
     if not previous:
         return None
@@ -37,28 +57,43 @@ def prepare(brief: str, previous: list, form: dict, declarations) -> dict | None
     if set(basis) != {"choice", "proposer", "reviewer"}:
         return None
     choice = basis["choice"]
-    if not isinstance(choice, dict) or choice.get("outcome") != "proposed" or not local_calls.matches(choice, form):
+    if not isinstance(choice, dict) or choice.get("outcome") not in ("proposed", "composed") or not local_calls.matches(choice, form):
         return None
-    if _identity(choice) != summary.get("identity") or premises.independence(basis["proposer"], basis["reviewer"]) != "known":
+    if (_identity(choice) != summary.get("identity") or not contract._identity_ok(basis["proposer"])
+            or basis["proposer"]["kind"] != "model"):
         return None
     binds, functions, layout, cli = declarations(choice)
-    if binds["outcome"] != "ready" or functions != summary.get("functions") or layout != summary.get("layout") or cli != summary.get("cli"):
+    if binds["outcome"] != "ready" or layout != summary.get("layout") or cli != summary.get("cli"):
         return None
-    spec = {"path": "project_unit.py", "doc": brief, "functions": functions}
-    draft = authoring.draft(spec, basis["proposer"])
-    findings = draft["residuals"]
-    if draft["outcome"] != "refused" or not findings or findings != summary.get("residuals"):
+    reviewed = choice["outcome"] == "proposed" and premises.independence(basis["proposer"], basis["reviewer"]) == "known"
+    unconfirmed = choice["outcome"] == "composed" and basis["reviewer"] is None
+    if reviewed:
+        spec = {"path": "project_unit.py", "doc": brief, "functions": functions}
+        draft = authoring.draft(spec, basis["proposer"])
+        findings = draft["residuals"]
+        if draft["outcome"] != "refused" or any(not finding["code"].startswith("semantics:") for finding in findings):
+            return None
+    elif unconfirmed:
+        _, findings = render(choice, functions)
+        if any(not finding["code"].startswith("project:behavior_") for finding in findings):
+            return None
+    else:
         return None
-    if any(not finding["code"].startswith("semantics:") or "function" not in finding for finding in findings):
+    if functions != summary.get("functions") or not findings or findings != summary.get("residuals"):
         return None
+    if any("function" not in finding for finding in findings):
+        return None
+    if unconfirmed:
+        findings = [*findings, *_readings(functions, {finding["function"] for finding in findings})]
     open_names = {finding["function"] for finding in findings}
     # Helpers precede callers in this question order so their new declared
     # result types are available in later questions.
     targets = [row["name"] for row in [*functions[1:], functions[0]] if row["name"] in open_names]
     if not 1 <= len(targets) <= MAX_REVISION_CALLS:
         return None
-    return {"identity": summary["identity"], "choice": choice, "functions": functions,
-            "targets": targets, "residuals": findings, "prior_identities": [basis["proposer"], basis["reviewer"]]}
+    identities = [basis["proposer"], basis["reviewer"]] if reviewed else [basis["proposer"]]
+    return {"identity": summary["identity"], "choice": choice, "functions": functions, "standing": "reviewed" if reviewed else "unconfirmed",
+            "targets": targets, "residuals": findings, "prior_identities": identities}
 
 
 def _object(fields: dict) -> dict:
@@ -82,12 +117,17 @@ def _replace_domain(field: dict, parameters: list, helpers: list) -> dict:
     return variant
 
 
-def _form(current: dict, functions: dict) -> dict:
+def _form(current: dict, functions: dict, *, unconfirmed: bool) -> dict:
     parameters = list(current["inputs"])
     helpers = [name for name in functions if name != current["name"]]
     alternatives = []
+    tree = project_expression.form(current, functions)
+    if tree is not None:
+        alternatives.append(tree)
     for item in project_behavior.schema()["anyOf"]:
         properties = item["properties"]
+        if unconfirmed and properties["kind"]["enum"] == ["expression"]:
+            continue
         for field in ("steps", "condition"):
             if field in properties:
                 properties[field] = _replace_domain(properties[field], parameters, helpers)
@@ -106,12 +146,13 @@ def _question(brief: str, basis: dict, current: dict, functions: dict, guide: di
     name = current["name"]
     declarations = [{"name": row["name"], "inputs": row["inputs"], "return_type": row.get("returns")} for row in functions.values()]
     return {
-        "task": "Revise only this function's executable behavior. Keep the reviewed names, ordered parameters, input types, module owners and command interface. Add the result type if this helper had none. Use the whole original brief for intended behavior. The reader's refusals identify unread statements and supply no correct result. Choose redesign if these declarations cannot express the brief or abstain to stop.",
+        "task": "Revise only this function's executable behavior. Keep the prior names, ordered parameters, input types, module owners and command interface. Add the result type if this helper had none. Use the whole original brief for intended behavior. Compiler and reader refusals report limits of expression and supply no correct result. Choose redesign if these declarations cannot express the brief or abstain to stop.",
+        "standing": basis["standing"],
         "original": brief, "function": current, "declarations": declarations,
         "scope": {"parameter_names": list(current["inputs"]),
                   "call_arities": {row["name"]: len(row["inputs"]) for row in declarations if row["name"] != name}},
         "residuals": [finding for finding in basis["residuals"] if finding["function"] == name],
-        "grammar": guide,
+        "grammar": {**guide, "tree": "For a total result use kind tree with a root. Every operation has named operands. A call supplies each declared parameter in arguments. For multiply or subtract fill both left and right. A length supplies its declared parameter. The unconfirmed repair form uses tree for total expressions and postfix only inside guarded behavior."},
     }
 
 
@@ -122,10 +163,16 @@ def _compile(basis: dict, replacements: dict, functions: dict) -> tuple:
     for row in [choice["public"], *choice["helpers"]]:
         name = row["name"]
         if name not in replacements:
+            if basis["standing"] == "unconfirmed":
+                row["prose"] = functions[name]["prose"]
+                row.pop("behavior")
             continue
         selected = replacements[name]
         declaration = functions[name]
-        compiled = project_behavior.compile_behavior(selected["behavior"], function=name, functions=functions)
+        behavior = selected["behavior"]
+        if behavior["kind"] == "tree":
+            behavior = {"kind": "expression", "steps": project_expression.steps(behavior["root"], functions)}
+        compiled = project_behavior.compile_behavior(behavior, function=name, functions=functions)
         traces[name] = compiled["trace"]
         if compiled["outcome"] != "rendered":
             residuals.extend(compiled["residuals"])
@@ -136,6 +183,7 @@ def _compile(basis: dict, replacements: dict, functions: dict) -> tuple:
             residuals.extend({"code": "semantics:" + span["why"], "detail": span, "function": name} for span in reading.refused)
             continue
         row.update(prose=prose, return_type=declaration["returns"])
+        row.pop("behavior", None)
     return choice, traces, residuals
 
 
@@ -143,11 +191,12 @@ def revise(brief, basis, directory, result, model_key, chat, guide):
     """Acquire one answer per open function and retain every local decision."""
     replacements, identities = {}, []
     functions = {row["name"]: dict(row) for row in basis["functions"]}
-    result["behavior_revision"] = {"basis": basis["identity"], "targets": basis["targets"], "call_budget": MAX_REVISION_CALLS}
+    unconfirmed = basis["standing"] == "unconfirmed"
+    result["behavior_revision"] = {"basis": basis["identity"], "standing": basis["standing"], "targets": basis["targets"], "call_budget": MAX_REVISION_CALLS}
     for name in basis["targets"]:
         current = functions[name]
         call = build._ask(directory, result, model_key, _OPERATION, _question(brief, basis, current, functions, guide),
-                          _form(current, functions), chat, name)
+                          _form(current, functions, unconfirmed=unconfirmed), chat, name)
         if call is None:
             return {"outcome": "refused", "code": result["residuals"][-1]["code"]}
         identity = call["identity"]

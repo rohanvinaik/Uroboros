@@ -151,19 +151,23 @@ def _public_interface(public, cli):
 
 
 def behavior_basis(translation):
-    """Extract only a reviewed legacy proposal with a subsequent draft refusal."""
+    """Extract a reviewed prose failure or an explicitly unreviewed compiler refusal."""
     if translation.get("stage") != "draft" or translation.get("code") != "project:semantic_residual":
         return None
     calls = translation.get("calls", [])
     proposal = next((call for call in calls if call.get("operation") == "project_translation" and call.get("outcome") == "admitted"), None)
     review = next((call for call in calls if call.get("operation") == "project_translation_review"
                    and call.get("outcome") == "admitted" and (call.get("value") or {}).get("decision") == "confirm"), None)
-    if proposal is None or review is None or proposal["value"].get("outcome") != "proposed":
-        return None
-    if premises.independence(proposal["identity"], review["identity"]) != "known":
+    if proposal is None:
         return None
     raw = proposal["value"]
     choice = project_partition.resolve(raw) if translation.get("partition_constraint") else raw
+    if choice.get("outcome") == "composed":
+        if any(call.get("operation") == "project_translation_review" for call in calls):
+            return None
+        return {"choice": choice, "proposer": proposal["identity"], "reviewer": None}
+    if review is None or choice.get("outcome") != "proposed" or premises.independence(proposal["identity"], review["identity"]) != "known":
+        return None
     try:
         prompt = json.loads(review["request"]["payload"]["messages"][0]["content"])
         if prompt["proposal"] != choice or prompt["original"] != translation["original"]["prose"]:
@@ -182,7 +186,7 @@ def translate(brief: str, directory: Path, model_key: str, previous: list, chat=
     except ValueError as error:
         result.update(stage="interface", code=str(error), residuals=[{"code": str(error), "detail": reading}])
         return result
-    revision_basis = project_behavior_repair.prepare(brief, previous, form, _declarations)
+    revision_basis = project_behavior_repair.prepare(brief, previous, form, _declarations, _render_behaviors)
     partition = project_partition.constraint(previous)
     if partition:
         result["partition_constraint"] = partition
@@ -263,7 +267,8 @@ def translate(brief: str, directory: Path, model_key: str, previous: list, chat=
                               if trace["proposal"]["kind"] == "delegate"})
         rendered = {"rendered_functions": functions, "expression_helper_calls": relationships}
     elif choice["outcome"] == "behavior_revision" and revision_basis is not None:
-        rendered = {"rendered_functions": functions, "revision_basis": revision_basis["identity"]}
+        rendered = {"rendered_functions": functions, "revision_basis": revision_basis["identity"],
+                    "revision_standing": revision_basis["standing"]}
     else:
         rendered = {}
     review = project_review.review(directory, result, model_key, {
