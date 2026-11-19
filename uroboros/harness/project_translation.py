@@ -309,6 +309,7 @@ def translate(brief: str, directory: Path, model_key: str, previous: list, chat=
                 "requested_by": revision["author"], "reason": revision["reason"],
                 "findings": [finding for finding in revision_basis["residuals"]
                              if finding["function"] == revision["function"]],
+                **({"earlier_hypotheses": revision["earlier_hypotheses"]} if "earlier_hypotheses" in revision else {}),
             }
     if revision is not None and revision["outcome"] == "replaced":
         choice = raw = revision["choice"]

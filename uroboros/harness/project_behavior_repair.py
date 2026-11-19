@@ -11,8 +11,11 @@ from __future__ import annotations
 
 import copy
 import hashlib
+import json
 
 from uroboros.semantics import read
+from uroboros.semantics.claims import _calls
+from uroboros.semantics.read import trace_hash
 
 from . import (
     authoring,
@@ -27,6 +30,8 @@ from . import (
 )
 
 MAX_REVISION_CALLS = 8
+MAX_PREFIX_HYPOTHESES = 3
+MAX_PREFIX_BYTES = 3072
 _OPERATION = "project_behavior_revision"
 _REASON = {"type": "string", "minLength": 1, "maxLength": 600}
 _RESULT = {"enum": ["int", "str"]}
@@ -218,6 +223,20 @@ def _question(brief: str, basis: dict, current: dict, functions: dict, guide: di
     }
 
 
+def _render_replacement(name, selected, functions):
+    declaration = functions[name]
+    behavior = selected["behavior"]
+    if behavior["kind"] == "tree":
+        behavior = {"kind": "expression", "steps": project_expression.steps(behavior["root"], functions)}
+    compiled = project_behavior.compile_behavior(behavior, function=name, functions=functions)
+    if compiled["outcome"] != "rendered":
+        return compiled["trace"], None, None, compiled["residuals"]
+    prose = compiled["prose"]
+    reading = read(prose, {"inputs": declaration["inputs"], "functions": list(functions)})
+    findings = [{"code": "semantics:" + span["why"], "detail": span, "function": name} for span in reading.refused]
+    return compiled["trace"], prose, reading, findings
+
+
 def _compile(basis: dict, replacements: dict, functions: dict) -> tuple:
     choice = copy.deepcopy(basis["choice"])
     choice["outcome"] = "behavior_revision"
@@ -229,24 +248,53 @@ def _compile(basis: dict, replacements: dict, functions: dict) -> tuple:
                 row["prose"] = functions[name]["prose"]
                 row.pop("behavior")
             continue
-        selected = replacements[name]
-        declaration = functions[name]
-        behavior = selected["behavior"]
-        if behavior["kind"] == "tree":
-            behavior = {"kind": "expression", "steps": project_expression.steps(behavior["root"], functions)}
-        compiled = project_behavior.compile_behavior(behavior, function=name, functions=functions)
-        traces[name] = compiled["trace"]
-        if compiled["outcome"] != "rendered":
-            residuals.extend(compiled["residuals"])
+        traces[name], prose, reading, findings = _render_replacement(name, replacements[name], functions)
+        if reading is None or reading.premises is None:
+            residuals.extend(findings)
             continue
-        prose = compiled["prose"]
-        reading = read(prose, {"inputs": declaration["inputs"], "functions": list(functions)})
-        if reading.premises is None:
-            residuals.extend({"code": "semantics:" + span["why"], "detail": span, "function": name} for span in reading.refused)
-            continue
-        row.update(prose=prose, return_type=declaration["returns"])
+        row.update(prose=prose, return_type=functions[name]["returns"])
         row.pop("behavior", None)
     return choice, traces, residuals
+
+
+def _frame(name, declarations, owners):
+    declaration = declarations[name]
+    return {"name": name, "inputs": [[key, kind] for key, kind in declaration["inputs"].items()],
+            "return_type": declaration.get("returns"), "module": owners[name]}
+
+
+def _checked_prefix(basis, attempts, functions, directory, result):
+    if not attempts:
+        return None
+    owners = {row["name"]: row["implementation_module"] for row in [basis["choice"]["public"], *basis["choice"]["helpers"]]}
+    checked = []
+    projection = {"standing": "compiler_readable_hypotheses", "basis": basis["identity"], "hypotheses": [],
+                  "task": "These earlier proposals could be read in their recorded declarations and dependencies. "
+                          "They are hypotheses about behavior. Reconsider any use under the new design and original brief."}
+    for name, origin, selected, prior in attempts:
+        trace, prose, reading, findings = _render_replacement(name, selected, prior)
+        row = {"function": name, "origin": origin, "proposal": selected, "trace": trace, "residuals": findings,
+               "outcome": "refused", "frame": _frame(name, prior, owners)}
+        checked.append(row)
+        if reading is None or reading.premises is None:
+            continue
+        calls = [call for claim in reading.claims for call in _calls(claim.predicate) if call.callee in prior]
+        deps = sorted({call.callee for call in calls})
+        frames = [_frame(dependency, prior, owners) for dependency in deps]
+        row.update(dependencies=frames, rendered=prose, reading=trace_hash(reading))
+        if any(call.callee == name or len(call.args) != len(prior[call.callee]["inputs"]) for call in calls):
+            row["residuals"].append({"code": "project:behavior_prefix_dependency", "function": name})
+            continue
+        if frames != [_frame(dependency, functions, owners) for dependency in deps]:
+            row["residuals"].append({"code": "project:behavior_prefix_scope_changed", "function": name})
+            continue
+        row["outcome"] = "readable"
+        hypothesis = {key: row[key] for key in ("function", "origin", "frame", "dependencies", "rendered", "reading")}
+        offered = {**projection, "hypotheses": [*projection["hypotheses"], hypothesis]}
+        if len(offered["hypotheses"]) <= MAX_PREFIX_HYPOTHESES and len(json.dumps(offered, ensure_ascii=False).encode()) <= MAX_PREFIX_BYTES:
+            projection = offered
+    build._write(directory, "behavior-prefix", {"basis": basis["identity"], "checks": checked}, result)
+    return projection if projection["hypotheses"] else None
 
 
 def revise(brief, basis, directory, result, model_key, chat, guide, *, learning_feedback=None):
@@ -256,6 +304,7 @@ def revise(brief, basis, directory, result, model_key, chat, guide, *, learning_
     unconfirmed = basis["standing"] == "unconfirmed"
     original = {row["name"]: row.get("behavior") for row in [basis["choice"]["public"], *basis["choice"]["helpers"]]}
     fragments = {}
+    prefix = []
     result["behavior_revision"] = {"basis": basis["identity"], "standing": basis["standing"], "targets": basis["targets"], "call_budget": MAX_REVISION_CALLS}
     for name in basis["targets"]:
         current = functions[name]
@@ -284,11 +333,14 @@ def revise(brief, basis, directory, result, model_key, chat, guide, *, learning_
         if value["outcome"] != "replace":
             result["behavior_revision"].update(decision=value["outcome"], reason=value["reason"])
             if value["outcome"] == "redesign":
-                return {"outcome": "redesign", "reason": value["reason"], "function": name, "author": identity}
+                carry = _checked_prefix(basis, prefix, functions, directory, result)
+                return {"outcome": "redesign", "reason": value["reason"], "function": name, "author": identity,
+                        **({"earlier_hypotheses": carry} if carry else {})}
             return {"outcome": value["outcome"], "reason": value["reason"]}
         if "return_type" in value:
             current["returns"] = value["return_type"]
         replacements[name] = value
+        prefix.append((name, identity, value, copy.deepcopy(functions)))
     choice, traces, findings = _compile(basis, replacements, functions)
     build._write(directory, "behavior-revision", {
         "basis": basis["identity"], "replacements": replacements, "traces": traces, "residuals": findings,
