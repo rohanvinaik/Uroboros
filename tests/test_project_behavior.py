@@ -1,4 +1,5 @@
 import ast
+import json
 
 import pytest
 
@@ -177,6 +178,68 @@ def test_guarded_public_function_reaches_a_two_module_project(tmp_path):
     assert result["code"] == "project:ready", result["residuals"]
     assert result["layout_check"]["edges"] == {"field_command": ["field_math"], "field_math": []}
     assert result["behavior_traces"]["score"]["proposal"] == choice["public"]["behavior"]
+
+
+def test_explicit_delegation_reaches_three_modules_and_propagates_the_named_refusal(tmp_path):
+    brief = "Expose score(label: str) -> int from the importable module field_command."
+    choice = {"outcome": "composed",
+              "public": {"name": "score", "parameter": "label", "return_type": "int", "implementation_module": "field_api",
+                         "behavior": {"kind": "delegate", "helper": "calculate", "parameter": "label", "exception": "ValueError"}},
+              "helpers": [{"name": "calculate", "inputs": [{"name": "label", "type": "str"}], "return_type": "int",
+                           "implementation_module": "field_math", "behavior": _guarded_difference()}],
+              "command": {"module": "field_command", "error_text": "Bad record", "error_exit": 4}}
+    result = project_translation.translate(brief, tmp_path, MODEL, [], _chat(choice, AGREE, AGREE, AGREE))
+    assert result["code"] == "project:ready", result["residuals"]
+    assert result["layout_check"]["edges"] == {"field_command": ["field_api"], "field_api": ["field_math"], "field_math": []}
+    finalized = json.loads((tmp_path / "finalized.json").read_text())
+    artifact = finalized["contract"]
+    assert finalized["derivations"][1]["kind"] == "delegated_refusal"
+    assert [row["holds"] for row in artifact["body"][0]["premises"]["relations"]] == [
+        "(raised == 'ValueError') == (refuses(calculate, label))", "result == calculate(label)",
+    ]
+    assert "ast_template" not in artifact["body"][0]
+    code, body = contract.ast_from_json(artifact["body"][0]["code"], "stmt", "*", contract.BODY_EXCLUDES)
+    assert code == "ok"
+    assert ast.unparse(body[0]) == "return calculate(label)"
+    reference = premises.reference(artifact, "score")
+    assert reference is not None and reference("11~0~4") == 7
+    with pytest.raises(ValueError):
+        reference("1~2~３")
+    expression = "int(label.split('~')[0]) - int(label.split('~')[2])"
+    code, tree = contract.json_from_ast(ast.parse(expression, mode="eval").body)
+    assert code == "ok"
+    code, artifact = contract.fill(artifact, "score.calculate", {"holes": {"result": tree}})
+    assert code == "filled"
+    code, source = contract.render_module(artifact)
+    assert code == "ok"
+    namespace = {}
+    exec(compile(source, artifact["path"], "exec"), namespace)  # noqa: S102 — compiler output from test fixtures
+    assert namespace["score"]("11~0~4") == 7
+    with pytest.raises(ValueError):
+        namespace["score"]("1~2~３")
+
+
+@pytest.mark.parametrize(("helper_prose", "caller_prose", "finding"), [
+    ("Return the length of payload.", "If helper refuses label, raise ValueError. Return helper(label).", "authoring:delegate_unwarranted"),
+    ("If payload is without '=', raise TypeError. Return the length of payload.",
+     "If helper refuses label, raise ValueError. Return helper(label).", "authoring:delegate_unwarranted"),
+    ("If payload is without '=', raise ValueError. Return the length of payload.",
+     "If helper refuses label, raise ValueError. Return helper(other).", "authoring:scaffold_scope"),
+])
+def test_delegation_refuses_unwarranted_exception_or_different_input(helper_prose, caller_prose, finding):
+    spec = {"path": "direct_delegate.py", "doc": "Return a delegated measure.", "functions": [
+        {"name": "caller", "inputs": {"label": "str", "other": "str"}, "returns": "int", "prose": caller_prose},
+        {"name": "helper", "inputs": {"payload": "str"}, "returns": "int", "prose": helper_prose},
+    ]}
+    drafted = authoring.draft(spec, AUTHOR)
+    assert drafted["outcome"] == "drafted", drafted["residuals"]
+    artifact = drafted["contract"]
+    for qualname in contract.call_order(artifact):
+        status, artifact = premises.confirm(artifact, qualname, "Reviewed.", {**AUTHOR, "call": qualname})
+        assert status == "confirmed"
+    finalized = authoring.finalize(artifact)
+    assert finalized["outcome"] == "refused"
+    assert any(r["code"] == finding and r["function"] == "caller" for r in finalized["residuals"])
 
 
 def test_guard_order_must_establish_partial_operations_before_use():

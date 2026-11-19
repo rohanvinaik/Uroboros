@@ -191,6 +191,54 @@ def _scaffold(compiled: dict) -> tuple:
     return status, {"kind": "finite_rules", "code": code}
 
 
+def _delegated_call(compiled: dict) -> ast.Call | None:
+    """Find a refusal relation and result definition over the very same direct call."""
+    if compiled["rules"] or len(compiled["relations"]) != 2:
+        return None
+    refusal = next((relation["refusal"] for relation in compiled["relations"] if relation["refusal"]), None)
+    definition = next((relation for relation in compiled["relations"] if relation["defines"] is not None), None)
+    if refusal is None or definition is None or definition["when"] or definition["open"] is not None:
+        return None
+    if refusal["exception"] != "ValueError":
+        return None
+    condition = ast.parse(refusal["cond"], mode="eval").body
+    result = ast.parse(definition["defines"], mode="eval").body
+    if not isinstance(condition, ast.Call) or not isinstance(condition.func, ast.Name) or condition.func.id != "refuses":
+        return None
+    if not isinstance(result, ast.Call) or not isinstance(result.func, ast.Name):
+        return None
+    if condition.keywords or result.keywords or not all(isinstance(arg, ast.Name) and arg.id in compiled["inputs"] for arg in result.args):
+        return None
+    if [ast.dump(arg) for arg in condition.args] != [ast.dump(arg) for arg in [result.func, *result.args]]:
+        return None
+    return result
+
+
+def _delegation(contract: dict, qualname: str, compiled: dict) -> tuple | None:
+    """Fix a direct delegation only when the confirmed child owns the named exception."""
+    call = _delegated_call(compiled)
+    if call is None or not isinstance(call.func, ast.Name):
+        return None
+    name = call.func.id
+    issue = ("authoring:delegate_unwarranted", {"helper": name, "exception": "ValueError"})
+    if name not in contracts.callees(contract).get(qualname, ()):
+        return issue
+    target = qualname + "." + name
+    callee = premises.compile_premises(contract, target)
+    node = contracts._find(contract, target)[0]
+    if isinstance(callee, str) or premises.state(contract, target) != "known" or node.get("domain") is not None:
+        return issue
+    arguments = [compiled["inputs"][arg.id] for arg in call.args if isinstance(arg, ast.Name)]
+    if arguments != list(callee["inputs"].values()):
+        return issue
+    exceptions = {r["refusal"]["exception"] for r in callee["relations"] if r["refusal"]}
+    exceptions |= {r["then"].removeprefix("raises:") for r in callee["rules"] if r["then"].startswith("raises:")}
+    if exceptions != {"ValueError"}:
+        return issue
+    status, code = contracts.json_from_ast([ast.Return(value=call)])
+    return status, {"kind": "delegated_refusal", "code": code}
+
+
 def _confirmed_nodes(contract: object) -> tuple:
     """Read the deliberately incomplete draft without treating absent tests as tests."""
     if not isinstance(contract, dict) or not isinstance(contract.get("body"), list) or not contract["body"]:
@@ -274,7 +322,7 @@ def finalize(confirmed_draft: object) -> dict:
     contract = copy.deepcopy(cast(dict, confirmed_draft))  # _confirmed_nodes checked the seated mapping.
     for qualname, compiled in compiled_nodes:
         node = contracts._find(contract, qualname)[0]
-        status, scaffold = _scaffold(compiled)
+        status, scaffold = _delegation(contract, qualname, compiled) or _scaffold(compiled)
         if status != "ok":
             findings.append(_residual(status, scaffold, qualname))
             continue
@@ -288,7 +336,7 @@ def finalize(confirmed_draft: object) -> dict:
         if annotation != signature["returns"] or returns not in (None, "int", "str"):
             findings.append(_residual("authoring:returns", "unsupported draft return annotation", qualname))
             continue
-        if scaffold["kind"] == "finite_rules":
+        if scaffold["kind"] in ("finite_rules", "delegated_refusal"):
             node["signature"], node["code"] = signature, scaffold["code"]
             node.pop("ast_template", None)
         else:

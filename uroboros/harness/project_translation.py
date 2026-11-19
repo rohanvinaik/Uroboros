@@ -166,10 +166,11 @@ def translate(brief: str, directory: Path, model_key: str, previous: list, chat=
         "interface": "Declare the exported callable once in public, with its one string parameter and the module that implements it. command.module is the public import and the python -m name. Use the module named by the original brief for that interface. The command exports the same callable, invokes it with one string, and handles printing and process exits. Make the two or three flat modules reachable from the command. A separate public implementation module works with no helpers. If a function lives in a separate helper module, its caller must actually call it with declared arguments. Invalid arity or ValueError writes error_text and a newline to stderr with error_exit. Abstain if the brief is incompatible.",
         "reader": "Use simple sentences, for example 'Return x plus 7.' or 'Return scale(x) times n.' Parameter names must match the declarations. Preserve every obligation even where the semantic reader may have to abstain.",
         "behavior": {
-            "form": "Choose outcome composed and give each function behavior. Each helper declares ordered inputs with exact names and types and a return_type of int or str. Use expression with steps for a result, guarded with condition, exception and steps for a refused region and a result, or prose with text for other behavior. The proposed outcome accepts prose fields directly.",
+            "form": "Choose outcome composed and give each function behavior. Each helper declares ordered inputs with exact names and types and a return_type of int or str. Use expression with steps for a result, guarded with condition, exception and steps for a refused region and a result, delegate to propagate a unary helper's declared ValueError and result unchanged, or prose with text for other behavior. The proposed outcome accepts prose fields directly.",
             "steps": "List postfix operations. Push operands before their operation, with the left operand first. parameter uses the declared input name, integer uses a literal value, length consumes a string or collection, and multiply and subtract consume integers. A call names a declared helper, consumes its positional arguments in declaration order and pushes its result. Ordinary helper calls can appear in an expression; guarded parsing requires operations on the declared inputs. Leave exactly one result.",
             "guarded": "condition is a separate postfix program that leaves one boolean. True raises ValueError. False evaluates steps. compare takes two integers and an operator (==, !=, <, <=, >, >=). and and or test their left operand first and short-circuit. not takes one boolean.",
             "parsing": "split_count consumes text with a literal delimiter and a positive limit. Its count saturates at limit plus one. Comparing it to that limit tests exact arity. component takes text with a literal delimiter and zero-based index. Establish enough components before extracting one. ascii_decimal takes text and max_digits and tests for one through that many ASCII digits, including leading zeroes. Establish that predicate on the same text before to_integer. Delimiters are 1 to 8 characters, limits 1 to 16, indices 0 to 15, and max_digits 1 to 128.",
+            "delegate": "Name the helper and the caller parameter and set exception to ValueError. The helper must have the same input type and a declared ValueError refusal. Delegation returns the helper's result and propagates the same exception for the same input.",
         },
         "previous_attempts": previous,
     }
@@ -216,6 +217,8 @@ def translate(brief: str, directory: Path, model_key: str, previous: list, chat=
             name: list(dict.fromkeys(step["name"] for step in trace["proposal"].get("steps", []) if step["kind"] == "call"))
             for name, trace in traces.items() if trace["proposal"]["kind"] == "expression"
         }
+        relationships.update({name: [trace["proposal"]["helper"]] for name, trace in traces.items()
+                              if trace["proposal"]["kind"] == "delegate"})
         rendered = {"rendered_functions": functions, "expression_helper_calls": relationships}
     else:
         rendered = {}

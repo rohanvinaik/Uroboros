@@ -34,6 +34,7 @@ from uroboros.semantics.predicates import (
     Negation,
     Outcome,
     Refusal,
+    TypeAssertion,
     Var,
     canonical,
 )
@@ -79,6 +80,7 @@ def schema() -> dict:
         _object("prose", text={"type": "string", "minLength": 1, "maxLength": 2000}),
         _object("expression", steps=program),
         _object("guarded", condition={**program, "maxItems": 32}, exception={"enum": ["ValueError"]}, steps=program),
+        _object("delegate", helper=_NAME, parameter=_NAME, exception={"enum": ["ValueError"]}),
     ]}
 
 
@@ -226,7 +228,10 @@ def compile_behavior(behavior: object, *, function: str, functions: dict) -> dic
     trace = {"proposal": copy.deepcopy(behavior)}
     if behavior["kind"] == "prose":
         return {"outcome": "rendered", "prose": behavior["text"], "trace": trace, "residuals": []}
-    term = _program(behavior["steps"], "result", function, functions, trace)
+    delegates = behavior["kind"] == "delegate"
+    steps = [{"kind": "parameter", "name": behavior["parameter"]},
+             {"kind": "call", "name": behavior["helper"]}] if delegates else behavior["steps"]
+    term = _program(steps, "result", function, functions, trace)
     if isinstance(term, dict):
         return term
     declaration = functions[function]
@@ -235,6 +240,11 @@ def compile_behavior(behavior: object, *, function: str, functions: dict) -> dic
                        {"expected": declaration["returns"], "actual": term.kind}, trace)
     program: list = [Outcome(term.predicate)]
     prose = f"Return {term.prose}."
+    if delegates:
+        refusal = Refusal(Literal(behavior["exception"], "exception"))
+        condition = Conjunction((TypeAssertion(term.predicate, "RAISE"),))
+        program.insert(0, Conditional(condition, refusal))
+        prose = f"If {behavior['helper']} refuses {behavior['parameter']}, raise ValueError. " + prose
     if term.typed or behavior["kind"] == "guarded":
         if term.notation is None:
             return _refuse(function, "project:behavior_typed_helper_call", "result", trace)
