@@ -119,3 +119,5 @@ The source-exclusion change at `488ca668` changed the fingerprint of `uroboros.h
 ```
 
 The confirmed-expression repair changed the fingerprint of the inquiry module. Offline recapture reobserved the archived donor on all three selected inputs and retokenized all six recipients with the pinned native Qwen tokenizer. All 18 first-writer projections, three donor judgments and rule identities, held-out mask, sham memory bytes and tokenizer identity reproduced exactly. Relevant and sham again matched in complete prompt bytes and tokens, learning-section bytes and tokens, and the request outside the learning section. Only the recorded inquiry source hash changed. [Repair-stage exposure receipt](fresh/first-writer-exposure.json)
+
+The direct construction handoff changed the inquiry module again. Recapture on `ad7396b` reproduced the same evidence, with the inquiry source digest as the sole changed field. The offline planner again froze all 36 cells with zero inference. Running those cells still requires an independently accepted and restored project on the study revision. [Current exposure receipt](fresh/first-writer-exposure.json)
