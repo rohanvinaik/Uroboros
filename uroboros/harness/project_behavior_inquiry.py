@@ -75,7 +75,7 @@ def construction_question(request, decision):
     The author supplies all predicates, literals, parameter choices and results.
     """
     return {
-        **{key: value for key, value in request.items() if key != "experiment_revision"},
+        **{key: value for key, value in request.items() if key not in ("experiment_revision", "branch_experiment")},
         "prior_design_decision": _design_selection(decision),
         "task": "Express your conclusion for this function. Choose replace if it fits. For typed notation use "
                 "behavior.kind=prose and put the lines below in behavior.text. The brief sets the obligation. "

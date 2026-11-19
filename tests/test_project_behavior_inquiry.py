@@ -318,3 +318,26 @@ def test_retry_without_an_encodable_experiment_keeps_the_scoped_design_task(tmp_
     assert _prompt(decision)["experiment_revision"]["exclusion"] == "unavailable"
     assert _prompt(decision)["task"] == _prompt(trial)["task"]
     assert not local_calls.matches(EXPERIMENT, decision["request"]["payload"]["format"]["properties"]["answer"])
+
+
+def test_structured_retry_runs_only_the_chosen_branches_under_the_original_header(tmp_path):
+    selection = {"outcome": "branch_experiment", "test": {"parameter": "label", "operator": "==", "literal": ""},
+                 "when_true": {"kind": "raise", "message": "empty"},
+                 "when_false": {"kind": "return", "value": 12}, "calls": ['total("")', 'total("xy")']}
+    result = _run(tmp_path, STOP, UNSUPPORTED, selection, PUBLIC, AGREE, AGREE, AGREE, reconsider=True, budget=2)
+    assert result["code"] == "project:ready", result["residuals"]
+    first, checked = result["behavior_revision"]["inquiries"]
+    assert checked["branch_selection"] == selection and checked["revision_of"] == first["origin"]
+    assert len(checked["branch_renderer_sha256"]) == 64
+    retry, final = result["calls"][3:5]
+    assert checked["origin"] == retry["identity"] and retry["value"] == selection
+    assert "branch_experiment" in _prompt(retry)
+    assert "branch_experiment" not in _prompt(final)
+    received = _prompt(final)["python_observations"]
+    assert received["definition"] == checked["definition"] and received["origin"] == retry["identity"]
+    assert [row["observation"] for row in received["observations"]] == [
+        {"status": "raised", "exception": {"type": "ValueError", "message": "empty"}},
+        {"status": "returned", "value": {"type": "int", "value": "12"}},
+    ]
+    assert not local_calls.matches(selection, final["request"]["payload"]["format"]["properties"]["answer"])
+    assert result["behavior_revision"]["inquiry_budget"] == 2

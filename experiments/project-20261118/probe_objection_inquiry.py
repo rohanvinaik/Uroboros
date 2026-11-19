@@ -31,7 +31,15 @@ import probe_design_inquiry as earlier
 import probe_helper_handoff as helper
 import run_project as campaign
 
-from uroboros.harness import detective, inquiry, local_calls, model, project_translation
+from uroboros.harness import (
+    detective,
+    inquiry,
+    local_calls,
+    model,
+    project_behavior_inquiry,
+    project_branch_experiment,
+    project_translation,
+)
 
 OPERATION = "project_behavior_objection"
 TRIAL_SHA = "f7cd3e9f8be1af2e43a238fd55b81093b0e012bee74866943f66adb42387e081"
@@ -66,7 +74,10 @@ def _archive_members(folder, digest, *names):
     result = []
     with tarfile.open(archive) as t:
         for name in names:
-            raw = t.extractfile("campaign/" + name).read()
+            member = t.extractfile("campaign/" + name)
+            if member is None:
+                raise ValueError("objection_probe:trial_member_missing")
+            raw = member.read()
             if hashlib.sha256(raw).hexdigest() != manifest["files"][name]:
                 raise ValueError("objection_probe:trial_member_changed")
             result.append(json.loads(raw))
@@ -312,9 +323,19 @@ def prepare(out, *, retry_refusal=False, paired_python=False, carry_paired_from=
     return frozen, request
 
 
+def _experiment_value(trial):
+    choice = trial["value"]
+    if choice["outcome"] != "branch_experiment":
+        return choice
+    current = earlier._question(trial["request"]["payload"])["function"]
+    frame = project_behavior_inquiry.offer(current)["frame"]
+    return project_branch_experiment.materialize(project_branch_experiment.offer(current, frame), choice)
+
+
 def _python_route(evidence, trial):
-    if (evidence.get("origin") != trial["identity"] or evidence.get("definition") != trial["value"]["definition"]
-            or [r["call"] for r in evidence.get("observations", [])] != trial["value"]["calls"]):
+    specimen = _experiment_value(trial)
+    if (evidence.get("origin") != trial["identity"] or evidence.get("definition") != specimen["definition"]
+            or [r["call"] for r in evidence.get("observations", [])] != specimen["calls"]):
         raise ValueError("objection_probe:python_followup_changed")
     facts = [r["observation"] for r in evidence["observations"]]
     has_int = any(f["status"] == "returned" and f.get("value", {}).get("type") == "int" for f in facts)
@@ -372,11 +393,12 @@ def _measure_retry(translation, replayed, fresh, trial):
     decision = first
     route = "no_new_runtime_observation"
     details = {"selection": choice, "identity": first.get("identity"), "seat": first["outcome"]}
-    if choice.get("outcome") == "experiment":
+    if choice.get("outcome") in ("experiment", "branch_experiment"):
         prior = trial["receipt"]
-        details.update(prior_source_bytes=len(prior["definition"].encode()), new_source_bytes=len(choice["definition"].encode()),
-                       same_definition=prior["definition"] == choice["definition"], prior_calls=trial["row"]["value"]["calls"],
-                       revised_calls=choice["calls"])
+        specimen = _experiment_value(first)
+        details.update(prior_source_bytes=len(prior["definition"].encode()), new_source_bytes=len(specimen["definition"].encode()),
+                       same_definition=prior["definition"] == specimen["definition"], prior_calls=trial["row"]["value"]["calls"],
+                       revised_calls=specimen["calls"])
         decision = next((r for r in fresh[1:] if r["operation"] == "project_behavior_revision" and r.get("function") == earlier.TARGET), {})
         if decision.get("request"):
             prompt = earlier._question(decision["request"]["payload"])

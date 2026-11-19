@@ -27,6 +27,7 @@ from __future__ import annotations
 import copy
 import hashlib
 import json
+from pathlib import Path
 
 from uroboros.semantics import read
 from uroboros.semantics.claims import _calls
@@ -40,6 +41,7 @@ from . import (
     premises,
     project_behavior,
     project_behavior_inquiry,
+    project_branch_experiment,
     project_expression,
     project_formula,
     project_fragment,
@@ -348,9 +350,14 @@ def _ask_scoped(directory, result, model_key, chat, name, request, form, prior, 
     return call
 
 
-def _observe(experiment, trial, basis, directory, result, contributors, *, revision_of=None):
+def _observe(experiment, trial, basis, directory, result, contributors, *, revision_of=None, branch=None):
     origin = trial["identity"]
-    observed = project_behavior_inquiry.observe(experiment, trial["value"], basis["identity"], origin)
+    choice = trial["value"]
+    rendered = project_branch_experiment.materialize(branch, choice) if branch else choice
+    observed = project_behavior_inquiry.observe(experiment, rendered, basis["identity"], origin)
+    if branch:
+        observed["branch_selection"] = choice
+        observed["branch_renderer_sha256"] = hashlib.sha256(Path(project_branch_experiment.__file__).read_bytes()).hexdigest()
     if revision_of is not None:
         observed["revision_of"] = revision_of
     experiments = result["behavior_revision"].setdefault("inquiries", [])
@@ -409,6 +416,14 @@ def _after_experiment(decision, question, form, functions, reconsider, directory
     return revised, contributors
 
 
+def _branch_after_refusal(revision, current, frame):
+    """An unsupported whole-body AST node cannot recur in the fixed if/return/raise scaffold."""
+    refusal = revision["context"].get("definition_refusal") or {}
+    if not revision["forms"] or not refusal.get("code", "").startswith("inquiry:syntax_not_allowed:"):
+        return None
+    return project_branch_experiment.offer(current, frame)
+
+
 def _decision(basis, functions, request, form, experiment, reconsider, allow_retry, directory, result, model_key, chat, prior):
     """Return the design decision and all distinct calls which contributed to it."""
     current = request["function"]
@@ -450,9 +465,10 @@ def _decision(basis, functions, request, form, experiment, reconsider, allow_ret
     if revision:
         result["behavior_revision"]["refusal_revision"] = revision["context"]
         followup = {**followup, "experiment_revision": revision["context"]}
-        choices = {"anyOf": [*revision["forms"], *form["anyOf"]]}
+        branch = _branch_after_refusal(revision, current, experiment["frame"])
+        choices = {"anyOf": [*([branch["form"]] if branch else []), *revision["forms"], *form["anyOf"]]}
         evidence["scope"] = "These refusals concern the tool's ability to execute the selected definition and calls. No behavior was observed."
-        request_with_evidence = {**followup, "python_observations": evidence}
+        request_with_evidence: dict = {**followup, "python_observations": evidence}
         if revision["forms"]:
             request_with_evidence["task"] = (
                 "Choose the next step for this declaration. If one claim in your objection or one uncertainty about Python "
@@ -460,10 +476,14 @@ def _decision(basis, functions, request, form, experiment, reconsider, allow_ret
                 "this function's signature. You may simplify the application and choose your own literal inputs. "
                 "If the current evidence suffices, make an ordinary scoped design choice. Use the original brief for intended behavior."
             )
+        if branch:
+            request_with_evidence["branch_experiment"] = branch["guidance"]
+            request_with_evidence["task"] += " For a question about two possible exits, choose branch_experiment to test a single comparison."
         retried = _ask_scoped(directory, result, model_key, chat, name, request_with_evidence, choices, [*prior, *contributors])
-        if retried is None or retried["value"]["outcome"] != "experiment":
+        if retried is None or retried["value"]["outcome"] not in ("experiment", "branch_experiment"):
             return _after_experiment(retried, request_with_evidence, form, functions, reconsider, directory, result, model_key, chat, prior, contributors)
-        observed = _observe(experiment, retried, basis, directory, result, contributors, revision_of=observed["origin"])
+        chosen_branch = branch if retried["value"]["outcome"] == "branch_experiment" else None
+        observed = _observe(experiment, retried, basis, directory, result, contributors, revision_of=observed["origin"], branch=chosen_branch)
         followup = {**followup, "prior_python_observations": evidence}
         evidence = project_behavior_inquiry.feedback(observed)
     followup = {**followup, "python_observations": evidence}

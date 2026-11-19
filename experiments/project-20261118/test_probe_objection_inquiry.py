@@ -17,6 +17,8 @@ def archived_exact_exclusion(monkeypatch):
     Their assertions bind the generated requests to the archived native form.
     """
     monkeypatch.setattr(project_behavior_inquiry, "_terminal_form", lambda *_: None)
+    # The original retry offered raw source only. Keep its recorded native form exact.
+    monkeypatch.setattr(probe.project_branch_experiment, "offer", lambda *_: None)
 
 
 @pytest.mark.parametrize(("archive", "error"), [
@@ -358,3 +360,17 @@ def test_final_paired_measurement_reports_only_the_fresh_scoped_choice(tmp_path,
     assert report["decision_after_paired_observations"]["origin"] == report["parser_decisions"][0]["identity"]
     assert report["baseline_final_choice"]["outcome"] == "redesign"
     assert not report["observed_int"] and not report["observed_value_error"]
+
+def test_native_branch_retry_reports_real_point_observations(tmp_path, monkeypatch):
+    trial = {"outcome": "branch_experiment", "test": {"parameter": "text", "operator": "==", "literal": "a"},
+             "when_true": {"kind": "return", "value": 9}, "when_false": {"kind": "raise", "message": "other"},
+             "calls": ["parse_span('a')", "parse_span('b')"]}
+    answers = iter((trial, {"outcome": "abstain", "reason": "End scripted design decision."}))
+    _script(monkeypatch, lambda _: next(answers))
+    result = probe.execute(tmp_path / "branch-retry", "test", retry_refusal=True)
+    assert result["status"] == "completed" and result["model_calls"] == 2, result
+    assert result["retry"]["selection"] == trial
+    assert result["withdrawal"]["evidence_route"] == "python_demonstrated_return_and_raise"
+    assert result["withdrawal"]["final_scoped_choice"] == "abstain"
+    assert result["observed_int"] and result["observed_value_error"]
+    assert result["inquiries"][-1]["branch_selection"] == trial
