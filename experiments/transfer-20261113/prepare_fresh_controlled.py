@@ -86,6 +86,10 @@ def prepare(root):
         value["tasks"][name] = {"family": family, "role": "recipient", "files": files}
     for path in sorted((root / "acceptance").glob("*.py")):
         value["acceptance"][path.name] = {"path": str(path.relative_to(root)), "sha256": hashlib.sha256(path.read_bytes()).hexdigest()}
+    exposure = ("first-writer-exposure.json", "matched-escape-sham.json")
+    if all((root / name).is_file() for name in exposure):
+        value["first_writer_exposure"] = {name: {"path": name, "sha256": hashlib.sha256((root / name).read_bytes()).hexdigest()}
+                                          for name in exposure}
     _write(root, "manifest.json", value)
 
 

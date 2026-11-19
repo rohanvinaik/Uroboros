@@ -6,6 +6,7 @@ import sys
 from types import SimpleNamespace
 
 import fresh_controlled_inputs as fresh
+import fresh_exposure as exposure
 import pytest
 import run_controlled as shared
 import run_fresh_controlled as campaign
@@ -93,3 +94,36 @@ def test_every_fresh_result_relation_matches_the_independent_held_out_cases():
             else:
                 value = reference(*case["args"])
                 assert type(value) is int and value == case["expected"], witness
+
+
+def test_fresh_only_escape_sham_binds_real_donor_and_all_six_matched_exposures():
+    manifest, _, current, _ = fresh.preflight()
+    _, _, original, _ = fresh.preflight(corrected=False)
+    assert all(current[key] == seed for key, seed in original.items() if key != ("escapes", "sham"))
+    assert current["escapes", "sham"] != original["escapes", "sham"]
+    receipt = fresh.transfer.read(exposure.RECEIPT)
+    assert receipt["selected"] == ["qthpk", "voooooooo", "zmmkzy2lbia"]
+    for event, expected in zip(receipt["donor_observations"], ("5", "9", "11"), strict=True):
+        assert event["observation"]["record"]["observed"] == {"returns": "None"}
+        assert event["retention"]["judgment"]["expected"] == expected
+        assert event["retention"]["check"] == "checked"
+    assert set(receipt["comparison"]) == set(manifest["tasks"])
+    for rows in receipt["comparison"].values():
+        for metric in ("prompt_bytes", "learning_bytes", "prompt_tokens", "learning_tokens", "outside_learning_sha256"):
+            assert rows["relevant"][metric] == rows["sham"][metric]
+
+
+def test_observed_first_writer_requires_the_exact_frozen_request(tmp_path):
+    fixture, _, memories, _ = fresh.preflight()
+    task = "longest_field"
+    unit = fresh.transfer.read(fresh.FIXTURES.parent / fixture["tasks"][task]["files"]["contract"]["path"])
+    payload, _ = exposure._request(unit, task, json.loads(memories["escapes", "sham"]))
+    path = tmp_path / "request.json"
+    path.write_text(json.dumps({"request": payload, "raw_response": {"prompt_eval_count": 1200}}))
+    expected = fresh.transfer.read(exposure.RECEIPT)["comparison"][task]["sham"]
+    captured = {"wire": {"records": [{"writer": True, "file": str(path)}]}}
+    result = campaign._first_writer(captured, expected)
+    assert result["status"] == "matched" and result["server_prompt_tokens"] == 1200
+    payload["options"]["num_predict"] += 1
+    path.write_text(json.dumps({"request": payload}))
+    assert campaign._first_writer(captured, expected)["status"] == "different"

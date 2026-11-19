@@ -25,7 +25,7 @@ def _module(path, name):
     return module
 
 
-def preflight():
+def preflight(*, corrected=True):
     data, files = transfer.fixtures(FIXTURES)
     old = transfer.read(historical.FIXTURES)
     if data["training_points"]["sha256"] != old["training_points"]["sha256"]:
@@ -39,6 +39,19 @@ def preflight():
             raise ValueError("controlled:fresh_donor_changed")
         for arm in historical.SEEDS:
             memories[family, arm] = archived[family, arm]
+    if corrected:
+        import fresh_exposure as exposure
+
+        for path in (exposure.RECEIPT, exposure.MEMORY):
+            entry = data["first_writer_exposure"][path.name]
+            if entry["path"] != path.name or transfer.digest(path) != entry["sha256"]:
+                raise ValueError("controlled:fresh_exposure_evidence_changed")
+            files[str(path)] = entry["sha256"]
+        _, memories["escapes", "sham"] = exposure.validated(data, memories)
+        files[str(Path(exposure.__file__).resolve())] = transfer.digest(exposure.__file__)
+        original_mask = historical.FIXTURES.parent / "acceptance/cases.py"
+        files[str(original_mask)] = transfer.digest(original_mask)
+    for family, group in data["families"].items():
         for task in group["recipients"]:
             path = FIXTURES.parent / data["tasks"][task]["files"]["contract"]["path"]
             unit = transfer.read(path)

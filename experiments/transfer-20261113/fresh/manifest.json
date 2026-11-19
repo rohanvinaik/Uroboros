@@ -174,5 +174,15 @@
     "path": "training_points.json",
     "bytes": 994,
     "sha256": "bbce0b6381e2c028e5372da72a820f7de7a0c02ad329acd7a1943a22d3943ddd"
+  },
+  "first_writer_exposure": {
+    "first-writer-exposure.json": {
+      "path": "first-writer-exposure.json",
+      "sha256": "25039ed4e6dcaafa1545dc455f24106c16388b31517ddd2a2db751bd330f9c51"
+    },
+    "matched-escape-sham.json": {
+      "path": "matched-escape-sham.json",
+      "sha256": "ffa25106d72014c0aca7abb43c7ee2c5ec520df02fa2c28704ba9d0fce4c6ae1"
+    }
   }
 }
