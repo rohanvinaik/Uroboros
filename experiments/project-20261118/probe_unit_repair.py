@@ -1,7 +1,8 @@
 """Measure the live repair line on the sealed, independently confirmed control-13 unit.
 
---out creates a new evidence root. With no --expected-head, only verify the archive
-and write the original input and authority receipts. A live run requires that exact
+--out creates a new evidence root. By default verify the archive and write the
+original input and authority receipts. --replay-assembly forces both warranted
+construction choices offline and independently tests the assembled files. A live run requires an exact
 clean commit and the archived local model identity. The installed CLI runs under
 the existing temperature-zero subprocess and wire recorder, with ordinary admission.
 """
@@ -18,7 +19,15 @@ from pathlib import Path
 
 import run_project as campaign
 
-from uroboros.harness import contract, detective, premises
+from uroboros.harness import (
+    contract,
+    detective,
+    inquiry_definition,
+    inquiry_slots,
+    module_layout,
+    premises,
+    project_integration,
+)
 
 ARCHIVE = campaign.HERE / "results/local4b-control-13/evidence.tar.gz"
 SEALED = "0cb77ce0270ad52227b9570dc5997b865628c0706b7f5cdd5b3b0a3a1e46dc14"
@@ -50,10 +59,12 @@ def _authority(unit, confirmations):
     return result
 
 
-def prepare(out):
+def prepare(out, *, assembly=False):
     if campaign.digest(ARCHIVE) != SEALED:
         raise ValueError("unit_probe:archive_changed")
     manifest = json.loads(ARCHIVE.with_name("manifest.json").read_bytes())
+    if manifest["evidence_sha256"] != SEALED:
+        raise ValueError("unit_probe:manifest_changed")
     with tarfile.open(ARCHIVE) as evidence:
         def read(name):
             record = evidence.extractfile("campaign/" + name)
@@ -79,10 +90,24 @@ def prepare(out):
         writers = [json.loads(s) for s in read(DESIGN + "unit/attempt_00/round_00/calls.jsonl").splitlines()]
         if [row["qualname"] for row in writers] != list(authority):
             raise ValueError("unit_probe:writer_set_changed")
+        if assembly:
+            report = DESIGN + "report.json"
+            audit = DESIGN + "unit/attempt_00/round_00/play.json"
+            translation = json.loads(read(report))["translation"]
+            failed = json.loads(read(audit))["detective"]["functions"]
+            if (translation["code"] != "project:ready" or translation["identity"] != translation["confirmation_basis"]["translation"]
+                    or any(failed[name]["ending"] != "audit:fix_failing_test" for name in authority)):
+                raise ValueError("unit_probe:assembly_inputs_changed")
+            inputs = {"layout": translation["layout"], "cli": translation["cli"], "whole_review": translation["confirmation_basis"],
+                      "translation_sha256": manifest["files"][report], "audit_sha256": manifest["files"][audit],
+                      "workload": {key: basis["experiment"][file] for key, file in
+                                   (("brief", "stamp_rate.txt"), ("instrument", "accept_stamp.py"))}}
     (out / "contract.json").write_bytes(data)
     frozen = {"archive_sha256": SEALED, "contract_sha256": UNIT, "design_contract_sha256": _sha(original),
               "controller_member": DESIGN + "unit/contract_00.json", "authority": authority,
               "historical_revision": basis["revision"], "model": basis["model"], "line_options": options}
+    if assembly:
+        frozen["assembly_inputs"] = inputs
     campaign.save(out / "frozen.json", frozen)
     return frozen, writers
 
@@ -207,6 +232,58 @@ def _terminal(result, process):
     return "unit_probe:ungrounded_terminal"
 
 
+def replay_assembly(out):
+    out = out.resolve()
+    out.mkdir(mode=0o700, parents=True)
+    report = {"format": "uroboros.forced-unit-assembly/1", "status": "failed", "offers": {},
+              "model_calls": 0, "selection": "forced_offline", "unit_admission": "unmeasured",
+              "project_restore": "unmeasured", "autonomous_delivery": "unmeasured"}
+    try:
+        frozen, writers = prepare(out, assembly=True)
+        inputs = frozen["assembly_inputs"]
+        report.update(archive_sha256=SEALED, contract_sha256=UNIT, inputs=inputs,
+                      revision=subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=campaign.ROOT, text=True).strip(),
+                      probe_sha256=campaign.digest(Path(__file__)), source_sha256=campaign.TOOLS["source_snapshot"]()["sha256"])
+        unit = filled = json.loads((out / "contract.json").read_bytes())
+        for row in writers:
+            name = row["qualname"]
+            repair = {"judgment": "code_wrong", "basis": contract.contract_digest(unit), "rejected": [json.loads(row["reply"])]}
+            offer = inquiry_definition.offer(unit, name, repair)
+            report["offers"][name] = offer
+            if offer["status"] != "offered":
+                raise ValueError("unit_probe:offer_unavailable:" + name)
+            parsed = inquiry_slots.render(unit, name, offer["holes"])
+            if parsed["status"] != "rendered":
+                raise ValueError("unit_probe:offer_render:" + name)
+            status, filled = contract.fill(filled, name, parsed["reply"])
+            if status != "filled":
+                raise ValueError("unit_probe:offer_fill:" + status)
+        status, source = contract.render_module(filled)
+        if status != "ok":
+            raise ValueError("unit_probe:module:" + status)
+        delivery = out / "delivery"
+        layout, cli = inputs["layout"], inputs["cli"]
+        assembled = report["assembly"] = module_layout.materialize(filled, source, layout, cli, delivery)
+        if assembled["outcome"] != "written":
+            raise ValueError(assembled["code"])
+        integrated = project_integration.check(filled, layout, cli, delivery)
+        campaign.save(out / "integration.json", integrated)
+        report["integration"] = integrated["code"]
+        if integrated["outcome"] != "checked":
+            raise ValueError(integrated["code"])
+        measured = report["acceptance"] = campaign.acceptance(out, "forced", delivery, "accept_stamp.py")
+        receipt = json.loads((out / "forced.acceptance.json").read_bytes())
+        if (measured["exit"] != 0 or measured["outcome"] != "passed" or measured["checks"] != 25
+                or receipt["sources"] != assembled["files"] or receipt["workload"] != inputs["workload"]
+                or any(c["outcome"] != "passed" for c in receipt["checks"])):
+            raise ValueError("unit_probe:forced_acceptance_failed")
+        report["status"] = "assembly_replayed"
+    except (ValueError, KeyError, OSError, TypeError, subprocess.SubprocessError) as error:
+        report["error"] = str(error)
+    campaign.save(out / "replay.json", report)
+    return report
+
+
 def execute(out, expected_head=None):
     clean = not subprocess.check_output(["git", "status", "--porcelain", "--untracked-files=all"], cwd=campaign.ROOT).strip()
     out = out.resolve()
@@ -253,11 +330,13 @@ def execute(out, expected_head=None):
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--out", required=True, type=Path)
-    parser.add_argument("--expected-head", help="Run one live unit line at this exact clean commit")
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument("--expected-head", help="Run one live unit line at this exact clean commit")
+    mode.add_argument("--replay-assembly", action="store_true", help="Force the two archived repair choices and measure assembled behavior offline")
     args = parser.parse_args(argv)
-    result = execute(args.out, args.expected_head)
+    result = replay_assembly(args.out) if args.replay_assembly else execute(args.out, args.expected_head)
     print(json.dumps({k: result.get(k) for k in ("status", "line_outcome", "model_calls", "error")}))
-    return int(result["status"] not in ("completed", "incomplete_transport", "prepared"))
+    return int(result["status"] not in ("completed", "incomplete_transport", "prepared", "assembly_replayed"))
 
 
 if __name__ == "__main__":

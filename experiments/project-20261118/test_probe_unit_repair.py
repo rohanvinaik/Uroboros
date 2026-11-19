@@ -112,3 +112,26 @@ def test_selected_checked_module_must_match_ordinary_admission_receipt(tmp_path)
     state = {"outcome": "escalated", "played": str(folder.parent / "round_03")}
     (folder.parent / "line.json").write_text(json.dumps(state))
     assert probe._selected(folder.parent, state)["role"] == "last_rendered_source"
+
+
+def test_offline_forced_assembly_reproduces_exact_modules_and_independent_checks(tmp_path):
+    assert probe.main(["--out", str(tmp_path / "replay"), "--replay-assembly"]) == 0
+    receipt = json.loads((tmp_path / "replay/replay.json").read_bytes())
+    assert receipt["status"] == "assembly_replayed" and receipt["model_calls"] == 0
+    assert receipt["assembly"]["files"] == {
+        "stamp_rate_impl.py": "1e0970b98d6252649d728d4993e4f78e838781972e994838c33a3eb3bee21af5",
+        "stamp_rate.py": "198ddc65168650f754a3997a67dba3d9a5e5f5845c217412313623ce148b8316",
+    }
+    assert receipt["integration"] == "project:integration_checked" and receipt["acceptance"]["checks"] == 25
+    assert receipt["selection"] == "forced_offline" and receipt["unit_admission"] == receipt["autonomous_delivery"] == "unmeasured"
+
+
+def test_unavailable_offer_fails_replay_and_cannot_enable_live_mode(tmp_path, monkeypatch):
+    with pytest.raises(SystemExit) as conflict:
+        probe.main(["--out", str(tmp_path / "live"), "--expected-head", "test", "--replay-assembly"])
+    assert conflict.value.code == 2 and not (tmp_path / "live").exists()
+    monkeypatch.setattr(probe.inquiry_definition, "offer", lambda *args: {"status": "unavailable"})
+    assert probe.main(["--out", str(tmp_path / "replay"), "--replay-assembly"]) == 1
+    receipt = json.loads((tmp_path / "replay/replay.json").read_bytes())
+    assert receipt["status"] == "failed" and receipt["error"] == "unit_probe:offer_unavailable:charge"
+    assert "acceptance" not in receipt and not (tmp_path / "replay/delivery").exists()
