@@ -15,7 +15,9 @@ design form and preserves the author's original reason and experiment evidence.
 If that construction selects prose that the semantic reader refuses, one
 checked re-encoding can supply ordered refusal conditions and a result in
 the existing typed register. Its form constrains the vocabulary of each
-expression. The ordinary compiler, review and confirmation still apply.
+expression. A freshly reproduced operand-type or call-signature failure can
+open one further expression with type-constrained operands. The ordinary
+compiler, review and confirmation still apply.
 The original design alternatives remain available throughout. A zero design
 inquiry budget preserves the decision-only wire. The driver returns a
 candidate, a request for a new design, or a named stop. The caller
@@ -45,6 +47,7 @@ from . import (
     project_expression,
     project_formula,
     project_fragment,
+    project_operand_form,
     repair,
 )
 
@@ -389,6 +392,28 @@ def formula_revision(question, decision, functions):
     return prompt, {"anyOf": [project_formula.form(current), stop]}
 
 
+def operand_revision(question, decision, construction, functions):
+    """Recheck this exact formula in its declaration before opening a typed decode."""
+    if decision["value"]["outcome"] != "express":
+        return None
+    current = question["function"]
+    _, check = _check_formula(current["name"], decision["value"], construction, functions)
+    codes = {"semantics:typed_literal", "semantics:typed_operand", "semantics:typed_call", "semantics:typed_condition", "semantics:typed_result"}
+    if not any(finding["code"] in codes for finding in check["residuals"]):
+        return None
+    result_type = current.get("returns") or construction["selection"].get("return_type")
+    form = project_operand_form.form(current, result_type)
+    if form is None:
+        return None
+    refusal = {**project_behavior_inquiry._design_selection(decision), "findings": check["residuals"]}
+    prompt = {key: value for key, value in question.items() if key != "formula"}
+    prompt.update(task="Revise your formula for this declaration using the operand types below. Use the brief to decide "
+                       "which inputs to refuse and what successful computation to return. You may redesign or abstain.",
+                  formula_refusal=refusal, typed_operands=project_operand_form.GUIDANCE)
+    stop = _object({"outcome": {"enum": ["redesign", "abstain"]}, "reason": _REASON})
+    return prompt, {"anyOf": [form, stop]}
+
+
 def _after_experiment(decision, question, form, functions, reconsider, directory, result, model_key, chat, prior, contributors):
     """Let a redesign author attempt one executable construction before redrawing the project."""
     if not reconsider or decision is None or decision["value"]["outcome"] != "redesign":
@@ -411,9 +436,20 @@ def _after_experiment(decision, question, form, functions, reconsider, directory
     contributors.append(call["identity"])
     revised = _ask_scoped(directory, result, model_key, chat, name, prompt, formula_form,
                           [*prior, *contributors], operation="project_behavior_formula")
-    if revised is not None:
-        record["formula"] = {"origin": revised["identity"], "selection": revised["value"]}
-    return revised, contributors
+    if revised is None:
+        return None, contributors
+    record["formula"] = {"origin": revised["identity"], "selection": revised["value"]}
+    operands = operand_revision(prompt, revised, record, functions)
+    if operands is None:
+        return revised, contributors
+    operand_prompt, operand_form = operands
+    record["formula_refusal"] = operand_prompt["formula_refusal"]
+    contributors.append(revised["identity"])
+    selected = _ask_scoped(directory, result, model_key, chat, name, operand_prompt, operand_form,
+                           [*prior, *contributors], operation="project_behavior_operands")
+    if selected is not None:
+        record["operands"] = {"origin": selected["identity"], "selection": selected["value"]}
+    return selected, contributors
 
 
 def _branch_after_refusal(revision, current, frame):
@@ -536,9 +572,10 @@ def revise(brief, basis, directory, result, model_key, chat, guide, *, learning_
         result["behavior_revision"]["objection_budget"] = remaining
         result["behavior_revision"]["construction_budget"] = remaining
         result["behavior_revision"]["formula_budget"] = remaining
+        result["behavior_revision"]["operand_budget"] = remaining
     budget = remaining + int(retry_remaining and reconsider_objection)
     result["behavior_revision"].update(decision_budget=len(basis["targets"]), inquiry_budget=budget,
-                                       call_budget=len(basis["targets"]) + budget + (3 * remaining if reconsider_objection else 0))
+                                       call_budget=len(basis["targets"]) + budget + (4 * remaining if reconsider_objection else 0))
     if retry_remaining:
         result["behavior_revision"]["refusal_retry_budget"] = 1
     experiment_authors = []
@@ -569,7 +606,7 @@ def revise(brief, basis, directory, result, model_key, chat, guide, *, learning_
         if value["outcome"] == "express":
             construction = result["behavior_revision"]["construction"]
             value, check = _check_formula(name, value, construction, functions)
-            construction["formula_check"] = check
+            construction["operand_check" if "operands" in construction else "formula_check"] = check
             if value is None:
                 result["residuals"].extend(check["residuals"])
                 return {"outcome": "refused", "code": check["code"]}
