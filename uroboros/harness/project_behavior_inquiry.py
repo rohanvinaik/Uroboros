@@ -7,8 +7,10 @@ author, source and observer. Only the scoped design decision consumes it.
 
 With two selections available, a static refusal on every requested call can
 open one revision of the experiment. Recheck the refusal on the same frame,
-preserve its bounded diagnostic sites and exclude the exact rejected source
-from the next decode. A failure confined to particular calls excludes only
+preserve its bounded diagnostic sites and exclude the rejected source
+from the next decode. When the same whole-definition policy refusal holds
+on its complete Python stem, also exclude its terminal space, tab and CR/LF
+variants. A failure confined to particular calls excludes only
 that definition/call combination. A changed experiment has its own identity
 and execution. Runtime faults, compiler observations and mixed results return
 to the ordinary design decision with their original standing.
@@ -21,14 +23,15 @@ import json
 import sys
 from pathlib import Path
 
-from . import authoring, detective, inquiry, inquiry_schema
+from . import authoring, detective, inquiry, inquiry_schema, writer_source
 
 
-def _form(frame, *, excluded_definitions=(), definition=None, excluded_calls=()):
+def _form(frame, *, excluded_definitions=(), terminal_trivia=(), definition=None, excluded_calls=()):
     fields = {
         "outcome": {"enum": ["experiment"]},
         "definition": (inquiry_schema.string_form(prefix=frame["prefix"], maximum=inquiry_schema.MAX_DEFINITION,
-                                                  excluded=excluded_definitions) if definition is None else {"enum": [definition]}),
+                                                  excluded=excluded_definitions, terminal_trivia=terminal_trivia)
+                       if definition is None else {"enum": [definition]}),
         "calls": {"type": "array", "minItems": 1, "maxItems": 2, "items": inquiry_schema.string_form(
             prefix=frame["target"] + "(", suffix=")", multiline=False, maximum=inquiry_schema.MAX_CALL, excluded=excluded_calls,
         )},
@@ -153,6 +156,28 @@ def _static_diagnostic(frame, record, row, provenance):
             "policy": diagnostics, "rules": {site["code"]: _reason(site["code"]) for site in diagnostics["diagnostics"]}}
 
 
+def _body_refusal(frame, definition):
+    neutral = inquiry_schema.render(frame, {"operation": "execute", "definition": definition, "call": frame["target"] + "()"})
+    if neutral["status"] == "refused":
+        return {"status": "refused", "code": neutral["code"]}
+    return inquiry._static_refusal("execute", neutral["source"])
+
+
+def _terminal_form(frame, definition, refusal, diagnostics):
+    if not all(row["stage"] == "observer" and row["code"] == refusal["code"] for row in diagnostics):
+        return None
+    stem = writer_source._terminal_stem(definition)
+    if stem is None or (stem != definition and _body_refusal(frame, stem) != refusal):
+        return None
+    try:
+        form = _form(frame, terminal_trivia=(stem,))
+    except ValueError:
+        return None
+    if len(json.dumps(form, ensure_ascii=False, separators=(",", ":")).encode()) <= inquiry_schema.MAX_SCHEMA_BYTES:
+        return form
+    return None
+
+
 def retry(experiment, record, provenance):
     """Offer one narrower experiment only when every call was refused before execution.
 
@@ -176,9 +201,7 @@ def retry(experiment, record, provenance):
                 policies.append(policy)
             row["policy_index"] = policies.index(policy)
     definition = record["definition"]
-    neutral = inquiry_schema.render(frame, {"operation": "execute", "definition": definition, "call": frame["target"] + "()"})
-    body_refusal = ({"status": "refused", "code": neutral["code"]} if neutral["status"] == "refused"
-                    else inquiry._static_refusal("execute", neutral["source"]))
+    body_refusal = _body_refusal(frame, definition)
     calls = [row["call"] for row in record["observations"]]
     context = {
         "origin": record["origin"], "definition_sha256": hashlib.sha256(definition.encode()).hexdigest(),
@@ -192,6 +215,11 @@ def retry(experiment, record, provenance):
         forms = [_form(frame, excluded_definitions=[definition])]
         if body_refusal is None:
             forms.append(_form(frame, definition=definition, excluded_calls=calls))
+        else:
+            terminal = _terminal_form(frame, definition, body_refusal, diagnostics)
+            if terminal is not None:
+                forms = [terminal]
+                context["terminal_trivia"] = "ascii_space_tab_cr_lf"
     except ValueError as error:
         context.update(exclusion="unavailable", residual=str(error), task="The exact exclusion does not fit the reply grammar. Choose the scoped design decision.")
         forms = []

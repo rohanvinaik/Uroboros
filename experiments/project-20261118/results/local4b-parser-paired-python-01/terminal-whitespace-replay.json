@@ -1,0 +1,78 @@
+{
+  "format": "uroboros.design-refusal-native-replay/1",
+  "archive_sha256": "0b22b2dc5cae69de70e16c18e66126f7e719d3f8da19d4d7ec7c6961333a863c",
+  "original_wire_member": "campaign/wire/call_0000.json",
+  "raw_reply_sha256": "d7da94633faa167688a8b413dde37c80de9d8dca9e590ac1eb4c55755d81145e",
+  "scope": "Native decoder eligibility. No source was executed by this replay.",
+  "model_calls": 0,
+  "native_probe_sha256": "0af696091fcc13ad8aa4d9e42916ca4b1367e989d2dd0bd31683563b04a314c2",
+  "source_hashes": {
+    "uroboros/harness/project_behavior_inquiry.py": "6aea64d64aca5996a25bdd31188e63d9545292fcbd5f3f0be082de6efd0a1520",
+    "uroboros/harness/inquiry_schema.py": "ad845953e72301ff8f80ffb22f4f676d23f7772d12bd0006eae1a176eacf4484",
+    "uroboros/harness/writer_source.py": "b835cf8160872291f9e3f0b6ca3f3967c58ca00591010ca0d7b93ca42f3b9574"
+  },
+  "historical": {
+    "schema_sha256": "868a8be45b18fb3594703b67b1c0f0e3fd90946adda77688114c030946656c6f",
+    "schema_bytes": 47534,
+    "conversion_ns": 12054000,
+    "samples": [
+      {
+        "id": "archived_newline",
+        "accepted": true,
+        "grammar_parse_and_accept_ns": 28494667
+      }
+    ],
+    "grammar_bytes": 131221,
+    "grammar_sha256": "d4b91d811eec1d1355674b5d0a99b477d456df66fb2fc8af50fae3c255b404c3",
+    "peak_rss_bytes": 14991360,
+    "user_seconds": 0.030678999999999998,
+    "system_seconds": 0.008381
+  },
+  "current": {
+    "schema_sha256": "de17e034c020cad8fe7f9097b50d20208bcc79e1c41fd745c184cb95b00180f4",
+    "schema_bytes": 429059,
+    "conversion_ns": 19025375,
+    "samples": [
+      {
+        "id": "archived_newline",
+        "accepted": false,
+        "grammar_parse_and_accept_ns": 116377333
+      },
+      {
+        "id": "original_definition",
+        "accepted": false,
+        "grammar_parse_and_accept_ns": 42513417
+      },
+      {
+        "id": "terminal_mix",
+        "accepted": false,
+        "grammar_parse_and_accept_ns": 92939834
+      },
+      {
+        "id": "same_refused_body_other_call",
+        "accepted": false,
+        "grammar_parse_and_accept_ns": 99345375
+      },
+      {
+        "id": "new_body",
+        "accepted": true,
+        "grammar_parse_and_accept_ns": 31378500
+      },
+      {
+        "id": "ordinary_redesign",
+        "accepted": true,
+        "grammar_parse_and_accept_ns": 44203375
+      },
+      {
+        "id": "ordinary_abstention",
+        "accepted": true,
+        "grammar_parse_and_accept_ns": 70549542
+      }
+    ],
+    "grammar_bytes": 479618,
+    "grammar_sha256": "ef271082ed98792d82752b82049505cdffd912dcc366c440d1361c1d2b0332fb",
+    "peak_rss_bytes": 31965184,
+    "user_seconds": 0.255526,
+    "system_seconds": 0.012702999999999999
+  }
+}

@@ -29,8 +29,8 @@ to inquiry's memory boundary and inquiry_render.request_feedback. Pattern and
 schema budgets refuse oversized forms rather than silently dropping exclusions.
 The caller owns exclusion authority. Existing static/refusal projections and the
 separate fresh Session behavior projection may supply these exact strings/tuples;
-this schema performs no behavioral judgment. Only the fixed-definition writer
-may supply verified complete stems to string_form's terminal_trivia argument.
+this schema performs no behavioral judgment. The fixed-definition writer and the
+scoped design-experiment retry may supply verified complete stems to string_form's terminal_trivia argument.
 Each excludes its own ASCII space/tab/CR/LF suffix family within the source
 length ceiling. Inquiry operation exclusions stay exact. Changed claim/revision labels do
 not evade a listed source or complete tuple. A different execute call remains

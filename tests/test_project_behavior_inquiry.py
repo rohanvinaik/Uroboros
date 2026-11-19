@@ -210,6 +210,7 @@ def test_static_body_refusal_can_be_revised_with_real_observations_on_the_same_s
     assert ask["task"] != _prompt(original)["task"] == _prompt(final)["task"]
     revision = ask["experiment_revision"]
     assert revision["exclusion"] == "definition" and revision["definition_sha256"] == hashlib.sha256(UNSUPPORTED["definition"].encode()).hexdigest()
+    assert revision["terminal_trivia"] == "ascii_space_tab_cr_lf"
     assert revision["origin"] == first_trial["identity"] and ask["objection"]["origin"] == original["identity"]
     assert ask["python_observations"]["definition"] == UNSUPPORTED["definition"]
     assert [row["call"] for row in revision["diagnostics"]] == UNSUPPORTED["calls"]
@@ -219,6 +220,10 @@ def test_static_body_refusal_can_be_revised_with_real_observations_on_the_same_s
     assert "inquiry:syntax_not_allowed:Try" in revision["rules"]
     form = retry["request"]["payload"]["format"]["properties"]["answer"]
     assert not local_calls.matches({**UNSUPPORTED, "calls": ['total("new input")']}, form)
+    for suffix in (" ", "\t", "\r", "\n", "\r\n", "\n \t\r"):
+        assert not local_calls.matches({**UNSUPPORTED, "definition": UNSUPPORTED["definition"] + suffix}, form)
+    changed_body = UNSUPPORTED["definition"].replace("return 0", "return 1")
+    assert local_calls.matches({**UNSUPPORTED, "definition": changed_body}, form)
     assert local_calls.matches(EXPERIMENT, form) and local_calls.matches(PUBLIC, form) and local_calls.matches(STOP, form)
     previous, current = result["behavior_revision"]["inquiries"]
     assert current["revision_of"] == previous["origin"] and retry["identity"] == current["origin"]
@@ -235,10 +240,42 @@ def test_call_specific_refusal_preserves_the_same_definition_on_a_new_literal_ca
     _, _, retry, final = result["calls"]
     form = retry["request"]["payload"]["format"]["properties"]["answer"]
     assert _prompt(retry)["experiment_revision"]["exclusion"] == "definition_and_calls"
+    assert "terminal_trivia" not in _prompt(retry)["experiment_revision"]
     assert not local_calls.matches(bad_calls, form)
+    assert local_calls.matches({**bad_calls, "definition": DEFINITION + "\n"}, form)
     assert local_calls.matches(EXPERIMENT, form)
     assert local_calls.matches({**bad_calls, "definition": 'def total(label: str) -> int:\n    return 0'}, form)
     assert _prompt(final)["python_observations"]["observations"][0]["observation"]["status"] == "returned"
+
+
+def test_refused_body_with_terminal_trivia_is_excluded_from_its_complete_stem():
+    experiment = project_behavior_inquiry.offer(FUNCTION)
+    attempt = {**UNSUPPORTED, "definition": UNSUPPORTED["definition"] + "\r\n\t"}
+    observed = project_behavior_inquiry.observe(experiment, attempt, "basis", "author")
+    retry = project_behavior_inquiry.retry(experiment, observed, {"transcript": "local", "episode": 0})
+    assert retry["context"]["terminal_trivia"] == "ascii_space_tab_cr_lf"
+    assert not local_calls.matches(UNSUPPORTED, retry["forms"][0])
+    assert not local_calls.matches({**UNSUPPORTED, "definition": UNSUPPORTED["definition"] + "\n"}, retry["forms"][0])
+    assert local_calls.matches(EXPERIMENT, retry["forms"][0])
+
+
+@pytest.mark.parametrize("failure", ["final_comment", "body_recheck", "grammar_budget"])
+def test_no_terminal_proof_or_budget_preserves_the_exact_exclusion(monkeypatch, failure):
+    experiment = project_behavior_inquiry.offer(FUNCTION)
+    body = UNSUPPORTED["definition"] + ("  # comment" if failure == "final_comment" else "")
+    attempt = {**UNSUPPORTED, "definition": body + "\n"}
+    observed = project_behavior_inquiry.observe(experiment, attempt, "basis", "author")
+    if failure == "body_recheck":
+        check = project_behavior_inquiry._body_refusal
+        monkeypatch.setattr(project_behavior_inquiry, "_body_refusal", lambda frame, value: None if value == body else check(frame, value))
+    if failure == "grammar_budget":
+        exact = project_behavior_inquiry._form(experiment["frame"], excluded_definitions=(attempt["definition"],))
+        exact_bytes = len(json.dumps(exact, ensure_ascii=False, separators=(",", ":")).encode())
+        monkeypatch.setattr(project_behavior_inquiry.inquiry_schema, "MAX_SCHEMA_BYTES", exact_bytes)
+    retry = project_behavior_inquiry.retry(experiment, observed, {"transcript": "local", "episode": 0})
+    assert retry["context"]["exclusion"] == "definition" and "terminal_trivia" not in retry["context"]
+    assert not local_calls.matches(attempt, retry["forms"][0])
+    assert local_calls.matches({**attempt, "definition": body}, retry["forms"][0])
 
 
 @pytest.mark.parametrize("attempt", [

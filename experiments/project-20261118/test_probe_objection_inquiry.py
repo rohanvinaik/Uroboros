@@ -6,6 +6,31 @@ import json
 import probe_objection_inquiry as probe
 import pytest
 
+from uroboros.harness import project_behavior_inquiry
+
+
+@pytest.fixture
+def archived_exact_exclusion(monkeypatch):
+    """Runs 145 and 147 excluded the exact definition, including its spelling.
+
+    Use the production exact-only fallback for those recorded comparisons.
+    Their assertions bind the generated requests to the archived native form.
+    """
+    monkeypatch.setattr(project_behavior_inquiry, "_terminal_form", lambda *_: None)
+
+
+@pytest.mark.parametrize(("archive", "error"), [
+    (None, "objection_probe:paired_comparator_changed"),
+    (probe.PAIRED_147, "objection_probe:followup_unreachable"),
+])
+def test_current_policy_refuses_changed_historical_comparison(tmp_path, monkeypatch, archive, error):
+    if probe.detective.sandbox_state() != "sandboxed":
+        pytest.skip("paired specimen requires kernel sandbox")
+    monkeypatch.setattr(probe.model, "chat", lambda *_: pytest.fail("ineligible comparison sent inference"))
+    report = probe.execute(tmp_path / "changed", retry_refusal=True, paired_python=True, carry_paired_from=archive)
+    assert report["status"] == "instrument_error" and report["error"] == error
+    assert report["model_calls"] == 0
+
 
 def test_preparation_replays_actual_historical_wire_and_no_inference(tmp_path, monkeypatch):
     monkeypatch.setattr(probe.model, "chat", lambda *_: pytest.fail("offline preparation reached inference"))
@@ -189,7 +214,7 @@ def test_model_can_skip_retry_and_maintain_original_redesign(tmp_path, monkeypat
     assert result["code"] == "project:translation_abstained"
 
 
-def test_paired_cpython_replays_only_the_model_calls_and_changes_one_field(tmp_path, monkeypatch):
+def test_paired_cpython_replays_only_the_model_calls_and_changes_one_field(tmp_path, monkeypatch, archived_exact_exclusion):
     if probe.detective.sandbox_state() != "sandboxed":
         pytest.skip("paired specimen requires kernel sandbox")
     monkeypatch.setattr(probe.model, "chat", lambda *_: pytest.fail("preparation reached inference"))
@@ -231,7 +256,7 @@ def test_paired_diagnostic_fails_before_running_an_unbound_or_uncontained_specim
         probe._paired_python(frozen)
 
 
-def test_paired_observation_and_following_transport_fault_have_separate_records(tmp_path, monkeypatch):
+def test_paired_observation_and_following_transport_fault_have_separate_records(tmp_path, monkeypatch, archived_exact_exclusion):
     if probe.detective.sandbox_state() != "sandboxed":
         pytest.skip("paired specimen requires kernel sandbox")
     visited = []
@@ -256,7 +281,7 @@ def test_paired_python_requires_the_recorded_refusal(tmp_path):
     assert result["model_calls"] == 0 and result["error"] == "objection_probe:paired_requires_retry"
 
 
-def test_final_paired_decision_replays_the_actual_native_retry_and_two_refusals(tmp_path, monkeypatch):
+def test_final_paired_decision_replays_the_actual_native_retry_and_two_refusals(tmp_path, monkeypatch, archived_exact_exclusion):
     if probe.detective.sandbox_state() != "sandboxed":
         pytest.skip("paired specimen requires kernel sandbox")
     monkeypatch.setattr(probe.model, "chat", lambda *_: pytest.fail("offline replay reached inference"))
@@ -296,7 +321,7 @@ def test_final_mode_requires_exact_paired_archive_and_only_compares_its_specimen
     assert not probe._same_specimen(original, {**repeated, "definition": "def f(): return 2\n"})
 
 
-def test_final_paired_measurement_reports_only_the_fresh_scoped_choice(tmp_path, monkeypatch):
+def test_final_paired_measurement_reports_only_the_fresh_scoped_choice(tmp_path, monkeypatch, archived_exact_exclusion):
     if probe.detective.sandbox_state() != "sandboxed":
         pytest.skip("paired specimen requires kernel sandbox")
     def choose(prompt):
