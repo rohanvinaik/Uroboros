@@ -56,6 +56,9 @@ def _summary(report, *, partition_history=False):
         measured = project_partition.measured_selection(translation, report["code"])
         if measured is not None:
             summary["partition_memory"] = measured
+        resolved = project_partition.measured_layout(translation, project_translation._declarations)
+        if resolved is not None:
+            summary["partition_resolution"] = resolved
     if report["code"] == "project:semantic_residual" and translation.get("stage") == "draft":
         basis = project_translation.behavior_basis(translation)
         if basis is not None:

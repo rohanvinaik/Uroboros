@@ -272,17 +272,11 @@ def translate(brief: str, directory: Path, model_key: str, previous: list, chat=
             "delegate": "Name the helper and the caller parameter and set exception to ValueError. The helper must have the same input type and a declared ValueError refusal. Delegation returns the helper's result and propagates the same exception for the same input.",
         },
         "previous_attempts": [{key: value for key, value in attempt.items()
-                               if key not in {"behavior_basis", "partition_basis", "partition_memory"}}
+                               if key not in {"behavior_basis", "partition_basis", "partition_memory", "partition_resolution"}}
                               for attempt in previous],
     }
     if partition:
-        request["required_layout_revision"] = {
-            "evidence": {key: value for key, value in partition.items() if key not in {"basis", "previous_selections"}},
-            "task": "The previous design put every function in the command module. In a full redesign, "
-                    "give public a separate_module or set separate_first_helper to true and put the helper to separate "
-                    "first in helpers. Its implementation_module suggests the distinct module name. Declare each "
-                    "helper once in helpers. You may abstain.",
-        }
+        request["required_layout_revision"] = _layout_revision(partition)
     if taste:
         request["design_guidance"] = (
             "Keep printing and process exit at the command boundary. Give each helper a responsibility "
@@ -412,3 +406,17 @@ def translate(brief: str, directory: Path, model_key: str, previous: list, chat=
     build._write(directory, "contract", finalized["contract"], result)
     result.update(stage="construction", code="project:ready", layout_check=checked)
     return result
+
+
+def _layout_revision(partition):
+    transition = partition.get("resolved_layout")
+    prefix = ("The shown design already satisfied the two or three module requirement. Keep its layout or choose a new one."
+              if transition is not None else "The previous design put every function in the command module.")
+    return {
+        "evidence": {key: value for key, value in partition.items()
+                     if key not in {"basis", "previous_selections", "resolved_layout"}},
+        **({"resolved_layout": transition} if transition is not None else {}),
+        "task": f"{prefix} In a full redesign, give public a separate_module or set separate_first_helper to true "
+                "and put the helper to separate first in helpers. Its implementation_module suggests the distinct "
+                "module name. Declare each helper once in helpers. You may abstain.",
+    }

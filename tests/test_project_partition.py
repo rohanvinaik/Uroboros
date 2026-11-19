@@ -258,6 +258,68 @@ def test_hard08_same_reason_retains_both_distinct_refusals(tmp_path):
     assert warrant is not None and warrant["previous_selections"] == history[:1]
 
 
+@pytest.mark.parametrize("number", ["09", "10"])
+def test_hard_behavior_redesign_keeps_resolved_count_and_allows_a_fresh_topology(tmp_path, number):
+    archive_path = ARCHIVES / f"local4b-hard-{number}/evidence.tar.gz"
+    directory = Path(__file__).parents[1] / f".detective/campaigns/stage20-local4b-hard-{number}/project"
+    reports = []
+    if archive_path.is_file():
+        with tarfile.open(archive_path) as archive:
+            for index in range(3):
+                member = archive.extractfile(f"campaign/project/design_{index:02d}/report.json")
+                assert member is not None
+                reports.append(json.load(member))
+    elif directory.is_dir():
+        reports = [json.loads((directory / f"design_{index:02d}/report.json").read_bytes()) for index in range(3)]
+    else:
+        pytest.skip(f"sealed hard-{number} replay evidence unavailable in this checkout")
+    assert [row["code"] for row in reports[:2]] == ["layout:module_count", "project:semantic_residual"]
+    old, reached, later = (row["translation"] for row in reports)
+    assert len(set(reached["layout"].values()) | {reached["cli"]["module"]}) == 2
+    revision, stale, *_ = later["calls"]
+    assert revision["operation"] == "project_behavior_revision" and revision["value"]["outcome"] == "redesign"
+    assert stale["operation"] == "project_partition_selection" and stale["value"] is not None
+    previous = [module_project._summary(row, partition_history=True) for row in reports[:2]]
+    assert "partition_resolution" in previous[1] and "partition_resolution" not in module_project._summary(reports[1])
+    fresh = proposal(cli_module=old["cli"]["module"], measure="Return the length of text.")
+    fresh["command"] = old["proposal"]["command"]
+    fresh["public"]["separate_module"] = fresh["public"].pop("implementation_module")
+    fresh["helpers"] = []
+    blocker = {"decision": "abstain", "reason": "The behavior remains unresolved."}
+    latest = project_translation.translate(old["original"]["prose"], tmp_path, MODEL, previous,
+                                           _chat(revision["value"], fresh, blocker))
+    assert [call["operation"] for call in latest["calls"]] == [
+        "project_behavior_revision", "project_translation", "project_translation_review",
+    ]
+    assert latest["proposal"] == fresh and latest["layout"] == {"measure": "measure_logic"}
+    redraw = json.loads(latest["calls"][1]["request"]["payload"]["messages"][0]["content"])
+    assert redraw["required_layout_revision"]["resolved_layout"] == {
+        "design": 1, "identity": reached["identity"], "layout": reached["layout"], "cli": reached["cli"],
+    }
+    assert "layout_selection" not in redraw
+    unguarded = copy.deepcopy(fresh)
+    unguarded["public"].pop("separate_module")
+    unguarded["public"]["implementation_module"] = old["cli"]["module"]
+    assert not local_calls.matches(unguarded, latest["calls"][1]["request"]["payload"]["format"]["properties"]["answer"])
+
+
+def test_layout_progress_requires_the_actual_call_and_exact_binding_identity(tmp_path):
+    old, previous, _ = retained_partition(tmp_path / "old")
+    fresh = {**copy.deepcopy(old), "separate_first_helper": True}
+    folder = tmp_path / "split"
+    folder.mkdir()
+    redesign = {"outcome": "redesign", "reason": "Different behavior is needed."}
+    blocker = {"decision": "abstain", "reason": "The project is unresolved."}
+    held = project_translation.translate(BRIEF, folder, MODEL, [previous], _chat(redesign, fresh, blocker))
+    verified = project_partition.measured_layout(held, project_translation._declarations)
+    assert verified is not None and verified["layout"] == held["layout"]
+    unbound = {**held, "identity": "different"}
+    assert project_partition.measured_layout(unbound, project_translation._declarations) is None
+    wrong_call = copy.deepcopy(held)
+    wrong_call["calls"][1]["value"] = old
+    assert project_partition.measured_layout(wrong_call, project_translation._declarations) is None
+
+
 def retained_partition(tmp_path):
     tmp_path.mkdir(exist_ok=True)
     choice = proposal()
@@ -438,7 +500,10 @@ def test_scoped_move_can_lead_to_unconfirmed_behavior_repair(tmp_path):
     middle = project_translation.translate(BRIEF, moved, MODEL, [previous], _chat(move))
     assert middle["code"] == "project:semantic_residual" and not middle["confirmations"]
     assert [call["operation"] for call in middle["calls"]] == ["project_partition_selection"]
-    intermediate = module_project._summary({"code": middle["code"], "translation": middle})
+    intermediate = module_project._summary(
+        {"code": middle["code"], "translation": middle, "outcome": "unresolved"}, partition_history=True,
+    )
+    assert "partition_resolution" in intermediate
     prior = intermediate["behavior_basis"]
     assert prior["reviewer"] is None and prior["choice"]["public"]["implementation_module"] == "logic"
     origins = [middle["calls"][0]["identity"], initial["calls"][0]["identity"]]

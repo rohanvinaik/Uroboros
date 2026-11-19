@@ -9,6 +9,8 @@ module. A separated helper is the first existing entry in the helper list.
 Historical separate_helper replies retain their original declaration order.
 Scoped selection history is tied to the checked warrant and the original
 author. A fresh request carries earlier measured decisions and refusals.
+An independently rechecked two/three-module binding discharges that ownership
+question. Later redraws keep the guarded form and see the resolved layout.
 
 The distinguished owner's field is a suggested module name. If it matches the
 command name (including case), allocate a fresh flat Python module for that
@@ -77,11 +79,57 @@ def constraint(previous: list, *, brief=None, form=None, declarations=None) -> d
             warrant = {"code": "layout:requires_separate_owner", "design": index,
                        "proposal": item.get("identity"), "layout": item["layout"], "cli": item["cli"]}
             saved = _validated_basis(item, brief, form, declarations)
+            resolved = _resolved_since(previous, warrant)
+            if resolved is not None:
+                return {**warrant, "resolved_layout": resolved}
             if saved is None:
                 return warrant
             measured = _previous_selections(previous[index + 1:], warrant, saved)
             return {**warrant, "basis": saved, **({"previous_selections": measured} if measured else {})}
     return None
+
+
+def _resolved_since(previous, warrant):
+    """Use the newest checked bindings from a sealed attempt on this warrant."""
+    for index in range(len(previous) - 1, warrant["design"], -1):
+        item = previous[index]
+        evidence = item.get("partition_resolution")
+        if (isinstance(evidence, dict) and evidence.get("warrant") == warrant
+                and evidence.get("identity") == item.get("identity")
+                and evidence.get("layout") == item.get("layout") and evidence.get("cli") == item.get("cli")
+                and module_layout.check_bindings(evidence["layout"], evidence["cli"])["outcome"] == "ready"):
+            return {"design": index, **{key: evidence[key] for key in ("identity", "layout", "cli")}}
+    return None
+
+
+def measured_layout(translation, declarations):
+    """Recheck the recorded raw choice, its call, and its resulting bindings."""
+    raw, saved = translation.get("proposal"), translation.get("partition_constraint")
+    if not isinstance(raw, dict) or not isinstance(saved, dict):
+        return None
+    outcome = raw.get("outcome")
+    if outcome not in ("proposed", "composed", "move_owners"):
+        return None
+    operation = "project_partition_selection" if outcome == "move_owners" else "project_translation"
+    calls = [call for call in translation.get("calls", ()) if call.get("operation") == operation]
+    if len(calls) != 1:
+        return None
+    [call] = calls
+    identity = call.get("identity")
+    if (call.get("outcome") != "admitted" or not contract._identity_ok(identity) or identity["kind"] != "model"
+            or repair.candidate_key(call.get("value")) != repair.candidate_key(raw)):
+        return None
+    try:
+        choice = resolve(raw, saved)
+        verdict, _, layout, cli = declarations(choice)
+        warrant = {key: saved[key] for key in ("code", "design", "proposal", "layout", "cli")}
+    except (ValueError, KeyError, TypeError):
+        return None
+    proposal = _digest(repair.candidate_key(choice))
+    if (verdict["outcome"] != "ready" or layout != translation.get("layout") or cli != translation.get("cli")
+            or proposal != translation.get("identity")):
+        return None
+    return {"warrant": warrant, "identity": proposal, "layout": layout, "cli": cli}
 
 
 def measured_selection(translation, ending):
