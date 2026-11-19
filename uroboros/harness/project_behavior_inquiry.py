@@ -4,6 +4,14 @@ The author chooses the function body and one or two literal calls. The ordinary
 inquiry renderer checks the exact declared signature and the bounded Python
 observer runs each call in isolation. The receipt identifies the proposal,
 author, source and observer. Only the scoped design decision consumes it.
+
+With two selections available, a static refusal on every requested call can
+open one revision of the experiment. Recheck the refusal on the same frame,
+preserve its bounded diagnostic sites and exclude the exact rejected source
+from the next decode. A failure confined to particular calls excludes only
+that definition/call combination. A changed experiment has its own identity
+and execution. Runtime faults, compiler observations and mixed results return
+to the ordinary design decision with their original standing.
 """
 
 from __future__ import annotations
@@ -16,6 +24,18 @@ from pathlib import Path
 from . import authoring, detective, inquiry, inquiry_schema
 
 
+def _form(frame, *, excluded_definitions=(), definition=None, excluded_calls=()):
+    fields = {
+        "outcome": {"enum": ["experiment"]},
+        "definition": (inquiry_schema.string_form(prefix=frame["prefix"], maximum=inquiry_schema.MAX_DEFINITION,
+                                                  excluded=excluded_definitions) if definition is None else {"enum": [definition]}),
+        "calls": {"type": "array", "minItems": 1, "maxItems": 2, "items": inquiry_schema.string_form(
+            prefix=frame["target"] + "(", suffix=")", multiline=False, maximum=inquiry_schema.MAX_CALL, excluded=excluded_calls,
+        )},
+    }
+    return {"type": "object", "properties": fields, "required": list(fields), "additionalProperties": False}
+
+
 def offer(current):
     """Use the authoring signature and the execution observer's supported frame."""
     name = current["name"]
@@ -23,14 +43,7 @@ def offer(current):
     frame = inquiry_schema.frame({"body": [{"function": name, "signature": signature}]}, name)
     if frame["status"] != "ready":
         return None
-    fields = {
-        "outcome": {"enum": ["experiment"]},
-        "definition": inquiry_schema.string_form(prefix=frame["prefix"], maximum=inquiry_schema.MAX_DEFINITION),
-        "calls": {"type": "array", "minItems": 1, "maxItems": 2, "items": inquiry_schema.string_form(
-            prefix=name + "(", suffix=")", multiline=False, maximum=inquiry_schema.MAX_CALL,
-        )},
-    }
-    return {"frame": frame, "form": {"type": "object", "properties": fields, "required": list(fields), "additionalProperties": False},
+    return {"frame": frame, "form": _form(frame),
             "guidance": {
                 "header": frame["header"],
                 "task": "If a fact about Python affects this design decision, choose experiment before deciding. "
@@ -107,3 +120,79 @@ def feedback(record):
         "observations": rows, "scope": "Each outcome applies to this definition and this call. Use the original brief for "
                                        "the intended behavior. Choose the scoped design decision now.",
     }
+
+
+def _reason(code):
+    if code.startswith("inquiry:syntax_not_allowed:"):
+        return f"The observer cannot run the Python {code.rsplit(':', 1)[1]} construct. Omit that construct from the smaller experiment."
+    if code == "inquiry:call_not_allowed":
+        return "The observer accepts direct calls to supported builtins, local functions, list.append, set.add or str.join."
+    if code == "inquiry:name_not_allowed:ValueError":
+        return "ValueError is supported at a direct raise ValueError(...) site. Catching or inspecting the exception is outside the observer."
+    return inquiry._feedback({"status": "refused", "code": code})
+
+
+def _static_diagnostic(frame, record, row, provenance):
+    """Freshly reproduce one refusal without running any code."""
+    observation = row["observation"]
+    if observation["status"] != "refused":
+        return None
+    call = row["call"]
+    value = {"operation": "execute", "definition": record["definition"], "call": call, "claim": "", "revision_of": None}
+    rendered = inquiry_schema.render(frame, value)
+    if rendered["status"] == "refused":
+        checked = inquiry_schema.constraint(frame, value, record["basis"], inquiry._digest(record["runtime"]), provenance)
+        if checked.get("observation") != observation:
+            return None
+        return {"call": call, "code": observation["code"], "reason": checked["reason"], "stage": "request"}
+    source = rendered["source"]
+    if source != row.get("source") or inquiry._static_refusal("execute", source) != observation:
+        return None
+    diagnostics = inquiry.execution_diagnostics(source)
+    return {"call": call, "code": observation["code"], "reason": _reason(observation["code"]), "stage": "observer",
+            "policy": diagnostics, "rules": {site["code"]: _reason(site["code"]) for site in diagnostics["diagnostics"]}}
+
+
+def retry(experiment, record, provenance):
+    """Offer one narrower experiment only when every call was refused before execution.
+
+    Recheck a definition against the same frame with the shortest ordinary call.
+    That synthetic source is inspected statically, never executed or supplied
+    as a model-chosen question. If it passes, exclude only the failing calls in
+    combination with this exact definition. Other definitions retain all calls.
+    """
+    frame = experiment["frame"]
+    diagnostics = [_static_diagnostic(frame, record, row, provenance) for row in record["observations"]]
+    if not diagnostics or any(item is None for item in diagnostics):
+        return None
+    policies, rules = [], {}
+    for row in diagnostics:
+        rules[row["code"]] = row.pop("reason")
+        rules.update(row.pop("rules", {}))
+        if "policy" in row:
+            policy = row.pop("policy")
+            row["source_sha256"] = policy.pop("source_sha256")
+            if policy not in policies:
+                policies.append(policy)
+            row["policy_index"] = policies.index(policy)
+    definition = record["definition"]
+    neutral = inquiry_schema.render(frame, {"operation": "execute", "definition": definition, "call": frame["target"] + "()"})
+    body_refusal = ({"status": "refused", "code": neutral["code"]} if neutral["status"] == "refused"
+                    else inquiry._static_refusal("execute", neutral["source"]))
+    calls = [row["call"] for row in record["observations"]]
+    context = {
+        "origin": record["origin"], "definition_sha256": hashlib.sha256(definition.encode()).hexdigest(),
+        "diagnostics": diagnostics, "policies": policies, "rules": rules,
+        "exclusion": "definition" if body_refusal else "definition_and_calls", "definition_refusal": body_refusal,
+        "task": "Python did not execute the previous experiment. Use the listed diagnostics to choose a smaller "
+                "self-contained discriminating example on the same declaration. Choose inputs that isolate your "
+                "question. You may also make an ordinary design decision now. One experiment remains.",
+    }
+    try:
+        forms = [_form(frame, excluded_definitions=[definition])]
+        if body_refusal is None:
+            forms.append(_form(frame, definition=definition, excluded_calls=calls))
+    except ValueError as error:
+        context.update(exclusion="unavailable", residual=str(error), task="The exact exclusion does not fit the reply grammar. Choose the scoped design decision.")
+        forms = []
+    return {"forms": forms, "context": context}

@@ -392,28 +392,37 @@ def test_contract_input_refuses_project_guidance_without_creating_a_checkpoint(t
     assert not out.exists()
 
 
-@pytest.mark.parametrize("budget", [0, 1, 2])
-def test_project_cli_controls_design_inquiry_and_restores_its_observations(world, budget):
+@pytest.mark.parametrize(("budget", "initially_refused"), [(0, False), (1, False), (1, True), (2, True)])
+def test_project_cli_controls_design_inquiry_and_restores_its_observations(world, budget, initially_refused):
     from tests.test_project_behavior_repair import BRIEF as repair_brief
     from tests.test_project_behavior_repair import HELPER, LEGACY
 
     source, root, responses, requests, invoke = world
     source.write_text(repair_brief)
     responses.extend([LEGACY, AGREE, HELPER])
-    if budget:
-        responses.append({"outcome": "experiment", "definition": "def total(label: str) -> int:\n    return len(label)",
-                          "calls": ["total('abc')"]})
+    valid = {"outcome": "experiment", "definition": "def total(label: str) -> int:\n    return len(label)", "calls": ["total('abc')"]}
+    if initially_refused:
+        responses.append({**valid, "definition": "def total(label: str) -> int:\n    return len(label.upper())"})
+    if budget and (not initially_refused or budget == 2):
+        responses.append(valid)
     responses.append({"outcome": "abstain", "reason": "The remaining behavior is unsettled."})
     options = ["--inquiry-budget", str(budget)]
     _, first = invoke(*options)
     assert first["code"] == "project:behavior_revision_abstained" and not responses
     report = json.loads((root / "design_01/report.json").read_bytes())
     receipt = report["translation"]["behavior_revision"]
-    if budget:
-        record, = receipt["inquiries"]
-        assert record["observations"][0]["observation"] == {"status": "returned", "value": {"type": "int", "value": "3"}}
-        assert receipt["inquiry_budget"] == 1
+    assert receipt["inquiry_budget"] == budget
+    records = receipt.get("inquiries", [])
+    if initially_refused:
+        assert records[0]["observations"][0]["observation"] == {"status": "refused", "code": "inquiry:call_not_allowed"}
+    if budget == 2:
+        assert len(records) == 2 and records[1]["revision_of"] == records[0]["origin"]
+        assert receipt["refusal_revision"]["origin"] == records[0]["origin"]
     else:
+        assert len(records) == budget and "refusal_revision" not in receipt
+    if budget and (not initially_refused or budget == 2):
+        assert records[-1]["observations"][0]["observation"] == {"status": "returned", "value": {"type": "int", "value": "3"}}
+    if not budget:
         assert "inquiries" not in receipt and "python_experiment" not in json.loads(requests[-1]["messages"][0]["content"])
     used = len(requests)
     assert invoke(*options, "--resume")[1]["restored"] and len(requests) == used

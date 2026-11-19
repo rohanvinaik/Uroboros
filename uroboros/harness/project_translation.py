@@ -7,8 +7,9 @@ translation, including the CLI and the relationships between helpers, to the
 original brief on every attempt. The ordinary compiler and authoring gate then
 check each function. No acceptance cases or reference implementation enter a
 request. This first project interface supports a flat unary string command.
-The project controller can enable one model-selected Python experiment per
-scoped repair. Direct decision replays default to their original, zero budget.
+The project controller can offer a model-selected Python experiment during
+scoped repair. A second selection can revise an experiment refused before
+execution. Direct decision replays default to their original, zero budget.
 
 The decode form declares one public callable with its name, parameter,
 implementation module and prose, an independent command module and error

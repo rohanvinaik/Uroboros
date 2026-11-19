@@ -193,3 +193,68 @@ def test_faults_and_used_opportunities_cannot_open_another_objection(tmp_path, b
     another.mkdir()
     fault = _run(another, None, budget=budget, reconsider=True)
     assert fault["code"].startswith("build:call:") and "objections" not in fault["behavior_revision"]
+
+
+UNSUPPORTED: dict = {**EXPERIMENT, "definition": 'def total(label: str) -> int:\n    try:\n        return len(label.split(":"))\n    except ValueError:\n        return 0'}
+
+
+def test_static_body_refusal_can_be_revised_with_real_observations_on_the_same_scope(tmp_path):
+    result = _run(tmp_path, STOP, UNSUPPORTED, EXPERIMENT, PUBLIC, AGREE, AGREE, AGREE, reconsider=True, budget=2)
+    assert result["code"] == "project:ready", result["residuals"]
+    _, original, first_trial, retry, final, independent, *_ = result["calls"]
+    assert retry["function"] == final["function"] == "total" and independent["operation"] == "project_translation_review"
+    ask = _prompt(retry)
+    revision = ask["experiment_revision"]
+    assert revision["exclusion"] == "definition" and revision["definition_sha256"] == hashlib.sha256(UNSUPPORTED["definition"].encode()).hexdigest()
+    assert revision["origin"] == first_trial["identity"] and ask["objection"]["origin"] == original["identity"]
+    assert ask["python_observations"]["definition"] == UNSUPPORTED["definition"]
+    assert [row["call"] for row in revision["diagnostics"]] == UNSUPPORTED["calls"]
+    assert len(revision["policies"]) == 1
+    assert all(item["policy_index"] == 0 and item["source_sha256"] for item in revision["diagnostics"])
+    assert {row["node_type"] for row in revision["policies"][0]["diagnostics"]} >= {"Try", "ExceptHandler", "Attribute"}
+    assert "inquiry:syntax_not_allowed:Try" in revision["rules"]
+    form = retry["request"]["payload"]["format"]["properties"]["answer"]
+    assert not local_calls.matches({**UNSUPPORTED, "calls": ['total("new input")']}, form)
+    assert local_calls.matches(EXPERIMENT, form) and local_calls.matches(PUBLIC, form) and local_calls.matches(STOP, form)
+    previous, current = result["behavior_revision"]["inquiries"]
+    assert current["revision_of"] == previous["origin"] and retry["identity"] == current["origin"]
+    assert [row["observation"]["status"] for row in current["observations"]] == ["returned", "raised"]
+    assert _prompt(final)["prior_python_observations"] == ask["python_observations"]
+    assert _prompt(final)["python_observations"]["origin"] == retry["identity"]
+    assert not local_calls.matches(EXPERIMENT, final["request"]["payload"]["format"]["properties"]["answer"])
+
+
+def test_call_specific_refusal_preserves_the_same_definition_on_a_new_literal_call(tmp_path):
+    bad_calls = {**EXPERIMENT, "calls": ["total(unknown())"]}
+    result = _run(tmp_path, bad_calls, EXPERIMENT, STOP, budget=2)
+    assert result["code"] == "project:behavior_revision_abstained", result["residuals"]
+    _, _, retry, final = result["calls"]
+    form = retry["request"]["payload"]["format"]["properties"]["answer"]
+    assert _prompt(retry)["experiment_revision"]["exclusion"] == "definition_and_calls"
+    assert not local_calls.matches(bad_calls, form)
+    assert local_calls.matches(EXPERIMENT, form)
+    assert local_calls.matches({**bad_calls, "definition": 'def total(label: str) -> int:\n    return 0'}, form)
+    assert _prompt(final)["python_observations"]["observations"][0]["observation"]["status"] == "returned"
+
+
+@pytest.mark.parametrize("attempt", [
+    {**EXPERIMENT, "definition": 'def total(label: str) -> int:\n    return "a" * 100000'},
+    {**EXPERIMENT, "calls": ['total("x")', "total(unknown())"]},
+    {**EXPERIMENT, "definition": 'def total(label: str) -> int:\n    if'},
+])
+def test_runtime_limits_partial_observations_and_compile_errors_do_not_authorize_static_pruning(tmp_path, attempt):
+    result = _run(tmp_path, attempt, STOP, budget=2)
+    assert "refusal_revision" not in result["behavior_revision"]
+    assert result["code"] == "project:behavior_revision_abstained"
+    assert "experiment_revision" not in _prompt(result["calls"][-1])
+
+
+def test_second_static_refusal_terminates_experiment_budget(tmp_path):
+    second = {**EXPERIMENT, "definition": 'def total(label: str) -> int:\n    return len(label.upper())'}
+    result = _run(tmp_path, STOP, UNSUPPORTED, second, STOP, budget=2, reconsider=True)
+    assert result["code"] == "project:behavior_revision_abstained"
+    assert len(result["behavior_revision"]["inquiries"]) == 2
+    assert "experiment_revision" in _prompt(result["calls"][-1])
+    form = result["calls"][-1]["request"]["payload"]["format"]["properties"]["answer"]
+    assert not local_calls.matches(EXPERIMENT, form) and local_calls.matches(STOP, form)
+    assert result["behavior_revision"]["call_budget"] == 5

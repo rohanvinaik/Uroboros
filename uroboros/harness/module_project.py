@@ -121,7 +121,7 @@ def _attempt(brief, folder, model, history, options, memory, parent, question_bu
         parent["unit"], parent["cli"]["function"], project._load(memory), history,
     ) if parent and memory else None
     translation = project_translation.translate(brief, folder, model, previous, chat, taste=guidance,
-                                                design_inquiry_budget=min(1, options["inquiry_budget"]),
+                                                design_inquiry_budget=min(2, options["inquiry_budget"]),
                                                 reconsider_objection=options["inquiry_budget"] > 0,
                                                 **({"learning_feedback": feedback} if feedback else {}))
     code = translation["code"]
