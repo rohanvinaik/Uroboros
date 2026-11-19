@@ -296,6 +296,20 @@ def translate(brief: str, directory: Path, model_key: str, previous: list, chat=
             if "reason" in revision:
                 result["residuals"].append({"code": code, "detail": revision["reason"]})
             return result
+        if revision["outcome"] == "redesign":
+            request["task"] = (
+                "Propose a complete project design that resolves the outstanding function behavior. "
+                "The scoped author requested a redesign. Its reason is a model judgment; the findings "
+                "come from checking the prior proposal. A checked module count settles only placement. "
+                "Use the original brief to decide the behavior. A helper can return a declared type on "
+                "success and raise a declared exception on failure. Abstain if the behavior remains unresolved."
+            )
+            request["behavior_redesign"] = {
+                "design": revision_basis["identity"], "function": revision["function"],
+                "requested_by": revision["author"], "reason": revision["reason"],
+                "findings": [finding for finding in revision_basis["residuals"]
+                             if finding["function"] == revision["function"]],
+            }
     if revision is not None and revision["outcome"] == "replaced":
         choice = raw = revision["choice"]
         authors = revision["identities"]

@@ -296,6 +296,14 @@ def test_hard_behavior_redesign_keeps_resolved_count_and_allows_a_fresh_topology
     assert redraw["required_layout_revision"]["resolved_layout"] == {
         "design": 1, "identity": reached["identity"], "layout": reached["layout"], "cli": reached["cli"],
     }
+    scoped_call = latest["calls"][0]
+    assert redraw["behavior_redesign"] == {
+        "design": reached["identity"], "function": scoped_call["function"],
+        "requested_by": scoped_call["identity"], "reason": revision["value"]["reason"],
+        "findings": [finding for finding in reached["residuals"] if finding["function"] == scoped_call["function"]],
+    }
+    assert redraw["behavior_redesign"]["findings"]
+    assert "behavior_redesign" not in json.loads(latest["calls"][2]["request"]["payload"]["messages"][0]["content"])
     assert "layout_selection" not in redraw
     unguarded = copy.deepcopy(fresh)
     unguarded["public"].pop("separate_module")

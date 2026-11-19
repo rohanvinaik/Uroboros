@@ -283,6 +283,8 @@ def revise(brief, basis, directory, result, model_key, chat, guide, *, learning_
             value = {"outcome": "replace", "behavior": completed}
         if value["outcome"] != "replace":
             result["behavior_revision"].update(decision=value["outcome"], reason=value["reason"])
+            if value["outcome"] == "redesign":
+                return {"outcome": "redesign", "reason": value["reason"], "function": name, "author": identity}
             return {"outcome": value["outcome"], "reason": value["reason"]}
         if "return_type" in value:
             current["returns"] = value["return_type"]
