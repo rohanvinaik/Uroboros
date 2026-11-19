@@ -1,0 +1,91 @@
+{
+  "scope": "Post-run diagnostic on the actual model proposal. Remove only identical complete helper records, retaining their first occurrence. The public controller stopped on the first duplicate.",
+  "archive_sha256": "a199a8cdd7e78ec021e89dd468897135968c42a4aa6533e0283c0523504b4197",
+  "source_revision": "dee3b3c5963b3f951e33ad75d9314b1c6b5c743e",
+  "model_calls": 0,
+  "proposal_origin": {
+    "kind": "model",
+    "model": "qwen3.5:4b",
+    "call": "project_translation:60c5079b7c704bbfb7566e994d7a33a7"
+  },
+  "original": {
+    "outcome": "refused",
+    "code": "project:duplicate_binding",
+    "detail": "validate_format"
+  },
+  "original_helper_count": 7,
+  "distinct_helper_count": 3,
+  "occurrences": {
+    "validate_format": [
+      0,
+      3,
+      6
+    ],
+    "check_order": [
+      1,
+      4
+    ],
+    "parse_span": [
+      2,
+      5
+    ]
+  },
+  "canonical_helper_sha256": {
+    "validate_format": "3f480323e6fe30acc73ec817aaa0433fe787d3ac8c4754bb284cfda636ef8ad5",
+    "check_order": "e2654bfd0602a1c6a23634750f66c719f9395e3326aba8b4a6d384805928d364",
+    "parse_span": "662973ccb2615c307149a4bd04c60e9a62b5f6102cc34221857ab3eab7e78f46"
+  },
+  "bindings_after": {
+    "outcome": "ready",
+    "code": "layout:bindings_ready"
+  },
+  "behavior_findings_after": [
+    {
+      "code": "project:behavior_call_arity",
+      "detail": {
+        "section": "result",
+        "index": 0,
+        "step": {
+          "kind": "call",
+          "name": "parse_span"
+        }
+      },
+      "function": "measure"
+    },
+    {
+      "code": "project:behavior_unknown_helper",
+      "detail": {
+        "section": "result",
+        "index": 0,
+        "step": {
+          "kind": "call",
+          "name": "component"
+        }
+      },
+      "function": "validate_format"
+    },
+    {
+      "code": "project:behavior_operand_count",
+      "detail": {
+        "section": "result",
+        "index": 0,
+        "step": {
+          "kind": "subtract"
+        }
+      },
+      "function": "check_order"
+    },
+    {
+      "code": "project:behavior_unknown_helper",
+      "detail": {
+        "section": "result",
+        "index": 0,
+        "step": {
+          "kind": "call",
+          "name": "parse_positions"
+        }
+      },
+      "function": "parse_span"
+    }
+  ]
+}
