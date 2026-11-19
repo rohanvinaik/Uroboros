@@ -43,6 +43,7 @@ from . import (
     local_calls,
     module_layout,
     project_behavior,
+    project_partition,
     repair,
 )
 
@@ -154,6 +155,10 @@ def translate(brief: str, directory: Path, model_key: str, previous: list, chat=
     except ValueError as error:
         result.update(stage="interface", code=str(error), residuals=[{"code": str(error), "detail": reading}])
         return result
+    partition = project_partition.constraint(previous)
+    if partition:
+        result["partition_constraint"] = partition
+        form = project_partition.wire_form(form)
     request = {
         "task": "Design the project from the original brief. Specify each helper in precise executable prose, including refusals, boundary behavior and how its callers use it. Use declared names in prose. Choose simple local module names. Do not write Python bodies.",
         "brief": brief, "interface_reading": reading,
@@ -165,6 +170,13 @@ def translate(brief: str, directory: Path, model_key: str, previous: list, chat=
         },
         "previous_attempts": previous,
     }
+    if partition:
+        request["required_layout_revision"] = {
+            "evidence": partition,
+            "task": "The previous design put every function in the command module. Choose one function to own a different module. "
+                    "Either give public a separate_module, or give one separate_helper its own separate_module and list other helpers in helpers. "
+                    "Use a distinct file stem. A stem colliding with the command gets a fresh name. The reviewer sees the actual file owners.",
+        }
     if taste:
         request["design_guidance"] = (
             "Keep printing and process exit at the command boundary. Give each helper a responsibility "
@@ -174,15 +186,16 @@ def translate(brief: str, directory: Path, model_key: str, previous: list, chat=
     call = build._ask(directory, result, model_key, "project_translation", request, form, chat)
     if call is None:
         return result
-    choice = call["value"]
-    if choice["outcome"] == "abstain":
-        result.update(code="project:translation_abstained", residuals=[{"code": "project:translation_abstained", "detail": choice["reason"]}])
+    raw = call["value"]
+    if raw["outcome"] == "abstain":
+        result.update(code="project:translation_abstained", residuals=[{"code": "project:translation_abstained", "detail": raw["reason"]}])
         return result
+    choice = project_partition.resolve(raw) if partition else raw
     bindings, functions, layout, cli = _declarations(choice)
     spec = {"path": "project_unit.py", "doc": brief, "functions": functions}
     encoded = repair.candidate_key(choice)
     identity = hashlib.sha256(encoded.encode()).hexdigest()
-    result.update(spec=spec, layout=layout, cli=cli, identity=identity, stage="translation_review", proposal=choice)
+    result.update(spec=spec, layout=layout, cli=cli, identity=identity, stage="translation_review", proposal=raw)
     if any(item.get("identity") == identity for item in previous):
         result["code"] = "project:repeated_translation"
         return result
