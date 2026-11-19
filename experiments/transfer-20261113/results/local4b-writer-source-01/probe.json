@@ -1,0 +1,128 @@
+{
+  "format": "uroboros.writer-source-probe/1",
+  "status": "completed",
+  "scope": "Compare typed AST and Python source fragments at one archived writer decision.\n\nReplay verifies the earlier compact request identity and reobserves the archived\ncontradictions without generation. Run sends one request per representation, AST\nfirst, with the archived model, temperature, context and reply allowance. Only\nthe output encoding and its instructions differ. Source strings cross the existing\nslot renderer, then the same exact repeat guard, ordinary fill and retained-point\nchecks as AST replies. Source reply completion checks the bounded JSON envelope.\nPython syntax and the unchanged inquiry observer policy are checked at conversion.\nNeither arm invokes line admission or independent acceptance.\n",
+  "archive_sha256": "a85f188374cb60207fbdc887211c979b1fdf5b8aa721a3c69dcfecf1dd8b28db",
+  "historical_model_digest": "d8b0f5e9760cd1682034f292d7ef72ec46f432149be0df7574bf2d6e92e38c04",
+  "historical_server": {
+    "version": "0.40.16"
+  },
+  "head": "bea77d00b4fce121173fa24e5ac8b7233ea953de",
+  "arms": {
+    "ast": {
+      "request_sha256": "4f6219c6ad2a283cbddc5c9c968a1caafcea593eac7768898f0760663c56effc",
+      "prompt_bytes": 6086,
+      "status": "evaluated",
+      "parsed_reply": false,
+      "complete_source_reply": null,
+      "conversion": "not_applicable",
+      "fill": "not_attempted",
+      "route": "truncated",
+      "witnesses": [
+        {
+          "call": "field_lengths(text='a\\\\,b,c')",
+          "status": "not_observed"
+        },
+        {
+          "call": "field_lengths(text='x\\\\\\\\y,')",
+          "status": "not_observed"
+        }
+      ],
+      "admission": "unmeasured",
+      "independent_delivery": "unmeasured",
+      "retained_points": [],
+      "done_reason": "length",
+      "wall_seconds": 66.47540941694751,
+      "cost": {
+        "prompt_tokens": {
+          "status": "measured",
+          "sum": 1996,
+          "measured_calls": 1,
+          "missing_calls": 0
+        },
+        "output_tokens": {
+          "status": "measured",
+          "sum": 2048,
+          "measured_calls": 1,
+          "missing_calls": 0
+        },
+        "eval_ns": {
+          "status": "measured",
+          "sum": 62444486000,
+          "measured_calls": 1,
+          "missing_calls": 0
+        },
+        "total_ns": {
+          "status": "measured",
+          "sum": 66471361625,
+          "measured_calls": 1,
+          "missing_calls": 0
+        },
+        "load_ns": {
+          "status": "measured",
+          "sum": 1576185458,
+          "measured_calls": 1,
+          "missing_calls": 0
+        }
+      }
+    },
+    "source": {
+      "request_sha256": "dff9c31639a0ef145451fa569cb6f7fc63b509c9bb5b8a116f061f132f032d0e",
+      "prompt_bytes": 6171,
+      "status": "evaluated",
+      "parsed_reply": true,
+      "complete_source_reply": true,
+      "conversion": "inquiry_slots:inquiry_candidate:binding_scope",
+      "fill": "not_attempted",
+      "route": "inquiry_slots:inquiry_candidate:binding_scope",
+      "witnesses": [
+        {
+          "call": "field_lengths(text='a\\\\,b,c')",
+          "status": "not_observed"
+        },
+        {
+          "call": "field_lengths(text='x\\\\\\\\y,')",
+          "status": "not_observed"
+        }
+      ],
+      "admission": "unmeasured",
+      "independent_delivery": "unmeasured",
+      "retained_points": [],
+      "done_reason": "stop",
+      "wall_seconds": 10.404795457841828,
+      "cost": {
+        "prompt_tokens": {
+          "status": "measured",
+          "sum": 2011,
+          "measured_calls": 1,
+          "missing_calls": 0
+        },
+        "output_tokens": {
+          "status": "measured",
+          "sum": 185,
+          "measured_calls": 1,
+          "missing_calls": 0
+        },
+        "eval_ns": {
+          "status": "measured",
+          "sum": 7903196000,
+          "measured_calls": 1,
+          "missing_calls": 0
+        },
+        "total_ns": {
+          "status": "measured",
+          "sum": 10399315958,
+          "measured_calls": 1,
+          "missing_calls": 0
+        },
+        "load_ns": {
+          "status": "measured",
+          "sum": 2633125,
+          "measured_calls": 1,
+          "missing_calls": 0
+        }
+      }
+    }
+  },
+  "model_calls_started": 2
+}
