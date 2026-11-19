@@ -1,0 +1,67 @@
+{
+  "format": "uroboros.hard-span-feasibility/1",
+  "basis": {
+    "archive_sha256": "bca0f718598b5ad1440bf23a5fd69017b57a159a788e447ce0274182dc5584d1",
+    "members": {
+      "project/brief.txt": "68dbf6a8bf43ebd50dfb29530a0bd5396eaa0ca7d6128e1bf5ddcf9331878ae6",
+      "project/design_00/report.json": "4a7092ff7dad9037ff81ff77259f6d51b55d21422eb408837d51c7fcb725de10",
+      "project/design_01/report.json": "c4d5df88671397b5995ea49d703bf9ca1f14ded1135320a90f5d175e555c6d49",
+      "project/design_02/calls.json": "e416f28f031b21309082f8da9b6973be6646ff3846bafebbd86ced76b22b94ed"
+    },
+    "guard_fixture_sha256": "194c2a558285c6bf8500b5613f7d53607497a753d72d05e1808923c9faaa6662"
+  },
+  "model_calls": 0,
+  "selection": "hand_chosen",
+  "confirmations": "scripted",
+  "expression_source": "compiled_definition",
+  "mutation_admission": "unmeasured",
+  "checkpoint_restore": "unmeasured",
+  "translation": "project:ready",
+  "expression": "int(text.split(':', 16)[1]) - int(text.split(':', 16)[0])",
+  "inquiry_slots": "inquiry_slots:execution_policy:inquiry:raise_shape",
+  "assembly": {
+    "outcome": "written",
+    "code": "layout:written",
+    "files": {
+      "span_width.py": "8d0856695221bb992a087af3f1d79fe90e768234ab4fe40dc03fab9e2edacdd7",
+      "span_width_logic.py": "4669371c8f14a4eb7260b690c7eeb3a0d176e72105e1675707eea420768c3339"
+    },
+    "edges": {
+      "span_width": [
+        "span_width_logic"
+      ],
+      "span_width_logic": []
+    }
+  },
+  "integration": "project:integration_checked",
+  "acceptance": "passed",
+  "public_checks": {
+    "api": 40,
+    "cli": 43
+  },
+  "workload": {
+    "brief_sha256": "68dbf6a8bf43ebd50dfb29530a0bd5396eaa0ca7d6128e1bf5ddcf9331878ae6",
+    "cases_sha256": "489fe3dcd517d785699816ff1ba5146882848714005c05f2842cd63619fbf3ba",
+    "instrument_sha256": "9f77e3449825c8c84595334013e054acc22b76164e35fd560014cda8ef3bf2e3",
+    "classes": {
+      "cli": {
+        "valid": 8,
+        "leading_zeroes": 7,
+        "reversed": 3,
+        "delimiter": 8,
+        "digits": 7,
+        "alphabet": 7,
+        "arity": 3
+      },
+      "api": {
+        "valid": 8,
+        "leading_zeroes": 7,
+        "reversed": 3,
+        "delimiter": 8,
+        "digits": 7,
+        "alphabet": 7
+      }
+    }
+  },
+  "outcome": "observed"
+}
