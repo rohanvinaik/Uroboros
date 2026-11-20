@@ -1,0 +1,61 @@
+{
+  "format": "uroboros.parser-guard-warrants-replay/1",
+  "revision": "66114e1fb971ec425a8a6fa4f80d565231844d9c",
+  "source_report_sha256": "6811f23e56ef01c52876c013f68055b26bc66c0d0a11fe307df292591d00ee92",
+  "raw_reply_sha256": "a06ee83a260834d561109938d6fa136ba23b1ada78b46f855e9122c77a4e437d",
+  "prior_identity": {
+    "kind": "model",
+    "model": "qwen3.5:4b",
+    "call": "project_behavior_signature_repair:b6380e3c53a840b9abd98be5a90ee751"
+  },
+  "identity": {
+    "kind": "model",
+    "model": "qwen3.5:4b",
+    "call": "project_behavior_guards:a337241ff0b142a0b87fecd7eec5a69a"
+  },
+  "native_disposition": "express",
+  "fixed_result": "integer(component(text, ':', 1)) - integer(component(text, ':', 0))",
+  "prior_guards": [
+    "not ascii_decimal(component(text, ':', 0), 3)",
+    "not ascii_decimal(component(text, ':', 1), 3)",
+    "ascii_decimal(component(text, ':', 0), 3)"
+  ],
+  "revised_guards": [
+    "not ascii_decimal(component(text, ':', 0), 3)",
+    "not ascii_decimal(component(text, ':', 1), 3)",
+    "ascii_decimal(component(text, ':', 0), 3)"
+  ],
+  "compiler_findings": [
+    {
+      "code": "semantics:typed_unchecked_component",
+      "detail": {
+        "span": "Refuse with ValueError when: (not ascii_decimal(component(text, ':', 0), 3)) or (not ascii_decimal(component(text, ':', 1), 3)) or (ascii_decimal(component(text, ':', 0), 3))",
+        "why": "typed_unchecked_component"
+      },
+      "function": "parse_span"
+    },
+    {
+      "code": "semantics:typed_unchecked_integer",
+      "detail": {
+        "span": "Return typed result: integer(component(text, ':', 1)) - integer(component(text, ':', 0))",
+        "why": "typed_unchecked_integer"
+      },
+      "function": "parse_span"
+    }
+  ],
+  "readability": "reader_refused",
+  "heldout_standing": "unmeasured",
+  "observed_counts_by_class": null,
+  "reference": null,
+  "project_admission": "unmeasured",
+  "delivery": "unmeasured",
+  "generation_calls_during_replay": 0,
+  "permitted_http_requests": [
+    "GET /api/tags"
+  ],
+  "observed_metadata_requests": 1,
+  "complete_report_values_match": true,
+  "normalized_report_sha256": "560354b7cf10ad5ad8f8a439dd776b0868509c55a7f9fefe0596a47a270fefbc",
+  "original_files_unchanged": true,
+  "capture_members_unchanged": true
+}
