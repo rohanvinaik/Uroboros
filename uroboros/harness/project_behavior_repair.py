@@ -17,7 +17,9 @@ checked re-encoding can supply ordered refusal conditions and a result in
 the existing typed register. Its form constrains the vocabulary of each
 expression. A freshly reproduced operand-type or call-signature failure can
 open one further expression with type-constrained operands. The ordinary
-compiler, review and confirmation still apply.
+compiler, review and confirmation still apply. A redesign at that operand
+seat can be scoped to a specific signature change. Keeping the declaration
+opens one construction under its original typed expression form.
 The original design alternatives remain available throughout. A zero design
 inquiry budget preserves the decision-only wire. The driver returns a
 candidate, a request for a new design, or a named stop. The caller
@@ -48,6 +50,7 @@ from . import (
     project_formula,
     project_fragment,
     project_operand_form,
+    project_signature_repair,
     repair,
 )
 
@@ -447,9 +450,41 @@ def _after_experiment(decision, question, form, functions, reconsider, directory
     contributors.append(revised["identity"])
     selected = _ask_scoped(directory, result, model_key, chat, name, operand_prompt, operand_form,
                            [*prior, *contributors], operation="project_behavior_operands")
-    if selected is not None:
-        record["operands"] = {"origin": selected["identity"], "selection": selected["value"]}
-    return selected, contributors
+    if selected is None:
+        return None, contributors
+    record["operands"] = {"origin": selected["identity"], "selection": selected["value"]}
+    if selected["value"]["outcome"] != "redesign":
+        return selected, contributors
+    result_type = functions[name].get("returns") or record["selection"].get("return_type")
+    return _scope_redesign(operand_prompt, operand_form, selected, result_type, name, directory, result, model_key, chat, prior, contributors)
+
+
+def _scope_redesign(prompt, form, decision, result_type, name, directory, result, model_key, chat, prior, contributors):
+    record = result["behavior_revision"]["construction"]
+    scope_request, scope_form = project_signature_repair.scope_question(prompt, decision, result_type)
+    record["current_signature"] = scope_request["current_signature"]
+    record["operand_redesign"] = scope_request["operand_redesign"]
+    contributors.append(decision["identity"])
+    scope = _ask_scoped(directory, result, model_key, chat, name, scope_request, scope_form,
+                        [*prior, *contributors], operation="project_behavior_scope")
+    if scope is None:
+        return None, contributors
+    record["scope_decision"] = project_behavior_inquiry._design_selection(scope)
+    if scope["value"]["outcome"] == "change_interface":
+        change, code = project_signature_repair.changed_signature(record["current_signature"], scope["value"])
+        if code:
+            result["residuals"].append({"code": code, "function": name})
+            return None, contributors
+        record["requested_signature"] = change
+    if scope["value"]["outcome"] != "keep_signature":
+        return scope, contributors
+    retained_request, retained_form = project_signature_repair.retained_question(scope_request, scope, form)
+    contributors.append(scope["identity"])
+    choice = _ask_scoped(directory, result, model_key, chat, name, retained_request, retained_form,
+                         [*prior, *contributors], operation="project_behavior_retained")
+    if choice is not None:
+        record["retained_selection"] = project_behavior_inquiry._design_selection(choice)
+    return choice, contributors
 
 
 def _branch_after_refusal(revision, current, frame):
@@ -573,9 +608,11 @@ def revise(brief, basis, directory, result, model_key, chat, guide, *, learning_
         result["behavior_revision"]["construction_budget"] = remaining
         result["behavior_revision"]["formula_budget"] = remaining
         result["behavior_revision"]["operand_budget"] = remaining
+        result["behavior_revision"]["signature_scope_budget"] = remaining
+        result["behavior_revision"]["retained_construction_budget"] = remaining
     budget = remaining + int(retry_remaining and reconsider_objection)
     result["behavior_revision"].update(decision_budget=len(basis["targets"]), inquiry_budget=budget,
-                                       call_budget=len(basis["targets"]) + budget + (4 * remaining if reconsider_objection else 0))
+                                       call_budget=len(basis["targets"]) + budget + (6 * remaining if reconsider_objection else 0))
     if retry_remaining:
         result["behavior_revision"]["refusal_retry_budget"] = 1
     experiment_authors = []
@@ -606,7 +643,8 @@ def revise(brief, basis, directory, result, model_key, chat, guide, *, learning_
         if value["outcome"] == "express":
             construction = result["behavior_revision"]["construction"]
             value, check = _check_formula(name, value, construction, functions)
-            construction["operand_check" if "operands" in construction else "formula_check"] = check
+            check_field = "retained_check" if "retained_selection" in construction else "operand_check" if "operands" in construction else "formula_check"
+            construction[check_field] = check
             if value is None:
                 result["residuals"].extend(check["residuals"])
                 return {"outcome": "refused", "code": check["code"]}
@@ -616,9 +654,10 @@ def revise(brief, basis, directory, result, model_key, chat, guide, *, learning_
             value = {"outcome": "replace", "behavior": completed}
         if value["outcome"] != "replace":
             result["behavior_revision"].update(decision=value["outcome"], reason=value["reason"])
-            if value["outcome"] == "redesign":
+            if value["outcome"] in ("redesign", "change_interface"):
                 carry = _checked_prefix(basis, prefix, functions, directory, result)
                 return {"outcome": "redesign", "reason": value["reason"], "function": name, "author": identity,
+                        **({"requested_signature": value["signature"]} if value["outcome"] == "change_interface" else {}),
                         **({"earlier_hypotheses": carry} if carry else {})}
             return {"outcome": value["outcome"], "reason": value["reason"]}
         if "return_type" in value:
