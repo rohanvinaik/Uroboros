@@ -1,0 +1,48 @@
+{
+  "format": "uroboros.parser-signature-discrepancy-replay/1",
+  "revision": "e63953765bdaeffadddb90eab9431c48e54d228a",
+  "source_report_sha256": "2b7c449d05820275f8ce9b880e0c45b600db3863b78677998d6c86b586760dd9",
+  "raw_reply_sha256": "6134f3d3661a0950998cf512bb3cc58208f4348d1474b257094459a787fa5985",
+  "prior_identity": {
+    "kind": "model",
+    "model": "qwen3.5:4b",
+    "call": "project_behavior_scope:f7a8ee1d9040429d97206a9cf9035e9c"
+  },
+  "identity": {
+    "kind": "model",
+    "model": "qwen3.5:4b",
+    "call": "project_behavior_signature_repair:b6380e3c53a840b9abd98be5a90ee751"
+  },
+  "native_disposition": "express",
+  "interface_change": null,
+  "compiler_findings": [
+    {
+      "code": "semantics:typed_unchecked_component",
+      "detail": {
+        "span": "Refuse with ValueError when: (not ascii_decimal(component(text, ':', 0), 3)) or (not ascii_decimal(component(text, ':', 1), 3)) or (ascii_decimal(component(text, ':', 0), 3))",
+        "why": "typed_unchecked_component"
+      },
+      "function": "parse_span"
+    },
+    {
+      "code": "semantics:typed_unchecked_integer",
+      "detail": {
+        "span": "Return typed result: integer(component(text, ':', 1)) - integer(component(text, ':', 0))",
+        "why": "typed_unchecked_integer"
+      },
+      "function": "parse_span"
+    }
+  ],
+  "readability": "reader_refused",
+  "heldout_standing": "unmeasured",
+  "observed_counts_by_class": null,
+  "generation_calls_during_replay": 0,
+  "permitted_http_requests": [
+    "GET /api/tags"
+  ],
+  "observed_metadata_requests": 1,
+  "complete_report_values_match": true,
+  "normalized_report_sha256": "109ec2e67629d27e5da6c1a4349fae9570ee3f3e538417b69ec3e4201d29ee0e",
+  "original_files_unchanged": true,
+  "capture_members_unchanged": true
+}
