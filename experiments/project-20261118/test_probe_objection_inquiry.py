@@ -221,6 +221,19 @@ def test_construction_abstention_supersedes_the_initial_retry_redesign(tmp_path,
     assert result["later_calls"] == [] and result["code"] == "project:behavior_revision_abstained"
 
 
+def test_scope_abstention_is_final_for_objection_withdrawal(tmp_path, monkeypatch):
+    redesign = {"outcome": "redesign", "reason": "The behavior needs an explicit check."}
+    stop = {"outcome": "abstain", "reason": "I cannot choose a signature."}
+    answers = iter([redesign, {"outcome": "replace", "behavior": {"kind": "prose", "text": "It must validate the input."}},
+                    {"outcome": "express", "refuse_when": ["text == 1"], "result": "0"}, redesign, stop])
+    _script(monkeypatch, lambda _: next(answers))
+    result = probe.execute(tmp_path / "scope-abstention", "test", retry_refusal=True)
+    assert result["status"] == "completed" and result["model_calls"] == 5
+    assert result["withdrawal"]["final_scoped_choice"] == result["withdrawal"]["disposition"] == "abstain"
+    assert result["final_scope_decision"]["operation"] == "project_behavior_scope"
+    assert result["final_scope_decision"]["selection"] == stop and "final_construction" not in result
+
+
 def test_objection_experiment_keeps_its_evidence_when_later_construction_abstains(tmp_path, monkeypatch):
     experiment = {"outcome": "experiment", "definition": "def parse_span(text: str) -> int:\n    return 3",
                   "calls": ["parse_span('a')"]}

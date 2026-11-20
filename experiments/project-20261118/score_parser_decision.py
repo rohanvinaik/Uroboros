@@ -28,7 +28,7 @@ def _verify_reader(basis):
             raise ValueError("parser_score:source_basis_changed:" + name)
 
 
-def _replay_parser(row, wire, original, model):
+def _replay_parser(row, wire, original, model, previous=None):
     request = row.get("request")
     payload = wire["request"]
     question = probe._question(payload)
@@ -36,6 +36,18 @@ def _replay_parser(row, wire, original, model):
         raise ValueError("parser_score:wrong_declaration")
     if request and (request["payload"] != payload or (wire["endpoint"], wire["api"]) != (request["endpoint"], request["api"])):
         raise ValueError("parser_score:wire_changed")
+    if row["operation"] in (probe.PARSER_SCOPE, "project_behavior_retained"):
+        # Only the revisions with scope decisions have this provenance interface.
+        from uroboros.harness import project_behavior_inquiry
+
+        if row["operation"] == probe.PARSER_SCOPE:
+            required, outcome, field = "project_behavior_operands", "redesign", "operand_redesign"
+        else:
+            required, outcome, field = probe.PARSER_SCOPE, "keep_signature", "scope_decision"
+        if (previous is None or previous["operation"] != required or previous["outcome"] != "admitted"
+                or previous["value"]["outcome"] != outcome
+                or candidate_key(question.get(field)) != candidate_key(project_behavior_inquiry._design_selection(previous))):
+            raise ValueError("parser_score:scope_provenance_changed")
     answer = {"origin": row.get("identity"), "seat": row["outcome"]}
     if row["outcome"] != "admitted":
         return {**answer, "disposition": "seat:" + row["outcome"], "readability": "unmeasured"}
@@ -91,13 +103,15 @@ def score(run):
         if any(value != summary["arms"][arm][key] for key, value in measured.items()):
             raise ValueError("parser_score:translation_changed")
         choices, later_targets, reviews = [], [], []
+        previous_parser = None
         for index, row in enumerate(translation["calls"]):
             if row["operation"] in probe.PARSER_DECISIONS and row.get("function") == probe.TARGET:
                 wire = json.loads((run / (arm + "-wire") / f"call_{index:04d}.json").read_bytes())
-                choice = _replay_parser(row, wire, original, before["model"])
-                if row["operation"] in probe.PARSER_CONSTRUCTIONS:
+                choice = _replay_parser(row, wire, original, before["model"], previous_parser)
+                if row["operation"] != "project_behavior_revision":
                     choice["operation"] = row["operation"]
                 choices.append(choice)
+                previous_parser = row
             elif choices and row["operation"] == "project_behavior_revision":
                 later_targets.append(row["function"])
             elif row["operation"] == "project_translation_review":

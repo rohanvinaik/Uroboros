@@ -405,7 +405,7 @@ def _measure_retry(translation, replayed, fresh, trial):
             if prompt.get("prior_python_observations", {}).get("origin") != prior["origin"]:
                 raise ValueError("objection_probe:prior_refusal_lost")
             route = _python_route(prompt.get("python_observations", {}), first)
-    final = _scoped_outcome(decision, result.get("final_construction"))
+    final = _scoped_outcome(decision, result.get("final_scope_decision") or result.get("final_construction"))
     return {**result, "retry": details, "baseline": trial["baseline"], "withdrawal": {
         "initial": "redesign", "evidence_route": route, "final_scoped_choice": final,
         "disposition": "changed_to_replacement" if final in ("replace", "complete_fragment", "express") else final or "no_final_selection",
@@ -432,7 +432,7 @@ def _measure(translation, frozen):
     first_objection = fresh[0]
     result["objection_decision"] = {"identity": first_objection.get("identity"), "seat": first_objection["outcome"],
                                     "selection": first_objection.get("value")}
-    result["withdrawal"] = _withdrawal(fresh, frozen["historical"], result.get("final_construction"))
+    result["withdrawal"] = _withdrawal(fresh, frozen["historical"], result.get("final_scope_decision") or result.get("final_construction"))
     return result
 
 

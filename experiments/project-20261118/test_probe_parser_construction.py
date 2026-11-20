@@ -334,3 +334,117 @@ def test_scripted_operand_choice_reaches_ordinary_scorer_and_restores_without_in
     assert report["delivery"] == "unmeasured"
     monkeypatch.setattr(probe.model, "chat", lambda *_: pytest.fail("Resume sent inference"))
     assert probe.execute(run, resume=True) == report
+
+
+KEEP = {"outcome": "keep_signature", "reason": "The declared input and return suffice for the checks."}
+CURRENT_SIGNATURE = {"name": "parse_span", "parameters": [{"name": "text", "type": "str"}], "return_type": "int"}
+
+
+def test_scope_entrypoint_binds_the_exact_162_redesign_without_heldout_or_inference(tmp_path, monkeypatch):
+    monkeypatch.setattr(probe.model, "chat", lambda *_: pytest.fail("scope preflight sent inference"))
+    monkeypatch.setattr(probe.accept_span, "cases", lambda: pytest.fail("scope preflight accessed held-out cases"))
+    out = tmp_path / "scope"
+    assert probe.main(["--retain-signature", "--out", str(out)]) == 0
+    report = json.loads((out / "probe.json").read_bytes())
+    assert report["model_calls"] == 0 and report["format"] == probe.SCOPE_FORMAT
+    assert report["archive_sha256"] == probe.OPERAND_ARCHIVE and report["original_identity"]["call"] == probe.OPERAND_CALL
+    source, scope = (json.loads((out / (k + ".request.json")).read_bytes()) for k in ("historical", "scope"))
+    prior, question = (probe.historical.earlier._question(req["payload"]) for req in (source, scope))
+    assert report["original_request_sha256"] == "d4ab949d38c29f9d076eaf8f9b0c2a14f0efacbe7cb36a473e881063202fa12c"
+    assert question["operand_redesign"]["origin"] == report["original_identity"]
+    assert question["operand_redesign"]["reply_sha256"] == report["original_raw_sha256"] == probe.OPERAND_RAW_SHA
+    assert question["operand_redesign"]["selection"]["outcome"] == "redesign"
+    assert question["current_signature"] == CURRENT_SIGNATURE
+    assert {k: v for k, v in prior.items() if k != "task"} == {
+        k: v for k, v in question.items() if k not in ("task", "current_signature", "operand_redesign")}
+    assert scope["payload"]["options"] == source["payload"]["options"]
+    assert not (out / "retained.request.json").exists()
+
+
+@pytest.mark.parametrize(("choice", "residual"), [
+    ({"outcome": "abstain", "reason": "Cannot settle this."}, None),
+    ({"outcome": "change_interface", "signature": CURRENT_SIGNATURE, "reason": "I repeat the same signature."}, "project:unchanged_signature"),
+    ({"outcome": "change_interface", "signature": {**CURRENT_SIGNATURE, "name": "other_parser"}, "reason": "Choose a different name."}, None),
+])
+def test_only_keep_opens_construction(tmp_path, monkeypatch, choice, residual):
+    _script(monkeypatch, lambda *_: _answer(choice))
+    run = tmp_path / "one"
+    report = probe.execute(run, "test", retain_signature=True)
+    assert report["status"] == "completed", report
+    assert report["model_calls"] == 1 and report["assessment"]["case_status"] == "unmeasured"
+    assert report["scope_decision"]["assessment"]["disposition"] == choice["outcome"]
+    assert "retained_construction" not in report and not (run / "retained").exists()
+    if choice["outcome"] == "change_interface":
+        assert report["scope_decision"]["interface_change"]["residual"] == residual
+    monkeypatch.setattr(probe.model, "chat", lambda *_: pytest.fail("Resume sent inference"))
+    assert probe.execute(run, resume=True) == report
+    (run / "retained").mkdir()
+    assert probe.execute(run, resume=True)["error"] == "construction_probe:unauthorized_construction"
+
+
+@pytest.mark.parametrize("disposition", ["correct", "unchecked", "abstain"])
+def test_retained_construction_uses_the_same_grammar_and_replays_each_call(tmp_path, monkeypatch, disposition):
+    frame, _, original, scope = probe.prepare(retain_signature=True)
+    choices = {"unchecked": {"outcome": "express", "refuse_when": [], "result": "integer(text)"}, "abstain": {"outcome": "abstain", "reason": "Missing warrant."}}
+    if disposition == "correct":
+        choice = _span_formula(frame)
+        choice["result"] = ast.unparse(ast.parse(choice["result"], mode="eval"))
+    else:
+        choice = choices[disposition]
+    seen = []
+    def respond(_url, payload, _timeout):
+        seen.append(payload)
+        answer = KEEP if len(seen) == 1 else choice
+        assert len(seen) <= 2 and probe.local_calls.matches(answer, payload["format"]["properties"]["answer"])
+        return _answer(answer)
+    _script(monkeypatch, respond)
+    run = tmp_path / "two"
+    report = probe.execute(run, "test", retain_signature=True)
+    assert report["status"] == "completed", report
+    assert report["model_calls"] == len(seen) == 2 and seen[0] == scope["payload"]
+    first, second = report["scope_decision"], report["retained_construction"]
+    assert first["identity"]["call"].startswith(probe.SCOPE_OPERATION + ":")
+    assert second["identity"]["call"].startswith(probe.RETAINED_OPERATION + ":") and second["identity"] != first["identity"]
+    assert first["cost"] == second["cost"] == {"prompt_eval_count": 16, "eval_count": 7}
+    assert first["options"] == scope["payload"]["options"]
+    assert [row["prompt_bytes"] for row in (first, second)] == [len(payload["messages"][0]["content"].encode()) for payload in seen]
+    assert report["cost"] == {"prompt_eval_count": 32, "eval_count": 14} and first["assessment"]["case_status"] == "unmeasured"
+    assert second["native_disposition"] == choice["outcome"] and second["formula_selection"] == choice
+    assert report["assessment"] == second["assessment"]
+    if disposition == "correct":
+        assert report["assessment"]["counts"] == {"passed": 40, "failed": 0, "unobserved": 0}
+    else:
+        assert report["assessment"]["case_status"] == "unmeasured"
+    next_prompt = probe.historical.earlier._question(seen[1])
+    assert next_prompt["current_signature"] == CURRENT_SIGNATURE and next_prompt["scope_decision"] == {
+        "origin": first["identity"], "selection": KEEP, "reply_sha256": first["native_reply_sha256"]}
+    assert seen[1]["format"]["properties"]["answer"]["anyOf"][0] == original["payload"]["format"]["properties"]["answer"]["anyOf"][0]
+    opts, _ = probe.model.context_budget(scope["api"], seen[1]["messages"], scope["payload"]["options"], frame["model"]["profile"]["context_limit"])
+    assert seen[1]["options"] == second["options"] == opts and opts["num_predict"] == 2048 and opts["temperature"] == 0
+    monkeypatch.setattr(probe.model, "chat", lambda *_: pytest.fail("Resume sent inference"))
+    assert probe.execute(run, resume=True) == report
+    saved = run / "retained.request.json"
+    changed = json.loads(saved.read_bytes())
+    changed["payload"]["options"]["temperature"] = 1
+    probe.campaign.save(saved, changed)
+    assert probe.execute(run, resume=True)["error"] == "construction_probe:retained_request_changed"
+
+
+def test_interrupted_retained_call_never_gets_generated_by_restore(tmp_path, monkeypatch):
+    calls = []
+    def reply(*_):
+        calls.append(True)
+        if len(calls) == 2:
+            raise probe.model.TransportError("retained call timeout")
+        return _answer(KEEP)
+    _script(monkeypatch, reply)
+    run = tmp_path / "timeout"
+    report = probe.execute(run, "test", retain_signature=True)
+    assert report["model_calls"] == len(calls) == 2 and report["status"] == "incomplete_transport"
+    assert report["scope_decision"]["assessment"]["disposition"] == "keep_signature"
+    assert report["cost"] == {"prompt_eval_count": None, "eval_count": None} and "assessment" not in report
+    monkeypatch.setattr(probe.model, "chat", lambda *_: pytest.fail("Resume sent inference"))
+    assert probe.execute(run, resume=True) == report
+    (run / "retained/wire/call_0000.json").unlink()
+    replay = probe.execute(run, resume=True)
+    assert replay["status"] == "incomplete_capture" and replay["model_calls"] == 1 and "assessment" not in replay

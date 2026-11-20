@@ -119,8 +119,9 @@ def prepare(out):
     return frozen, requests
 
 
-PARSER_CONSTRUCTIONS = ("project_behavior_construction", "project_behavior_formula", "project_behavior_operands")
-PARSER_DECISIONS = ("project_behavior_revision", *PARSER_CONSTRUCTIONS)
+PARSER_SCOPE = "project_behavior_scope"
+PARSER_CONSTRUCTIONS = ("project_behavior_construction", "project_behavior_formula", "project_behavior_operands", "project_behavior_retained")
+PARSER_DECISIONS = ("project_behavior_revision", PARSER_SCOPE, *PARSER_CONSTRUCTIONS)
 
 
 def _measure(translation):
@@ -128,7 +129,12 @@ def _measure(translation):
     parser = [row for row in calls if row.get("function") == TARGET and row["operation"] in PARSER_DECISIONS]
     inquiries = [entry for entry in translation.get("behavior_revision", {}).get("inquiries", []) if entry["function"] == TARGET]
     seen = [row["observation"] for entry in inquiries for row in entry["observations"]]
-    parser_decisions = [{"seat": row["outcome"], "selection": row.get("value"), "identity": row.get("identity")} for row in parser]
+    parser_decisions = []
+    for row in parser:
+        decision = {"seat": row["outcome"], "selection": row.get("value"), "identity": row.get("identity")}
+        if row["operation"] in (PARSER_SCOPE, "project_behavior_retained"):
+            decision["operation"] = row["operation"]
+        parser_decisions.append(decision)
     feedback = [_question(row["request"]["payload"]).get("python_observations") for row in parser if "request" in row]
     result = {"parser_decisions": parser_decisions, "inquiries": inquiries, "feedback_in_followup": any(feedback),
               "observed_int": any(o["status"] == "returned" and o.get("value", {}).get("type") == "int" for o in seen),
@@ -138,6 +144,8 @@ def _measure(translation):
               "residuals": translation["residuals"], "contract_ready": translation["code"] == "project:ready"}
     if parser and parser[-1]["operation"] in PARSER_CONSTRUCTIONS:
         result["final_construction"] = {"operation": parser[-1]["operation"], **parser_decisions[-1]}
+    elif parser and parser[-1]["operation"] == PARSER_SCOPE:
+        result["final_scope_decision"] = parser_decisions[-1]
     return result
 
 

@@ -52,6 +52,63 @@ def test_operand_decision_keeps_its_own_author_and_terminal_reading(tmp_path, mo
     assert corrected["readability"] == expected
 
 
+KEEP = {"outcome": "keep_signature", "reason": "The checks fit the declared input and result."}
+CHANGE = {"outcome": "change_interface", "signature": {"name": "measure_fields", "parameters": [
+    {"name": "text", "type": "str"}], "return_type": "int"}, "reason": "Use a separately named callable."}
+ABSTAIN = {"outcome": "abstain", "reason": "I cannot decide."}
+
+
+@pytest.mark.parametrize(("scope", "retained", "reading"), [
+    (KEEP, {"outcome": "express", "refuse_when": [], "result": "size(text)"}, "readable"),
+    (KEEP, {"outcome": "express", "refuse_when": [], "result": "integer(text)"}, "refused"),
+    (KEEP, ABSTAIN, "unmeasured"),
+    (CHANGE, None, "unmeasured"),
+    (ABSTAIN, None, "unmeasured"),
+])
+def test_reply_about_the_signature_has_its_own_standing(tmp_path, monkeypatch, scope, retained, reading):
+    monkeypatch.setattr(probe.project_translation, "translate", partial(probe.project_translation.translate, reconsider_objection=True))
+    folder = tmp_path / "scope"
+    trial = {"outcome": "experiment", "definition": "def parse_span(text: str) -> int:\n    return 4", "calls": ["parse_span('x')"]}
+    redesign = {"outcome": "redesign", "reason": "The implementation needs explicit checks."}
+    choices = [trial, redesign, {"outcome": "replace", "behavior": {"kind": "prose", "text": "It must validate the input."}},
+               {"outcome": "express", "refuse_when": ["text == 1"], "result": "0"}, redesign, scope]
+    if retained:
+        choices.append(retained)
+    _run(folder, monkeypatch, *choices)
+    measured = json.loads((folder / "probe.json").read_bytes())["arms"]["inquiry"]
+    scores = score.score(folder)["arms"]["inquiry"]["parser_choices"]
+    scope_score, = [r for r in scores if r.get("operation") == "project_behavior_scope"]
+    scope_call, = [r for r in measured["parser_decisions"] if r.get("operation") == "project_behavior_scope"]
+    assert scope_score["origin"] == scope_call["identity"]
+    assert scope_score["choice"] == scope_call["selection"] == scope
+    assert scope_score["disposition"] == scope["outcome"] and scope_score["readability"] == "unmeasured"
+    assert "readable" not in scope_score
+    if retained:
+        final = measured["final_construction"]
+        assert "final_scope_decision" not in measured
+        assert final["operation"] == scores[-1]["operation"] == "project_behavior_retained"
+        assert final["selection"] == scores[-1]["choice"] == retained
+        assert final["identity"] == scores[-1]["origin"] != scope_call["identity"]
+        assert scores[-1]["readability"] == reading
+    else:
+        assert measured["final_scope_decision"] == scope_call
+        assert scores[-1] == scope_score and "final_construction" not in measured
+    if reading == "readable":
+        transcript = folder / "inquiry/translation.json"
+        translation = json.loads(transcript.read_bytes())
+        index, row = next((i, r) for i, r in enumerate(translation["calls"]) if r["operation"] == "project_behavior_retained")
+        wire_path = folder / f"inquiry-wire/call_{index:04d}.json"
+        wire = json.loads(wire_path.read_bytes())
+        prompt = probe._question(wire["request"])
+        prompt["scope_decision"]["reply_sha256"] = "0" * 64
+        wire["request"]["messages"][0]["content"] = json.dumps(prompt, ensure_ascii=False)
+        row["request"]["payload"] = wire["request"]
+        wire_path.write_text(json.dumps(wire))
+        transcript.write_text(json.dumps(translation))
+        with pytest.raises(ValueError, match="scope_provenance_changed"):
+            score.score(folder)
+
+
 @pytest.mark.parametrize("readable", [True, False])
 def test_observes_the_individual_replacement_even_though_later_target_stops(tmp_path, monkeypatch, readable):
     choice = GUARD if readable else {**GUARD, "behavior": {**GUARD["behavior"], "steps": [{"kind": "multiply"}]}}
