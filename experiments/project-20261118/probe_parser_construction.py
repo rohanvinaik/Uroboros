@@ -22,6 +22,11 @@ settings and scores the resulting selection with the same independent cases.
 one scoped decision and, only if the author keeps the declaration, one typed
 construction. Raw requests, replies, origins and costs are recorded for each
 call. Resume can score captured calls but never generates a missing answer.
+
+--repair-unchanged-signature begins where the 165 scope decision requested
+an interface change and submitted the same signature. After reproducing that
+discrepancy, it measures a single fresh construction, interface edit, or
+abstention. Only an express selection can reach executable case scoring.
 """
 
 from __future__ import annotations
@@ -71,9 +76,15 @@ OPERAND_RAW_SHA = "e2e002ab08124a7b98b4850686207d0c93e50a337d74e7317f9687e76b06a
 SCOPE_FORMAT = "uroboros.parser-signature-decision/1"
 SCOPE_OPERATION = "project_behavior_scope"
 RETAINED_OPERATION = "project_behavior_retained"
+SCOPE_ARCHIVE = "d2c04e703e11d8841ce5eb8d1aa057b8e16cbac3c00a1051a57267f57bea6445"
+SCOPE_REVISION = "212ed3ea3dc8d306d658f4ff6c6b88c69221d438"
+SCOPE_CALL = "project_behavior_scope:f7a8ee1d9040429d97206a9cf9035e9c"
+SCOPE_RAW_SHA = "d39439b938c7d77b0e12fcc24ab2236d75e59e691cf1832b02e05ce36ec2a468"
+DISCREPANCY_FORMAT = "uroboros.parser-signature-discrepancy/1"
+DISCREPANCY_OPERATION = "project_behavior_signature_repair"
 
 
-def prepare(*, revise_prose=False, revise_operands=False, retain_signature=False):
+def prepare(*, revise_prose=False, revise_operands=False, retain_signature=False, repair_unchanged_signature=False):
     """Reconstruct the request from attested source, without running a model."""
     folder = campaign.HERE / "results/local4b-parser-final-decision-01"
     rows, wire, basis, after, original, previous, paired, inquiries = historical._archive_members(
@@ -131,23 +142,28 @@ def prepare(*, revise_prose=False, revise_operands=False, retain_signature=False
             or not local_calls.matches(row["value"], form)
             or basis["model"]["profile"]["timeout_s"] != original["timeout_s"]):
         raise ValueError("construction_probe:declaration_or_options_changed")
-    if revise_prose or revise_operands or retain_signature:
-        formula = _after_refusal(frame, row, original, request)
-        if revise_operands or retain_signature:
-            operands = _after_formula(*formula)
-            return _after_operand(*operands) if retain_signature else operands
+    construction = frame, row, original, request
+    if not (revise_prose or revise_operands or retain_signature or repair_unchanged_signature):
+        return construction
+    formula = _after_refusal(*construction)
+    if not (revise_operands or retain_signature or repair_unchanged_signature):
         return formula
-    return frame, row, original, request
+    operands = _after_formula(*formula)
+    if not (retain_signature or repair_unchanged_signature):
+        return operands
+    scope = _after_operand(*operands)
+    return _after_scope(*scope) if repair_unchanged_signature else scope
 
 
 def _archived_reply(frame, prior_row, prior_wire, expected_wire, *, folder, archive, request_file,
-                    report_format, prior_archive, operation, call_id, raw_sha):
+                    report_format, prior_archive, operation, call_id, raw_sha, revision=None):
     selected, wire, before, after, prior, prior_request, original, report = historical._archive_members(
         campaign.HERE / "results" / folder, archive, "selection.json", "wire/call_0000.json", "basis-before.json",
         "basis-after.json", "historical-selection.json", "historical.request.json", request_file, "probe.json",
     )
     if (report["format"] != report_format or report["status"] != "completed" or report["model_calls"] != 1
             or report["archive_sha256"] != prior_archive or before != after or before["model"] != frame["model"]
+            or (revision is not None and before["revision"] != revision)
             or candidate_key(prior) != candidate_key(prior_row) or prior_request != prior_wire or original != expected_wire):
         raise ValueError("construction_probe:prior_run_changed")
     content = wire["content"]
@@ -275,6 +291,37 @@ def _check_scoped_prompt(prior, prompt, added):
         raise ValueError("construction_probe:signature_question_changed")
 
 
+def _after_scope(frame, redesign, operand_request, scope_request):
+    from uroboros.harness import project_signature_repair
+
+    selected, original, report = _archived_reply(
+        frame, redesign, operand_request, scope_request, folder="local4b-parser-retain-signature-01",
+        archive=SCOPE_ARCHIVE, request_file="scope.request.json", report_format=SCOPE_FORMAT,
+        prior_archive=OPERAND_ARCHIVE, operation=SCOPE_OPERATION, call_id=SCOPE_CALL, raw_sha=SCOPE_RAW_SHA, revision=SCOPE_REVISION,
+    )
+    question = historical.earlier._question(original["payload"])
+    current = question["current_signature"]
+    changed, residual = project_signature_repair.changed_signature(current, selected["value"])
+    first = report["scope_decision"]
+    if (selected["value"]["outcome"] != "change_interface" or changed is not None or residual != "project:unchanged_signature"
+            or selected["value"]["signature"] != current or report["assessment"] != assess(frame, selected)
+            or first["assessment"] != report["assessment"] or first["interface_change"] != {"signature": changed, "residual": residual}
+            or first["identity"] != selected["identity"] or first["native_reply_sha256"] != SCOPE_RAW_SHA
+            or "retained_construction" in report or any(first[k] != v for k, v in _request_exposure(original).items())):
+        raise ValueError("construction_probe:signature_discrepancy_changed")
+    operand_form = operand_request["payload"]["format"]["properties"]["answer"]
+    prompt, form = project_signature_repair.discrepancy_question(copy.deepcopy(question), selected, operand_form)
+    evidence = {"origin": selected["identity"], "selection": selected["value"], "reply_sha256": SCOPE_RAW_SHA}
+    finding = {"current": current, "proposed": selected["value"]["signature"], "code": residual, "proposal": evidence}
+    _check_scoped_prompt(question, prompt, {"signature_discrepancy": finding})
+    if form["anyOf"][0] != operand_form["anyOf"][0]:
+        raise ValueError("construction_probe:retained_operands_changed")
+    request = _revision_request(original, frame, prompt, form, adaptive_context=True)
+    revised = {**frame, "operation": DISCREPANCY_OPERATION, "current_signature": current,
+               "prior_identities": [*frame["prior_identities"], selected["identity"]]}
+    return revised, selected, original, request
+
+
 def assess(frame, selected):
     """Score only the behavior defined by this replacement on the frozen unary cases."""
     result = {"disposition": selected["outcome"], "readability": "unmeasured", "case_status": "unmeasured"}
@@ -282,7 +329,12 @@ def assess(frame, selected):
         return {**result, "reason": selected.get("reason")}
     choice = selected["value"]
     result.update(disposition=choice["outcome"], choice=choice)
-    if frame["operation"] in (FORMULA_OPERATION, OPERAND_OPERATION, RETAINED_OPERATION) and choice["outcome"] == "express":
+    if frame["operation"] == DISCREPANCY_OPERATION and choice["outcome"] == "change_interface":
+        from uroboros.harness import project_signature_repair
+
+        changed, residual = project_signature_repair.interface_after_edit(frame["current_signature"], choice)
+        return {**result, "interface_change": {"signature": changed, "residual": residual}}
+    if frame["operation"] in (FORMULA_OPERATION, OPERAND_OPERATION, RETAINED_OPERATION, DISCREPANCY_OPERATION) and choice["outcome"] == "express":
         from uroboros.harness import project_formula
 
         try:
@@ -382,11 +434,12 @@ def _finish(out, report, frame, request):
     if report.get("selection_sha256") != campaign.digest(out / "selection.json") or identity != report.get("identity"):
         raise ValueError("construction_probe:identity_unattested")
     assessment = assess(frame, selected)
-    if frame["operation"] in (FORMULA_OPERATION, OPERAND_OPERATION, RETAINED_OPERATION):
+    if frame["operation"] in (FORMULA_OPERATION, OPERAND_OPERATION, RETAINED_OPERATION, DISCREPANCY_OPERATION):
         report["native_reply_sha256"] = hashlib.sha256(wire["content"].encode()).hexdigest()
         report["native_disposition"] = selected["value"]["outcome"] if selected["outcome"] == "admitted" else selected["outcome"]
         if selected["outcome"] == "admitted":
-            report["formula_selection"] = selected["value"]
+            field = "discrepancy_selection" if frame["operation"] == DISCREPANCY_OPERATION else "formula_selection"
+            report[field] = selected["value"]
             if assessment["disposition"] == "replace":
                 report["lowered_selection"] = assessment["choice"]
     report.update(status="completed", assessment=assessment)
@@ -483,12 +536,14 @@ _MODES = {
     FORMULA_FORMAT: (CONSTRUCTION_ARCHIVE, CONSTRUCTION_RAW_SHA, "formula.request.json"),
     OPERAND_FORMAT: (FORMULA_ARCHIVE, FORMULA_RAW_SHA, "operands.request.json"),
     SCOPE_FORMAT: (OPERAND_ARCHIVE, OPERAND_RAW_SHA, "scope.request.json"),
+    DISCREPANCY_FORMAT: (SCOPE_ARCHIVE, SCOPE_RAW_SHA, "signature-repair.request.json"),
 }
 
 
-def execute(out, expected_head=None, *, resume=False, revise_prose=False, revise_operands=False, retain_signature=False):
+def execute(out, expected_head=None, *, resume=False, revise_prose=False, revise_operands=False, retain_signature=False,
+            repair_unchanged_signature=False):
     out = out.resolve()
-    if sum((revise_prose, revise_operands, retain_signature)) > 1:
+    if sum((revise_prose, revise_operands, retain_signature, repair_unchanged_signature)) > 1:
         raise ValueError("construction_probe:conflicting_modes")
     mode = FORMAT
     if revise_prose:
@@ -497,6 +552,8 @@ def execute(out, expected_head=None, *, resume=False, revise_prose=False, revise
         mode = OPERAND_FORMAT
     elif retain_signature:
         mode = SCOPE_FORMAT
+    elif repair_unchanged_signature:
+        mode = DISCREPANCY_FORMAT
     clean = historical.helper._clean() if expected_head is not None and not resume else None
     if resume:
         report = json.loads((out / "probe.json").read_bytes())
@@ -506,7 +563,7 @@ def execute(out, expected_head=None, *, resume=False, revise_prose=False, revise
                 or report["archive_sha256"] != _MODES[mode][0]):
             raise ValueError("construction_probe:wrong_resume")
         for key in ("assessment", "detail", "error", "cost", "wire_status", "native_disposition", "native_reply_sha256",
-                    "formula_selection", "lowered_selection", "scope_decision"):
+                    "formula_selection", "lowered_selection", "scope_decision", "discrepancy_selection"):
             report.pop(key, None)
     else:
         out.mkdir(parents=True)
@@ -524,12 +581,23 @@ def execute(out, expected_head=None, *, resume=False, revise_prose=False, revise
             report.update(format=SCOPE_FORMAT, archive_sha256=OPERAND_ARCHIVE,
                           scope="One scope decision follows the 4B's recorded request for explicit guards. "
                                 "Keeping the declaration opens one fresh typed construction for the same 40 independent unary cases.")
+        if repair_unchanged_signature:
+            report.update(format=DISCREPANCY_FORMAT, archive_sha256=SCOPE_ARCHIVE,
+                          scope="One fresh decision receives the verified unchanged-signature finding, the proposed guards and the "
+                                "original typed expression arm. A change is separately materialized. An executable answer is scored on 40 cases.")
         campaign.save(out / "probe.json", report)
     try:
         frame, historical_row, original, request = prepare(revise_prose=mode == FORMULA_FORMAT, revise_operands=mode == OPERAND_FORMAT,
-                                                           retain_signature=mode == SCOPE_FORMAT)
+                                                           retain_signature=mode == SCOPE_FORMAT, repair_unchanged_signature=mode == DISCREPANCY_FORMAT)
         _, raw_sha, request_name = _MODES[mode]
         request_file = out / request_name
+        if mode == DISCREPANCY_FORMAT:
+            evidence = {"original_exposure": _request_exposure(original), "repair_exposure": _request_exposure(request),
+                        "previous_interface_residual": historical.earlier._question(request["payload"])["signature_discrepancy"]["code"],
+                        "original_revision": SCOPE_REVISION}
+            if resume and any(report.get(k) != v for k, v in evidence.items()):
+                raise ValueError("construction_probe:discrepancy_exposure_changed")
+            report.update(evidence)
         if resume:
             if not (out / "basis-before.json").is_file() or not (out / "wire/call_0000.json").is_file():
                 raise ValueError("construction_probe:no_captured_run")
@@ -592,12 +660,13 @@ def main(argv=None):
     modes.add_argument("--revise-prose", action="store_true", help="Start from the recorded 154 prose refusal")
     modes.add_argument("--revise-operands", action="store_true", help="Start from the recorded 157 formula and its checked operand errors")
     modes.add_argument("--retain-signature", action="store_true", help="Clarify the recorded 162 redesign and construct only if the model keeps the declaration")
+    modes.add_argument("--repair-unchanged-signature", action="store_true", help="Recheck the recorded 165 discrepancy and measure one corrective decision")
     flags = parser.add_mutually_exclusive_group()
     flags.add_argument("--expected-head")
     flags.add_argument("--resume", action="store_true", help="Score recorded evidence without a new generation")
     args = parser.parse_args(argv)
     report = execute(args.out, args.expected_head, resume=args.resume, revise_prose=args.revise_prose, revise_operands=args.revise_operands,
-                     retain_signature=args.retain_signature)
+                     retain_signature=args.retain_signature, repair_unchanged_signature=args.repair_unchanged_signature)
     print(json.dumps({k: report.get(k) for k in ("status", "model_calls", "error")}))
     return int(report["status"] not in ("completed", "prepared", "incomplete_transport", "incomplete_capture"))
 

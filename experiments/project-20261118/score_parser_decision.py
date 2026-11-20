@@ -28,6 +28,25 @@ def _verify_reader(basis):
             raise ValueError("parser_score:source_basis_changed:" + name)
 
 
+def _check_signature_discrepancy(question, previous):
+    """Reproduce the exact discrepancy that authorizes this call in its measured revision."""
+    from uroboros.harness import project_behavior_inquiry, project_signature_repair
+
+    if previous is None or previous["operation"] != probe.PARSER_SCOPE or previous["outcome"] != "admitted":
+        raise ValueError("parser_score:signature_discrepancy_changed")
+    prior = probe._question(previous["request"]["payload"])
+    current = prior["current_signature"]
+    proposal = previous["value"]
+    _, code = project_signature_repair.changed_signature(current, proposal)
+    if code != "project:unchanged_signature":
+        raise ValueError("parser_score:signature_discrepancy_changed")
+    discrepancy = {"current": current, "proposed": proposal["signature"], "code": code,
+                   "proposal": project_behavior_inquiry._design_selection(previous)}
+    if (candidate_key(question.get("current_signature")) != candidate_key(current)
+            or candidate_key(question.get("signature_discrepancy")) != candidate_key(discrepancy)):
+        raise ValueError("parser_score:signature_discrepancy_changed")
+
+
 def _replay_parser(row, wire, original, model, previous=None):
     request = row.get("request")
     payload = wire["request"]
@@ -48,6 +67,8 @@ def _replay_parser(row, wire, original, model, previous=None):
                 or previous["value"]["outcome"] != outcome
                 or candidate_key(question.get(field)) != candidate_key(project_behavior_inquiry._design_selection(previous))):
             raise ValueError("parser_score:scope_provenance_changed")
+    elif row["operation"] == probe.PARSER_SIGNATURE_REPAIR:
+        _check_signature_discrepancy(question, previous)
     answer = {"origin": row.get("identity"), "seat": row["outcome"]}
     if row["outcome"] != "admitted":
         return {**answer, "disposition": "seat:" + row["outcome"], "readability": "unmeasured"}
@@ -77,6 +98,11 @@ def _replay_parser(row, wire, original, model, previous=None):
         assessment = {**assessment, "disposition": "express", "choice": selected["value"]}
     else:
         assessment = scoped._result(frame, selected)
+        if row["operation"] == probe.PARSER_SIGNATURE_REPAIR and selected["value"]["outcome"] == "change_interface":
+            from uroboros.harness import project_signature_repair
+
+            signature, residual = project_signature_repair.interface_after_edit(question["current_signature"], selected["value"])
+            assessment["interface_change"] = {"signature": signature, "residual": residual}
     status = "unmeasured"
     if "readable" in assessment:
         status = "readable" if assessment["readable"] else "refused"

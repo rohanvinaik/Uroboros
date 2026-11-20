@@ -448,3 +448,76 @@ def test_interrupted_retained_call_never_gets_generated_by_restore(tmp_path, mon
     (run / "retained/wire/call_0000.json").unlink()
     replay = probe.execute(run, resume=True)
     assert replay["status"] == "incomplete_capture" and replay["model_calls"] == 1 and "assessment" not in replay
+
+
+def test_discrepancy_preflight_replays_the_recorded_interface_choice_without_inference(tmp_path, monkeypatch):
+    monkeypatch.setattr(probe.model, "chat", lambda *_: pytest.fail("Preflight sent inference"))
+    monkeypatch.setattr(probe.accept_span, "cases", lambda: pytest.fail("Preflight accessed independent cases"))
+    run = tmp_path / "recheck"
+    assert probe.main(["--repair-unchanged-signature", "--out", str(run)]) == 0
+    report = json.loads((run / "probe.json").read_bytes())
+    old, new = (json.loads((run / (k + ".request.json")).read_bytes()) for k in ("historical", "signature-repair"))
+    before, after = (probe.historical.earlier._question(r["payload"]) for r in (old, new))
+    assert report["model_calls"] == 0 and report["format"] == probe.DISCREPANCY_FORMAT and report["archive_sha256"] == probe.SCOPE_ARCHIVE
+    assert report["original_revision"] == probe.SCOPE_REVISION and report["original_identity"]["call"] == probe.SCOPE_CALL
+    assert report["original_exposure"]["request_sha256"] == "42e446c9b52ef66c3d5c36ce8a909223a0a0fac8fd1b198ee01e45f11abe11a4"
+    finding = after["signature_discrepancy"]
+    assert finding["code"] == report["previous_interface_residual"] == "project:unchanged_signature"
+    assert finding["proposal"]["origin"] == report["original_identity"] and finding["proposal"]["reply_sha256"] == probe.SCOPE_RAW_SHA
+    assert finding["proposal"]["selection"]["outcome"] == "change_interface"
+    assert finding["current"] == finding["proposed"] == after["current_signature"] == CURRENT_SIGNATURE
+    assert {k: v for k, v in before.items() if k != "task"} == {k: v for k, v in after.items() if k not in ("task", "signature_discrepancy")}
+    assert after["operand_redesign"]["origin"]["call"] == probe.OPERAND_CALL
+    form = new["payload"]["format"]["properties"]["answer"]
+    assert not probe.local_calls.matches(finding["proposal"]["selection"], form)
+    assert not probe.local_calls.matches(KEEP, form)
+
+
+def test_discrepancy_preflight_refuses_a_changed_recorded_semantic_result(monkeypatch):
+    read = probe.historical._archive_members
+    def changed(folder, sha, *names):
+        data = read(folder, sha, *names)
+        if sha == probe.SCOPE_ARCHIVE:
+            data[-1]["scope_decision"]["interface_change"]["residual"] = None
+        return data
+    monkeypatch.setattr(probe.historical, "_archive_members", changed)
+    with pytest.raises(ValueError, match="signature_discrepancy_changed"):
+        probe.prepare(repair_unchanged_signature=True)
+
+
+@pytest.mark.parametrize("action", ["correct", "incorrect", "change", "abstain"])
+def test_one_discrepancy_reply_can_supply_a_formula_without_claiming_keep(tmp_path, monkeypatch, action):
+    frame, _, _, request = probe.prepare(repair_unchanged_signature=True)
+    if action == "correct":
+        choice = _span_formula(frame)
+        choice["result"] = ast.unparse(ast.parse(choice["result"], mode="eval"))
+    elif action == "incorrect":
+        choice = {"outcome": "express", "refuse_when": [], "result": "0"}
+    elif action == "change":
+        choice = {"outcome": "change_interface", "edit": {"field": "return_type", "value": "str"}, "reason": "Use a string result."}
+    else:
+        choice = {"outcome": "abstain", "reason": "I cannot establish the preconditions."}
+    seen = []
+    def respond(_url, payload, _timeout):
+        seen.append(payload)
+        assert payload == request["payload"] and probe.local_calls.matches(choice, payload["format"]["properties"]["answer"])
+        return _answer(choice)
+    _script(monkeypatch, respond)
+    run = tmp_path / "discrepancy"
+    report = probe.execute(run, "test", repair_unchanged_signature=True)
+    assert report["status"] == "completed", report
+    assert report["model_calls"] == len(seen) == 1 and "retained_construction" not in report and "scope_decision" not in report
+    assert report["discrepancy_selection"] == choice and report["native_disposition"] == choice["outcome"]
+    assert report["identity"]["call"].startswith(probe.DISCREPANCY_OPERATION + ":")
+    assert report["original_identity"] != report["identity"] and report["original_identity"]["call"] == probe.SCOPE_CALL
+    assert report["repair_exposure"] == probe._request_exposure(request)
+    if action in ("abstain", "change"):
+        assert report["assessment"]["case_status"] == "unmeasured" and "lowered_selection" not in report
+        if action == "change":
+            assert report["assessment"]["interface_change"] == {"signature": {**CURRENT_SIGNATURE, "return_type": "str"}, "residual": None}
+    else:
+        passes = 40 if action == "correct" else 5
+        assert report["lowered_selection"] == report["assessment"]["choice"]
+        assert report["assessment"]["counts"] == {"passed": passes, "failed": 40 - passes, "unobserved": 0}
+    monkeypatch.setattr(probe.model, "chat", lambda *_: pytest.fail("Resume sent inference"))
+    assert probe.execute(run, resume=True) == report

@@ -58,6 +58,28 @@ CHANGE = {"outcome": "change_interface", "signature": {"name": "measure_fields",
 ABSTAIN = {"outcome": "abstain", "reason": "I cannot decide."}
 
 
+def _after_operand_redesign(out, monkeypatch, *choices):
+    monkeypatch.setattr(probe.project_translation, "translate", partial(probe.project_translation.translate, reconsider_objection=True))
+    trial = {"outcome": "experiment", "definition": "def parse_span(text: str) -> int:\n    return 4", "calls": ["parse_span('x')"]}
+    redesign = {"outcome": "redesign", "reason": "The implementation needs explicit checks."}
+    _run(out, monkeypatch, trial, redesign, {"outcome": "replace", "behavior": {"kind": "prose", "text": "It must validate the input."}},
+         {"outcome": "express", "refuse_when": ["text == 1"], "result": "0"}, redesign, *choices)
+
+
+def _rewrite_request(folder, operation, alter):
+    transcript = folder / "inquiry/translation.json"
+    translation = json.loads(transcript.read_bytes())
+    index, row = next((i, r) for i, r in enumerate(translation["calls"]) if r["operation"] == operation)
+    wire_path = folder / f"inquiry-wire/call_{index:04d}.json"
+    wire = json.loads(wire_path.read_bytes())
+    prompt = probe._question(wire["request"])
+    alter(prompt)
+    wire["request"]["messages"][0]["content"] = json.dumps(prompt, ensure_ascii=False)
+    row["request"]["payload"] = wire["request"]
+    wire_path.write_text(json.dumps(wire))
+    transcript.write_text(json.dumps(translation))
+
+
 @pytest.mark.parametrize(("scope", "retained", "reading"), [
     (KEEP, {"outcome": "express", "refuse_when": [], "result": "size(text)"}, "readable"),
     (KEEP, {"outcome": "express", "refuse_when": [], "result": "integer(text)"}, "refused"),
@@ -66,15 +88,8 @@ ABSTAIN = {"outcome": "abstain", "reason": "I cannot decide."}
     (ABSTAIN, None, "unmeasured"),
 ])
 def test_reply_about_the_signature_has_its_own_standing(tmp_path, monkeypatch, scope, retained, reading):
-    monkeypatch.setattr(probe.project_translation, "translate", partial(probe.project_translation.translate, reconsider_objection=True))
     folder = tmp_path / "scope"
-    trial = {"outcome": "experiment", "definition": "def parse_span(text: str) -> int:\n    return 4", "calls": ["parse_span('x')"]}
-    redesign = {"outcome": "redesign", "reason": "The implementation needs explicit checks."}
-    choices = [trial, redesign, {"outcome": "replace", "behavior": {"kind": "prose", "text": "It must validate the input."}},
-               {"outcome": "express", "refuse_when": ["text == 1"], "result": "0"}, redesign, scope]
-    if retained:
-        choices.append(retained)
-    _run(folder, monkeypatch, *choices)
+    _after_operand_redesign(folder, monkeypatch, scope, *([retained] if retained else []))
     measured = json.loads((folder / "probe.json").read_bytes())["arms"]["inquiry"]
     scores = score.score(folder)["arms"]["inquiry"]["parser_choices"]
     scope_score, = [r for r in scores if r.get("operation") == "project_behavior_scope"]
@@ -94,18 +109,40 @@ def test_reply_about_the_signature_has_its_own_standing(tmp_path, monkeypatch, s
         assert measured["final_scope_decision"] == scope_call
         assert scores[-1] == scope_score and "final_construction" not in measured
     if reading == "readable":
-        transcript = folder / "inquiry/translation.json"
-        translation = json.loads(transcript.read_bytes())
-        index, row = next((i, r) for i, r in enumerate(translation["calls"]) if r["operation"] == "project_behavior_retained")
-        wire_path = folder / f"inquiry-wire/call_{index:04d}.json"
-        wire = json.loads(wire_path.read_bytes())
-        prompt = probe._question(wire["request"])
-        prompt["scope_decision"]["reply_sha256"] = "0" * 64
-        wire["request"]["messages"][0]["content"] = json.dumps(prompt, ensure_ascii=False)
-        row["request"]["payload"] = wire["request"]
-        wire_path.write_text(json.dumps(wire))
-        transcript.write_text(json.dumps(translation))
+        def change_digest(prompt):
+            prompt["scope_decision"]["reply_sha256"] = "0" * 64
+        _rewrite_request(folder, "project_behavior_retained", change_digest)
         with pytest.raises(ValueError, match="scope_provenance_changed"):
+            score.score(folder)
+
+
+@pytest.mark.parametrize(("choice", "reading"), [
+    ({"outcome": "express", "refuse_when": [], "result": "size(text)"}, "readable"),
+    ({"outcome": "express", "refuse_when": [], "result": "integer(text)"}, "refused"),
+    ({"outcome": "change_interface", "edit": {"field": "return_type", "value": "str"}, "reason": "I need text."}, "unmeasured"),
+    (ABSTAIN, "unmeasured"),
+])
+def test_correcting_an_unchanged_signature_records_the_actual_decision(tmp_path, monkeypatch, choice, reading):
+    folder = tmp_path / "correct"
+    signature = {"name": "parse_span", "parameters": [{"name": "text", "type": "str"}], "return_type": "int"}
+    repeated = {"outcome": "change_interface", "signature": signature, "reason": "Handle the exceptional exit."}
+    _after_operand_redesign(folder, monkeypatch, repeated, choice)
+    arm = json.loads((folder / "probe.json").read_bytes())["arms"]["inquiry"]
+    scores = score.score(folder)["arms"]["inquiry"]["parser_choices"]
+    prior, final = scores[-2:]
+    assert prior["operation"] == probe.PARSER_SCOPE and prior["choice"] == repeated
+    assert prior["readability"] == "unmeasured" and prior["origin"] != final["origin"]
+    assert final["operation"] == probe.PARSER_SIGNATURE_REPAIR and final["readability"] == reading
+    assert final["choice"] == choice and final["disposition"] == choice["outcome"]
+    terminal = arm["final_construction" if choice["outcome"] == "express" else "final_scope_decision"]
+    assert terminal["operation"] == final["operation"] and terminal["identity"] == final["origin"]
+    if choice["outcome"] == "change_interface":
+        assert final["interface_change"] == {"signature": {**signature, "return_type": "str"}, "residual": None}
+    if reading == "readable":
+        def change_author(prompt):
+            prompt["signature_discrepancy"]["proposal"]["origin"] = final["origin"]
+        _rewrite_request(folder, probe.PARSER_SIGNATURE_REPAIR, change_author)
+        with pytest.raises(ValueError, match="signature_discrepancy_changed"):
             score.score(folder)
 
 
