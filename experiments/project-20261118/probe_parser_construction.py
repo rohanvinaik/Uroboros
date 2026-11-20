@@ -27,6 +27,10 @@ call. Resume can score captured calls but never generates a missing answer.
 an interface change and submitted the same signature. After reproducing that
 discrepancy, it measures a single fresh construction, interface edit, or
 abstention. Only an express selection can reach executable case scoring.
+
+--repair-guard-warrants reproduces both semantic warrant findings on the
+168 expression. It preserves the selected result and opens only the ordered
+refusal guards. A single fresh reply can construct or abstain.
 """
 
 from __future__ import annotations
@@ -82,9 +86,16 @@ SCOPE_CALL = "project_behavior_scope:f7a8ee1d9040429d97206a9cf9035e9c"
 SCOPE_RAW_SHA = "d39439b938c7d77b0e12fcc24ab2236d75e59e691cf1832b02e05ce36ec2a468"
 DISCREPANCY_FORMAT = "uroboros.parser-signature-discrepancy/1"
 DISCREPANCY_OPERATION = "project_behavior_signature_repair"
+DISCREPANCY_ARCHIVE = "0b74ce904bbc5ea08775c59062c3aa26ebdd6f8c5f1b9dbe3a853a264a142900"
+DISCREPANCY_REVISION = "e63953765bdaeffadddb90eab9431c48e54d228a"
+DISCREPANCY_CALL = "project_behavior_signature_repair:b6380e3c53a840b9abd98be5a90ee751"
+DISCREPANCY_RAW_SHA = "6134f3d3661a0950998cf512bb3cc58208f4348d1474b257094459a787fa5985"
+GUARD_FORMAT = "uroboros.parser-guard-warrants/1"
+GUARD_OPERATION = "project_behavior_guards"
+FORMULA_OPERATIONS = (FORMULA_OPERATION, OPERAND_OPERATION, RETAINED_OPERATION, DISCREPANCY_OPERATION, GUARD_OPERATION)
 
 
-def prepare(*, revise_prose=False, revise_operands=False, retain_signature=False, repair_unchanged_signature=False):
+def prepare(*, revise_prose=False, revise_operands=False, retain_signature=False, repair_unchanged_signature=False, repair_guard_warrants=False):
     """Reconstruct the request from attested source, without running a model."""
     folder = campaign.HERE / "results/local4b-parser-final-decision-01"
     rows, wire, basis, after, original, previous, paired, inquiries = historical._archive_members(
@@ -142,17 +153,13 @@ def prepare(*, revise_prose=False, revise_operands=False, retain_signature=False
             or not local_calls.matches(row["value"], form)
             or basis["model"]["profile"]["timeout_s"] != original["timeout_s"]):
         raise ValueError("construction_probe:declaration_or_options_changed")
-    construction = frame, row, original, request
-    if not (revise_prose or revise_operands or retain_signature or repair_unchanged_signature):
-        return construction
-    formula = _after_refusal(*construction)
-    if not (revise_operands or retain_signature or repair_unchanged_signature):
-        return formula
-    operands = _after_formula(*formula)
-    if not (retain_signature or repair_unchanged_signature):
-        return operands
-    scope = _after_operand(*operands)
-    return _after_scope(*scope) if repair_unchanged_signature else scope
+    stages = [(_after_refusal, revise_prose), (_after_formula, revise_operands), (_after_operand, retain_signature),
+              (_after_scope, repair_unchanged_signature), (_after_discrepancy, repair_guard_warrants)]
+    active = max((i for i, (_, requested) in enumerate(stages, 1) if requested), default=0)
+    decision = frame, row, original, request
+    for reconstruct, _ in stages[:active]:
+        decision = reconstruct(*decision)
+    return decision
 
 
 def _archived_reply(frame, prior_row, prior_wire, expected_wire, *, folder, archive, request_file,
@@ -322,6 +329,45 @@ def _after_scope(frame, redesign, operand_request, scope_request):
     return revised, selected, original, request
 
 
+def _after_discrepancy(frame, scope, scope_request, discrepancy_request):
+    selected, original, report = _archived_reply(
+        frame, scope, scope_request, discrepancy_request, folder="local4b-parser-unchanged-signature-01",
+        archive=DISCREPANCY_ARCHIVE, request_file="signature-repair.request.json", report_format=DISCREPANCY_FORMAT,
+        prior_archive=SCOPE_ARCHIVE, operation=DISCREPANCY_OPERATION, call_id=DISCREPANCY_CALL,
+        raw_sha=DISCREPANCY_RAW_SHA, revision=DISCREPANCY_REVISION,
+    )
+    question = historical.earlier._question(original["payload"])
+    choice = selected["value"]
+    construction = {"selection": question["prose_refusal"]["selection"]}
+    baseline = report["assessment"]
+    replacement, checked = repair._check_formula(frame["function"], choice, construction, frame["functions"])
+    findings = checked["residuals"]
+    if (choice["outcome"] != "express" or report["native_disposition"] != "express" or report["discrepancy_selection"] != choice
+            or report["native_reply_sha256"] != DISCREPANCY_RAW_SHA or report["repair_exposure"] != _request_exposure(original)
+            or replacement is not None or checked["outcome"] != "refused" or baseline["readability"] != "reader_refused"
+            or baseline["case_status"] != "unmeasured" or checked.get("reading") != baseline["reading"]
+            or checked.get("prose") != baseline["prose"] or candidate_key(findings) != candidate_key(baseline["residuals"])
+            or [r["code"] for r in findings] != ["semantics:typed_unchecked_component", "semantics:typed_unchecked_integer"]):
+        raise ValueError("construction_probe:guard_warrants_changed")
+    operand_form = original["payload"]["format"]["properties"]["answer"]
+    revision = repair.guard_revision(copy.deepcopy(question), selected, construction, frame["functions"], operand_form)
+    if revision is None:
+        raise ValueError("construction_probe:guard_revision_unavailable")
+    prompt, form = revision
+    evidence = {"origin": selected["identity"], "selection": choice, "reply_sha256": DISCREPANCY_RAW_SHA, "findings": findings,
+                "complementary_guards": [{"first": 0, "second": 2}]}
+    _check_scoped_prompt(question, prompt, {"guard_findings": evidence, "guard_warrants": prompt["guard_warrants"]})
+    expected = copy.deepcopy(operand_form["anyOf"][0])
+    expected["properties"]["result"] = {"enum": [choice["result"]]}
+    if (len(form["anyOf"]) != 2 or form["anyOf"][0] != expected
+            or form["anyOf"][1]["properties"]["outcome"]["enum"] != ["abstain"]):
+        raise ValueError("construction_probe:guard_frame_changed")
+    request = _revision_request(original, frame, prompt, form, adaptive_context=True)
+    revised = {**frame, "operation": GUARD_OPERATION, "prior_identities": [*frame["prior_identities"], selected["identity"]],
+               "previous_reading": checked["reading"], "previous_refusals": baseline["refused"]}
+    return revised, selected, original, request
+
+
 def assess(frame, selected):
     """Score only the behavior defined by this replacement on the frozen unary cases."""
     result = {"disposition": selected["outcome"], "readability": "unmeasured", "case_status": "unmeasured"}
@@ -334,7 +380,7 @@ def assess(frame, selected):
 
         changed, residual = project_signature_repair.interface_after_edit(frame["current_signature"], choice)
         return {**result, "interface_change": {"signature": changed, "residual": residual}}
-    if frame["operation"] in (FORMULA_OPERATION, OPERAND_OPERATION, RETAINED_OPERATION, DISCREPANCY_OPERATION) and choice["outcome"] == "express":
+    if frame["operation"] in FORMULA_OPERATIONS and choice["outcome"] == "express":
         from uroboros.harness import project_formula
 
         try:
@@ -434,11 +480,11 @@ def _finish(out, report, frame, request):
     if report.get("selection_sha256") != campaign.digest(out / "selection.json") or identity != report.get("identity"):
         raise ValueError("construction_probe:identity_unattested")
     assessment = assess(frame, selected)
-    if frame["operation"] in (FORMULA_OPERATION, OPERAND_OPERATION, RETAINED_OPERATION, DISCREPANCY_OPERATION):
+    if frame["operation"] in FORMULA_OPERATIONS:
         report["native_reply_sha256"] = hashlib.sha256(wire["content"].encode()).hexdigest()
         report["native_disposition"] = selected["value"]["outcome"] if selected["outcome"] == "admitted" else selected["outcome"]
         if selected["outcome"] == "admitted":
-            field = "discrepancy_selection" if frame["operation"] == DISCREPANCY_OPERATION else "formula_selection"
+            field = {DISCREPANCY_OPERATION: "discrepancy_selection", GUARD_OPERATION: "guard_selection"}.get(frame["operation"], "formula_selection")
             report[field] = selected["value"]
             if assessment["disposition"] == "replace":
                 report["lowered_selection"] = assessment["choice"]
@@ -537,13 +583,14 @@ _MODES = {
     OPERAND_FORMAT: (FORMULA_ARCHIVE, FORMULA_RAW_SHA, "operands.request.json"),
     SCOPE_FORMAT: (OPERAND_ARCHIVE, OPERAND_RAW_SHA, "scope.request.json"),
     DISCREPANCY_FORMAT: (SCOPE_ARCHIVE, SCOPE_RAW_SHA, "signature-repair.request.json"),
+    GUARD_FORMAT: (DISCREPANCY_ARCHIVE, DISCREPANCY_RAW_SHA, "guard-repair.request.json"),
 }
 
 
 def execute(out, expected_head=None, *, resume=False, revise_prose=False, revise_operands=False, retain_signature=False,
-            repair_unchanged_signature=False):
+            repair_unchanged_signature=False, repair_guard_warrants=False):
     out = out.resolve()
-    if sum((revise_prose, revise_operands, retain_signature, repair_unchanged_signature)) > 1:
+    if sum((revise_prose, revise_operands, retain_signature, repair_unchanged_signature, repair_guard_warrants)) > 1:
         raise ValueError("construction_probe:conflicting_modes")
     mode = FORMAT
     if revise_prose:
@@ -554,6 +601,8 @@ def execute(out, expected_head=None, *, resume=False, revise_prose=False, revise
         mode = SCOPE_FORMAT
     elif repair_unchanged_signature:
         mode = DISCREPANCY_FORMAT
+    elif repair_guard_warrants:
+        mode = GUARD_FORMAT
     clean = historical.helper._clean() if expected_head is not None and not resume else None
     if resume:
         report = json.loads((out / "probe.json").read_bytes())
@@ -563,7 +612,7 @@ def execute(out, expected_head=None, *, resume=False, revise_prose=False, revise
                 or report["archive_sha256"] != _MODES[mode][0]):
             raise ValueError("construction_probe:wrong_resume")
         for key in ("assessment", "detail", "error", "cost", "wire_status", "native_disposition", "native_reply_sha256",
-                    "formula_selection", "lowered_selection", "scope_decision", "discrepancy_selection"):
+                    "formula_selection", "lowered_selection", "scope_decision", "discrepancy_selection", "guard_selection"):
             report.pop(key, None)
     else:
         out.mkdir(parents=True)
@@ -585,18 +634,27 @@ def execute(out, expected_head=None, *, resume=False, revise_prose=False, revise
             report.update(format=DISCREPANCY_FORMAT, archive_sha256=SCOPE_ARCHIVE,
                           scope="One fresh decision receives the verified unchanged-signature finding, the proposed guards and the "
                                 "original typed expression arm. A change is separately materialized. An executable answer is scored on 40 cases.")
+        if repair_guard_warrants:
+            report.update(format=GUARD_FORMAT, archive_sha256=DISCREPANCY_ARCHIVE,
+                          scope="One fresh decision follows the model's formula and its reproduced semantic warrant findings. "
+                                "Its successful result is fixed. Its ordered refusal guards remain open to revision.")
         campaign.save(out / "probe.json", report)
     try:
         frame, historical_row, original, request = prepare(revise_prose=mode == FORMULA_FORMAT, revise_operands=mode == OPERAND_FORMAT,
-                                                           retain_signature=mode == SCOPE_FORMAT, repair_unchanged_signature=mode == DISCREPANCY_FORMAT)
+                                                           retain_signature=mode == SCOPE_FORMAT, repair_unchanged_signature=mode == DISCREPANCY_FORMAT,
+                                                           repair_guard_warrants=mode == GUARD_FORMAT)
         _, raw_sha, request_name = _MODES[mode]
         request_file = out / request_name
-        if mode == DISCREPANCY_FORMAT:
-            evidence = {"original_exposure": _request_exposure(original), "repair_exposure": _request_exposure(request),
-                        "previous_interface_residual": historical.earlier._question(request["payload"])["signature_discrepancy"]["code"],
-                        "original_revision": SCOPE_REVISION}
+        if mode in (DISCREPANCY_FORMAT, GUARD_FORMAT):
+            evidence = {"original_exposure": _request_exposure(original), "repair_exposure": _request_exposure(request)}
+            prompt = historical.earlier._question(request["payload"])
+            if mode == GUARD_FORMAT:
+                evidence.update(original_revision=DISCREPANCY_REVISION, previous_reading=frame["previous_reading"],
+                                guard_findings=prompt["guard_findings"])
+            else:
+                evidence.update(original_revision=SCOPE_REVISION, previous_interface_residual=prompt["signature_discrepancy"]["code"])
             if resume and any(report.get(k) != v for k, v in evidence.items()):
-                raise ValueError("construction_probe:discrepancy_exposure_changed")
+                raise ValueError("construction_probe:guard_exposure_changed" if mode == GUARD_FORMAT else "construction_probe:discrepancy_exposure_changed")
             report.update(evidence)
         if resume:
             if not (out / "basis-before.json").is_file() or not (out / "wire/call_0000.json").is_file():
@@ -661,12 +719,14 @@ def main(argv=None):
     modes.add_argument("--revise-operands", action="store_true", help="Start from the recorded 157 formula and its checked operand errors")
     modes.add_argument("--retain-signature", action="store_true", help="Clarify the recorded 162 redesign and construct only if the model keeps the declaration")
     modes.add_argument("--repair-unchanged-signature", action="store_true", help="Recheck the recorded 165 discrepancy and measure one corrective decision")
+    modes.add_argument("--repair-guard-warrants", action="store_true", help="Recheck the recorded 168 formula and revise only its refusal guards")
     flags = parser.add_mutually_exclusive_group()
     flags.add_argument("--expected-head")
     flags.add_argument("--resume", action="store_true", help="Score recorded evidence without a new generation")
     args = parser.parse_args(argv)
     report = execute(args.out, args.expected_head, resume=args.resume, revise_prose=args.revise_prose, revise_operands=args.revise_operands,
-                     retain_signature=args.retain_signature, repair_unchanged_signature=args.repair_unchanged_signature)
+                     retain_signature=args.retain_signature, repair_unchanged_signature=args.repair_unchanged_signature,
+                     repair_guard_warrants=args.repair_guard_warrants)
     print(json.dumps({k: report.get(k) for k in ("status", "model_calls", "error")}))
     return int(report["status"] not in ("completed", "prepared", "incomplete_transport", "incomplete_capture"))
 

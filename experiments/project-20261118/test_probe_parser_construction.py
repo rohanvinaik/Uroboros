@@ -521,3 +521,74 @@ def test_one_discrepancy_reply_can_supply_a_formula_without_claiming_keep(tmp_pa
         assert report["assessment"]["counts"] == {"passed": passes, "failed": 40 - passes, "unobserved": 0}
     monkeypatch.setattr(probe.model, "chat", lambda *_: pytest.fail("Resume sent inference"))
     assert probe.execute(run, resume=True) == report
+
+
+def test_guard_warrants_entrypoint_rechecks_the_168_formula_and_fixed_result(tmp_path, monkeypatch):
+    monkeypatch.setattr(probe.model, "chat", lambda *_: pytest.fail("Preflight sent inference"))
+    monkeypatch.setattr(probe.accept_span, "cases", lambda: pytest.fail("Preflight accessed independent cases"))
+    run = tmp_path / "guards"
+    assert probe.main(["--repair-guard-warrants", "--out", str(run)]) == 0
+    report = json.loads((run / "probe.json").read_bytes())
+    old, new = (json.loads((run / (k + ".request.json")).read_bytes()) for k in ("historical", "guard-repair"))
+    before, after = (probe.historical.earlier._question(r["payload"]) for r in (old, new))
+    assert report["format"] == probe.GUARD_FORMAT and report["model_calls"] == 0
+    assert report["archive_sha256"] == probe.DISCREPANCY_ARCHIVE and report["original_revision"] == probe.DISCREPANCY_REVISION
+    assert report["original_identity"]["call"] == probe.DISCREPANCY_CALL and report["original_raw_sha256"] == probe.DISCREPANCY_RAW_SHA
+    assert report["original_exposure"]["request_sha256"] == "064dad05869a8632964aaace574e24d39d04ef82d38c303d4dea8e012771cefa"
+    finding = after["guard_findings"]
+    choice = finding["selection"]
+    assert report["guard_findings"] == finding and finding["origin"] == report["original_identity"]
+    assert finding["complementary_guards"] == [{"first": 0, "second": 2}]
+    assert [row["code"] for row in finding["findings"]] == ["semantics:typed_unchecked_component", "semantics:typed_unchecked_integer"]
+    assert {k: v for k, v in before.items() if k != "task"} == {k: v for k, v in after.items() if k not in ("task", "guard_warrants", "guard_findings")}
+    form = new["payload"]["format"]["properties"]["answer"]
+    expected = copy.deepcopy(old["payload"]["format"]["properties"]["answer"]["anyOf"][0])
+    expected["properties"]["result"] = {"enum": [choice["result"]]}
+    assert expected == form["anyOf"][0] and not probe.local_calls.matches({**choice, "result": "0"}, form)
+    assert probe.local_calls.matches(choice, form) and probe.local_calls.matches({"outcome": "abstain", "reason": "Undecided."}, form)
+    assert not probe.local_calls.matches(KEEP, form)
+
+
+def test_guard_warrants_replay_requires_the_recorded_reading(monkeypatch):
+    read = probe.historical._archive_members
+    def changed(folder, sha, *names):
+        data = read(folder, sha, *names)
+        if sha == probe.DISCREPANCY_ARCHIVE:
+            data[-1]["assessment"]["reading"] = "another"
+        return data
+    monkeypatch.setattr(probe.historical, "_archive_members", changed)
+    with pytest.raises(ValueError, match="guard_warrants_changed"):
+        probe.prepare(repair_guard_warrants=True)
+
+
+@pytest.mark.parametrize("disposition", ["checked", "missing_order", "same_guard_failure", "abstain"])
+def test_guard_reply_runs_the_same_40_cases_only_after_reader_admission(tmp_path, monkeypatch, disposition):
+    frame, previous, _, request = probe.prepare(repair_guard_warrants=True)
+    choice = copy.deepcopy(previous["value"])
+    if disposition in ("checked", "missing_order"):
+        guards = _span_formula(frame)["refuse_when"]
+        choice["refuse_when"] = guards if disposition == "checked" else guards[:-1]
+    elif disposition == "abstain":
+        choice = {"outcome": "abstain", "reason": "I cannot justify component access."}
+    assert probe.local_calls.matches(choice, request["payload"]["format"]["properties"]["answer"])
+    seen = []
+    def reply(_url, payload, _timeout):
+        seen.append(payload)
+        assert payload == request["payload"]
+        return _answer(choice)
+    _script(monkeypatch, reply)
+    run = tmp_path / "guards"
+    result = probe.execute(run, "test", repair_guard_warrants=True)
+    assert result["status"] == "completed", result
+    assert result["model_calls"] == len(seen) == 1 and result["guard_selection"] == choice
+    assert result["identity"]["call"].startswith(probe.GUARD_OPERATION + ":") and result["original_identity"] != result["identity"]
+    assert result["repair_exposure"] == probe._request_exposure(request)
+    if disposition in ("checked", "missing_order"):
+        passed = 40 if disposition == "checked" else 37
+        assert result["assessment"]["counts"] == {"passed": passed, "failed": 40 - passed, "unobserved": 0}
+        assert result["lowered_selection"] == result["assessment"]["choice"]
+    else:
+        assert result["assessment"]["case_status"] == "unmeasured"
+        assert result["assessment"]["readability"] == ("reader_refused" if disposition == "same_guard_failure" else "unmeasured")
+    monkeypatch.setattr(probe.model, "chat", lambda *_: pytest.fail("Resume sent inference"))
+    assert probe.execute(run, resume=True) == result
