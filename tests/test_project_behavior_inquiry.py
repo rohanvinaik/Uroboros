@@ -147,7 +147,7 @@ def test_exact_objection_can_trigger_one_experiment_then_an_ordinary_replacement
     assert record["objection"] == q["objection"] and record["review"]["selection"] == EXPERIMENT
     assert result["behavior_revision"]["construction_budget"] == result["behavior_revision"]["formula_budget"] == 1
     assert result["behavior_revision"]["operand_budget"] == 1
-    assert result["behavior_revision"]["call_budget"] == 9
+    assert result["behavior_revision"]["call_budget"] == 10
 
 
 @pytest.mark.parametrize("outcome", ["abstain", "redesign"])
@@ -301,7 +301,7 @@ def test_second_static_refusal_terminates_experiment_budget(tmp_path):
     assert "experiment_revision" in _prompt(result["calls"][-1])
     form = result["calls"][-1]["request"]["payload"]["format"]["properties"]["answer"]
     assert not local_calls.matches(EXPERIMENT, form) and local_calls.matches(STOP, form)
-    assert result["behavior_revision"]["call_budget"] == 10
+    assert result["behavior_revision"]["call_budget"] == 11
 
 
 def test_retry_without_an_encodable_experiment_keeps_the_scoped_design_task(tmp_path, monkeypatch):

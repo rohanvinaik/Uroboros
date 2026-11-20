@@ -82,7 +82,6 @@ def _rewrite_request(folder, operation, alter):
 
 @pytest.mark.parametrize(("scope", "retained", "reading"), [
     (KEEP, {"outcome": "express", "refuse_when": [], "result": "size(text)"}, "readable"),
-    (KEEP, {"outcome": "express", "refuse_when": [], "result": "integer(text)"}, "refused"),
     (KEEP, ABSTAIN, "unmeasured"),
     (CHANGE, None, "unmeasured"),
     (ABSTAIN, None, "unmeasured"),
@@ -118,7 +117,6 @@ def test_reply_about_the_signature_has_its_own_standing(tmp_path, monkeypatch, s
 
 @pytest.mark.parametrize(("choice", "reading"), [
     ({"outcome": "express", "refuse_when": [], "result": "size(text)"}, "readable"),
-    ({"outcome": "express", "refuse_when": [], "result": "integer(text)"}, "refused"),
     ({"outcome": "change_interface", "edit": {"field": "return_type", "value": "str"}, "reason": "I need text."}, "unmeasured"),
     (ABSTAIN, "unmeasured"),
 ])
@@ -143,6 +141,35 @@ def test_correcting_an_unchanged_signature_records_the_actual_decision(tmp_path,
             prompt["signature_discrepancy"]["proposal"]["origin"] = final["origin"]
         _rewrite_request(folder, probe.PARSER_SIGNATURE_REPAIR, change_author)
         with pytest.raises(ValueError, match="signature_discrepancy_changed"):
+            score.score(folder)
+
+
+@pytest.mark.parametrize("keep_signature", [True, False])
+@pytest.mark.parametrize(("correction", "reading"), [
+    ({"outcome": "express", "refuse_when": ["not ascii_decimal(text, 3)"], "result": "integer(text)"}, "readable"),
+    ({"outcome": "express", "refuse_when": ["ascii_decimal(text, 3)"], "result": "integer(text)"}, "refused"),
+    (ABSTAIN, "unmeasured"),
+])
+def test_guard_repair_uses_the_author_and_result_of_the_refused_formula(tmp_path, monkeypatch, keep_signature, correction, reading):
+    folder = tmp_path / "guard"
+    scope = KEEP if keep_signature else {"outcome": "change_interface", "signature": {
+        "name": "parse_span", "parameters": [{"name": "text", "type": "str"}], "return_type": "int"}, "reason": "Validate."}
+    unchecked = {"outcome": "express", "refuse_when": [], "result": "integer(text)"}
+    _after_operand_redesign(folder, monkeypatch, scope, unchecked, correction)
+    measured = json.loads((folder / "probe.json").read_bytes())["arms"]["inquiry"]
+    before, final = score.score(folder)["arms"]["inquiry"]["parser_choices"][-2:]
+    assert before["operation"] == ("project_behavior_retained" if keep_signature else probe.PARSER_SIGNATURE_REPAIR)
+    assert before["choice"] == unchecked and before["readability"] == "refused"
+    assert [r["code"] for r in before["residuals"]] == ["semantics:typed_unchecked_integer"]
+    assert final["operation"] == probe.PARSER_GUARDS and final["origin"] != before["origin"]
+    assert final["choice"] == correction and final["readability"] == reading
+    assert measured["final_construction"] == {"operation": probe.PARSER_GUARDS, "seat": "admitted",
+                                               "selection": correction, "identity": final["origin"]}
+    if reading == "readable":
+        def change_finding(prompt):
+            prompt["guard_findings"]["findings"][0]["code"] = "semantics:typed_result"
+        _rewrite_request(folder, probe.PARSER_GUARDS, change_finding)
+        with pytest.raises(ValueError, match="guard_revision_changed"):
             score.score(folder)
 
 

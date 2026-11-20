@@ -17,6 +17,8 @@ and its size limits. The ordinary behavior compiler keeps its prose-size limit.
 
 from __future__ import annotations
 
+import ast
+
 from uroboros.semantics import formal
 
 from . import inquiry_schema, module_layout
@@ -40,6 +42,15 @@ class FormulaSyntaxError(ValueError):
     def __init__(self, field: str):
         self.field = field
         super().__init__(self.code + ":" + field)
+
+
+def complementary_guards(guards):
+    """Identify pairs P and not P in the already parsed refusal sequence."""
+    terms = [formal._parse(guard) for guard in guards]
+    keys = [ast.dump(term) for term in terms]
+    negates = [ast.dump(term.operand) if isinstance(term, ast.UnaryOp) and isinstance(term.op, ast.Not) else None for term in terms]
+    return [{"first": first, "second": second} for first in range(len(terms)) for second in range(first + 1, len(terms))
+            if keys[first] == negates[second] or negates[first] == keys[second]]
 
 
 def _delimiter(quote: str) -> str:

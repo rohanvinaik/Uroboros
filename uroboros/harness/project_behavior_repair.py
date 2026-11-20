@@ -21,7 +21,9 @@ compiler, review and confirmation still apply. A redesign at that operand
 seat can be scoped to a specific signature change. Keeping the declaration
 opens one construction under its original typed expression form. An exact
 signature repeat can instead prompt one alternative between an executable
-formula, a concrete binding edit, and abstention.
+formula, a concrete binding edit, and abstention. A retained formula refused
+only for missing partial-operation warrants can keep its result and revise
+its guards once before ordinary review.
 The original design alternatives remain available throughout. A zero design
 inquiry budget preserves the decision-only wire. The driver returns a
 candidate, a request for a new design, or a named stop. The caller
@@ -419,6 +421,40 @@ def operand_revision(question, decision, construction, functions):
     return prompt, {"anyOf": [form, stop]}
 
 
+def guard_revision(question, decision, construction, functions, operand_form):
+    """Freeze a selected result only when the ordinary reader reproduces missing warrants."""
+    value = decision["value"]
+    if value["outcome"] != "express":
+        return None
+    _, check = _check_formula(question["function"]["name"], value, construction, functions)
+    codes = {finding["code"] for finding in check["residuals"]}
+    if not codes or not codes <= {"semantics:typed_unchecked_component", "semantics:typed_unchecked_integer"}:
+        return None
+    express, = [arm for arm in operand_form["anyOf"] if arm["properties"]["outcome"]["enum"] == ["express"]]
+    if not local_calls.matches(value, express):
+        return None
+    findings = {**project_behavior_inquiry._design_selection(decision), "findings": check["residuals"],
+                "complementary_guards": project_formula.complementary_guards(value["refuse_when"])}
+    guidance = []
+    if "semantics:typed_unchecked_component" in codes:
+        guidance.append("Before component(s, delimiter, index) can be evaluated, a preceding guard must establish "
+                        "on the continuing path that split_count(s, delimiter, limit) equals that same limit "
+                        "and index is smaller than limit. Choose the permitted field count from the brief.")
+    if "semantics:typed_unchecked_integer" in codes:
+        guidance.append("Every path reaching integer(s) must first establish that ascii_decimal(s, digits) is true "
+                        "for the same string. Choose the permitted digit bound from the brief.")
+    if findings["complementary_guards"]:
+        guidance.append("The listed zero-based guard pairs test a condition and its negation. No successful path "
+                        "can pass both refusal tests. Decide which checks your specification needs.")
+    request = {**question, "guard_findings": findings, "guard_warrants": guidance,
+               "task": "Keep your selected result and function signature. Rewrite the ordered refusal guards to "
+                       "establish the compiler's preconditions before each partial operation. You may add, remove, "
+                       "reorder or replace guards. Check the original brief for the required behavior. "
+                       "Choose abstain if the fixed result or available predicates cannot express it."}
+    fixed = {**express, "properties": {**express["properties"], "result": {"enum": [value["result"]]}}}
+    return request, {"anyOf": [fixed, _object({"outcome": {"enum": ["abstain"]}, "reason": _REASON})]}
+
+
 def _after_experiment(decision, question, form, functions, reconsider, directory, result, model_key, chat, prior, contributors):
     """Let a redesign author attempt one executable construction before redrawing the project."""
     if not reconsider or decision is None or decision["value"]["outcome"] != "redesign":
@@ -457,12 +493,12 @@ def _after_experiment(decision, question, form, functions, reconsider, directory
     record["operands"] = {"origin": selected["identity"], "selection": selected["value"]}
     if selected["value"]["outcome"] != "redesign":
         return selected, contributors
-    result_type = functions[name].get("returns") or record["selection"].get("return_type")
-    return _scope_redesign(operand_prompt, operand_form, selected, result_type, name, directory, result, model_key, chat, prior, contributors)
+    return _scope_redesign(operand_prompt, operand_form, selected, functions, name, directory, result, model_key, chat, prior, contributors)
 
 
-def _scope_redesign(prompt, form, decision, result_type, name, directory, result, model_key, chat, prior, contributors):
+def _scope_redesign(prompt, form, decision, functions, name, directory, result, model_key, chat, prior, contributors):
     record = result["behavior_revision"]["construction"]
+    result_type = functions[name].get("returns") or record["selection"].get("return_type")
     scope_request, scope_form = project_signature_repair.scope_question(prompt, decision, result_type)
     record["current_signature"] = scope_request["current_signature"]
     record["operand_redesign"] = scope_request["operand_redesign"]
@@ -475,7 +511,7 @@ def _scope_redesign(prompt, form, decision, result_type, name, directory, result
     if scope["value"]["outcome"] == "change_interface":
         change, code = project_signature_repair.changed_signature(record["current_signature"], scope["value"])
         if code == "project:unchanged_signature":
-            return _repair_signature_discrepancy(scope_request, form, scope, name, directory, result, model_key, chat, prior, contributors)
+            return _repair_signature_discrepancy(scope_request, form, scope, functions, name, directory, result, model_key, chat, prior, contributors)
         if code:
             result["residuals"].append({"code": code, "function": name})
             return None, contributors
@@ -488,10 +524,10 @@ def _scope_redesign(prompt, form, decision, result_type, name, directory, result
                          [*prior, *contributors], operation="project_behavior_retained")
     if choice is not None:
         record["retained_selection"] = project_behavior_inquiry._design_selection(choice)
-    return choice, contributors
+    return _revise_guards(retained_request, retained_form, choice, functions, name, directory, result, model_key, chat, prior, contributors)
 
 
-def _repair_signature_discrepancy(prompt, operand_form, scope, name, directory, result, model_key, chat, prior, contributors):
+def _repair_signature_discrepancy(prompt, operand_form, scope, functions, name, directory, result, model_key, chat, prior, contributors):
     record = result["behavior_revision"]["construction"]
     question, form = project_signature_repair.discrepancy_question(prompt, scope, operand_form)
     record["signature_discrepancy"] = question["signature_discrepancy"]
@@ -507,7 +543,22 @@ def _repair_signature_discrepancy(prompt, operand_form, scope, name, directory, 
             result["residuals"].append({"code": code, "function": name})
             return None, contributors
         record["requested_signature"] = signature
-    return choice, contributors
+    return _revise_guards(question, form, choice, functions, name, directory, result, model_key, chat, prior, contributors)
+
+
+def _revise_guards(question, form, decision, functions, name, directory, result, model_key, chat, prior, contributors):
+    record = result["behavior_revision"]["construction"]
+    revision = guard_revision(question, decision, record, functions, form) if decision is not None else None
+    if revision is None:
+        return decision, contributors
+    prompt, reply_form = revision
+    record["guard_findings"] = prompt["guard_findings"]
+    contributors.append(decision["identity"])
+    selected = _ask_scoped(directory, result, model_key, chat, name, prompt, reply_form, [*prior, *contributors],
+                           operation="project_behavior_guards")
+    if selected is not None:
+        record["guard_selection"] = project_behavior_inquiry._design_selection(selected)
+    return selected, contributors
 
 
 def _branch_after_refusal(revision, current, frame):
@@ -633,9 +684,10 @@ def revise(brief, basis, directory, result, model_key, chat, guide, *, learning_
         result["behavior_revision"]["operand_budget"] = remaining
         result["behavior_revision"]["signature_scope_budget"] = remaining
         result["behavior_revision"]["retained_construction_budget"] = remaining
+        result["behavior_revision"]["guard_revision_budget"] = remaining
     budget = remaining + int(retry_remaining and reconsider_objection)
     result["behavior_revision"].update(decision_budget=len(basis["targets"]), inquiry_budget=budget,
-                                       call_budget=len(basis["targets"]) + budget + (6 * remaining if reconsider_objection else 0))
+                                       call_budget=len(basis["targets"]) + budget + (7 * remaining if reconsider_objection else 0))
     if retry_remaining:
         result["behavior_revision"]["refusal_retry_budget"] = 1
     experiment_authors = []
@@ -666,7 +718,7 @@ def revise(brief, basis, directory, result, model_key, chat, guide, *, learning_
         if value["outcome"] == "express":
             construction = result["behavior_revision"]["construction"]
             value, check = _check_formula(name, value, construction, functions)
-            check_field = next(field for key, field in (("discrepancy_selection", "discrepancy_check"),
+            check_field = next(field for key, field in (("guard_selection", "guard_check"), ("discrepancy_selection", "discrepancy_check"),
                                                         ("retained_selection", "retained_check"), ("operands", "operand_check"),
                                                         ("formula", "formula_check")) if key in construction)
             construction[check_field] = check

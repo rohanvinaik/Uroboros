@@ -47,6 +47,29 @@ def _check_signature_discrepancy(question, previous):
         raise ValueError("parser_score:signature_discrepancy_changed")
 
 
+def _declarations(question):
+    return {item["name"]: {"name": item["name"], "inputs": item["inputs"], "returns": item["return_type"]}
+            for item in question["declarations"]}
+
+
+def _check_guard_revision(question, payload, previous):
+    """Re-run the ordinary reader before trusting the guard findings or fixed result."""
+    from uroboros.harness import project_behavior_repair
+
+    if (previous is None or previous["operation"] not in ("project_behavior_retained", probe.PARSER_SIGNATURE_REPAIR)
+            or previous["outcome"] != "admitted" or previous["value"]["outcome"] != "express"):
+        raise ValueError("parser_score:guard_revision_changed")
+    prior_payload = previous["request"]["payload"]
+    prior_question = probe._question(prior_payload)
+    proposed = project_behavior_repair.guard_revision(prior_question, previous, {"selection": {}}, _declarations(prior_question),
+                                                      prior_payload["format"]["properties"]["answer"])
+    if proposed is None:
+        raise ValueError("parser_score:guard_revision_changed")
+    expected_prompt, expected_form = proposed
+    if candidate_key(question) != candidate_key(expected_prompt) or payload["format"]["properties"]["answer"] != expected_form:
+        raise ValueError("parser_score:guard_revision_changed")
+
+
 def _replay_parser(row, wire, original, model, previous=None):
     request = row.get("request")
     payload = wire["request"]
@@ -69,6 +92,8 @@ def _replay_parser(row, wire, original, model, previous=None):
             raise ValueError("parser_score:scope_provenance_changed")
     elif row["operation"] == probe.PARSER_SIGNATURE_REPAIR:
         _check_signature_discrepancy(question, previous)
+    elif row["operation"] == probe.PARSER_GUARDS:
+        _check_guard_revision(question, payload, previous)
     answer = {"origin": row.get("identity"), "seat": row["outcome"]}
     if row["outcome"] != "admitted":
         return {**answer, "disposition": "seat:" + row["outcome"], "readability": "unmeasured"}
@@ -77,10 +102,8 @@ def _replay_parser(row, wire, original, model, previous=None):
         raise ValueError("parser_score:reply_changed")
     # The production cassette parser must admit the original text under the
     # actual wire form. Its synthetic replay identity has no standing as author.
-    frame = {"function": question["function"]["name"], "functions": {
-        item["name"]: {"name": item["name"], "inputs": item["inputs"], "returns": item["return_type"]}
-        for item in question["declarations"]
-    }, "endpoint": request["endpoint"], "api": request["api"], "model": model, "operation": row["operation"]}
+    frame = {"function": question["function"]["name"], "functions": _declarations(question),
+             "endpoint": request["endpoint"], "api": request["api"], "model": model, "operation": row["operation"]}
     selected = scoped._ask(frame, payload, lambda *_: (record["content"], record["telemetry"]))
     if selected["outcome"] != "admitted" or candidate_key(selected["value"]) != candidate_key(row["value"]):
         raise ValueError("parser_score:seat_changed")

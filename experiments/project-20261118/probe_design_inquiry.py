@@ -121,7 +121,8 @@ def prepare(out):
 
 PARSER_SCOPE = "project_behavior_scope"
 PARSER_SIGNATURE_REPAIR = "project_behavior_signature_repair"
-PARSER_CONSTRUCTIONS = ("project_behavior_construction", "project_behavior_formula", "project_behavior_operands", "project_behavior_retained")
+PARSER_GUARDS = "project_behavior_guards"
+PARSER_CONSTRUCTIONS = ("project_behavior_construction", "project_behavior_formula", "project_behavior_operands", "project_behavior_retained", PARSER_GUARDS)
 PARSER_DECISIONS = ("project_behavior_revision", PARSER_SCOPE, PARSER_SIGNATURE_REPAIR, *PARSER_CONSTRUCTIONS)
 
 
@@ -133,7 +134,7 @@ def _measure(translation):
     parser_decisions = []
     for row in parser:
         decision = {"seat": row["outcome"], "selection": row.get("value"), "identity": row.get("identity")}
-        if row["operation"] in (PARSER_SCOPE, "project_behavior_retained", PARSER_SIGNATURE_REPAIR):
+        if row["operation"] in (PARSER_SCOPE, "project_behavior_retained", PARSER_SIGNATURE_REPAIR, PARSER_GUARDS):
             decision["operation"] = row["operation"]
         parser_decisions.append(decision)
     feedback = [_question(row["request"]["payload"]).get("python_observations") for row in parser if "request" in row]

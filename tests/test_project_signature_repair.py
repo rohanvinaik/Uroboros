@@ -11,6 +11,7 @@ from tests.test_project_construction_question import REDESIGN
 from uroboros.harness import (
     local_calls,
     project_behavior_inquiry,
+    project_formula,
     project_signature_repair,
     project_translation,
 )
@@ -39,7 +40,8 @@ def _run(tmp_path, *answers):
     (STOP, "project:behavior_revision_abstained"),
 ])
 def test_keep_opens_the_same_operand_grammar_and_checks_the_result(tmp_path, selected, outcome):
-    result = _run(tmp_path, KEEP, selected, PUBLIC, AGREE, AGREE, AGREE)
+    retry = [selected] if outcome == "project:semantic_residual" else []
+    result = _run(tmp_path, KEEP, selected, *retry, PUBLIC, AGREE, AGREE, AGREE)
     assert result["code"] == outcome, result["residuals"]
     seats = {call["operation"]: call for call in result["calls"]}
     operand, scope, retained = (seats["project_behavior_" + op] for op in ("operands", "scope", "retained"))
@@ -59,7 +61,8 @@ def test_keep_opens_the_same_operand_grammar_and_checks_the_result(tmp_path, sel
         assert result["proposal"]["helpers"][0]["prose"] == "Return typed result: size(word)"
         assert [r["operation"] for r in result["calls"][-3:]] == ["project_translation_review", "build_confirm", "build_confirm"]
     elif selected["outcome"] == "express":
-        assert record["retained_check"]["residuals"][0]["code"] == "semantics:typed_unchecked_integer"
+        assert record["guard_check"]["residuals"][0]["code"] == "semantics:typed_unchecked_integer"
+        assert record["guard_findings"]["origin"] == retained["identity"]
     else:
         assert "retained_check" not in record
 
@@ -130,7 +133,8 @@ def _edit(field, **fields):
     (STOP, "project:behavior_revision_abstained"),
 ])
 def test_exact_signature_contradiction_opens_one_real_construction(tmp_path, selection, code):
-    result = _run(tmp_path, _change(CURRENT), selection, PUBLIC, AGREE, AGREE, AGREE)
+    retry = [selection] if code == "project:semantic_residual" else []
+    result = _run(tmp_path, _change(CURRENT), selection, *retry, PUBLIC, AGREE, AGREE, AGREE)
     assert result["code"] == code, result["residuals"]
     record = result["behavior_revision"]["construction"]
     proof = record["signature_discrepancy"]
@@ -144,7 +148,10 @@ def test_exact_signature_contradiction_opens_one_real_construction(tmp_path, sel
     earlier, current = [call["request"]["payload"]["format"]["properties"]["answer"] for call in (seats["project_behavior_operands"], terminal)]
     assert earlier["anyOf"][0] == current["anyOf"][0] and not local_calls.matches(_change(CURRENT), current)
     if selection["outcome"] == "express":
-        assert record["discrepancy_check"]["outcome"] == ("readable" if code == "project:ready" else "refused")
+        if code == "project:ready":
+            assert record["discrepancy_check"]["outcome"] == "readable"
+        else:
+            assert record["guard_check"]["outcome"] == "refused" and record["guard_findings"]["origin"] == terminal["identity"]
     if code == "project:ready":
         assert result["proposal"]["helpers"][0]["prose"] == "Return typed result: size(word)"
 
@@ -181,3 +188,31 @@ def test_only_material_changes_reach_signature_validation():
         schema = project_signature_repair._different_name(name)
         for other in ("x", "y", "x1", "_invalid", "Q" * 64, "z" * 65):
             assert local_calls.matches(other, schema) == (other != name and other[0].isalpha() and len(other) <= 64)
+
+
+@pytest.mark.parametrize("scope", [KEEP, _change(CURRENT)])
+def test_guard_revision_binds_the_failed_formula_and_preserves_its_result(tmp_path, scope):
+    field = "component(word, '|', 0)"
+    digits = f"ascii_decimal({field}, 3)"
+    failed = {"outcome": "express", "refuse_when": ["not " + digits, digits], "result": f"integer({field})"}
+    fixed = {**failed, "refuse_when": ["split_count(word, '|', 1) != 1", "not " + digits]}
+    delegate = {"outcome": "replace", "behavior": {"kind": "delegate", "helper": "character_count",
+                                                   "parameter": "label", "exception": "ValueError"}}
+    result = _run(tmp_path, scope, failed, fixed, delegate, AGREE, AGREE, AGREE)
+    assert result["code"] == "project:ready", result["residuals"]
+    record = result["behavior_revision"]["construction"]
+    prior = record["retained_selection"] if scope == KEEP else record["discrepancy_selection"]
+    findings = record["guard_findings"]
+    assert findings["origin"] == prior["origin"] and findings["selection"] == failed
+    assert findings["reply_sha256"] == prior["reply_sha256"] and findings["complementary_guards"] == [{"first": 0, "second": 1}]
+    assert [r["code"] for r in findings["findings"]] == ["semantics:typed_unchecked_component", "semantics:typed_unchecked_integer"]
+    call, = [c for c in result["calls"] if c["operation"] == "project_behavior_guards"]
+    form = call["request"]["payload"]["format"]["properties"]["answer"]
+    assert not local_calls.matches({**fixed, "result": "0"}, form) and local_calls.matches(STOP, form)
+    assert record["guard_selection"]["selection"] == fixed and record["guard_check"]["outcome"] == "readable"
+    assert [c["operation"] for c in result["calls"][-3:]] == ["project_translation_review", "build_confirm", "build_confirm"]
+
+
+def test_complementary_pairs_are_structural_and_keep_the_source_positions():
+    assert project_formula.complementary_guards(["x != y", "not (x!=y)", "x == y", "not y", "y"]) == [
+        {"first": 0, "second": 1}, {"first": 3, "second": 4}]
