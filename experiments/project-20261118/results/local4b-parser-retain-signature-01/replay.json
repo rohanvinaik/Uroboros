@@ -1,0 +1,33 @@
+{
+  "format": "uroboros.parser-signature-replay/1",
+  "revision": "212ed3ea3dc8d306d658f4ff6c6b88c69221d438",
+  "source_report_sha256": "23a58f114d4051df182b8949db6d16137f9f4613279dc2c61c772f0efe210a7f",
+  "wire_files": 1,
+  "raw_reply_sha256": "d39439b938c7d77b0e12fcc24ab2236d75e59e691cf1832b02e05ce36ec2a468",
+  "prior_identity": {
+    "kind": "model",
+    "model": "qwen3.5:4b",
+    "call": "project_behavior_operands:9cdc650bdf3a43d89147360dde8a712d"
+  },
+  "scope_identity": {
+    "kind": "model",
+    "model": "qwen3.5:4b",
+    "call": "project_behavior_scope:f7a8ee1d9040429d97206a9cf9035e9c"
+  },
+  "retained_identity": null,
+  "scope_selection": "change_interface",
+  "interface_change": {
+    "signature": null,
+    "residual": "project:unchanged_signature"
+  },
+  "heldout_standing": "unmeasured",
+  "generation_calls_during_replay": 0,
+  "permitted_http_requests": [
+    "GET /api/tags"
+  ],
+  "observed_metadata_requests": 1,
+  "complete_report_values_match": true,
+  "normalized_report_sha256": "6394c35dc81ab5a9341216173023de924d9039a97eb262b3ecfbf23b39b62762",
+  "original_files_unchanged": true,
+  "capture_members_unchanged": true
+}
