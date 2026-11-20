@@ -1,0 +1,14 @@
+{
+  "press.py::sheets": {
+    "cut_reasons": [],
+    "function_digest": "f067fbd2c2fcef13",
+    "modulo": {
+      "candidate_equivalent": [],
+      "crash_class": [
+        "VALUE_97e12fe1"
+      ]
+    },
+    "refusal": "",
+    "standing": "complete"
+  }
+}

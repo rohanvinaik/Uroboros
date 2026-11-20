@@ -171,6 +171,12 @@ The professional engineering process applies to the harness itself: trace produc
 
 ## Delivery and the thesis test
 
+The [theory of the case for intent, implementation and repair](THEORY_OF_THE_CASE_INTENT_AND_COMMUNICATION.md) preserves the owner's prompts on semantic distinctions and traces how confirmed intent and repair evidence reach the local writer.
+
+The assisted thesis gives the person a prose conversation and gives an operator the tooling. The operator can frame a brief, write a proposed contract and run the line. The local writer supplies the open implementation. The autonomous extension moves those operator decisions into the local process under the same intent and evidence rules. Both versions require an observable path from a rejected candidate to a revised one. The useful endpoint is a replacement that passes fresh checks on the same obligations, with the rejection and the resulting change retained.
+
+Delivery is part of that claim. A Git admission publishes the selected source, tests and mutation certificate together. A rollback preserves the checked unit and the earlier target state. Its receipt determines the next action. A behavioral counterexample can reopen code. An unresolved premise can reopen the contract. An instrument or certificate-placement failure requires a remedy at that stage and a retry against the checked unit. The checked postcard example reached that last boundary: the target tests passed and certificate placement failed. Its ordinary code retries had already exhausted their budget. The later successful expression came from an operator-chosen source request. [Postcard evidence](../experiments/assisted-print-shop/README.md)
+
 The intended endpoint is a person expressing an idea and the local system doing the intervening engineering. The person owns what the idea means; an independent local reading may act on their behalf under the declared confirmation policy. Semantic ambiguities that the brief and substrate cannot settle remain questions, rather than invented requirements.
 
 A delivery includes source, executable obligations of both signs, dependency structure, certificates with their regime, inquiry and repair evidence, and reproducible entry and gate commands. “Mutant-complete” describes distinctions within the measured regime. It is not a claim to all possible programs or all unstated wishes.

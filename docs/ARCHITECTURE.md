@@ -41,6 +41,10 @@ Uroboros puts a checked contract between the person's intent and a local build d
 
 ## Completion pass: measurement and autonomous redesign
 
+### Stage 24. Carry checked meaning into construction and repair
+
+The [build specification](THEORY_OF_THE_CASE_INTENT_AND_COMMUNICATION.md#build-specification) owns the owner's prompts, pass brief, interfaces, work order and completion evidence for this stage. The first two changes connect the existing confirmed premises to the first writer and carry an actual base-test observation into the retry record. The integrator owns shared entry points and gates. Separate implementation lanes prepare the writer projection and observation handling. Later changes carry checked operation roles into cell selection, admit bounded Python replies through ordinary fill, localize verified contradictions, and complete certificate-backed delivery and restore. Demonstrate the assisted and autonomous paths using the same semantic and behavioral authorities.
+
 Planned after the seven-mechanism landing, before new production mechanisms. The owner supplied a second-reader review and reaffirmed the full [professional engineering process](PROFESSIONAL_CODING.md). The SSL/Socratic thesis is the instrument; source paths, frozen local-model runs and project deliveries are the specimens. Review suggestions become implementation premises only after their source claims are checked. No new human approval gate is introduced.
 
 | Pass field | Contract |

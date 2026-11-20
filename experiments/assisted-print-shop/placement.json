@@ -1,0 +1,86 @@
+{
+ "unit": ".detective/campaigns/print-shop-assisted-01/verified/round_00",
+ "outcome": "label_unwritten:ledger",
+ "grant": {
+  "contract_writer": "Codex",
+  "code_writer": "qwen3.5-4b",
+  "admission": "local-harness"
+ },
+ "bar": "pass",
+ "survivors": {
+  "sheets": {
+   "standing": "complete",
+   "residual": {
+    "basis": "crash_only",
+    "crash_class_ids": [
+     "VALUE_97e12fe1"
+    ]
+   },
+   "killable": [],
+   "candidate_equivalent": [],
+   "proven_equivalent": [],
+   "history_dependent": [],
+   "crash_only": [
+    "VALUE_97e12fe1"
+   ],
+   "step_budget_divergent": [],
+   "engine_ownership": "ordinary"
+  }
+ },
+ "pins": {
+  "press.py::sheets": "intact"
+ },
+ "premises": {
+  "sheets": {
+   "authored": {
+    "kind": "model",
+    "model": "Codex",
+    "call": "print-shop-operator-01"
+   },
+   "confirmer": {
+    "kind": "model",
+    "model": "qwen3.5:4b",
+    "call": "build_confirm:9a1e2bfc4de6498d9af822d00edb7868"
+   },
+   "by": "independent local comparison with supplied intent"
+  }
+ },
+ "judge": "premises",
+ "writer": "qwen3.5-4b",
+ "self_judged": false,
+ "sandbox": "sandboxed",
+ "intent_check": {
+  "functions": {
+   "press.py::sheets": {
+    "check": "checked",
+    "judge": "premises",
+    "reused": true,
+    "judged": {
+     "r0": {
+      "verdict": "outside_domain",
+      "expected": null,
+      "clause": null,
+      "by": []
+     },
+     "r1": {
+      "verdict": "entailed",
+      "expected": null,
+      "clause": "The pulled sheets must fit the whole order.",
+      "by": [
+       "cover",
+       "minimal"
+      ]
+     }
+    }
+   }
+  }
+ },
+ "contract_digest": "fca2dcfddf3788d79b3dd4057f9958d31035abe342488bed1e2d1d001d92570f",
+ "placement": {
+  "code": "label_unwritten:ledger",
+  "detail": {
+   "undo": "undone",
+   "detail": ""
+  }
+ }
+}

@@ -20,7 +20,15 @@ uroboros --model qwen3.5-4b project --from-brief brief.txt --out run
 uroboros --model qwen3.5-4b project --from-brief brief.txt --out run --resume
 ```
 
-Use the same options on restore. The command prints a delivery path after unit admission, module assembly and public-interface checks. An unresolved run records the exact stopping decision and each attempted translation in the output directory.
+Use the same input, output directory and options on restore. The command prints a delivery path after unit admission, module assembly and public-interface checks. An unresolved run records the exact stopping decision and each attempted translation in the output directory. The prose-project command delivers to that directory. Git placement with `--target` is available on the module build and line paths.
+
+## Inspect the writer handoff
+
+With automatic authoring, the local model proposes a frame for free text, another call reviews it, and GSE reads the frame and prose into proposed premises. For supported briefs, the harness uses confirmed premises to derive positive and negative intent tests and to fix the parts of the scaffold the premises settle. With an authored form, the operator supplies that structure and the tests. In either route, the confirmed contract is the stored specification and the starting point for the line.
+
+Run `uv run uroboros --model qwen3.5-4b request CONFIRMED.json QUALNAME` before a fill to inspect the initial model request without sending it. Use the qualified name printed by `check`. Read `payload.messages` for the actual function context and `payload.format` for the reply schema. The context includes file declarations, the target's prose and intent tests, its template and in-scope dependency information. For a scaffold with open cells, the model replies with the declared AST `holes` and any finite `choices`. The harness checks the reply against the current contract and renders Python.
+
+The writer sees observable obligations through the prose, tests and scaffold in its request. The premise deciders use the complete confirmed rules and relations when judging a witness. During a run, `round_NN/calls.jsonl` records the actual model payload under `request`, its reply, and the fill result. Read the specific retry there for its rejected code, repair instruction and evidence. The initial preview cannot include future rejections. The [print-shop writer records](../experiments/assisted-print-shop/writer-calls.json) show all three attempts on one contract.
 
 ## Investigate and repair
 
@@ -92,14 +100,18 @@ Install Git, [uv](https://docs.astral.sh/uv/) and Ollama. Check out [Detective](
 uv run uroboros seat FORM.json --out CONTRACT.json
 uv run uroboros check CONTRACT.json
 uv run uroboros premises CONTRACT.json
-uv run uroboros premises CONTRACT.json --confirm --by TEACHER --out CONFIRMED.json
-uv run uroboros request CONFIRMED.json QUALNAME
-uv run uroboros line CONFIRMED.json --out RUN --contract-writer frontier-session
 ```
 
 A confirmation records who confirmed, as a typed identity, and the digest of the restatement they confirmed. The confirmer must be independent of the premises' author: a person, or a model in a call other than the one that wrote them. Editing the premises afterwards unconfirms them, and so does changing the declared domain, which the restatement states. To have a model confirm, follow [CONFIRMING.md](CONFIRMING.md): a sheet built by script, and a fixed instruction template the author does not touch.
 
-An answers file must also record its `confirmer`, for example `{"kind":"model","model":"qwen3.5:4b","call":"actual-answer-call-id"}`. Use the actual call identity; do not copy an example identifier. An explicit person identity is also supported. A missing identity returns `premises:unattested` and writes no revision. This records provenance for autonomous decisions; it adds no human approval requirement.
+Use the recorded reviewer and contract author to set the variables below. The independent reviewer records the confirmation. A person uses `--kind person` and omits `--model`.
+
+```sh
+uv run uroboros premises CONTRACT.json --confirm --by "$confirmer_name" --kind model --model "$confirmer_model" --call "$confirmer_call" --out CONFIRMED.json
+uv run uroboros --model qwen3.5-4b line CONFIRMED.json --out RUN --contract-writer "$contract_author" --inquiry-budget 2
+```
+
+An answers file records the actual answering identity in `confirmer`, for example `{"kind":"model","model":"qwen3.5:4b","call":"actual-answer-call-id"}`. An explicit person identity is also supported. A missing identity returns `premises:unattested` and writes no revision.
 
 `line` uses the local 4B profile unless you select another profile with `uroboros --model PROFILE line`. `--ceiling 2` allows up to two local repair decisions per function. `--mode escalate` records a hand-back from the first play. `play` runs a single pass, and `reissue` clears one function for a manual retry.
 
@@ -110,6 +122,8 @@ The write request logs the contract score, reply form and output reservation. Ca
 Start with `RUN/line.json`. It points to the last play and records repair rounds or escalation. The play directory contains `play.json`, `contract.json`, `calls.jsonl` when a fill was needed, and `handbacks.jsonl`. A verified play contains generated Python, intent tests, Detective's tests, and `tests/detective/certificates.json`. Use a new output directory for each attempt.
 
 Use `--target /path/to/clean/git/repo` with `line` to admit a verified unit, or run `uv run uroboros-admission admit PLAY --target REPO` after reviewing it. Admission expects a clean target on `main`. It runs the target's `scripts/ci_local.sh` when present, or pytest, then commits the files and certificate. If your target enforces strict pytest markers, register the `detective` marker in its pytest configuration before running admission. Keep the exact admitted snapshot for later revisions. A failed placement returns a receipt describing the failure and rollback.
+
+If the receipt records a rolled-back certificate write, keep the checked play. After correcting the placement fault, rerun `uroboros-admission admit PLAY --target REPO` on that play. Report Git delivery only after the admission receipt identifies the resulting commit. A target test failure needs the actual failing check and its scope before choosing whether to revisit code, integration or the target environment.
 
 The line decides each record Detective pinned from the function's confirmed premises: the junction. Its witness judgments are mechanical. Rules are decided by exact entailment and relations are evaluated at the record's call in the sandbox. A record the premises contradict, such as a boundary witness returning the wrong band, becomes a derived intent test computed from the premises, and the function is reissued against it; the test needs no confirmation. Two confirmed premises deciding differently at one call end `intent:spec_conflict`, for the author. A record no premise decides becomes an `ask` in `RUN/questions.json`, and while any question is open the line ends `questions` and admits nothing. Answer in a file of the `uroboros.answers/1` form and run `uv run uroboros answer RUN/round_NN/contract.json RUN/questions.json ANSWERS.json --out NEXT.json`, then run `line` on the revision. An `expected` or `intended` answer becomes a premise at that call, and `outside_domain` declares the domain. A revision keeps the written code, so Detective re-verifies it against the larger specification. State each function's input domain in its prose or as its `domain`: Detective pins inputs outside it too, and a witness outside a declared domain is recorded, never asked. Do not edit Detective's generated test files before admission. An edited file is refused as `unit:pin_edited`, because the certificate belongs to the tests Detective wrote.
 
