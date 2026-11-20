@@ -592,3 +592,75 @@ def test_guard_reply_runs_the_same_40_cases_only_after_reader_admission(tmp_path
         assert result["assessment"]["readability"] == ("reader_refused" if disposition == "same_guard_failure" else "unmeasured")
     monkeypatch.setattr(probe.model, "chat", lambda *_: pytest.fail("Resume sent inference"))
     assert probe.execute(run, resume=True) == result
+
+
+def test_warrant_construction_rechecks_two_distinct_native_replies_and_the_same_formula(tmp_path, monkeypatch):
+    monkeypatch.setattr(probe.model, "chat", lambda *_: pytest.fail("Preflight sent inference"))
+    monkeypatch.setattr(probe.accept_span, "cases", lambda: pytest.fail("Preflight accessed independent cases"))
+    out = tmp_path / "repeat"
+    assert probe.main(["--construct-guard-warrants", "--out", str(out)]) == 0
+    report = json.loads((out / "probe.json").read_bytes())
+    old, new = (json.loads((out / (k + ".request.json")).read_bytes()) for k in ("historical", "warrant-construction"))
+    before, after = (probe.historical.earlier._question(r["payload"]) for r in (old, new))
+    assert report["format"] == probe.WARRANT_FORMAT and report["model_calls"] == 0 and report["archive_sha256"] == probe.GUARD_ARCHIVE
+    assert report["original_revision"] == probe.GUARD_REVISION and report["original_identity"]["call"] == probe.GUARD_CALL
+    assert report["original_exposure"]["request_sha256"] == "45a9909b2d285de67a58605b4ca6074ce8107f8569a473a3d57022e2044adc2d"
+    first, second = after["guard_findings"], after["repeated_guards"]
+    assert first["origin"]["call"] == probe.DISCREPANCY_CALL and second["origin"]["call"] == probe.GUARD_CALL
+    assert first["reply_sha256"] == probe.DISCREPANCY_RAW_SHA and second["reply_sha256"] == probe.GUARD_RAW_SHA
+    assert first["origin"] != second["origin"] and first["reply_sha256"] != second["reply_sha256"]
+    assert first["selection"] == second["selection"] and first["findings"] == second["findings"]
+    assert report["guard_findings"] == first and report["repeated_guards"] == second
+    assert {k: v for k, v in before.items() if k != "task"} == {k: v for k, v in after.items() if k not in ("task", "repeated_guards", "construction")}
+    assert not probe.local_calls.matches(first["selection"], new["payload"]["format"]["properties"]["answer"])
+
+
+def test_warrant_construction_rejects_a_stale_compiler_or_prior_reply_digest(monkeypatch):
+    read = probe.historical._archive_members
+    def changed(folder, sha, *names):
+        data = read(folder, sha, *names)
+        if sha == probe.GUARD_ARCHIVE:
+            data[-1]["original_raw_sha256"] = probe.GUARD_RAW_SHA
+        return data
+    monkeypatch.setattr(probe.historical, "_archive_members", changed)
+    with pytest.raises(ValueError, match="repeated_guard_warrants_changed"):
+        probe.prepare(construct_guard_warrants=True)
+
+
+@pytest.mark.parametrize("disposition", ["ordered", "no_comparison", "wrong_sign", "abstain"])
+def test_warrant_construction_lowers_native_selection_and_scores_by_input_class(tmp_path, monkeypatch, disposition):
+    frame, previous, _, request = probe.prepare(construct_guard_warrants=True)
+    comparison = {"left": "integer(component(text, ':', 0))", "operator": ">", "right": "integer(component(text, ':', 1))"}
+    if disposition == "wrong_sign":
+        comparison["operator"] = "<"
+    choice = {"outcome": "construct", "field_count": 2, "comparisons": [] if disposition == "no_comparison" else [comparison]}
+    if disposition == "abstain":
+        choice = {"outcome": "abstain", "reason": "I cannot choose the field count."}
+    assert probe.local_calls.matches(choice, request["payload"]["format"]["properties"]["answer"])
+    seen = []
+    def respond(_url, payload, _timeout):
+        seen.append(payload)
+        assert payload == request["payload"]
+        return _answer(choice)
+    _script(monkeypatch, respond)
+    out = tmp_path / "constructed"
+    report = probe.execute(out, "test", construct_guard_warrants=True)
+    assert report["status"] == "completed", report
+    assert report["model_calls"] == len(seen) == 1 and report["construction_selection"] == choice
+    assert report["identity"]["call"].startswith(probe.WARRANT_OPERATION + ":") and report["original_identity"] != report["identity"]
+    assert report["repair_exposure"] == probe._request_exposure(request)
+    assessment = report["assessment"]
+    if disposition == "abstain":
+        assert assessment["case_status"] == "unmeasured" and "lowered_selection" not in report
+    else:
+        from uroboros.harness import project_guard_construction
+
+        formula = project_guard_construction.lower(frame["guard_construction"], choice)
+        assert assessment["constructed_formula"] == formula and formula["result"] == previous["value"]["result"]
+        assert report["lowered_selection"] == assessment["choice"] and assessment["case_status"] == "measured"
+        failed = {"ordered": 0, "no_comparison": 3, "wrong_sign": 13}[disposition]
+        assert assessment["counts"] == {"passed": 40 - failed, "failed": failed, "unobserved": 0}
+        reversed_failures = 0 if disposition == "ordered" else 3
+        assert assessment["classes"]["reversed"] == {"passed": 3 - reversed_failures, "failed": reversed_failures, "unobserved": 0}
+    monkeypatch.setattr(probe.model, "chat", lambda *_: pytest.fail("Resume sent inference"))
+    assert probe.execute(out, resume=True) == report
