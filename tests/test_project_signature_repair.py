@@ -216,3 +216,30 @@ def test_guard_revision_binds_the_failed_formula_and_preserves_its_result(tmp_pa
 def test_complementary_pairs_are_structural_and_keep_the_source_positions():
     assert project_formula.complementary_guards(["x != y", "not (x!=y)", "x == y", "not y", "y"]) == [
         {"first": 0, "second": 1}, {"first": 3, "second": 4}]
+
+
+def test_structurally_constructed_formula_reaches_ordinary_project_review(tmp_path):
+    field = "component(word, '|', 0)"
+    digits = f"ascii_decimal({field}, 3)"
+    repeated = {"outcome": "express", "refuse_when": ["not " + digits, digits], "result": f"integer({field})"}
+    constructed = {"outcome": "construct", "field_count": 1, "comparisons": []}
+    delegate = {"outcome": "replace", "behavior": {"kind": "delegate", "helper": "character_count",
+                                                   "parameter": "label", "exception": "ValueError"}}
+    result = _run(tmp_path, KEEP, repeated, repeated, constructed, delegate, AGREE, AGREE, AGREE)
+    assert result["code"] == "project:ready", result["residuals"]
+    record = result["behavior_revision"]["construction"]
+    assert record["guard_findings"]["selection"] == record["repeated_guards"]["selection"] == repeated
+    assert record["guard_findings"]["origin"] != record["repeated_guards"]["origin"]
+    assert record["warrant_selection"]["selection"] == constructed and record["warrant_check"]["outcome"] == "readable"
+    assert record["lowered_warrant_selection"] == {**repeated, "refuse_when": ["split_count(word, '|', 1) != 1", "not " + digits]}
+    assert result["proposal"]["helpers"][0]["prose"] == record["warrant_check"]["prose"]
+    assert [c["operation"] for c in result["calls"][-3:]] == ["project_translation_review", "build_confirm", "build_confirm"]
+
+
+def test_a_changed_guard_answer_with_the_same_reader_errors_is_not_a_repeat(tmp_path):
+    field = "component(word, '|', 0)"
+    first = {"outcome": "express", "refuse_when": [f"not ascii_decimal({field}, 3)"], "result": f"integer({field})"}
+    second = {**first, "refuse_when": [f"not ascii_decimal({field}, 2)"]}
+    result = _run(tmp_path, KEEP, first, second)
+    assert result["code"] == "project:semantic_residual" and result["calls"][-1]["operation"] == "project_behavior_guards"
+    assert "warrant_selection" not in result["behavior_revision"]["construction"]

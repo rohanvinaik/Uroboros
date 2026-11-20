@@ -23,7 +23,10 @@ opens one construction under its original typed expression form. An exact
 signature repeat can instead prompt one alternative between an executable
 formula, a concrete binding edit, and abstention. A retained formula refused
 only for missing partial-operation warrants can keep its result and revise
-its guards once before ordinary review.
+its guards once before ordinary review. Repeating that exact formula and
+the same compiler findings can open one structural construction for a
+supported split and conversion. The author selects the field count and
+remaining comparisons.
 The original design alternatives remain available throughout. A zero design
 inquiry budget preserves the decision-only wire. The driver returns a
 candidate, a request for a new design, or a named stop. The caller
@@ -53,6 +56,7 @@ from . import (
     project_expression,
     project_formula,
     project_fragment,
+    project_guard_construction,
     project_operand_form,
     project_signature_repair,
     repair,
@@ -455,6 +459,33 @@ def guard_revision(question, decision, construction, functions, operand_form):
     return request, {"anyOf": [fixed, _object({"outcome": {"enum": ["abstain"]}, "reason": _REASON})]}
 
 
+def warrant_construction(question, decision, construction, functions):
+    """Offer a structural choice only for a repeated selected formula and reproduced findings."""
+    value = decision["value"]
+    earlier = question.get("guard_findings")
+    if value["outcome"] != "express" or not earlier or repair.candidate_key(value) != repair.candidate_key(earlier["selection"]):
+        return None
+    name = question["function"]["name"]
+    _, check = _check_formula(name, value, construction, functions)
+    findings = check["residuals"]
+    codes = {r["code"] for r in findings}
+    if (not codes or not codes <= {"semantics:typed_unchecked_component", "semantics:typed_unchecked_integer"}
+            or repair.candidate_key(findings) != repair.candidate_key(earlier["findings"])):
+        return None
+    current = functions[name]
+    offer = project_guard_construction.offer({**current, "returns": current.get("returns") or construction["selection"].get("return_type")}, value)
+    if offer is None:
+        return None
+    evidence = {**project_behavior_inquiry._design_selection(decision), "findings": findings}
+    prompt = {**question, "repeated_guards": evidence, "construction": offer["guidance"],
+              "task": "Your last selection repeated the rejected guards. You may construct a candidate from your "
+                      "existing numeric fields and digit checks. Choose the exact field count admitted by the brief. "
+                      "Choose any remaining integer comparisons that must raise ValueError, using the available "
+                      "operands. The result is your original arithmetic. Choose abstain if this construction cannot "
+                      "express your intention."}
+    return prompt, {"anyOf": [offer["form"], _object({"outcome": {"enum": ["abstain"]}, "reason": _REASON})]}, offer
+
+
 def _after_experiment(decision, question, form, functions, reconsider, directory, result, model_key, chat, prior, contributors):
     """Let a redesign author attempt one executable construction before redrawing the project."""
     if not reconsider or decision is None or decision["value"]["outcome"] != "redesign":
@@ -556,9 +587,22 @@ def _revise_guards(question, form, decision, functions, name, directory, result,
     contributors.append(decision["identity"])
     selected = _ask_scoped(directory, result, model_key, chat, name, prompt, reply_form, [*prior, *contributors],
                            operation="project_behavior_guards")
-    if selected is not None:
-        record["guard_selection"] = project_behavior_inquiry._design_selection(selected)
-    return selected, contributors
+    if selected is None:
+        return None, contributors
+    record["guard_selection"] = project_behavior_inquiry._design_selection(selected)
+    planned = warrant_construction(prompt, selected, record, functions)
+    if planned is None:
+        return selected, contributors
+    request, construction_form, offer = planned
+    record["repeated_guards"] = request["repeated_guards"]
+    contributors.append(selected["identity"])
+    choice = _ask_scoped(directory, result, model_key, chat, name, request, construction_form, [*prior, *contributors],
+                         operation="project_behavior_guard_construction")
+    if choice is not None:
+        record["warrant_selection"] = project_behavior_inquiry._design_selection(choice)
+        if choice["value"]["outcome"] == "construct":
+            record["lowered_warrant_selection"] = project_guard_construction.lower(offer, choice["value"])
+    return choice, contributors
 
 
 def _branch_after_refusal(revision, current, frame):
@@ -685,9 +729,10 @@ def revise(brief, basis, directory, result, model_key, chat, guide, *, learning_
         result["behavior_revision"]["signature_scope_budget"] = remaining
         result["behavior_revision"]["retained_construction_budget"] = remaining
         result["behavior_revision"]["guard_revision_budget"] = remaining
+        result["behavior_revision"]["guard_construction_budget"] = remaining
     budget = remaining + int(retry_remaining and reconsider_objection)
     result["behavior_revision"].update(decision_budget=len(basis["targets"]), inquiry_budget=budget,
-                                       call_budget=len(basis["targets"]) + budget + (7 * remaining if reconsider_objection else 0))
+                                       call_budget=len(basis["targets"]) + budget + (8 * remaining if reconsider_objection else 0))
     if retry_remaining:
         result["behavior_revision"]["refusal_retry_budget"] = 1
     experiment_authors = []
@@ -715,10 +760,13 @@ def revise(brief, basis, directory, result, model_key, chat, guide, *, learning_
         identity = call["identity"]
         identities.append(identity)
         value = call["value"]
+        if value["outcome"] == "construct":
+            value = result["behavior_revision"]["construction"]["lowered_warrant_selection"]
         if value["outcome"] == "express":
             construction = result["behavior_revision"]["construction"]
             value, check = _check_formula(name, value, construction, functions)
-            check_field = next(field for key, field in (("guard_selection", "guard_check"), ("discrepancy_selection", "discrepancy_check"),
+            check_field = next(field for key, field in (("warrant_selection", "warrant_check"), ("guard_selection", "guard_check"),
+                                                        ("discrepancy_selection", "discrepancy_check"),
                                                         ("retained_selection", "retained_check"), ("operands", "operand_check"),
                                                         ("formula", "formula_check")) if key in construction)
             construction[check_field] = check

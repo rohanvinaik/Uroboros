@@ -74,6 +74,7 @@ def _replay_parser(row, wire, original, model, previous=None):
     request = row.get("request")
     payload = wire["request"]
     question = probe._question(payload)
+    offer = None
     if any(question[key] != original[key] for key in probe.HELD):
         raise ValueError("parser_score:wrong_declaration")
     if request and (request["payload"] != payload or (wire["endpoint"], wire["api"]) != (request["endpoint"], request["api"])):
@@ -94,6 +95,16 @@ def _replay_parser(row, wire, original, model, previous=None):
         _check_signature_discrepancy(question, previous)
     elif row["operation"] == probe.PARSER_GUARDS:
         _check_guard_revision(question, payload, previous)
+    elif row["operation"] == probe.PARSER_GUARD_CONSTRUCTION:
+        from uroboros.harness import project_behavior_repair
+
+        if previous is None or previous["operation"] != probe.PARSER_GUARDS or previous["outcome"] != "admitted":
+            raise ValueError("parser_score:guard_construction_changed")
+        prior = probe._question(previous["request"]["payload"])
+        planned = project_behavior_repair.warrant_construction(prior, previous, {"selection": prior["prose_refusal"]["selection"]}, _declarations(prior))
+        if planned is None or candidate_key(planned[0]) != candidate_key(question) or planned[1] != payload["format"]["properties"]["answer"]:
+            raise ValueError("parser_score:guard_construction_changed")
+        offer = planned[2]
     answer = {"origin": row.get("identity"), "seat": row["outcome"]}
     if row["outcome"] != "admitted":
         return {**answer, "disposition": "seat:" + row["outcome"], "readability": "unmeasured"}
@@ -108,17 +119,25 @@ def _replay_parser(row, wire, original, model, previous=None):
     if selected["outcome"] != "admitted" or candidate_key(selected["value"]) != candidate_key(row["value"]):
         raise ValueError("parser_score:seat_changed")
     # The scoped return study uses the same behavior compiler and GSE reader.
-    if selected["value"]["outcome"] == "express":
+    choice = selected["value"]
+    lowered = None
+    if offer is not None and choice["outcome"] == "construct":
+        from uroboros.harness import project_guard_construction
+
+        lowered = project_guard_construction.lower(offer, choice)
+    if choice["outcome"] == "express" or lowered is not None:
         # Earlier measured revisions predate the formula seat and never select it.
         from uroboros.harness import project_formula
 
         try:
-            behavior = project_formula.lower(selected["value"])
+            behavior = project_formula.lower(lowered if lowered is not None else choice)
         except project_formula.FormulaSyntaxError as error:
             assessment = {"readable": False, "residuals": [{"code": "project:formula_syntax", "function": frame["function"], "field": error.field}]}
         else:
             assessment = scoped._result(frame, {**selected, "value": behavior})
-        assessment = {**assessment, "disposition": "express", "choice": selected["value"]}
+        assessment = {**assessment, "disposition": choice["outcome"], "choice": choice}
+        if lowered is not None:
+            assessment["lowered_formula"] = lowered
     else:
         assessment = scoped._result(frame, selected)
         if row["operation"] == probe.PARSER_SIGNATURE_REPAIR and selected["value"]["outcome"] == "change_interface":

@@ -206,6 +206,30 @@ def test_edited_bool_value_cannot_stand_for_an_integer_in_the_raw_answer(tmp_pat
         score.score(folder)
 
 
+@pytest.mark.parametrize("final", [{"outcome": "construct", "field_count": 3, "comparisons": []}, ABSTAIN])
+def test_repeated_partial_operation_findings_open_a_structural_construction(tmp_path, monkeypatch, final):
+    folder = tmp_path / "repeated"
+    field = "component(text, '|', 1)"
+    digits = f"ascii_decimal({field}, 4)"
+    unchecked = {"outcome": "express", "refuse_when": ["not " + digits, digits], "result": f"integer({field})"}
+    _after_operand_redesign(folder, monkeypatch, KEEP, unchecked, unchecked, final)
+    measured = json.loads((folder / "probe.json").read_bytes())["arms"]["inquiry"]
+    repeated, last = score.score(folder)["arms"]["inquiry"]["parser_choices"][-2:]
+    assert repeated["choice"] == unchecked and repeated["operation"] == probe.PARSER_GUARDS
+    assert last["operation"] == probe.PARSER_GUARD_CONSTRUCTION and last["origin"] != repeated["origin"]
+    assert last["choice"] == final and last["readability"] == ("readable" if final["outcome"] == "construct" else "unmeasured")
+    assert measured["final_construction"]["identity"] == last["origin"]
+    if final["outcome"] == "construct":
+        assert last["lowered_formula"]["result"] == unchecked["result"]
+
+        def change_previous(prompt):
+            prompt["repeated_guards"]["reply_sha256"] = "0" * 64
+
+        _rewrite_request(folder, probe.PARSER_GUARD_CONSTRUCTION, change_previous)
+        with pytest.raises(ValueError, match="guard_construction_changed"):
+            score.score(folder)
+
+
 def test_stopped_without_a_replacement_keeps_readability_unmeasured(tmp_path, monkeypatch):
     folder = tmp_path / "measurement"
     _run(folder, monkeypatch, {"outcome": "abstain", "reason": "No change."})
