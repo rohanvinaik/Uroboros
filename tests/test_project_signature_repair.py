@@ -81,7 +81,6 @@ def test_named_change_reaches_whole_design_as_a_proposal(tmp_path):
 
 
 @pytest.mark.parametrize(("selection", "code"), [
-    (_change(CURRENT), "project:unchanged_signature"),
     (_change({**CURRENT, "parameters": CURRENT["parameters"] * 2}), "project:invalid_signature_change"),
     (STOP, "project:behavior_revision_abstained"),
 ])
@@ -119,3 +118,66 @@ def test_a_previous_author_identity_cannot_decide_the_new_question(tmp_path, mon
     result = _run(tmp_path, KEEP, STOP)
     assert result["code"] == "project:behavior_revision_reused_identity"
     assert result["calls"][-1]["operation"] == operation and not result["confirmations"]
+
+
+def _edit(field, **fields):
+    return {"outcome": "change_interface", "edit": {"field": field, **fields}, "reason": "A binding must change."}
+
+
+@pytest.mark.parametrize(("selection", "code"), [
+    ({"outcome": "express", "refuse_when": [], "result": "size(word)"}, "project:ready"),
+    ({"outcome": "express", "refuse_when": [], "result": "integer(word)"}, "project:semantic_residual"),
+    (STOP, "project:behavior_revision_abstained"),
+])
+def test_exact_signature_contradiction_opens_one_real_construction(tmp_path, selection, code):
+    result = _run(tmp_path, _change(CURRENT), selection, PUBLIC, AGREE, AGREE, AGREE)
+    assert result["code"] == code, result["residuals"]
+    record = result["behavior_revision"]["construction"]
+    proof = record["signature_discrepancy"]
+    assert proof["current"] == proof["proposed"] == CURRENT
+    assert proof["code"] == "project:unchanged_signature" and proof["proposal"] == record["scope_decision"]
+    assert record["discrepancy_selection"]["selection"] == selection
+    seats = {c["operation"]: c for c in result["calls"]}
+    terminal = seats["project_behavior_signature_repair"]
+    assert record["discrepancy_selection"]["origin"] == terminal["identity"]
+    assert "project_behavior_retained" not in seats
+    earlier, current = [call["request"]["payload"]["format"]["properties"]["answer"] for call in (seats["project_behavior_operands"], terminal)]
+    assert earlier["anyOf"][0] == current["anyOf"][0] and not local_calls.matches(_change(CURRENT), current)
+    if selection["outcome"] == "express":
+        assert record["discrepancy_check"]["outcome"] == ("readable" if code == "project:ready" else "refused")
+    if code == "project:ready":
+        assert result["proposal"]["helpers"][0]["prose"] == "Return typed result: size(word)"
+
+
+def test_edit_is_a_new_authors_request_to_whole_design(tmp_path):
+    result = _run(tmp_path, _change(CURRENT), _edit("return_type", value="str"), STOP)
+    assert result["code"] == "project:translation_abstained"
+    changed, whole = result["calls"][-2:]
+    handoff = json.loads(whole["request"]["payload"]["messages"][0]["content"])["behavior_redesign"]
+    assert changed["operation"] == "project_behavior_signature_repair"
+    assert handoff["requested_by"] == changed["identity"] and handoff["requested_signature"] == {**CURRENT, "return_type": "str"}
+
+
+def test_only_material_changes_reach_signature_validation():
+    first = CURRENT["parameters"][0]
+    second = {"name": "count", "type": "int"}
+    original = {**CURRENT, "parameters": [first, second]}
+    options = [
+        (_edit("name", value="short"), {**original, "name": "short"}),
+        (_edit("parameter_name", parameter="word", value="other_text"), {**original, "parameters": [{**first, "name": "other_text"}, second]}),
+        (_edit("parameter_type", parameter="count", value="bool"), {**original, "parameters": [first, {**second, "type": "bool"}]}),
+        (_edit("parameters", value=[second]), {**original, "parameters": [second]}),
+        (_edit("swap", parameter="word", other="count"), {**original, "parameters": [second, first]}),
+    ]
+    for choice, expected in options:
+        assert project_signature_repair.interface_after_edit(original, choice) == (expected, None)
+    for same in (_edit("name", value=original["name"]), _edit("return_type", value="int"), _edit("parameters", value=original["parameters"]),
+                 _edit("parameter_name", parameter="word", value="word"), _edit("parameter_type", parameter="word", value="str"),
+                 _edit("swap", parameter="word", other="word"), {}, None):
+        assert project_signature_repair.interface_after_edit(original, same) == (None, "project:invalid_signature_edit")
+    assert project_signature_repair.interface_after_edit(original, _edit("parameter_name", parameter="word", value="count")) == (None, "project:invalid_signature_change")
+    assert original["parameters"] == [{"name": "word", "type": "str"}, {"name": "count", "type": "int"}]
+    for name in ("x", "x" * 64):
+        schema = project_signature_repair._different_name(name)
+        for other in ("x", "y", "x1", "_invalid", "Q" * 64, "z" * 65):
+            assert local_calls.matches(other, schema) == (other != name and other[0].isalpha() and len(other) <= 64)

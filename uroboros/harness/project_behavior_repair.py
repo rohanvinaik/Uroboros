@@ -19,7 +19,9 @@ expression. A freshly reproduced operand-type or call-signature failure can
 open one further expression with type-constrained operands. The ordinary
 compiler, review and confirmation still apply. A redesign at that operand
 seat can be scoped to a specific signature change. Keeping the declaration
-opens one construction under its original typed expression form.
+opens one construction under its original typed expression form. An exact
+signature repeat can instead prompt one alternative between an executable
+formula, a concrete binding edit, and abstention.
 The original design alternatives remain available throughout. A zero design
 inquiry budget preserves the decision-only wire. The driver returns a
 candidate, a request for a new design, or a named stop. The caller
@@ -472,6 +474,8 @@ def _scope_redesign(prompt, form, decision, result_type, name, directory, result
     record["scope_decision"] = project_behavior_inquiry._design_selection(scope)
     if scope["value"]["outcome"] == "change_interface":
         change, code = project_signature_repair.changed_signature(record["current_signature"], scope["value"])
+        if code == "project:unchanged_signature":
+            return _repair_signature_discrepancy(scope_request, form, scope, name, directory, result, model_key, chat, prior, contributors)
         if code:
             result["residuals"].append({"code": code, "function": name})
             return None, contributors
@@ -484,6 +488,25 @@ def _scope_redesign(prompt, form, decision, result_type, name, directory, result
                          [*prior, *contributors], operation="project_behavior_retained")
     if choice is not None:
         record["retained_selection"] = project_behavior_inquiry._design_selection(choice)
+    return choice, contributors
+
+
+def _repair_signature_discrepancy(prompt, operand_form, scope, name, directory, result, model_key, chat, prior, contributors):
+    record = result["behavior_revision"]["construction"]
+    question, form = project_signature_repair.discrepancy_question(prompt, scope, operand_form)
+    record["signature_discrepancy"] = question["signature_discrepancy"]
+    contributors.append(scope["identity"])
+    choice = _ask_scoped(directory, result, model_key, chat, name, question, form, [*prior, *contributors],
+                         operation="project_behavior_signature_repair")
+    if choice is None:
+        return None, contributors
+    record["discrepancy_selection"] = project_behavior_inquiry._design_selection(choice)
+    if choice["value"]["outcome"] == "change_interface":
+        signature, code = project_signature_repair.interface_after_edit(record["current_signature"], choice["value"])
+        if code:
+            result["residuals"].append({"code": code, "function": name})
+            return None, contributors
+        record["requested_signature"] = signature
     return choice, contributors
 
 
@@ -643,7 +666,9 @@ def revise(brief, basis, directory, result, model_key, chat, guide, *, learning_
         if value["outcome"] == "express":
             construction = result["behavior_revision"]["construction"]
             value, check = _check_formula(name, value, construction, functions)
-            check_field = "retained_check" if "retained_selection" in construction else "operand_check" if "operands" in construction else "formula_check"
+            check_field = next(field for key, field in (("discrepancy_selection", "discrepancy_check"),
+                                                        ("retained_selection", "retained_check"), ("operands", "operand_check"),
+                                                        ("formula", "formula_check")) if key in construction)
             construction[check_field] = check
             if value is None:
                 result["residuals"].extend(check["residuals"])
@@ -657,7 +682,8 @@ def revise(brief, basis, directory, result, model_key, chat, guide, *, learning_
             if value["outcome"] in ("redesign", "change_interface"):
                 carry = _checked_prefix(basis, prefix, functions, directory, result)
                 return {"outcome": "redesign", "reason": value["reason"], "function": name, "author": identity,
-                        **({"requested_signature": value["signature"]} if value["outcome"] == "change_interface" else {}),
+                        **({"requested_signature": result["behavior_revision"]["construction"]["requested_signature"]}
+                           if value["outcome"] == "change_interface" else {}),
                         **({"earlier_hypotheses": carry} if carry else {})}
             return {"outcome": value["outcome"], "reason": value["reason"]}
         if "return_type" in value:
