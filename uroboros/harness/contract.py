@@ -1614,7 +1614,12 @@ def _emitted_names(members: list) -> list:
 
 
 def contract_digest(source: dict) -> str:
-    """The identity recorded when admitting this exact filled contract."""
+    """The admission and repair identity, omitting the separately recorded writer test view."""
+    if any(kind == "function" and "writer_test_view" in node for _, kind, node, _ in elements(source)):
+        source = copy.deepcopy(source)
+        for _, kind, node, _ in elements(source):
+            if kind == "function":
+                node.pop("writer_test_view", None)
     return hashlib.sha256(json.dumps(source, sort_keys=True).encode()).hexdigest()
 
 
@@ -1933,7 +1938,7 @@ def _flat_scope(members: list, names: dict) -> list:
         flat = {"function": node["function"], "doc": node.get("doc"), "intent_test": intent, "objects": objects, "combines": [child["function"] for child in below], "signature": None, "code": None}
         if "ast_template" in node and "archetype" not in node:  # an archetype's template is re-expanded at seating
             flat["ast_template"] = copy.deepcopy(node["ast_template"])
-        for key in ("domain", "premises", "archetype"):
+        for key in ("domain", "premises", "archetype", "writer_test_view"):
             if key in node:
                 flat[key] = copy.deepcopy(node[key])
         out.append(flat)
@@ -2193,6 +2198,16 @@ def call_context(contract: dict, qualname: str) -> dict | str:
     from . import writer_intent
 
     intent = writer_intent.project(contract, qualname)
+    intent_test = node["intent_test"]
+    view = node.get("writer_test_view")
+    if intent and intent.get("operations") and isinstance(view, dict) and view.get("restatement") == intent["restatement"]:
+        from .teaching import WRITER_SAMPLE_BYTES
+
+        digest = hashlib.sha256(intent_test["source"].encode()).hexdigest()
+        sample, omitted = view.get("source"), view.get("omitted_cases")
+        if (digest == view.get("full_source_sha256") and isinstance(sample, str)
+                and 0 < len(sample.encode()) <= WRITER_SAMPLE_BYTES and type(omitted) is int and omitted > 0):
+            intent_test = {**intent_test, "source": sample, "source_view": {"full_source_sha256": digest, "omitted_cases": omitted}}
     notes: dict = {}
     if "archetype" in node:
         from . import archetypes
@@ -2218,7 +2233,7 @@ def call_context(contract: dict, qualname: str) -> dict | str:
             "qualname": qualname,
             "name": node["function"],
             "doc": node["doc"],
-            "intent_test": node["intent_test"],
+            "intent_test": intent_test,
             "objects": [_object_view(n, q) for q, k, n, line in found if k == "object" and line and line[-1] == qualname],
             **({"ast_template": node["ast_template"]} if "ast_template" in node else {}),
             **({"hole_notes": notes} if notes else {}),

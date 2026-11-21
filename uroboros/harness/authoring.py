@@ -395,7 +395,13 @@ def finalize(confirmed_draft: object) -> dict:
             findings.append(_residual(status, "teaching did not cover both signs of intent", qualname))
             continue
         covers = coverage["covers"] + coverage["never"]
-        node["intent_test"] = {"source": teaching.render(taught), "covers": covers}
+        source = teaching.render(taught)
+        node["intent_test"] = {"source": source, "covers": covers}
+        node.pop("writer_test_view", None)
+        if scaffold["kind"] in ("least_sufficient_count", "lower_median"):
+            sample = teaching.writer_sample(taught, source)
+            if sample is not None:
+                node["writer_test_view"] = sample
         node["doc"]["operations"] = [{"category": c["category"], "what": c["subject"]} for c in covers]
     if findings:
         return result

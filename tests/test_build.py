@@ -95,9 +95,22 @@ def test_explicit_operation_frame_reaches_independent_confirmation_and_writer(tm
     finalized = json.loads(call["source"].read_bytes())
     assert contract.contract_verdict(finalized) == "ok"
     assert premises.state(finalized, name) == "known"
-    [role] = contract.call_context(finalized, name)["function"]["writer_intent"]["operations"]
+    context = contract.call_context(finalized, name)["function"]
+    [role] = context["writer_intent"]["operations"]
     assert role["operation"] == operation and role["cell"] == "result"
     assert call["source_expressions"] is True
+    without_view = copy.deepcopy(finalized)
+    original = contract._find(without_view, name)[0]
+    view = original.pop("writer_test_view")
+    assert context["intent_test"]["source"] == view["source"]
+    assert context["intent_test"]["source_view"]["omitted_cases"] > 0
+    assert len(view["source"]) < len(original["intent_test"]["source"])
+    assert contract.contract_digest(without_view) == contract.contract_digest(finalized)
+    assert contract.render_tests(without_view) == contract.render_tests(finalized)
+    assert contract.call_schema(without_view, name) == contract.call_schema(finalized, name)
+    original["writer_test_view"] = view
+    original["intent_test"]["source"] += "\n# changed test source\n"
+    assert "source_view" not in contract.call_context(without_view, name)["function"]["intent_test"]
 
 
 @pytest.mark.parametrize("operation_frames", [False, True])

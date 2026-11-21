@@ -38,6 +38,8 @@ For a confirmed single expression hole under a fixed signature, add `--source-ex
 
 A contract author can give `build` a framed operation for a least-sufficient count or a lower median. The `operation` field supplies the operand roles and source clauses. Every clause must occur in the function prose. Uroboros lowers the proposal to typed premises, asks a separate local call to compare the restatement with the brief, and derives the tests from what was confirmed. The return expression remains for the writer. See the [postcard frame](../experiments/assisted-print-shop/framed-operation.json) and [median frame](../experiments/assisted-median/framed-operation.json).
 
+The writer can see a sample of the generated tests for these operations. `intent_test.source_view` names the full source hash and the number of omitted cases. The contract stores the full test source for verification. If the test source or confirmed restatement changes, the old sample cannot be used.
+
 For a raw prose build, `--operation-frames` lets the local framing call propose one of these operations when the brief supports it. It can also use the ordinary framing path. Structural review and premise confirmation are separate calls.
 
 ```sh

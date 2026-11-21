@@ -1147,6 +1147,51 @@ def render(taught: dict) -> str:
     return _header(taught) + "\n\n" + "\n\n".join(_render_test(taught["function"], test) for test in taught["tests"])
 
 
+WRITER_SAMPLE_BYTES = 6144
+
+
+def _writer_cases(cases: list[dict]) -> list[dict]:
+    shortest: dict[bool, tuple[int, int]] = {}
+    for index, case in enumerate(cases):
+        signed = "raises" in case
+        size = len(json.dumps(case["call"], ensure_ascii=False, separators=(",", ":")).encode("utf-8"))
+        choice = shortest.get(signed)
+        if choice is None or size < choice[0]:
+            shortest[signed] = (size, index)
+    return [cases[index] for index in sorted(index for _size, index in shortest.values())]
+
+
+def writer_sample(taught: dict, source: str) -> dict | None:
+    """Project a bounded representative per test and outcome sign for the writer."""
+    try:
+        digest = taught["digest"]
+        if (
+            not isinstance(digest, str)
+            or re.fullmatch(r"[0-9a-f]{64}", digest) is None
+            or not isinstance(source, str)
+            or source != render(taught)
+        ):
+            return None
+        tests = [{**test, "cases": _writer_cases(test["cases"])} for test in taught["tests"]]
+        omitted = sum(len(test["cases"]) - len(sample["cases"]) for test, sample in zip(taught["tests"], tests, strict=True))
+        if not omitted:
+            return None
+        sampled = render({**taught, "tests": tests})
+        full = source.encode("utf-8")
+        size = len(sampled.encode("utf-8"))
+        if size >= len(full) or size > WRITER_SAMPLE_BYTES:
+            return None
+        ast.parse(sampled)
+    except (AttributeError, KeyError, TypeError, ValueError, SyntaxError, RecursionError):
+        return None
+    return {
+        "source": sampled,
+        "full_source_sha256": hashlib.sha256(full).hexdigest(),
+        "restatement": digest,
+        "omitted_cases": omitted,
+    }
+
+
 def intent_tests(contract: dict, qualname: str, eng: dict | None = None) -> tuple:
     """A function's intent tests, both signs, derived from its confirmed premises: ``("ok", source)`` or ``(code,
     "")`` (the module docstring's codes)."""
