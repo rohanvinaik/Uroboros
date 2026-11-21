@@ -584,6 +584,11 @@ def _writer_reply(call: dict) -> object:
         if source.get("code") == "writer_source:checked":
             return source["typed_reply"]
         raise ValueError("writer_source:unfilled")
+    expression = call.get("source_expression")
+    if isinstance(expression, dict):
+        if call.get("fill") == "filled" and expression.get("code") == "writer_expression:typed":
+            return expression["typed_reply"]
+        raise ValueError("writer_expression:unfilled")
     return json.loads(call["reply"])
 
 
