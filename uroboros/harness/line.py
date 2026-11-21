@@ -1056,7 +1056,7 @@ def premises_unready(unit: object) -> list:
     return [{"function": slip["function"], "why": slip["code"], "detail": slip["detail"]} for slip in contract._authoring_slips(unit)]
 
 
-def execute_line(source, out, model_key, mode, ceiling, *, contract_writer=None, target=None, chat=None, runner=None, repair_render="record", inquiry_budget=0, taste=False, repair_memory_file=None, learning_memory_file=None, learning_budget=0):
+def execute_line(source, out, model_key, mode, ceiling, *, contract_writer=None, target=None, chat=None, runner=None, repair_render="record", inquiry_budget=0, taste=False, repair_memory_file=None, learning_memory_file=None, learning_budget=0, source_expressions=False):
     """Run the production adapters and write the rounds, escalations, completeness map, and the questions or the
     optional placement result, to ``out/line.json``.
 
@@ -1201,6 +1201,7 @@ def execute_line(source, out, model_key, mode, ceiling, *, contract_writer=None,
             learning_memory=learned,
             learning_budget=learning_budget,
             compact_writer=repair_render == "compact",
+            source_expressions=source_expressions,
         )
         if replay_of:
             result["replay_of"] = replay_of

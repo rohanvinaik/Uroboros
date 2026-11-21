@@ -134,6 +134,8 @@ The [professional engineering discipline](<../../../Projects/rohan-vinaik.github
 
 **Unit certificate placement, part of step 6.** The checked postcard certificate records `modulo` qualifications. Its placement failure reproduced because the adapter passed `floor` to the installed Detective API, which rejects that keyword. The adapter now calls the installed API with supported qualifications and retains a separately recorded archival floor. The regression verifies rollback after a partial ledger write and retry to Git with the saved `modulo` fields intact. The current-engine check also tests explicit empty and unrecorded qualifications. An older engine that cannot accept a supplied `modulo` returns a named refusal without writing. Multi-module Git placement and inference-disabled restore of delivered code remain separate obligations.
 
+**Optional first source expression, part of step 4.** The installed `request --source-expressions` and `line --source-expressions` select one eligible Ollama expression fill. The model sees the same confirmed obligations and a fixed Python scaffold. The existing source bridge supplies the ordinary typed reply, with the exact request, raw expression and named bridge disposition retained. The line still runs candidate checks. The installed preview on the postcard showed the same two confirmed relations in both reply formats. This increment makes the expression representation independently selectable. Operation roles at the cell boundary, repair-time expression selection and the live comparison remain open.
+
 ## Design details
 
 ### Initial implementation

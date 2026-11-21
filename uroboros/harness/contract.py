@@ -3591,6 +3591,7 @@ def play(
     learning_memory: dict | None = None,
     learning_budget: int = 0,
     compact_writer: bool = False,
+    source_expressions: bool = False,
 ) -> dict:
     """Play a contract through the model: one call per unwritten function, bottom-up, each answer filled into the
     contract, and the contract saved after every call (``out_dir/contract.json``: a run started from it asks only for
@@ -3634,7 +3635,13 @@ def play(
     and handed nothing back (a failed check with nothing handed back is handed back ``intent:unchecked``); any other
     ending records ``False``. Its ``sandbox`` is ``detective.sandbox_state()``, whether Detective's runs are contained. ``chat`` stands in for the wire in tests, and ``runner`` for Detective's CLI.
     """
-    from . import learning, learning_questions, writer_repair, writer_source
+    from . import (
+        learning,
+        learning_questions,
+        writer_expression,
+        writer_repair,
+        writer_source,
+    )
 
     if type(learning_budget) is not int or not 0 <= learning_budget <= 8:
         return {"outcome": "learning_budget_invalid", "done": False, "skipped": [], "exit_code": 2}
@@ -3787,6 +3794,11 @@ def play(
                     repair = {**(repair or {}), "rejected": [*rejected, rejected_reply]}
                 brief = {**brief, "source_repair": writer_source.feedback(source_entry, source_basis, out_dir.name)}
                 request = call_payload(contract, qualname, model, api, repair, writer_brief=brief)
+        if reply is None and source_expressions and not (repair or {}).get("ending") and isinstance(request, dict):
+            expression = writer_expression.plan(contract, qualname, model, api, request)
+            if expression["code"] == writer_expression.READY:
+                expression_entry, reply = writer_expression.attempt(send, endpoint, api, timeout_s, contract, qualname, expression)
+                entries.append(expression_entry)
         if reply is None:
             if isinstance(request, str):
                 code = request
@@ -4054,6 +4066,7 @@ def main(argv: list | None = None) -> int:
     request = commands.add_parser("request")
     request.add_argument("contract")
     request.add_argument("function")
+    request.add_argument("--source-expressions", action="store_true", help="preview the eligible first Python expression request")
     run = commands.add_parser("play")
     run.add_argument("contract")
     run.add_argument("--out", required=True)
@@ -4083,6 +4096,7 @@ def main(argv: list | None = None) -> int:
     from .line import REPAIR_RENDERS
 
     line.add_argument("--repair-render", choices=REPAIR_RENDERS, default="record")
+    line.add_argument("--source-expressions", action="store_true", help="offer an eligible first fill as one Python expression")
     line.add_argument("--inquiry-budget", type=int, default=0, choices=range(9), help="bounded compiler/runtime inquiry calls per repair")
     line.add_argument("--taste", action="store_true", help="investigate optional form improvements after behavioral admission")
     line.add_argument("--repair-memory", help="reuse matching evidence from an earlier run's repair-memory.json")
@@ -4209,6 +4223,7 @@ def main(argv: list | None = None) -> int:
             repair_memory_file=Path(args.repair_memory) if args.repair_memory else None,
             learning_memory_file=Path(args.learning_memory) if args.learning_memory else None,
             learning_budget=args.learning_budget,
+            source_expressions=args.source_expressions,
         )
         from .line import do_this
 
@@ -4290,10 +4305,17 @@ def main(argv: list | None = None) -> int:
                 print(f"  {key} {name}")
         return 0
     record = MODELS[args.model]
-    result = call_payload(contract, args.function, record, wire.resolve_api(record["api"]))
+    api = wire.resolve_api(record["api"])
+    result = call_payload(contract, args.function, record, api)
     if isinstance(result, str):
         print(result)
         return 2
+    if args.source_expressions:
+        from . import writer_expression
+
+        expression = writer_expression.plan(contract, args.function, record, api, result)
+        result = expression.get("request", result)
+        result["source_expression"] = expression["code"]
     print(json.dumps(result, indent=1, ensure_ascii=False))
     return 0
 
