@@ -1339,6 +1339,18 @@ def _conditions_ok(conditions: object, params: set) -> bool:
     return True
 
 
+EXACT_RESULT_TYPES = frozenset({"int", "str"})
+
+
+def _relation_result_type(expression: ast.expr) -> str | None:
+    """Recognize the closed result-type predicate, without admitting general reflection."""
+    match expression:
+        case ast.Compare(left=ast.Call(func=ast.Name(id="type"), args=[ast.Name(id="result")], keywords=[]),
+                         ops=[ast.Is()], comparators=[ast.Name(id=kind)]) if kind in EXACT_RESULT_TYPES:
+            return kind
+    return None
+
+
 def _relation_ok(holds: object, names: set, inputs: set | frozenset = frozenset()) -> bool:
     """A relation's expression (pure): it parses as one expression and reads only the given names, ``result``,
     ``raised``, allowlisted builtins, ``RELATION_NAMES``, its own comprehension variables and ``after.<input>`` for a
@@ -1352,6 +1364,8 @@ def _relation_ok(holds: object, names: set, inputs: set | frozenset = frozenset(
         tree = ast.parse(holds, mode="eval")
     except SyntaxError:
         return False
+    if _relation_result_type(tree.body) is not None:
+        return True
     after = {
         id(node.value) for node in ast.walk(tree)
         if isinstance(node, ast.Attribute) and isinstance(node.value, ast.Name) and node.value.id == RELATION_AFTER and node.attr in inputs and isinstance(node.ctx, ast.Load)
@@ -1451,6 +1465,12 @@ DERIVED_KEYS = ("call", "expected", "clause", "provenance", "witness")
 DERIVED_PROVENANCE = ("premise", "judge")
 
 
+def _derived_type(expected: str) -> str | None:
+    """An exact return-type obligation rather than a comparison with a literal."""
+    prefix, _, kind = expected.partition(":")
+    return kind if prefix == "type" and kind in EXACT_RESULT_TYPES else None
+
+
 def _derived_ok(derived: object) -> bool:
     """A function's derived intent tests (docs/ARCHITECTURE.md, The build, items 1, 2 and 8): obligations decided at
     one of Detective's witnesses, each ``{"call": "<f(...)>", "expected": "<Python literal>", "clause": "<the premise
@@ -1458,7 +1478,7 @@ def _derived_ok(derived: object) -> bool:
     ``premise`` items were computed from confirmed premises and need no confirmation; ``judge`` items, read by the
     first stage's model judge, are ``confirm`` questions until the teacher ratifies them. ``expected`` is a Python
     literal or ``raises:<ExceptionName>``, either one negated by a ``!=`` prefix where the premises refute the
-    observed outcome but entail none."""
+    observed outcome but entail none. A ``type:<name>`` obligation requires an exact built-in return type."""
     if not isinstance(derived, list):
         return False
     for item in derived:
@@ -1469,7 +1489,7 @@ def _derived_ok(derived: object) -> bool:
         try:
             call = ast.parse(item["call"], mode="eval").body
             expected = item["expected"].removeprefix("!=")
-            if _derived_raises(expected) is None:
+            if _derived_type(item["expected"]) is None and _derived_raises(expected) is None:
                 ast.literal_eval(expected)
         except (SyntaxError, ValueError):
             return False
@@ -1496,6 +1516,9 @@ def _derived_test(function: str, i: int, item: dict) -> str:
     return; a refuted one (``!=raises:<Name>``) by failing when exactly that class is raised. No import is needed."""
     doc = ("Computed from the confirmed premise: " if item["provenance"] == "premise" else "Derived by the judge from: ") + item["clause"]
     head = f"def test_{function}_derived_{i}():\n    {doc!r}\n"
+    required_type = _derived_type(item["expected"])
+    if required_type is not None:
+        return head + f"    import builtins\n    assert builtins.type({item['call']}) is builtins.{required_type}\n"
     negated = item["expected"].startswith("!=")
     expected = item["expected"].removeprefix("!=")
     raised = _derived_raises(expected)

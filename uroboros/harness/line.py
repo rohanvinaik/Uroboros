@@ -894,6 +894,8 @@ def _observe_repair_failure(played, unit, qualname, reply, observations):
         test = record["id"]
         judged = judgments.get(test, {})
         row = {"test": test, "call": record["call"], "observed": record["observed"], **judged}
+        if "result_type" in record:
+            row["result_type"] = record["result_type"]
         checks.append(row)
         if code == "checked" and judged.get("verdict", "").startswith("contradicts:"):
             witnesses.append(row)

@@ -144,6 +144,8 @@ The [professional engineering discipline](<../../../Projects/rohan-vinaik.github
 
 **Median workload, steps 3 and 7.** The [frozen brief](../experiments/assisted-median/request.txt) chooses the lower median for even sizes, requires `ValueError` on empty input, and preserves multiplicities, exact integers and input order. Copying and sorting or selecting a rank both satisfy the stated operation. The [independent checker](../experiments/assisted-median/check.py) uses the standard library's lower median and checks the input after the call. An independent rank-counting function passed 96 points. Upper median, Boolean, float, input reordering and empty return variants were rejected. That is evidence for the fixture only. The assisted and autonomous runs remain open.
 
+**Confirmed exact result type, part of step 3.** An authored relation may state `type(result) is int` or `type(result) is str`. The compiler recognizes the complete expression as a typed obligation over returns and admits no general use of `type`. The confirmed restatement fixes the obligation. The initial writer sees its named relation and type, and the sandbox preserves the actual built-in type of a freshly observed primitive value. The derived test for `type:int` compares the runtime type by identity. The regression accepts `1`, rejects `True`, `1.0` and an integer subclass, and keeps older pins with no typed provenance unresolved. Legacy Detective pin reobservation, automatic prose authoring for property-only operations and candidate-role projection into the cell still need their own production checks.
+
 ## Design details
 
 ### Initial implementation

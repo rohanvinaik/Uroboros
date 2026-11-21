@@ -47,7 +47,15 @@ def asserted_call(observation: object, qualname: str) -> str | None:
 
 
 def _direct_call(test: ast.expr) -> ast.Call | None:
-    """Accept a direct truth test or a single comparison against literal data."""
+    """Accept a direct truth test, literal comparison or generated exact-type assertion."""
+    match test:
+        case ast.Compare(
+            left=ast.Call(func=ast.Attribute(value=ast.Name(id="builtins"), attr="type"), args=[ast.Call() as call], keywords=[]),
+            ops=[ast.Is()], comparators=[ast.Attribute(value=ast.Name(id="builtins"), attr=kind)],
+        ):
+            from .contract import EXACT_RESULT_TYPES
+
+            return call if kind in EXACT_RESULT_TYPES else None
     if isinstance(test, ast.UnaryOp) and isinstance(test.op, ast.Not):
         test = test.operand
     if isinstance(test, ast.Call):

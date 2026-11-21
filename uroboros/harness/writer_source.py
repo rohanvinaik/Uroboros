@@ -130,7 +130,8 @@ def _check(unit, qualname, reply, calls):
         else:
             checks.append({"call": call, "code": observed["code"]})
     code, judgments = premises.decide_records(unit, qualname, records)
-    checks.extend({"call": row["call"], "observed": row["observed"], **judgments.get(row["id"], {})} for row in records)
+    checks.extend({"call": row["call"], "observed": row["observed"], **judgments.get(row["id"], {}),
+                   **({"result_type": row["result_type"]} if "result_type" in row else {})} for row in records)
     if code == "checked" and any(j["verdict"].startswith("contradicts:") for j in judgments.values()):
         return _CODE + "contradicts", checks
     if code != "checked" or len(judgments) != len(calls) or any(j["verdict"] != "entailed" for j in judgments.values()):

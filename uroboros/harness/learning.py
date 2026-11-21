@@ -193,12 +193,17 @@ def _record(record: object) -> dict:
     if not isinstance(observed, dict):
         raise ValueError("learning:observation_missing")  # noqa: TRY004 — malformed record; validation API uses ValueError
     if set(observed) == {"returns"}:
-        outcome = {"returns": _literal_repr(_literal(observed["returns"]))}
+        value = _literal(observed["returns"])
+        outcome = {"returns": _literal_repr(value)}
+        result_type = record.get("result_type")
+        if "result_type" in record and result_type != type(value).__name__:
+            raise ValueError("learning:observation_type_mismatch")
     elif set(observed) == {"raises"}:
         outcome = {"raises": _exception(observed["raises"])}
+        result_type = None
     else:
         raise ValueError("learning:observation_invalid")
-    return {"id": record["id"], "call": call, "observed": outcome}
+    return {"id": record["id"], "call": call, "observed": outcome, **({"result_type": result_type} if result_type is not None else {})}
 
 
 def observation_record(observation: object, call: str) -> dict | str:
@@ -440,6 +445,10 @@ def observe(unit: dict, qualname: str, reply: object, call: str) -> dict:
     record = observation_record(observation, call)
     if isinstance(record, str):
         return {"status": "unresolved", "code": record, "observation": observation, 'representation': representation}
+    if "returns" in record["observed"]:
+        compiled = premises.compile_premises(unit, qualname)
+        if isinstance(compiled, dict) and any("result_type" in relation for relation in compiled["relations"]):
+            record["result_type"] = observation["value"]["type"]
     return {"status": "observed", "record": record, "observation": observation, 'representation': representation}
 
 

@@ -507,9 +507,11 @@ def compile_premises(contract: dict, qualname: str) -> dict | str:
             return f"{UNCOMPILABLE}relation:{relation['id']}:{problem.partition(':')[0]}"
         effect = bool(_after(relation["holds"]))  # an effect is always a property, whatever its form
         defines, opened = (None, None) if effect else _defines(relation["holds"])
+        result_type = contracts._relation_result_type(ast.parse(relation["holds"], mode="eval").body)
         relations.append({
             "id": relation["id"], "when": [list(c) for c in relation["when"]], "holds": relation["holds"], "defines": defines, "open": opened,
             "refusal": None if effect else _refusal(relation["holds"], relation["when"]), "clause": relation["clause"], "formula": formula, "effect": effect,
+            **({"result_type": result_type} if result_type is not None else {}),
         })
     return {
         "qualname": qualname,
@@ -644,6 +646,8 @@ def _relation_words(relation: dict) -> str:
         return f"the result is {relation['defines']}"
     if relation.get("effect"):
         return f"this effect holds: {relation['holds']}"
+    if "result_type" in relation:
+        return f"if it returns, its exact built-in Python return type is {relation['result_type']}"
     return f"this holds: {relation['holds']}"
 
 
@@ -930,7 +934,7 @@ def _premise_failed(error):
     return {"applies": True, "holds": None, "error": f"relations_failed:{kind}", "detail": f"{type(error).__name__}: {error}"[:300]}
 
 
-def _premise_case(relations, names):
+def _premise_case(relations, names, observed_type=None):
     """Every relation at one call. A definition compares the result with the value it defines by type and value
     (``_premise_same``); a property keeps Python's own semantics. A refusal relation first gives its condition; where one holds, no definition
     applies, and where one is SILENT neither it nor any definition applies (whether the call is refused is open, so
@@ -992,6 +996,15 @@ def _premise_case(relations, names):
                 # Whether this call is refused is open, so a raise here is open too: no property may agree with it.
                 verdicts[relation["id"]] = {"applies": False, "silent": True}
                 continue
+            if "result_type" in relation:
+                if names["raised"] is not None:
+                    verdicts[relation["id"]] = {"applies": False}
+                    continue
+                if observed_type is None:
+                    verdicts[relation["id"]] = {"applies": True, "holds": None, "error": "relations_failed:result_type_unobserved"}
+                    continue
+                verdicts[relation["id"]] = {"applies": True, "holds": observed_type == relation["result_type"]}
+                continue
             value = eval(relation["holds"], dict(names))
             if value is _PREMISE_SILENT:
                 verdicts[relation["id"]] = {"applies": False, "silent": True}
@@ -1017,7 +1030,9 @@ def _premise_relations(spec, space):
                 names["result"] = _premise_ast.literal_eval(case["result"])
             except (ValueError, TypeError, SyntaxError, MemoryError, RecursionError):
                 pass  # no literal returned: a relation that reads the result cannot be evaluated
-        out.append(_premise_case(spec["relations"], names))
+        observed_type = case.get("result_type")
+        actual_type = observed_type if observed_type is not None and "result" in names and type(names["result"]).__name__ == observed_type else None
+        out.append(_premise_case(spec["relations"], names, actual_type))
     return out
 
 
@@ -1256,13 +1271,16 @@ def decide_records(contract: dict, qualname: str, records: list, eng: dict | Non
     # An effect relation is never evaluated on a record, which carries no after-state: it is unobserved at each one.
     unobserved = {rid: dict(UNOBSERVED) for rid in effects(compiled)}
     observable = [r for r in compiled["relations"] if not r.get("effect")]
+    result_types = {f"contradicts:relation:{r['id']}": r["result_type"] for r in observable if "result_type" in r}
     evaluated: list = [dict(unobserved) for _ in pending]
     if observable and pending:
         cases = []
         for record, env in pending:
             observed = record.get("observed") if isinstance(record.get("observed"), dict) else {}
-            cases.append({"env": {k: repr(v) for k, v in env.items()}, "raised": observed.get("raises"), "result": observed.get("returns")})
-        relations = [{key: r[key] for key in ("id", "when", "holds", "defines", "open", "refusal")} for r in observable]
+            cases.append({"env": {k: repr(v) for k, v in env.items()}, "raised": observed.get("raises"), "result": observed.get("returns"),
+                          **({"result_type": record.get("result_type")} if result_types else {})})
+        relation_keys = {"id", "when", "holds", "defines", "open", "refusal", "result_type"}
+        relations = [{key: value for key, value in r.items() if key in relation_keys} for r in observable]
         code, answer = _evaluate({**_spec(contract, confirmed=True), "task": "relations", "relations": relations, "cases": cases}, eng)
         if code != "ok" or not isinstance(answer, list) or len(answer) != len(pending):
             return f"relations_failed:{code if code != 'ok' else 'shape'}", {}
@@ -1274,7 +1292,10 @@ def decide_records(contract: dict, qualname: str, records: list, eng: dict | Non
         says += [{**s, "kind": "relation"} for s in _relations_say(compiled, relation_answer)]
         closure = _closure_say(compiled, relation_answer, observed)
         says += [{**closure, "kind": "relation"}] if closure is not None else []
-        judged[record["id"]] = _verdict(says, observed)
+        judgment = _verdict(says, observed)
+        if (result_type := result_types.get(judgment["verdict"])) is not None:
+            judgment["expected"] = f"type:{result_type}"
+        judged[record["id"]] = judgment
     return "checked", judged
 
 

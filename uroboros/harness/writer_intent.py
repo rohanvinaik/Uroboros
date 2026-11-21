@@ -38,7 +38,7 @@ def project(unit: dict, qualname: str) -> dict | None:
             for name in [*binding["positional"], *binding["keyword"]]
         ],
         "rules": [{k: rule[k] for k in ("id", "when", "then", "clause")} for rule in compiled["rules"]],
-        "relations": [{k: relation[k] for k in ("id", "when", "holds", "clause")} for relation in compiled["relations"]],
+        "relations": [{k: relation[k] for k in ("id", "when", "holds", "clause", "result_type") if k in relation} for relation in compiled["relations"]],
         "restatement": compiled["confirmation"]["restatement"],
     }
     if domain is not None:

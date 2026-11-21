@@ -912,7 +912,13 @@ def _tests(compiled: dict, task: dict, rule_cases: list, refused: dict, beside: 
         if _reads_functions(compiled, relation):
             continue  # listed by ``_skipped``
         cases = [_case(item) for item in checked if _when_holds(relation["when"], item["env"])]
-        out.append({"name": _test_name(name, relation["id"], "holds"), "premise": relation["id"], "kind": "holds", "clause": relation["clause"], "holds": relation["holds"], "closed": closed, "cases": cases})
+        test = {"name": _test_name(name, relation["id"], "holds"), "premise": relation["id"], "kind": "holds", "clause": relation["clause"],
+                "holds": relation["holds"], "closed": closed, "cases": cases}
+        if "result_type" in relation:
+            test["result_type"] = relation["result_type"]
+            if closed:
+                test["cases"] = [case for case in cases if "raises" not in case]
+        out.append(test)
     # An effect at the same points, refused ones among them (an argument changed before a refusal is changed), each
     # call made on a named argument object; beside the literal-call tests above, never in their place.
     for relation in _effects(compiled):
@@ -933,6 +939,8 @@ def _reads_functions(compiled: dict, relation: dict) -> list:
     """The names a relation reads that are not its own: not a parameter, ``result``, ``raised``, an allowlisted builtin,
     ``SILENT``, ``after`` (an effect's) or a comprehension's variable, so another function or ``refuses``. In a test
     such a name would be the written function, so a property or an effect that reads one is never rendered."""
+    if "result_type" in relation:
+        return []
     tree = ast.parse(relation["holds"], mode="eval")
     bound = {t.id for c in ast.walk(tree) if isinstance(c, ast.comprehension) for t in ast.walk(c.target) if isinstance(t, ast.Name)}
     names = {n.id for n in ast.walk(tree) if isinstance(n, ast.Name)}
@@ -1053,6 +1061,15 @@ def _render_property(function: str, test: dict) -> str:
     silent = "SILENT" in {n.id for n in ast.walk(ast.parse(test["holds"], mode="eval")) if isinstance(n, ast.Name)}
     closed = bool(test.get("closed"))
     lines = ["", f"    def check({''.join(n + ', ' for n in names)}call{', returns' if closed else ''}):"]
+    result_type = test.get("result_type")
+    holds = test["holds"]
+    if result_type in contracts.EXACT_RESULT_TYPES:
+        if closed:
+            return "    import builtins\n" + "".join(
+                f"    assert builtins.type({_text(function, case['call'])}) is builtins.{result_type}\n" for case in test["cases"]
+            )
+        lines.append("        import builtins")
+        holds = f"raised is not None or builtins.type(result) is builtins.{result_type}"
     lines += ["        SILENT = object()"] if silent else []
     lines += [
         "        result = raised = None",
@@ -1061,7 +1078,7 @@ def _render_property(function: str, test: dict) -> str:
         "        except Exception as error:",
         "            raised = type(error).__name__",
         *(["        assert raised is None or not returns, ('outside its refusals it returns', raised)"] if closed else []),
-        f"        held = {test['holds']}",
+        f"        held = {holds}",
         f"        assert held is True{' or held is SILENT' if silent else ''}, ({''.join(n + ', ' for n in names)}result, raised)",
         "",
     ]
