@@ -45,10 +45,16 @@ def project(unit: dict, qualname: str) -> dict | None:
         intent["domain"] = domain
     if compiled["results"]:
         intent["results"] = compiled["results"]
-    if template.get("holes") == {"result": "expr"} and template.get("code") == [{"_type": "Return", "value": {"$slot": "result"}}]:
-        operation = operation_roles.least_sufficient_count(compiled)
+    body = template.get("code")
+    if (template.get("holes") == {"result": "expr"} and isinstance(body, list)
+            and body[-1:] == [{"_type": "Return", "value": {"$slot": "result"}}]):
+        operation = operation_roles.least_sufficient_count(compiled) or operation_roles.lower_median(compiled)
         if operation is not None:
-            intent["operations"] = [{"cell": "result", **operation}]
+            from .authoring import _refusal_guards
+
+            status, guards = contract.json_from_ast(_refusal_guards(compiled["relations"], instantiate=True))
+            if status == "ok" and guards == body[:-1]:
+                intent["operations"] = [{"cell": "result", **operation}]
     status, returns = contract.ast_from_json(signature.get("returns"), "expr", "?")
     if status == "ok" and returns is not None:
         intent["return_type"] = ast.unparse(returns)

@@ -165,15 +165,32 @@ def _guard(conditions: list, statement: ast.stmt) -> ast.stmt:
     return ast.If(test=ast.parse(expression, mode="eval").body, body=[statement], orelse=[])
 
 
+def _refusal_guards(relations: list, *, instantiate: bool = False) -> list[ast.If]:
+    """Lower independently established exception conditions into fixed statements."""
+    guards = []
+    for relation in relations:
+        refusal = relation["refusal"]
+        if refusal is None:
+            continue
+        exception: ast.expr = ast.Name(id=refusal["exception"], ctx=ast.Load())
+        if instantiate:
+            exception = ast.Call(func=exception, args=[], keywords=[])
+        guard = ast.parse(refusal["cond"], mode="eval").body
+        guards.append(ast.If(test=guard, body=[ast.Raise(exc=exception, cause=None)], orelse=[]))
+    return guards
+
+
 def _scaffold(compiled: dict) -> tuple:
     """A settled finite body, or fixed refusal guards and one expression obligation."""
     relations, rules = compiled["relations"], compiled["rules"]
-    if operation_roles.least_sufficient_count(compiled) is not None:
-        return "ok", {"kind": "least_sufficient_count", "guards": []}
+    operation = operation_roles.least_sufficient_count(compiled) or operation_roles.lower_median(compiled)
+    if operation is not None:
+        status, guards = contracts.json_from_ast(_refusal_guards(relations, instantiate=True))
+        return status, {"kind": operation["operation"], "guards": guards}
     unsupported = [r["id"] for r in relations if r["defines"] is None and r["refusal"] is None and "result_type" not in r]
     if unsupported:
         return "authoring:unsupported_property", {"premises": unsupported}
-    guards = [ast.If(test=ast.parse(r["refusal"]["cond"], mode="eval").body, body=[ast.Raise(exc=ast.Name(id=r["refusal"]["exception"], ctx=ast.Load()), cause=None)], orelse=[]) for r in relations if r["refusal"] is not None]
+    guards = _refusal_guards(relations)
     definitions = [r for r in relations if r["defines"] is not None]
     if definitions:
         if rules:
@@ -354,6 +371,10 @@ def finalize(confirmed_draft: object) -> dict:
             continue
         if returns is not None:
             type_finding = teaching.return_type_finding(taught, returns)
+            if type_finding is not None and type_finding["code"] == "teaching:return_type_unobserved":
+                unconditional = {r["id"] for r in compiled["relations"] if r.get("result_type") == returns and not r["when"]}
+                if any(t["premise"] in unconditional and t.get("result_type") == returns and t["cases"] for t in taught["tests"]):
+                    type_finding = None
             if type_finding is not None:
                 findings.append({"function": qualname, **type_finding})
                 continue

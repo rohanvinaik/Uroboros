@@ -152,6 +152,8 @@ The [professional engineering discipline](<../../../Projects/rohan-vinaik.github
 
 **Expression option through the public controllers, part of step 4.** `build` carries the opt-in through its direct line and its construction controller. Both `project` entry forms bind it into their checkpoint options, including the sealed child projects of a prose build. Scripted command tests exercised the real controller, accepted restore with the matching setting and named a basis change when it differed. The installed commands advertise the option. Live controller and checkpoint results are separate evidence.
 
+**Lower-median rank in the writer cell, part of step 3.** The two rank inequalities count values strictly below and at or below the result. Together they select the lower middle with duplicates. The same writer field carries that rank, collection and the confirmed result, refusal and input-preservation obligations. Finalization fixes the empty-list guard as the observer-supported `raise ValueError()` and leaves the return expression open. The ordinary compiler rendered both a copy-sort candidate and a rank-counting selection candidate. Both passed the same 96-case independent checker. The source-expression bridge has a narrower observer grammar, so the generator-based candidate used the ordinary AST reply. Model performance and full admission of this workload remain open.
+
 ## Design details
 
 ### Initial implementation
