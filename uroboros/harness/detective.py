@@ -364,26 +364,47 @@ print(json.dumps(out))
 
 def place_certificates(target: Path, module: str, labels: dict, eng: dict) -> str:
     """Write the unit's certificates using the same Detective package and interpreter that produced them, contained to
-    ``target`` (``sandboxed``). Preserve a recorded ``floor`` exactly; a legacy label with no floor stays unrecorded,
-    distinct from recorded ``[]``. A malformed floor refuses before any certificate is written."""
+    ``target`` (``sandboxed``). Preserve Detective's ``modulo`` and archived ``floor``, including the distinction
+    between recorded empty and unrecorded. Malformed qualifications refuse before any certificate is written."""
     # The certificate store imports Detective's package, so load it under the same environment as the CLI.
     program = r"""
 import json
 import sys
+from inspect import signature
 from Detective import certificates
 from Detective.atomic_store import write_json_store
 
 target, module = sys.argv[1:]
 labels = json.load(sys.stdin)
+parameters = signature(certificates.record_certificate).parameters
+
+
+def mutant_ids(value):
+    return isinstance(value, list) and all(type(item) is str and item for item in value)
+
+
 for key, label in labels.items():
-    if "floor" in label and (not isinstance(label["floor"], list) or any(type(item) is not str or not item for item in label["floor"])):
+    if "floor" in label and not mutant_ids(label["floor"]):
         print(f"label_unwritten:floor:{key}")
         sys.exit(1)
+    if "modulo" in label:
+        modulo = label["modulo"]
+        if not isinstance(modulo, dict) or not all(name and mutant_ids(ids) for name, ids in modulo.items()):
+            print(f"label_unwritten:modulo:{key}")
+            sys.exit(1)
+        if "modulo" not in parameters:
+            print(f"label_unwritten:modulo_unsupported:{key}")
+            sys.exit(1)
 for key, label in labels.items():
+    qualifications = {}
+    if "modulo" in label:
+        qualifications["modulo"] = label["modulo"]
+    if "floor" in parameters:
+        qualifications["floor"] = tuple(label.get("floor", ()))
     path = certificates.record_certificate(
         target, key, label["function_digest"], label["standing"], label.get("refusal", ""),
         cut_reasons=tuple(label.get("cut_reasons", ())),
-        floor=tuple(label.get("floor", ())),
+        **qualifications,
     )
     if not path:
         print(f"label_unwritten:{key}")
@@ -391,10 +412,15 @@ for key, label in labels.items():
 path = certificates._path(target, certificates.DEFAULT_WRITE_DIR)
 entries = certificates._load_all(target, certificates.DEFAULT_WRITE_DIR)
 stale = {key for key in entries if key.startswith(module + "::") and key not in labels}
-current = {key: entry for key, entry in entries.items() if key not in stale}
+current = {key: entry.copy() if key in labels else entry for key, entry in entries.items() if key not in stale}
 for key, label in labels.items():
-    if "floor" not in label:
-        current[key] = {field: value for field, value in current[key].items() if field != "floor"}
+    # Older records can predate cut reasons. A floor remains an archival field on current Detective.
+    if "cut_reasons" not in label:
+        current[key].pop("cut_reasons", None)
+    if "floor" in label:
+        current[key]["floor"] = label["floor"]
+    else:
+        current[key].pop("floor", None)
 if current != entries:
     code = write_json_store(path, current, dumps=lambda value: json.dumps(value, indent=2, sort_keys=True) + "\n")
     if code != "write":
