@@ -67,7 +67,7 @@ def request(original: dict, spec: dict, qualname: str, restatement: str) -> dict
         ]}
     return {"instructions": INSTRUCTIONS, "sheet": {
         "supplied_intent": brief, "function": qualname, "restatement": restatement,
-        "declared_frames": [{key: function[key] for key in ("name", "inputs", "returns") if key in function} for function in spec["functions"]],
+        "declared_frames": [{key: function[key] for key in ("name", "inputs", "returns", "operation") if key in function} for function in spec["functions"]],
         "glossary": GLOSSARY,
     }}
 

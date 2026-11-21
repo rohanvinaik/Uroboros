@@ -1,6 +1,11 @@
 """Read operand roles from checked premises without selecting a Python realization."""
 
 import ast
+import keyword
+
+from uroboros.harness import decisions
+
+_RESERVED_NAMES = frozenset({"after", "all", "bool", "int", "isinstance", "len", "raised", "result", "sum", "type"})
 
 
 def _expression(source: str | None) -> ast.expr | None:
@@ -100,7 +105,7 @@ def _median_collection(compiled: dict) -> str | None:
     if len(compiled["inputs"]) != 1:
         return None
     (name, kind), = compiled["inputs"].items()
-    if kind != "list" or name in {"after", "all", "bool", "int", "isinstance", "len", "raised", "result", "sum", "type"}:
+    if kind != "list" or name in _RESERVED_NAMES:
         return None
     domain = _expression(compiled["domain"])
     item = _binder(domain) if domain is not None else None
@@ -152,4 +157,109 @@ def lower_median(compiled: dict) -> dict | None:
         "rank": "lower_middle",
         "duplicates": "count_each",
         "relations": [roles[role] for role in ordered],
+    }
+
+
+def _frame_name(name: object) -> bool:
+    return (
+        isinstance(name, str)
+        and name.isascii()
+        and name.isidentifier()
+        and not keyword.iskeyword(name)
+        and not decisions.is_dunder(name)
+        and name not in decisions.FORBIDDEN_NAMES
+        and name not in _RESERVED_NAMES
+    )
+
+
+def _count_premises(name: str, capacity: int) -> tuple[str, dict[str, str]]:
+    try:
+        literal = str(capacity)
+    except ValueError:
+        literal = hex(capacity)
+    return f"{name} >= 0", {
+        "cover": f"{literal} * result >= {name}",
+        "minimal": f"{literal} * (result - 1) < {name}",
+        "whole": "type(result) is int",
+    }
+
+
+def _median_premises(name: str) -> tuple[str, dict[str, str]]:
+    item = "member" if name != "member" else "item"
+    rank = f"(len({name}) - 1) // 2"
+    return f"all(isinstance({item}, int) and not isinstance({item}, bool) for {item} in {name})", {
+        "below": f"raised is not None or sum({item} < result for {item} in {name}) <= {rank}",
+        "at_or_below": f"raised is not None or sum({item} <= result for {item} in {name}) > {rank}",
+        "kind": "type(result) is int",
+        "empty": f"(raised == 'ValueError') == (len({name}) == 0)",
+        "state": f"after.{name} == {name}",
+    }
+
+
+def _quoted(clause: object, source: str) -> bool:
+    if not isinstance(clause, str):
+        return False
+    phrase = " ".join(clause.split())
+    if not phrase:
+        return False
+    start = source.find(phrase)
+    while start >= 0:
+        end = start + len(phrase)
+        if (not start or not (source[start - 1].isalnum() and phrase[0].isalnum())) and (
+            end == len(source) or not (phrase[-1].isalnum() and source[end].isalnum())
+        ):
+            return True
+        start = source.find(phrase, start + 1)
+    return False
+
+
+def lower_from_frame(function: object) -> dict | str:
+    """Lower an explicit operation proposal to unconfirmed premises with quoted source clauses."""
+    if not isinstance(function, dict):
+        return "authoring:operation:shape"
+    if "operation" not in function:
+        return "authoring:operation:missing"
+    operation = function["operation"]
+    if not isinstance(operation, dict):
+        return "authoring:operation:shape"
+    match operation.get("kind"):
+        case "least_sufficient_count":
+            role, input_kind, fields = "quantity", "int", {"capacity_per_unit"}
+        case "lower_median":
+            role, input_kind, fields = "collection", "list", set()
+        case _:
+            return "authoring:operation:kind"
+    if set(operation) != {"kind", "clauses", role} | fields:
+        return "authoring:operation:shape"
+    name = operation[role]
+    if not _frame_name(function.get("name")) or not _frame_name(name) or function.get("inputs") != {name: input_kind}:
+        return "authoring:operation:role"
+    if role == "collection" and (name.startswith("_") or "ValueError" in (name, function["name"])):
+        return "authoring:operation:role"
+    if function.get("returns", "int") != "int":
+        return "authoring:operation:returns"
+    if role == "quantity":
+        capacity = operation["capacity_per_unit"]
+        if type(capacity) is not int or capacity <= 0:
+            return "authoring:operation:capacity"
+        domain, obligations = _count_premises(name, capacity)
+    else:
+        domain, obligations = _median_premises(name)
+    clauses = operation["clauses"]
+    prose = function.get("prose")
+    if not isinstance(clauses, dict) or set(clauses) != set(obligations) or not isinstance(prose, str):
+        return "authoring:operation:clauses"
+    source = " ".join(prose.split())
+    if not all(_quoted(clause, source) for clause in clauses.values()):
+        return "authoring:operation:clauses"
+    return {
+        "domain": domain,
+        "premises": {
+            "status": "proposed",
+            "inputs": {name: input_kind},
+            "relations": [
+                {"id": key, "when": [], "holds": holds, "clause": clauses[key]}
+                for key, holds in obligations.items()
+            ],
+        },
     }

@@ -36,6 +36,12 @@ For a confirmed single expression hole under a fixed signature, add `--source-ex
 
 `build` and both forms of `project` also accept `--source-expressions`. For `project --resume`, use the same setting as the original invocation. The checkpoint records it with the other options that determine which requests the writer can receive.
 
+A contract author can give `build` a framed operation for a least-sufficient count or a lower median. The `operation` field supplies the operand roles and source clauses. Every clause must occur in the function prose. Uroboros lowers the proposal to typed premises, asks a separate local call to compare the restatement with the brief, and derives the tests from what was confirmed. The return expression remains for the writer. See the [postcard frame](../experiments/assisted-print-shop/framed-operation.json) and [median frame](../experiments/assisted-median/framed-operation.json).
+
+```sh
+uv run uroboros --model qwen3.5-4b build experiments/assisted-print-shop/framed-operation.json --out NEW_RUN --design-budget 0 --source-expressions
+```
+
 ## Investigate and repair
 
 `build` defaults to `--inquiry-budget 2`; `line` defaults to zero for compatibility with earlier call sequences. Enable it there with `--inquiry-budget 2`, up to eight selections per repair. Generation and inquiry have separate bounds. A selection can compile a proposed construction, evaluate a bounded expression, execute a self-contained experiment, retain a tentative hypothesis, or stop. The harness performs the experiment and records the result. The model does not grade it.

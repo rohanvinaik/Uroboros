@@ -196,3 +196,115 @@ def test_median_authoring_binds_the_rank_to_the_open_expression():
         namespace: dict = {}
         exec(source, namespace)  # noqa: S102 — execute the two fixed test fixtures
         assert checker(namespace[qualname]) == 96
+
+
+def _count_frame(quantity="orders", capacity=17):
+    return {
+        "name": "sheets",
+        "prose": "The whole order must fit. Use the fewest\n sheets. Return an integer.",
+        "inputs": {quantity: "int"},
+        "returns": "int",
+        "operation": {
+            "kind": "least_sufficient_count",
+            "quantity": quantity,
+            "capacity_per_unit": capacity,
+            "clauses": {
+                "cover": "The whole order must fit.",
+                "minimal": "Use the fewest sheets.",
+                "whole": "Return an integer.",
+            },
+        },
+    }
+
+
+def _compile_lowering(frame):
+    lowered = operation_roles.lower_from_frame(frame)
+    assert isinstance(lowered, dict), lowered
+    assert set(lowered) == {"domain", "premises"}
+    assert set(lowered["premises"]) == {"status", "inputs", "relations"}
+    assert lowered["premises"]["status"] == "proposed"
+    assert {row["id"]: row["clause"] for row in lowered["premises"]["relations"]} == frame["operation"]["clauses"]
+    built = premises.compile_premises({"body": [{"function": frame["name"], **lowered}]}, frame["name"])
+    assert isinstance(built, dict), built
+    return built
+
+
+@pytest.mark.parametrize("capacity", [17, 2**15000], ids=["ordinary", "beyond-decimal-rendering-limit"])
+def test_explicit_count_proposal_lowers_to_proposed_recognizable_premises(capacity):
+    frame = _count_frame(capacity=capacity)
+    del frame["returns"]
+    assert operation_roles.least_sufficient_count(_compile_lowering(frame)) == {
+        "operation": "least_sufficient_count",
+        "quantity": "orders",
+        "capacity_per_unit": capacity,
+        "relations": ["cover", "minimal", "whole"],
+    }
+
+
+def test_explicit_median_proposal_renames_a_colliding_generator_binding():
+    rank = "Return the lower middle value, counting each duplicate."
+    clauses = {
+        "below": rank,
+        "at_or_below": rank,
+        "kind": "Return an exact integer.",
+        "empty": "Raise ValueError on empty input.",
+        "state": "Preserve the input and its order.",
+    }
+    frame = {
+        "name": "lower_median",
+        "prose": " ".join(clauses.values()),
+        "inputs": {"member": "list"},
+        "returns": "int",
+        "operation": {"kind": "lower_median", "collection": "member", "clauses": clauses},
+    }
+    assert operation_roles.lower_median(_compile_lowering(frame)) == {
+        "operation": "lower_median",
+        "collection": "member",
+        "rank": "lower_middle",
+        "duplicates": "count_each",
+        "relations": ["below", "at_or_below", "kind", "empty", "state"],
+    }
+    assert operation_roles.lower_from_frame({**frame, "name": "ValueError"}) == "authoring:operation:role"
+
+
+@pytest.mark.parametrize("field,value,code", [
+    ("quantity", "result", "role"),
+    ("quantity", "another_input", "role"),
+    ("quantity", "sum", "role"),
+    ("quantity", "if", "role"),
+    ("quantity", "open", "role"),
+    ("quantity", "n.x", "role"),
+    ("quantity", ["orders"], "role"),
+    ("capacity_per_unit", True, "capacity"),
+    ("capacity_per_unit", 17.0, "capacity"),
+    ("capacity_per_unit", 0, "capacity"),
+    ("capacity_per_unit", -4, "capacity"),
+    ("kind", "ordinary_count", "kind"),
+    ("extra", "unrecognized", "shape"),
+])
+def test_explicit_count_proposals_refuse_invalid_operation_fields(field, value, code):
+    frame = _count_frame()
+    if field == "quantity" and isinstance(value, str) and value != "another_input":
+        frame["inputs"] = {value: "int"}
+    frame["operation"][field] = value
+    assert operation_roles.lower_from_frame(frame) == f"authoring:operation:{code}"
+
+
+@pytest.mark.parametrize("clause", ["fewest order", "   ", "nteger", None, "USE THE FEWEST SHEETS."])
+def test_explicit_proposals_require_a_contiguous_source_clause(clause):
+    frame = _count_frame()
+    frame["operation"]["clauses"]["minimal"] = clause
+    assert operation_roles.lower_from_frame(frame) == "authoring:operation:clauses"
+
+
+def test_explicit_proposals_require_exact_clauses_and_frame_types():
+    frame = _count_frame()
+    assert operation_roles.lower_from_frame({**frame, "returns": "str"}) == "authoring:operation:returns"
+    assert operation_roles.lower_from_frame({**frame, "name": "len"}) == "authoring:operation:role"
+    assert operation_roles.lower_from_frame({**frame, "inputs": {"orders": "int", "extra": "int"}}) == "authoring:operation:role"
+    missing = frame["operation"]["clauses"].pop("whole")
+    assert operation_roles.lower_from_frame(frame) == "authoring:operation:clauses"
+    frame["operation"]["clauses"].update(whole=missing, unrelated=missing)
+    assert operation_roles.lower_from_frame(frame) == "authoring:operation:clauses"
+    del frame["operation"]
+    assert operation_roles.lower_from_frame(frame) == "authoring:operation:missing"

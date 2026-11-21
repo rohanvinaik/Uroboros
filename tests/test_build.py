@@ -79,6 +79,27 @@ def test_framed_public_build_uses_real_authoring_and_confirmation_before_line(tm
     assert json.loads(Path(result["artifacts"]["calls"]).read_text()) == result["calls"]
 
 
+@pytest.mark.parametrize(("exhibit", "name", "operation"), [
+    ("assisted-print-shop", "sheets", "least_sufficient_count"),
+    ("assisted-median", "lower_median", "lower_median"),
+])
+def test_explicit_operation_frame_reaches_independent_confirmation_and_writer(tmp_path, monkeypatch, exhibit, name, operation):
+    calls = _capture_line(monkeypatch)
+    framed = Path(__file__).resolve().parents[1] / "experiments" / exhibit / "framed-operation.json"
+    spec = json.loads(framed.read_bytes())
+    result = builds.build(spec, tmp_path / "run", MODEL, chat=_chat(AGREE), runner=object(), source_expressions=True)
+    assert result["outcome"] == "done", result["residuals"]
+    [review] = result["confirmations"]
+    assert review["outcome"] == "confirmed" and review["identity"] != result["author"]["identity"]
+    [call] = calls
+    finalized = json.loads(call["source"].read_bytes())
+    assert contract.contract_verdict(finalized) == "ok"
+    assert premises.state(finalized, name) == "known"
+    [role] = contract.call_context(finalized, name)["function"]["writer_intent"]["operations"]
+    assert role["operation"] == operation and role["cell"] == "result"
+    assert call["source_expressions"] is True
+
+
 def test_free_prose_requires_independent_structure_and_premise_reviews(tmp_path, monkeypatch):
     calls = _capture_line(monkeypatch)
     original = {"path": "offsets.py", "prose": "Return x plus 7."}

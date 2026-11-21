@@ -72,8 +72,8 @@ def _spec_findings(spec: object, author: object) -> list:
         return [_residual("authoring:functions", "at least one framed function is required")]
     names: set = set()
     for function in spec["functions"]:
-        if not isinstance(function, dict) or set(function) - {"returns"} != {"name", "prose", "inputs"}:
-            return [_residual("authoring:function", "expected name, prose and inputs, with optional returns")]
+        if not isinstance(function, dict) or set(function) - {"returns", "operation"} != {"name", "prose", "inputs"}:
+            return [_residual("authoring:function", "expected name, prose and inputs, with optional returns and operation")]
         name = function["name"]
         if not _name(name):
             return [_residual("authoring:name", "function name must be a Python identifier")]
@@ -122,22 +122,34 @@ def draft(spec: object, author: object) -> dict:
     for function in spec["functions"]:
         name = function["name"]
         reading = read(function["prose"], {"inputs": function["inputs"], "functions": names})
-        readings.append({"function": name, "trace": reading.trace, "refused": list(reading.refused), "non_bearing": list(reading.non_bearing)})
-        if reading.premises is None:
+        lowered = operation_roles.lower_from_frame(function) if "operation" in function else None
+        report = {"function": name, "trace": reading.trace, "refused": list(reading.refused), "non_bearing": list(reading.non_bearing)}
+        if lowered is not None:
+            report["operation"] = {"status": "refused", "code": lowered} if isinstance(lowered, str) else {"status": "lowered", "kind": function["operation"]["kind"]}
+        readings.append(report)
+        if isinstance(lowered, str):
+            findings.append(_residual(lowered, "the declared operation could not be lowered", name))
+            continue
+        selected = lowered["premises"] if lowered is not None else reading.premises
+        if selected is None:
             findings.extend(_residual("semantics:" + span["why"], span, name) for span in reading.refused)
             if not reading.refused:
                 findings.append(_residual("semantics:no_premises", "the reading states no executable obligation", name))
             continue
         applied = set().union(*(_applied(claim.predicate) for claim in reading.claims))
+        if lowered is not None and any(other in applied for other in names):
+            findings.append(_residual("authoring:operation:dependencies", "the declared operation does not authorize the named applications", name))
+            continue
         node = {
             "function": name, "doc": {"prose": function["prose"], "operations": []},
             "intent_test": {"source": None, "covers": [], "never": []},
             "objects": [], "combines": [other for other in names if other in applied],
-            "premises": {**copy.deepcopy(reading.premises), "authored": copy.deepcopy(author)},
+            "premises": {**copy.deepcopy(selected), "authored": copy.deepcopy(author)},
             "signature": None, "code": None, "ast_template": _template(_signature(function["inputs"], function.get("returns"))),
         }
-        if reading.domain is not None:
-            node["domain"] = reading.domain
+        domain = lowered["domain"] if lowered is not None else reading.domain
+        if domain is not None:
+            node["domain"] = domain
         body.append(node)
     contract = None
     if not findings:
