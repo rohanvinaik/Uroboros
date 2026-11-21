@@ -148,6 +148,8 @@ The [professional engineering discipline](<../../../Projects/rohan-vinaik.github
 
 **Fresh type observations at the junction, part of step 3.** For a confirmed exact-type obligation, the junction replays up to 16 distinct literal calls in a fresh sandbox when the existing pin lacks type evidence. The replay checks the generated source before and after the call, and retains the original pin's value and identity. A typed result is taken from the actual returned object and the engine's bounded snapshot. A stock literal pin reports `1` under Python equality, including when the actual result is `True`. The regression uses the ordinary junction on both candidates. It passes `1` and routes the actual Boolean to the exact-type contradiction. Refused or unavailable replays remain explicit. Full checked delivery of the new typed specimen remains open.
 
+**Least-sufficient count in the writer cell, part of step 3.** With a declared nonnegative integer quantity and positive integer capacity, covering the order and forbidding the removal of one unit identify the unique whole count. The compiler recognizes that bounded family from the two arithmetic relations and the exact result type. It carries the quantity, capacity and supporting premise IDs to the direct return cell. The authoring finalizer can now seat this property-only family and derive its tests while leaving the Python expression open. The regression finalizes the typed postcard draft through the ordinary authoring gate and checks the resulting writer request. Other property families keep their own residuals until they have a supported form. The prose reader still needs a path that produces these three obligations directly.
+
 ## Design details
 
 ### Initial implementation

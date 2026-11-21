@@ -12,7 +12,7 @@ from __future__ import annotations
 import ast
 import json
 
-from . import contract, premises
+from . import contract, operation_roles, premises
 
 
 def project(unit: dict, qualname: str) -> dict | None:
@@ -45,6 +45,10 @@ def project(unit: dict, qualname: str) -> dict | None:
         intent["domain"] = domain
     if compiled["results"]:
         intent["results"] = compiled["results"]
+    if template.get("holes") == {"result": "expr"} and template.get("code") == [{"_type": "Return", "value": {"$slot": "result"}}]:
+        operation = operation_roles.least_sufficient_count(compiled)
+        if operation is not None:
+            intent["operations"] = [{"cell": "result", **operation}]
     status, returns = contract.ast_from_json(signature.get("returns"), "expr", "?")
     if status == "ok" and returns is not None:
         intent["return_type"] = ast.unparse(returns)

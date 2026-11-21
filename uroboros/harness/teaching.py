@@ -1232,7 +1232,7 @@ def _never(taught: dict, compiled: dict) -> list:
     if filled:
         line("empty", filled)
     for relation in _properties(compiled):
-        if "isinstance" in {n.id for n in ast.walk(ast.parse(relation["holds"], mode="eval")) if isinstance(n, ast.Name)}:
+        if "result_type" in relation or "isinstance" in {n.id for n in ast.walk(ast.parse(relation["holds"], mode="eval")) if isinstance(n, ast.Name)}:
             cases = next((t["cases"] for t in taught["tests"] if t["premise"] == relation["id"]), [])
             if cases:
                 line("type", cases, f"{relation['id']}: {relation['clause']}"[:200])

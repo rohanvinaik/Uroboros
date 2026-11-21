@@ -42,7 +42,7 @@ from uroboros.semantics import read
 from uroboros.semantics.predicates import OPERAND_FIELDS, Apply
 
 from . import contract as contracts
-from . import premises, teaching
+from . import operation_roles, premises, teaching
 
 
 def _residual(code: str, detail: object, function: str | None = None) -> dict:
@@ -168,7 +168,9 @@ def _guard(conditions: list, statement: ast.stmt) -> ast.stmt:
 def _scaffold(compiled: dict) -> tuple:
     """A settled finite body, or fixed refusal guards and one expression obligation."""
     relations, rules = compiled["relations"], compiled["rules"]
-    unsupported = [r["id"] for r in relations if r["defines"] is None and r["refusal"] is None]
+    if operation_roles.least_sufficient_count(compiled) is not None:
+        return "ok", {"kind": "least_sufficient_count", "guards": []}
+    unsupported = [r["id"] for r in relations if r["defines"] is None and r["refusal"] is None and "result_type" not in r]
     if unsupported:
         return "authoring:unsupported_property", {"premises": unsupported}
     guards = [ast.If(test=ast.parse(r["refusal"]["cond"], mode="eval").body, body=[ast.Raise(exc=ast.Name(id=r["refusal"]["exception"], ctx=ast.Load()), cause=None)], orelse=[]) for r in relations if r["refusal"] is not None]

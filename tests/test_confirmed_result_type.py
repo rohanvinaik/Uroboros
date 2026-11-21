@@ -6,6 +6,7 @@ from pathlib import Path
 import pytest
 
 from uroboros.harness import (
+    authoring,
     contract,
     detective,
     inquiry_slots,
@@ -93,6 +94,20 @@ def test_teaching_renders_exact_python_result_type(typed_postcard):
     check = next(test for test in taught["tests"] if test["premise"] == "whole")
     assert check["cases"] and check["result_type"] == "int"
     _check_return_types(teaching._render_test("sheets", check), check["name"])
+
+
+def test_supported_property_operation_stays_open_through_authoring_and_writer(typed_postcard):
+    result = authoring.finalize(typed_postcard)
+    assert result["outcome"] == "written", result["residuals"]
+    finalized = result["contract"]
+    assert result["derivations"][0]["kind"] == "least_sufficient_count"
+    node = contract._find(finalized, "sheets")[0]
+    assert node["code"] is None
+    assert node["ast_template"]["holes"] == {"result": "expr"}
+    [operation] = contract.call_context(finalized, "sheets")["function"]["writer_intent"]["operations"]
+    assert operation == {"cell": "result", "operation": "least_sufficient_count", "quantity": "postcards",
+                         "capacity_per_unit": 17, "relations": ["cover", "minimal", "whole"]}
+    assert "builtins.type(sheets(" in node["intent_test"]["source"]
 
 
 @pytest.mark.parametrize(("expression", "result_type", "verdict"), [
