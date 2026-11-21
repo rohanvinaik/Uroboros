@@ -380,6 +380,75 @@ def _stored(unit: Path, pin_path: Path, eng: dict, qualname: str) -> dict | None
     return read if isinstance(read, dict) and isinstance(read.get("properties"), list) and isinstance(read.get("owner"), str) else None
 
 
+_TYPED_READER = r"""
+import importlib.util
+import json
+import sys
+import tempfile
+
+root, helper_path, owner, digest = sys.argv[1:]
+spec = importlib.util.spec_from_file_location("_uroboros_junction_observer", helper_path)
+helper = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(helper)
+with tempfile.TemporaryDirectory(prefix=".uroboros-junction-", dir=root) as cache:
+    sys.pycache_prefix = cache
+    sys.dont_write_bytecode = True
+    result = helper.typed_returns(root, owner, json.load(sys.stdin), digest)
+print(json.dumps(result))
+"""
+
+
+def _read_typed_returns(unit: Path, owner: str, calls: list[str], digest: str, eng: dict) -> dict:
+    """Replay literal observations on exact rendered source in a fresh contained interpreter."""
+    if eng.get("state") != "ok" or detective.sandbox_state() != "sandboxed":
+        return {"status": "unread", "code": "result_type:observer_unavailable"}
+    helper = Path(junction_observer.__file__).resolve()
+    argv = [eng["python"], "-B", "-c", _TYPED_READER, str(unit.resolve()), str(helper), owner, digest]
+    env = {**os.environ, "PYTHONPATH": eng["pythonpath"]}
+    try:
+        done = subprocess.run(detective.sandboxed(argv, unit), cwd=unit, input=json.dumps(calls), env=env,
+                              text=True, capture_output=True, check=False, timeout=90)
+        evidence = json.loads(done.stdout) if done.returncode == 0 else None
+    except (OSError, subprocess.TimeoutExpired, ValueError):
+        evidence = None
+    return evidence if isinstance(evidence, dict) else {"status": "unread", "code": "result_type:observation_failed"}
+
+
+def _type_records(unit: Path, contract: dict, qualname: str, node: dict, pin: Path, records: list, eng: dict) -> list:
+    """Keep the old asserted value and independently observe the actual value and its type."""
+    compiled = premises.compile_premises(contract, qualname)
+    if not isinstance(compiled, dict) or not any("result_type" in r for r in compiled["relations"]) or premises._state(compiled) != "known":
+        return records
+    eligible = [row for row in asked(node, records) if "returns" in row.get("observed", {}) and "result_type" not in row]
+    calls = list(dict.fromkeys(row["call"] for row in eligible))[:junction_observer.MAX_TYPE_CALLS]
+    if not calls:
+        return records
+    owner = dict(contracts.detective_targets(contract)).get(qualname)
+    status, rendered = contracts.render_module(contract)
+    if owner is None or status != "ok":
+        return records
+    digest = hashlib.sha256(rendered.encode()).hexdigest()
+    before = _digest(pin)
+    evidence = _read_typed_returns(unit, owner, calls, digest, eng)
+    if before is None or before != _digest(pin):
+        evidence = {"status": "unread", "code": "result_type:pin_changed"}
+    rows = evidence.get("records") if evidence.get("status") == "observed" and evidence.get("source_sha256") == digest else None
+    for record in eligible:
+        call = record["call"]
+        observed = rows.get(call) if isinstance(rows, dict) else None
+        actual = observed.get("observed") if isinstance(observed, dict) else None
+        if (isinstance(actual, dict) and set(actual) == {"returns"} and isinstance(actual["returns"], str)
+                and observed.get("call") == call and isinstance(observed.get("result_type"), str)):
+            record.update(pin_observed=record["observed"], observed=observed["observed"], result_type=observed["result_type"],
+                          result_type_observation={"status": "observed", "source_sha256": digest, "pin_sha256": before})
+        else:
+            error = observed.get("code") if isinstance(observed, dict) else evidence.get("code")
+            if call not in calls:
+                error = "result_type:replay_limit"
+            record["result_type_observation"] = {"status": "unread", "code": error or "result_type:unobserved"}
+    return records
+
+
 def read_records(unit: Path, qualname: str, pin_file: str, eng: dict) -> list:
     """The records Detective pinned for one function, exactly the set its certified pin file holds, read through
     Detective's pinned-property store in the engine's interpreter (it re-executes properties, so never in this
@@ -514,6 +583,7 @@ def run(unit: Path, contract: dict, qualname: str, pin_file: str, writer_key: st
     node = node if isinstance(node, dict) else {}
     eng = eng if eng is not None else detective.engine()
     records = read_records(unit, qualname, relative, eng)
+    records = _type_records(unit, contract, qualname, node, unit / relative, records, eng)
     code, decided = premises.decide_records(contract, qualname, asked(node, records), eng)
     judged: dict = {}
     for record in records:

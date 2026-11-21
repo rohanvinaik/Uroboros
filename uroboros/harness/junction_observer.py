@@ -32,6 +32,12 @@ Detective. The worker loads this EXACT file by path, so a separately configured
 engine interpreter need not have Uroboros installed. No learning dependency or
 alternate evaluator is introduced.
 
+``typed_returns(root, owner, calls, source_sha256)`` uses a fresh sandbox
+worker and an empty cache prefix to replay up to ``MAX_TYPE_CALLS`` distinct
+literal calls of one certified module-level function. The caller retains the
+pin identity. The observer checks the source around the replay and records exact
+built-in return kinds, with a named unread response when evidence is missing.
+
 The load intentionally does not use ``engine._load_original``: that helper
 deletes bytecode caches, which the speculative write guard correctly refuses.
 The owner import keeps writes guarded and disables bytecode writes, just as
@@ -60,6 +66,7 @@ STEP_CAP = 10_000
 MAX_LITERAL = 4096
 MAX_NODES = 256
 MAX_DEPTH = 16
+MAX_TYPE_CALLS = 16
 
 
 def _unread(code: str, provenance: dict | None = None) -> dict:
@@ -151,11 +158,15 @@ def boundary_calls(assertion_code: object, owner: object) -> dict:
 class _Invocation:
     """Carry keywords through Detective's positional observer while retaining its target-code budget."""
 
-    def __init__(self, target):
+    def __init__(self, target, return_types: list[type] | None = None):
         self.__wrapped__ = target
+        self._return_types = return_types
 
     def __call__(self, args, kwargs):
-        return self.__wrapped__(*args, **kwargs)
+        result = self.__wrapped__(*args, **kwargs)
+        if self._return_types is not None:
+            self._return_types.append(type(result))
+        return result
 
 
 def _canonical_call(target, name: str, call: dict) -> str:
@@ -185,15 +196,16 @@ def _load_target(root: str, module: str, name: str):
                 sys.path.remove(path)
 
 
-def _point(target, call: dict, provenance: dict) -> dict:
+def _point(target, call: dict, provenance: dict, *, typed: bool = False) -> dict:
     """Retain one actual literal return before the next invocation can mutate it."""
     from Detective.capture import ObservationIncomplete
     from Detective.equivalence import _ObservedOutcome, _outcome
 
     snapshots: list = []
     effects: list = []
+    return_types: list[type] | None = [] if typed else None
     try:
-        outcome = _outcome(_Invocation(target), (call["args"], call["kwargs"]), timeout_s=WALL_SECONDS, cap=STEP_CAP, observations=snapshots, refused_effects=effects)
+        outcome = _outcome(_Invocation(target, return_types), (call["args"], call["kwargs"]), timeout_s=WALL_SECONDS, cap=STEP_CAP, observations=snapshots, refused_effects=effects)
     except ObservationIncomplete as exc:
         return _unread(f"observation:{exc.code}", provenance)
     except Exception as exc:  # noqa: BLE001 — an engine fault is not a return value
@@ -216,7 +228,92 @@ def _point(target, call: dict, provenance: dict) -> dict:
         return _unread("literal_limit", provenance)
     if rendered != outcome or snapshot.outcome != outcome:
         return _unread("observation_mismatch", provenance)
-    return {"call": provenance["canonical_call"], "observed": {"returns": rendered}, "provenance": provenance}
+    record = {"call": provenance["canonical_call"], "observed": {"returns": rendered}, "provenance": provenance}
+    if return_types is not None:
+        if len(return_types) != 1 or return_types[0] is not type(snapshot.value):
+            return _unread("observation_type_mismatch", provenance)
+        record["result_type"] = type(snapshot.value).__name__
+    return record
+
+
+def _type_unread(code: str) -> dict:
+    return {"status": "unread", "code": f"result_type:{code}"}
+
+
+def _type_call(source: str, target, name: str) -> dict:
+    try:
+        call = ast.parse(source, mode="eval").body
+    except (SyntaxError, ValueError, RecursionError):
+        return _type_unread("syntax")
+    if not isinstance(call, ast.Call) or not isinstance(call.func, ast.Name) or call.func.id != name:
+        return _type_unread("target")
+    if len(call.args) + len(call.keywords) > MAX_NODES:
+        return _type_unread("arguments")
+    if any(key.arg is None for key in call.keywords) or len({key.arg for key in call.keywords}) != len(call.keywords):
+        return _type_unread("arguments")
+    try:
+        bound = {
+            "args": tuple(_literal(arg) for arg in call.args),
+            "kwargs": {key.arg: _literal(key.value) for key in call.keywords},
+        }
+    except (ValueError, TypeError, SyntaxError, RecursionError):
+        return _type_unread("literal_arguments")
+    try:
+        canonical = _canonical_call(target, name, bound)
+    except (TypeError, ValueError):
+        return _type_unread("signature")
+    point = _point(target, bound, {"canonical_call": canonical}, typed=True)
+    if point.get("status") == "unread":
+        return _type_unread(point["code"].removeprefix("boundary:"))
+    return {"call": source, "observed": point["observed"], "result_type": point["result_type"]}
+
+
+def typed_returns(root: str, owner: str, calls: list[str], source_sha256: str) -> dict:
+    """Replay bounded literal calls under the caller's existing sandbox and fresh cache prefix."""
+    from Detective.converge import _bounded_work
+    from Detective.synthesis.oracle_light import importable_module
+
+    if not isinstance(root, str) or not Path(root).is_absolute():
+        return _type_unread("root")
+    if not isinstance(owner, str) or owner.count("::") != 1:
+        return _type_unread("owner")
+    module, _, name = owner.rpartition("::")
+    relative = Path(module)
+    if not name.isidentifier() or relative.is_absolute() or ".." in relative.parts or relative.suffix != ".py":
+        return _type_unread("owner")
+    if not isinstance(calls, list) or not all(isinstance(call, str) for call in calls):
+        return _type_unread("calls")
+    if not 0 < len(calls) <= MAX_TYPE_CALLS or any(len(call) > MAX_LITERAL for call in calls):
+        return _type_unread("call_limit")
+    if not isinstance(source_sha256, str) or len(source_sha256) != 64 or any(c not in "0123456789abcdef" for c in source_sha256):
+        return _type_unread("source_digest")
+    try:
+        base = Path(root).resolve(strict=True)
+        if not base.is_dir():
+            return _type_unread("root")
+        path = (base / relative).resolve(strict=True)
+        if not path.is_relative_to(base) or not path.is_file() or path.suffix != ".py":
+            return _type_unread("path")
+        if hashlib.sha256(path.read_bytes()).hexdigest() != source_sha256:
+            return _type_unread("source_changed")
+    except (OSError, RuntimeError, ValueError):
+        return _type_unread("source_unavailable")
+    try:
+        module_name = importable_module(module, str(base))
+        if module_name in sys.modules:
+            return _type_unread("owner_preloaded")
+        target = _bounded_work(lambda: _load_target(str(base), module_name, name), WALL_SECONDS, phase="result_type_load")
+        if not inspect.isfunction(target) or Path(target.__code__.co_filename).resolve() != path or target.__code__.co_qualname != name:
+            return _type_unread("target_unavailable")
+    except Exception as exc:  # noqa: BLE001 — a load failure supplies no result type
+        return _type_unread(f"load:{getattr(exc, 'code', type(exc).__name__)}")
+    records = {call: _type_call(call, target, name) for call in dict.fromkeys(calls)}
+    try:
+        if (base / relative).resolve(strict=True) != path or hashlib.sha256(path.read_bytes()).hexdigest() != source_sha256:
+            return _type_unread("source_changed")
+    except (OSError, RuntimeError, ValueError):
+        return _type_unread("source_unavailable")
+    return {"status": "observed", "source_sha256": source_sha256, "records": records}
 
 
 def observe(root: str, owner: str, prop: dict, pin: dict) -> dict:

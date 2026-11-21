@@ -93,3 +93,26 @@ def test_teaching_renders_exact_python_result_type(typed_postcard):
     check = next(test for test in taught["tests"] if test["premise"] == "whole")
     assert check["cases"] and check["result_type"] == "int"
     _check_return_types(teaching._render_test("sheets", check), check["name"])
+
+
+@pytest.mark.parametrize(("expression", "result_type", "verdict"), [
+    ("True", "bool", "contradicts:relation:whole"),
+    ("1", "int", "entailed"),
+])
+def test_junction_observes_type_of_a_legacy_equal_value_pin(typed_postcard, tmp_path, expression, result_type, verdict):
+    if detective.sandbox_state() != "sandboxed" or detective.engine().get("state") != "ok":
+        pytest.skip("Requires a contained Detective engine for actual typed observations")
+    candidate = inquiry_slots.render(typed_postcard, "sheets", {"result": expression})
+    status, source = contract.render_module(candidate["contract"])
+    assert status == "ok"
+    (tmp_path / "press.py").write_text(source)
+    pin = "tests/detective/test_press.py"
+    (tmp_path / pin).parent.mkdir(parents=True)
+    (tmp_path / pin).write_text("from press import sheets\n\ndef test_recorded():\n    result = sheets(17)\n    assert result == 1\n")
+    result = junction.run(tmp_path, candidate["contract"], "sheets", pin, "qwen3.5-4b")
+    [record] = result["records"]
+    assert record.get("pin_observed") == {"returns": "1"}, record
+    assert record["observed"] == {"returns": expression}
+    assert record["result_type"] == result_type
+    assert result["judged"][record["id"]]["verdict"] == verdict
+    assert len(result["handbacks"]) == (1 if expression == "True" else 0)
