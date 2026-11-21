@@ -138,6 +138,8 @@ The [professional engineering discipline](<../../../Projects/rohan-vinaik.github
 
 **Expression candidate provenance, steps 2 and 4.** `line._writer_reply` recovers the bridge's typed assignment only after the play accepts it. A typed proposal that failed fill or retained learning cannot stand in for code that ran. A malformed source reply followed by ordinary AST fill uses the accepted AST call. The postcard line replay checked both paths with a scripted writer and the real sandbox and premise decider. In both, the next request carried `sheets(1)` returning `17` and the checked contradiction of `minimal`. This is evidence for the handoff. The local model's reaction remains to be measured.
 
+**Witnessed expression reissue, steps 4 and 5.** When `--source-expressions` is selected, a same-basis `code_wrong` repair with a displayed, checked contradiction can reopen the single expression under its existing signature. The bridge replays the displayed witness calls against the proposed expression and records what each obligation decides. An unresolved or still contradictory expression leaves the ordinary AST request available. A scripted postcard run accepted the corrected expression on the checked witness and continued through ordinary fill. In a separate replay, an expression that failed `cover` fell back to AST. This check is scoped to the recorded calls. It leaves the rest of the candidate's behavior to the normal line and independent acceptance.
+
 ## Design details
 
 ### Initial implementation

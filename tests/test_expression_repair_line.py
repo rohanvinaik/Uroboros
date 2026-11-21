@@ -25,10 +25,13 @@ def test_postcard_repair_reobserves_the_filled_assignment(tmp_path, monkeypatch,
     unit = json.loads(source.read_text())
     expression = "17 // postcards if postcards else 0"
     wrong = inquiry_slots.render(unit, "sheets", {"result": expression})["reply"]
-    right = inquiry_slots.render(unit, "sheets", {"result": "(postcards + 16) // 17"})["reply"]
+    corrected = "(postcards + 16) // 17"
+    right = inquiry_slots.render(unit, "sheets", {"result": corrected})["reply"]
     raw = json.dumps({"expression": expression if source_accepted else "("})
     first = [raw] if source_accepted else [raw, json.dumps(wrong)]
-    chat = FakeChat(*first, '{"decision":"code_wrong"}', json.dumps(right))
+    retry_reply = json.dumps({"expression": corrected if source_accepted else "0"})
+    retries = [retry_reply] if source_accepted else [retry_reply, json.dumps(right)]
+    chat = FakeChat(*first, '{"decision":"code_wrong"}', *retries)
 
     def drive(folder, *_args, **_kwargs):
         clean = {"route": "done", "ending": "done", "class": "clean"}
@@ -54,10 +57,20 @@ def test_postcard_repair_reobserves_the_filled_assignment(tmp_path, monkeypatch,
         assert len(calls) == 2
         assert calls[0]["fill"] == "inquiry_slots:fragment_syntax"
         assert json.loads(calls[1]["reply"]) == wrong
-    [retry] = jsonl(out / "round_01/calls.jsonl")
+    retry, *fallback = jsonl(out / "round_01/calls.jsonl")
     repair = json.loads(retry["request"]["messages"][0]["content"])["repair"]
     assert repair["rejected"] == [wrong]
     [witness] = repair["witnesses"]
     assert witness["call"] == "sheets(1)"
     assert witness["observed"] == {"returns": "17"}
     assert witness["verdict"] == "contradicts:relation:minimal"
+    checks = retry["source_expression"]["witnesses"]
+    assert retry["reply"] == retry_reply
+    if source_accepted:
+        assert not fallback and retry["fill"] == "filled"
+        assert retry["source_expression"]["typed_reply"] == right
+        assert [row["verdict"] for row in checks] == ["entailed"]
+    else:
+        assert retry["fill"] == "writer_expression:contradicts"
+        assert [row["verdict"] for row in checks] == ["contradicts:relation:cover"]
+        assert len(fallback) == 1 and fallback[0]["fill"] == "filled"

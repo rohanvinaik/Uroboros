@@ -1,12 +1,14 @@
-"""One optional first-write seat for a fixed ordinary expression slot.
+"""One optional source seat for a fixed ordinary expression slot.
 
-``plan(unit, qualname, profile, api, ordinary)`` returns a named disposition or
+``plan(unit, qualname, profile, api, ordinary, *, repair=None)`` returns a named disposition or
 ``{code, request, form, hole}`` on ready. ``ordinary`` is the prepared AST writer
-request. The expression seat preserves its intent and fixed scaffold.
+request. A same-basis repair with a checked premise contradiction adds the
+literal witness calls. Both forms preserve the intent and fixed scaffold.
 
-``attempt(send, endpoint, api, timeout_s, unit, qualname, planned)`` returns the
-exact call record and, after the existing bridge checks, an unverified ordinary
-typed reply. Candidate execution and judgment belong to the ordinary line.
+``attempt(send, endpoint, api, timeout_s, unit, qualname, planned, rejected)``
+returns the exact call record and an ordinary typed reply after bridge checks.
+A repair must also differ from prior rejected fills and satisfy its selected
+witnesses before the ordinary line checks the candidate.
 """
 
 from __future__ import annotations
@@ -14,14 +16,24 @@ from __future__ import annotations
 import copy
 import json
 
-from . import contract, inquiry_schema, inquiry_slots, local_calls, model, writer_intent
+from . import (
+    contract,
+    detective,
+    inquiry_schema,
+    inquiry_slots,
+    local_calls,
+    model,
+    writer_intent,
+    writer_source,
+)
+from .repair import candidate_key
 
 READY = "writer_expression:ready"
 TYPED = "writer_expression:typed"
 
 
-def plan(unit: dict, qualname: str, profile: dict, api: str, ordinary: dict) -> dict:
-    """Adapt a prepared first request for Ollama when one expression slot is open."""
+def plan(unit: dict, qualname: str, profile: dict, api: str, ordinary: dict, *, repair: dict | None = None) -> dict:
+    """Adapt a prepared Ollama request when one expression slot is open."""
     if api != "ollama":
         return {"code": "local_calls:encoding_backend_unsupported"}
     frame = inquiry_slots.frame(unit, qualname)
@@ -40,8 +52,28 @@ def plan(unit: dict, qualname: str, profile: dict, api: str, ordinary: dict) -> 
         return {"code": "writer_expression:request_invalid"}
     if not isinstance(context, dict) or context.get("target") != qualname or not isinstance(context.get("function"), dict):
         return {"code": "writer_expression:request_invalid"}
-    if "repair" in context:
-        return {"code": "writer_expression:ineligible"}
+    calls = []
+    if repair is None:
+        if "repair" in context:
+            return {"code": "writer_expression:ineligible"}
+    else:
+        shown = context.get("repair")
+        if not isinstance(shown, dict) or repair.get("judgment") != "code_wrong":
+            return {"code": "writer_expression:ineligible"}
+        if repair.get("basis") != contract.contract_digest(unit):
+            return {"code": "writer_expression:basis"}
+        if detective.sandbox_state() != "sandboxed":
+            return {"code": "writer_expression:sandbox_unavailable"}
+        witnesses, displayed = repair.get("witnesses"), shown.get("witnesses")
+        if isinstance(witnesses, list) and isinstance(displayed, list):
+            shared = [row for row in displayed[:writer_source.MAX_WITNESSES] if row in witnesses]
+            calls = list(dict.fromkeys(writer_source._witnesses(unit, qualname, {"witnesses": shared})))
+        if not calls:
+            return {"code": "writer_expression:no_checked_witness"}
+        shown["instruction"] = (
+            "Revise only the open expression in the fixed scaffold. Use the checked witnesses "
+            "and satisfy the confirmed obligations."
+        )
 
     hole = next(iter(frame["holes"]))
     marker = next(iter(frame["markers"]))
@@ -74,11 +106,12 @@ def plan(unit: dict, qualname: str, profile: dict, api: str, ordinary: dict) -> 
         "prompt_chars": len(payload["messages"][0]["content"]),
         "reservation": "ordinary_writer",
     }
-    return {"code": READY, "request": request, "form": form, "hole": hole}
+    return {"code": READY, "request": request, "form": form, "hole": hole, **({"calls": calls} if calls else {})}
 
 
-def attempt(send, endpoint: str, api: str, timeout_s: float, unit: dict, qualname: str, planned: dict) -> tuple[dict, dict | None]:
-    """Send one planned request and convert its fragment through ordinary fill and policy."""
+def attempt(send, endpoint: str, api: str, timeout_s: float, unit: dict, qualname: str, planned: dict,
+            rejected: frozenset | set = frozenset()) -> tuple[dict, dict | None]:
+    """Send and bridge one expression, rechecking selected witnesses on a retry."""
     entry, raw = contract._sent(send, endpoint, api, timeout_s, qualname, planned["request"])
     reply = None
     evidence: dict = {"hole": planned["hole"], "standing": "no_behavioral_judgment"}
@@ -94,5 +127,15 @@ def attempt(send, endpoint: str, api: str, timeout_s: float, unit: dict, qualnam
         reply = converted["reply"]
         if reply is not None:
             evidence.update(standing="unverified_candidate", typed_reply=reply)
+            if planned.get("calls"):
+                if candidate_key(reply) in rejected:
+                    code = "writer_expression:repeated"
+                else:
+                    checked, evidence["witnesses"] = writer_source._check(unit, qualname, reply, planned["calls"])
+                    code, evidence["standing"] = {
+                        "writer_source:checked": (TYPED, "witnesses_checked"),
+                        "writer_source:contradicts": ("writer_expression:contradicts", "fresh_contradiction"),
+                        "writer_source:unresolved": ("writer_expression:unresolved", "no_behavioral_judgment"),
+                    }[checked]
     entry.update(fill=code, source_expression={**evidence, "code": code})
-    return entry, reply
+    return entry, reply if code == TYPED else None

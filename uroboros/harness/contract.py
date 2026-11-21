@@ -3794,10 +3794,13 @@ def play(
                     repair = {**(repair or {}), "rejected": [*rejected, rejected_reply]}
                 brief = {**brief, "source_repair": writer_source.feedback(source_entry, source_basis, out_dir.name)}
                 request = call_payload(contract, qualname, model, api, repair, writer_brief=brief)
-        if reply is None and source_expressions and not (repair or {}).get("ending") and isinstance(request, dict):
-            expression = writer_expression.plan(contract, qualname, model, api, request)
+        if reply is None and source_expressions and isinstance(request, dict):
+            expression_repair = repair if (repair or {}).get("ending") else None
+            expression = writer_expression.plan(contract, qualname, model, api, request, repair=expression_repair)
             if expression["code"] == writer_expression.READY:
-                expression_entry, reply = writer_expression.attempt(send, endpoint, api, timeout_s, contract, qualname, expression)
+                expression_entry, reply = writer_expression.attempt(
+                    send, endpoint, api, timeout_s, contract, qualname, expression, previously_rejected,
+                )
                 entries.append(expression_entry)
         if reply is None:
             if isinstance(request, str):
@@ -4096,7 +4099,7 @@ def main(argv: list | None = None) -> int:
     from .line import REPAIR_RENDERS
 
     line.add_argument("--repair-render", choices=REPAIR_RENDERS, default="record")
-    line.add_argument("--source-expressions", action="store_true", help="offer an eligible first fill as one Python expression")
+    line.add_argument("--source-expressions", action="store_true", help="offer eligible first fills and witnessed repairs as Python expressions")
     line.add_argument("--inquiry-budget", type=int, default=0, choices=range(9), help="bounded compiler/runtime inquiry calls per repair")
     line.add_argument("--taste", action="store_true", help="investigate optional form improvements after behavioral admission")
     line.add_argument("--repair-memory", help="reuse matching evidence from an earlier run's repair-memory.json")

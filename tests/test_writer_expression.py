@@ -1,10 +1,20 @@
-"""The optional expression wire returns an unverified ordinary typed reply."""
+"""The expression wire bridges ordinary candidates and checks witnessed retries."""
 
 import copy
 import json
 
+import pytest
+
 from tests.test_inquiry_slots import expression_unit
-from uroboros.harness import contract, premises, writer_expression
+from uroboros.harness import (
+    contract,
+    detective,
+    inquiry_slots,
+    learning,
+    premises,
+    writer_expression,
+)
+from uroboros.harness.repair import candidate_key
 
 PROFILE = contract.MODELS["qwen3.5-4b"]
 
@@ -80,3 +90,76 @@ def test_cli_previews_the_first_expression_with_the_same_intent(tmp_path, capsys
     shown = json.loads(planned["payload"]["messages"][0]["content"])
     baseline = json.loads(ordinary["payload"]["messages"][0]["content"])
     assert shown["function"]["writer_intent"] == baseline["function"]["writer_intent"]
+
+
+def _repair(unit):
+    return {
+        "basis": contract.contract_digest(unit),
+        "judgment": "code_wrong",
+        "witnesses": [{"call": "f(2)", "observed": {"returns": "1"}, "clause": "Increment x."}],
+    }
+
+
+def test_retry_requires_same_basis_and_a_checked_contradiction(monkeypatch):
+    unit, _ordinary = _prepared()
+    repair = _repair(unit)
+    ordinary = contract.call_payload(unit, "f", PROFILE, "ollama", repair)
+    monkeypatch.setattr(detective, "sandbox_state", lambda: "sandboxed")
+    for update, code in (
+        ({"basis": "old"}, "basis"),
+        ({"judgment": "representation_incomplete"}, "ineligible"),
+        ({"witnesses": None}, "no_checked_witness"),
+        ({"witnesses": [None, {"call": "f(2)", "observed": {"returns": "3"}}]}, "no_checked_witness"),
+    ):
+        planned = writer_expression.plan(unit, "f", PROFILE, "ollama", ordinary, repair={**repair, **update})
+        assert planned == {"code": "writer_expression:" + code}
+    monkeypatch.setattr(detective, "sandbox_state", lambda: "unavailable")
+    assert writer_expression.plan(unit, "f", PROFILE, "ollama", ordinary, repair=repair) == {
+        "code": "writer_expression:sandbox_unavailable"
+    }
+
+
+@pytest.mark.parametrize(("expression", "outcome", "standing"), [
+    ("x + 1", writer_expression.TYPED, "witnesses_checked"),
+    ("x - 1", "writer_expression:repeated", "unverified_candidate"),
+    ("x", "writer_expression:contradicts", "fresh_contradiction"),
+    ("x + 2", "writer_expression:unresolved", "no_behavioral_judgment"),
+])
+def test_retry_checks_the_new_expression_before_returning_its_typed_reply(monkeypatch, expression, outcome, standing):
+    if detective.sandbox_state() != "sandboxed":
+        pytest.skip("Fresh witness checking requires the sandbox")
+    unit, _ordinary = _prepared()
+    repair = _repair(unit)
+    ordinary = contract.call_payload(unit, "f", PROFILE, "ollama", repair)
+    before = copy.deepcopy(ordinary)
+    planned = writer_expression.plan(unit, "f", PROFILE, "ollama", ordinary, repair=repair)
+    assert planned["code"] == writer_expression.READY
+    assert planned["calls"] == ["f(2)"]
+    assert ordinary == before
+    context = json.loads(planned["request"]["payload"]["messages"][0]["content"])
+    assert context["repair"]["witnesses"] == repair["witnesses"]
+    assert "Revise only the open expression" in context["repair"]["instruction"]
+    assert context["reply"]["scaffold"] == "def f(x: int) -> int:\n    return __inquiry_slot_0__"
+    previous = inquiry_slots.render(unit, "f", {"value": "x - 1"})["reply"]
+    raw = json.dumps({"expression": expression})
+
+    def send(*_args):
+        return raw, {"done_reason": "stop"}
+
+    if outcome.endswith(":unresolved"):
+        monkeypatch.setattr(learning, "observe", lambda *_args: {"status": "unresolved", "code": "learning:timeout"})
+    record, reply = writer_expression.attempt(send, "local", "ollama", 1, unit, "f", planned, {candidate_key(previous)})
+    evidence = record["source_expression"]
+    assert record["reply"] == raw
+    assert record["fill"] == evidence["code"] == outcome
+    assert evidence["standing"] == standing
+    assert evidence["typed_reply"] == inquiry_slots.render(unit, "f", {"value": expression})["reply"]
+    assert (reply is not None) == (outcome == writer_expression.TYPED)
+    if outcome == writer_expression.TYPED:
+        assert evidence["witnesses"][0]["verdict"] == "entailed"
+    elif outcome.endswith(":contradicts"):
+        assert evidence["witnesses"][0]["verdict"] == "contradicts:relation:increment"
+    elif outcome.endswith(":unresolved"):
+        assert evidence["witnesses"] == [{"call": "f(2)", "code": "learning:timeout"}]
+    else:
+        assert "witnesses" not in evidence
