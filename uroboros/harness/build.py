@@ -1,13 +1,15 @@
 """One recorded brief-to-line build, with independent local confirmation.
 
 ``build(spec, out, model_key, *, chat=None, runner=None, target=None, ceiling=2,
-inquiry_budget=2, taste=False, learning_memory_file=None, learning_budget=2, design_budget=0) -> dict`` accepts either a framed brief
+inquiry_budget=2, taste=False, learning_memory_file=None, learning_budget=2, design_budget=0,
+source_expressions=False, operation_frames=False) -> dict`` accepts either a framed brief
 ``{path, doc, functions: [{name, prose, inputs}], authored?: identity}`` or free
 prose ``{path, prose}``. ``out`` must be a fresh directory. The existing local
 wire owns model invocation and creates every local-call identity.
 
 A free brief first receives a bounded structure proposal whose function prose
-must be verbatim supporting text. A distinct call reviews that structure against
+must be verbatim supporting text. With operation_frames enabled, the proposal
+may select a supported semantic operation and cite its obligations. A distinct call reviews that structure against
 the whole original. Semantic reading then derives proposed premises. Each
 function's generated restatement is independently compared with the original
 intent, through a fresh call which may confirm, dissent or abstain. Supplied
@@ -74,6 +76,34 @@ FRAME_FORM = {
     },
     "required": ["outcome", "reason", "doc", "functions"], "additionalProperties": False,
 }
+
+
+def _operation_form(kind: str, role: str, clauses: tuple[str, ...], **fields: dict) -> dict:
+    return {
+        "type": "object",
+        "properties": {
+            "kind": {"enum": [kind]},
+            role: {"type": "string", "minLength": 1, "maxLength": 80},
+            **fields,
+            "clauses": {
+                "type": "object",
+                "properties": {clause: {"type": "string", "minLength": 1, "maxLength": 16000} for clause in clauses},
+                "required": list(clauses), "additionalProperties": False,
+            },
+        },
+        "required": ["kind", role, *fields, "clauses"], "additionalProperties": False,
+    }
+
+
+OPERATION_FRAME_FORM = copy.deepcopy(FRAME_FORM)
+OPERATION_FRAME_FORM["properties"]["functions"]["items"]["properties"].update(
+    returns={"enum": ["int", "str"]},
+    operation={"anyOf": [
+        _operation_form("least_sufficient_count", "quantity", ("cover", "minimal", "whole"),
+                        capacity_per_unit={"type": "integer", "minimum": 1}),
+        _operation_form("lower_median", "collection", ("below", "at_or_below", "kind", "empty", "state")),
+    ]},
+)
 
 
 def _residual(code: str, detail: object, function: str | None = None) -> dict:
@@ -152,7 +182,7 @@ def _review(folder: Path, result: dict, model_key: str, operation: str, prompt: 
     return call
 
 
-def _frame(folder: Path, result: dict, model_key: str, chat) -> tuple:
+def _frame(folder: Path, result: dict, model_key: str, chat, *, operation_frames: bool = False) -> tuple:
     original = result["original"]
     prompt = {
         "task": "Propose only the module's function names, parameter names and premise types. Do not implement code, write tests or add requirements.",
@@ -163,7 +193,22 @@ def _frame(folder: Path, result: dict, model_key: str, chat) -> tuple:
             "At most 16 functions and 16 parameters per function. The caller fixes the output path.",
         ],
     }
-    proposed = _ask(folder, result, model_key, "build_frame", prompt, FRAME_FORM, chat)
+    form = FRAME_FORM
+    if operation_frames:
+        form = OPERATION_FRAME_FORM
+        prompt["task"] = ("Propose module and function declarations. When the brief supports an available semantic operation, "
+                          "propose its roles and quote the supporting clauses. Do not implement code, write tests or add requirements.")
+        prompt["constraints"].extend([
+            "Omit operation to use ordinary prose framing when neither operation fits. Declare returns only when the brief supports it.",
+            ("For least_sufficient_count, quantity names the single nonnegative int input and capacity_per_unit is the positive "
+             "whole-number capacity per unit. Cite coverage for cover, using the fewest units for minimal, "
+             "and the whole-number result for whole."),
+            ("For lower_median, collection names the single list-of-integers input. Cite the lower-middle rank counting duplicates "
+             "separately for below and at_or_below, the exact integer result for kind, ValueError on empty input for empty, "
+             "and preserving input and order for state."),
+            "Every clause must be a contiguous quotation from that function's prose and support the named obligation.",
+        ])
+    proposed = _ask(folder, result, model_key, "build_frame", prompt, form, chat)
     if proposed is None:
         return None, None
     value = proposed["value"]
@@ -292,11 +337,11 @@ def _construction(folder, result, model_key, chat, runner, target, ceiling, inqu
 
 
 def _run(folder: Path, result: dict, model_key: str, chat, runner, target, ceiling: int, inquiry_budget: int, taste: bool,
-         learning_memory_file=None, learning_budget=2, design_budget=0, *, source_expressions=False) -> dict:
+         learning_memory_file=None, learning_budget=2, design_budget=0, *, source_expressions=False, operation_frames=False) -> dict:
     original = result["original"]
     if "prose" in original:
         result["stage"] = "framing"
-        spec, author = _frame(folder, result, model_key, chat)
+        spec, author = _frame(folder, result, model_key, chat, operation_frames=operation_frames)
         if spec is None:
             return result
         by = "local structural proposal; not confirmation"
@@ -345,7 +390,7 @@ def _run(folder: Path, result: dict, model_key: str, chat, runner, target, ceili
 
 
 def build(spec, out, model_key, *, chat=None, runner=None, target=None, ceiling=2, inquiry_budget=2, taste=False,
-          learning_memory_file=None, learning_budget=2, design_budget=0, source_expressions=False) -> dict:
+          learning_memory_file=None, learning_budget=2, design_budget=0, source_expressions=False, operation_frames=False) -> dict:
     """Persist a brief, independently confirm its derived premises, then run the line."""
     result = {
         "outcome": "refused", "stage": "input", "original": None, "spec": None,
@@ -359,6 +404,8 @@ def build(spec, out, model_key, *, chat=None, runner=None, target=None, ceiling=
         return result
     result["original"] = copy.deepcopy(spec)
     result["residuals"] = _input_findings(spec, model_key, ceiling, inquiry_budget, taste, source_expressions)
+    if type(operation_frames) is not bool:
+        result["residuals"].append(_residual("build:operation_frames", "operation_frames must be a boolean"))
     if type(learning_budget) is not int or not 0 <= learning_budget <= 8:
         result["residuals"].append(_residual("build:learning_budget", "learning_budget must be an integer from 0 to 8"))
     if type(design_budget) is not int or not 0 <= design_budget <= 8:
@@ -386,7 +433,8 @@ def build(spec, out, model_key, *, chat=None, runner=None, target=None, ceiling=
     try:
         _write(folder, "brief", result["original"], result)
         result = _run(folder, result, model_key, chat, runner, target, ceiling, inquiry_budget, taste,
-                      learning_memory_file, learning_budget, design_budget, source_expressions=source_expressions)
+                      learning_memory_file, learning_budget, design_budget, source_expressions=source_expressions,
+                      operation_frames=operation_frames)
     except Exception as exc:  # noqa: BLE001 — the public build boundary preserves a failed stage's record
         result["outcome"] = "refused"
         result["residuals"].append(_residual("build:" + result["stage"] + ":error", {"error": type(exc).__name__, "detail": str(exc)}))

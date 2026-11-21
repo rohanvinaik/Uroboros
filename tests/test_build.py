@@ -6,8 +6,8 @@ from pathlib import Path
 
 import pytest
 
+from uroboros.harness import admission, contract, daemon, line, local_calls, premises
 from uroboros.harness import build as builds
-from uroboros.harness import contract, line, local_calls, premises
 
 MODEL = "qwen3.5-4b"
 AGREE = {"decision": "confirm", "reason": "The original arithmetic and generated restatement agree."}
@@ -100,10 +100,12 @@ def test_explicit_operation_frame_reaches_independent_confirmation_and_writer(tm
     assert call["source_expressions"] is True
 
 
-def test_free_prose_requires_independent_structure_and_premise_reviews(tmp_path, monkeypatch):
+@pytest.mark.parametrize("operation_frames", [False, True])
+def test_free_prose_requires_independent_structure_and_premise_reviews(tmp_path, monkeypatch, operation_frames):
     calls = _capture_line(monkeypatch)
     original = {"path": "offsets.py", "prose": "Return x plus 7."}
-    result = builds.build(original, tmp_path / "run", MODEL, chat=_chat(_proposal(), AGREE, AGREE))
+    result = builds.build(original, tmp_path / "run", MODEL, chat=_chat(_proposal(), AGREE, AGREE),
+                          operation_frames=operation_frames)
     assert result["outcome"] == "done", result["residuals"]
     assert len(calls) == 1
     assert [c["operation"] for c in result["calls"]] == ["build_frame", "build_frame_review", "build_confirm"]
@@ -115,6 +117,84 @@ def test_free_prose_requires_independent_structure_and_premise_reviews(tmp_path,
     assert compiled["confirmation"]["confirmer"] == identities[2]
     for call in result["calls"][1:]:
         assert original["prose"] in json.dumps(call["request"])
+    frame_wire = result["calls"][0]["request"]["payload"]
+    properties = frame_wire["format"]["properties"]["answer"]["properties"]["functions"]["items"]["properties"]
+    assert ("operation" in properties) is operation_frames
+    assert ("returns" in properties) is operation_frames
+
+
+def _operation_proposal(exhibit):
+    folder = Path(__file__).resolve().parents[1] / "experiments" / exhibit
+    frame = json.loads((folder / "framed-operation.json").read_bytes())
+    original = {"path": frame["path"], "prose": (folder / "request.txt").read_text()}
+    proposal = {"outcome": "proposed", "reason": "The brief states the operation.",
+                "doc": frame["doc"], "functions": frame["functions"]}
+    if exhibit == "assisted-median":
+        clauses = proposal["functions"][0]["operation"]["clauses"]
+        clauses["below"] = clauses["below"].replace("For a nonempty", "For a\nnonempty").replace("// 2 in", "// 2\nin")
+        clauses["at_or_below"] = clauses["at_or_below"].replace("middle elements.", "middle\nelements.")
+    return original, proposal
+
+
+@pytest.mark.parametrize(("exhibit", "expression"), [
+    ("assisted-print-shop", "(postcards + 16) // 17"),
+    ("assisted-median", "sorted(values)[(len(values) - 1) // 2]"),
+])
+def test_raw_operation_frame_is_confirmed_before_the_writer_call(tmp_path, monkeypatch, exhibit, expression):
+    original, proposal = _operation_proposal(exhibit)
+    [function] = proposal["functions"]
+    clauses = function["operation"]["clauses"]
+    assert all(quote in function["prose"] and quote in original["prose"] for quote in clauses.values())
+    calls = []
+    replies = iter([{"answer": proposal}, {"answer": AGREE}, {"answer": AGREE}, {"expression": expression}])
+
+    def chat(_endpoint, payload, _timeout, _api):
+        calls.append(payload)
+        return json.dumps(next(replies)), {"done_reason": "stop"}
+
+    clean = {"route": "done", "ending": "done", "class": "clean"}
+    monkeypatch.setattr(daemon, "drive", lambda *_args, **_kwargs: {
+        "setup": clean, "functions": {function["name"]: clean},
+    })
+    monkeypatch.setattr(admission, "admit", lambda *_args, **_kwargs: {"outcome": "checked"})
+    result = builds.build(original, tmp_path / "run", MODEL, chat=chat, runner=object(),
+                          operation_frames=True, source_expressions=True)
+    assert result["outcome"] == "done", result["residuals"]
+    assert [row["operation"] for row in result["calls"]] == ["build_frame", "build_frame_review", "build_confirm"]
+    assert len({row["identity"]["call"] for row in result["calls"]}) == 3
+    assert result["calls"][0]["value"] == proposal
+    assert "Do not implement code" in calls[0]["messages"][-1]["content"]
+    [node] = result["draft"]["contract"]["body"]
+    assert node["code"] is None and node["premises"]["status"] == "proposed"
+    assert {row["id"]: row["clause"] for row in node["premises"]["relations"]} == clauses
+    intent = json.loads(calls[-1]["messages"][0]["content"])["function"]["writer_intent"]
+    [role] = intent["operations"]
+    assert role["operation"] == function["operation"]["kind"] and role["cell"] == "result"
+    assert calls[-1]["format"]["required"] == ["expression"]
+    assert premises.state(result["finalized"]["contract"], function["name"]) == "known"
+
+
+@pytest.mark.parametrize(("problem", "stage", "code"), [
+    ("not_enabled", "framing", "build:call:schema_violation"),
+    ("implementation", "framing", "build:call:schema_violation"),
+    ("quote", "draft", "authoring:operation:clauses"),
+    ("capacity", "framing", "build:call:schema_violation"),
+])
+def test_raw_operation_frame_refusals_stop_before_writing(tmp_path, monkeypatch, problem, stage, code):
+    calls = _capture_line(monkeypatch)
+    original, proposal = _operation_proposal("assisted-print-shop")
+    [function] = proposal["functions"]
+    if problem == "implementation":
+        function["code"] = "return 1"
+    elif problem == "quote":
+        function["operation"]["clauses"]["minimal"] = "Pull only one sheet."
+    elif problem == "capacity":
+        function["operation"]["capacity_per_unit"] = False
+    result = builds.build(original, tmp_path / "run", MODEL, chat=_chat(proposal, AGREE),
+                          operation_frames=problem != "not_enabled")
+    assert result["outcome"] == "refused" and result["stage"] == stage
+    assert result["residuals"][0]["code"] == code
+    assert result["confirmations"] == [] and calls == []
 
 
 @pytest.mark.parametrize("decision", ["dissent", "abstain"])
@@ -248,7 +328,8 @@ def test_non_json_inputs_are_explicitly_refused(tmp_path, monkeypatch, spec):
 
 
 @pytest.mark.parametrize("options", [{"model_key": "unknown"}, {"ceiling": 0}, {"ceiling": True}, {"inquiry_budget": -1},
-                                    {"inquiry_budget": 9}, {"inquiry_budget": False}, {"taste": "yes"}, {"source_expressions": 1}])
+                                    {"inquiry_budget": 9}, {"inquiry_budget": False}, {"taste": "yes"},
+                                    {"source_expressions": 1}, {"operation_frames": 1}])
 def test_invalid_options_have_named_residuals(tmp_path, monkeypatch, options):
     calls = []
     monkeypatch.setattr(local_calls, "ask", lambda *a, **k: calls.append((a, k)) or {"outcome": "unexpected"})

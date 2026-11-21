@@ -64,9 +64,12 @@ def test_build_cli_passes_its_construction_budget(tmp_path, monkeypatch, budget,
         args += ["--design-budget", str(budget)]
     if source_expressions:
         args.append("--source-expressions")
+    if budget == 0:
+        args.append("--operation-frames")
     assert contract.main(args) == 1
     assert captured[0]["design_budget"] == (2 if budget is None else budget)
     assert captured[0]["source_expressions"] is source_expressions
+    assert captured[0]["operation_frames"] is (budget == 0)
 
 
 @pytest.mark.parametrize("data", [None, "null", "[]", "{broken"])
