@@ -7,7 +7,15 @@ import pytest
 
 from tests.detective_replay import FakeChat
 from tests.test_loop import jsonl
-from uroboros.harness import admission, daemon, detective, inquiry_slots, line
+from uroboros.harness import (
+    admission,
+    daemon,
+    decisions,
+    detective,
+    inquiry_slots,
+    line,
+)
+from uroboros.harness import repair as repair_memory
 
 
 def test_typed_expression_requires_acceptance_into_the_play():
@@ -17,9 +25,9 @@ def test_typed_expression_requires_acceptance_into_the_play():
         line._writer_reply(call)
 
 
-@pytest.mark.parametrize("source_accepted", [True, False])
+@pytest.mark.parametrize(("source_accepted", "fallback_repeats"), [(True, False), (False, False), (False, True)])
 @pytest.mark.parametrize("repair_render", ["record", "compact"])
-def test_postcard_repair_reobserves_the_filled_assignment(tmp_path, monkeypatch, source_accepted, repair_render):
+def test_postcard_repair_reobserves_the_filled_assignment(tmp_path, monkeypatch, source_accepted, fallback_repeats, repair_render):
     if detective.sandbox_state() != "sandboxed":
         pytest.skip("Fresh witness checking requires the sandbox")
     source = Path(__file__).resolve().parents[1] / "experiments/assisted-print-shop/confirmed.json"
@@ -28,10 +36,13 @@ def test_postcard_repair_reobserves_the_filled_assignment(tmp_path, monkeypatch,
     wrong = inquiry_slots.render(unit, "sheets", {"result": expression})["reply"]
     corrected = "(postcards + 16) // 17"
     right = inquiry_slots.render(unit, "sheets", {"result": corrected})["reply"]
+    short = inquiry_slots.render(unit, "sheets", {"result": "0"})["reply"]
     raw = json.dumps({"expression": expression if source_accepted else "("})
     first = [raw] if source_accepted else [raw, json.dumps(wrong)]
     retry_reply = json.dumps({"expression": corrected if source_accepted else "0"})
     retries = [retry_reply] if source_accepted else [retry_reply, json.dumps(right)]
+    if fallback_repeats:
+        retries = [retry_reply, json.dumps(short), json.dumps(right)]
     chat = FakeChat(*first, '{"decision":"code_wrong"}', *retries)
 
     def drive(folder, *_args, **_kwargs):
@@ -45,7 +56,7 @@ def test_postcard_repair_reobserves_the_filled_assignment(tmp_path, monkeypatch,
     monkeypatch.setattr(daemon, "drive", drive)
     monkeypatch.setattr(admission, "admit", lambda *_args, **_kwargs: {"outcome": "checked"})
     out = tmp_path / "run"
-    result = line.execute_line(source, out, "qwen3.5-4b", "local", 1, chat=chat, runner=object(), source_expressions=True,
+    result = line.execute_line(source, out, "qwen3.5-4b", "local", 2, chat=chat, runner=object(), source_expressions=True,
                                repair_render=repair_render)
 
     assert result["outcome"] == "done"
@@ -76,9 +87,32 @@ def test_postcard_repair_reobserves_the_filled_assignment(tmp_path, monkeypatch,
     else:
         assert retry["fill"] == "writer_expression:contradicts"
         assert [row["verdict"] for row in checks] == ["contradicts:relation:cover"]
-        assert len(fallback) == 1 and fallback[0]["fill"] == "filled"
+        assert len(fallback) == 1 and fallback[0]["fill"] == (decisions.REPEATED if fallback_repeats else "filled")
         following = json.loads(fallback[0]["request"]["messages"][0]["content"])["repair"]
         assert following["expression_attempt"]["witnesses"] == checks
         assert following["expression_attempt"]["code"] == "writer_expression:contradicts"
         later = json.loads((out / "round_01" / following["record"]["file"]).read_bytes()) if repair_render == "compact" else following
         assert later["rejected"] == [wrong, retry["source_expression"]["typed_reply"]]
+        memory_file = out / "repair-memory.json"
+        memory = json.loads(memory_file.read_text())["sheets"]
+        assert repair_memory.rejected_candidates(memory, memory["basis"]) == [wrong, short]
+        diagnosis = repair_memory.recall(memory, retry["expression_basis"], short)
+        assert diagnosis["ending"] == "writer_expression:contradicts"
+        assert diagnosis["witnesses"] == checks
+        assert diagnosis["provenance"] == {"round": "round_01", "file": "calls.jsonl", "function": "sheets"}
+        if fallback_repeats:
+            [next_call] = jsonl(out / "round_02/calls.jsonl")
+            next_repair = json.loads(next_call["request"]["messages"][0]["content"])["repair"]
+            if repair_render == "compact":
+                next_repair = json.loads((out / "round_02" / next_repair["record"]["file"]).read_bytes())
+            assert next_repair["rejected"] == [wrong, short]
+            assert next_repair["diagnosis"] == diagnosis
+        else:
+            restored_out = tmp_path / "restored"
+            restored = line.execute_line(
+                source, restored_out, "qwen3.5-4b", "local", 1, chat=FakeChat(json.dumps(short), json.dumps(right)),
+                runner=object(), repair_memory_file=memory_file,
+            )
+            assert restored["outcome"] == "done"
+            [repeated] = jsonl(restored_out / "round_00/calls.jsonl")
+            assert repeated["fill"] == decisions.REPEATED

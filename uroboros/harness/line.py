@@ -592,6 +592,29 @@ def _writer_reply(call: dict) -> object:
     return json.loads(call["reply"])
 
 
+def _expression_rejection(call: dict, folder) -> tuple | None:
+    """Read a freshly contradicted expression from its own durable call row."""
+    basis = call.get("expression_basis")
+    evidence = call.get("source_expression")
+    if not isinstance(basis, str) or not basis or not isinstance(evidence, dict):
+        return None
+    code = "writer_expression:contradicts"
+    if call.get("fill") != code or evidence.get("code") != code or evidence.get("standing") != "fresh_contradiction":
+        return None
+    reply = evidence.get("typed_reply")
+    checks = evidence.get("witnesses")
+    if not isinstance(reply, dict) or not isinstance(checks, list):
+        return None
+    witnesses = [row for row in checks if isinstance(row, dict) and isinstance(row.get("verdict"), str)
+                 and row["verdict"].startswith("contradicts:")]
+    if not witnesses:
+        return None
+    return basis, reply, {
+        "judgment": "code_wrong", "ending": code, "witnesses": witnesses, "evidence_round": str(folder),
+        "provenance": {"round": folder.name, "file": "calls.jsonl", "function": call["qualname"]},
+    }
+
+
 def _test_name(test: object) -> str:
     """A test id's function name (pure): ``tests/test_m.py::test_f[1]`` is ``test_f``."""
     return str(test).rpartition("::")[2].partition("[")[0]
@@ -1216,11 +1239,17 @@ def execute_line(source, out, model_key, mode, ceiling, *, contract_writer=None,
         touched = {skipped.partition("@")[2] for skipped in result.get("skipped") or []}
         source_failures, source_histories, source_calls = {}, {}, {}
         calls = folder / "calls.jsonl"
+        expression_rejected = False
         if calls.exists():
             for row in calls.read_text().splitlines():
                 entry = json.loads(row)
                 name = entry["qualname"]
                 touched.add(name)
+                expression = _expression_rejection(entry, folder)
+                if expression is not None:
+                    basis, candidate, diagnosis = expression
+                    memories[name] = repair_memory.remember(memories.get(name), basis, candidate, diagnosis)
+                    expression_rejected = True
                 if isinstance(entry.get("source_repair"), dict):
                     source_calls[name] = entry
                 if isinstance(entry.get("prior_source_repair"), dict):
@@ -1244,6 +1273,8 @@ def execute_line(source, out, model_key, mode, ceiling, *, contract_writer=None,
                     reply_rounds[entry["qualname"]] = str(folder)
                 except (KeyError, TypeError, ValueError):
                     continue
+        if expression_rejected:
+            (out / "repair-memory.json").write_text(json.dumps(memories, indent=1, ensure_ascii=False))
         ran = set((result.get("detective") or {}).get("functions") or {})
         junctions[folder] = result.get("junction") or {}
         measured.update({name: folder for name in ran} | {name: None for name in touched - ran})
@@ -1394,7 +1425,9 @@ def execute_line(source, out, model_key, mode, ceiling, *, contract_writer=None,
             return f"refused:{code}"
         basis = contract.contract_digest(updated)
         previous = repairs.get(name, {})
-        rejected = previous.get("rejected", []) if previous.get("basis") == basis else []
+        previous_rejected = previous.get("rejected", []) if previous.get("basis") == basis else []
+        retained = repair_memory.rejected_candidates(memories.get(name), basis)
+        rejected = list({repair_memory.candidate_key(item): item for item in [*previous_rejected, *retained]}.values())
         node = entry["contract_entry"] or {}
         call = handback.get("evidence") or {}
         failed = isinstance(call, dict) and any(key in call for key in ("fill", "transport", "reply"))
