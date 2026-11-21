@@ -56,6 +56,11 @@ def _project(repair: dict, holes: dict, data: bytes) -> dict:
         keep("origin", {key: origin[key] for key in ("judgment", "ending") if key in origin}, 512)
     keep("decision", diagnosis.get("decision"), 512)
     keep("observations", diagnosis.get("observations") or None, 1024)
+    test_rerun = diagnosis.get("test_rerun")
+    if isinstance(test_rerun, dict):
+        keep("test_rerun", test_rerun, 4096)
+        if "test_rerun" not in brief:
+            keep("test_rerun_status", test_rerun.get("status"), 256)
     failure = diagnosis.get("fill_failure")
     if isinstance(failure, dict):
         keep("fill", failure.get("fill"), 256)

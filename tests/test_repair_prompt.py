@@ -213,8 +213,8 @@ def test_the_rerun_reads_each_failing_tests_line_call_and_message_and_writes_not
     why, found = line.rerun_failures(played, {"path": "m.py"}, ids)
     assert why == "ran"
     assert found == {
-        ids[0]: {"status": "failed", "line": "assert f(2) == 4", "args": [], "message": "assert 3 == 4\n +  where 3 = f(2)"},
-        ids[1]: {"status": "failed", "line": "assert g(1) == 1", "args": [["x", "1"]], "message": "NameError: name 'h' is not defined"},
+        ids[0]: {"status": "failed", "test": ids[0], "phase": "call", "line": "assert f(2) == 4", "args": [], "message": "assert 3 == 4\n +  where 3 = f(2)"},
+        ids[1]: {"status": "failed", "test": ids[1], "phase": "call", "line": "assert g(1) == 1", "args": [["x", "1"]], "message": "NameError: name 'h' is not defined"},
         ids[2]: {"status": "passed"},
     }
     assert line._failure_line(ids[0], found[ids[0]]) == "- test_f fails at `assert f(2) == 4`: assert 3 == 4; where 3 = f(2)"

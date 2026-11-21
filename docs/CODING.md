@@ -40,6 +40,8 @@ Inquiry replies can revise a current hypothesis by its ID while preserving its a
 
 `--repair-render prompt` gives the code writer an actionable rendering of the original evidence, with failing-test observations when available. `--repair-memory PREVIOUS/repair-memory.json` restores matching, warranted exclusions in a fresh `line` run. A changed contract/dependency basis invalidates them. Unknown terminal diagnoses are retained as evidence without becoming exclusions. Finite multi-choice repairs constrain whole surviving combinations; open AST holes retain exact rejection checks and accumulated intent tests.
 
+For a reported failing test, the repair record's `test_rerun` gives the sandboxed rerun status and the observed test phase, assertion or error where available. A simple literal call in that assertion can be observed again on the rejected candidate. Only a fresh contradiction decided by the confirmed premises becomes a writer witness. The failing assertion and the judgment remain individually visible.
+
 `--taste` runs the optional form pass after a baseline is admitted. The line's `selected` points to the retained delivery. Failed or unmeasurable improvements leave that baseline available, with the optional pass's own evidence preserved.
 
 ## Continue after a construction failure

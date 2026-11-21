@@ -5,9 +5,63 @@
 id, or ``report_invalid``. Only an observed passing call is passed. Setup, teardown,
 collection, skipped and absent calls retain different remedies. Parameter ids are
 kept; a requested unparameterized test may cover several recorded cases.
+
+``asserted_call(observation, qualname)`` recognizes one directly written call to
+a simple target in the recorded assertion of a failed call phase. It returns a
+literal call for fresh observation, or None when the assertion is unavailable
+or outside the supported syntax.
 """
 
 from __future__ import annotations
+
+import ast
+
+from .junction_observer import MAX_LITERAL, _literal
+
+
+def asserted_call(observation: object, qualname: str) -> str | None:
+    """Read one test input without running the assertion or interpreting its message."""
+    if not isinstance(observation, dict) or observation.get("phase") != "call" or observation.get("status") != "failed":
+        return None
+    line = observation.get("line")
+    if not isinstance(line, str) or len(line) > MAX_LITERAL:
+        return None
+    try:
+        body = ast.parse(line.strip()).body
+        if len(body) != 1 or not isinstance(body[0], ast.Assert):
+            return None
+        assertion = body[0]
+        call = _direct_call(assertion.test)
+        if call is None or not isinstance(call.func, ast.Name) or call.func.id != qualname:
+            return None
+        keywords = {keyword.arg for keyword in call.keywords}
+        if None in keywords or len(keywords) != len(call.keywords):
+            return None
+        for argument in [*call.args, *(keyword.value for keyword in call.keywords)]:
+            _literal(argument)
+        if assertion.msg is not None:
+            _literal(assertion.msg)
+        return ast.unparse(call)
+    except (SyntaxError, ValueError, TypeError, RecursionError, OverflowError):
+        return None
+
+
+def _direct_call(test: ast.expr) -> ast.Call | None:
+    """Accept a direct truth test or a single comparison against literal data."""
+    if isinstance(test, ast.UnaryOp) and isinstance(test.op, ast.Not):
+        test = test.operand
+    if isinstance(test, ast.Call):
+        return test
+    if not isinstance(test, ast.Compare) or len(test.ops) != 1:
+        return None
+    left, right = test.left, test.comparators[0]
+    if isinstance(left, ast.Call):
+        _literal(right)
+        return left
+    if isinstance(right, ast.Call):
+        _literal(left)
+        return right
+    return None
 
 
 def rerun_outcomes(report: object, requested: list[str]) -> dict | str:
@@ -31,7 +85,7 @@ def _outcome(rows: list[dict], test: str, exit_code: int) -> dict:
     if failures:
         row = failures[0]
         status = "failed" if row["phase"] == "call" else row["phase"] + "_failed"
-        return {"status": status, **{key: row.get(key) for key in ("line", "args", "message")}}
+        return {"status": status, **{key: row.get(key) for key in ("test", "phase", "line", "args", "message")}}
     calls = [row for row in matching if row["phase"] == "call"]
     skipped = [row for row in matching if row["status"] == "skipped"]
     if skipped:

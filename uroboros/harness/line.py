@@ -855,6 +855,46 @@ def rerun_failures(played: object, unit: object, tests: list, timeout_s: float =
     return (outcomes, {}) if isinstance(outcomes, str) else ("ran", outcomes)
 
 
+def _observe_repair_failure(played, unit, qualname, reply, observations):
+    """Rerun named failures and separately judge any freshly observed direct calls."""
+    from . import learning, premises
+    from .observations import asserted_call
+
+    tests = [
+        test for key in ("failing_tests", "errored_tests")
+        for test in _as_list(observations.get(key)) if isinstance(test, str)
+    ]
+    if not tests:
+        return {}, []
+    status, outcomes = rerun_failures(played, unit, tests)
+    evidence = {"status": status, "tests": outcomes}
+    if status != "ran" or reply is None:
+        return evidence, []
+    calls = {}
+    for test, failure in outcomes.items():
+        call = asserted_call(failure, qualname.rsplit(".", 1)[-1])
+        if call is not None:
+            calls.setdefault(call, test)
+    records, checks = [], []
+    for call, test in calls.items():
+        observed = learning.observe(unit, qualname, reply, call)
+        if observed["status"] == "observed":
+            records.append({**observed["record"], "id": test})
+        else:
+            checks.append({"test": test, "call": call, "code": observed["code"]})
+    code, judgments = premises.decide_records(unit, qualname, records)
+    evidence.update(check=code, calls=checks)
+    witnesses = []
+    for record in records:
+        test = record["id"]
+        judged = judgments.get(test, {})
+        row = {"test": test, "call": record["call"], "observed": record["observed"], **judged}
+        checks.append(row)
+        if code == "checked" and judged.get("verdict", "").startswith("contradicts:"):
+            witnesses.append(row)
+    return evidence, witnesses
+
+
 def with_derived(unit: dict, qualname: str, derived: list) -> dict:
     """The contract with each derived intent test added to one function's node (``intent_test.derived``), each once and
     in order (pure; the contract given is unchanged). What is not a dict is passed over; the contract's verdict judges
@@ -1400,6 +1440,12 @@ def execute_line(source, out, model_key, mode, ceiling, *, contract_writer=None,
                     break
         if prior is not None and repair_memory.candidate_key(prior) not in {repair_memory.candidate_key(old) for old in repair["rejected"]}:
             repair["rejected"].append(prior)
+        if repair["judgment"] == "code_wrong" and isinstance(repair["observations"], dict):
+            test_rerun, observed_witnesses = _observe_repair_failure(entry["round"], updated, name, prior, repair["observations"])
+            if test_rerun:
+                repair["test_rerun"] = test_rerun
+            if observed_witnesses:
+                repair["witnesses"] = repair.get("witnesses", []) + observed_witnesses
         # Repetition is a new event, not a replacement for why that candidate failed.
         # Clearing this target leaves dependencies, premises and template in the identity.
         diagnosis = None
@@ -1489,9 +1535,13 @@ def execute_line(source, out, model_key, mode, ceiling, *, contract_writer=None,
                     observed_tests = observations.get(key)
                     if isinstance(observed_tests, list):
                         failing.extend(test for test in observed_tests if isinstance(test, str))
+                test_rerun = explained.get("test_rerun")
                 extra = {
                     "scopes": contract._hole_scopes(current, name),
-                    "failures": rerun_failures(explained.get("evidence_round", entry["round"]), current, failing) if failing else None,
+                    "failures": (
+                        (test_rerun["status"], test_rerun["tests"]) if isinstance(test_rerun, dict)
+                        else rerun_failures(explained.get("evidence_round", entry["round"]), current, failing) if failing else None
+                    ),
                     "sources": _test_sources(contract._find(current, name)[0]),
                 }
             repairs[name] = {**repair, "prompt": repair_prompt(repair, holes, repair_render, **extra)}

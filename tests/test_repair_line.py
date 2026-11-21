@@ -93,6 +93,9 @@ def test_audit_failure_survives_a_repeat_in_the_next_actual_writer_request(tmp_p
 
     context, prompt = writer_request(out, 2)
     if render == "record":
+        initial_retry, _ = writer_request(out, 1)
+        assert initial_retry["repair"]["test_rerun"] == original["test_rerun"]
+        assert initial_retry["repair"]["test_rerun"]["status"] == "ran"
         current = context["repair"]
         assert current["ending"] == decisions.REPEATED
         assert current["observations"] == {}

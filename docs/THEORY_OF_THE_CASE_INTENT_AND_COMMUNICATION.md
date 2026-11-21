@@ -130,6 +130,8 @@ The [professional engineering discipline](<../../../Projects/rohan-vinaik.github
 
 **Confirmed function obligations, step 1.** `writer_intent.project` uses the existing premise compiler and confirmation guard. `contract.call_context` supplies its projection to the initial preview and the ordinary writer. The postcard's installed `request` produced the same context as the saved first call after removing the added projection. The reply schema was identical. The recorded prompt grew from 2,366 to 2,981 UTF-8 bytes. It now names `cover` and `minimal`. This is a measured change in the transmitted data. Live effectiveness and resource cost remain unmeasured.
 
+**Observed base failures, step 2.** The ordinary reissue reruns the reported tests in the existing sandbox and records the actual phase and result. A failed assertion can supply a narrow literal call for fresh observation of the rejected fill. The premise decider retains the reason the outcome contradicts intent. On archived postcard round zero the rerun recovered `sheets(0)` raising `ZeroDivisionError` and the decider identified the return obligation. On round one it recovered `sheets(1)` returning 17, violating `minimal`. A scripted line regression reads the actual emitted repair request and checks that the reissue retained its observed failure. The archived model still received the old message. The new message's live effect remains unmeasured.
+
 ## Design details
 
 ### Initial implementation
