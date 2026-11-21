@@ -15,8 +15,8 @@ from uroboros.harness import contract, project
 def test_build_enters_real_controller_and_retains_the_line_residual(tmp_path, monkeypatch):
     attempts = []
 
-    def play(source, folder, model_key, **_options):
-        attempts.append((source, model_key))
+    def play(source, folder, model_key, **options):
+        attempts.append(options["source_expressions"])
         folder.mkdir()
         (folder / "contract.json").write_text(source.read_text())
         handback = {"function": "offset", "ending": "transport", "decision": None,
@@ -25,14 +25,16 @@ def test_build_enters_real_controller_and_retains_the_line_residual(tmp_path, mo
         return {"done": False}
 
     monkeypatch.setattr(contract, "play", play)
-    result = builds.build(_spec(), tmp_path / "run", MODEL, chat=_chat(AGREE), design_budget=2)
+    result = builds.build(_spec(), tmp_path / "run", MODEL, chat=_chat(AGREE), design_budget=2, source_expressions=True)
     assert result["outcome"] == "unresolved" and result["stage"] == "project", result
     state = json.loads(Path(result["artifacts"]["project"]).read_text())
     assert state == result["project"] and state["code"] == "design:unresolved"
     assert state["line"] == result["line"]
     assert state["line"]["escalated"][0]["why"] == "second_machine_fault"
-    assert len(attempts) == 2 and state["design_calls"] == 0
-    restored = project.run(Path(result["artifacts"]["contract"]), tmp_path / "run/project", MODEL, resume=True)
+    assert attempts == [True, True] and state["design_calls"] == 0
+    assert state["basis"]["options"]["source_expressions"] is True
+    restored = project.run(Path(result["artifacts"]["contract"]), tmp_path / "run/project", MODEL, resume=True,
+                           source_expressions=True)
     assert restored["restored"] is True and restored["code"] == state["code"]
     assert len(attempts) == 2
 
@@ -46,7 +48,8 @@ def test_build_design_budget_refuses_before_any_output(tmp_path, budget):
 
 
 @pytest.mark.parametrize("budget", [None, 0, 3])
-def test_build_cli_passes_its_construction_budget(tmp_path, monkeypatch, budget):
+@pytest.mark.parametrize("source_expressions", [False, True])
+def test_build_cli_passes_its_construction_budget(tmp_path, monkeypatch, budget, source_expressions):
     path = tmp_path / "brief.json"
     path.write_text(json.dumps(_spec()))
     captured = []
@@ -59,8 +62,11 @@ def test_build_cli_passes_its_construction_budget(tmp_path, monkeypatch, budget)
     args = ["build", str(path), "--out", str(tmp_path / "run")]
     if budget is not None:
         args += ["--design-budget", str(budget)]
+    if source_expressions:
+        args.append("--source-expressions")
     assert contract.main(args) == 1
     assert captured[0]["design_budget"] == (2 if budget is None else budget)
+    assert captured[0]["source_expressions"] is source_expressions
 
 
 @pytest.mark.parametrize("data", [None, "null", "[]", "{broken"])

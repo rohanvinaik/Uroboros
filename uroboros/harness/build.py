@@ -97,11 +97,14 @@ def _finish(folder: Path | None, result: dict) -> dict:
     return result
 
 
-def _input_findings(spec: object, model_key: object, ceiling: object, inquiry_budget: object, taste: object) -> list:
+def _input_findings(spec: object, model_key: object, ceiling: object, inquiry_budget: object, taste: object,
+                    source_expressions: object) -> list:
     if not isinstance(model_key, str) or model_key not in contract.MODELS:
         return [_residual("build:unknown_model", model_key)]
     if type(ceiling) is not int or ceiling < 1 or type(inquiry_budget) is not int or not 0 <= inquiry_budget <= 8 or type(taste) is not bool:
         return [_residual("build:options", "ceiling must be >= 1, inquiry_budget between 0 and 8, and taste a boolean")]
+    if type(source_expressions) is not bool:
+        return [_residual("build:options", "source_expressions must be a boolean")]
     if not isinstance(spec, dict):
         return [_residual("build:spec", "expected a framed brief or {path, prose}")]
     keys = set(spec)
@@ -265,7 +268,7 @@ def _confirm(folder: Path, result: dict, draft: dict, model_key: str, chat, *, p
 
 
 def _construction(folder, result, model_key, chat, runner, target, ceiling, inquiry_budget, taste,
-                  learning_memory_file, learning_budget, design_budget):
+                  learning_memory_file, learning_budget, design_budget, *, source_expressions):
     """Use the durable controller only after the original brief is finalized."""
     from . import project
 
@@ -273,7 +276,7 @@ def _construction(folder, result, model_key, chat, runner, target, ceiling, inqu
     state = project.run(Path(result["artifacts"]["contract"]), folder / "project", model_key,
                         chat=chat, runner=runner, target=target, ceiling=ceiling, inquiry_budget=inquiry_budget,
                         taste=taste, learning_memory_file=learning_memory_file, learning_budget=learning_budget,
-                        design_budget=design_budget)
+                        design_budget=design_budget, source_expressions=source_expressions)
     result["project"] = state
     result["line"] = state.get("line")
     result["outcome"] = state["outcome"]
@@ -288,7 +291,8 @@ def _construction(folder, result, model_key, chat, runner, target, ceiling, inqu
     return result
 
 
-def _run(folder: Path, result: dict, model_key: str, chat, runner, target, ceiling: int, inquiry_budget: int, taste: bool, learning_memory_file=None, learning_budget=2, design_budget=0) -> dict:
+def _run(folder: Path, result: dict, model_key: str, chat, runner, target, ceiling: int, inquiry_budget: int, taste: bool,
+         learning_memory_file=None, learning_budget=2, design_budget=0, *, source_expressions=False) -> dict:
     original = result["original"]
     if "prose" in original:
         result["stage"] = "framing"
@@ -320,13 +324,13 @@ def _run(folder: Path, result: dict, model_key: str, chat, runner, target, ceili
     _write(folder, "contract", result["finalized"]["contract"], result)
     if design_budget:
         return _construction(folder, result, model_key, chat, runner, target, ceiling, inquiry_budget, taste,
-                             learning_memory_file, learning_budget, design_budget)
+                             learning_memory_file, learning_budget, design_budget, source_expressions=source_expressions)
     result["stage"] = "line"
     result["line"] = line.execute_line(
         Path(result["artifacts"]["contract"]), folder / "line", model_key, "local", ceiling,
         contract_writer="local brief author", target=target, chat=chat, runner=runner,
         inquiry_budget=inquiry_budget, taste=taste,
-        learning_memory_file=learning_memory_file, learning_budget=learning_budget,
+        learning_memory_file=learning_memory_file, learning_budget=learning_budget, source_expressions=source_expressions,
     )
     played = result["line"]
     if not isinstance(played, dict) or not isinstance(played.get("outcome"), str):
@@ -340,7 +344,8 @@ def _run(folder: Path, result: dict, model_key: str, chat, runner, target, ceili
     return result
 
 
-def build(spec, out, model_key, *, chat=None, runner=None, target=None, ceiling=2, inquiry_budget=2, taste=False, learning_memory_file=None, learning_budget=2, design_budget=0) -> dict:
+def build(spec, out, model_key, *, chat=None, runner=None, target=None, ceiling=2, inquiry_budget=2, taste=False,
+          learning_memory_file=None, learning_budget=2, design_budget=0, source_expressions=False) -> dict:
     """Persist a brief, independently confirm its derived premises, then run the line."""
     result = {
         "outcome": "refused", "stage": "input", "original": None, "spec": None,
@@ -353,7 +358,7 @@ def build(spec, out, model_key, *, chat=None, runner=None, target=None, ceiling=
         result["residuals"].append(_residual("build:json", str(exc)))
         return result
     result["original"] = copy.deepcopy(spec)
-    result["residuals"] = _input_findings(spec, model_key, ceiling, inquiry_budget, taste)
+    result["residuals"] = _input_findings(spec, model_key, ceiling, inquiry_budget, taste, source_expressions)
     if type(learning_budget) is not int or not 0 <= learning_budget <= 8:
         result["residuals"].append(_residual("build:learning_budget", "learning_budget must be an integer from 0 to 8"))
     if type(design_budget) is not int or not 0 <= design_budget <= 8:
@@ -380,7 +385,8 @@ def build(spec, out, model_key, *, chat=None, runner=None, target=None, ceiling=
         return result
     try:
         _write(folder, "brief", result["original"], result)
-        result = _run(folder, result, model_key, chat, runner, target, ceiling, inquiry_budget, taste, learning_memory_file, learning_budget, design_budget)
+        result = _run(folder, result, model_key, chat, runner, target, ceiling, inquiry_budget, taste,
+                      learning_memory_file, learning_budget, design_budget, source_expressions=source_expressions)
     except Exception as exc:  # noqa: BLE001 — the public build boundary preserves a failed stage's record
         result["outcome"] = "refused"
         result["residuals"].append(_residual("build:" + result["stage"] + ":error", {"error": type(exc).__name__, "detail": str(exc)}))

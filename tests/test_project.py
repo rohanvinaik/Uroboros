@@ -97,7 +97,7 @@ def test_independent_intent_residual_prevents_design_call(controller):
 @pytest.mark.parametrize("options", [
     {"design_budget": True}, {"design_budget": -1}, {"design_budget": 9},
     {"inquiry_budget": None}, {"learning_budget": 9}, {"resume": None},
-    {"ceiling": True}, {"taste": "yes"},
+    {"ceiling": True}, {"taste": "yes"}, {"source_expressions": 1},
 ])
 def test_invalid_options_refuse_before_output_or_line(controller, source, tmp_path, monkeypatch, options):
     calls = _stub_line(controller, monkeypatch)

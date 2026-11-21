@@ -56,13 +56,15 @@ def test_framed_public_build_uses_real_authoring_and_confirmation_before_line(tm
     before = copy.deepcopy(spec)
     runner = object()
     target = tmp_path / "target"
-    result = builds.build(spec, tmp_path / "run", MODEL, chat=_chat(AGREE), runner=runner, target=target, ceiling=3, inquiry_budget=4, taste=True)
+    result = builds.build(spec, tmp_path / "run", MODEL, chat=_chat(AGREE), runner=runner, target=target,
+                          ceiling=3, inquiry_budget=4, taste=True, source_expressions=True)
     assert result["outcome"] == "done" and result["residuals"] == []
     assert spec == before and result["original"] == before
     [call] = calls
     assert (call["model"], call["mode"], call["ceiling"]) == (MODEL, "local", 3)
     assert call["runner"] is runner and call["target"] == target
     assert call["inquiry_budget"] == 4 and call["taste"] is True
+    assert call["source_expressions"] is True
     finalized = json.loads(call["source"].read_text())
     assert contract.contract_verdict(finalized) == "ok"
     assert premises.authoring_gate(finalized) == []
@@ -224,7 +226,8 @@ def test_non_json_inputs_are_explicitly_refused(tmp_path, monkeypatch, spec):
     assert not (tmp_path / "run").exists()
 
 
-@pytest.mark.parametrize("options", [{"model_key": "unknown"}, {"ceiling": 0}, {"ceiling": True}, {"inquiry_budget": -1}, {"inquiry_budget": 9}, {"inquiry_budget": False}, {"taste": "yes"}])
+@pytest.mark.parametrize("options", [{"model_key": "unknown"}, {"ceiling": 0}, {"ceiling": True}, {"inquiry_budget": -1},
+                                    {"inquiry_budget": 9}, {"inquiry_budget": False}, {"taste": "yes"}, {"source_expressions": 1}])
 def test_invalid_options_have_named_residuals(tmp_path, monkeypatch, options):
     calls = []
     monkeypatch.setattr(local_calls, "ask", lambda *a, **k: calls.append((a, k)) or {"outcome": "unexpected"})

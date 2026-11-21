@@ -4138,6 +4138,8 @@ def main(argv: list | None = None) -> int:
     build_parser.add_argument("--target")
     build_parser.add_argument("--ceiling", type=int, default=2)
     build_parser.add_argument("--inquiry-budget", type=int, default=2, choices=range(9))
+    build_parser.add_argument("--source-expressions", action="store_true",
+                              help="offer eligible first fills and witnessed repairs as Python expressions")
     build_parser.add_argument("--taste", action="store_true")
     build_parser.add_argument("--learning-memory")
     build_parser.add_argument("--learning-budget", type=int, default=2, choices=range(9))
@@ -4218,7 +4220,7 @@ def main(argv: list | None = None) -> int:
         result = build(spec, Path(args.out), args.model, target=Path(args.target) if args.target else None,
                        ceiling=args.ceiling, inquiry_budget=args.inquiry_budget, taste=args.taste,
                        learning_memory_file=Path(args.learning_memory) if args.learning_memory else None, learning_budget=args.learning_budget,
-                       design_budget=args.design_budget)
+                       design_budget=args.design_budget, source_expressions=args.source_expressions)
         print(f"build: {result['outcome']} ({result['stage']})")
         if result.get("artifacts", {}).get("build"):
             print(f"record: {result['artifacts']['build']}")

@@ -125,9 +125,9 @@ def test_revised_translation_uses_selected_source_integrates_and_restores(world,
     with monkeypatch.context() as interrupted:
         interrupted.setattr(module_project, "_seal", interrupt_after_first)
         with pytest.raises(KeyboardInterrupt):
-            invoke("--taste")
+            invoke("--taste", "--source-expressions")
     assert len(requests) == 2
-    status, first = invoke("--taste", "--resume")
+    status, first = invoke("--taste", "--source-expressions", "--resume")
     assert status == 0 and first["code"] == "project:checked", first
     assert len(requests) == 6 and len(line_calls) == 1 and not responses
     rejected = read_report(root, 0)
@@ -135,6 +135,8 @@ def test_revised_translation_uses_selected_source_integrates_and_restores(world,
     assert rejected["translation"]["residuals"] and rejected["translation"]["stage"] == "draft"
     assert not (root / "design_00" / "unit").exists()
     report = read_report(root, 1)
+    child = json.loads((root / "design_01/unit/project.json").read_text())
+    assert child["basis"]["options"]["source_expressions"] is True
     term = report["translation"]
     assert term["interface_reading"]["status"] == "identified"
     assert term["interface_reading"]["return_type"] == term["cli"]["return_type"] == "int"
@@ -167,11 +169,13 @@ def test_revised_translation_uses_selected_source_integrates_and_restores(world,
         assert json.loads(row["api"]["stdout"]) == {"kind": "returns", "value": case["value"], "type": "int",
                                                    "annotation_matches": True}
         assert row["command"] == {"exit": 0, "stdout": str(case["value"]) + "\n", "stderr": ""}
-    status, restored = invoke("--taste", "--resume")
+    status, mismatch = invoke("--taste", "--resume")
+    assert status == 2 and mismatch["code"] == "project:checkpoint_basis_changed"
+    status, restored = invoke("--taste", "--source-expressions", "--resume")
     assert status == 0 and restored == {**first, "restored": True}
     assert len(requests) == 6 and len(line_calls) == 1
     (delivered / "measure_logic.py").write_text("changed after completion\n")
-    status, refusal = invoke("--taste", "--resume")
+    status, refusal = invoke("--taste", "--source-expressions", "--resume")
     assert status == 2 and refusal["code"] == "project:checkpoint_evidence_changed"
     assert len(requests) == 6 and len(line_calls) == 1
 

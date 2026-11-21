@@ -251,14 +251,20 @@ def test_cli_adapter_runs_and_reports_restoration_compactly(controller, source, 
     calls = _stub_line(controller, monkeypatch)
     monkeypatch.setattr(controller.line, "do_this", lambda result: "DO THIS: inspect retained delivery")
     parser = _parser(controller)
-    args = parser.parse_args([str(source), "--out", str(tmp_path / "out"), "--design-budget", "0"])
+    args = parser.parse_args([str(source), "--out", str(tmp_path / "out"), "--design-budget", "0", "--source-expressions"])
     assert controller.command(args, MODEL) == 0
     first = capsys.readouterr().out.splitlines()
     receipt = json.loads(first[0])
     assert receipt["outcome"] == "done" and receipt["restored"] is False
     assert Path(receipt["checkpoint"]).is_absolute()
     assert "attempts" not in receipt and len(first) == 2
+    assert calls[0]["kwargs"]["source_expressions"] is True
+    assert json.loads(Path(receipt["checkpoint"]).read_text())["basis"]["options"]["source_expressions"] is True
     args.resume = True
+    args.source_expressions = False
+    assert controller.command(args, MODEL) == 2
+    assert json.loads(capsys.readouterr().out)["code"] == "design:checkpoint_basis_changed"
+    args.source_expressions = True
     assert controller.command(args, MODEL) == 0
     assert json.loads(capsys.readouterr().out.splitlines()[0])["restored"] is True
     assert len(calls) == 1

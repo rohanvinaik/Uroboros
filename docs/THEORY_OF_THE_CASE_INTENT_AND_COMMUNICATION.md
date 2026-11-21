@@ -150,6 +150,8 @@ The [professional engineering discipline](<../../../Projects/rohan-vinaik.github
 
 **Least-sufficient count in the writer cell, part of step 3.** With a declared nonnegative integer quantity and positive integer capacity, covering the order and forbidding the removal of one unit identify the unique whole count. The compiler recognizes that bounded family from the two arithmetic relations and the exact result type. It carries the quantity, capacity and supporting premise IDs to the direct return cell. The authoring finalizer can now seat this property-only family and derive its tests while leaving the Python expression open. The regression finalizes the typed postcard draft through the ordinary authoring gate and checks the resulting writer request. Other property families keep their own residuals until they have a supported form. The prose reader still needs a path that produces these three obligations directly.
 
+**Expression option through the public controllers, part of step 4.** `build` carries the opt-in through its direct line and its construction controller. Both `project` entry forms bind it into their checkpoint options, including the sealed child projects of a prose build. Scripted command tests exercised the real controller, accepted restore with the matching setting and named a basis change when it differed. The installed commands advertise the option. Live controller and checkpoint results are separate evidence.
+
 ## Design details
 
 ### Initial implementation

@@ -34,6 +34,8 @@ A return annotation describes the Python interface. To require an exact built-in
 
 For a confirmed single expression hole under a fixed signature, add `--source-expressions` to `request` and `line`. The local Ollama model returns one Python expression. The source bridge turns it into an ordinary typed fill. With the same option, `line` can offer a repair of that expression after a checked contradiction on the same contract. It reruns the displayed witness calls on the proposed expression before continuing through the usual checks. A refused expression or unsupported shape leaves the usual AST request available. Inspect `source_expression` on the call record for the attempt's disposition and any witness checks.
 
+`build` and both forms of `project` also accept `--source-expressions`. For `project --resume`, use the same setting as the original invocation. The checkpoint records it with the other options that determine which requests the writer can receive.
+
 ## Investigate and repair
 
 `build` defaults to `--inquiry-budget 2`; `line` defaults to zero for compatibility with earlier call sequences. Enable it there with `--inquiry-budget 2`, up to eight selections per repair. Generation and inquiry have separate bounds. A selection can compile a proposed construction, evaluate a bounded expression, execute a self-contained experiment, retain a tentative hypothesis, or stop. The harness performs the experiment and records the result. The model does not grade it.

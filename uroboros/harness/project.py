@@ -666,27 +666,30 @@ def _lease(folder: Path):
         yield
 
 
-def _options_ok(model_key, design_budget, resume, ceiling, inquiry_budget, learning_budget, taste, repair_render):
+def _options_ok(model_key, design_budget, resume, ceiling, inquiry_budget, learning_budget, taste, repair_render,
+                source_expressions):
     return (isinstance(model_key, str) and model_key in contract.MODELS
             and type(design_budget) is int and 0 <= design_budget <= 8 and type(resume) is bool
             and type(ceiling) is int and ceiling >= 1
             and type(inquiry_budget) is int and 0 <= inquiry_budget <= 8
             and type(learning_budget) is int and 0 <= learning_budget <= 8
-            and type(taste) is bool and isinstance(repair_render, str) and repair_render in line.REPAIR_RENDERS)
+            and type(taste) is bool and type(source_expressions) is bool
+            and isinstance(repair_render, str) and repair_render in line.REPAIR_RENDERS)
 
 
 def run(source, out, model_key, *, design_budget=2, resume=False, ceiling=2,
         inquiry_budget=2, taste=False, target=None, learning_memory_file=None,
-        learning_budget=2, repair_render="record", chat=None, runner=None) -> dict:
+        learning_budget=2, repair_render="record", source_expressions=False, chat=None, runner=None) -> dict:
     """Run or resume bounded construction revisions through the real coding line."""
-    if not _options_ok(model_key, design_budget, resume, ceiling, inquiry_budget, learning_budget, taste, repair_render):
+    if not _options_ok(model_key, design_budget, resume, ceiling, inquiry_budget, learning_budget, taste, repair_render,
+                       source_expressions):
         return {"outcome": "refused", "code": "design:options"}
     try:
         source, folder = Path(source).resolve(), Path(out).resolve()
         options = {"ceiling": ceiling, "inquiry_budget": inquiry_budget, "taste": taste,
                    "target": str(Path(target).resolve()) if target is not None else None,
                    "learning_memory_file": str(Path(learning_memory_file).resolve()) if learning_memory_file is not None else None,
-                   "learning_budget": learning_budget, "repair_render": repair_render}
+                   "learning_budget": learning_budget, "repair_render": repair_render, "source_expressions": source_expressions}
         initial = Path(learning_memory_file).read_bytes() if learning_memory_file is not None else None
         if initial is not None:
             learning.validate(json.loads(initial))
@@ -753,6 +756,8 @@ def configure_parser(parser) -> None:
     parser.add_argument("--learning-budget", type=int, choices=range(9), default=2)
     parser.add_argument("--learning-memory", type=Path)
     parser.add_argument("--repair-render", choices=line.REPAIR_RENDERS, default="record")
+    parser.add_argument("--source-expressions", action="store_true",
+                        help="offer eligible first fills and witnessed repairs as Python expressions")
     parser.add_argument("--taste", action="store_true")
     parser.add_argument("--project-guidance", choices=("on", "off"),
                         help="show design guidance to the prose-project proposer (defaults to --taste)")
@@ -776,7 +781,8 @@ def command(args, model_key) -> int:
     result = execute(args.contract, args.out, model_key, design_budget=args.design_budget,
                  resume=args.resume, ceiling=args.ceiling, inquiry_budget=args.inquiry_budget,
                  learning_budget=args.learning_budget, learning_memory_file=args.learning_memory,
-                 repair_render=args.repair_render, taste=args.taste, target=args.target, **project_options)
+                 repair_render=args.repair_render, taste=args.taste, target=args.target,
+                 source_expressions=args.source_expressions, **project_options)
     print(json.dumps({"outcome": result.get("outcome"), "code": result.get("code"),
                       "restored": result.get("restored", False),
                       "checkpoint": str(Path(args.out).resolve() / "project.json"),

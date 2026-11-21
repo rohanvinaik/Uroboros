@@ -350,11 +350,11 @@ def _drive(brief, root, state, reports, model, opts, chat, runner, restored):
 
 def run(source, out, model_key, *, design_budget=2, resume=False, ceiling=2, inquiry_budget=2,
         learning_budget=2, repair_render="record", taste=False, target=None, learning_memory_file=None,
-        project_guidance=None, chat=None, runner=None):
+        project_guidance=None, source_expressions=False, chat=None, runner=None):
     if project_guidance is not None and type(project_guidance) is not bool:
         return {"outcome": "refused", "code": "project:guidance_option"}
     if target is not None or not project._options_ok(model_key, design_budget, resume, ceiling, inquiry_budget,
-                                                     learning_budget, taste, repair_render):
+                                                     learning_budget, taste, repair_render, source_expressions):
         return {"outcome": "refused", "code": "project:options"}
     try:
         data = Path(source).read_bytes()
@@ -365,7 +365,7 @@ def run(source, out, model_key, *, design_budget=2, resume=False, ceiling=2, inq
         if initial is not None:
             learning.validate(json.loads(initial))
         opts = {"ceiling": ceiling, "inquiry_budget": inquiry_budget, "learning_budget": learning_budget,
-                "repair_render": repair_render, "taste": taste}
+                "repair_render": repair_render, "taste": taste, "source_expressions": source_expressions}
         basis = project._basis(data, model_key, design_budget, opts, initial)
         basis["project_guidance"] = taste if project_guidance is None else project_guidance
         root = Path(out).resolve()
