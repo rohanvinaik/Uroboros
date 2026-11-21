@@ -52,3 +52,13 @@ Path(sys.argv[1]).write_text(json.dumps(candidate["contract"]))
 PY
 uv run uroboros --model qwen3.5-4b line "$out/filled.json" --out "$out/run" --contract-writer Codex --taste
 ```
+
+### Test a live repair from the archived failure
+
+The [repair probe](retry_probe.py) verifies the archived contract and writer-call hashes. It injects the recorded zero-guarded reversed division into the first expression request. All later calls use the local 4B. The ordinary line runs the audit, reissues the open expression with evidence and checks the replacement. A successful probe requires a real expression repair in the accepted round and a passing independent check.
+
+```sh
+uv run python experiments/assisted-print-shop/retry_probe.py --out NEW_RUN
+```
+
+Supply `--target CLEAN_REPO` to exercise certificate-backed Git placement and run the independent checker against the delivered file. Read `probe_receipt.json` alongside `line.json` and the round's exact call log. The first reply is labelled `archive_seed` in the call log.

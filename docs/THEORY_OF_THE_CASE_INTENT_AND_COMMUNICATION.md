@@ -140,6 +140,8 @@ The [professional engineering discipline](<../../../Projects/rohan-vinaik.github
 
 **Witnessed expression reissue, steps 4 and 5.** When `--source-expressions` is selected, a same-basis `code_wrong` repair with a displayed, checked contradiction can reopen the single expression under its existing signature. The bridge replays the displayed witness calls against the proposed expression and records what each obligation decides. An unresolved or still contradictory expression leaves the ordinary AST request available. A scripted postcard run accepted the corrected expression on the checked witness and continued through ordinary fill. In a separate replay, an expression that failed `cover` fell back to AST. This check is scoped to the recorded calls. It leaves the rest of the candidate's behavior to the normal line and independent acceptance.
 
+**Seeded live repair probe, steps 5 and 7.** The [postcard probe](../experiments/assisted-print-shop/retry_probe.py) pins the checked-contract and archived-call bytes and supplies only the first failed expression from `round_01`. The real line performs the remaining model calls and checks. A claimed expression repair requires a filled call with Ollama telemetry and freshly checked witnesses in the admitted round, plus the independent checker. With a delivery target, the checker runs against the Git copy. An offline adapter rehearsal verified the seeded expression, live-call delegation boundary and receipt inspection. It supplies no evidence about the local model's choices.
+
 ## Design details
 
 ### Initial implementation
