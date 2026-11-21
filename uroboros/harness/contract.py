@@ -3825,6 +3825,16 @@ def play(
                     send, endpoint, api, timeout_s, contract, qualname, expression, previously_rejected,
                 )
                 entries.append(expression_entry)
+                if reply is None and expression_repair is not None:
+                    feedback = writer_expression.feedback(expression_entry, contract_digest(contract), out_dir.name)
+                    repair = {**expression_repair, "expression_attempt": feedback}
+                    if feedback["standing"] == "fresh_contradiction":
+                        rejected_reply = expression_entry["source_expression"]["typed_reply"]
+                        previously_rejected.add(repair_memory.candidate_key(rejected_reply))
+                        repair["rejected"] = [*rejected, rejected_reply]
+                    if brief is not None:
+                        brief = writer_repair.capture(out_dir, repair, (node.get("ast_template") or {}).get("holes") or {})
+                    request = call_payload(contract, qualname, model, api, repair, writer_brief=brief)
         if reply is None:
             if isinstance(request, str):
                 code = request

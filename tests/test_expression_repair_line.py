@@ -18,7 +18,8 @@ def test_typed_expression_requires_acceptance_into_the_play():
 
 
 @pytest.mark.parametrize("source_accepted", [True, False])
-def test_postcard_repair_reobserves_the_filled_assignment(tmp_path, monkeypatch, source_accepted):
+@pytest.mark.parametrize("repair_render", ["record", "compact"])
+def test_postcard_repair_reobserves_the_filled_assignment(tmp_path, monkeypatch, source_accepted, repair_render):
     if detective.sandbox_state() != "sandboxed":
         pytest.skip("Fresh witness checking requires the sandbox")
     source = Path(__file__).resolve().parents[1] / "experiments/assisted-print-shop/confirmed.json"
@@ -44,7 +45,8 @@ def test_postcard_repair_reobserves_the_filled_assignment(tmp_path, monkeypatch,
     monkeypatch.setattr(daemon, "drive", drive)
     monkeypatch.setattr(admission, "admit", lambda *_args, **_kwargs: {"outcome": "checked"})
     out = tmp_path / "run"
-    result = line.execute_line(source, out, "qwen3.5-4b", "local", 1, chat=chat, runner=object(), source_expressions=True)
+    result = line.execute_line(source, out, "qwen3.5-4b", "local", 1, chat=chat, runner=object(), source_expressions=True,
+                               repair_render=repair_render)
 
     assert result["outcome"] == "done"
     calls = jsonl(out / "round_00/calls.jsonl")
@@ -59,7 +61,8 @@ def test_postcard_repair_reobserves_the_filled_assignment(tmp_path, monkeypatch,
         assert json.loads(calls[1]["reply"]) == wrong
     retry, *fallback = jsonl(out / "round_01/calls.jsonl")
     repair = json.loads(retry["request"]["messages"][0]["content"])["repair"]
-    assert repair["rejected"] == [wrong]
+    full = json.loads((out / "round_01" / repair["record"]["file"]).read_bytes()) if repair_render == "compact" else repair
+    assert full["rejected"] == [wrong]
     [witness] = repair["witnesses"]
     assert witness["call"] == "sheets(1)"
     assert witness["observed"] == {"returns": "17"}
@@ -74,3 +77,8 @@ def test_postcard_repair_reobserves_the_filled_assignment(tmp_path, monkeypatch,
         assert retry["fill"] == "writer_expression:contradicts"
         assert [row["verdict"] for row in checks] == ["contradicts:relation:cover"]
         assert len(fallback) == 1 and fallback[0]["fill"] == "filled"
+        following = json.loads(fallback[0]["request"]["messages"][0]["content"])["repair"]
+        assert following["expression_attempt"]["witnesses"] == checks
+        assert following["expression_attempt"]["code"] == "writer_expression:contradicts"
+        later = json.loads((out / "round_01" / following["record"]["file"]).read_bytes()) if repair_render == "compact" else following
+        assert later["rejected"] == [wrong, retry["source_expression"]["typed_reply"]]

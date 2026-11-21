@@ -156,6 +156,8 @@ The [professional engineering discipline](<../../../Projects/rohan-vinaik.github
 
 **Framed operation proposals, parts of steps 3 and 7.** The assisted operator can supply the [postcard](../experiments/assisted-print-shop/framed-operation.json) or [median](../experiments/assisted-median/framed-operation.json) structure to the installed `build` command. The original prose stays in the proposal. The compiler only admits a closed operation with matching operand types and a source quote for each obligation. The source-link check establishes that the words occur in the brief. A separate local review still decides whether the compiled restatement covers their meaning. The authored path retains the usual GSE reading record and final gate, and can hand back dissent or unresolved input. Tests exercised the real lowerer, compiler, confirmation and final writer projection with scripted confirmation. Unassisted prose framing is still a separate step.
 
+**Evidence across the expression fallback, part of step 5.** The next AST request carries the disposition of the preceding expression attempt and its record reference. A fresh contradiction also carries the displayed witness and adds the exact rejected assignment to the same-basis exclusions. A syntax or observation refusal supplies its reason and no new behavioral exclusion. The full-record and compact requests both retain the new evidence. In the postcard replay the prior expression violated `minimal`, and the proposed replacement violated `cover`. The fallback retains both distinctions. Reuse across a subsequent round and a fresh task remain separate checks.
+
 ## Design details
 
 ### Initial implementation
@@ -185,6 +187,13 @@ The postcard archive is a fixed example of the gap. Its confirmed `cover` and `m
 The intent record can store the exact capacity and minimality relations, their source clauses, the nonnegative domain and the fixed interface. The first writer's question can speak in roles: given the order size in postcards and capacity of 17 postcards per sheet, write the open return expression for the least sufficient whole sheet count. The full record and the task are two views of the same obligations.
 
 For the archived expression `17 // postcards`, the offline replay supplies a narrower message: at an order of 34, the result 0 violates coverage. The operand meanings distinguish the order quantity from the sheet capacity. Recheck that relationship in the open return expression. A further observation for an order of 35 can challenge a floor-only revision. Both requirements remain available, including the ban on over-allocation. Where the evidence licenses only a failure of coverage, preserve that standing. A specific code-level diagnosis earns its standing by checking a proposal that distinguishes it from other possible causes.
+
+### Composed Git delivery
+
+1. Use the sealed module layout and the selected unit to bind each implemented callable to its delivered path, qualified name, source digest and interface. Check that `module_project._check_delivery` restores this exact assembly before beginning placement. Keep the source-unit certificate on its original basis.
+2. Build the verification scope over the physically assembled modules. Render owned tests with their actual imports and run Detective on the delivered owners and Wesker regime. Require qualified evidence for each promised callable. An unavailable owner, unsupported dependency or incomplete certificate stays visible in the delivery receipt. Independently exercise the public module and command on the assembled code.
+3. Place the checked sources, tests and qualified certificates in one target transaction. Reuse the target lease, clean-tree condition, target gate and rollback discipline from `admission._place_locked`. Bind the starting target commit, selected assembly and final commit in the receipt. Verify refusal after a partial write, clean rollback and retry without authoring or writer calls.
+4. Restore with inference disabled using the sealed assembly, independent acceptance and Git placement receipts. Verify the recorded commit's files and certificates. A changed checkpoint basis or altered delivered bytes must produce its own refusal. Run the control and hard CLI workloads with this path before claiming project delivery.
 
 ### Source documents
 

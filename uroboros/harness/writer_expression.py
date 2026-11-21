@@ -139,3 +139,20 @@ def attempt(send, endpoint: str, api: str, timeout_s: float, unit: dict, qualnam
                     }[checked]
     entry.update(fill=code, source_expression={**evidence, "code": code})
     return entry, reply if code == TYPED else None
+
+
+def feedback(entry: dict, basis: str, round_name: str) -> dict:
+    """Point the fallback writer to this rejection and its freshly checked distinctions."""
+    evidence = entry["source_expression"]
+    info = {key: evidence[key] for key in ("code", "standing", "hole")}
+    info["basis"] = basis
+    info["record"] = {"round": round_name, "file": "calls.jsonl", "function": entry["qualname"]}
+    if evidence["standing"] == "fresh_contradiction":
+        contradicted = [row for row in evidence["witnesses"] if row.get("verdict", "").startswith("contradicts:")]
+        shown = []
+        for row in contradicted:
+            if len(json.dumps([*shown, row], ensure_ascii=True).encode()) <= 3072:
+                shown.append(row)
+        info["witnesses"] = shown
+        info["omitted_witnesses"] = len(contradicted) - len(shown)
+    return info
