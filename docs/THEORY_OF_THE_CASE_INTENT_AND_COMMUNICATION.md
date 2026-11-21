@@ -142,6 +142,8 @@ The [professional engineering discipline](<../../../Projects/rohan-vinaik.github
 
 **Seeded live repair probe, steps 5 and 7.** The [postcard probe](../experiments/assisted-print-shop/retry_probe.py) pins the checked-contract and archived-call bytes and supplies only the first failed expression from `round_01`. The real line performs the remaining model calls and checks. A claimed expression repair requires a filled call with Ollama telemetry and freshly checked witnesses in the admitted round, plus the independent checker. With a delivery target, the checker runs against the Git copy. An offline adapter rehearsal verified the seeded expression, live-call delegation boundary and receipt inspection. It supplies no evidence about the local model's choices.
 
+**Median workload, steps 3 and 7.** The [frozen brief](../experiments/assisted-median/request.txt) chooses the lower median for even sizes, requires `ValueError` on empty input, and preserves multiplicities, exact integers and input order. Copying and sorting or selecting a rank both satisfy the stated operation. The [independent checker](../experiments/assisted-median/check.py) uses the standard library's lower median and checks the input after the call. An independent rank-counting function passed 96 points. Upper median, Boolean, float, input reordering and empty return variants were rejected. That is evidence for the fixture only. The assisted and autonomous runs remain open.
+
 ## Design details
 
 ### Initial implementation

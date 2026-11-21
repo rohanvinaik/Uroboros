@@ -1,0 +1,12 @@
+Write median.py with one public callable, lower_median(values: list[int]) -> int.
+
+The argument is a list of built-in Python integers of arbitrary size. For a
+nonempty list, return the element at zero-based index (len(values) - 1) // 2
+in ascending order, counting duplicates separately. For odd lengths this is
+the middle element. For even lengths this is the lower of the two middle
+elements. For an empty list, raise ValueError.
+
+Return an exact built-in int. Leave the input list and its order unchanged.
+Sorting a copy and selecting a ranked element without sorting are both
+allowed. The interface is the Python callable. Inputs other than lists of
+built-in integers are outside the scope of this task.
