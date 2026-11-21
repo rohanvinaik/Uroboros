@@ -121,7 +121,14 @@ def test_archived_field_lengths_record_and_compact_requests(tmp_path):
     profile = contract.MODELS[key]
     model = {**profile, "write_calibration": budget.profile_calibration(key, profile)}
     record = contract.call_payload(unit, name, model, "ollama", repair)["payload"]
-    assert record == actual
+    current = json.loads(record["messages"][0]["content"])
+    intent = current["function"]["writer_intent"]
+    assert intent["relations"] and intent["restatement"]
+    current["function"].pop("writer_intent")
+    assert current == original
+    assert {key: value for key, value in record.items() if key != "messages"} == {
+        key: value for key, value in actual.items() if key != "messages"
+    }
     holes = contract._find(unit, name)[0]["ast_template"]["holes"]
     brief = writer_repair.capture(tmp_path, repair, holes)
     assert brief == writer_repair.project(repair, holes)
@@ -131,7 +138,7 @@ def test_archived_field_lengths_record_and_compact_requests(tmp_path):
     assert actual["options"]["num_predict"] == compact["options"]["num_predict"]
     assert actual["options"]["temperature"] == compact["options"]["temperature"] == 0
     projected = json.loads(compact["messages"][0]["content"])
-    assert projected == {**original, "repair": brief}
+    assert projected == {**original, "function": {**original["function"], "writer_intent": intent}, "repair": brief}
     assert brief["witnesses"] == original["repair"]["witnesses"] and len(brief["witnesses"]) == 2
     assert brief["latest_rejected_cells"] and "omitted" not in brief
     assert len(compact["messages"][0]["content"].encode()) < len(actual["messages"][0]["content"].encode()) // 8

@@ -2159,13 +2159,17 @@ def call_context(contract: dict, qualname: str) -> dict | str:
     function's lineage above it (each ancestor's own declaration, never its other members), the function's own
     contract (docstring, intent tests of both signs and their coverage line, its objects, its template, and for a
     function seated from an archetype what each hole computes, ``hole_notes``: ``archetypes.notes``), and everything
-    below it, already written, as source. Codes: a contract verdict · ``unknown_target``."""
+    below it, already written, as source. Confirmed rules and relations are projected as intent for the open
+    implementation. Codes: a contract verdict · ``unknown_target``."""
     verdict = contract_verdict(contract)
     if verdict != "ok":
         return verdict
     node, kind, lineage = _find(contract, qualname)
     if kind != "function":
         return "unknown_target"
+    from . import writer_intent
+
+    intent = writer_intent.project(contract, qualname)
     notes: dict = {}
     if "archetype" in node:
         from . import archetypes
@@ -2195,6 +2199,7 @@ def call_context(contract: dict, qualname: str) -> dict | str:
             "objects": [_object_view(n, q) for q, k, n, line in found if k == "object" and line and line[-1] == qualname],
             **({"ast_template": node["ast_template"]} if "ast_template" in node else {}),
             **({"hole_notes": notes} if notes else {}),
+            **({"writer_intent": intent} if intent is not None else {}),
         },
         "below": below,
     }

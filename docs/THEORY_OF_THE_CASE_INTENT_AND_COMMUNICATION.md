@@ -126,6 +126,10 @@ Keep the producing symbol, its production consumer, the protected obligations an
 
 The [professional engineering discipline](<../../../Projects/rohan-vinaik.github.io/papers/Core Documents/LLM_WORKFLOW/PROFESSIONAL_CODING_PERFORMANCE_ENGINEERING.md>) governs the pass. The evidence section here holds the baseline, path map and status. [ARCHITECTURE.md](ARCHITECTURE.md) records the stage order and landing.
 
+### Implementation record
+
+**Confirmed function obligations, step 1.** `writer_intent.project` uses the existing premise compiler and confirmation guard. `contract.call_context` supplies its projection to the initial preview and the ordinary writer. The postcard's installed `request` produced the same context as the saved first call after removing the added projection. The reply schema was identical. The recorded prompt grew from 2,366 to 2,981 UTF-8 bytes. It now names `cover` and `minimal`. This is a measured change in the transmitted data. Live effectiveness and resource cost remain unmeasured.
+
 ## Design details
 
 ### Initial implementation

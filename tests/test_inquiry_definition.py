@@ -158,7 +158,18 @@ def test_control_writer_replies_then_two_selected_repairs_reach_cli_admission(tm
             return json.dumps({"answer": answer}), {}
         if pending:
             row = pending.pop(0)
-            assert payload["messages"] == row["request"]["messages"] and payload["format"] == row["request"]["format"]
+            intent = context["function"].pop("writer_intent")
+            held = contract._find(original, row["qualname"])[0]["premises"]
+            assert intent == {
+                "parameters": [{"name": "text", "type": "str"}],
+                "rules": [],
+                "relations": [{field: relation[field] for field in ("id", "when", "holds", "clause")} for relation in held["relations"]],
+                "restatement": held["confirmation"]["restatement"],
+                "return_type": "int",
+            }
+            message = {**payload["messages"][0], "content": json.dumps(context, ensure_ascii=False, indent=1)}
+            assert [message, *payload["messages"][1:]] == row["request"]["messages"]
+            assert payload["format"] == row["request"]["format"]
             return row["reply"], {}
         return json.dumps({"decision": "code_wrong"}), {}
 
