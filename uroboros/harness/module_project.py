@@ -189,6 +189,8 @@ def _seal(root, state, folder, report):
 
 def _check_delivery(folder, report, basis, memory):
     """A report's own status cannot supply missing selection or integration."""
+    from . import module_layout
+
     translation = report.get("translation", {})
     if (report.get("code") != "project:checked" or report.get("delivery") != "delivery"
             or report.get("revisable") is not False or translation.get("code") != "project:ready"):
@@ -204,15 +206,30 @@ def _check_delivery(folder, report, basis, memory):
     if child["phase"] != "finished" or child["outcome"] != "done" or project.next_action(child["line"])["action"] != "done":
         raise ValueError("project:selection_unchecked")
     selected = child["line"].get("selected", child["line"]["played"])
-    if str(project._local(folder, report.get("selected_unit"), directory=True)) != selected:
+    selected_unit = project._local(folder, report.get("selected_unit"), directory=True)
+    if str(selected_unit) != selected:
         raise ValueError("project:selected_unit_changed")
     for name, status in (("assembly", "written"), ("integration", "checked")):
         record = project._load(project._local(folder, name + ".json"))
         if record.get("outcome") != status or not project._same(report.get(name), record):
             raise ValueError("project:" + name + "_unchecked")
-    files = _inventory(project._local(folder, "delivery", directory=True))
+    delivery = project._local(folder, "delivery", directory=True)
+    files = _inventory(delivery)
     if not files or files != report["assembly"].get("files"):
         raise ValueError("project:delivery_changed")
+    unit = project._load(project._local(selected_unit, "contract.json"))
+    try:
+        sources = {name: project._local(delivery, name).read_bytes() for name in files}
+        layout = translation["layout"]
+        source = project._local(selected_unit, unit["path"]).read_text()
+        problem, expected = module_layout._render(unit, source, layout, translation["cli"])
+    except (OSError, TypeError, ValueError, KeyError) as exc:
+        raise ValueError("project:delivery_assembly_changed") from exc
+    if problem is not None or expected != sources:
+        raise ValueError("project:delivery_assembly_changed")
+    owners = module_layout.ownership(unit, layout, sources)
+    if owners.get("outcome") == "refused" or not project._same(owners, report["assembly"].get("owners")):
+        raise ValueError("project:delivery_owner_changed")
 
 
 def _finalized(folder, translation):

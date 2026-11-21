@@ -9,7 +9,9 @@ or refused + a code. materialize(unit, source, layout, cli, out) accepts only
 the selected filled contract's rendered AST. A direct call must name the helper
 declared by the contract. A module imports exactly the helpers it uses. The CLI
 module exports its callable and adds a main guard. Success publishes one fresh
-directory and returns written + per-file SHA256 hashes and dependency edges.
+directory and returns written + per-file SHA256 hashes, dependency edges and
+ownership evidence. ownership(unit, layout, sources) independently binds each
+original contract function to the definition and bytes of its emitted module.
 An optional return_type of int or str must match the selected callable's own
 return annotation. The command enforces that exact Python type on every return.
 Integration checks the declaration against confirmed teaching and runtime calls.
@@ -275,6 +277,63 @@ def _render(unit, source, layout, cli):
     return None, outputs
 
 
+def _definitions(source: str) -> list[ast.FunctionDef | ast.AsyncFunctionDef]:
+    return [node for node in ast.parse(source).body if isinstance(node, ast.FunctionDef | ast.AsyncFunctionDef)]
+
+
+def ownership(unit, layout, sources: dict[str, bytes]) -> dict:
+    """Bind original contract qualnames to verified emitted definitions (pure)."""
+    if (
+        not isinstance(layout, dict)
+        or not layout
+        or not all(_name(name) and _module(module) for name, module in layout.items())
+        or not isinstance(sources, dict)
+        or not all(
+            isinstance(path, str) and path.endswith(".py") and _module(path[:-3]) and type(data) is bytes
+            for path, data in sources.items()
+        )
+    ):
+        return _refused("ownership_inputs")
+    try:
+        elements = contract.elements(unit)
+        if any(kind != "function" for _, kind, _, _ in elements):
+            return _refused("ownership_contract")
+        qualnames = {node["function"]: qualname for qualname, _, node, _ in elements}
+        status, canonical = contract.render_module(unit)
+        if status != "ok":
+            return _refused("ownership_contract", status)
+        selected = {fn.name: ast.dump(fn) for fn in _definitions(canonical)}
+    except (AttributeError, KeyError, RecursionError, SyntaxError, TypeError, ValueError):
+        return _refused("ownership_contract")
+    if layout.keys() != qualnames.keys() or len(qualnames) != len(elements) or selected.keys() != layout.keys():
+        return _refused("ownership_mapping")
+
+    owners = {}
+    for path, data in sources.items():
+        try:
+            definitions = _definitions(data.decode("utf-8"))
+        except (RecursionError, SyntaxError, ValueError):
+            return _refused("ownership_source", path)
+        source_digest = hashlib.sha256(data).hexdigest()
+        for fn in definitions:
+            if not isinstance(fn, ast.FunctionDef) or layout.get(fn.name) != path[:-3]:
+                return _refused("ownership_location", f"{path}::{fn.name}")
+            qualname = qualnames[fn.name]
+            if qualname in owners:
+                return _refused("ownership_duplicate", qualname)
+            structure = ast.dump(fn)
+            if structure != selected[fn.name]:
+                return _refused("ownership_function", qualname)
+            owners[qualname] = {
+                "owner": f"{path}::{fn.name}",
+                "source_sha256": source_digest,
+                "function_sha256": hashlib.sha256(structure.encode("utf-8")).hexdigest(),
+            }
+    if len(owners) != len(qualnames):
+        return _refused("ownership_missing", sorted(set(qualnames.values()) - owners.keys()))
+    return owners
+
+
 def materialize(unit, source: str, layout: dict, cli: dict, out: Path) -> dict:
     """Publish fresh output once. Concurrent publishers serialize on its parent."""
     checked = check_layout(unit, layout, cli)
@@ -285,6 +344,9 @@ def materialize(unit, source: str, layout: dict, cli: dict, out: Path) -> dict:
     problem, files = _render(unit, source, layout, cli)
     if problem:
         return problem
+    owners = ownership(unit, layout, files)
+    if owners.get("outcome") == "refused":
+        return owners
     try:
         with TemporaryDirectory(dir=out.parent, prefix=".layout-") as stage:
             payload = Path(stage) / "payload"
@@ -302,4 +364,4 @@ def materialize(unit, source: str, layout: dict, cli: dict, out: Path) -> dict:
     except OSError as error:
         return _refused("write", str(error))
     hashes = {name: hashlib.sha256(data).hexdigest() for name, data in files.items()}
-    return {"outcome": "written", "code": "layout:written", "files": hashes, "edges": checked["edges"]}
+    return {"outcome": "written", "code": "layout:written", "files": hashes, "edges": checked["edges"], "owners": owners}

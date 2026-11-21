@@ -74,6 +74,14 @@ def test_materialization_records_files_and_runs_the_checked_interfaces(tmp_path,
     original = {f.name: ast.dump(f) for f in ast.parse(source).body if isinstance(f, ast.FunctionDef)}
     emitted = {f.name: ast.dump(f) for p in out.iterdir() for f in ast.parse(p.read_text()).body if isinstance(f, ast.FunctionDef)}
     assert emitted == original
+    assert written["owners"] == {
+        qualname: {
+            "owner": f"{LAYOUT[name]}.py::{name}",
+            "source_sha256": written["files"][f"{LAYOUT[name]}.py"],
+            "function_sha256": hashlib.sha256(original[name].encode()).hexdigest(),
+        }
+        for qualname, name in [("measure", "measure"), ("measure.width", "width")]
+    }
     assert command(out, ["-c", f'from {cli_module} import measure; print(measure("abc"))']) == (0, b"3\n", b"")
     assert command(out, ["-m", cli_module, "aa"]) == (0, b"2\n", b"")
     for args in ([], [""], ["a", "b"]):
@@ -245,3 +253,68 @@ def test_typed_process_never_prints_a_wrongly_typed_success(tmp_path, result_typ
     process = command(out, ["-m", cli["module"], "x"])
     assert process[0] != 0 and process[0] != cli["error_exit"] and process[1] == b""
     assert b"TypeError" in process[2]
+
+
+def test_ownership_hashes_source_independently_of_function_structure(tmp_path, unit):
+    out = tmp_path / "delivery"
+    cli = {**CLI, "module": "public_command"}
+    receipt = module_layout.materialize(unit, selected(unit), LAYOUT, cli, out)
+    assert receipt["outcome"] == "written"
+    sources = {path.name: path.read_bytes() for path in out.iterdir()}
+    assert module_layout.ownership(unit, LAYOUT, sources) == receipt["owners"]
+
+    changed = {**sources, "width_logic.py": b"# additional context\n" + sources["width_logic.py"]}
+    verified = module_layout.ownership(unit, LAYOUT, changed)
+    assert verified["measure"] == receipt["owners"]["measure"]
+    assert verified["measure.width"] == {
+        **receipt["owners"]["measure.width"],
+        "source_sha256": hashlib.sha256(changed["width_logic.py"]).hexdigest(),
+    }
+
+
+@pytest.mark.parametrize(("change", "code"), [
+    ("missing", "ownership_missing"), ("duplicate", "ownership_duplicate"),
+    ("moved", "ownership_location"), ("async", "ownership_location"),
+    ("edited", "ownership_function"), ("invalid_utf8", "ownership_source"),
+    ("string_bytes", "ownership_inputs"),
+])
+def test_ownership_refuses_unverified_emitted_functions(tmp_path, unit, change, code):
+    out = tmp_path / "delivery"
+    receipt = module_layout.materialize(unit, selected(unit), LAYOUT, CLI, out)
+    assert receipt["outcome"] == "written"
+    sources = {path.name: path.read_bytes() for path in out.iterdir()}
+    target = "width_logic.py"
+    _, declaration, body = sources[target].partition(b"def width")
+    fn = declaration + body
+    if change == "missing":
+        sources.pop(target)
+    elif change == "duplicate":
+        sources[target] += b"\n" + fn
+    elif change == "moved":
+        sources.pop(target)
+        sources["measure_cmd.py"] += b"\n" + fn
+    elif change == "async":
+        sources[target] = sources[target].replace(b"def width", b"async def width")
+    elif change == "edited":
+        sources[target] = sources[target].replace(b"return len(text)", b"return 42")
+    elif change == "invalid_utf8":
+        sources[target] = b"\xff"
+    else:
+        sources[target] = sources[target].decode()
+    assert module_layout.ownership(unit, LAYOUT, sources)["code"] == "layout:" + code
+
+
+def test_materialization_refuses_invalid_ownership_before_any_write(tmp_path, unit, monkeypatch):
+    render = module_layout._render
+
+    def wrong_owner(*args):
+        verdict, sources = render(*args)
+        assert not verdict
+        sources["width_logic.py"] = sources["width_logic.py"].replace(b"return len(text)", b"return 42")
+        return verdict, sources
+
+    monkeypatch.setattr(module_layout, "_render", wrong_owner)
+    out = tmp_path / "delivery"
+    result = module_layout.materialize(unit, selected(unit), LAYOUT, CLI, out)
+    assert result == {"outcome": "refused", "code": "layout:ownership_function", "detail": "measure.width"}
+    assert list(tmp_path.iterdir()) == []

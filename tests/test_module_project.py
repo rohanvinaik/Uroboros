@@ -154,6 +154,11 @@ def test_revised_translation_uses_selected_source_integrates_and_restores(world,
     delivered = Path(first["delivery"])
     assert set(report["assembly"]["files"]) == {"measure_logic.py", "width_logic.py", "measure_cmd.py"}
     assert report["assembly"]["files"] == {f.name: hashlib.sha256(f.read_bytes()).hexdigest() for f in delivered.iterdir()}
+    owners = report["assembly"]["owners"]
+    assert {name: row["owner"] for name, row in owners.items()} == {
+        "measure": "measure_logic.py::measure", "measure.width": "width_logic.py::width",
+    }
+    assert all(row["source_sha256"] == report["assembly"]["files"][row["owner"].split("::")[0]] for row in owners.values())
     assert "100" not in (delivered / "width_logic.py").read_text()
     assert report["integration"]["code"] == "project:integration_checked"
     assert report["integration"]["intent"]["exit"] == 0
@@ -174,6 +179,21 @@ def test_revised_translation_uses_selected_source_integrates_and_restores(world,
     status, restored = invoke("--taste", "--source-expressions", "--resume")
     assert status == 0 and restored == {**first, "restored": True}
     assert len(requests) == 6 and len(line_calls) == 1
+    design = root / "design_01"
+    paths = (design / "report.json", design / "assembly.json", root / "project.json")
+    before = [path.read_bytes() for path in paths]
+    try:
+        owners["measure"]["owner"] = "measure_cmd.py::measure"
+        paths[0].write_text(json.dumps(report))
+        paths[1].write_text(json.dumps(report["assembly"]))
+        state = json.loads(before[2])
+        state["sealed"][1]["files"] = module_project._inventory(design)
+        paths[2].write_text(json.dumps(state))
+        status, refused = invoke("--taste", "--source-expressions", "--resume")
+        assert status == 2 and refused["code"] == "project:delivery_owner_changed"
+    finally:
+        for path, content in zip(paths, before, strict=True):
+            path.write_bytes(content)
     (delivered / "measure_logic.py").write_text("changed after completion\n")
     status, refusal = invoke("--taste", "--source-expressions", "--resume")
     assert status == 2 and refusal["code"] == "project:checkpoint_evidence_changed"
