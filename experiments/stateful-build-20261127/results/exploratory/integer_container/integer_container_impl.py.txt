@@ -1,0 +1,53 @@
+from integer_container import IntegerContainer
+
+class IntegerContainerImpl(IntegerContainer):
+
+    def __init__(self):
+        self.data = []
+
+    def add(self, value: int) -> int:
+        self.data.append((value, float('inf')))
+        return len(self.data)
+
+    def delete(self, value: int) -> bool:
+        for i, (v, ts) in enumerate(self.data):
+            if v == value:
+                self.data.pop(i)
+                return True
+        return False
+
+    def get_median(self) -> int | None:
+        if not self.data:
+            return None
+        sorted_values = sorted([v for v, ts in self.data])
+        n = len(sorted_values)
+        median_index = (n - 1) // 2
+        return sorted_values[median_index]
+
+    def add_at(self, timestamp: int, value: int) -> int:
+        expiration = float('inf')
+        self.data.append((value, expiration))
+        active_count = sum((1 for v, exp_ts in self.data if exp_ts > timestamp))
+        return active_count
+
+    def add_at_with_ttl(self, timestamp: int, value: int, ttl: int) -> int:
+        expiration = timestamp + ttl
+        self.data.append((value, expiration))
+        active_count = sum((1 for v, exp_ts in self.data if exp_ts > timestamp))
+        return active_count
+
+    def delete_at(self, timestamp: int, value: int) -> bool:
+        for i, (v, exp_ts) in enumerate(self.data):
+            if v == value and exp_ts > timestamp:
+                self.data.pop(i)
+                return True
+        return False
+
+    def get_median_at(self, timestamp: int) -> int | None:
+        active_values = [v for v, exp_ts in self.data if exp_ts > timestamp]
+        if not active_values:
+            return None
+        sorted_values = sorted(active_values)
+        n = len(sorted_values)
+        median_index = (n - 1) // 2
+        return sorted_values[median_index]

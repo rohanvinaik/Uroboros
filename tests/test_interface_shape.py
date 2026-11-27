@@ -330,3 +330,94 @@ def test_single_class_implicit_constructor_is_pinned_when_implementation_gains_s
         inspect_interface(model, "class Ticket:\n    def __init__(self, other): pass", None)["code"]
         == "interface:signature_change"
     )
+
+
+@pytest.mark.parametrize(
+    ("imports", "supplied", "proposed"),
+    [
+        ("from typing import Optional", "str | None", "Optional[str]"),
+        ("import typing as t", "t.Optional[int]", "None | int"),
+        ("from typing import Union as Either", "str | bytes | None", "Either[None, str, bytes]"),
+        ("from typing import Union as Either", "Either[int, str, None]", "str | (int | None)"),
+        ("from typing import Optional as Maybe", "list[bytes | None]", "list[Maybe[bytes]]"),
+    ],
+)
+def test_patch_union_spellings_preserve_the_original_header(imports, supplied, proposed):
+    header = f"def transform(self, value: {supplied}, /, *, scale=1) -> {supplied}:"
+    declaration = f"{imports}\nclass Ledger:\n    {header} pass"
+    edit = f"def transform(self, value: {proposed}, /, *, scale=1) -> {proposed}: return value"
+    result = apply_patch(declaration, declaration, None, edit)
+    assert result["outcome"] == "written", result
+    original = inspect_interface(declaration, declaration, None)
+    retained = inspect_interface(declaration, result["source"], None)
+    assert retained["signatures"] == original["signatures"]
+
+
+def test_patch_union_aliases_can_come_from_different_lexical_modules():
+    declaration = "from typing import Optional as Missing\nclass Form:\n    def field(self) -> Missing[str]: ..."
+    starter = "from forms import Form\nclass Draft(Form): pass"
+    edit = "from typing import Union as Either\ndef field(self) -> Either[None, str]: return None"
+    result = apply_patch(declaration, starter, "forms", edit)
+    assert result["outcome"] == "written", result
+    assert "from forms import Missing" in result["source"]
+    assert "def field(self) -> Missing[str]:" in result["source"]
+
+
+def test_union_alias_shadowed_inside_the_class_has_no_typing_authority():
+    declaration = """from typing import Optional
+class Ledger:
+    def Optional(self): return None
+    def field(self) -> str | None: pass"""
+    result = apply_patch(declaration, declaration, None, "def field(self) -> Optional[str]: return None")
+    assert result["code"] == "interface:signature_change"
+
+
+@pytest.mark.parametrize(
+    ("imports", "supplied", "proposed"),
+    [
+        ("from collections import deque as Optional", "str | None", "Optional[str]"),
+        ("import collections as typing", "str | None", "typing.Optional[str]"),
+        ("from typing import Optional", "Optional[str]", "Optional[bytes]"),
+        ("from typing import Union", "int | str | None", "Union[int, None]"),
+        ("from typing import Optional", "int | None", "Optional[str()]"),
+        ("from typing import Literal", "Literal['int | None']", "Literal['Optional[int]']"),
+        ("", "int | None", "Unbound[int]"),
+    ],
+)
+def test_union_spelling_does_not_hide_a_changed_type_or_binding(imports, supplied, proposed):
+    declaration = f"{imports}\nclass Ledger:\n    def field(self) -> {supplied}: pass"
+    result = apply_patch(declaration, declaration, None, f"def field(self) -> {proposed}: return None")
+    assert result["code"] == "interface:signature_change"
+    assert "source" not in result
+
+
+@pytest.mark.parametrize("params", ["self, other", "self, *, value=1", "self, value=True", "self, value: bytes=1"])
+def test_an_equivalent_return_union_cannot_hide_a_changed_calling_convention(params):
+    declaration = "from typing import Optional\nclass Amount:\n    def value(self, value=1) -> int | None: pass"
+    result = apply_patch(declaration, declaration, None, f"def value({params}) -> Optional[int]: return 1")
+    assert result["code"] == "interface:signature_change" and "source" not in result
+
+
+def test_equivalence_never_rewrites_the_selected_baseline_or_a_new_helpers_signature():
+    declaration = "from typing import Optional\nclass Amount:\n    def value(self) -> int | None: pass"
+    changed = declaration.replace(" -> int | None", " -> Optional[int]")
+    assert inspect_interface(declaration, changed, None)["code"] == "interface:signature_change"
+    first = apply_patch(declaration, declaration, None, "def _helper(self) -> int | None: return None")
+    assert first["outcome"] == "written"
+    result = apply_patch(declaration, first["source"], None, "def _helper(self) -> Optional[int]: return None")
+    assert result["code"] == "interface:signature_change"
+
+
+@pytest.mark.parametrize(
+    ("statement", "reason"),
+    [
+        ("from os import stat", "unlisted:os"),
+        ("from typing import get_type_hints", "unlisted:typing.get_type_hints"),
+        ("from math import sqrt as Buffer", "bound:Buffer"),
+        ("from math import *", "wildcard"),
+        ("from math import sin as trig, cos as trig", "duplicate_alias:trig"),
+    ],
+)
+def test_import_refusal_reports_the_exact_binding_or_policy_reason(statement, reason):
+    result = patch(statement + "\ndef take(self): return None")
+    assert result == {"outcome": "refused", "code": "interface:import", "detail": statement, "reason": reason}

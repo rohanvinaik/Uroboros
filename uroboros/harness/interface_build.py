@@ -338,6 +338,8 @@ def run(folder, result, model_key, chat, attempts, python):
         patch = interface_shape.apply_patch(frame["source"], start, frame["module"], raw, frame.get("methods"))
         if patch["outcome"] != "written":
             entry.update(code=patch["code"], detail=patch.get("detail"))
+            if "reason" in patch:
+                entry["reason"] = patch["reason"]
             feedback = (
                 behavioral_feedback + f"\nThe latest reply could not fill the methods: {patch}. "
                 "That reply produced no new behavioral observation. Edit the supplied baseline."

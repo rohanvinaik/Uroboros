@@ -1,0 +1,110 @@
+{
+  "standing": "independent diagnostic only; the live stock route refused this reply",
+  "reply_sha256": "3372e4c8a3a03d2fb74cf10c85884a2c372cc2fd0a734269995c00035c9355df",
+  "source_sha256": "dab6da215c8f39ca439d3345e559dd45397b2b65171f355c7858f45ca54f5f4c",
+  "levels": [
+    [
+      {
+        "level": 1,
+        "passed": 10,
+        "total": 10
+      }
+    ],
+    [
+      {
+        "level": 1,
+        "passed": 10,
+        "total": 10
+      },
+      {
+        "level": 2,
+        "passed": 10,
+        "total": 10
+      }
+    ],
+    [
+      {
+        "level": 1,
+        "passed": 10,
+        "total": 10
+      },
+      {
+        "level": 2,
+        "passed": 10,
+        "total": 10
+      },
+      {
+        "level": 3,
+        "passed": 10,
+        "total": 10
+      }
+    ],
+    [
+      {
+        "level": 1,
+        "passed": 10,
+        "total": 10
+      },
+      {
+        "level": 2,
+        "passed": 10,
+        "total": 10
+      },
+      {
+        "level": 3,
+        "passed": 10,
+        "total": 10
+      },
+      {
+        "level": 4,
+        "passed": 10,
+        "total": 10
+      }
+    ]
+  ],
+  "holdout": {
+    "seed_start": 1100,
+    "seed_count": 32,
+    "operations_per_history": 120,
+    "histories": 64,
+    "checks": 7680,
+    "mismatches": 0,
+    "source_sha256": "dab6da215c8f39ca439d3345e559dd45397b2b65171f355c7858f45ca54f5f4c",
+    "reference_sha256": "f9f6c7f4195da1c811e3563800f26f6424ead5ef6b5dc07fe47fdc41760dc6bb"
+  },
+  "live_run": "frozen 02, In-Memory Database, Level 4, attempt 6",
+  "native_refusal": "interface:import",
+  "detail": "from copy import deepcopy",
+  "ast_name_loads_for_deepcopy": 0,
+  "independent_source_file": "refused-database-L4-attempt06.py.txt",
+  "extraction": "Content of the single Python Markdown fence in the archived reply, including its terminating newline. No source transformation.",
+  "source_generation_attempts": [
+    {
+      "attempt": 6,
+      "reply_sha256": "3372e4c8a3a03d2fb74cf10c85884a2c372cc2fd0a734269995c00035c9355df",
+      "candidate_sha256": "dab6da215c8f39ca439d3345e559dd45397b2b65171f355c7858f45ca54f5f4c",
+      "code": "interface:import",
+      "refusal_detail": "from copy import deepcopy",
+      "reply_in_frozen_bundle": "in_memory_database/L4/build/attempt_06/reply.txt",
+      "identical_to_separately_graded_source": true
+    },
+    {
+      "attempt": 7,
+      "reply_sha256": "29547031efaa3f9127a781259b500c63ff75bc1cd00a122844ea6137c77a9c0a",
+      "candidate_sha256": "60fa5b4452f4afd96b53a9d9723d4c4427d66187937085bef3da6feccb783625",
+      "code": "interface:import",
+      "refusal_detail": "from copy import deepcopy",
+      "reply_in_frozen_bundle": "in_memory_database/L4/build/attempt_07/reply.txt",
+      "identical_to_separately_graded_source": false
+    },
+    {
+      "attempt": 8,
+      "reply_sha256": "29547031efaa3f9127a781259b500c63ff75bc1cd00a122844ea6137c77a9c0a",
+      "candidate_sha256": "60fa5b4452f4afd96b53a9d9723d4c4427d66187937085bef3da6feccb783625",
+      "code": "interface:import",
+      "refusal_detail": "from copy import deepcopy",
+      "reply_in_frozen_bundle": "in_memory_database/L4/build/attempt_08/reply.txt",
+      "identical_to_separately_graded_source": false
+    }
+  ]
+}

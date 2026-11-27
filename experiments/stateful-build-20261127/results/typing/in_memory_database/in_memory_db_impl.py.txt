@@ -1,0 +1,119 @@
+from in_memory_db import InMemoryDB
+from typing import Optional
+
+class InMemoryDBImpl(InMemoryDB):
+
+    def __init__(self):
+        self._db = {}
+
+    def set(self, key: str, field: str, value: str) -> None:
+        if key not in self._db:
+            self._db[key] = {}
+        self._db[key][field] = value
+
+    def get(self, key: str, field: str) -> str | None:
+        if key not in self._db:
+            return None
+        if field not in self._db[key]:
+            return None
+        return self._db[key][field]
+
+    def delete(self, key: str, field: str) -> bool:
+        if key not in self._db:
+            return False
+        if field not in self._db[key]:
+            return False
+        del self._db[key][field]
+        if len(self._db[key]) == 0:
+            del self._db[key]
+        return True
+
+    def scan(self, key: str) -> list[str]:
+        if key not in self._db:
+            return []
+        result = []
+        for field, value in sorted(self._db[key].items()):
+            result.append(f'{field}({value})')
+        return result
+
+    def scan_by_prefix(self, key: str, prefix: str) -> list[str]:
+        if key not in self._db:
+            return []
+        result = []
+        for field, value in sorted(self._db[key].items()):
+            if field.startswith(prefix):
+                result.append(f'{field}({value})')
+        return result
+
+    def set_at(self, key: str, field: str, value: str, timestamp: int) -> None:
+        if key in self._db and field in self._db[key]:
+            del self._db[key][field]
+        if key not in self._db:
+            self._db[key] = {}
+        self._db[key][field] = value
+
+    def set_at_with_ttl(self, key: str, field: str, value: str, timestamp: int, ttl: int) -> None:
+        if key in self._db and field in self._db[key]:
+            del self._db[key][field]
+        if key not in self._db:
+            self._db[key] = {}
+        expiration_time = timestamp + ttl
+        self._db[key][field] = (value, expiration_time)
+
+    def delete_at(self, key: str, field: str, timestamp: int) -> bool:
+        if key not in self._db:
+            return False
+        record_fields = self._db[key]
+        if field not in record_fields:
+            return False
+        value_or_tuple = record_fields[field]
+        if isinstance(value_or_tuple, tuple):
+            _, expiration = value_or_tuple
+            if timestamp >= expiration:
+                return False
+        del record_fields[field]
+        if len(record_fields) == 0:
+            del self._db[key]
+        return True
+
+    def get_at(self, key: str, field: str, timestamp: int) -> str | None:
+        if key not in self._db:
+            return None
+        record_fields = self._db[key]
+        if field not in record_fields:
+            return None
+        value_or_tuple = record_fields[field]
+        if isinstance(value_or_tuple, tuple):
+            _, expiration = value_or_tuple
+            if timestamp >= expiration:
+                return None
+        return value_or_tuple[0]
+
+    def scan_at(self, key: str, timestamp: int) -> list[str]:
+        if key not in self._db:
+            return []
+        result = []
+        record_fields = self._db[key]
+        for field, value_or_tuple in sorted(record_fields.items()):
+            if isinstance(value_or_tuple, tuple):
+                _, expiration = value_or_tuple
+                if timestamp >= expiration:
+                    continue
+            value = value_or_tuple[0]
+            result.append(f'{field}({value})')
+        return result
+
+    def scan_by_prefix_at(self, key: str, prefix: str, timestamp: int) -> list[str]:
+        if key not in self._db:
+            return []
+        result = []
+        record_fields = self._db[key]
+        for field, value_or_tuple in sorted(record_fields.items()):
+            if isinstance(value_or_tuple, tuple):
+                _, expiration = value_or_tuple
+                if timestamp >= expiration:
+                    continue
+            if field.startswith(prefix):
+                value = value_or_tuple[0]
+                result.append(f'{field}({value})')
+        return result

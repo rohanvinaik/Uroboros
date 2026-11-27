@@ -1,0 +1,170 @@
+from in_memory_db import InMemoryDB
+import math
+from copy import deepcopy
+
+class InMemoryDBImpl(InMemoryDB):
+
+    def __init__(self):
+        self.records = {}
+        self.backups = []
+
+    def set(self, key: str, field: str, value: str) -> None:
+        if key not in self.records:
+            self.records[key] = {}
+        self.records[key][field] = (value, math.inf)
+
+    def get(self, key: str, field: str) -> str | None:
+        if key not in self.records:
+            return None
+        if field not in self.records[key]:
+            return None
+        _, expiration = self.records[key][field]
+        if expiration == math.inf:
+            return self.records[key][field][0]
+        return None
+
+    def delete(self, key: str, field: str) -> bool:
+        if key not in self.records:
+            return False
+        if field not in self.records[key]:
+            return False
+        del self.records[key][field]
+        if len(self.records[key]) == 0:
+            del self.records[key]
+        return True
+
+    def scan(self, key: str) -> list[str]:
+        if key not in self.records:
+            return []
+        fields = sorted(self.records[key].keys())
+        result = []
+        for field in fields:
+            value, _ = self.records[key][field]
+            result.append(f'{field}({value})')
+        return result
+
+    def scan_by_prefix(self, key: str, prefix: str) -> list[str]:
+        if key not in self.records:
+            return []
+        matching_fields = sorted([f for f in self.records[key].keys() if f.startswith(prefix)])
+        result = []
+        for field in matching_fields:
+            value, _ = self.records[key][field]
+            result.append(f'{field}({value})')
+        return result
+
+    def set_at(self, key: str, field: str, value: str, timestamp: int) -> None:
+        if key not in self.records:
+            self.records[key] = {}
+        self.records[key][field] = (value, math.inf)
+
+    def set_at_with_ttl(self, key: str, field: str, value: str, timestamp: int, ttl: int) -> None:
+        if key not in self.records:
+            self.records[key] = {}
+        expiration = timestamp + ttl
+        self.records[key][field] = (value, expiration)
+
+    def delete_at(self, key: str, field: str, timestamp: int) -> bool:
+        if key not in self.records:
+            return False
+        if field not in self.records[key]:
+            return False
+        _, expiration = self.records[key][field]
+        if expiration <= timestamp:
+            return False
+        del self.records[key][field]
+        if len(self.records[key]) == 0:
+            del self.records[key]
+        return True
+
+    def get_at(self, key: str, field: str, timestamp: int) -> str | None:
+        if key not in self.records:
+            return None
+        if field not in self.records[key]:
+            return None
+        _, expiration = self.records[key][field]
+        if expiration <= timestamp:
+            return None
+        return self.records[key][field][0]
+
+    def scan_at(self, key: str, timestamp: int) -> list[str]:
+        if key not in self.records:
+            return []
+        fields = sorted(self.records[key].keys())
+        result = []
+        for field in fields:
+            value, expiration = self.records[key][field]
+            if expiration <= timestamp:
+                continue
+            result.append(f'{field}({value})')
+        return result
+
+    def scan_by_prefix_at(self, key: str, prefix: str, timestamp: int) -> list[str]:
+        if key not in self.records:
+            return []
+        matching_fields = sorted([f for f in self.records[key].keys() if f.startswith(prefix)])
+        result = []
+        for field in matching_fields:
+            value, expiration = self.records[key][field]
+            if expiration <= timestamp:
+                continue
+            result.append(f'{field}({value})')
+        return result
+
+    def backup(self, timestamp: int) -> int:
+        count = 0
+        snapshot_records = {}
+        for key in self.records:
+            valid_fields = {}
+            is_valid_record = False
+            for field, (value, expiration) in self.records[key].items():
+                if expiration > timestamp:
+                    valid_fields[field] = value
+                    is_valid_record = True
+            if is_valid_record:
+                snapshot_records[key] = valid_fields
+        backup_data = {}
+        for key in self.records:
+            if not self._is_record_non_empty_at(key, timestamp):
+                continue
+            record_state = {}
+            for field, (value, expiration) in self.records[key].items():
+                if expiration > timestamp:
+                    if expiration == math.inf:
+                        remaining_ttl = math.inf
+                    else:
+                        remaining_ttl = expiration - timestamp
+                    record_state[field] = (value, remaining_ttl)
+            backup_data[key] = record_state
+        self.backups.append((timestamp, backup_data))
+        for key in self.records:
+            if not self._is_record_non_empty_at(key, timestamp):
+                continue
+            count += 1
+        return count
+
+    def _is_record_non_empty_at(self, key: str, timestamp: int) -> bool:
+        for field in self.records[key]:
+            value, expiration = self.records[key][field]
+            if expiration > timestamp:
+                return True
+        return False
+
+    def restore(self, timestamp: int, timestamp_to_restore: int) -> None:
+        latest_backup_ts = 0
+        latest_backup_data = None
+        for backup_ts, backup_state in self.backups:
+            if backup_ts <= timestamp_to_restore and backup_ts > latest_backup_ts:
+                latest_backup_ts = backup_ts
+                latest_backup_data = (backup_ts, backup_state)
+        if not latest_backup_data:
+            return
+        backup_ts, backup_state = latest_backup_data
+        self.records = {k: dict(v) for k, v in backup_state.items()}
+        for key in self.records:
+            for field, (value, remaining_ttl_at_backup) in self.records[key].items():
+                if remaining_ttl_at_backup == math.inf:
+                    new_expiration = math.inf
+                else:
+                    new_expiration = timestamp + remaining_ttl_at_backup
+                self.records[key][field] = (value, new_expiration)

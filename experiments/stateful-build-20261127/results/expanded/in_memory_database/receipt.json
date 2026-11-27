@@ -1,0 +1,204 @@
+{
+  "task": "in_memory_database",
+  "seconds": 464.53,
+  "passed_levels": 2,
+  "outcome": "build_stopped",
+  "levels": [
+    {
+      "level": 1,
+      "outcome": "passed",
+      "seconds": 24.95,
+      "native_outcome": "checked_histories",
+      "stage": "interface_check",
+      "input_sha256": "11f90d325b0beacef64d17df3204ab32aa1de7e3bd6ce6a1fa9f5fb236eda484",
+      "histories": 1,
+      "observations_passed": 16,
+      "attempts": [
+        {
+          "number": 1,
+          "code": "interface:observed",
+          "selected": true,
+          "repeated": false,
+          "candidate": "5107a6abfd35198ce87357a9ef0a3697aff3f0d7e8189c8cb7ed24f23a3a8ad3",
+          "gained": [
+            "history:0:2",
+            "history:0:4",
+            "test:level_1_tests.py:1:supplied_level_1_tests.Level1Tests.test_level_1_case_01_set_and_get_field",
+            "test:level_1_tests.py:1:supplied_level_1_tests.Level1Tests.test_level_1_case_02_set_many_fields",
+            "test:level_1_tests.py:1:supplied_level_1_tests.Level1Tests.test_level_1_case_03_overwrite_field_value",
+            "test:level_1_tests.py:1:supplied_level_1_tests.Level1Tests.test_level_1_case_04_get_nonexisting_key_or_field",
+            "test:level_1_tests.py:1:supplied_level_1_tests.Level1Tests.test_level_1_case_05_delete_field",
+            "test:level_1_tests.py:1:supplied_level_1_tests.Level1Tests.test_level_1_case_06_delete_nonexisting_key_or_field",
+            "test:level_1_tests.py:1:supplied_level_1_tests.Level1Tests.test_level_1_case_07_same_field_in_different_records",
+            "test:level_1_tests.py:1:supplied_level_1_tests.Level1Tests.test_level_1_case_08_set_after_deleting_last_field",
+            "test:level_1_tests.py:1:supplied_level_1_tests.Level1Tests.test_level_1_case_09_mixed_operation_1",
+            "test:level_1_tests.py:1:supplied_level_1_tests.Level1Tests.test_level_1_case_10_mixed_operation_2"
+          ],
+          "lost": []
+        }
+      ],
+      "implementation_sha256": "d707fcba165fb273702f65734575a6eceba6b1c9a87745d0105cdef3119b0e04",
+      "changed_during_build": false,
+      "residuals": [],
+      "score": 100,
+      "tests": [
+        {
+          "level": 1,
+          "passed": 10,
+          "total": 10
+        }
+      ],
+      "selected_sha256": "5107a6abfd35198ce87357a9ef0a3697aff3f0d7e8189c8cb7ed24f23a3a8ad3"
+    },
+    {
+      "level": 2,
+      "outcome": "passed",
+      "seconds": 28.46,
+      "native_outcome": "checked_histories",
+      "stage": "interface_check",
+      "input_sha256": "34dc15c2d628b539b0bdd2b3fc99bf749ff9380671de4b071da8d261028266e9",
+      "histories": 2,
+      "observations_passed": 32,
+      "attempts": [
+        {
+          "number": 1,
+          "code": "interface:observed",
+          "selected": true,
+          "repeated": false,
+          "candidate": "59143568530e563f6999cf220517eea48193f3d836596eb004fe4ef34c4c3661",
+          "gained": [
+            "history:1:3",
+            "history:1:4",
+            "test:level_2_tests.py:1:supplied_level_2_tests.Level2Tests.test_level_2_case_01_scan_record",
+            "test:level_2_tests.py:1:supplied_level_2_tests.Level2Tests.test_level_2_case_02_scan_nonexisting_record",
+            "test:level_2_tests.py:1:supplied_level_2_tests.Level2Tests.test_level_2_case_03_scan_by_prefix",
+            "test:level_2_tests.py:1:supplied_level_2_tests.Level2Tests.test_level_2_case_04_scan_by_prefix_without_matches",
+            "test:level_2_tests.py:1:supplied_level_2_tests.Level2Tests.test_level_2_case_05_scan_shows_updated_values",
+            "test:level_2_tests.py:1:supplied_level_2_tests.Level2Tests.test_level_2_case_06_scan_after_delete",
+            "test:level_2_tests.py:1:supplied_level_2_tests.Level2Tests.test_level_2_case_07_scan_only_given_record",
+            "test:level_2_tests.py:1:supplied_level_2_tests.Level2Tests.test_level_2_case_08_fields_sorted_lexicographically",
+            "test:level_2_tests.py:1:supplied_level_2_tests.Level2Tests.test_level_2_case_09_mixed_operations_1",
+            "test:level_2_tests.py:1:supplied_level_2_tests.Level2Tests.test_level_2_case_10_mixed_operations_2"
+          ],
+          "lost": []
+        }
+      ],
+      "implementation_sha256": "d707fcba165fb273702f65734575a6eceba6b1c9a87745d0105cdef3119b0e04",
+      "changed_during_build": false,
+      "residuals": [],
+      "score": 200,
+      "tests": [
+        {
+          "level": 1,
+          "passed": 10,
+          "total": 10
+        },
+        {
+          "level": 2,
+          "passed": 10,
+          "total": 10
+        }
+      ],
+      "selected_sha256": "59143568530e563f6999cf220517eea48193f3d836596eb004fe4ef34c4c3661"
+    },
+    {
+      "level": 3,
+      "outcome": "build_stopped",
+      "seconds": 410.83,
+      "native_outcome": "refused",
+      "stage": "interface_check",
+      "input_sha256": "9b9fdffad7bb13d72564e284f3b4f6acf15670059fdc623529a710884f80872c",
+      "histories": 3,
+      "observations_passed": null,
+      "attempts": [
+        {
+          "number": 1,
+          "code": "interface:empty_patch"
+        },
+        {
+          "number": 2,
+          "code": "interface:import"
+        },
+        {
+          "number": 3,
+          "code": "interface:import"
+        },
+        {
+          "number": 4,
+          "code": "interface:import"
+        },
+        {
+          "number": 5,
+          "code": "interface:import"
+        },
+        {
+          "number": 6,
+          "code": "interface:import"
+        },
+        {
+          "number": 7,
+          "code": "interface:import"
+        },
+        {
+          "number": 8,
+          "code": "interface:import"
+        }
+      ],
+      "implementation_sha256": "d707fcba165fb273702f65734575a6eceba6b1c9a87745d0105cdef3119b0e04",
+      "changed_during_build": false,
+      "residuals": [
+        "interface:repair_ceiling"
+      ]
+    }
+  ],
+  "selected": {
+    "file": "in_memory_db_impl.py.txt",
+    "level": 2,
+    "sha256": "59143568530e563f6999cf220517eea48193f3d836596eb004fe4ef34c4c3661"
+  },
+  "fresh_replay": {
+    "source_sha256": "59143568530e563f6999cf220517eea48193f3d836596eb004fe4ef34c4c3661",
+    "levels": [
+      {
+        "level": 1,
+        "score": 100,
+        "tests": [
+          {
+            "level": 1,
+            "passed": 10,
+            "total": 10
+          }
+        ],
+        "locked_files": {
+          "main.sh": "24996f9ebdc76f38c48442b0303dc63a905a6ba0cd0b98ef86179b9c26a4f77d",
+          "run_single_test.sh": "964588851c6d4858d75408e805298e09fd92e24c8df81fd8ccea1963e732b9b8",
+          "in_memory_db.py": "ea49787c265ff2ba337a8a1a8f2427d74eddbe4f93ecc3d1d3703545cb0d350a",
+          "tests/level_1_tests.py": "49ed970a6baa743bf6ec39178793d167756c8e0492d32d34b20f1574585b86c1"
+        }
+      },
+      {
+        "level": 2,
+        "score": 200,
+        "tests": [
+          {
+            "level": 1,
+            "passed": 10,
+            "total": 10
+          },
+          {
+            "level": 2,
+            "passed": 10,
+            "total": 10
+          }
+        ],
+        "locked_files": {
+          "main.sh": "24996f9ebdc76f38c48442b0303dc63a905a6ba0cd0b98ef86179b9c26a4f77d",
+          "run_single_test.sh": "964588851c6d4858d75408e805298e09fd92e24c8df81fd8ccea1963e732b9b8",
+          "in_memory_db.py": "ea49787c265ff2ba337a8a1a8f2427d74eddbe4f93ecc3d1d3703545cb0d350a",
+          "tests/level_1_tests.py": "49ed970a6baa743bf6ec39178793d167756c8e0492d32d34b20f1574585b86c1",
+          "tests/level_2_tests.py": "8b25854d1914fe236e044fec2cc89bcb02681299f54b8fad57c572196b3289cd"
+        }
+      }
+    ]
+  }
+}

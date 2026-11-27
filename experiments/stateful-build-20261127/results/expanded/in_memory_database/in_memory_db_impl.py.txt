@@ -1,0 +1,46 @@
+from in_memory_db import InMemoryDB
+
+class InMemoryDBImpl(InMemoryDB):
+
+    def __init__(self):
+        self.records = {}
+
+    def set(self, key: str, field: str, value: str) -> None:
+        if key not in self.records:
+            self.records[key] = {}
+        self.records[key][field] = value
+
+    def get(self, key: str, field: str) -> str | None:
+        if key not in self.records:
+            return None
+        if field not in self.records[key]:
+            return None
+        return self.records[key][field]
+
+    def delete(self, key: str, field: str) -> bool:
+        if key not in self.records:
+            return False
+        if field not in self.records[key]:
+            return False
+        del self.records[key][field]
+        if len(self.records[key]) == 0:
+            del self.records[key]
+        return True
+
+    def scan(self, key: str) -> list[str]:
+        if key not in self.records:
+            return []
+        fields = sorted(self.records[key].keys())
+        result = []
+        for field in fields:
+            result.append(f'{field}({self.records[key][field]})')
+        return result
+
+    def scan_by_prefix(self, key: str, prefix: str) -> list[str]:
+        if key not in self.records:
+            return []
+        matching_fields = sorted([f for f in self.records[key].keys() if f.startswith(prefix)])
+        result = []
+        for field in matching_fields:
+            result.append(f'{field}({self.records[key][field]})')
+        return result

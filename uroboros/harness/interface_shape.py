@@ -24,8 +24,8 @@ from . import contract
 
 
 class _Refusal(Exception):
-    def __init__(self, reason: str, detail: str):
-        self.result = {"outcome": "refused", "code": f"interface:{reason}", "detail": detail}
+    def __init__(self, code: str, detail: str, **evidence):
+        self.result = {"outcome": "refused", "code": f"interface:{code}", "detail": detail, **evidence}
 
 
 @dataclass
@@ -123,16 +123,71 @@ def _signature(fn: ast.FunctionDef) -> str:
     return f"def {fn.name}({ast.unparse(fn.args)}){returns}:"
 
 
-def _check_signature(offered: ast.FunctionDef, given: ast.FunctionDef, *, patch: bool):
+def _union_operands(node, bindings):
+    if isinstance(node, ast.BinOp) and isinstance(node.op, ast.BitOr):
+        return [node.left, node.right]
+    if isinstance(node, ast.Subscript):
+        origin = _origin(node.value, bindings)
+        if origin == "typing.Optional" and not isinstance(node.slice, ast.Tuple):
+            return [node.slice, ast.Constant(value=None)]
+        if origin == "typing.Union":
+            return node.slice.elts if isinstance(node.slice, ast.Tuple) else [node.slice]
+    return None
+
+
+def _type_key(node, bindings):
+    """A finite union or a builtin type expression. Other annotations remain exact-AST only."""
+    if isinstance(node, ast.Constant) and node.value is None:
+        return ("none",)
+    if (operands := _union_operands(node, bindings)) is not None:
+        members = set()
+        for operand in operands:
+            key = _type_key(operand, bindings)
+            if key is None:
+                return None
+            members.update(key[1] if key[0] == "union" else [key])
+        if not members or members == {("none",)}:
+            return None
+        return ("union", frozenset(members)) if len(members) > 1 else members.pop()
+    if isinstance(node, (ast.Name, ast.Attribute)):
+        origin = _origin(node, bindings).removeprefix("builtins.")
+        if type(vars(builtins).get(origin)) is type:
+            return ("builtin", origin)
+    if isinstance(node, ast.Subscript):
+        base = _type_key(node.value, bindings)
+        if base and base[0] == "builtin" and base[1] in {"list", "dict", "tuple", "set", "frozenset", "type"}:
+            args = node.slice.elts if isinstance(node.slice, ast.Tuple) else [node.slice]
+            keys = tuple(_type_key(arg, bindings) for arg in args)
+            if None not in keys:
+                return ("generic", base, keys)
+    return None
+
+
+def _patch_annotation(offered, given, namespaces):
+    if offered is None or _dump(offered) == _dump(given):
+        return given
+    if namespaces and given is not None:
+        proposed, declared = namespaces
+        if any(
+            _union_operands(node, bindings) is not None
+            for root, bindings in ((offered, proposed), (given, declared))
+            for node in ast.walk(root)
+        ):
+            offered_key = _type_key(offered, proposed)
+            if offered_key is not None and offered_key == _type_key(given, declared):
+                return given
+    return offered
+
+
+def _check_signature(offered: ast.FunctionDef, given: ast.FunctionDef, *, patch: bool, namespaces=None):
     """Use the supplied header verbatim in structure; a patch can leave annotations implicit."""
     args = copy.deepcopy(offered.args)
     left = [n for n in ast.walk(args) if isinstance(n, ast.arg)]
     right = [n for n in ast.walk(given.args) if isinstance(n, ast.arg)]
     if patch:
         for a, b in zip(left, right):
-            if a.annotation is None:
-                a.annotation = b.annotation
-    returns = offered.returns if offered.returns is not None or not patch else given.returns
+            a.annotation = _patch_annotation(a.annotation, b.annotation, namespaces)
+    returns = _patch_annotation(offered.returns, given.returns, namespaces) if patch else offered.returns
     if ast.dump(args) != ast.dump(given.args) or _dump(returns) != _dump(given.returns):
         raise _Refusal("signature_change", _signature(given))
 
@@ -246,14 +301,16 @@ def _patch_nodes(raw, shape):
             yield node
 
 
-def _render_method(node, shape):
+def _render_method(node, shape, proposal_bindings):
     _instance_method(node, interface=False)
     name = node.name
     if name in shape.public and name not in shape.active:
         raise _Refusal("inactive_method", name)
     fixed = shape.public.get(name) or shape.current.get(name)
     if fixed:
-        _check_signature(node, fixed, patch=True)
+        declared_bindings = {**shape.interface_bindings, **dict.fromkeys(shape.declared, "<class-member>")}
+        namespaces = (proposal_bindings, declared_bindings) if name in shape.declared else None
+        _check_signature(node, fixed, patch=True, namespaces=namespaces)
     else:
         if name in dir(object):
             raise _Refusal("helper_name", name)
@@ -356,6 +413,7 @@ def _signature_imports(shape, edited, additions):
                 raise _Refusal("signature_binding", symbol)
             additions.append(ast.ImportFrom(module=shape.interface_module, names=[ast.alias(name=symbol)], level=0))
             bindings[symbol] = address
+    return bindings
 
 
 def _write_patch(raw, shape):
@@ -373,8 +431,12 @@ def _write_patch(raw, shape):
             if spelling not in known:
                 aliases = [a.asname or a.name.split(".")[0] for a in node.names]
                 verdict = contract._import_verdict(node, "", bound)
-                if verdict != "ok" or "*" in aliases or len(set(aliases)) != len(aliases):
-                    raise _Refusal("import", spelling)
+                if "*" in aliases:
+                    verdict = "wildcard"
+                elif len(set(aliases)) != len(aliases):
+                    verdict = "duplicate_alias:" + next(alias for alias in aliases if aliases.count(alias) > 1)
+                if verdict != "ok":
+                    raise _Refusal("import", spelling, reason=verdict)
                 additions.append(node)
                 known.add(spelling)
                 bound.update(aliases)
@@ -383,10 +445,16 @@ def _write_patch(raw, shape):
             raise _Refusal("patch_member", type(node).__name__)
         if node.name in methods:
             raise _Refusal("duplicate_method", node.name)
-        methods[node.name] = _render_method(node, shape)
+        methods[node.name] = node
     if not methods:
         raise _Refusal("empty_patch", "Supply at least one method definition.")
-    _signature_imports(shape, methods, additions)
+    bindings = _signature_imports(shape, methods, additions)
+    if shape.interface_module:
+        exports = {f"{shape.interface_module}.{name}": origin for name, origin in shape.interface_bindings.items()}
+        bindings = {name: exports.get(origin, origin) for name, origin in bindings.items()}
+    # Class-local functions can shadow module imports in annotation scopes.
+    bindings.update(dict.fromkeys(shape.current.keys() | methods.keys(), "<class-member>"))
+    methods = {name: _render_method(fn, shape, bindings) for name, fn in methods.items()}
     index = shape.tree.body.index(shape.target)
     shape.tree.body[index:index] = additions
     for name, fn in methods.items():

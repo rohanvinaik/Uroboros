@@ -1,0 +1,406 @@
+{
+  "implementation_sha256": "d707fcba165fb273702f65734575a6eceba6b1c9a87745d0105cdef3119b0e04",
+  "standing": "recorded_replies",
+  "source_campaign": "/Users/rohanvinaik/tools/Uroboros/.detective/campaigns/native-stateful-4b-03",
+  "tasks": {
+    "in_memory_database": [
+      {
+        "live_outcome": "checked_histories",
+        "replay_outcome": "checked_histories",
+        "live_sha256": "5107a6abfd35198ce87357a9ef0a3697aff3f0d7e8189c8cb7ed24f23a3a8ad3",
+        "replay_sha256": "5107a6abfd35198ce87357a9ef0a3697aff3f0d7e8189c8cb7ed24f23a3a8ad3",
+        "same_selection": true,
+        "same_decisions": true,
+        "requests": [
+          {
+            "call": 1,
+            "exact": false,
+            "after_relocation": true,
+            "actual_request_sha256": "565c866bb4efdbadde0a9357cc0a9480a72c78a5b27c47a410a94a711f6f067b",
+            "recorded_request_sha256": "593c9a5c40d9f7535a3496b7425c14342e74923cf7b5cb88c1ef533ac3cb72e8"
+          }
+        ],
+        "same_outcome": true,
+        "same_residual_codes": true,
+        "unused_recorded_replies": 0,
+        "additional_requests": [],
+        "same_receiver_contract": true,
+        "input_provenance": {
+          "matches_complete_public_input": true,
+          "unlocked_test_files": [
+            "level_1_tests.py"
+          ],
+          "starter_sha256": "25b4c243767c79f5470f9586f60d1320540c69ffe2d896552a9c01ed80fb20a4"
+        },
+        "starter_matches_progression": true,
+        "level": 1,
+        "external_score": 100,
+        "external_tests": [
+          {
+            "level": 1,
+            "passed": 10,
+            "total": 10
+          }
+        ],
+        "same_grade": true
+      },
+      {
+        "live_outcome": "checked_histories",
+        "replay_outcome": "checked_histories",
+        "live_sha256": "59143568530e563f6999cf220517eea48193f3d836596eb004fe4ef34c4c3661",
+        "replay_sha256": "59143568530e563f6999cf220517eea48193f3d836596eb004fe4ef34c4c3661",
+        "same_selection": true,
+        "same_decisions": true,
+        "requests": [
+          {
+            "call": 1,
+            "exact": false,
+            "after_relocation": true,
+            "actual_request_sha256": "b7fa645681b8d94013848097f7642f3e2a991fb364c3b8736986006f69a6a0e9",
+            "recorded_request_sha256": "f453432cdead94f2537f96efba5c0c084e183cab1e5d245921cbfd9c6a1d4a4a"
+          }
+        ],
+        "same_outcome": true,
+        "same_residual_codes": true,
+        "unused_recorded_replies": 0,
+        "additional_requests": [],
+        "same_receiver_contract": true,
+        "input_provenance": {
+          "matches_complete_public_input": true,
+          "unlocked_test_files": [
+            "level_1_tests.py",
+            "level_2_tests.py"
+          ],
+          "starter_sha256": "5107a6abfd35198ce87357a9ef0a3697aff3f0d7e8189c8cb7ed24f23a3a8ad3"
+        },
+        "starter_matches_progression": true,
+        "level": 2,
+        "external_score": 200,
+        "external_tests": [
+          {
+            "level": 1,
+            "passed": 10,
+            "total": 10
+          },
+          {
+            "level": 2,
+            "passed": 10,
+            "total": 10
+          }
+        ],
+        "same_grade": true
+      },
+      {
+        "live_outcome": "refused",
+        "replay_outcome": "refused",
+        "live_sha256": null,
+        "replay_sha256": null,
+        "same_selection": true,
+        "same_decisions": true,
+        "requests": [
+          {
+            "call": 1,
+            "exact": false,
+            "after_relocation": true,
+            "actual_request_sha256": "6e56ea418d74814c859e4f8c3426a4b7e35a9799fcf102168dd644c50938c854",
+            "recorded_request_sha256": "8130d743ddc9d6487edd232a8b5f485af7e13ded2ef12cf248ef773336fbd38c"
+          },
+          {
+            "call": 2,
+            "exact": false,
+            "after_relocation": true,
+            "actual_request_sha256": "e3ec08d6c7e36adc29ac07b101c5b7adf347fcf3654336cdc53f160542f8f5ab",
+            "recorded_request_sha256": "13fad4a336ce0dd98d7a029cd0ae6e45beb6fb98b474f21e8d430b484aae3203"
+          },
+          {
+            "call": 3,
+            "exact": false,
+            "after_relocation": true,
+            "actual_request_sha256": "0a46e3329de9a4c9c5cd848a28953708642e11e7f54bd158dd2286211fe0e7a2",
+            "recorded_request_sha256": "d8d474cf637de906fe95399f95a7bc4123ebbff813da1c2682b12fdd6fd83a69"
+          },
+          {
+            "call": 4,
+            "exact": false,
+            "after_relocation": true,
+            "actual_request_sha256": "0a46e3329de9a4c9c5cd848a28953708642e11e7f54bd158dd2286211fe0e7a2",
+            "recorded_request_sha256": "d8d474cf637de906fe95399f95a7bc4123ebbff813da1c2682b12fdd6fd83a69"
+          },
+          {
+            "call": 5,
+            "exact": false,
+            "after_relocation": true,
+            "actual_request_sha256": "0a46e3329de9a4c9c5cd848a28953708642e11e7f54bd158dd2286211fe0e7a2",
+            "recorded_request_sha256": "d8d474cf637de906fe95399f95a7bc4123ebbff813da1c2682b12fdd6fd83a69"
+          },
+          {
+            "call": 6,
+            "exact": false,
+            "after_relocation": true,
+            "actual_request_sha256": "0a46e3329de9a4c9c5cd848a28953708642e11e7f54bd158dd2286211fe0e7a2",
+            "recorded_request_sha256": "d8d474cf637de906fe95399f95a7bc4123ebbff813da1c2682b12fdd6fd83a69"
+          },
+          {
+            "call": 7,
+            "exact": false,
+            "after_relocation": true,
+            "actual_request_sha256": "0a46e3329de9a4c9c5cd848a28953708642e11e7f54bd158dd2286211fe0e7a2",
+            "recorded_request_sha256": "d8d474cf637de906fe95399f95a7bc4123ebbff813da1c2682b12fdd6fd83a69"
+          },
+          {
+            "call": 8,
+            "exact": false,
+            "after_relocation": true,
+            "actual_request_sha256": "0a46e3329de9a4c9c5cd848a28953708642e11e7f54bd158dd2286211fe0e7a2",
+            "recorded_request_sha256": "d8d474cf637de906fe95399f95a7bc4123ebbff813da1c2682b12fdd6fd83a69"
+          }
+        ],
+        "same_outcome": true,
+        "same_residual_codes": true,
+        "unused_recorded_replies": 0,
+        "additional_requests": [],
+        "same_receiver_contract": true,
+        "residuals": [
+          {
+            "code": "interface:repair_ceiling",
+            "detail": {
+              "last_baseline": "/Users/rohanvinaik/tools/Uroboros/.detective/campaigns/native-stateful-replay-03/in_memory_database/L3/baseline/in_memory_db_impl.py",
+              "observations_passed": 39
+            }
+          }
+        ],
+        "input_provenance": {
+          "matches_complete_public_input": true,
+          "unlocked_test_files": [
+            "level_1_tests.py",
+            "level_2_tests.py",
+            "level_3_tests.py"
+          ],
+          "starter_sha256": "59143568530e563f6999cf220517eea48193f3d836596eb004fe4ef34c4c3661"
+        },
+        "starter_matches_progression": true,
+        "level": 3
+      }
+    ],
+    "integer_container": [
+      {
+        "live_outcome": "checked_histories",
+        "replay_outcome": "checked_histories",
+        "live_sha256": "d9bf349ce4ac7737cb1dde02b8ca96313d7e61b5a0f1ddfdabd65f8f5a70a23b",
+        "replay_sha256": "d9bf349ce4ac7737cb1dde02b8ca96313d7e61b5a0f1ddfdabd65f8f5a70a23b",
+        "same_selection": true,
+        "same_decisions": true,
+        "requests": [
+          {
+            "call": 1,
+            "exact": false,
+            "after_relocation": true,
+            "actual_request_sha256": "d75ecd3ea724262e5014c9029bc6a68bec2b292c37b347db7e61e50a8317f6e8",
+            "recorded_request_sha256": "db3186fef9c9f319d9644bb16f1b4b8b9f5e8aea79cb5665d9449fa1f60ab427"
+          }
+        ],
+        "same_outcome": true,
+        "same_residual_codes": true,
+        "unused_recorded_replies": 0,
+        "additional_requests": [],
+        "same_receiver_contract": true,
+        "input_provenance": {
+          "matches_complete_public_input": true,
+          "unlocked_test_files": [
+            "level_1_tests.py"
+          ],
+          "starter_sha256": "dc7343509e2f20d5a30140b4bf0d8a831f3c3112691f0f00ee7f50cb37549173"
+        },
+        "starter_matches_progression": true,
+        "level": 1,
+        "external_score": 100,
+        "external_tests": [
+          {
+            "level": 1,
+            "passed": 10,
+            "total": 10
+          }
+        ],
+        "same_grade": true
+      },
+      {
+        "live_outcome": "checked_histories",
+        "replay_outcome": "checked_histories",
+        "live_sha256": "c2e6a74b9542b07e6b8a8f3018ecb6bc3d3f7845dd491611dcc69a4004ebd8a7",
+        "replay_sha256": "c2e6a74b9542b07e6b8a8f3018ecb6bc3d3f7845dd491611dcc69a4004ebd8a7",
+        "same_selection": true,
+        "same_decisions": true,
+        "requests": [
+          {
+            "call": 1,
+            "exact": false,
+            "after_relocation": true,
+            "actual_request_sha256": "4363d51c0555b144a2151486841ef241a9332e67c0e68eee9d312ad2ba1461d2",
+            "recorded_request_sha256": "de5c9bdf16ead3ceced36a4d8eba3f2ac3eb85d0a494213deb9dedc97950a637"
+          }
+        ],
+        "same_outcome": true,
+        "same_residual_codes": true,
+        "unused_recorded_replies": 0,
+        "additional_requests": [],
+        "same_receiver_contract": true,
+        "input_provenance": {
+          "matches_complete_public_input": true,
+          "unlocked_test_files": [
+            "level_1_tests.py",
+            "level_2_tests.py"
+          ],
+          "starter_sha256": "d9bf349ce4ac7737cb1dde02b8ca96313d7e61b5a0f1ddfdabd65f8f5a70a23b"
+        },
+        "starter_matches_progression": true,
+        "level": 2,
+        "external_score": 200,
+        "external_tests": [
+          {
+            "level": 1,
+            "passed": 10,
+            "total": 10
+          },
+          {
+            "level": 2,
+            "passed": 10,
+            "total": 10
+          }
+        ],
+        "same_grade": true
+      },
+      {
+        "live_outcome": "checked_histories",
+        "replay_outcome": "checked_histories",
+        "live_sha256": "850ed2b7c87f38d782a26628e2f3ec5dea72a23dea65b69b1a89bb83ccc57bd1",
+        "replay_sha256": "850ed2b7c87f38d782a26628e2f3ec5dea72a23dea65b69b1a89bb83ccc57bd1",
+        "same_selection": true,
+        "same_decisions": true,
+        "requests": [
+          {
+            "call": 1,
+            "exact": false,
+            "after_relocation": true,
+            "actual_request_sha256": "33d0630f8bc2f37656839dc42faa93dde63a610aae14767b1e20d57e847e2943",
+            "recorded_request_sha256": "46e0409ce64c496bd9edacff71b47a038ff78d108abf7fb6cc9734324dd248de"
+          }
+        ],
+        "same_outcome": true,
+        "same_residual_codes": true,
+        "unused_recorded_replies": 0,
+        "additional_requests": [],
+        "same_receiver_contract": true,
+        "input_provenance": {
+          "matches_complete_public_input": true,
+          "unlocked_test_files": [
+            "level_1_tests.py",
+            "level_2_tests.py",
+            "level_3_tests.py"
+          ],
+          "starter_sha256": "c2e6a74b9542b07e6b8a8f3018ecb6bc3d3f7845dd491611dcc69a4004ebd8a7"
+        },
+        "starter_matches_progression": true,
+        "level": 3,
+        "external_score": 300,
+        "external_tests": [
+          {
+            "level": 1,
+            "passed": 10,
+            "total": 10
+          },
+          {
+            "level": 2,
+            "passed": 10,
+            "total": 10
+          },
+          {
+            "level": 3,
+            "passed": 10,
+            "total": 10
+          }
+        ],
+        "same_grade": true
+      },
+      {
+        "live_outcome": "checked_histories",
+        "replay_outcome": "checked_histories",
+        "live_sha256": "2fa19e60843433953d720fa5777756e717e146145984be0d5e4bea2d90576071",
+        "replay_sha256": "2fa19e60843433953d720fa5777756e717e146145984be0d5e4bea2d90576071",
+        "same_selection": true,
+        "same_decisions": true,
+        "requests": [
+          {
+            "call": 1,
+            "exact": false,
+            "after_relocation": true,
+            "actual_request_sha256": "9d7f36ed0ffc2844c5ce10f8aa8dc9e9c20ad7765eec4a77b7bc2e3ad1d4df16",
+            "recorded_request_sha256": "83a9c4ca4a62b20b4cb80841466a1c360d58a8d78018702479d766389da3931a"
+          },
+          {
+            "call": 2,
+            "exact": false,
+            "after_relocation": true,
+            "actual_request_sha256": "72b32b2098bdce2e11f9656f0372c061e589aa293edf84cbc962079c90b69f4f",
+            "recorded_request_sha256": "1bfff6ca45f47e97632f5526611f22617a3731291440d2a17e7c1d8306444b0a"
+          },
+          {
+            "call": 3,
+            "exact": false,
+            "after_relocation": true,
+            "actual_request_sha256": "b9818849939b682e7fd5182e1135a60d5f022eb9e563285ebf3fce6a1da8a976",
+            "recorded_request_sha256": "653fdf17950a8c0edbd78a76c114bd6dc629fd22def3c0f1b7063b38bab76ec8"
+          },
+          {
+            "call": 4,
+            "exact": false,
+            "after_relocation": true,
+            "actual_request_sha256": "8dfd7e654404d9602d6a21b7c3ed334d949a1948d5122a65ffbaaf4547f5499a",
+            "recorded_request_sha256": "467be232c9ed48b5124cf67716984cc0d0a3b8ea2de44137bfb1a5386310ff09"
+          }
+        ],
+        "same_outcome": true,
+        "same_residual_codes": true,
+        "unused_recorded_replies": 0,
+        "additional_requests": [],
+        "same_receiver_contract": true,
+        "input_provenance": {
+          "matches_complete_public_input": true,
+          "unlocked_test_files": [
+            "level_1_tests.py",
+            "level_2_tests.py",
+            "level_3_tests.py",
+            "level_4_tests.py"
+          ],
+          "starter_sha256": "850ed2b7c87f38d782a26628e2f3ec5dea72a23dea65b69b1a89bb83ccc57bd1"
+        },
+        "starter_matches_progression": true,
+        "level": 4,
+        "external_score": 400,
+        "external_tests": [
+          {
+            "level": 1,
+            "passed": 10,
+            "total": 10
+          },
+          {
+            "level": 2,
+            "passed": 10,
+            "total": 10
+          },
+          {
+            "level": 3,
+            "passed": 10,
+            "total": 10
+          },
+          {
+            "level": 4,
+            "passed": 10,
+            "total": 10
+          }
+        ],
+        "same_grade": true
+      }
+    ]
+  },
+  "implementation_drift_during_replay": false
+}

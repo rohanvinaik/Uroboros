@@ -1,0 +1,78 @@
+from integer_container import IntegerContainer
+
+class IntegerContainerImpl(IntegerContainer):
+
+    def __init__(self):
+        self._data = []
+        self._backups = {}
+
+    def add(self, value: int) -> int:
+        self._data.append((value, len(self._data), float('inf')))
+        return len(self._data)
+
+    def delete(self, value: int) -> bool:
+        if not self._data:
+            return False
+        for i, (v, ts, ttl) in enumerate(self._data):
+            if v == value:
+                del self._data[i]
+                return True
+        return False
+
+    def get_median(self) -> int | None:
+        if not self._data:
+            return None
+        current_ts = len(self._data)
+        valid_entries = [entry for entry in self._data if entry[2] > current_ts or entry[2] == float('inf')]
+        sorted_data = sorted([entry[0] for entry in valid_entries])
+        n = len(sorted_data)
+        median_index = (n - 1) // 2
+        return sorted_data[median_index] if n > 0 else None
+
+    def add_at(self, timestamp: int, value: int) -> int:
+        self._data.append((value, timestamp, float('inf')))
+        return len([entry for entry in self._data if entry[2] > timestamp or entry[2] == float('inf')])
+
+    def add_at_with_ttl(self, timestamp: int, value: int, ttl: int) -> int:
+        expiration = timestamp + ttl
+        self._data.append((value, timestamp, expiration))
+        return len([entry for entry in self._data if entry[2] > timestamp or entry[2] == float('inf')])
+
+    def delete_at(self, timestamp: int, value: int) -> bool:
+        valid_entries = [entry for entry in self._data if entry[2] > timestamp or entry[2] == float('inf')]
+        if not any((entry[0] == value for entry in valid_entries)):
+            return False
+        min_ts = min((entry[1] for entry in valid_entries if entry[0] == value))
+        for i, (v, ts, ttl) in enumerate(self._data):
+            if v == value and ts == min_ts:
+                del self._data[i]
+                return True
+        return False
+
+    def get_median_at(self, timestamp: int) -> int | None:
+        valid_entries = [entry for entry in self._data if entry[2] > timestamp or entry[2] == float('inf')]
+        sorted_data = sorted([entry[0] for entry in valid_entries])
+        n = len(sorted_data)
+        median_index = (n - 1) // 2
+        return sorted_data[median_index] if n > 0 else None
+
+    def backup(self, timestamp: int) -> int:
+        valid_count = len([entry for entry in self._data if entry[2] > timestamp or entry[2] == float('inf')])
+        backup_data = []
+        for value, add_ts, expiration in self._data:
+            if expiration > timestamp or expiration == float('inf'):
+                remaining_ttl = expiration - timestamp if expiration != float('inf') else float('inf')
+                backup_data.append((value, add_ts, remaining_ttl))
+        self._backups[timestamp] = backup_data
+        return valid_count
+
+    def restore(self, timestamp: int, timestamp_to_restore: int) -> None:
+        available_backups = [ts for ts in self._backups.keys() if ts <= timestamp_to_restore]
+        if not available_backups:
+            return
+        latest_backup_ts = max(available_backups)
+        restored_data = self._backups[latest_backup_ts]
+        self._data = []
+        for value, add_ts, remaining_ttl in restored_data:
+            new_expiration = timestamp + remaining_ttl
+            self._data.append((value, add_ts, new_expiration))

@@ -323,11 +323,29 @@ BODY_EXCLUDES = ("Import", "ImportFrom")
 
 # The modules a call may add an import of (the founder, 2026-11-12: names and an import allowlist): the standard
 # library's pure computation, none of which reaches the file system, the network, a process, or an object's attributes
-# by name. Left out on purpose: ``operator`` (``attrgetter``), ``string`` (``Formatter.get_field``) and ``typing``
-# (``get_type_hints`` evaluates text). The contract's own ``imports`` are its author's, and this list never judges
+# by name. Mixed-purpose modules expose named members below: operator.attrgetter, string.Formatter and
+# typing.get_type_hints are outside that surface. The contract's own ``imports`` are its author's, and this list never judges
 # them. It is a guard against direct reach and not a sandbox: Python code in Detective's process can still be written
 # to escape it, so that process runs inside the operating system's sandbox (``detective.sandboxed``).
-FILL_IMPORTS = frozenset({"bisect", "cmath", "collections", "decimal", "fractions", "functools", "heapq", "itertools", "math", "re", "statistics", "unicodedata"})
+FILL_IMPORTS = frozenset({
+    "array", "binascii", "bisect", "cmath", "collections", "colorsys", "copy",
+    "decimal", "difflib", "fractions", "functools", "graphlib", "heapq", "ipaddress",
+    "itertools", "math", "numbers", "re", "statistics", "struct", "textwrap", "unicodedata",
+})
+
+# The writer may bind these names directly without opening the entire module's API.
+FILL_IMPORT_MEMBERS = {
+    "datetime": frozenset({"timedelta"}),
+    "enum": frozenset({"Enum", "IntEnum", "StrEnum", "auto", "unique"}),
+    "json": frozenset({"dumps", "loads", "JSONDecodeError"}),
+    "operator": frozenset({"add", "and_", "eq", "floordiv", "ge", "gt", "index", "itemgetter", "le", "lt", "mod", "mul", "ne", "neg", "or_", "sub", "truediv", "xor"}),
+    "string": frozenset({"ascii_letters", "ascii_lowercase", "ascii_uppercase", "digits", "hexdigits", "octdigits", "printable", "punctuation", "whitespace"}),
+    "typing": frozenset({
+        "Annotated", "Any", "Callable", "ClassVar", "Collection", "Dict", "Final", "FrozenSet",
+        "Hashable", "Iterable", "Iterator", "List", "Literal", "Mapping", "MutableMapping", "Never",
+        "NoReturn", "Optional", "Self", "Sequence", "Set", "Tuple", "Type", "Union", "cast",
+    }),
+}
 
 _IDENT = r"[A-Za-z_][A-Za-z0-9_]*"
 _DOTTED = rf"\*|{_IDENT}(?:\.{_IDENT})*"
@@ -2249,22 +2267,27 @@ def _required_object(properties: dict) -> dict:
 
 def _fill_import_schema() -> dict:
     """An import a call may add, as it is held while generated (pure): an ``Import`` or an absolute ``ImportFrom`` of a
-    module in ``FILL_IMPORTS``. ``fill`` checks the same list again (``_import_verdict``)."""
+    computation module, or a named member from a mixed-purpose module. Fill checks the same tables again."""
     module = {"type": "string", "pattern": f"^{_FILL_MODULE}$"}
     asname = {"anyOf": [{"type": "string", "pattern": f"^{_IDENT}$"}, {"type": "null"}]}
     imported = {"type": "object", "properties": {"name": module, "asname": asname}, "required": ["name"], "additionalProperties": False}
     named = {"type": "object", "properties": {"name": {"type": "string", "pattern": f"^{_IDENT}$"}, "asname": asname}, "required": ["name"], "additionalProperties": False}
-    return {
-        "anyOf": [
-            {"type": "object", "properties": {"_type": {"const": "Import"}, "names": {"type": "array", "items": imported, "minItems": 1}}, "required": ["_type", "names"], "additionalProperties": False},
-            {
-                "type": "object",
-                "properties": {"_type": {"const": "ImportFrom"}, "module": module, "names": {"type": "array", "items": named, "minItems": 1}, "level": {"enum": [0, None]}},
-                "required": ["_type", "module", "names"],
-                "additionalProperties": False,
-            },
-        ]
-    }
+    def from_module(origin, alias):
+        return {
+            "type": "object",
+            "properties": {"_type": {"const": "ImportFrom"}, "module": origin, "names": {"type": "array", "items": alias, "minItems": 1}, "level": {"enum": [0, None]}},
+            "required": ["_type", "module", "names"],
+            "additionalProperties": False,
+        }
+
+    choices = [
+        {"type": "object", "properties": {"_type": {"const": "Import"}, "names": {"type": "array", "items": imported, "minItems": 1}}, "required": ["_type", "names"], "additionalProperties": False},
+        from_module(module, named),
+    ]
+    for origin, members in FILL_IMPORT_MEMBERS.items():
+        alias = {**named, "properties": {"name": {"enum": sorted(members)}, "asname": asname}}
+        choices.append(from_module({"const": origin}, alias))
+    return {"anyOf": choices}
 
 
 def _hole_mark(kind: str, name: str) -> object:
@@ -2287,15 +2310,20 @@ def _imported_scope(contract: dict) -> tuple:
             continue
         if imp.level:
             continue
-        loaded = importlib.import_module(imp.module) if _module_names(imp.module) else None
+        module_attributes = _module_names(imp.module)
+        members = FILL_IMPORT_MEMBERS.get(imp.module, ())
+        loaded = importlib.import_module(imp.module) if module_attributes or members else None
         for alias in imp.names:
             if alias.name == "*":
                 continue
             names.add(alias.asname or alias.name)
-            value = getattr(loaded, alias.name, None) if loaded is not None else None
-            if loaded is None or callable(value):
+            known = loaded is not None and (bool(module_attributes) or alias.name in members)
+            value = getattr(loaded, alias.name, None) if known else None
+            if not known or callable(value):
                 callables.add(alias.asname or alias.name)
-        attributes.update(_module_names(imp.module))
+            if alias.name in members and isinstance(value, type):
+                attributes.update(a for a in dir(value) if not a.startswith("_") and a not in _TEXT_FORMATTERS)
+        attributes.update(module_attributes)
     return names, callables, attributes
 
 
@@ -2608,6 +2636,11 @@ def _import_verdict(imp: ast.Import | ast.ImportFrom, stem: str, bound: set) -> 
         if name in bound:
             return f"bound:{name}"
     level = getattr(imp, "level", 0) or 0
+    if isinstance(imp, ast.ImportFrom) and not level and imp.module in FILL_IMPORT_MEMBERS:
+        for alias in imp.names:
+            if alias.name not in FILL_IMPORT_MEMBERS[imp.module]:
+                return f"unlisted:{imp.module}.{alias.name}"
+        return "ok"
     for module in modules:
         if level or module.split(".")[0] not in FILL_IMPORTS:
             return f"unlisted:{module if module and not level else '.'}"

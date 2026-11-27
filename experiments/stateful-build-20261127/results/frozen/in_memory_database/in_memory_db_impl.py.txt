@@ -1,0 +1,110 @@
+from in_memory_db import InMemoryDB
+import math
+
+class InMemoryDBImpl(InMemoryDB):
+
+    def __init__(self):
+        self.records = {}
+
+    def set(self, key: str, field: str, value: str) -> None:
+        if key not in self.records:
+            self.records[key] = {}
+        self.records[key][field] = (value, math.inf)
+
+    def get(self, key: str, field: str) -> str | None:
+        if key not in self.records:
+            return None
+        if field not in self.records[key]:
+            return None
+        _, expiration = self.records[key][field]
+        if expiration == math.inf:
+            return self.records[key][field][0]
+        return None
+
+    def delete(self, key: str, field: str) -> bool:
+        if key not in self.records:
+            return False
+        if field not in self.records[key]:
+            return False
+        del self.records[key][field]
+        if len(self.records[key]) == 0:
+            del self.records[key]
+        return True
+
+    def scan(self, key: str) -> list[str]:
+        if key not in self.records:
+            return []
+        fields = sorted(self.records[key].keys())
+        result = []
+        for field in fields:
+            value, _ = self.records[key][field]
+            result.append(f'{field}({value})')
+        return result
+
+    def scan_by_prefix(self, key: str, prefix: str) -> list[str]:
+        if key not in self.records:
+            return []
+        matching_fields = sorted([f for f in self.records[key].keys() if f.startswith(prefix)])
+        result = []
+        for field in matching_fields:
+            value, _ = self.records[key][field]
+            result.append(f'{field}({value})')
+        return result
+
+    def set_at(self, key: str, field: str, value: str, timestamp: int) -> None:
+        if key not in self.records:
+            self.records[key] = {}
+        self.records[key][field] = (value, math.inf)
+
+    def set_at_with_ttl(self, key: str, field: str, value: str, timestamp: int, ttl: int) -> None:
+        if key not in self.records:
+            self.records[key] = {}
+        expiration = timestamp + ttl
+        self.records[key][field] = (value, expiration)
+
+    def delete_at(self, key: str, field: str, timestamp: int) -> bool:
+        if key not in self.records:
+            return False
+        if field not in self.records[key]:
+            return False
+        _, expiration = self.records[key][field]
+        if expiration <= timestamp:
+            return False
+        del self.records[key][field]
+        if len(self.records[key]) == 0:
+            del self.records[key]
+        return True
+
+    def get_at(self, key: str, field: str, timestamp: int) -> str | None:
+        if key not in self.records:
+            return None
+        if field not in self.records[key]:
+            return None
+        _, expiration = self.records[key][field]
+        if expiration <= timestamp:
+            return None
+        return self.records[key][field][0]
+
+    def scan_at(self, key: str, timestamp: int) -> list[str]:
+        if key not in self.records:
+            return []
+        fields = sorted(self.records[key].keys())
+        result = []
+        for field in fields:
+            value, expiration = self.records[key][field]
+            if expiration <= timestamp:
+                continue
+            result.append(f'{field}({value})')
+        return result
+
+    def scan_by_prefix_at(self, key: str, prefix: str, timestamp: int) -> list[str]:
+        if key not in self.records:
+            return []
+        matching_fields = sorted([f for f in self.records[key].keys() if f.startswith(prefix)])
+        result = []
+        for field in matching_fields:
+            value, expiration = self.records[key][field]
+            if expiration <= timestamp:
+                continue
+            result.append(f'{field}({value})')
+        return result
