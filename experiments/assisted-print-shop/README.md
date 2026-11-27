@@ -17,6 +17,19 @@ Ask the resulting function to quote two orders differing by one postcard.
 
 Both orders round to the same binary64 floating-point number. The second order fills one more sheet. The distinction survives in the model's Python because the arithmetic stays in integers.
 
+### How the local writer recovered on its own
+
+On November 27 the ordinary line started from the operator's independently confirmed contract, with empty memory and one open return expression. Both live 4B runs had four writer calls available. The first three replies matched byte for byte.
+
+| Call | Proposal | What the line established |
+|---|---|---|
+| 1 | `17 // postcards` | Zero postcards raised `ZeroDivisionError`. The contract requires a return. |
+| 2 | A zero guard around the same division | The guard returned zero. At one postcard the expression returned 17 sheets, violating minimality. |
+| 3 | The original division again | It repeated a rejected assignment. The line refused it before execution. |
+| 4 | `(postcards + 16) // 17` | The line offered the same cell as a Python expression. It rechecked zero and one, checked the unit, and the code passed 4,109 independent orders. |
+
+The fourth AST-only control reply had an invalid Python comparison. The automatic run used its fourth call for the expression and needed no operator intervention between attempts. Its generated source, tests and certificate landed together at `5c12623` in the local delivery target. Detective reported completion under the measured operator policy with one crash-only value gap. The comparison changed the representation, witness message and effective token settings together. [Matched runs, placement and independent check](automatic-repair.json)
+
 **Try it.** From the Uroboros checkout, this runs the actual saved Python against the checker written before the model was called. It needs only Python. It checks the exact return type and whether the order fits on the returned sheets and would overflow one fewer. The 4,109 distinct orders include empty orders, exact multiples, either side of a sheet boundary, and counts exceeding a thousand bits. [Generated module](press.py) · [Checker](check.py)
 
 ```sh

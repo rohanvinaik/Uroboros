@@ -1,9 +1,11 @@
 """One optional source seat for a fixed ordinary expression slot.
 
-``plan(unit, qualname, profile, api, ordinary, *, repair=None)`` returns a named disposition or
+``plan(unit, qualname, profile, api, ordinary, *, repair=None, retry=None)`` returns a named disposition or
 ``{code, request, form, hole}`` on ready. ``ordinary`` is the prepared AST writer
 request. A same-basis repair with a checked premise contradiction adds the
 literal witness calls. Both forms preserve the intent and fixed scaffold.
+``retry_after_repeat`` passes this line's native repeat and same-basis checked
+prior observations to one reserved repair seat.
 
 ``attempt(send, endpoint, api, timeout_s, unit, qualname, planned, rejected)``
 returns the exact call record and an ordinary typed reply after bridge checks.
@@ -32,7 +34,43 @@ READY = "writer_expression:ready"
 TYPED = "writer_expression:typed"
 
 
-def plan(unit: dict, qualname: str, profile: dict, api: str, ordinary: dict, *, repair: dict | None = None) -> dict:
+def retry_after_repeat(
+    repeat: dict, repair: dict, diagnosis: dict, events: list[dict], qualname: str, prior_revision: dict | None,
+) -> dict | None:
+    """Authorize one seat only from a native repeat and this line's checked earlier fill."""
+    if repeat["basis"] != repair["basis"]:
+        return None
+    measured = [
+        event for event in events
+        if event.get("status") == "retained" and event.get("function") == qualname and event.get("check") == "checked"
+        and (event.get("origin") or {}).get("basis") == repeat["basis"] and event["origin"].get("kind") == "reissue"
+        and event["judgment"]["verdict"].startswith("contradicts:")
+    ]
+    primary = [
+        event for event in measured
+        if event["origin"]["round"] == diagnosis.get("evidence_round")
+        and candidate_key(event["origin"]["candidate"]) == repeat["candidate_key"]
+    ]
+    if not primary:
+        return None
+    witnesses = []
+    for event in [*primary, *measured]:
+        witness = {
+            **event["record"], **event["judgment"],
+            "evidence": {"round": event["origin"]["round"], "rule": event["rule"]},
+        }
+        if (witness not in witnesses and len(witnesses) < writer_source.MAX_WITNESSES
+                and len(json.dumps([*witnesses, witness], ensure_ascii=True).encode()) <= 3072):
+            witnesses.append(witness)
+    if not witnesses or witnesses[0]["evidence"]["rule"] != primary[0]["rule"]:
+        return None
+    return {"repeat": repeat, "witnesses": witnesses, "previous_revision": prior_revision}
+
+
+def plan(
+    unit: dict, qualname: str, profile: dict, api: str, ordinary: dict, *,
+    repair: dict | None = None, retry: dict | None = None,
+) -> dict:
     """Adapt a prepared Ollama request when one expression slot is open."""
     if api != "ollama":
         return {"code": "local_calls:encoding_backend_unsupported"}
@@ -54,7 +92,7 @@ def plan(unit: dict, qualname: str, profile: dict, api: str, ordinary: dict, *, 
         return {"code": "writer_expression:request_invalid"}
     calls = []
     if repair is None:
-        if "repair" in context:
+        if "repair" in context or retry is not None:
             return {"code": "writer_expression:ineligible"}
     else:
         shown = context.get("repair")
@@ -64,7 +102,20 @@ def plan(unit: dict, qualname: str, profile: dict, api: str, ordinary: dict, *, 
             return {"code": "writer_expression:basis"}
         if detective.sandbox_state() != "sandboxed":
             return {"code": "writer_expression:sandbox_unavailable"}
-        witnesses, displayed = repair.get("witnesses"), shown.get("witnesses")
+        if retry is None:
+            witnesses, displayed = repair.get("witnesses"), shown.get("witnesses")
+        else:
+            if retry["repeat"]["basis"] != repair["basis"]:
+                return {"code": "writer_expression:basis"}
+            witnesses = displayed = retry["witnesses"]
+            shown["witnesses"] = witnesses
+            shown["repeated_assignment"] = {
+                "round": retry["repeat"]["round"],
+                "standing": "refused_before_execution",
+            }
+            previous_revision = retry["previous_revision"]
+            if previous_revision and len(json.dumps(previous_revision, ensure_ascii=True).encode()) <= 4096:
+                shown["previous_revision"] = previous_revision
         if isinstance(witnesses, list) and isinstance(displayed, list):
             shared = [row for row in displayed[:writer_source.MAX_WITNESSES] if row in witnesses]
             calls = list(dict.fromkeys(writer_source._witnesses(unit, qualname, {"witnesses": shared})))

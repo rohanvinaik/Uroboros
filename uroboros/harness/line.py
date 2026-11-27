@@ -1266,6 +1266,8 @@ def execute_line(source, out, model_key, mode, ceiling, *, contract_writer=None,
         learning_path.write_text(json.dumps(learned, indent=1, ensure_ascii=False))
         (out / "learning-events.json").write_text(json.dumps(learning_events, indent=1, ensure_ascii=False))
 
+    expression_retries = {}
+
     def play(path, excluded, replay_of=None):
         nonlocal folder, count
         folder = out / f"round_{count:02d}"
@@ -1284,7 +1286,9 @@ def execute_line(source, out, model_key, mode, ceiling, *, contract_writer=None,
             learning_budget=learning_budget,
             compact_writer=repair_render == "compact",
             source_expressions=source_expressions,
+            **({"expression_retries": dict(expression_retries)} if expression_retries else {}),
         )
+        expression_retries.clear()
         if replay_of:
             result["replay_of"] = replay_of
             (folder / "play.json").write_text(json.dumps(result, indent=1))
@@ -1365,6 +1369,9 @@ def execute_line(source, out, model_key, mode, ceiling, *, contract_writer=None,
                            "snapshot_digest": snapshot_digest}
             if name in learning_checks:
                 backs[name]["fresh_learning_check"] = learning_checks[name]
+            native_repeat = result.get("native_repeats", {}).get(name)
+            if native_repeat is not None:
+                backs[name]["native_repeat"] = native_repeat
             if name in source_failures:
                 backs[name]["source_repair"] = source_failures[name]
             if name in source_histories:
@@ -1449,6 +1456,13 @@ def execute_line(source, out, model_key, mode, ceiling, *, contract_writer=None,
 
     def route(handback):
         held = (evidence.get(handback["function"]) or {}).get("handback") or {}
+        call = held.get("evidence") or {}
+        if isinstance(call, dict) and call.get("automatic_expression_retry"):
+            ending = handback["ending"]
+            if ending == "writer_expression:contradicts":
+                return "code_wrong"
+            if ending != "learning:contradicts":
+                return f"escalate:{ending}"
         routed = route_handback(handback["ending"], held.get("decision"))
         if routed.startswith("escalate:measurement:"):
             return routed
@@ -1575,6 +1589,15 @@ def execute_line(source, out, model_key, mode, ceiling, *, contract_writer=None,
             memories[name] = repair_memory.remember(memories.get(name), basis, prior, substantive)
         if repair["ending"] == REPEATED and diagnosis is not None:
             repair["diagnosis"] = diagnosis
+            repeat = entry.get("native_repeat")
+            if (not source_expressions and repeat is not None and repeat["round"] == entry["round"]
+                    and repeat["candidate_key"] == repair_memory.candidate_key(prior)):
+                from . import revision_evidence, writer_expression
+
+                previous_revision = revision_evidence.display(previous, name) if previous.get("basis") == basis else None
+                retry = writer_expression.retry_after_repeat(repeat, repair, diagnosis, learning_events, name, previous_revision)
+                if retry is not None:
+                    expression_retries[name] = retry
         (out / "repair-memory.json").write_text(json.dumps(memories, indent=1, ensure_ascii=False))
         if inquiry_budget:
             from .inquiry import investigate

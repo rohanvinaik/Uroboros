@@ -69,14 +69,16 @@ def commits(repo: Path) -> list:
 
 class Script:
     """A scripted wire. Fills are queued per set of hole names (the last one repeats; an untemplated call's set is
-    empty); the receiver answers ``receiver``; a stop Detective makes for values is answered cannot-tell. A request
+    empty). An explicitly supplied expression answers one expression request. The receiver answers ``receiver``;
+    a stop Detective makes for values is answered cannot-tell. A request
     for a model judge is kept and fails the scenario: the second stage has none. ``truncate`` cuts the first n fill
     replies at their middle with done_reason "length". Every request is kept."""
 
-    def __init__(self, fills: dict, receiver: str = "code_wrong", truncate: int = 0):
+    def __init__(self, fills: dict, receiver: str = "code_wrong", truncate: int = 0, *, expression: str | None = None):
         self.fills = {tuple(sorted(holes)): list(replies) for holes, replies in fills.items()}
         self.receiver = receiver
         self.truncate = truncate
+        self.expression = expression
         self.fill_requests: list = []
         self.judge_requests: list = []
         self.receiver_requests: list = []
@@ -95,6 +97,10 @@ class Script:
             return json.dumps({"answers": {k: {"cannot_tell": None} for k in keys}}), {"done_reason": "stop"}
         holes = tuple(sorted(((shape.get("properties") or {}).get("holes") or {}).get("properties") or {}))
         self.fill_requests.append(payload)
+        if shape.get("required") == ["expression"]:
+            assert self.expression is not None, "the scenario has no expression reply queued"
+            expression, self.expression = self.expression, None
+            return json.dumps({"expression": expression}), {"done_reason": "stop"}
         queue = self.fills[holes]
         reply = json.dumps(queue.pop(0) if len(queue) > 1 else queue[0])
         if self.truncate > 0:
@@ -130,7 +136,8 @@ WEAK_BANDS = (
 )
 OFF_BY_ONE = {"refused": expr("age < 0"), "band": expr("'child' if age < 12 else 'teen' if age < 20 else 'adult' if age < 65 else 'senior'")}
 BANDS_RIGHT = {"refused": expr("age < 0"), "band": expr("'child' if age <= 12 else 'teen' if age <= 19 else 'adult' if age <= 64 else 'senior'")}
-EXCESS_RIGHT = {"result": expr("0 if used <= included else used - included")}
+EXCESS_EXPRESSION = "0 if used <= included else used - included"
+EXCESS_RIGHT = {"result": expr(EXCESS_EXPRESSION)}
 METERED_RIGHT = {"metered_charge": expr("excess_units(used, included) * rate_cents")}
 COMPLETENESS_KEYS = {"behaviours", "pinned_by_intent", "pinned_by_derived", "pinned_by_detective", "residual", "open_questions"}
 
@@ -277,11 +284,27 @@ def test_s5_dependents_of_an_escalated_function_are_blocked_not_reissued(tmp_pat
 
 def test_s6_a_repeated_fill_is_refused_before_detective_runs(tmp_path):
     wrong = {"holes": {"result": expr("used - included")}}
-    fills = {("result",): [wrong, wrong, {"holes": EXCESS_RIGHT}], ("metered_charge",): [{"holes": METERED_RIGHT}]}
-    result = run_line(written(tmp_path, seated("usage-bill.form.json")), tmp_path / "run", Script(fills), ceiling=3)
+    fills = {("result",): [wrong, wrong], ("metered_charge",): [{"holes": METERED_RIGHT}]}
+    out = tmp_path / "run"
+    script = Script(fills, expression=EXCESS_EXPRESSION)
+    result = run_line(written(tmp_path, seated("usage-bill.form.json")), out, script, ceiling=3)
     endings = [r["ending"] for r in result["rounds"]]
     assert endings[:2] == ["audit:fix_failing_test", "bad_reply:repeated"]
-    assert not list((tmp_path / "run" / "round_01").glob("step_*"))  # Detective never ran on the repeat
+    refused = out / "round_01"
+    assert not list(refused.glob("step_*"))
+    [repeat] = [json.loads(text) for text in (refused / "calls.jsonl").read_text().splitlines()]
+    assert repeat["qualname"] == "total_cents.excess_units"
+    assert repeat["fill"] == "bad_reply:repeated" and "learning" not in repeat
+    assert repeat["request"]["format"]["required"] == ["holes"]
+    [repair] = [json.loads(text) for text in (out / "round_02/calls.jsonl").read_text().splitlines()]
+    assert repair["qualname"] == repeat["qualname"]
+    assert repair["automatic_expression_retry"] == repeat["native_repeat"]
+    assert repair["request"]["format"]["required"] == ["expression"]
+    assert json.loads(repair["reply"]) == {"expression": EXCESS_EXPRESSION}
+    assert repair["source_expression"]["standing"] == "witnesses_checked"
+    assert repair["source_expression"]["witnesses"]
+    assert repair["learning"]["status"] == "compatible"
+    assert repair["learning"]["checks"] and all(row["status"] == "compatible" for row in repair["learning"]["checks"])
     assert result["outcome"] == "done"
 
 

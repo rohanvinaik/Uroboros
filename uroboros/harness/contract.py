@@ -3647,6 +3647,7 @@ def play(
     learning_budget: int = 0,
     compact_writer: bool = False,
     source_expressions: bool = False,
+    expression_retries: dict | None = None,
 ) -> dict:
     """Play a contract through the model: one call per unwritten function, bottom-up, each answer filled into the
     contract, and the contract saved after every call (``out_dir/contract.json``: a run started from it asks only for
@@ -3679,6 +3680,7 @@ def play(
     retained constraints always apply. ``learning.json`` saves full plans and actual reply checks, and
     ``learning-memory.json`` saves the resulting ledger. Only a freshly rejudged contradiction refuses a valid fill
     as ``learning:contradicts``. Unresolved checks preserve their residuals and leave certification to Detective.
+    A line-authorized expression retry can spend this play's ordinary writer seat after a native repeat of a checked candidate.
 
     Returns the run's record, written to ``out_dir/play.json``. Its ``grant`` names who holds each authority for the
     unit (R1): the code writer is the model; the contract writer and admission are recorded as the caller gives them,
@@ -3849,14 +3851,21 @@ def play(
                     repair = {**(repair or {}), "rejected": [*rejected, rejected_reply]}
                 brief = {**brief, "source_repair": writer_source.feedback(source_entry, source_basis, out_dir.name)}
                 request = call_payload(contract, qualname, model, api, repair, writer_brief=brief)
-        if reply is None and source_expressions and isinstance(request, dict):
+        automatic = None if source_expressions else (expression_retries or {}).get(qualname)
+        automatic_refused = False
+        if reply is None and (source_expressions or automatic) and isinstance(request, dict):
             expression_repair = repair if (repair or {}).get("ending") else None
-            expression = writer_expression.plan(contract, qualname, model, api, request, repair=expression_repair)
+            expression = writer_expression.plan(
+                contract, qualname, model, api, request, repair=expression_repair, retry=automatic,
+            )
             if expression["code"] == writer_expression.READY:
                 expression_entry, reply = writer_expression.attempt(
                     send, endpoint, api, timeout_s, contract, qualname, expression, previously_rejected,
                 )
                 entries.append(expression_entry)
+                if automatic:
+                    expression_entry["automatic_expression_retry"] = automatic["repeat"]
+                    automatic_refused = reply is None
                 if reply is None and expression_repair is not None:
                     feedback = writer_expression.feedback(expression_entry, contract_digest(contract), out_dir.name)
                     repair = {**expression_repair, "expression_attempt": feedback}
@@ -3865,10 +3874,13 @@ def play(
                         rejected_reply = expression_entry["source_expression"]["typed_reply"]
                         previously_rejected.add(repair_memory.candidate_key(rejected_reply))
                         repair["rejected"] = [*rejected, rejected_reply]
-                    if brief is not None:
-                        brief = writer_repair.capture(out_dir, repair, (node.get("ast_template") or {}).get("holes") or {})
-                    request = call_payload(contract, qualname, model, api, repair, writer_brief=brief)
-        if reply is None:
+                    if automatic_refused:
+                        code = expression_entry["fill"]
+                    else:
+                        if brief is not None:
+                            brief = writer_repair.capture(out_dir, repair, (node.get("ast_template") or {}).get("holes") or {})
+                        request = call_payload(contract, qualname, model, api, repair, writer_brief=brief)
+        if reply is None and not automatic_refused:
             if isinstance(request, str):
                 code = request
             else:
@@ -3879,8 +3891,13 @@ def play(
                 entries[-1]["prior_source_repair"] = brief["source_repair"]
         record["calls"] += sum(1 for entry in entries if "transport" not in entry)
         if reply is not None:
-            if repair_memory.candidate_key(reply) in previously_rejected:
+            identity = repair_memory.candidate_key(reply)
+            if identity in previously_rejected:
                 code = decisions.REPEATED  # refused before fill, so before Detective
+                if "source_expression" not in entries[-1] and "source_repair" not in entries[-1]:
+                    repeated = {"basis": contract_digest(contract), "candidate_key": identity, "round": str(out_dir)}
+                    entries[-1]["native_repeat"] = repeated
+                    record.setdefault("native_repeats", {})[qualname] = repeated
             else:
                 code, proposed = fill(contract, qualname, reply)
                 if code == "filled":

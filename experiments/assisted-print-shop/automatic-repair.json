@@ -1,0 +1,532 @@
+{
+  "baseline_revision": "7eaf52bc5a81b7b16ce1cad405dbf2d70303042e",
+  "measured_production_snapshot": "34d65802aef636b61e62c2ff97ce90b2b6cc6a80",
+  "confirmed_contract_sha256": "44429fa21623fa5b4338fa46666f3a6e9c7792a6f00e5dc9d7cc1d81cdeea935",
+  "model": {
+    "profile": "qwen3.5-4b",
+    "tag": "qwen3.5:4b",
+    "ollama_id": "d8b0f5e9760c",
+    "ollama_version": "0.40.16"
+  },
+  "engine_receipt_sha256": "bc6700ca6bb4124b2169939a9d7c810cf578dd6bebae270f4e096efdc7875723",
+  "engines": {
+    "Detective": "54bfc22",
+    "Wesker": "40756f4"
+  },
+  "unseeded": true,
+  "raw_comparison": {
+    "path": ".detective/campaigns/postcard-repeat-route-20261127/paired.json",
+    "sha256": "2470c6a4f0eabf70d9c9b5b7ad57e1b4353392b58441afc398d074f096ed56f6"
+  },
+  "paired_rounds": [
+    {
+      "round": "round_00",
+      "same_request": true,
+      "same_schema": true,
+      "changed_wire_fields": [],
+      "same_raw_reply": true,
+      "same_ast": true,
+      "channels": [
+        "native_ast",
+        "native_ast"
+      ]
+    },
+    {
+      "round": "round_01",
+      "same_request": true,
+      "same_schema": true,
+      "changed_wire_fields": [],
+      "same_raw_reply": true,
+      "same_ast": true,
+      "channels": [
+        "native_ast",
+        "native_ast"
+      ]
+    },
+    {
+      "round": "round_02",
+      "same_request": false,
+      "same_schema": true,
+      "changed_wire_fields": [
+        "/messages/0/content/repair/revision_evidence/changes/0/earlier_evidence/round",
+        "/messages/0/content/repair/revision_evidence/changes/0/earlier_evidence/rule",
+        "/messages/0/content/repair/revision_evidence/current_round",
+        "/messages/0/content/repair/revision_evidence/remaining/0/rule"
+      ],
+      "same_raw_reply": true,
+      "same_ast": true,
+      "channels": [
+        "native_ast",
+        "native_ast"
+      ]
+    },
+    {
+      "round": "round_03",
+      "same_request": false,
+      "same_schema": false,
+      "changed_wire_fields": [
+        "/format/$defs",
+        "/format/properties/expression",
+        "/format/properties/holes",
+        "/format/required/0",
+        "/messages/0/content/constructors",
+        "/messages/0/content/repair/diagnosis/evidence_round",
+        "/messages/0/content/repair/fill_failure/context/prompt_bytes",
+        "/messages/0/content/repair/fill_failure/native_repeat",
+        "/messages/0/content/repair/fill_failure/telemetry/eval_ms",
+        "/messages/0/content/repair/fill_failure/telemetry/load_ms",
+        "/messages/0/content/repair/fill_failure/telemetry/prompt_tokens",
+        "/messages/0/content/repair/fill_failure/telemetry/total_ms",
+        "/messages/0/content/repair/fill_failure/write_budget/needed",
+        "/messages/0/content/repair/fill_failure/write_budget/prompt_chars",
+        "/messages/0/content/repair/fill_failure/write_budget/prompt_tokens_estimate",
+        "/messages/0/content/repair/instruction",
+        "/messages/0/content/repair/previous_revision",
+        "/messages/0/content/repair/repeated_assignment",
+        "/messages/0/content/repair/witnesses",
+        "/messages/0/content/reply/hole",
+        "/messages/0/content/reply/holes",
+        "/messages/0/content/reply/instruction",
+        "/messages/0/content/reply/marker",
+        "/messages/0/content/reply/scaffold",
+        "/messages/0/content/reply/scope",
+        "/options/num_ctx",
+        "/options/num_predict"
+      ],
+      "same_raw_reply": false,
+      "same_ast": false,
+      "channels": [
+        "native_ast",
+        "automatic_expression"
+      ]
+    }
+  ],
+  "control": {
+    "launch_argv": [
+      "/Users/rohanvinaik/Projects/SquishOS/ops/agents/bin/owned-run",
+      "--label",
+      "uroboros-postcard-repeat-control",
+      "--",
+      "python3",
+      ".detective/landing/fixed_run.py",
+      "/Users/rohanvinaik/tools/Uroboros/.detective/landing/exports/200-serial-revision/Uroboros/.venv/bin/uroboros",
+      "--model",
+      "qwen3.5-4b",
+      "line",
+      "experiments/assisted-print-shop/confirmed.json",
+      "--out",
+      ".detective/campaigns/postcard-repeat-route-20261127/control",
+      "--ceiling",
+      "3"
+    ],
+    "launch_settings": {
+      "--ceiling": "3",
+      "--inquiry-budget": "default",
+      "--learning-budget": "default",
+      "--mode": "default",
+      "--repair-render": "default"
+    },
+    "rounds": [
+      {
+        "round": "round_00",
+        "channel": "native_ast",
+        "request_sha256": "0846882c9af167e6a0b1e8e4c1c53d15665c288d0071f1d332f942d56894c945",
+        "schema_sha256": "7b703dfc72f21f4a3f1c7ab2c9e4811d8b5cd1ba1290a9ddb358b3ab5d87994c",
+        "raw_reply_sha256": "ecffa20803810430611ca41252d2af98863da197b08c6a6dd9f702f065def876",
+        "proposed_expression": "17 // postcards",
+        "fill": "filled",
+        "ollama_options": {
+          "temperature": 0,
+          "num_ctx": 16384,
+          "num_predict": 520
+        }
+      },
+      {
+        "round": "round_01",
+        "channel": "native_ast",
+        "request_sha256": "390e6a3c8175439a66de7ca74cd1ed85f1de85f01569f48195a8e76af9f0d7a5",
+        "schema_sha256": "7b703dfc72f21f4a3f1c7ab2c9e4811d8b5cd1ba1290a9ddb358b3ab5d87994c",
+        "raw_reply_sha256": "b0a7438873baf04b12bec2e72e3ecbb926549ab3d5508f2748b0ab6d4a849bcb",
+        "proposed_expression": "0 if 0 == postcards else 17 // postcards",
+        "fill": "filled",
+        "ollama_options": {
+          "temperature": 0,
+          "num_ctx": 16384,
+          "num_predict": 855
+        }
+      },
+      {
+        "round": "round_02",
+        "channel": "native_ast",
+        "request_sha256": "9b4bf6679c6a88b37379484616a3339365d0e4715c3dd81ee34566c75edd61c1",
+        "schema_sha256": "7b703dfc72f21f4a3f1c7ab2c9e4811d8b5cd1ba1290a9ddb358b3ab5d87994c",
+        "raw_reply_sha256": "ecffa20803810430611ca41252d2af98863da197b08c6a6dd9f702f065def876",
+        "proposed_expression": "17 // postcards",
+        "fill": "bad_reply:repeated",
+        "ollama_options": {
+          "temperature": 0,
+          "num_ctx": 16384,
+          "num_predict": 1049
+        }
+      },
+      {
+        "round": "round_03",
+        "channel": "native_ast",
+        "request_sha256": "a48497588685fece1636e157361229d793b9f3a70115d7d1c01094bfaf590704",
+        "schema_sha256": "7b703dfc72f21f4a3f1c7ab2c9e4811d8b5cd1ba1290a9ddb358b3ab5d87994c",
+        "raw_reply_sha256": "d7012134ed07e155f28d913503667c635c46d11ab75741edb1948418d03bd0bd",
+        "proposed_expression": "0 if 0 else postcards // 17",
+        "fill": "bad_reply:module:syntax:ValueError: Compare has a different number of comparators and operands",
+        "ollama_options": {
+          "temperature": 0,
+          "num_ctx": 16384,
+          "num_predict": 1163
+        }
+      }
+    ],
+    "outcome": "escalated",
+    "escalations": [
+      {
+        "why": "ceiling",
+        "ending": "bad_reply:module:syntax:ValueError: Compare has a different number of comparators and operands"
+      }
+    ],
+    "line_sha256": "d67ed8aac20f2c78ca5dfbdca1b5b1a155eed84f2e784e4d4ffddc9acb6d77e9"
+  },
+  "automatic": {
+    "launch_argv": [
+      "/Users/rohanvinaik/Projects/SquishOS/ops/agents/bin/owned-run",
+      "--label",
+      "uroboros-postcard-repeat-automatic",
+      "--",
+      "python3",
+      ".detective/landing/fixed_run.py",
+      ".venv/bin/uroboros",
+      "--model",
+      "qwen3.5-4b",
+      "line",
+      "experiments/assisted-print-shop/confirmed.json",
+      "--out",
+      ".detective/campaigns/postcard-repeat-route-20261127/automatic",
+      "--ceiling",
+      "3"
+    ],
+    "launch_settings": {
+      "--ceiling": "3",
+      "--inquiry-budget": "default",
+      "--learning-budget": "default",
+      "--mode": "default",
+      "--repair-render": "default"
+    },
+    "rounds": [
+      {
+        "round": "round_00",
+        "channel": "native_ast",
+        "request_sha256": "0846882c9af167e6a0b1e8e4c1c53d15665c288d0071f1d332f942d56894c945",
+        "schema_sha256": "7b703dfc72f21f4a3f1c7ab2c9e4811d8b5cd1ba1290a9ddb358b3ab5d87994c",
+        "raw_reply_sha256": "ecffa20803810430611ca41252d2af98863da197b08c6a6dd9f702f065def876",
+        "proposed_expression": "17 // postcards",
+        "fill": "filled",
+        "ollama_options": {
+          "temperature": 0,
+          "num_ctx": 16384,
+          "num_predict": 520
+        }
+      },
+      {
+        "round": "round_01",
+        "channel": "native_ast",
+        "request_sha256": "390e6a3c8175439a66de7ca74cd1ed85f1de85f01569f48195a8e76af9f0d7a5",
+        "schema_sha256": "7b703dfc72f21f4a3f1c7ab2c9e4811d8b5cd1ba1290a9ddb358b3ab5d87994c",
+        "raw_reply_sha256": "b0a7438873baf04b12bec2e72e3ecbb926549ab3d5508f2748b0ab6d4a849bcb",
+        "proposed_expression": "0 if 0 == postcards else 17 // postcards",
+        "fill": "filled",
+        "ollama_options": {
+          "temperature": 0,
+          "num_ctx": 16384,
+          "num_predict": 855
+        }
+      },
+      {
+        "round": "round_02",
+        "channel": "native_ast",
+        "request_sha256": "bb867ec023bc23b61c50f5bb108f7b4caa39523c17708b817f4d21e26244f35a",
+        "schema_sha256": "7b703dfc72f21f4a3f1c7ab2c9e4811d8b5cd1ba1290a9ddb358b3ab5d87994c",
+        "raw_reply_sha256": "ecffa20803810430611ca41252d2af98863da197b08c6a6dd9f702f065def876",
+        "proposed_expression": "17 // postcards",
+        "fill": "bad_reply:repeated",
+        "ollama_options": {
+          "temperature": 0,
+          "num_ctx": 16384,
+          "num_predict": 1049
+        }
+      },
+      {
+        "round": "round_03",
+        "channel": "automatic_expression",
+        "request_sha256": "ed213b383de20b95675f9b0d0a0d81f0a4782072396fdabb95386e831b2b4d34",
+        "schema_sha256": "aad605702efc12ef6e5e7ee5fb73060c19bd5fac0d111477bd37384e8304bf16",
+        "raw_reply_sha256": "9eac64da18c6e7fa61b3a21c59881b8717212da05af875f87bedd88c207f84b2",
+        "proposed_expression": "(postcards + 16) // 17",
+        "fill": "filled",
+        "ollama_options": {
+          "temperature": 0,
+          "num_ctx": 32768,
+          "num_predict": 1177
+        }
+      }
+    ],
+    "outcome": "done",
+    "escalations": [],
+    "line_sha256": "98a2b1c2c2a1a3e16981708165094bc4758a2ed6c2f6e3fdd9b211559a2cd864",
+    "expression_repair": {
+      "raw_reply": "{\n \"expression\": \"(postcards + 16) // 17\"\n}",
+      "previous_revision_sent": {
+        "instruction": "Preserve the checked behavior under 'current' and correct the cases under 'remaining'. You may replace the entire open cell.",
+        "current_round": ".detective/campaigns/postcard-repeat-route-20261127/automatic/round_01",
+        "changes": [
+          {
+            "call": "sheets(0)",
+            "earlier": {
+              "observed": {
+                "raises": "ZeroDivisionError"
+              },
+              "verdict": "contradicts:relation:returns",
+              "clause": "Outside its refusals, it returns."
+            },
+            "current": {
+              "observed": {
+                "returns": "0"
+              },
+              "verdict": "entailed",
+              "clause": "The pulled sheets must fit the whole order."
+            },
+            "earlier_evidence": {
+              "round": ".detective/campaigns/postcard-repeat-route-20261127/automatic/round_00",
+              "rule": "rule:7ef8d89506ab2e0a6e6b6aaa273401ed617c7600f521098c072c260a3e1d4b3d"
+            }
+          }
+        ],
+        "remaining": [
+          {
+            "call": "sheets(1)",
+            "observed": {
+              "returns": "17"
+            },
+            "verdict": "contradicts:relation:minimal",
+            "clause": "Even one extra postcard means starting another sheet; pull only the sheets needed.",
+            "rule": "rule:e9c50741d63f28c9b2194583ac304118df99bbdf099a450ce728abacfb864ab8"
+          }
+        ]
+      },
+      "repair_witnesses_sent": [
+        {
+          "id": "tests/test_press.py::test_sheets",
+          "call": "sheets(0)",
+          "observed": {
+            "raises": "ZeroDivisionError"
+          },
+          "verdict": "contradicts:relation:returns",
+          "expected": "!=raises:ZeroDivisionError",
+          "clause": "Outside its refusals, it returns.",
+          "by": [
+            "returns"
+          ],
+          "evidence": {
+            "round": ".detective/campaigns/postcard-repeat-route-20261127/automatic/round_00",
+            "rule": "rule:7ef8d89506ab2e0a6e6b6aaa273401ed617c7600f521098c072c260a3e1d4b3d"
+          }
+        },
+        {
+          "id": "tests/test_press.py::test_sheets",
+          "call": "sheets(1)",
+          "observed": {
+            "returns": "17"
+          },
+          "verdict": "contradicts:relation:minimal",
+          "expected": "!=17",
+          "clause": "Even one extra postcard means starting another sheet; pull only the sheets needed.",
+          "by": [
+            "minimal"
+          ],
+          "evidence": {
+            "round": ".detective/campaigns/postcard-repeat-route-20261127/automatic/round_01",
+            "rule": "rule:e9c50741d63f28c9b2194583ac304118df99bbdf099a450ce728abacfb864ab8"
+          }
+        }
+      ],
+      "expression_witnesses": [
+        {
+          "call": "sheets(0)",
+          "observed": {
+            "returns": "0"
+          },
+          "verdict": "entailed",
+          "expected": null,
+          "clause": "The pulled sheets must fit the whole order.",
+          "by": [
+            "cover",
+            "minimal"
+          ]
+        },
+        {
+          "call": "sheets(1)",
+          "observed": {
+            "returns": "1"
+          },
+          "verdict": "entailed",
+          "expected": null,
+          "clause": "The pulled sheets must fit the whole order.",
+          "by": [
+            "cover",
+            "minimal"
+          ]
+        }
+      ],
+      "learning_constraints_sent": [
+        {
+          "call": "sheets(0)"
+        },
+        {
+          "call": "sheets(1)"
+        }
+      ],
+      "bridge_standing": "witnesses_checked",
+      "repeated_assignment_sent": {
+        "round": ".detective/campaigns/postcard-repeat-route-20261127/automatic/round_02",
+        "standing": "refused_before_execution"
+      }
+    }
+  },
+  "delivery": {
+    "unit": ".detective/campaigns/postcard-repeat-route-20261127/automatic/round_03",
+    "unit_standing": "checked",
+    "unit_contract_digest": "fca2dcfddf3788d79b3dd4057f9958d31035abe342488bed1e2d1d001d92570f",
+    "residuals": {
+      "sheets": {
+        "standing": "complete",
+        "residual": {
+          "basis": "crash_only",
+          "flaggable_ids": []
+        },
+        "killable": [],
+        "candidate_equivalent": [],
+        "history_dependent": [],
+        "crash_only": [
+          "VALUE_a654d75c"
+        ],
+        "step_budget_divergent": [],
+        "refused_floor": [],
+        "engine_ownership": "ordinary"
+      }
+    },
+    "target": ".detective/campaigns/postcard-repeat-route-20261127/delivery",
+    "placement": "admitted",
+    "target_commit": "5c12623a3a95d0482afd94f0f2c6c553a2eb00e0",
+    "committed_files": [
+      "press.py",
+      "tests/detective/certificates.json",
+      "tests/detective/test_press_sheets_7b8e44f70c_synth.py",
+      "tests/test_press.py"
+    ],
+    "source_sha256": "ab6761480bd646832b59d181798b40b6c59688e46bdcb3f2a022d5c8210d3321",
+    "certificate_sha256": "09e45823a9addba1d693c2f509887b932b9c0d7e5cda149c7ffb17e7c8aed83b",
+    "target_clean": true,
+    "independent_check": {
+      "argv": [
+        "python3",
+        "-B",
+        "experiments/assisted-print-shop/check.py",
+        ".detective/campaigns/postcard-repeat-route-20261127/delivery/press.py",
+        "sheets"
+      ],
+      "checker_sha256": "0131825c8cd0be86a0811a236e862764737d257f65d16535e3d1e44534e10df2",
+      "exit": 0,
+      "stdout": "4109 orders passed"
+    }
+  },
+  "packing": {
+    "contract_sha256": "65174f344f12ef39cfcc3b8df9a76cb4adc60a82b062b58ecb690f40d79ea62d",
+    "control": ".detective/campaigns/postcard-packing-transfer-20261127/without",
+    "run": ".detective/campaigns/postcard-repeat-route-20261127/packing",
+    "donor_ledger_sha256": "657fa898cf12a2fb103383c1ae9d82841f6a925566abc1bdaeafdb80b0a27348",
+    "rules": [
+      {
+        "identity": "rule:7ef8d89506ab2e0a6e6b6aaa273401ed617c7600f521098c072c260a3e1d4b3d",
+        "origin": "reissue",
+        "call": "sheets(0)"
+      },
+      {
+        "identity": "rule:e9c50741d63f28c9b2194583ac304118df99bbdf099a450ce728abacfb864ab8",
+        "origin": "reissue",
+        "call": "sheets(1)"
+      },
+      {
+        "identity": "rule:79f0681fb02f6bae315c3cafa779ab2fcbea44898d79794875e321d3f19c11ee",
+        "origin": "junction",
+        "call": "sheets(postcards=0)"
+      }
+    ],
+    "learning_budget": 0,
+    "family_origin": "operator-supplied",
+    "control_enum": [
+      "multiply",
+      "identity",
+      "add"
+    ],
+    "treatment_enum": [
+      "multiply"
+    ],
+    "same_reply": true,
+    "same_emitted_source": true,
+    "recipient_checks": [
+      {
+        "call": "bottles(cartons=0)",
+        "rules": [
+          "rule:7ef8d89506ab2e0a6e6b6aaa273401ed617c7600f521098c072c260a3e1d4b3d",
+          "rule:79f0681fb02f6bae315c3cafa779ab2fcbea44898d79794875e321d3f19c11ee"
+        ],
+        "status": "compatible",
+        "record": {
+          "id": "observation:db0f5dd66a8aacccba75d825e84e8e64ab95f2411019ad4a1666ad9a70602745",
+          "call": "bottles(cartons=0)",
+          "observed": {
+            "returns": "0"
+          }
+        },
+        "judgment": {
+          "verdict": "entailed",
+          "expected": null,
+          "clause": "Return cartons times 6",
+          "by": [
+            "r1"
+          ]
+        }
+      },
+      {
+        "call": "bottles(cartons=1)",
+        "rules": [
+          "rule:e9c50741d63f28c9b2194583ac304118df99bbdf099a450ce728abacfb864ab8"
+        ],
+        "status": "compatible",
+        "record": {
+          "id": "observation:7a3c92f6adca480a4d05dbf86886b31245ec1889537da083746a3317dcdaad12",
+          "call": "bottles(cartons=1)",
+          "observed": {
+            "returns": "6"
+          }
+        },
+        "judgment": {
+          "verdict": "entailed",
+          "expected": null,
+          "clause": "Return cartons times 6",
+          "by": [
+            "r1"
+          ]
+        }
+      }
+    ],
+    "outcome": "written",
+    "trace_sha256": "6a32a2592d508aa1c70a20524f365c48b7e47dd87213f873e9d966d1abb08e56"
+  }
+}

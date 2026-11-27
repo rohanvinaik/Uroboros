@@ -36,7 +36,8 @@ def test_current_and_remaining_postcard_behavior_reach_next_wire(tmp_path, monke
     monkeypatch.setattr(junction, "run", no_junction_rules)
     out = tmp_path / "run"
     failed, clean = postcard_replay("clamp_failing"), postcard_replay("clamp")
-    wire = FakeChat(INITIAL, WRONG, GUARDED, WRONG, GUARDED, CORRECT)
+    successor = CORRECT if render == "plain" else json.dumps({"expression": "(postcards + 16) // 17"})
+    wire = FakeChat(INITIAL, WRONG, GUARDED, WRONG, GUARDED, successor)
     runner = Rounds(out, failed, failed, no_detective, clean)
     unit = json.loads(POSTCARD.read_text())
 
@@ -95,6 +96,8 @@ def test_current_and_remaining_postcard_behavior_reach_next_wire(tmp_path, monke
     assert "learning" not in repeat
     after_repeat, _ = writer_request(out, 3)
     assert "revision_evidence" not in json.dumps(after_repeat)
+    if render != "plain":
+        assert after_repeat["repair"]["previous_revision"] == shown
 
 
 @pytest.mark.parametrize("earlier", ["unavailable", "restored", "changed_basis", "changed_type"])
