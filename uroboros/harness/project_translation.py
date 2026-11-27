@@ -35,6 +35,7 @@ confirmation of the proposed behavior.
 
 from __future__ import annotations
 
+import copy
 import hashlib
 import json
 from pathlib import Path
@@ -307,9 +308,97 @@ def _revision_basis(brief, previous, form):
     return {**prepared, "prior_identities": [*prepared["prior_identities"], *inherited]}
 
 
+def _checked_stop(result, code, detail=None, residuals=None):
+    result.update(stage="checked_revision", code=code,
+                  residuals=residuals or [{"code": code, "detail": detail}])
+    return {"outcome": "stopped"}
+
+def _joint_revision(directory, result, model_key, brief, transition, chat, guide):
+    """Ask for a keep or replacement per jointly changed helper; the evidence has not attributed cause."""
+    choice, targets, question = copy.deepcopy(transition["proposal"]), list(transition["targets"]), transition["question"]
+    bindings, functions, _, _ = _declarations(choice)
+    declared = {row["name"]: row for row in functions}
+    slots = {row["name"]: row for row in choice["helpers"] if row["name"] in targets}
+    if (bindings["outcome"] != "ready" or not 2 <= len(targets) <= 3 or sorted(slots) != sorted(targets)
+            or any("behavior" not in slots[name] or "returns" not in declared.get(name, {}) for name in targets)):
+        return _checked_stop(result, "project:checked_revision_unavailable", ", ".join(targets))
+    fixed = copy.deepcopy(choice)
+    for row in fixed["helpers"]:
+        if row["name"] in slots:
+            row.pop("behavior")
+    request = {
+        "task": "A checked comparison with the confirmed parent measured a public contradiction at the stated input. Several helpers changed together and the evidence has not attributed the cause to any of them. For each listed helper reply keep or replace; helpers you keep stay unchanged. Every other declaration is fixed. Reply redesign when the fixed declarations cannot express the obligation, or abstain.",
+        "brief": brief, "declaration": fixed, "targets": targets,
+        "checked_point": {key: value for key, value in question.items()
+                          if key not in {"parent", "candidate", "proposal", "author"}},
+        "behavior": guide,
+    }
+    forms = {name: project_behavior_repair._form(declared[name], declared, unconfirmed=False) for name in targets}
+    keep = _object({"outcome": {"enum": ["keep"]}})
+    form = {"anyOf": [
+        _object({"outcome": {"enum": ["replace"]},
+                 "replacements": _object({name: {"anyOf": [keep, forms[name]["anyOf"][0]]} for name in targets})}),
+        forms[targets[0]]["anyOf"][1]]}
+    call = build._ask(directory, result, model_key, "project_checked_design_revision", request, form, chat)
+    if call is None:
+        return _checked_stop(result, result["residuals"][-1]["code"], residuals=result["residuals"])
+    reply = call["value"]
+    result["checked_design_revision"] = {"question": question, "selection": reply, "source": question["proposal"]}
+    if reply["outcome"] == "abstain":
+        return _checked_stop(result, "project:checked_revision_abstained", reply["reason"])
+    if reply["outcome"] == "redesign":
+        return {"outcome": "redesign", "reason": reply["reason"], "identity": call["identity"]}
+    chosen = {name: row for name, row in reply["replacements"].items() if row["outcome"] == "replace"}
+    if not chosen:
+        return _checked_stop(result, "project:checked_revision_all_keep", ", ".join(targets))
+    for name, row in chosen.items():
+        _, prose, _, findings = project_behavior_repair._render_replacement(name, row, declared)
+        if prose is None or findings:
+            return _checked_stop(result, "project:checked_revision_unrenderable", name, findings)
+    for name, row in chosen.items():
+        slots[name]["behavior"] = copy.deepcopy(row["behavior"])
+    return {"outcome": "replaced", "choice": choice, "identity": call["identity"]}
+
+def _checked_revision(directory, result, model_key, brief, transition, chat, guide):
+    """Ask for one replacement body for the checked helper; every other declaration stays as proposed."""
+    if "targets" in transition:
+        return _joint_revision(directory, result, model_key, brief, transition, chat, guide)
+    choice, target, question = copy.deepcopy(transition["proposal"]), transition["target"], transition["question"]
+    bindings, functions, _, _ = _declarations(choice)
+    declared = {row["name"]: row for row in functions}
+    slot = next((row for row in choice["helpers"] if row["name"] == target), None)
+    if (bindings["outcome"] != "ready" or slot is None or "behavior" not in slot
+            or "returns" not in declared[target]):
+        return _checked_stop(result, "project:checked_revision_unavailable", target)
+    fixed = copy.deepcopy(choice)
+    next(row for row in fixed["helpers"] if row["name"] == target).pop("behavior")
+    request = {
+        "task": "A checked comparison with the confirmed parent ruled out the current construction of one helper at the stated input. Replace only that helper's body so the checked point agrees with the parent. Every other declaration is fixed. Reply replace, redesign when the fixed declaration cannot express the obligation, or abstain.",
+        "brief": brief, "declaration": fixed, "target": target,
+        "prior_behavior": slot["behavior"],
+        "checked_point": {key: value for key, value in question.items()
+                          if key not in {"parent", "candidate", "proposal", "author"}},
+        "behavior": guide,
+    }
+    form = project_behavior_repair._form(declared[target], declared, unconfirmed=False)
+    call = build._ask(directory, result, model_key, "project_checked_design_revision", request, form, chat)
+    if call is None:
+        return _checked_stop(result, result["residuals"][-1]["code"], residuals=result["residuals"])
+    reply = call["value"]
+    result["checked_design_revision"] = {"question": question, "selection": reply, "source": question["proposal"]}
+    if reply["outcome"] == "abstain":
+        return _checked_stop(result, "project:checked_revision_abstained", reply["reason"])
+    if reply["outcome"] == "redesign":
+        return {"outcome": "redesign", "reason": reply["reason"], "identity": call["identity"]}
+    _, prose, _, findings = project_behavior_repair._render_replacement(target, reply, declared)
+    if prose is None or findings:
+        return _checked_stop(result, "project:checked_revision_unrenderable", target, findings)
+    slot["behavior"] = copy.deepcopy(reply["behavior"])
+    return {"outcome": "replaced", "choice": choice, "identity": call["identity"]}
+
 def translate(brief: str, directory: Path, model_key: str, previous: list, chat=None, *, taste=False,
               learning_feedback=None, design_inquiry_budget=0, reconsider_objection=False,
-              organization=None) -> dict:
+              checked_transition=None, organization=None) -> dict:
     reading = read_interface(brief)
     result = {"stage": "proposal", "original": {"prose": brief}, "interface_reading": reading, "calls": [], "artifacts": {},
               "confirmations": [], "residuals": [], "code": "project:proposal_unavailable"}
@@ -385,10 +474,22 @@ def translate(brief: str, directory: Path, model_key: str, previous: list, chat=
                              if finding["function"] == revision["function"]],
                 **({"earlier_hypotheses": revision["earlier_hypotheses"]} if "earlier_hypotheses" in revision else {}),
             }
+    checked, prior_authors = None, []
+    if checked_transition and revision is None and not partition:
+        checked = _checked_revision(directory, result, model_key, brief, checked_transition, chat, request["behavior"])
+        if checked["outcome"] == "stopped":
+            return result
+        prior_authors = [checked_transition["question"]["author"]]
+        if checked["outcome"] == "redesign":
+            prior_authors.append(checked["identity"])
+            request["checked_design_revision"] = {"question": checked_transition["question"], "reason": checked["reason"]}
     if revision is not None and revision["outcome"] == "replaced":
         choice = raw = revision["choice"]
         authors = revision["identities"]
         result["behavior_traces"] = revision["traces"]
+    elif checked is not None and checked["outcome"] == "replaced":
+        choice = raw = checked["choice"]
+        authors = [checked["identity"]]
     else:
         scoped = project_partition.select(
             directory, result, model_key, brief, partition, chat, learning_feedback=learning_feedback,
@@ -460,7 +561,7 @@ def translate(brief: str, directory: Path, model_key: str, previous: list, chat=
     if review is None:
         result["code"] = result["residuals"][-1]["code"]
         return result
-    identities = [*authors, *revision_basis["prior_identities"]] if choice["outcome"] == "behavior_revision" and revision_basis is not None else authors
+    identities = [*authors, *revision_basis["prior_identities"]] if choice["outcome"] == "behavior_revision" and revision_basis is not None else [*authors, *prior_authors]
     if partition_author is not None and premises.independence(partition_author, review["identity"]) != "known":
         code = "project:partition_review_reused_identity"
         result.update(code=code, residuals=[{"code": code, "detail": "A layout move requires fresh whole-project review."}])

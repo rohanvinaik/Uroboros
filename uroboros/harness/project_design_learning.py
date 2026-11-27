@@ -13,6 +13,10 @@ concerns design definitions at named inputs and grants no code certification.
 from __future__ import annotations
 
 import ast
+import copy
+import hashlib
+import json
+from pathlib import Path
 
 from . import (
     contract,
@@ -277,3 +281,82 @@ def feedback(parent, entry, memory, history):
             if len(result["witnesses"]) == MAX_FEEDBACK_WITNESSES:
                 return result
     return result if result["witnesses"] else None
+
+def _changed(changes, entry):
+    """Return the bounded helper family implicated by the checked public difference."""
+    rows = {row["function"]: row for row in changes}
+    changed = [name for name, row in rows.items() if row["status"] == "changed"]
+    if not 1 <= len(changed) <= 3 or any(row["status"] in {"new", "removed"} for row in rows.values()):
+        return None
+    row = rows.get(entry)
+    if entry in changed or row is None or row["status"] != "impacted" or row["changed_dependencies"] != changed:
+        return None
+    return changed
+
+def _direct(translation):
+    """Return the ordinary admitted translation call that produced this proposal."""
+    calls = [call for call in translation.get("calls", []) if call.get("operation") == "project_translation"]
+    if len(calls) != 1 or translation.get("partition_constraint") or "partition_revision" in translation:
+        return None
+    call = calls[0]
+    choice = call.get("value")
+    if (call.get("outcome") != "admitted" or not isinstance(choice, dict) or not _same(choice, translation.get("proposal"))
+            or choice.get("outcome") != "composed"
+            or not contract._identity_ok(call.get("identity")) or call["identity"]["kind"] != "model"
+            or hashlib.sha256(repair.candidate_key(choice).encode()).hexdigest() != translation.get("identity")):
+        return None
+    return call
+
+def _transition(parent, entry, memory, history, root):
+    if not history or root is None or history[-1].get("code") != "project:design_contradicts_parent":
+        return None
+    report, authority = history[-1], contract.contract_digest(parent)
+    receipt = report.get("design_learning") or {}
+    family = receipt.get("family") or {}
+    witness = (family.get("ruled_out") or {}).get("candidate")
+    if (not witness or receipt.get("code") != report["code"] or receipt.get("witness") != witness
+            or receipt.get("parent") != authority or family.get("authority") != authority
+            or [row.get("detail") for row in report.get("residuals") or []] != [witness]
+            or not witness["judgment"]["verdict"].startswith("contradicts:")):
+        return None
+    folder = Path(root) / f"design_{len(history) - 1:02d}"
+    candidate = json.loads((folder / "contract.json").read_text())
+    digest = contract.contract_digest(candidate)
+    if digest != receipt.get("candidate") or digest != family["start"].get("candidate"):
+        return None
+    qualname, node = _functions(parent)[entry]
+    argument = _literal_argument(witness["call"], node)
+    point = None if argument is None else _measured_point(receipt, "candidate", argument, witness)
+    seen = point["parent"] if point else {}
+    if seen.get("status") != "observed" or "outcome" not in seen or _same(seen["outcome"], witness["candidate"]):
+        return None
+    rules = [row["rule"] for row in learning._mapped(learning.validate(memory), parent, qualname)
+             if _literal_argument(row["call"], node) == argument]
+    changes = _changes(parent, candidate)
+    targets, call = _changed(changes, entry), _direct(report.get("translation") or {})
+    if not rules or targets is None or call is None or receipt["callers"] != changes:
+        return None
+    choice, translation = call["value"], report["translation"]
+    names = [choice["public"]["name"], *(row["name"] for row in choice["helpers"])]
+    helpers = [row for row in choice["helpers"] if row["name"] in targets]
+    if (choice["public"]["name"] != entry or len(set(names)) != len(names)
+            or len(helpers) != len(targets)
+            or any("behavior" not in row or "return_type" not in row for row in helpers)):
+        return None
+    scope = {"target": targets[0]} if len(targets) == 1 else {"targets": targets}
+    question = {
+        "parent": authority, "candidate": digest, "proposal": translation["identity"],
+        "input": witness["call"], "observed": {"parent": seen["outcome"], "candidate": witness["candidate"]},
+        "judgment": witness["judgment"], "retained_rule": rules[0],
+        **scope, "choice": choice["outcome"], "author": call["identity"],
+    }
+    if len(targets) > 1:
+        question.update(cause="unattributed", helper_behaviors={row["name"]: row["behavior"] for row in helpers})
+    return {**scope, "proposal": copy.deepcopy(choice), "question": question}
+
+def revision(parent, entry, memory, history, *, root=None):
+    """Turn the latest checked direct exclusion into one scoped design question, or None when unsupported or stale."""
+    try:
+        return _transition(parent, entry, memory, history, root)
+    except (KeyError, TypeError, AttributeError, IndexError, ValueError, OSError):
+        return None

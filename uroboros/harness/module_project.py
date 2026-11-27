@@ -21,9 +21,9 @@ from . import (
     project,
     project_design_learning,
     project_integration,
+    project_organization,
     project_partition,
     project_translation,
-    project_organization,
 )
 
 FORMAT = "uroboros.module-project/1"
@@ -122,11 +122,15 @@ def _attempt(brief, folder, model, history, options, memory, parent, question_bu
     feedback = project_design_learning.feedback(
         parent["unit"], parent["cli"]["function"], project._load(memory), history,
     ) if parent and memory else None
+    transition = project_design_learning.revision(
+        parent["unit"], parent["cli"]["function"], project._load(memory), history, root=folder.parent,
+    ) if parent and memory else None
     translation = project_translation.translate(brief, folder, model, previous, chat, taste=guidance,
                                                 design_inquiry_budget=min(2, options["inquiry_budget"]),
                                                 reconsider_objection=options["inquiry_budget"] > 0,
                                                 **({"organization": organization} if organization is not None else {}),
-                                                **({"learning_feedback": feedback} if feedback else {}))
+                                                **({"learning_feedback": feedback} if feedback else {}),
+                                                **({"checked_transition": transition} if transition else {}))
     code = translation["code"]
     report = {"outcome": "unresolved", "code": code, "translation": translation,
               "revisable": code in REVISION or translation["stage"] == "layout"}
@@ -273,8 +277,13 @@ def _check_comparison(folder, report, history, parent, memory, budget):
             raise ValueError("project:design_learning_evidence_changed")
         return parent or current, budget
     stored = project._load(project._local(folder, "design-learning.json"))
+    if not project._same(stored, receipt):
+        raise ValueError("project:design_learning_evidence_changed")
     comparison, ledger = _comparison(folder, history, parent, current["unit"], current["cli"], memory, budget)
-    if not project._same(stored, comparison) or not project._same(receipt, comparison):
+    if (comparison["code"] == "project:design_sandbox_unavailable" and isinstance(stored, dict)
+            and stored.get("code") != comparison["code"]):
+        raise ValueError("project:design_restore_observer_unavailable")
+    if not project._same(stored, comparison):
         raise ValueError("project:design_learning_evidence_changed")
     if comparison["code"] == "project:design_contradicts_parent":
         expected = [{"code": comparison["code"], "detail": comparison["witness"]}]
@@ -319,9 +328,9 @@ def _restore(root, basis):
         report = project._load(attempt / "report.json")
         if not isinstance(report, dict) or report.get("outcome") not in ("done", "unresolved") or type(report.get("revisable")) is not bool:
             raise ValueError("project:checkpoint_invalid")
-        if report.get("code") != "project:interrupted":
-            if report.get("translation", {}).get("organization") != basis.get("organization"):
-                raise ValueError("project:checkpoint_organization_changed")
+        if (report.get("code") != "project:interrupted"
+                and report.get("translation", {}).get("organization") != basis.get("organization")):
+            raise ValueError("project:checkpoint_organization_changed")
         parent, budget = _check_comparison(attempt, report, reports, parent, memory, budget)
         if report.get("design_memory"):
             memory = project._local(attempt, report["design_memory"])

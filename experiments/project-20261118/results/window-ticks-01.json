@@ -1,0 +1,39 @@
+{
+  "run_id": "complete-project-build-20261127-window-ticks-01",
+  "mode": "live",
+  "profile": "qwen3.5-4b",
+  "evidence": {
+    "archive": "window-ticks-01-corpus-v1.tar.gz",
+    "sha256": "8e918740c364f6e7d51a0ad9d8344c7cf238bf5941247ac8aa1733fc07db6d86",
+    "artifacts": 13,
+    "iterations": 6
+  },
+  "outcome": "unresolved",
+  "code": "layout:module_count",
+  "attempts": [
+    {
+      "design": "design_00",
+      "code": "project:duplicate_binding",
+      "stage": "layout"
+    },
+    {
+      "design": "design_01",
+      "code": "project:duplicate_binding",
+      "stage": "layout"
+    },
+    {
+      "design": "design_02",
+      "code": "layout:module_count",
+      "stage": "layout"
+    }
+  ],
+  "construction": "not_reached",
+  "independent_acceptance": "not_reached",
+  "admission": "not_reached",
+  "offline_replay": {
+    "evidence": "window-ticks-01-replay.json",
+    "code": "project:partition_abstained",
+    "next_operation": "project_partition_selection",
+    "answer": "scripted_abstention"
+  }
+}
