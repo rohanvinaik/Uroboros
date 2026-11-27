@@ -1,0 +1,2983 @@
+[
+  {
+    "standing": "archived_messages_budget_only",
+    "archive_sha256": "fa7bb226987406c3f7403e02b66905950ba967194bf5046effdc96f20b456c5c",
+    "calls": [
+      {
+        "request_sha256": "f672a780233eac8a220380692d9196ce846dff9077a89a4128c3601e1e55f4cf",
+        "archived": {
+          "standing": "passed",
+          "score": 1616,
+          "thinking": true,
+          "prompt_chars": 5956,
+          "prompt_tokens": 1710,
+          "output_tokens": 940,
+          "num_predict": 8192,
+          "num_ctx": 32768,
+          "basis_sha256": "b36659037a134b20bdd1e49462554475feb922785acf79b4f18986f5bb9d906c",
+          "request_sha256": "f672a780233eac8a220380692d9196ce846dff9077a89a4128c3601e1e55f4cf",
+          "reply_sha256": "40c56d5bdcddd87b900d25cc24b93b0c5a0ac55e9ee5213c24409455b9b15928",
+          "decision_sha256": "0a3301b9f0ffa6558ab0bf9175c25858af6d72da382ec30520c6200afdc10cb9",
+          "candidate_sha256": "5769e993611d14cc27b305fcad524bf0453b07cd7fa6a7cb4b8ee6e27fd12446",
+          "grade_sha256": "4f0301e426d2d0395406f4d4d3a5cb3c0997c4dc38fb8fd54660f83255e461e1",
+          "observation_sha256": "abf6fda5d04da0dd8a8bd7a2b80419bea561d159980f9dce1585046f2244e2b6",
+          "sigma_reference": 1,
+          "sigma_regime": "declared_receiver_point_outcome_v1",
+          "sigma_basis_sha256": "c056fe4641715a54c44fb07de82a571c8d1e681fa3fdb67cabf29e10be6c49a7",
+          "routing_evidence": "independent_grade"
+        },
+        "counterfactual_budget": {
+          "outcome": "ready",
+          "code": "interface:budget_ready",
+          "program_sigma": {
+            "sigma": null,
+            "regime": null,
+            "why": "receiver_histories:no_admissible_program_reference"
+          },
+          "sigma": {
+            "standing": "exact",
+            "sigma": 1,
+            "lower": 1,
+            "upper": 1,
+            "distinctions": 6,
+            "regime": "declared_receiver_point_outcome_v1",
+            "basis_sha256": "c056fe4641715a54c44fb07de82a571c8d1e681fa3fdb67cabf29e10be6c49a7",
+            "scope_method": null
+          },
+          "residual_sigma": null,
+          "routing": {
+            "move": "call",
+            "basis": "finite_receiver_sigma",
+            "model": "qwen3.5-4b",
+            "form": "receiver:open-class-source-v1",
+            "thinking": true,
+            "sigma_regime": "declared_receiver_point_outcome_v1",
+            "rows": 29,
+            "eligible_rows": 29
+          },
+          "write_budget": {
+            "basis": "receiver-contract-structure-v1",
+            "basis_sha256": "b36659037a134b20bdd1e49462554475feb922785acf79b4f18986f5bb9d906c",
+            "score": 1616,
+            "parts": {
+              "json": 70,
+              "tests": 1343,
+              "below": 203,
+              "intents": 0
+            },
+            "form": "receiver:open-class-source-v1",
+            "thinking": true,
+            "prompt_chars": 5956,
+            "prompt_bytes": 5962,
+            "schema_included": false,
+            "conditioning": "exact_receiver_sigma",
+            "matching_successes": 5,
+            "same_form_successes": 14,
+            "sigma_reference": 1,
+            "sigma_regime": "declared_receiver_point_outcome_v1",
+            "source": "measured",
+            "reason": "independently_passed_form",
+            "num_predict": 1765,
+            "prompt_tokens_estimate": 2734,
+            "needed": 4499,
+            "rows": 5,
+            "margin": 2.0,
+            "calibration_score_range": [
+              1616,
+              1769
+            ],
+            "extrapolated_score": false,
+            "tokens_per_point": 1.0915841584158417,
+            "chars_per_token": 3.4830409356725145,
+            "calibration_decisions": [
+              "f58ba2d0a1d41699bad5acd03f518ba85c41d341ae52c9a2d54516ec8353ab98",
+              "9e9c4d39d33e304a8b129c91e51f958b6dc0e18fbb777a9368b014d52ba84468",
+              "950b009aa339ae6b04739355c2f0fd1a8eb9546098bdd6b7eca7933cf3798513",
+              "008c04a39fa04b69e3687882f066fd6100f1ff3fa1bd10fe2528dafbb0bcb01a",
+              "2df400b0675d67161fbda569ecdf89fce1b58ffd27906f494b26425edf34ca7e"
+            ]
+          },
+          "context": {
+            "prompt_bytes": 5962,
+            "reply_tokens": 1765,
+            "minimum": 16384,
+            "maximum": 262144,
+            "num_ctx": 16384
+          },
+          "options": {
+            "temperature": 0,
+            "num_ctx": 16384,
+            "num_predict": 1765
+          },
+          "timeout_seconds": 420,
+          "transport_deadline": {
+            "seconds": 420,
+            "basis": "existing_interface_http_deadline"
+          }
+        }
+      },
+      {
+        "request_sha256": "2a5e2acb431de190cb6208426c5f2da1a0d7ac8f9a85e8e15696927c7061294f",
+        "archived": {
+          "standing": "passed",
+          "score": 3256,
+          "thinking": true,
+          "prompt_chars": 9688,
+          "prompt_tokens": 2847,
+          "output_tokens": 603,
+          "num_predict": 8192,
+          "num_ctx": 32768,
+          "basis_sha256": "a442dc6ce97903995f713a2b4d04e36daad31d5b6225eadc66357bfb52bc7525",
+          "request_sha256": "2a5e2acb431de190cb6208426c5f2da1a0d7ac8f9a85e8e15696927c7061294f",
+          "reply_sha256": "35bd2a40902f40150a870fadb85a5ca3ad89592b8ca024bbbb1f3e99d511dc45",
+          "decision_sha256": "e366c15317c7409217b4a1595bf54b7ec844c8a5f139553099c0da4e734876e0",
+          "candidate_sha256": "1ff5887c273d193b994e5806eb906d4ed19520e1508586e4869bf011f251d813",
+          "grade_sha256": "1eb0007fcf19a075bf09b5d2b659a7cafc2068d99d90da71601bdc4f599a6f53",
+          "observation_sha256": "b70a601b54bca526495b062e588e136971af8bbdcae2bf56f936a4f6a0065928",
+          "sigma_reference": 2,
+          "sigma_regime": "declared_receiver_point_outcome_v1",
+          "sigma_basis_sha256": "d0e12e1ca9395eb08c996d67ac358efad53a5a2ed27dd4318f9ac7f540732701",
+          "routing_evidence": "independent_grade"
+        },
+        "counterfactual_budget": {
+          "outcome": "ready",
+          "code": "interface:budget_ready",
+          "program_sigma": {
+            "sigma": null,
+            "regime": null,
+            "why": "receiver_histories:no_admissible_program_reference"
+          },
+          "sigma": {
+            "standing": "exact",
+            "sigma": 2,
+            "lower": 2,
+            "upper": 2,
+            "distinctions": 12,
+            "regime": "declared_receiver_point_outcome_v1",
+            "basis_sha256": "d0e12e1ca9395eb08c996d67ac358efad53a5a2ed27dd4318f9ac7f540732701",
+            "scope_method": null
+          },
+          "residual_sigma": null,
+          "routing": {
+            "move": "call",
+            "basis": "finite_receiver_sigma",
+            "model": "qwen3.5-4b",
+            "form": "receiver:open-class-source-v1",
+            "thinking": true,
+            "sigma_regime": "declared_receiver_point_outcome_v1",
+            "rows": 29,
+            "eligible_rows": 24
+          },
+          "write_budget": {
+            "basis": "receiver-contract-structure-v1",
+            "basis_sha256": "a442dc6ce97903995f713a2b4d04e36daad31d5b6225eadc66357bfb52bc7525",
+            "score": 3256,
+            "parts": {
+              "json": 132,
+              "tests": 2921,
+              "below": 203,
+              "intents": 0
+            },
+            "form": "receiver:open-class-source-v1",
+            "thinking": true,
+            "prompt_chars": 9688,
+            "prompt_bytes": 9698,
+            "schema_included": false,
+            "conditioning": "exact_receiver_sigma",
+            "matching_successes": 4,
+            "same_form_successes": 14,
+            "sigma_reference": 2,
+            "sigma_regime": "declared_receiver_point_outcome_v1",
+            "source": "measured",
+            "reason": "independently_passed_form",
+            "num_predict": 2210,
+            "prompt_tokens_estimate": 3837,
+            "needed": 6047,
+            "rows": 4,
+            "margin": 2.0,
+            "calibration_score_range": [
+              3256,
+              3502
+            ],
+            "extrapolated_score": false,
+            "tokens_per_point": 0.6787469287469288,
+            "chars_per_token": 3.4447191805015898,
+            "calibration_decisions": [
+              "f64c0916caf4ebb860c7905e972057a2dc41b96280e5fc768902faebf0e4e8ae",
+              "ddda24459c30147c2bea8f48ff03c246329941a7329cccb4743320c379f2599f",
+              "2792c731d357809f125dd5911dd7700a72566427e2c4183286b594b345060afd",
+              "0dd2d4a6703aaafe8cbf6935d5a5cc926bfbcc6cd600d159fb9e4aeb6d698ea6"
+            ]
+          },
+          "context": {
+            "prompt_bytes": 9698,
+            "reply_tokens": 2210,
+            "minimum": 16384,
+            "maximum": 262144,
+            "num_ctx": 16384
+          },
+          "options": {
+            "temperature": 0,
+            "num_ctx": 16384,
+            "num_predict": 2210
+          },
+          "timeout_seconds": 420,
+          "transport_deadline": {
+            "seconds": 420,
+            "basis": "existing_interface_http_deadline"
+          }
+        }
+      },
+      {
+        "request_sha256": "6b495eced8ef5f940338a0819ea4a607dc401bd5dcc7f3ef31ce34707f4f0aad",
+        "archived": {
+          "standing": "length",
+          "score": 4900,
+          "thinking": true,
+          "prompt_chars": 14706,
+          "prompt_tokens": 4324,
+          "output_tokens": 8192,
+          "num_predict": 8192,
+          "num_ctx": 32768,
+          "basis_sha256": "da9b914ed4b8120e19aa10d1a9aa77e5d1bb87b1463af4423f789f1079589175",
+          "request_sha256": "6b495eced8ef5f940338a0819ea4a607dc401bd5dcc7f3ef31ce34707f4f0aad",
+          "reply_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "decision_sha256": "7ffbfcecdca56161601de34c30be345f2ee43ad604c95808e0c5ecb00c179642",
+          "candidate_sha256": null,
+          "grade_sha256": null,
+          "observation_sha256": null,
+          "sigma_reference": 3,
+          "sigma_regime": "declared_receiver_point_outcome_v1",
+          "sigma_basis_sha256": "9ce577750b0342f6fa7531eb2be400934b9da6ed160ad63c08149c8185d79017",
+          "routing_evidence": "no_vote"
+        },
+        "counterfactual_budget": {
+          "outcome": "ready",
+          "code": "interface:budget_ready",
+          "program_sigma": {
+            "sigma": null,
+            "regime": null,
+            "why": "receiver_histories:no_admissible_program_reference"
+          },
+          "sigma": {
+            "standing": "exact",
+            "sigma": 3,
+            "lower": 3,
+            "upper": 3,
+            "distinctions": 23,
+            "regime": "declared_receiver_point_outcome_v1",
+            "basis_sha256": "9ce577750b0342f6fa7531eb2be400934b9da6ed160ad63c08149c8185d79017",
+            "scope_method": null
+          },
+          "residual_sigma": null,
+          "routing": {
+            "move": "call",
+            "basis": "finite_receiver_sigma",
+            "model": "qwen3.5-4b",
+            "form": "receiver:open-class-source-v1",
+            "thinking": true,
+            "sigma_regime": "declared_receiver_point_outcome_v1",
+            "rows": 29,
+            "eligible_rows": 20
+          },
+          "write_budget": {
+            "basis": "receiver-contract-structure-v1",
+            "basis_sha256": "da9b914ed4b8120e19aa10d1a9aa77e5d1bb87b1463af4423f789f1079589175",
+            "score": 4900,
+            "parts": {
+              "json": 251,
+              "tests": 4446,
+              "below": 203,
+              "intents": 0
+            },
+            "form": "receiver:open-class-source-v1",
+            "thinking": true,
+            "prompt_chars": 14706,
+            "prompt_bytes": 14728,
+            "schema_included": false,
+            "conditioning": "exact_receiver_sigma",
+            "matching_successes": 4,
+            "same_form_successes": 14,
+            "sigma_reference": 3,
+            "sigma_regime": "declared_receiver_point_outcome_v1",
+            "source": "measured",
+            "reason": "independently_passed_form",
+            "num_predict": 4405,
+            "prompt_tokens_estimate": 5307,
+            "needed": 9712,
+            "rows": 4,
+            "margin": 2.0,
+            "calibration_score_range": [
+              4770,
+              4900
+            ],
+            "extrapolated_score": false,
+            "tokens_per_point": 0.8989517819706498,
+            "chars_per_token": 3.4339186691312387,
+            "calibration_decisions": [
+              "98bdf08a7477ff10d286f20858c70124577535fcb2b126588ebfe5593474aa2e",
+              "c35bdd69d7c90a061ffb781fcf9876b15ce4dc5d64f14d7d76a164d0133b5d14",
+              "1778263a03eeca43a143e9bf45751775666c19948b81c3125884ac2f9b8e8ff2",
+              "db00aa9b9957bd986e7bf4a5bc0b8eae72cb39debfa1eaef25419f4774534b82"
+            ]
+          },
+          "context": {
+            "prompt_bytes": 14728,
+            "reply_tokens": 4405,
+            "minimum": 16384,
+            "maximum": 262144,
+            "num_ctx": 32768
+          },
+          "options": {
+            "temperature": 0,
+            "num_ctx": 32768,
+            "num_predict": 4405
+          },
+          "timeout_seconds": 420,
+          "transport_deadline": {
+            "seconds": 420,
+            "basis": "existing_interface_http_deadline"
+          }
+        }
+      },
+      {
+        "request_sha256": "4e0042402baada3f2c840dc937d96c5e0e72743e243503bcd02f6533101eeaf8",
+        "archived": {
+          "standing": "unknown",
+          "score": 4900,
+          "thinking": false,
+          "prompt_chars": 14939,
+          "prompt_tokens": 4377,
+          "output_tokens": 1129,
+          "num_predict": 8192,
+          "num_ctx": 32768,
+          "basis_sha256": "da9b914ed4b8120e19aa10d1a9aa77e5d1bb87b1463af4423f789f1079589175",
+          "request_sha256": "4e0042402baada3f2c840dc937d96c5e0e72743e243503bcd02f6533101eeaf8",
+          "reply_sha256": "ba13ca9d171172e31f12a7d57092d3c3c948ff8907a56b1786b352f0f8faa837",
+          "decision_sha256": "5d5e6a0853b5303531491e675bcc5fb4bad3d924163601f82c762c0ccc78ae86",
+          "candidate_sha256": "f1fe3c9ae58d8eb49a914a19ec12f87321c93c3f5708ef5fbae971ecaa84d4f9",
+          "grade_sha256": null,
+          "observation_sha256": "ed03b1b854c70e6665e27ec21b131f3cd7a61be89b140ff9af8913b31d02f939",
+          "sigma_reference": 3,
+          "sigma_regime": "declared_receiver_point_outcome_v1",
+          "sigma_basis_sha256": "9ce577750b0342f6fa7531eb2be400934b9da6ed160ad63c08149c8185d79017",
+          "routing_evidence": "no_vote"
+        },
+        "counterfactual_budget": {
+          "outcome": "ready",
+          "code": "interface:budget_ready",
+          "program_sigma": {
+            "sigma": null,
+            "regime": null,
+            "why": "receiver_histories:no_admissible_program_reference"
+          },
+          "sigma": {
+            "standing": "exact",
+            "sigma": 3,
+            "lower": 3,
+            "upper": 3,
+            "distinctions": 23,
+            "regime": "declared_receiver_point_outcome_v1",
+            "basis_sha256": "9ce577750b0342f6fa7531eb2be400934b9da6ed160ad63c08149c8185d79017",
+            "scope_method": null
+          },
+          "residual_sigma": null,
+          "routing": {
+            "move": "call",
+            "basis": "finite_receiver_sigma",
+            "model": "qwen3.5-4b",
+            "form": "receiver:open-class-source-v1",
+            "thinking": false,
+            "sigma_regime": "declared_receiver_point_outcome_v1",
+            "rows": 4,
+            "eligible_rows": 4
+          },
+          "write_budget": {
+            "basis": "receiver-contract-structure-v1",
+            "basis_sha256": "da9b914ed4b8120e19aa10d1a9aa77e5d1bb87b1463af4423f789f1079589175",
+            "score": 4900,
+            "parts": {
+              "json": 251,
+              "tests": 4446,
+              "below": 203,
+              "intents": 0
+            },
+            "form": "receiver:open-class-source-v1",
+            "thinking": false,
+            "prompt_chars": 14939,
+            "prompt_bytes": 14961,
+            "schema_included": false,
+            "conditioning": "same_form_fallback_no_exact_sigma_success",
+            "matching_successes": 0,
+            "same_form_successes": 1,
+            "sigma_reference": 3,
+            "sigma_regime": "declared_receiver_point_outcome_v1",
+            "source": "measured",
+            "reason": "independently_passed_form",
+            "num_predict": 16384,
+            "prompt_tokens_estimate": 5018,
+            "needed": 6909,
+            "rows": 1,
+            "margin": 2.0,
+            "calibration_score_range": [
+              6174,
+              6174
+            ],
+            "extrapolated_score": true,
+            "tokens_per_point": 0.3858114674441205,
+            "chars_per_token": 3.74108750450126,
+            "calibration_decisions": [
+              "53391182e47c0ffaf66c791e4fde63cc54bb9e379e0d81e72d8a621baa4c39a3"
+            ],
+            "previous_limit": 8192,
+            "retry": "reply_budget"
+          },
+          "context": {
+            "prompt_bytes": 14961,
+            "reply_tokens": 16384,
+            "minimum": 16384,
+            "maximum": 262144,
+            "num_ctx": 32768
+          },
+          "options": {
+            "temperature": 0,
+            "num_ctx": 32768,
+            "num_predict": 16384
+          },
+          "timeout_seconds": 661,
+          "transport_deadline": {
+            "seconds": 661,
+            "basis": "prior_length_total_ms_and_output_tokens",
+            "previous_total_ms": 240135.8,
+            "previous_output_tokens": 8192
+          }
+        }
+      },
+      {
+        "request_sha256": "bf0f02470d849b7025225b830ad1c3b8dcdc9b51b6c2b5a8ddfff6c529dd9e5c",
+        "archived": {
+          "standing": "unknown",
+          "score": 4900,
+          "thinking": false,
+          "prompt_chars": 17450,
+          "prompt_tokens": 4950,
+          "output_tokens": 1200,
+          "num_predict": 8192,
+          "num_ctx": 32768,
+          "basis_sha256": "da9b914ed4b8120e19aa10d1a9aa77e5d1bb87b1463af4423f789f1079589175",
+          "request_sha256": "bf0f02470d849b7025225b830ad1c3b8dcdc9b51b6c2b5a8ddfff6c529dd9e5c",
+          "reply_sha256": "5a92feb4b18f9a766b3b1e88a65d06288c522f62df5ed9229ac1664b01a0ee60",
+          "decision_sha256": "df417733a00f468976353a1ff5394405faaebb081fadf88dd3abeabb65ffa25c",
+          "candidate_sha256": "175a62860ff27d9868fea965f4d97a7ff9ed2825f64168b8a05fb2d0a8524ab5",
+          "grade_sha256": null,
+          "observation_sha256": "8514b0d35ad35fef0518461081eab848aa3e87972771f5a7f45576cf325340a1",
+          "sigma_reference": 3,
+          "sigma_regime": "declared_receiver_point_outcome_v1",
+          "sigma_basis_sha256": "9ce577750b0342f6fa7531eb2be400934b9da6ed160ad63c08149c8185d79017",
+          "routing_evidence": "no_vote"
+        },
+        "counterfactual_budget": {
+          "outcome": "ready",
+          "code": "interface:budget_ready",
+          "program_sigma": {
+            "sigma": null,
+            "regime": null,
+            "why": "receiver_histories:no_admissible_program_reference"
+          },
+          "sigma": {
+            "standing": "exact",
+            "sigma": 3,
+            "lower": 3,
+            "upper": 3,
+            "distinctions": 23,
+            "regime": "declared_receiver_point_outcome_v1",
+            "basis_sha256": "9ce577750b0342f6fa7531eb2be400934b9da6ed160ad63c08149c8185d79017",
+            "scope_method": null
+          },
+          "residual_sigma": null,
+          "routing": {
+            "move": "call",
+            "basis": "finite_receiver_sigma",
+            "model": "qwen3.5-4b",
+            "form": "receiver:open-class-source-v1",
+            "thinking": false,
+            "sigma_regime": "declared_receiver_point_outcome_v1",
+            "rows": 4,
+            "eligible_rows": 4
+          },
+          "write_budget": {
+            "basis": "receiver-contract-structure-v1",
+            "basis_sha256": "da9b914ed4b8120e19aa10d1a9aa77e5d1bb87b1463af4423f789f1079589175",
+            "score": 4900,
+            "parts": {
+              "json": 251,
+              "tests": 4446,
+              "below": 203,
+              "intents": 0
+            },
+            "form": "receiver:open-class-source-v1",
+            "thinking": false,
+            "prompt_chars": 17450,
+            "prompt_bytes": 17472,
+            "schema_included": false,
+            "conditioning": "same_form_fallback_no_exact_sigma_success",
+            "matching_successes": 0,
+            "same_form_successes": 1,
+            "sigma_reference": 3,
+            "sigma_regime": "declared_receiver_point_outcome_v1",
+            "source": "measured",
+            "reason": "independently_passed_form",
+            "num_predict": 1891,
+            "prompt_tokens_estimate": 5689,
+            "needed": 7580,
+            "rows": 1,
+            "margin": 2.0,
+            "calibration_score_range": [
+              6174,
+              6174
+            ],
+            "extrapolated_score": true,
+            "tokens_per_point": 0.3858114674441205,
+            "chars_per_token": 3.74108750450126,
+            "calibration_decisions": [
+              "53391182e47c0ffaf66c791e4fde63cc54bb9e379e0d81e72d8a621baa4c39a3"
+            ]
+          },
+          "context": {
+            "prompt_bytes": 17472,
+            "reply_tokens": 1891,
+            "minimum": 16384,
+            "maximum": 262144,
+            "num_ctx": 32768
+          },
+          "options": {
+            "temperature": 0,
+            "num_ctx": 32768,
+            "num_predict": 1891
+          },
+          "timeout_seconds": 420,
+          "transport_deadline": {
+            "seconds": 420,
+            "basis": "existing_interface_http_deadline"
+          }
+        }
+      },
+      {
+        "request_sha256": "19967049f74f7e0f94730dbf6165ca34c860aeaa6905ed8e1b7ba44ce0890bb1",
+        "archived": {
+          "standing": "unknown",
+          "score": 4900,
+          "thinking": false,
+          "prompt_chars": 17633,
+          "prompt_tokens": 5002,
+          "output_tokens": 1061,
+          "num_predict": 8192,
+          "num_ctx": 32768,
+          "basis_sha256": "da9b914ed4b8120e19aa10d1a9aa77e5d1bb87b1463af4423f789f1079589175",
+          "request_sha256": "19967049f74f7e0f94730dbf6165ca34c860aeaa6905ed8e1b7ba44ce0890bb1",
+          "reply_sha256": "85e65e8f2a87e0be47b7ab15751f7a5e86c1299b9d1b1a4724628f44316f4865",
+          "decision_sha256": "6a193b563fff71e5e4b3660e5be4201b5bddb19e8cac059f79c1437ab0d471b6",
+          "candidate_sha256": "c32380db401ea8551a7303491e1c48ee3f83de23ba247156ad3ca2b0f548d6a6",
+          "grade_sha256": null,
+          "observation_sha256": "b007887004d60142e51451a20330c99ea1ba95c1634ced0914bd3b6bfb44c8af",
+          "sigma_reference": 3,
+          "sigma_regime": "declared_receiver_point_outcome_v1",
+          "sigma_basis_sha256": "9ce577750b0342f6fa7531eb2be400934b9da6ed160ad63c08149c8185d79017",
+          "routing_evidence": "no_vote"
+        },
+        "counterfactual_budget": {
+          "outcome": "ready",
+          "code": "interface:budget_ready",
+          "program_sigma": {
+            "sigma": null,
+            "regime": null,
+            "why": "receiver_histories:no_admissible_program_reference"
+          },
+          "sigma": {
+            "standing": "exact",
+            "sigma": 3,
+            "lower": 3,
+            "upper": 3,
+            "distinctions": 23,
+            "regime": "declared_receiver_point_outcome_v1",
+            "basis_sha256": "9ce577750b0342f6fa7531eb2be400934b9da6ed160ad63c08149c8185d79017",
+            "scope_method": null
+          },
+          "residual_sigma": null,
+          "routing": {
+            "move": "call",
+            "basis": "finite_receiver_sigma",
+            "model": "qwen3.5-4b",
+            "form": "receiver:open-class-source-v1",
+            "thinking": false,
+            "sigma_regime": "declared_receiver_point_outcome_v1",
+            "rows": 4,
+            "eligible_rows": 4
+          },
+          "write_budget": {
+            "basis": "receiver-contract-structure-v1",
+            "basis_sha256": "da9b914ed4b8120e19aa10d1a9aa77e5d1bb87b1463af4423f789f1079589175",
+            "score": 4900,
+            "parts": {
+              "json": 251,
+              "tests": 4446,
+              "below": 203,
+              "intents": 0
+            },
+            "form": "receiver:open-class-source-v1",
+            "thinking": false,
+            "prompt_chars": 17633,
+            "prompt_bytes": 17655,
+            "schema_included": false,
+            "conditioning": "same_form_fallback_no_exact_sigma_success",
+            "matching_successes": 0,
+            "same_form_successes": 1,
+            "sigma_reference": 3,
+            "sigma_regime": "declared_receiver_point_outcome_v1",
+            "source": "measured",
+            "reason": "independently_passed_form",
+            "num_predict": 1891,
+            "prompt_tokens_estimate": 5738,
+            "needed": 7629,
+            "rows": 1,
+            "margin": 2.0,
+            "calibration_score_range": [
+              6174,
+              6174
+            ],
+            "extrapolated_score": true,
+            "tokens_per_point": 0.3858114674441205,
+            "chars_per_token": 3.74108750450126,
+            "calibration_decisions": [
+              "53391182e47c0ffaf66c791e4fde63cc54bb9e379e0d81e72d8a621baa4c39a3"
+            ]
+          },
+          "context": {
+            "prompt_bytes": 17655,
+            "reply_tokens": 1891,
+            "minimum": 16384,
+            "maximum": 262144,
+            "num_ctx": 32768
+          },
+          "options": {
+            "temperature": 0,
+            "num_ctx": 32768,
+            "num_predict": 1891
+          },
+          "timeout_seconds": 420,
+          "transport_deadline": {
+            "seconds": 420,
+            "basis": "existing_interface_http_deadline"
+          }
+        }
+      },
+      {
+        "request_sha256": "0606f4f2d0c27123ab1fbdcf55429e793b69234c897d23268fc757cd22185dc6",
+        "archived": {
+          "standing": "unknown",
+          "score": 4900,
+          "thinking": false,
+          "prompt_chars": 17667,
+          "prompt_tokens": 5007,
+          "output_tokens": 1061,
+          "num_predict": 8192,
+          "num_ctx": 32768,
+          "basis_sha256": "da9b914ed4b8120e19aa10d1a9aa77e5d1bb87b1463af4423f789f1079589175",
+          "request_sha256": "0606f4f2d0c27123ab1fbdcf55429e793b69234c897d23268fc757cd22185dc6",
+          "reply_sha256": "85e65e8f2a87e0be47b7ab15751f7a5e86c1299b9d1b1a4724628f44316f4865",
+          "decision_sha256": "461365e8fe7091f6af692676090e3abd66b2e542b1bb75021540e6614669d708",
+          "candidate_sha256": "c32380db401ea8551a7303491e1c48ee3f83de23ba247156ad3ca2b0f548d6a6",
+          "grade_sha256": null,
+          "observation_sha256": "2334be71985a474658b6e24cb122481ffcdcb7e9eed48571290874a84765939b",
+          "sigma_reference": 3,
+          "sigma_regime": "declared_receiver_point_outcome_v1",
+          "sigma_basis_sha256": "9ce577750b0342f6fa7531eb2be400934b9da6ed160ad63c08149c8185d79017",
+          "routing_evidence": "no_vote"
+        },
+        "counterfactual_budget": {
+          "outcome": "ready",
+          "code": "interface:budget_ready",
+          "program_sigma": {
+            "sigma": null,
+            "regime": null,
+            "why": "receiver_histories:no_admissible_program_reference"
+          },
+          "sigma": {
+            "standing": "exact",
+            "sigma": 3,
+            "lower": 3,
+            "upper": 3,
+            "distinctions": 23,
+            "regime": "declared_receiver_point_outcome_v1",
+            "basis_sha256": "9ce577750b0342f6fa7531eb2be400934b9da6ed160ad63c08149c8185d79017",
+            "scope_method": null
+          },
+          "residual_sigma": null,
+          "routing": {
+            "move": "call",
+            "basis": "finite_receiver_sigma",
+            "model": "qwen3.5-4b",
+            "form": "receiver:open-class-source-v1",
+            "thinking": false,
+            "sigma_regime": "declared_receiver_point_outcome_v1",
+            "rows": 4,
+            "eligible_rows": 4
+          },
+          "write_budget": {
+            "basis": "receiver-contract-structure-v1",
+            "basis_sha256": "da9b914ed4b8120e19aa10d1a9aa77e5d1bb87b1463af4423f789f1079589175",
+            "score": 4900,
+            "parts": {
+              "json": 251,
+              "tests": 4446,
+              "below": 203,
+              "intents": 0
+            },
+            "form": "receiver:open-class-source-v1",
+            "thinking": false,
+            "prompt_chars": 17667,
+            "prompt_bytes": 17689,
+            "schema_included": false,
+            "conditioning": "same_form_fallback_no_exact_sigma_success",
+            "matching_successes": 0,
+            "same_form_successes": 1,
+            "sigma_reference": 3,
+            "sigma_regime": "declared_receiver_point_outcome_v1",
+            "source": "measured",
+            "reason": "independently_passed_form",
+            "num_predict": 1891,
+            "prompt_tokens_estimate": 5747,
+            "needed": 7638,
+            "rows": 1,
+            "margin": 2.0,
+            "calibration_score_range": [
+              6174,
+              6174
+            ],
+            "extrapolated_score": true,
+            "tokens_per_point": 0.3858114674441205,
+            "chars_per_token": 3.74108750450126,
+            "calibration_decisions": [
+              "53391182e47c0ffaf66c791e4fde63cc54bb9e379e0d81e72d8a621baa4c39a3"
+            ]
+          },
+          "context": {
+            "prompt_bytes": 17689,
+            "reply_tokens": 1891,
+            "minimum": 16384,
+            "maximum": 262144,
+            "num_ctx": 32768
+          },
+          "options": {
+            "temperature": 0,
+            "num_ctx": 32768,
+            "num_predict": 1891
+          },
+          "timeout_seconds": 420,
+          "transport_deadline": {
+            "seconds": 420,
+            "basis": "existing_interface_http_deadline"
+          }
+        }
+      },
+      {
+        "request_sha256": "ac190d83eef11a87598d60c7338310a6edf1903c243742b8973634b227732170",
+        "archived": {
+          "standing": "passed",
+          "score": 4900,
+          "thinking": false,
+          "prompt_chars": 17668,
+          "prompt_tokens": 5007,
+          "output_tokens": 1040,
+          "num_predict": 8192,
+          "num_ctx": 32768,
+          "basis_sha256": "da9b914ed4b8120e19aa10d1a9aa77e5d1bb87b1463af4423f789f1079589175",
+          "request_sha256": "ac190d83eef11a87598d60c7338310a6edf1903c243742b8973634b227732170",
+          "reply_sha256": "e522ed922634ffe230fe522007adf51e9387605a5ef46138877a5a2f054e56ac",
+          "decision_sha256": "b67a0631c467cfd8a4d508804cf94c5f0bc9ab966c54aee6407ab6e6b67d1823",
+          "candidate_sha256": "b7305e36b99278e5e9fb5f7ea635566d3338487a6a252cff880fadcddb017d8d",
+          "grade_sha256": "60584083e32334a543404d1e1882bd55419fcbee289a0f73bf60d75a45b51a63",
+          "observation_sha256": "889978f2376de3185fb452d677be47b24b12575a1aee4ffcd0dd87017e1d9c28",
+          "sigma_reference": 3,
+          "sigma_regime": "declared_receiver_point_outcome_v1",
+          "sigma_basis_sha256": "9ce577750b0342f6fa7531eb2be400934b9da6ed160ad63c08149c8185d79017",
+          "routing_evidence": "independent_grade"
+        },
+        "counterfactual_budget": {
+          "outcome": "ready",
+          "code": "interface:budget_ready",
+          "program_sigma": {
+            "sigma": null,
+            "regime": null,
+            "why": "receiver_histories:no_admissible_program_reference"
+          },
+          "sigma": {
+            "standing": "exact",
+            "sigma": 3,
+            "lower": 3,
+            "upper": 3,
+            "distinctions": 23,
+            "regime": "declared_receiver_point_outcome_v1",
+            "basis_sha256": "9ce577750b0342f6fa7531eb2be400934b9da6ed160ad63c08149c8185d79017",
+            "scope_method": null
+          },
+          "residual_sigma": null,
+          "routing": {
+            "move": "call",
+            "basis": "finite_receiver_sigma",
+            "model": "qwen3.5-4b",
+            "form": "receiver:open-class-source-v1",
+            "thinking": false,
+            "sigma_regime": "declared_receiver_point_outcome_v1",
+            "rows": 4,
+            "eligible_rows": 4
+          },
+          "write_budget": {
+            "basis": "receiver-contract-structure-v1",
+            "basis_sha256": "da9b914ed4b8120e19aa10d1a9aa77e5d1bb87b1463af4423f789f1079589175",
+            "score": 4900,
+            "parts": {
+              "json": 251,
+              "tests": 4446,
+              "below": 203,
+              "intents": 0
+            },
+            "form": "receiver:open-class-source-v1",
+            "thinking": false,
+            "prompt_chars": 17668,
+            "prompt_bytes": 17690,
+            "schema_included": false,
+            "conditioning": "same_form_fallback_no_exact_sigma_success",
+            "matching_successes": 0,
+            "same_form_successes": 1,
+            "sigma_reference": 3,
+            "sigma_regime": "declared_receiver_point_outcome_v1",
+            "source": "measured",
+            "reason": "independently_passed_form",
+            "num_predict": 1891,
+            "prompt_tokens_estimate": 5747,
+            "needed": 7638,
+            "rows": 1,
+            "margin": 2.0,
+            "calibration_score_range": [
+              6174,
+              6174
+            ],
+            "extrapolated_score": true,
+            "tokens_per_point": 0.3858114674441205,
+            "chars_per_token": 3.74108750450126,
+            "calibration_decisions": [
+              "53391182e47c0ffaf66c791e4fde63cc54bb9e379e0d81e72d8a621baa4c39a3"
+            ]
+          },
+          "context": {
+            "prompt_bytes": 17690,
+            "reply_tokens": 1891,
+            "minimum": 16384,
+            "maximum": 262144,
+            "num_ctx": 32768
+          },
+          "options": {
+            "temperature": 0,
+            "num_ctx": 32768,
+            "num_predict": 1891
+          },
+          "timeout_seconds": 420,
+          "transport_deadline": {
+            "seconds": 420,
+            "basis": "existing_interface_http_deadline"
+          }
+        }
+      },
+      {
+        "request_sha256": "341e80ead7bae513fcbfb4381017b5304faa583f11a56288c3498fdc6ee09192",
+        "archived": {
+          "standing": "unknown",
+          "score": 6606,
+          "thinking": true,
+          "prompt_chars": 20543,
+          "prompt_tokens": 5813,
+          "output_tokens": 2286,
+          "num_predict": 8192,
+          "num_ctx": 32768,
+          "basis_sha256": "18d3fcdc3f2d85661c277934b7032b3f3376535501dbd4892949de40b12ab086",
+          "request_sha256": "341e80ead7bae513fcbfb4381017b5304faa583f11a56288c3498fdc6ee09192",
+          "reply_sha256": "388fb06055692266d9b67be13466c375ce5aca12f9281cdfdbf170c75ff84b83",
+          "decision_sha256": "130e2ffbcf9323988346f2a218bb1737104b6f13c5b6a40e2208775162062093",
+          "candidate_sha256": "915c26147eba43afb81a3b23a68da18b5da33a7a2870a6fb24098ec9179dcb8c",
+          "grade_sha256": null,
+          "observation_sha256": "625e92bbcaed35f730f78ca8e4524f8f88e2ade63e8d30590142583c94062d03",
+          "sigma_reference": 4,
+          "sigma_regime": "declared_receiver_point_outcome_v1",
+          "sigma_basis_sha256": "bf6b1743837c9a34f33790d0e6c045810c6a8b0f8fcd50ac5fa000588494a774",
+          "routing_evidence": "observed_history_contradiction"
+        },
+        "counterfactual_budget": {
+          "outcome": "ready",
+          "code": "interface:budget_ready",
+          "program_sigma": {
+            "sigma": null,
+            "regime": null,
+            "why": "receiver_histories:no_admissible_program_reference"
+          },
+          "sigma": {
+            "standing": "exact",
+            "sigma": 4,
+            "lower": 4,
+            "upper": 4,
+            "distinctions": 33,
+            "regime": "declared_receiver_point_outcome_v1",
+            "basis_sha256": "bf6b1743837c9a34f33790d0e6c045810c6a8b0f8fcd50ac5fa000588494a774",
+            "scope_method": null
+          },
+          "residual_sigma": null,
+          "routing": {
+            "move": "call",
+            "basis": "finite_receiver_sigma",
+            "model": "qwen3.5-4b",
+            "form": "receiver:open-class-source-v1",
+            "thinking": true,
+            "sigma_regime": "declared_receiver_point_outcome_v1",
+            "rows": 29,
+            "eligible_rows": 16
+          },
+          "write_budget": {
+            "basis": "receiver-contract-structure-v1",
+            "basis_sha256": "18d3fcdc3f2d85661c277934b7032b3f3376535501dbd4892949de40b12ab086",
+            "score": 6606,
+            "parts": {
+              "json": 344,
+              "tests": 6059,
+              "below": 203,
+              "intents": 0
+            },
+            "form": "receiver:open-class-source-v1",
+            "thinking": true,
+            "prompt_chars": 20543,
+            "prompt_bytes": 20569,
+            "schema_included": false,
+            "conditioning": "exact_receiver_sigma",
+            "matching_successes": 1,
+            "same_form_successes": 14,
+            "sigma_reference": 4,
+            "sigma_regime": "declared_receiver_point_outcome_v1",
+            "source": "measured",
+            "reason": "independently_passed_form",
+            "num_predict": 7270,
+            "prompt_tokens_estimate": 6810,
+            "needed": 14080,
+            "rows": 1,
+            "margin": 2.0,
+            "calibration_score_range": [
+              6174,
+              6174
+            ],
+            "extrapolated_score": true,
+            "tokens_per_point": 1.100421120829284,
+            "chars_per_token": 3.5505119453924916,
+            "calibration_decisions": [
+              "67c33d3a9948b20abe1903ffba804347b946f471c7bf7f4fefabaed6faff6a10"
+            ]
+          },
+          "context": {
+            "prompt_bytes": 20569,
+            "reply_tokens": 7270,
+            "minimum": 16384,
+            "maximum": 262144,
+            "num_ctx": 32768
+          },
+          "options": {
+            "temperature": 0,
+            "num_ctx": 32768,
+            "num_predict": 7270
+          },
+          "timeout_seconds": 420,
+          "transport_deadline": {
+            "seconds": 420,
+            "basis": "existing_interface_http_deadline"
+          }
+        }
+      },
+      {
+        "request_sha256": "c0ade7a3038cc93fa7c7b0d1f57b414c7c94021971470627e2000af678b44d1c",
+        "archived": {
+          "standing": "unknown",
+          "score": 6606,
+          "thinking": true,
+          "prompt_chars": 32048,
+          "prompt_tokens": 8731,
+          "output_tokens": 3211,
+          "num_predict": 8192,
+          "num_ctx": 65536,
+          "basis_sha256": "18d3fcdc3f2d85661c277934b7032b3f3376535501dbd4892949de40b12ab086",
+          "request_sha256": "c0ade7a3038cc93fa7c7b0d1f57b414c7c94021971470627e2000af678b44d1c",
+          "reply_sha256": "4154a55ef73faa52b641a7d5a93e8f652d50feaf497a355588e6272d602266b4",
+          "decision_sha256": "d27f2537e6466324eb4107f65826e0b44e59391c0c89788832a5c6e5ce5a4492",
+          "candidate_sha256": "939fd797261e8058cd187b88476b64c087372e07d22faa62aeab10a5795d0f40",
+          "grade_sha256": null,
+          "observation_sha256": "e85e84d393435ab14851d2901a59516d9ab10da3c1b6b502ed66cdccefb22bd3",
+          "sigma_reference": 4,
+          "sigma_regime": "declared_receiver_point_outcome_v1",
+          "sigma_basis_sha256": "bf6b1743837c9a34f33790d0e6c045810c6a8b0f8fcd50ac5fa000588494a774",
+          "routing_evidence": "observed_history_contradiction"
+        },
+        "counterfactual_budget": {
+          "outcome": "ready",
+          "code": "interface:budget_ready",
+          "program_sigma": {
+            "sigma": null,
+            "regime": null,
+            "why": "receiver_histories:no_admissible_program_reference"
+          },
+          "sigma": {
+            "standing": "exact",
+            "sigma": 4,
+            "lower": 4,
+            "upper": 4,
+            "distinctions": 33,
+            "regime": "declared_receiver_point_outcome_v1",
+            "basis_sha256": "bf6b1743837c9a34f33790d0e6c045810c6a8b0f8fcd50ac5fa000588494a774",
+            "scope_method": null
+          },
+          "residual_sigma": null,
+          "routing": {
+            "move": "call",
+            "basis": "finite_receiver_sigma",
+            "model": "qwen3.5-4b",
+            "form": "receiver:open-class-source-v1",
+            "thinking": true,
+            "sigma_regime": "declared_receiver_point_outcome_v1",
+            "rows": 29,
+            "eligible_rows": 16
+          },
+          "write_budget": {
+            "basis": "receiver-contract-structure-v1",
+            "basis_sha256": "18d3fcdc3f2d85661c277934b7032b3f3376535501dbd4892949de40b12ab086",
+            "score": 6606,
+            "parts": {
+              "json": 344,
+              "tests": 6059,
+              "below": 203,
+              "intents": 0
+            },
+            "form": "receiver:open-class-source-v1",
+            "thinking": true,
+            "prompt_chars": 32048,
+            "prompt_bytes": 32074,
+            "schema_included": false,
+            "conditioning": "exact_receiver_sigma",
+            "matching_successes": 1,
+            "same_form_successes": 14,
+            "sigma_reference": 4,
+            "sigma_regime": "declared_receiver_point_outcome_v1",
+            "source": "measured",
+            "reason": "independently_passed_form",
+            "num_predict": 7270,
+            "prompt_tokens_estimate": 10051,
+            "needed": 17321,
+            "rows": 1,
+            "margin": 2.0,
+            "calibration_score_range": [
+              6174,
+              6174
+            ],
+            "extrapolated_score": true,
+            "tokens_per_point": 1.100421120829284,
+            "chars_per_token": 3.5505119453924916,
+            "calibration_decisions": [
+              "67c33d3a9948b20abe1903ffba804347b946f471c7bf7f4fefabaed6faff6a10"
+            ]
+          },
+          "context": {
+            "prompt_bytes": 32074,
+            "reply_tokens": 7270,
+            "minimum": 16384,
+            "maximum": 262144,
+            "num_ctx": 65536
+          },
+          "options": {
+            "temperature": 0,
+            "num_ctx": 65536,
+            "num_predict": 7270
+          },
+          "timeout_seconds": 420,
+          "transport_deadline": {
+            "seconds": 420,
+            "basis": "existing_interface_http_deadline"
+          }
+        }
+      },
+      {
+        "request_sha256": "97d1e0e9f2e1ab2e1d62d6b859f0b44805a3b953169726411da4677534096793",
+        "archived": {
+          "standing": "length",
+          "score": 6606,
+          "thinking": true,
+          "prompt_chars": 26849,
+          "prompt_tokens": 7604,
+          "output_tokens": 8192,
+          "num_predict": 8192,
+          "num_ctx": 65536,
+          "basis_sha256": "18d3fcdc3f2d85661c277934b7032b3f3376535501dbd4892949de40b12ab086",
+          "request_sha256": "97d1e0e9f2e1ab2e1d62d6b859f0b44805a3b953169726411da4677534096793",
+          "reply_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "decision_sha256": "528de766c1ac318ea15ca8ea6b3c8de307b61e4ec9eaa2803249fdff6eec2c74",
+          "candidate_sha256": null,
+          "grade_sha256": null,
+          "observation_sha256": null,
+          "sigma_reference": 4,
+          "sigma_regime": "declared_receiver_point_outcome_v1",
+          "sigma_basis_sha256": "bf6b1743837c9a34f33790d0e6c045810c6a8b0f8fcd50ac5fa000588494a774",
+          "routing_evidence": "no_vote"
+        },
+        "counterfactual_budget": {
+          "outcome": "ready",
+          "code": "interface:budget_ready",
+          "program_sigma": {
+            "sigma": null,
+            "regime": null,
+            "why": "receiver_histories:no_admissible_program_reference"
+          },
+          "sigma": {
+            "standing": "exact",
+            "sigma": 4,
+            "lower": 4,
+            "upper": 4,
+            "distinctions": 33,
+            "regime": "declared_receiver_point_outcome_v1",
+            "basis_sha256": "bf6b1743837c9a34f33790d0e6c045810c6a8b0f8fcd50ac5fa000588494a774",
+            "scope_method": null
+          },
+          "residual_sigma": null,
+          "routing": {
+            "move": "call",
+            "basis": "finite_receiver_sigma",
+            "model": "qwen3.5-4b",
+            "form": "receiver:open-class-source-v1",
+            "thinking": true,
+            "sigma_regime": "declared_receiver_point_outcome_v1",
+            "rows": 29,
+            "eligible_rows": 16
+          },
+          "write_budget": {
+            "basis": "receiver-contract-structure-v1",
+            "basis_sha256": "18d3fcdc3f2d85661c277934b7032b3f3376535501dbd4892949de40b12ab086",
+            "score": 6606,
+            "parts": {
+              "json": 344,
+              "tests": 6059,
+              "below": 203,
+              "intents": 0
+            },
+            "form": "receiver:open-class-source-v1",
+            "thinking": true,
+            "prompt_chars": 26849,
+            "prompt_bytes": 26875,
+            "schema_included": false,
+            "conditioning": "exact_receiver_sigma",
+            "matching_successes": 1,
+            "same_form_successes": 14,
+            "sigma_reference": 4,
+            "sigma_regime": "declared_receiver_point_outcome_v1",
+            "source": "measured",
+            "reason": "independently_passed_form",
+            "num_predict": 7270,
+            "prompt_tokens_estimate": 8587,
+            "needed": 15857,
+            "rows": 1,
+            "margin": 2.0,
+            "calibration_score_range": [
+              6174,
+              6174
+            ],
+            "extrapolated_score": true,
+            "tokens_per_point": 1.100421120829284,
+            "chars_per_token": 3.5505119453924916,
+            "calibration_decisions": [
+              "67c33d3a9948b20abe1903ffba804347b946f471c7bf7f4fefabaed6faff6a10"
+            ]
+          },
+          "context": {
+            "prompt_bytes": 26875,
+            "reply_tokens": 7270,
+            "minimum": 16384,
+            "maximum": 262144,
+            "num_ctx": 65536
+          },
+          "options": {
+            "temperature": 0,
+            "num_ctx": 65536,
+            "num_predict": 7270
+          },
+          "timeout_seconds": 420,
+          "transport_deadline": {
+            "seconds": 420,
+            "basis": "existing_interface_http_deadline"
+          }
+        }
+      },
+      {
+        "request_sha256": "6df34356692dc179d3e67b09c4c3387dfd83d421d3c0921498837bd5614be7a0",
+        "archived": {
+          "standing": "unknown",
+          "score": 6606,
+          "thinking": false,
+          "prompt_chars": 27082,
+          "prompt_tokens": 7657,
+          "output_tokens": 1346,
+          "num_predict": 8192,
+          "num_ctx": 65536,
+          "basis_sha256": "18d3fcdc3f2d85661c277934b7032b3f3376535501dbd4892949de40b12ab086",
+          "request_sha256": "6df34356692dc179d3e67b09c4c3387dfd83d421d3c0921498837bd5614be7a0",
+          "reply_sha256": "134e78a49ceb058ec3fdcbbe71e212bd38c8f85b8cb10d5df63e7ab4e96d042e",
+          "decision_sha256": "11de7095358c80a1dfb40cdb7a7ae355b652c721d5341f4b74915c6169bd4d6a",
+          "candidate_sha256": "939fd797261e8058cd187b88476b64c087372e07d22faa62aeab10a5795d0f40",
+          "grade_sha256": null,
+          "observation_sha256": "c522b3338635d2f868a8161b901f4b5cd11157a2d34484d74f8526d3e5c77e4e",
+          "sigma_reference": 4,
+          "sigma_regime": "declared_receiver_point_outcome_v1",
+          "sigma_basis_sha256": "bf6b1743837c9a34f33790d0e6c045810c6a8b0f8fcd50ac5fa000588494a774",
+          "routing_evidence": "observed_history_contradiction"
+        },
+        "counterfactual_budget": {
+          "outcome": "ready",
+          "code": "interface:budget_ready",
+          "program_sigma": {
+            "sigma": null,
+            "regime": null,
+            "why": "receiver_histories:no_admissible_program_reference"
+          },
+          "sigma": {
+            "standing": "exact",
+            "sigma": 4,
+            "lower": 4,
+            "upper": 4,
+            "distinctions": 33,
+            "regime": "declared_receiver_point_outcome_v1",
+            "basis_sha256": "bf6b1743837c9a34f33790d0e6c045810c6a8b0f8fcd50ac5fa000588494a774",
+            "scope_method": null
+          },
+          "residual_sigma": null,
+          "routing": {
+            "move": "call",
+            "basis": "finite_receiver_sigma",
+            "model": "qwen3.5-4b",
+            "form": "receiver:open-class-source-v1",
+            "thinking": false,
+            "sigma_regime": "declared_receiver_point_outcome_v1",
+            "rows": 4,
+            "eligible_rows": 4
+          },
+          "write_budget": {
+            "basis": "receiver-contract-structure-v1",
+            "basis_sha256": "18d3fcdc3f2d85661c277934b7032b3f3376535501dbd4892949de40b12ab086",
+            "score": 6606,
+            "parts": {
+              "json": 344,
+              "tests": 6059,
+              "below": 203,
+              "intents": 0
+            },
+            "form": "receiver:open-class-source-v1",
+            "thinking": false,
+            "prompt_chars": 27082,
+            "prompt_bytes": 27108,
+            "schema_included": false,
+            "conditioning": "exact_receiver_sigma",
+            "matching_successes": 1,
+            "same_form_successes": 1,
+            "sigma_reference": 4,
+            "sigma_regime": "declared_receiver_point_outcome_v1",
+            "source": "measured",
+            "reason": "independently_passed_form",
+            "num_predict": 16384,
+            "prompt_tokens_estimate": 8264,
+            "needed": 10813,
+            "rows": 1,
+            "margin": 2.0,
+            "calibration_score_range": [
+              6174,
+              6174
+            ],
+            "extrapolated_score": true,
+            "tokens_per_point": 0.3858114674441205,
+            "chars_per_token": 3.74108750450126,
+            "calibration_decisions": [
+              "53391182e47c0ffaf66c791e4fde63cc54bb9e379e0d81e72d8a621baa4c39a3"
+            ],
+            "previous_limit": 8192,
+            "retry": "reply_budget"
+          },
+          "context": {
+            "prompt_bytes": 27108,
+            "reply_tokens": 16384,
+            "minimum": 16384,
+            "maximum": 262144,
+            "num_ctx": 65536
+          },
+          "options": {
+            "temperature": 0,
+            "num_ctx": 65536,
+            "num_predict": 16384
+          },
+          "timeout_seconds": 737,
+          "transport_deadline": {
+            "seconds": 737,
+            "basis": "prior_length_total_ms_and_output_tokens",
+            "previous_total_ms": 316019.3,
+            "previous_output_tokens": 8192
+          }
+        }
+      },
+      {
+        "request_sha256": "9276fa4d7b2d4c3b2e82538a987b143ecb21452afd0593b6b3e9677eb6855dfc",
+        "archived": {
+          "standing": "unknown",
+          "score": 6606,
+          "thinking": false,
+          "prompt_chars": 26864,
+          "prompt_tokens": 7609,
+          "output_tokens": 1346,
+          "num_predict": 8192,
+          "num_ctx": 65536,
+          "basis_sha256": "18d3fcdc3f2d85661c277934b7032b3f3376535501dbd4892949de40b12ab086",
+          "request_sha256": "9276fa4d7b2d4c3b2e82538a987b143ecb21452afd0593b6b3e9677eb6855dfc",
+          "reply_sha256": "134e78a49ceb058ec3fdcbbe71e212bd38c8f85b8cb10d5df63e7ab4e96d042e",
+          "decision_sha256": "3f70173b1a00dd5581a99927c25b7d880ff6c935e6e8092299af176ffa9328d1",
+          "candidate_sha256": "939fd797261e8058cd187b88476b64c087372e07d22faa62aeab10a5795d0f40",
+          "grade_sha256": null,
+          "observation_sha256": "11c2389ce2677f0767e85eec749a4f1fc647473b5559e84597ef3073ba65660c",
+          "sigma_reference": 4,
+          "sigma_regime": "declared_receiver_point_outcome_v1",
+          "sigma_basis_sha256": "bf6b1743837c9a34f33790d0e6c045810c6a8b0f8fcd50ac5fa000588494a774",
+          "routing_evidence": "observed_history_contradiction"
+        },
+        "counterfactual_budget": {
+          "outcome": "ready",
+          "code": "interface:budget_ready",
+          "program_sigma": {
+            "sigma": null,
+            "regime": null,
+            "why": "receiver_histories:no_admissible_program_reference"
+          },
+          "sigma": {
+            "standing": "exact",
+            "sigma": 4,
+            "lower": 4,
+            "upper": 4,
+            "distinctions": 33,
+            "regime": "declared_receiver_point_outcome_v1",
+            "basis_sha256": "bf6b1743837c9a34f33790d0e6c045810c6a8b0f8fcd50ac5fa000588494a774",
+            "scope_method": null
+          },
+          "residual_sigma": null,
+          "routing": {
+            "move": "call",
+            "basis": "finite_receiver_sigma",
+            "model": "qwen3.5-4b",
+            "form": "receiver:open-class-source-v1",
+            "thinking": false,
+            "sigma_regime": "declared_receiver_point_outcome_v1",
+            "rows": 4,
+            "eligible_rows": 4
+          },
+          "write_budget": {
+            "basis": "receiver-contract-structure-v1",
+            "basis_sha256": "18d3fcdc3f2d85661c277934b7032b3f3376535501dbd4892949de40b12ab086",
+            "score": 6606,
+            "parts": {
+              "json": 344,
+              "tests": 6059,
+              "below": 203,
+              "intents": 0
+            },
+            "form": "receiver:open-class-source-v1",
+            "thinking": false,
+            "prompt_chars": 26864,
+            "prompt_bytes": 26890,
+            "schema_included": false,
+            "conditioning": "exact_receiver_sigma",
+            "matching_successes": 1,
+            "same_form_successes": 1,
+            "sigma_reference": 4,
+            "sigma_regime": "declared_receiver_point_outcome_v1",
+            "source": "measured",
+            "reason": "independently_passed_form",
+            "num_predict": 2549,
+            "prompt_tokens_estimate": 8205,
+            "needed": 10754,
+            "rows": 1,
+            "margin": 2.0,
+            "calibration_score_range": [
+              6174,
+              6174
+            ],
+            "extrapolated_score": true,
+            "tokens_per_point": 0.3858114674441205,
+            "chars_per_token": 3.74108750450126,
+            "calibration_decisions": [
+              "53391182e47c0ffaf66c791e4fde63cc54bb9e379e0d81e72d8a621baa4c39a3"
+            ]
+          },
+          "context": {
+            "prompt_bytes": 26890,
+            "reply_tokens": 2549,
+            "minimum": 16384,
+            "maximum": 262144,
+            "num_ctx": 32768
+          },
+          "options": {
+            "temperature": 0,
+            "num_ctx": 32768,
+            "num_predict": 2549
+          },
+          "timeout_seconds": 420,
+          "transport_deadline": {
+            "seconds": 420,
+            "basis": "existing_interface_http_deadline"
+          }
+        }
+      },
+      {
+        "request_sha256": "5d56b8e963af0225d2734f0b7f88d6bad1b120961d5d45106780bde04d423313",
+        "archived": {
+          "standing": "unknown",
+          "score": 6606,
+          "thinking": false,
+          "prompt_chars": 26864,
+          "prompt_tokens": 7609,
+          "output_tokens": 1346,
+          "num_predict": 8192,
+          "num_ctx": 65536,
+          "basis_sha256": "18d3fcdc3f2d85661c277934b7032b3f3376535501dbd4892949de40b12ab086",
+          "request_sha256": "5d56b8e963af0225d2734f0b7f88d6bad1b120961d5d45106780bde04d423313",
+          "reply_sha256": "134e78a49ceb058ec3fdcbbe71e212bd38c8f85b8cb10d5df63e7ab4e96d042e",
+          "decision_sha256": "6f5f463098f85d15d4bc77b3a2e5f8a7027d42a899bad97e021f931c8087ce55",
+          "candidate_sha256": "939fd797261e8058cd187b88476b64c087372e07d22faa62aeab10a5795d0f40",
+          "grade_sha256": null,
+          "observation_sha256": "29c5424b709392a5ffb6e4e5da8f4a58fd6513c9e65e4854f0fa1b5d433bb242",
+          "sigma_reference": 4,
+          "sigma_regime": "declared_receiver_point_outcome_v1",
+          "sigma_basis_sha256": "bf6b1743837c9a34f33790d0e6c045810c6a8b0f8fcd50ac5fa000588494a774",
+          "routing_evidence": "observed_history_contradiction"
+        },
+        "counterfactual_budget": {
+          "outcome": "ready",
+          "code": "interface:budget_ready",
+          "program_sigma": {
+            "sigma": null,
+            "regime": null,
+            "why": "receiver_histories:no_admissible_program_reference"
+          },
+          "sigma": {
+            "standing": "exact",
+            "sigma": 4,
+            "lower": 4,
+            "upper": 4,
+            "distinctions": 33,
+            "regime": "declared_receiver_point_outcome_v1",
+            "basis_sha256": "bf6b1743837c9a34f33790d0e6c045810c6a8b0f8fcd50ac5fa000588494a774",
+            "scope_method": null
+          },
+          "residual_sigma": null,
+          "routing": {
+            "move": "call",
+            "basis": "finite_receiver_sigma",
+            "model": "qwen3.5-4b",
+            "form": "receiver:open-class-source-v1",
+            "thinking": false,
+            "sigma_regime": "declared_receiver_point_outcome_v1",
+            "rows": 4,
+            "eligible_rows": 4
+          },
+          "write_budget": {
+            "basis": "receiver-contract-structure-v1",
+            "basis_sha256": "18d3fcdc3f2d85661c277934b7032b3f3376535501dbd4892949de40b12ab086",
+            "score": 6606,
+            "parts": {
+              "json": 344,
+              "tests": 6059,
+              "below": 203,
+              "intents": 0
+            },
+            "form": "receiver:open-class-source-v1",
+            "thinking": false,
+            "prompt_chars": 26864,
+            "prompt_bytes": 26890,
+            "schema_included": false,
+            "conditioning": "exact_receiver_sigma",
+            "matching_successes": 1,
+            "same_form_successes": 1,
+            "sigma_reference": 4,
+            "sigma_regime": "declared_receiver_point_outcome_v1",
+            "source": "measured",
+            "reason": "independently_passed_form",
+            "num_predict": 2549,
+            "prompt_tokens_estimate": 8205,
+            "needed": 10754,
+            "rows": 1,
+            "margin": 2.0,
+            "calibration_score_range": [
+              6174,
+              6174
+            ],
+            "extrapolated_score": true,
+            "tokens_per_point": 0.3858114674441205,
+            "chars_per_token": 3.74108750450126,
+            "calibration_decisions": [
+              "53391182e47c0ffaf66c791e4fde63cc54bb9e379e0d81e72d8a621baa4c39a3"
+            ]
+          },
+          "context": {
+            "prompt_bytes": 26890,
+            "reply_tokens": 2549,
+            "minimum": 16384,
+            "maximum": 262144,
+            "num_ctx": 32768
+          },
+          "options": {
+            "temperature": 0,
+            "num_ctx": 32768,
+            "num_predict": 2549
+          },
+          "timeout_seconds": 420,
+          "transport_deadline": {
+            "seconds": 420,
+            "basis": "existing_interface_http_deadline"
+          }
+        }
+      },
+      {
+        "request_sha256": "973565f75702722deea758046969a6f88c63fb6d91bde869bbaf0f5324520960",
+        "archived": {
+          "standing": "unknown",
+          "score": 6606,
+          "thinking": false,
+          "prompt_chars": 26864,
+          "prompt_tokens": 7609,
+          "output_tokens": 1346,
+          "num_predict": 8192,
+          "num_ctx": 65536,
+          "basis_sha256": "18d3fcdc3f2d85661c277934b7032b3f3376535501dbd4892949de40b12ab086",
+          "request_sha256": "973565f75702722deea758046969a6f88c63fb6d91bde869bbaf0f5324520960",
+          "reply_sha256": "134e78a49ceb058ec3fdcbbe71e212bd38c8f85b8cb10d5df63e7ab4e96d042e",
+          "decision_sha256": "26fbc4cdb487199f70feb44f5cf5289f1a7eacbf2298b532324ae85e90c274fc",
+          "candidate_sha256": "939fd797261e8058cd187b88476b64c087372e07d22faa62aeab10a5795d0f40",
+          "grade_sha256": null,
+          "observation_sha256": "89371b759fbe5073dfadaa0b23badaa9952421d539a9c79892499f0bd2e704dc",
+          "sigma_reference": 4,
+          "sigma_regime": "declared_receiver_point_outcome_v1",
+          "sigma_basis_sha256": "bf6b1743837c9a34f33790d0e6c045810c6a8b0f8fcd50ac5fa000588494a774",
+          "routing_evidence": "observed_history_contradiction"
+        },
+        "counterfactual_budget": {
+          "outcome": "ready",
+          "code": "interface:budget_ready",
+          "program_sigma": {
+            "sigma": null,
+            "regime": null,
+            "why": "receiver_histories:no_admissible_program_reference"
+          },
+          "sigma": {
+            "standing": "exact",
+            "sigma": 4,
+            "lower": 4,
+            "upper": 4,
+            "distinctions": 33,
+            "regime": "declared_receiver_point_outcome_v1",
+            "basis_sha256": "bf6b1743837c9a34f33790d0e6c045810c6a8b0f8fcd50ac5fa000588494a774",
+            "scope_method": null
+          },
+          "residual_sigma": null,
+          "routing": {
+            "move": "call",
+            "basis": "finite_receiver_sigma",
+            "model": "qwen3.5-4b",
+            "form": "receiver:open-class-source-v1",
+            "thinking": false,
+            "sigma_regime": "declared_receiver_point_outcome_v1",
+            "rows": 4,
+            "eligible_rows": 4
+          },
+          "write_budget": {
+            "basis": "receiver-contract-structure-v1",
+            "basis_sha256": "18d3fcdc3f2d85661c277934b7032b3f3376535501dbd4892949de40b12ab086",
+            "score": 6606,
+            "parts": {
+              "json": 344,
+              "tests": 6059,
+              "below": 203,
+              "intents": 0
+            },
+            "form": "receiver:open-class-source-v1",
+            "thinking": false,
+            "prompt_chars": 26864,
+            "prompt_bytes": 26890,
+            "schema_included": false,
+            "conditioning": "exact_receiver_sigma",
+            "matching_successes": 1,
+            "same_form_successes": 1,
+            "sigma_reference": 4,
+            "sigma_regime": "declared_receiver_point_outcome_v1",
+            "source": "measured",
+            "reason": "independently_passed_form",
+            "num_predict": 2549,
+            "prompt_tokens_estimate": 8205,
+            "needed": 10754,
+            "rows": 1,
+            "margin": 2.0,
+            "calibration_score_range": [
+              6174,
+              6174
+            ],
+            "extrapolated_score": true,
+            "tokens_per_point": 0.3858114674441205,
+            "chars_per_token": 3.74108750450126,
+            "calibration_decisions": [
+              "53391182e47c0ffaf66c791e4fde63cc54bb9e379e0d81e72d8a621baa4c39a3"
+            ]
+          },
+          "context": {
+            "prompt_bytes": 26890,
+            "reply_tokens": 2549,
+            "minimum": 16384,
+            "maximum": 262144,
+            "num_ctx": 32768
+          },
+          "options": {
+            "temperature": 0,
+            "num_ctx": 32768,
+            "num_predict": 2549
+          },
+          "timeout_seconds": 420,
+          "transport_deadline": {
+            "seconds": 420,
+            "basis": "existing_interface_http_deadline"
+          }
+        }
+      },
+      {
+        "request_sha256": "de67a03219e26ccd1ecc0655f94feff9ea6afaf981ba819e38ab6e535c2b6a4f",
+        "archived": {
+          "standing": "unknown",
+          "score": 6606,
+          "thinking": false,
+          "prompt_chars": 26864,
+          "prompt_tokens": 7609,
+          "output_tokens": 1346,
+          "num_predict": 8192,
+          "num_ctx": 65536,
+          "basis_sha256": "18d3fcdc3f2d85661c277934b7032b3f3376535501dbd4892949de40b12ab086",
+          "request_sha256": "de67a03219e26ccd1ecc0655f94feff9ea6afaf981ba819e38ab6e535c2b6a4f",
+          "reply_sha256": "134e78a49ceb058ec3fdcbbe71e212bd38c8f85b8cb10d5df63e7ab4e96d042e",
+          "decision_sha256": "c9da128fd822bf7f22e465f324f0d714bffeeae70b10e9df8734d0cd69eff838",
+          "candidate_sha256": "939fd797261e8058cd187b88476b64c087372e07d22faa62aeab10a5795d0f40",
+          "grade_sha256": null,
+          "observation_sha256": "3a136a0dc89e0f322804ac6a91f293aee9bc8d8b427d2e13464dd7790c52256b",
+          "sigma_reference": 4,
+          "sigma_regime": "declared_receiver_point_outcome_v1",
+          "sigma_basis_sha256": "bf6b1743837c9a34f33790d0e6c045810c6a8b0f8fcd50ac5fa000588494a774",
+          "routing_evidence": "observed_history_contradiction"
+        },
+        "counterfactual_budget": {
+          "outcome": "ready",
+          "code": "interface:budget_ready",
+          "program_sigma": {
+            "sigma": null,
+            "regime": null,
+            "why": "receiver_histories:no_admissible_program_reference"
+          },
+          "sigma": {
+            "standing": "exact",
+            "sigma": 4,
+            "lower": 4,
+            "upper": 4,
+            "distinctions": 33,
+            "regime": "declared_receiver_point_outcome_v1",
+            "basis_sha256": "bf6b1743837c9a34f33790d0e6c045810c6a8b0f8fcd50ac5fa000588494a774",
+            "scope_method": null
+          },
+          "residual_sigma": null,
+          "routing": {
+            "move": "call",
+            "basis": "finite_receiver_sigma",
+            "model": "qwen3.5-4b",
+            "form": "receiver:open-class-source-v1",
+            "thinking": false,
+            "sigma_regime": "declared_receiver_point_outcome_v1",
+            "rows": 4,
+            "eligible_rows": 4
+          },
+          "write_budget": {
+            "basis": "receiver-contract-structure-v1",
+            "basis_sha256": "18d3fcdc3f2d85661c277934b7032b3f3376535501dbd4892949de40b12ab086",
+            "score": 6606,
+            "parts": {
+              "json": 344,
+              "tests": 6059,
+              "below": 203,
+              "intents": 0
+            },
+            "form": "receiver:open-class-source-v1",
+            "thinking": false,
+            "prompt_chars": 26864,
+            "prompt_bytes": 26890,
+            "schema_included": false,
+            "conditioning": "exact_receiver_sigma",
+            "matching_successes": 1,
+            "same_form_successes": 1,
+            "sigma_reference": 4,
+            "sigma_regime": "declared_receiver_point_outcome_v1",
+            "source": "measured",
+            "reason": "independently_passed_form",
+            "num_predict": 2549,
+            "prompt_tokens_estimate": 8205,
+            "needed": 10754,
+            "rows": 1,
+            "margin": 2.0,
+            "calibration_score_range": [
+              6174,
+              6174
+            ],
+            "extrapolated_score": true,
+            "tokens_per_point": 0.3858114674441205,
+            "chars_per_token": 3.74108750450126,
+            "calibration_decisions": [
+              "53391182e47c0ffaf66c791e4fde63cc54bb9e379e0d81e72d8a621baa4c39a3"
+            ]
+          },
+          "context": {
+            "prompt_bytes": 26890,
+            "reply_tokens": 2549,
+            "minimum": 16384,
+            "maximum": 262144,
+            "num_ctx": 32768
+          },
+          "options": {
+            "temperature": 0,
+            "num_ctx": 32768,
+            "num_predict": 2549
+          },
+          "timeout_seconds": 420,
+          "transport_deadline": {
+            "seconds": 420,
+            "basis": "existing_interface_http_deadline"
+          }
+        }
+      },
+      {
+        "request_sha256": "b457897dd95f4da36aee5ce0f2edaa2fc2b20ee69e0f7834c595dca9d64d2a75",
+        "archived": {
+          "standing": "passed",
+          "score": 1769,
+          "thinking": true,
+          "prompt_chars": 4329,
+          "prompt_tokens": 1188,
+          "output_tokens": 697,
+          "num_predict": 8192,
+          "num_ctx": 32768,
+          "basis_sha256": "3596e16332c909918b48435f843e3067d407048bfbb416401662a8811a6cb2a2",
+          "request_sha256": "b457897dd95f4da36aee5ce0f2edaa2fc2b20ee69e0f7834c595dca9d64d2a75",
+          "reply_sha256": "512062e6af2ec6738194f95c89e1436b7a6a5c9df55ac5cec759274f6b97efef",
+          "decision_sha256": "fe7159ff545d78cf21f414c2d0dc243dac682390c0c5637fdd08cdd9c011ae7c",
+          "candidate_sha256": "d9bf349ce4ac7737cb1dde02b8ca96313d7e61b5a0f1ddfdabd65f8f5a70a23b",
+          "grade_sha256": "ad15984ce94b6d8f78cd0d962a9ed2d8bf83d5cdbca4217e3158a4b8c73c59a1",
+          "observation_sha256": "742c7fce01629b21ccf11e2e03fb58fd9f7291693d6c03a037a277c7262ccbad",
+          "sigma_reference": 1,
+          "sigma_regime": "declared_receiver_point_outcome_v1",
+          "sigma_basis_sha256": "a0f374437351a93f40e0c287a8a58cf57e35bd4d8f85f65b821e960f14c9d1d6",
+          "routing_evidence": "independent_grade"
+        },
+        "counterfactual_budget": {
+          "outcome": "ready",
+          "code": "interface:budget_ready",
+          "program_sigma": {
+            "sigma": null,
+            "regime": null,
+            "why": "receiver_histories:no_admissible_program_reference"
+          },
+          "sigma": {
+            "standing": "exact",
+            "sigma": 1,
+            "lower": 1,
+            "upper": 1,
+            "distinctions": 6,
+            "regime": "declared_receiver_point_outcome_v1",
+            "basis_sha256": "a0f374437351a93f40e0c287a8a58cf57e35bd4d8f85f65b821e960f14c9d1d6",
+            "scope_method": null
+          },
+          "residual_sigma": null,
+          "routing": {
+            "move": "call",
+            "basis": "finite_receiver_sigma",
+            "model": "qwen3.5-4b",
+            "form": "receiver:open-class-source-v1",
+            "thinking": true,
+            "sigma_regime": "declared_receiver_point_outcome_v1",
+            "rows": 29,
+            "eligible_rows": 29
+          },
+          "write_budget": {
+            "basis": "receiver-contract-structure-v1",
+            "basis_sha256": "3596e16332c909918b48435f843e3067d407048bfbb416401662a8811a6cb2a2",
+            "score": 1769,
+            "parts": {
+              "json": 61,
+              "tests": 1602,
+              "below": 106,
+              "intents": 0
+            },
+            "form": "receiver:open-class-source-v1",
+            "thinking": true,
+            "prompt_chars": 4329,
+            "prompt_bytes": 4333,
+            "schema_included": false,
+            "conditioning": "exact_receiver_sigma",
+            "matching_successes": 5,
+            "same_form_successes": 14,
+            "sigma_reference": 1,
+            "sigma_regime": "declared_receiver_point_outcome_v1",
+            "source": "measured",
+            "reason": "independently_passed_form",
+            "num_predict": 1932,
+            "prompt_tokens_estimate": 2267,
+            "needed": 4199,
+            "rows": 5,
+            "margin": 2.0,
+            "calibration_score_range": [
+              1616,
+              1769
+            ],
+            "extrapolated_score": false,
+            "tokens_per_point": 1.0915841584158417,
+            "chars_per_token": 3.4830409356725145,
+            "calibration_decisions": [
+              "f58ba2d0a1d41699bad5acd03f518ba85c41d341ae52c9a2d54516ec8353ab98",
+              "9e9c4d39d33e304a8b129c91e51f958b6dc0e18fbb777a9368b014d52ba84468",
+              "950b009aa339ae6b04739355c2f0fd1a8eb9546098bdd6b7eca7933cf3798513",
+              "008c04a39fa04b69e3687882f066fd6100f1ff3fa1bd10fe2528dafbb0bcb01a",
+              "2df400b0675d67161fbda569ecdf89fce1b58ffd27906f494b26425edf34ca7e"
+            ]
+          },
+          "context": {
+            "prompt_bytes": 4333,
+            "reply_tokens": 1932,
+            "minimum": 16384,
+            "maximum": 262144,
+            "num_ctx": 16384
+          },
+          "options": {
+            "temperature": 0,
+            "num_ctx": 16384,
+            "num_predict": 1932
+          },
+          "timeout_seconds": 420,
+          "transport_deadline": {
+            "seconds": 420,
+            "basis": "existing_interface_http_deadline"
+          }
+        }
+      },
+      {
+        "request_sha256": "92c5355b4840391cb6b7841f92758cb600a34f7465683f2cfbf63ae691eecf46",
+        "archived": {
+          "standing": "passed",
+          "score": 3502,
+          "thinking": true,
+          "prompt_chars": 8865,
+          "prompt_tokens": 2507,
+          "output_tokens": 746,
+          "num_predict": 8192,
+          "num_ctx": 32768,
+          "basis_sha256": "e935d3c11fa272a8c0fc5e33b38f025352e4ed2ecd0dadc43ddf26fc91e01ed7",
+          "request_sha256": "92c5355b4840391cb6b7841f92758cb600a34f7465683f2cfbf63ae691eecf46",
+          "reply_sha256": "e4d74c226515afe2f7c9dd611bdab07f6ab310b8d2178499594f7f22c7268604",
+          "decision_sha256": "43e76a34a91d0698029c214fba0ee4fef4a198ab610c4c2dcc0afe9b18fa80c3",
+          "candidate_sha256": "c2e6a74b9542b07e6b8a8f3018ecb6bc3d3f7845dd491611dcc69a4004ebd8a7",
+          "grade_sha256": "b138df65ff2e30e59e8bcf26ef10580b01979f11134f2d935ce5874a89479680",
+          "observation_sha256": "bdccfad0c6b58828c837b250d45a66b32fa188a8ede305c13fe59edceb30a523",
+          "sigma_reference": 2,
+          "sigma_regime": "declared_receiver_point_outcome_v1",
+          "sigma_basis_sha256": "06e7f691533368c8b8beeb914b24ec0977bc6c4605bd43470e3092189fe81d11",
+          "routing_evidence": "independent_grade"
+        },
+        "counterfactual_budget": {
+          "outcome": "ready",
+          "code": "interface:budget_ready",
+          "program_sigma": {
+            "sigma": null,
+            "regime": null,
+            "why": "receiver_histories:no_admissible_program_reference"
+          },
+          "sigma": {
+            "standing": "exact",
+            "sigma": 2,
+            "lower": 2,
+            "upper": 2,
+            "distinctions": 15,
+            "regime": "declared_receiver_point_outcome_v1",
+            "basis_sha256": "06e7f691533368c8b8beeb914b24ec0977bc6c4605bd43470e3092189fe81d11",
+            "scope_method": null
+          },
+          "residual_sigma": null,
+          "routing": {
+            "move": "call",
+            "basis": "finite_receiver_sigma",
+            "model": "qwen3.5-4b",
+            "form": "receiver:open-class-source-v1",
+            "thinking": true,
+            "sigma_regime": "declared_receiver_point_outcome_v1",
+            "rows": 29,
+            "eligible_rows": 24
+          },
+          "write_budget": {
+            "basis": "receiver-contract-structure-v1",
+            "basis_sha256": "e935d3c11fa272a8c0fc5e33b38f025352e4ed2ecd0dadc43ddf26fc91e01ed7",
+            "score": 3502,
+            "parts": {
+              "json": 126,
+              "tests": 3270,
+              "below": 106,
+              "intents": 0
+            },
+            "form": "receiver:open-class-source-v1",
+            "thinking": true,
+            "prompt_chars": 8865,
+            "prompt_bytes": 8871,
+            "schema_included": false,
+            "conditioning": "exact_receiver_sigma",
+            "matching_successes": 4,
+            "same_form_successes": 14,
+            "sigma_reference": 2,
+            "sigma_regime": "declared_receiver_point_outcome_v1",
+            "source": "measured",
+            "reason": "independently_passed_form",
+            "num_predict": 2377,
+            "prompt_tokens_estimate": 3598,
+            "needed": 5975,
+            "rows": 4,
+            "margin": 2.0,
+            "calibration_score_range": [
+              3256,
+              3502
+            ],
+            "extrapolated_score": false,
+            "tokens_per_point": 0.6787469287469288,
+            "chars_per_token": 3.4447191805015898,
+            "calibration_decisions": [
+              "f64c0916caf4ebb860c7905e972057a2dc41b96280e5fc768902faebf0e4e8ae",
+              "ddda24459c30147c2bea8f48ff03c246329941a7329cccb4743320c379f2599f",
+              "2792c731d357809f125dd5911dd7700a72566427e2c4183286b594b345060afd",
+              "0dd2d4a6703aaafe8cbf6935d5a5cc926bfbcc6cd600d159fb9e4aeb6d698ea6"
+            ]
+          },
+          "context": {
+            "prompt_bytes": 8871,
+            "reply_tokens": 2377,
+            "minimum": 16384,
+            "maximum": 262144,
+            "num_ctx": 16384
+          },
+          "options": {
+            "temperature": 0,
+            "num_ctx": 16384,
+            "num_predict": 2377
+          },
+          "timeout_seconds": 420,
+          "transport_deadline": {
+            "seconds": 420,
+            "basis": "existing_interface_http_deadline"
+          }
+        }
+      },
+      {
+        "request_sha256": "34ff1aa99adc6774d107f77ecbefe5800b44c8c08e35e9e338bd840759385822",
+        "archived": {
+          "standing": "passed",
+          "score": 4770,
+          "thinking": true,
+          "prompt_chars": 10025,
+          "prompt_tokens": 2866,
+          "output_tokens": 2144,
+          "num_predict": 8192,
+          "num_ctx": 32768,
+          "basis_sha256": "791bc75243aced8309e2c69f21b7bd2b6d5d2effc0b59654e8e13e4309564e54",
+          "request_sha256": "34ff1aa99adc6774d107f77ecbefe5800b44c8c08e35e9e338bd840759385822",
+          "reply_sha256": "44764f0090f5a6c650b3cb36697bf02ffa87db27d49f2feacd7f469393674600",
+          "decision_sha256": "d9c7ee246cbdb079fdc9db6f91f4045b71e1df49f02d2847b07bd890abd2d3ad",
+          "candidate_sha256": "850ed2b7c87f38d782a26628e2f3ec5dea72a23dea65b69b1a89bb83ccc57bd1",
+          "grade_sha256": "a9159ab1e49b3bff93a2bc3d485325ffb512608f243081b6933a40b603f83bf2",
+          "observation_sha256": "fcc867397339a5e7ba7cdc01e578ada3633ede72f2e1bb652e413948468b99bf",
+          "sigma_reference": 3,
+          "sigma_regime": "declared_receiver_point_outcome_v1",
+          "sigma_basis_sha256": "4069d45ae156fe9764ae06ae6a120a94dfc4c46245e852bac26a7ee9dcb0d05f",
+          "routing_evidence": "independent_grade"
+        },
+        "counterfactual_budget": {
+          "outcome": "ready",
+          "code": "interface:budget_ready",
+          "program_sigma": {
+            "sigma": null,
+            "regime": null,
+            "why": "receiver_histories:no_admissible_program_reference"
+          },
+          "sigma": {
+            "standing": "exact",
+            "sigma": 3,
+            "lower": 3,
+            "upper": 3,
+            "distinctions": 23,
+            "regime": "declared_receiver_point_outcome_v1",
+            "basis_sha256": "4069d45ae156fe9764ae06ae6a120a94dfc4c46245e852bac26a7ee9dcb0d05f",
+            "scope_method": null
+          },
+          "residual_sigma": null,
+          "routing": {
+            "move": "call",
+            "basis": "finite_receiver_sigma",
+            "model": "qwen3.5-4b",
+            "form": "receiver:open-class-source-v1",
+            "thinking": true,
+            "sigma_regime": "declared_receiver_point_outcome_v1",
+            "rows": 29,
+            "eligible_rows": 20
+          },
+          "write_budget": {
+            "basis": "receiver-contract-structure-v1",
+            "basis_sha256": "791bc75243aced8309e2c69f21b7bd2b6d5d2effc0b59654e8e13e4309564e54",
+            "score": 4770,
+            "parts": {
+              "json": 198,
+              "tests": 4466,
+              "below": 106,
+              "intents": 0
+            },
+            "form": "receiver:open-class-source-v1",
+            "thinking": true,
+            "prompt_chars": 10025,
+            "prompt_bytes": 10039,
+            "schema_included": false,
+            "conditioning": "exact_receiver_sigma",
+            "matching_successes": 4,
+            "same_form_successes": 14,
+            "sigma_reference": 3,
+            "sigma_regime": "declared_receiver_point_outcome_v1",
+            "source": "measured",
+            "reason": "independently_passed_form",
+            "num_predict": 4288,
+            "prompt_tokens_estimate": 3944,
+            "needed": 8232,
+            "rows": 4,
+            "margin": 2.0,
+            "calibration_score_range": [
+              4770,
+              4900
+            ],
+            "extrapolated_score": false,
+            "tokens_per_point": 0.8989517819706498,
+            "chars_per_token": 3.4339186691312387,
+            "calibration_decisions": [
+              "98bdf08a7477ff10d286f20858c70124577535fcb2b126588ebfe5593474aa2e",
+              "c35bdd69d7c90a061ffb781fcf9876b15ce4dc5d64f14d7d76a164d0133b5d14",
+              "1778263a03eeca43a143e9bf45751775666c19948b81c3125884ac2f9b8e8ff2",
+              "db00aa9b9957bd986e7bf4a5bc0b8eae72cb39debfa1eaef25419f4774534b82"
+            ]
+          },
+          "context": {
+            "prompt_bytes": 10039,
+            "reply_tokens": 4288,
+            "minimum": 16384,
+            "maximum": 262144,
+            "num_ctx": 16384
+          },
+          "options": {
+            "temperature": 0,
+            "num_ctx": 16384,
+            "num_predict": 4288
+          },
+          "timeout_seconds": 420,
+          "transport_deadline": {
+            "seconds": 420,
+            "basis": "existing_interface_http_deadline"
+          }
+        }
+      },
+      {
+        "request_sha256": "7aa4ff342d3767a2405549b9c39d734379d846a38ebada2190e24af9d0fc9860",
+        "archived": {
+          "standing": "unknown",
+          "score": 6174,
+          "thinking": true,
+          "prompt_chars": 16012,
+          "prompt_tokens": 4531,
+          "output_tokens": 1716,
+          "num_predict": 8192,
+          "num_ctx": 32768,
+          "basis_sha256": "6b7a3bc2e21202592d106176237dda385e6344aff327a60bb392968cbd8f5e9c",
+          "request_sha256": "7aa4ff342d3767a2405549b9c39d734379d846a38ebada2190e24af9d0fc9860",
+          "reply_sha256": "8c601b3798b13ed59c59bbbcaeb4a50e4cfd938f1a90db0b644a997aacb4374a",
+          "decision_sha256": "32bbeb02c789d2ccb58021e251d88013c12e40ffa82496ae8c068108a5c6d7c1",
+          "candidate_sha256": "57ccd8b06f8f96ec393d5cbb747f90ecfcda49f91bbc98f710d36b7b0a7c448e",
+          "grade_sha256": null,
+          "observation_sha256": "e218c844abd437a67c9c4896e89dd76aa4fbf0cc42362d70ffad1615302414ae",
+          "sigma_reference": 4,
+          "sigma_regime": "declared_receiver_point_outcome_v1",
+          "sigma_basis_sha256": "4ddbcec743312bc9929cb3bc7402eb8ff1303f712eb105d5ba9f0ad8b8fbd893",
+          "routing_evidence": "observed_history_contradiction"
+        },
+        "counterfactual_budget": {
+          "outcome": "ready",
+          "code": "interface:budget_ready",
+          "program_sigma": {
+            "sigma": null,
+            "regime": null,
+            "why": "receiver_histories:no_admissible_program_reference"
+          },
+          "sigma": {
+            "standing": "exact",
+            "sigma": 4,
+            "lower": 4,
+            "upper": 4,
+            "distinctions": 33,
+            "regime": "declared_receiver_point_outcome_v1",
+            "basis_sha256": "4ddbcec743312bc9929cb3bc7402eb8ff1303f712eb105d5ba9f0ad8b8fbd893",
+            "scope_method": null
+          },
+          "residual_sigma": null,
+          "routing": {
+            "move": "call",
+            "basis": "finite_receiver_sigma",
+            "model": "qwen3.5-4b",
+            "form": "receiver:open-class-source-v1",
+            "thinking": true,
+            "sigma_regime": "declared_receiver_point_outcome_v1",
+            "rows": 29,
+            "eligible_rows": 16
+          },
+          "write_budget": {
+            "basis": "receiver-contract-structure-v1",
+            "basis_sha256": "6b7a3bc2e21202592d106176237dda385e6344aff327a60bb392968cbd8f5e9c",
+            "score": 6174,
+            "parts": {
+              "json": 281,
+              "tests": 5787,
+              "below": 106,
+              "intents": 0
+            },
+            "form": "receiver:open-class-source-v1",
+            "thinking": true,
+            "prompt_chars": 16012,
+            "prompt_bytes": 16030,
+            "schema_included": false,
+            "conditioning": "exact_receiver_sigma",
+            "matching_successes": 1,
+            "same_form_successes": 14,
+            "sigma_reference": 4,
+            "sigma_regime": "declared_receiver_point_outcome_v1",
+            "source": "measured",
+            "reason": "independently_passed_form",
+            "num_predict": 6794,
+            "prompt_tokens_estimate": 5534,
+            "needed": 12328,
+            "rows": 1,
+            "margin": 2.0,
+            "calibration_score_range": [
+              6174,
+              6174
+            ],
+            "extrapolated_score": false,
+            "tokens_per_point": 1.100421120829284,
+            "chars_per_token": 3.5505119453924916,
+            "calibration_decisions": [
+              "67c33d3a9948b20abe1903ffba804347b946f471c7bf7f4fefabaed6faff6a10"
+            ]
+          },
+          "context": {
+            "prompt_bytes": 16030,
+            "reply_tokens": 6794,
+            "minimum": 16384,
+            "maximum": 262144,
+            "num_ctx": 32768
+          },
+          "options": {
+            "temperature": 0,
+            "num_ctx": 32768,
+            "num_predict": 6794
+          },
+          "timeout_seconds": 420,
+          "transport_deadline": {
+            "seconds": 420,
+            "basis": "existing_interface_http_deadline"
+          }
+        }
+      },
+      {
+        "request_sha256": "fd483c28ca7c821b0bbf0bd2940c768e3a5431dad1df0663348d1e316fc03fb2",
+        "archived": {
+          "standing": "unknown",
+          "score": 6174,
+          "thinking": true,
+          "prompt_chars": 20791,
+          "prompt_tokens": 5857,
+          "output_tokens": 1612,
+          "num_predict": 8192,
+          "num_ctx": 32768,
+          "basis_sha256": "6b7a3bc2e21202592d106176237dda385e6344aff327a60bb392968cbd8f5e9c",
+          "request_sha256": "fd483c28ca7c821b0bbf0bd2940c768e3a5431dad1df0663348d1e316fc03fb2",
+          "reply_sha256": "2bfc5504337a1c22fafac7873a008e5fddedc0493c731f4eefc6a1838c5c04d3",
+          "decision_sha256": "6c374fbc8694db68330a9596f8c731ac691701446c6aca447ef9e498c5fe60bc",
+          "candidate_sha256": "b7efcd4ff820a2bd2bfc43d69d9e4d2908e70f9b42fc735a926cde9c6f9bcf78",
+          "grade_sha256": null,
+          "observation_sha256": "4cda7ae37c6f58d86d3b3893fb62341f8dd3356a80b5af49a50e992454e71da9",
+          "sigma_reference": 4,
+          "sigma_regime": "declared_receiver_point_outcome_v1",
+          "sigma_basis_sha256": "4ddbcec743312bc9929cb3bc7402eb8ff1303f712eb105d5ba9f0ad8b8fbd893",
+          "routing_evidence": "observed_history_contradiction"
+        },
+        "counterfactual_budget": {
+          "outcome": "ready",
+          "code": "interface:budget_ready",
+          "program_sigma": {
+            "sigma": null,
+            "regime": null,
+            "why": "receiver_histories:no_admissible_program_reference"
+          },
+          "sigma": {
+            "standing": "exact",
+            "sigma": 4,
+            "lower": 4,
+            "upper": 4,
+            "distinctions": 33,
+            "regime": "declared_receiver_point_outcome_v1",
+            "basis_sha256": "4ddbcec743312bc9929cb3bc7402eb8ff1303f712eb105d5ba9f0ad8b8fbd893",
+            "scope_method": null
+          },
+          "residual_sigma": null,
+          "routing": {
+            "move": "call",
+            "basis": "finite_receiver_sigma",
+            "model": "qwen3.5-4b",
+            "form": "receiver:open-class-source-v1",
+            "thinking": true,
+            "sigma_regime": "declared_receiver_point_outcome_v1",
+            "rows": 29,
+            "eligible_rows": 16
+          },
+          "write_budget": {
+            "basis": "receiver-contract-structure-v1",
+            "basis_sha256": "6b7a3bc2e21202592d106176237dda385e6344aff327a60bb392968cbd8f5e9c",
+            "score": 6174,
+            "parts": {
+              "json": 281,
+              "tests": 5787,
+              "below": 106,
+              "intents": 0
+            },
+            "form": "receiver:open-class-source-v1",
+            "thinking": true,
+            "prompt_chars": 20791,
+            "prompt_bytes": 20809,
+            "schema_included": false,
+            "conditioning": "exact_receiver_sigma",
+            "matching_successes": 1,
+            "same_form_successes": 14,
+            "sigma_reference": 4,
+            "sigma_regime": "declared_receiver_point_outcome_v1",
+            "source": "measured",
+            "reason": "independently_passed_form",
+            "num_predict": 6794,
+            "prompt_tokens_estimate": 6880,
+            "needed": 13674,
+            "rows": 1,
+            "margin": 2.0,
+            "calibration_score_range": [
+              6174,
+              6174
+            ],
+            "extrapolated_score": false,
+            "tokens_per_point": 1.100421120829284,
+            "chars_per_token": 3.5505119453924916,
+            "calibration_decisions": [
+              "67c33d3a9948b20abe1903ffba804347b946f471c7bf7f4fefabaed6faff6a10"
+            ]
+          },
+          "context": {
+            "prompt_bytes": 20809,
+            "reply_tokens": 6794,
+            "minimum": 16384,
+            "maximum": 262144,
+            "num_ctx": 32768
+          },
+          "options": {
+            "temperature": 0,
+            "num_ctx": 32768,
+            "num_predict": 6794
+          },
+          "timeout_seconds": 420,
+          "transport_deadline": {
+            "seconds": 420,
+            "basis": "existing_interface_http_deadline"
+          }
+        }
+      },
+      {
+        "request_sha256": "dbd8a1f81c30625949074df0151db55c19a403c3e98758bf860cc0b165a6d029",
+        "archived": {
+          "standing": "length",
+          "score": 6174,
+          "thinking": true,
+          "prompt_chars": 21404,
+          "prompt_tokens": 5973,
+          "output_tokens": 8192,
+          "num_predict": 8192,
+          "num_ctx": 32768,
+          "basis_sha256": "6b7a3bc2e21202592d106176237dda385e6344aff327a60bb392968cbd8f5e9c",
+          "request_sha256": "dbd8a1f81c30625949074df0151db55c19a403c3e98758bf860cc0b165a6d029",
+          "reply_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "decision_sha256": "75acc02d192850336eac3143b7b59afb5c74c8120c0f32b3cd7d2e90830aaa6d",
+          "candidate_sha256": null,
+          "grade_sha256": null,
+          "observation_sha256": null,
+          "sigma_reference": 4,
+          "sigma_regime": "declared_receiver_point_outcome_v1",
+          "sigma_basis_sha256": "4ddbcec743312bc9929cb3bc7402eb8ff1303f712eb105d5ba9f0ad8b8fbd893",
+          "routing_evidence": "no_vote"
+        },
+        "counterfactual_budget": {
+          "outcome": "ready",
+          "code": "interface:budget_ready",
+          "program_sigma": {
+            "sigma": null,
+            "regime": null,
+            "why": "receiver_histories:no_admissible_program_reference"
+          },
+          "sigma": {
+            "standing": "exact",
+            "sigma": 4,
+            "lower": 4,
+            "upper": 4,
+            "distinctions": 33,
+            "regime": "declared_receiver_point_outcome_v1",
+            "basis_sha256": "4ddbcec743312bc9929cb3bc7402eb8ff1303f712eb105d5ba9f0ad8b8fbd893",
+            "scope_method": null
+          },
+          "residual_sigma": null,
+          "routing": {
+            "move": "call",
+            "basis": "finite_receiver_sigma",
+            "model": "qwen3.5-4b",
+            "form": "receiver:open-class-source-v1",
+            "thinking": true,
+            "sigma_regime": "declared_receiver_point_outcome_v1",
+            "rows": 29,
+            "eligible_rows": 16
+          },
+          "write_budget": {
+            "basis": "receiver-contract-structure-v1",
+            "basis_sha256": "6b7a3bc2e21202592d106176237dda385e6344aff327a60bb392968cbd8f5e9c",
+            "score": 6174,
+            "parts": {
+              "json": 281,
+              "tests": 5787,
+              "below": 106,
+              "intents": 0
+            },
+            "form": "receiver:open-class-source-v1",
+            "thinking": true,
+            "prompt_chars": 21404,
+            "prompt_bytes": 21422,
+            "schema_included": false,
+            "conditioning": "exact_receiver_sigma",
+            "matching_successes": 1,
+            "same_form_successes": 14,
+            "sigma_reference": 4,
+            "sigma_regime": "declared_receiver_point_outcome_v1",
+            "source": "measured",
+            "reason": "independently_passed_form",
+            "num_predict": 6794,
+            "prompt_tokens_estimate": 7053,
+            "needed": 13847,
+            "rows": 1,
+            "margin": 2.0,
+            "calibration_score_range": [
+              6174,
+              6174
+            ],
+            "extrapolated_score": false,
+            "tokens_per_point": 1.100421120829284,
+            "chars_per_token": 3.5505119453924916,
+            "calibration_decisions": [
+              "67c33d3a9948b20abe1903ffba804347b946f471c7bf7f4fefabaed6faff6a10"
+            ]
+          },
+          "context": {
+            "prompt_bytes": 21422,
+            "reply_tokens": 6794,
+            "minimum": 16384,
+            "maximum": 262144,
+            "num_ctx": 32768
+          },
+          "options": {
+            "temperature": 0,
+            "num_ctx": 32768,
+            "num_predict": 6794
+          },
+          "timeout_seconds": 420,
+          "transport_deadline": {
+            "seconds": 420,
+            "basis": "existing_interface_http_deadline"
+          }
+        }
+      },
+      {
+        "request_sha256": "9cdbc48209d6b4e27197d537336ade31d590a80b26a018ffc2ac5a9fdcc281b4",
+        "archived": {
+          "standing": "unknown",
+          "score": 6174,
+          "thinking": false,
+          "prompt_chars": 21637,
+          "prompt_tokens": 6026,
+          "output_tokens": 1017,
+          "num_predict": 8192,
+          "num_ctx": 32768,
+          "basis_sha256": "6b7a3bc2e21202592d106176237dda385e6344aff327a60bb392968cbd8f5e9c",
+          "request_sha256": "9cdbc48209d6b4e27197d537336ade31d590a80b26a018ffc2ac5a9fdcc281b4",
+          "reply_sha256": "aa5842d5efda131ddc8c2c01466dcae6f759c007382842befb8ef59e96cea96d",
+          "decision_sha256": "855835d93e110d0c5d1fd8f1edf4fe13dbe87e7d250d419a97c9ca30dcaabe1e",
+          "candidate_sha256": "b7efcd4ff820a2bd2bfc43d69d9e4d2908e70f9b42fc735a926cde9c6f9bcf78",
+          "grade_sha256": null,
+          "observation_sha256": "60f9457df058fe3c79bffd17321bcd32ca307094205beef5f4e2dd5166c9f1c8",
+          "sigma_reference": 4,
+          "sigma_regime": "declared_receiver_point_outcome_v1",
+          "sigma_basis_sha256": "4ddbcec743312bc9929cb3bc7402eb8ff1303f712eb105d5ba9f0ad8b8fbd893",
+          "routing_evidence": "observed_history_contradiction"
+        },
+        "counterfactual_budget": {
+          "outcome": "ready",
+          "code": "interface:budget_ready",
+          "program_sigma": {
+            "sigma": null,
+            "regime": null,
+            "why": "receiver_histories:no_admissible_program_reference"
+          },
+          "sigma": {
+            "standing": "exact",
+            "sigma": 4,
+            "lower": 4,
+            "upper": 4,
+            "distinctions": 33,
+            "regime": "declared_receiver_point_outcome_v1",
+            "basis_sha256": "4ddbcec743312bc9929cb3bc7402eb8ff1303f712eb105d5ba9f0ad8b8fbd893",
+            "scope_method": null
+          },
+          "residual_sigma": null,
+          "routing": {
+            "move": "call",
+            "basis": "finite_receiver_sigma",
+            "model": "qwen3.5-4b",
+            "form": "receiver:open-class-source-v1",
+            "thinking": false,
+            "sigma_regime": "declared_receiver_point_outcome_v1",
+            "rows": 4,
+            "eligible_rows": 4
+          },
+          "write_budget": {
+            "basis": "receiver-contract-structure-v1",
+            "basis_sha256": "6b7a3bc2e21202592d106176237dda385e6344aff327a60bb392968cbd8f5e9c",
+            "score": 6174,
+            "parts": {
+              "json": 281,
+              "tests": 5787,
+              "below": 106,
+              "intents": 0
+            },
+            "form": "receiver:open-class-source-v1",
+            "thinking": false,
+            "prompt_chars": 21637,
+            "prompt_bytes": 21655,
+            "schema_included": false,
+            "conditioning": "exact_receiver_sigma",
+            "matching_successes": 1,
+            "same_form_successes": 1,
+            "sigma_reference": 4,
+            "sigma_regime": "declared_receiver_point_outcome_v1",
+            "source": "measured",
+            "reason": "independently_passed_form",
+            "num_predict": 16384,
+            "prompt_tokens_estimate": 6808,
+            "needed": 9190,
+            "rows": 1,
+            "margin": 2.0,
+            "calibration_score_range": [
+              6174,
+              6174
+            ],
+            "extrapolated_score": false,
+            "tokens_per_point": 0.3858114674441205,
+            "chars_per_token": 3.74108750450126,
+            "calibration_decisions": [
+              "53391182e47c0ffaf66c791e4fde63cc54bb9e379e0d81e72d8a621baa4c39a3"
+            ],
+            "previous_limit": 8192,
+            "retry": "reply_budget"
+          },
+          "context": {
+            "prompt_bytes": 21655,
+            "reply_tokens": 16384,
+            "minimum": 16384,
+            "maximum": 262144,
+            "num_ctx": 65536
+          },
+          "options": {
+            "temperature": 0,
+            "num_ctx": 65536,
+            "num_predict": 16384
+          },
+          "timeout_seconds": 735,
+          "transport_deadline": {
+            "seconds": 735,
+            "basis": "prior_length_total_ms_and_output_tokens",
+            "previous_total_ms": 314347.7,
+            "previous_output_tokens": 8192
+          }
+        }
+      },
+      {
+        "request_sha256": "c23b5943cfd5d0adf799d600a5000e2c0c5e00f51db2bb603745e1ff3a638b7c",
+        "archived": {
+          "standing": "unknown",
+          "score": 6174,
+          "thinking": false,
+          "prompt_chars": 21405,
+          "prompt_tokens": 5975,
+          "output_tokens": 1017,
+          "num_predict": 8192,
+          "num_ctx": 32768,
+          "basis_sha256": "6b7a3bc2e21202592d106176237dda385e6344aff327a60bb392968cbd8f5e9c",
+          "request_sha256": "c23b5943cfd5d0adf799d600a5000e2c0c5e00f51db2bb603745e1ff3a638b7c",
+          "reply_sha256": "aa5842d5efda131ddc8c2c01466dcae6f759c007382842befb8ef59e96cea96d",
+          "decision_sha256": "c8f650de2e5162753f6b6ef2a8533e2b791a86ba0c961f744e110a3273439ab2",
+          "candidate_sha256": "b7efcd4ff820a2bd2bfc43d69d9e4d2908e70f9b42fc735a926cde9c6f9bcf78",
+          "grade_sha256": null,
+          "observation_sha256": "781b39cef1428b78065bf3f0d38e346fa3ad5b136a75a55652ecd7868a5fecc1",
+          "sigma_reference": 4,
+          "sigma_regime": "declared_receiver_point_outcome_v1",
+          "sigma_basis_sha256": "4ddbcec743312bc9929cb3bc7402eb8ff1303f712eb105d5ba9f0ad8b8fbd893",
+          "routing_evidence": "observed_history_contradiction"
+        },
+        "counterfactual_budget": {
+          "outcome": "ready",
+          "code": "interface:budget_ready",
+          "program_sigma": {
+            "sigma": null,
+            "regime": null,
+            "why": "receiver_histories:no_admissible_program_reference"
+          },
+          "sigma": {
+            "standing": "exact",
+            "sigma": 4,
+            "lower": 4,
+            "upper": 4,
+            "distinctions": 33,
+            "regime": "declared_receiver_point_outcome_v1",
+            "basis_sha256": "4ddbcec743312bc9929cb3bc7402eb8ff1303f712eb105d5ba9f0ad8b8fbd893",
+            "scope_method": null
+          },
+          "residual_sigma": null,
+          "routing": {
+            "move": "call",
+            "basis": "finite_receiver_sigma",
+            "model": "qwen3.5-4b",
+            "form": "receiver:open-class-source-v1",
+            "thinking": false,
+            "sigma_regime": "declared_receiver_point_outcome_v1",
+            "rows": 4,
+            "eligible_rows": 4
+          },
+          "write_budget": {
+            "basis": "receiver-contract-structure-v1",
+            "basis_sha256": "6b7a3bc2e21202592d106176237dda385e6344aff327a60bb392968cbd8f5e9c",
+            "score": 6174,
+            "parts": {
+              "json": 281,
+              "tests": 5787,
+              "below": 106,
+              "intents": 0
+            },
+            "form": "receiver:open-class-source-v1",
+            "thinking": false,
+            "prompt_chars": 21405,
+            "prompt_bytes": 21423,
+            "schema_included": false,
+            "conditioning": "exact_receiver_sigma",
+            "matching_successes": 1,
+            "same_form_successes": 1,
+            "sigma_reference": 4,
+            "sigma_regime": "declared_receiver_point_outcome_v1",
+            "source": "measured",
+            "reason": "independently_passed_form",
+            "num_predict": 2382,
+            "prompt_tokens_estimate": 6746,
+            "needed": 9128,
+            "rows": 1,
+            "margin": 2.0,
+            "calibration_score_range": [
+              6174,
+              6174
+            ],
+            "extrapolated_score": false,
+            "tokens_per_point": 0.3858114674441205,
+            "chars_per_token": 3.74108750450126,
+            "calibration_decisions": [
+              "53391182e47c0ffaf66c791e4fde63cc54bb9e379e0d81e72d8a621baa4c39a3"
+            ]
+          },
+          "context": {
+            "prompt_bytes": 21423,
+            "reply_tokens": 2382,
+            "minimum": 16384,
+            "maximum": 262144,
+            "num_ctx": 32768
+          },
+          "options": {
+            "temperature": 0,
+            "num_ctx": 32768,
+            "num_predict": 2382
+          },
+          "timeout_seconds": 420,
+          "transport_deadline": {
+            "seconds": 420,
+            "basis": "existing_interface_http_deadline"
+          }
+        }
+      },
+      {
+        "request_sha256": "e9c656b37829345a48c6ac8efa330165c163a06ebd82f832dfcf7b6165f46eee",
+        "archived": {
+          "standing": "unknown",
+          "score": 6174,
+          "thinking": false,
+          "prompt_chars": 21405,
+          "prompt_tokens": 5975,
+          "output_tokens": 1017,
+          "num_predict": 8192,
+          "num_ctx": 32768,
+          "basis_sha256": "6b7a3bc2e21202592d106176237dda385e6344aff327a60bb392968cbd8f5e9c",
+          "request_sha256": "e9c656b37829345a48c6ac8efa330165c163a06ebd82f832dfcf7b6165f46eee",
+          "reply_sha256": "aa5842d5efda131ddc8c2c01466dcae6f759c007382842befb8ef59e96cea96d",
+          "decision_sha256": "527233b7d442d989e0ff12b9952e1edc556e19b5121e2666cf5642ebde029b7d",
+          "candidate_sha256": "b7efcd4ff820a2bd2bfc43d69d9e4d2908e70f9b42fc735a926cde9c6f9bcf78",
+          "grade_sha256": null,
+          "observation_sha256": "639499440be4a691bfd4b7afccb0d3fab2aa362608f9e8719c50b7e53baeae57",
+          "sigma_reference": 4,
+          "sigma_regime": "declared_receiver_point_outcome_v1",
+          "sigma_basis_sha256": "4ddbcec743312bc9929cb3bc7402eb8ff1303f712eb105d5ba9f0ad8b8fbd893",
+          "routing_evidence": "observed_history_contradiction"
+        },
+        "counterfactual_budget": {
+          "outcome": "ready",
+          "code": "interface:budget_ready",
+          "program_sigma": {
+            "sigma": null,
+            "regime": null,
+            "why": "receiver_histories:no_admissible_program_reference"
+          },
+          "sigma": {
+            "standing": "exact",
+            "sigma": 4,
+            "lower": 4,
+            "upper": 4,
+            "distinctions": 33,
+            "regime": "declared_receiver_point_outcome_v1",
+            "basis_sha256": "4ddbcec743312bc9929cb3bc7402eb8ff1303f712eb105d5ba9f0ad8b8fbd893",
+            "scope_method": null
+          },
+          "residual_sigma": null,
+          "routing": {
+            "move": "call",
+            "basis": "finite_receiver_sigma",
+            "model": "qwen3.5-4b",
+            "form": "receiver:open-class-source-v1",
+            "thinking": false,
+            "sigma_regime": "declared_receiver_point_outcome_v1",
+            "rows": 4,
+            "eligible_rows": 4
+          },
+          "write_budget": {
+            "basis": "receiver-contract-structure-v1",
+            "basis_sha256": "6b7a3bc2e21202592d106176237dda385e6344aff327a60bb392968cbd8f5e9c",
+            "score": 6174,
+            "parts": {
+              "json": 281,
+              "tests": 5787,
+              "below": 106,
+              "intents": 0
+            },
+            "form": "receiver:open-class-source-v1",
+            "thinking": false,
+            "prompt_chars": 21405,
+            "prompt_bytes": 21423,
+            "schema_included": false,
+            "conditioning": "exact_receiver_sigma",
+            "matching_successes": 1,
+            "same_form_successes": 1,
+            "sigma_reference": 4,
+            "sigma_regime": "declared_receiver_point_outcome_v1",
+            "source": "measured",
+            "reason": "independently_passed_form",
+            "num_predict": 2382,
+            "prompt_tokens_estimate": 6746,
+            "needed": 9128,
+            "rows": 1,
+            "margin": 2.0,
+            "calibration_score_range": [
+              6174,
+              6174
+            ],
+            "extrapolated_score": false,
+            "tokens_per_point": 0.3858114674441205,
+            "chars_per_token": 3.74108750450126,
+            "calibration_decisions": [
+              "53391182e47c0ffaf66c791e4fde63cc54bb9e379e0d81e72d8a621baa4c39a3"
+            ]
+          },
+          "context": {
+            "prompt_bytes": 21423,
+            "reply_tokens": 2382,
+            "minimum": 16384,
+            "maximum": 262144,
+            "num_ctx": 32768
+          },
+          "options": {
+            "temperature": 0,
+            "num_ctx": 32768,
+            "num_predict": 2382
+          },
+          "timeout_seconds": 420,
+          "transport_deadline": {
+            "seconds": 420,
+            "basis": "existing_interface_http_deadline"
+          }
+        }
+      },
+      {
+        "request_sha256": "c39de2ea29fddedf26487f9a4e0063ac048969d9901bb5dcc37b8aab893ae269",
+        "archived": {
+          "standing": "unknown",
+          "score": 6174,
+          "thinking": false,
+          "prompt_chars": 21405,
+          "prompt_tokens": 5975,
+          "output_tokens": 1017,
+          "num_predict": 8192,
+          "num_ctx": 32768,
+          "basis_sha256": "6b7a3bc2e21202592d106176237dda385e6344aff327a60bb392968cbd8f5e9c",
+          "request_sha256": "c39de2ea29fddedf26487f9a4e0063ac048969d9901bb5dcc37b8aab893ae269",
+          "reply_sha256": "aa5842d5efda131ddc8c2c01466dcae6f759c007382842befb8ef59e96cea96d",
+          "decision_sha256": "7fb4649906a13037725d71deaa2900cb2311fd827f22016569947c022e24453e",
+          "candidate_sha256": "b7efcd4ff820a2bd2bfc43d69d9e4d2908e70f9b42fc735a926cde9c6f9bcf78",
+          "grade_sha256": null,
+          "observation_sha256": "f668f5ff2f1d717d956bbfd626fa7d1e9ce1e1ee9fc8d4762b221d77fd62dbde",
+          "sigma_reference": 4,
+          "sigma_regime": "declared_receiver_point_outcome_v1",
+          "sigma_basis_sha256": "4ddbcec743312bc9929cb3bc7402eb8ff1303f712eb105d5ba9f0ad8b8fbd893",
+          "routing_evidence": "observed_history_contradiction"
+        },
+        "counterfactual_budget": {
+          "outcome": "ready",
+          "code": "interface:budget_ready",
+          "program_sigma": {
+            "sigma": null,
+            "regime": null,
+            "why": "receiver_histories:no_admissible_program_reference"
+          },
+          "sigma": {
+            "standing": "exact",
+            "sigma": 4,
+            "lower": 4,
+            "upper": 4,
+            "distinctions": 33,
+            "regime": "declared_receiver_point_outcome_v1",
+            "basis_sha256": "4ddbcec743312bc9929cb3bc7402eb8ff1303f712eb105d5ba9f0ad8b8fbd893",
+            "scope_method": null
+          },
+          "residual_sigma": null,
+          "routing": {
+            "move": "call",
+            "basis": "finite_receiver_sigma",
+            "model": "qwen3.5-4b",
+            "form": "receiver:open-class-source-v1",
+            "thinking": false,
+            "sigma_regime": "declared_receiver_point_outcome_v1",
+            "rows": 4,
+            "eligible_rows": 4
+          },
+          "write_budget": {
+            "basis": "receiver-contract-structure-v1",
+            "basis_sha256": "6b7a3bc2e21202592d106176237dda385e6344aff327a60bb392968cbd8f5e9c",
+            "score": 6174,
+            "parts": {
+              "json": 281,
+              "tests": 5787,
+              "below": 106,
+              "intents": 0
+            },
+            "form": "receiver:open-class-source-v1",
+            "thinking": false,
+            "prompt_chars": 21405,
+            "prompt_bytes": 21423,
+            "schema_included": false,
+            "conditioning": "exact_receiver_sigma",
+            "matching_successes": 1,
+            "same_form_successes": 1,
+            "sigma_reference": 4,
+            "sigma_regime": "declared_receiver_point_outcome_v1",
+            "source": "measured",
+            "reason": "independently_passed_form",
+            "num_predict": 2382,
+            "prompt_tokens_estimate": 6746,
+            "needed": 9128,
+            "rows": 1,
+            "margin": 2.0,
+            "calibration_score_range": [
+              6174,
+              6174
+            ],
+            "extrapolated_score": false,
+            "tokens_per_point": 0.3858114674441205,
+            "chars_per_token": 3.74108750450126,
+            "calibration_decisions": [
+              "53391182e47c0ffaf66c791e4fde63cc54bb9e379e0d81e72d8a621baa4c39a3"
+            ]
+          },
+          "context": {
+            "prompt_bytes": 21423,
+            "reply_tokens": 2382,
+            "minimum": 16384,
+            "maximum": 262144,
+            "num_ctx": 32768
+          },
+          "options": {
+            "temperature": 0,
+            "num_ctx": 32768,
+            "num_predict": 2382
+          },
+          "timeout_seconds": 420,
+          "transport_deadline": {
+            "seconds": 420,
+            "basis": "existing_interface_http_deadline"
+          }
+        }
+      },
+      {
+        "request_sha256": "e5926ffc8a2dce037456bd09da7f9dea1ad54e7702f1193b79342c9bda2f39fc",
+        "archived": {
+          "standing": "unknown",
+          "score": 6174,
+          "thinking": false,
+          "prompt_chars": 21405,
+          "prompt_tokens": 5975,
+          "output_tokens": 1017,
+          "num_predict": 8192,
+          "num_ctx": 32768,
+          "basis_sha256": "6b7a3bc2e21202592d106176237dda385e6344aff327a60bb392968cbd8f5e9c",
+          "request_sha256": "e5926ffc8a2dce037456bd09da7f9dea1ad54e7702f1193b79342c9bda2f39fc",
+          "reply_sha256": "aa5842d5efda131ddc8c2c01466dcae6f759c007382842befb8ef59e96cea96d",
+          "decision_sha256": "aa14278686431830ed110f8bb0b62b29665bc5b6be49baca771cc72379a7d95b",
+          "candidate_sha256": "b7efcd4ff820a2bd2bfc43d69d9e4d2908e70f9b42fc735a926cde9c6f9bcf78",
+          "grade_sha256": null,
+          "observation_sha256": "cee42b76d2955977da5a51c1077b6ebbd6f2e88a585802f4415f82e2d1d83442",
+          "sigma_reference": 4,
+          "sigma_regime": "declared_receiver_point_outcome_v1",
+          "sigma_basis_sha256": "4ddbcec743312bc9929cb3bc7402eb8ff1303f712eb105d5ba9f0ad8b8fbd893",
+          "routing_evidence": "observed_history_contradiction"
+        },
+        "counterfactual_budget": {
+          "outcome": "ready",
+          "code": "interface:budget_ready",
+          "program_sigma": {
+            "sigma": null,
+            "regime": null,
+            "why": "receiver_histories:no_admissible_program_reference"
+          },
+          "sigma": {
+            "standing": "exact",
+            "sigma": 4,
+            "lower": 4,
+            "upper": 4,
+            "distinctions": 33,
+            "regime": "declared_receiver_point_outcome_v1",
+            "basis_sha256": "4ddbcec743312bc9929cb3bc7402eb8ff1303f712eb105d5ba9f0ad8b8fbd893",
+            "scope_method": null
+          },
+          "residual_sigma": null,
+          "routing": {
+            "move": "call",
+            "basis": "finite_receiver_sigma",
+            "model": "qwen3.5-4b",
+            "form": "receiver:open-class-source-v1",
+            "thinking": false,
+            "sigma_regime": "declared_receiver_point_outcome_v1",
+            "rows": 4,
+            "eligible_rows": 4
+          },
+          "write_budget": {
+            "basis": "receiver-contract-structure-v1",
+            "basis_sha256": "6b7a3bc2e21202592d106176237dda385e6344aff327a60bb392968cbd8f5e9c",
+            "score": 6174,
+            "parts": {
+              "json": 281,
+              "tests": 5787,
+              "below": 106,
+              "intents": 0
+            },
+            "form": "receiver:open-class-source-v1",
+            "thinking": false,
+            "prompt_chars": 21405,
+            "prompt_bytes": 21423,
+            "schema_included": false,
+            "conditioning": "exact_receiver_sigma",
+            "matching_successes": 1,
+            "same_form_successes": 1,
+            "sigma_reference": 4,
+            "sigma_regime": "declared_receiver_point_outcome_v1",
+            "source": "measured",
+            "reason": "independently_passed_form",
+            "num_predict": 2382,
+            "prompt_tokens_estimate": 6746,
+            "needed": 9128,
+            "rows": 1,
+            "margin": 2.0,
+            "calibration_score_range": [
+              6174,
+              6174
+            ],
+            "extrapolated_score": false,
+            "tokens_per_point": 0.3858114674441205,
+            "chars_per_token": 3.74108750450126,
+            "calibration_decisions": [
+              "53391182e47c0ffaf66c791e4fde63cc54bb9e379e0d81e72d8a621baa4c39a3"
+            ]
+          },
+          "context": {
+            "prompt_bytes": 21423,
+            "reply_tokens": 2382,
+            "minimum": 16384,
+            "maximum": 262144,
+            "num_ctx": 32768
+          },
+          "options": {
+            "temperature": 0,
+            "num_ctx": 32768,
+            "num_predict": 2382
+          },
+          "timeout_seconds": 420,
+          "transport_deadline": {
+            "seconds": 420,
+            "basis": "existing_interface_http_deadline"
+          }
+        }
+      }
+    ]
+  }
+]

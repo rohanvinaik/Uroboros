@@ -12,10 +12,20 @@ import json
 import keyword
 import subprocess
 import sys
+from functools import partial
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
-from . import contract, detective, interface_shape, model, state_contract
+from . import (
+    contract,
+    detective,
+    interface_calls,
+    interface_repair,
+    interface_shape,
+    model,
+    receiver_specification,
+    state_contract,
+)
 
 
 def options(parser):
@@ -232,18 +242,6 @@ def _message(spec, shape, semantics, source, feedback):
     ]
 
 
-def _request(profile, messages, thinking):
-    api = model.resolve_api(profile.get("api", ""))
-    opts = {**profile.get("options", {}), "num_predict": 8192, "num_ctx": 32768}
-    opts, budget = model.context_budget(api, messages, opts, profile.get("context_limit"))
-    if budget and not isinstance(budget["num_ctx"], int):
-        raise ValueError("interface:context_budget")
-    payload, _ = model.request_payload(
-        api, profile["name"], messages, None, opts, thinking, profile.get("keep_alive", "5m")
-    )
-    return api, model.resolve_endpoint(api, profile.get("endpoint", "")), payload
-
-
 def _failure(result, code, detail=None):
     result["residuals"].append({"code": code, "detail": detail})
 
@@ -298,6 +296,8 @@ def run(folder, result, model_key, chat, attempts, python):
     _write(folder, "receiver_contract", {"interface": shape, "semantics": semantics}, result)
     if semantics["outcome"] != "ready":
         return _failure(result, semantics["code"], semantics.get("detail"))
+    histories = semantics["histories"]
+    _write(folder, "specification_complexity", receiver_specification.measure(histories), result)
     result.update(stage="interface_check", standing="finite_receiver_histories", attempts=[])
     observer, result["observer_sha256"] = _freeze_observer(folder)
     start = frame["starter"]
@@ -307,12 +307,21 @@ def run(folder, result, model_key, chat, attempts, python):
         return _failure(result, baseline["code"], baseline.get("detail"))
     inventory = set(baseline["test_inventory"])
     selected = folder / "baseline" / spec["path"]
+    current_measurement = baseline
+    whole = receiver_specification.measure(histories, baseline, source_sha256=_hash(start))
+    _save(selected.parent / "specification_complexity.json", whole)
+    construction = None
+    tried_methods = set()
+    previous_limit = previous_telemetry = None
     behavioral_feedback = ""
     if not ready:
+        evidence = interface_repair.assess(selected, spec, shape, semantics, baseline, _hash(start), focus=True)
+        _save(selected.parent / "repair_guidance.json", evidence)
         behavioral_feedback = (
             "Python ran the starter. Trace the observed disagreement through this receiver's calls. "
             "A correct return may still leave a later call without the state it needs.\n"
             + json.dumps(_feedback(baseline, semantics["histories"]), ensure_ascii=False)
+            + interface_repair.render(evidence)
         )
     feedback = behavioral_feedback
     seen = {_hash(start)}
@@ -323,19 +332,38 @@ def run(folder, result, model_key, chat, attempts, python):
             break
         directory = folder / f"attempt_{i:02d}"
         directory.mkdir()
-        api, endpoint, payload = _request(profile, _message(spec, shape, semantics, start, feedback), thinking)
+        messages = _message(spec, shape, semantics, start, feedback)
+        digest = _hash(start)
+        prepare = partial(
+            interface_calls.prepare, model_key, profile, spec, shape, semantics, messages,
+            current_measurement, digest, thinking, previous_limit, previous_telemetry, whole=whole,
+        )
+        sizing, wire = prepare(construction)
+        if sizing["outcome"] == "decompose" and construction is None:
+            _save(directory / "decomposition.json", sizing)
+            construction = interface_repair.next_construction(evidence, start, shape, tried_methods)
+            if construction is not None:
+                sizing, wire = prepare(construction)
+        _save(directory / "budget.json", sizing)
+        if wire is None:
+            return _failure(result, sizing["code"], {"budget": str(directory / "budget.json")})
+        api, endpoint, payload = wire
         _save(directory / "request.json", payload)
-        entry = {"number": i, "baseline": _hash(start), "directory": str(directory), "model": payload["model"]}
+        entry = {"number": i, "baseline": digest, "directory": str(directory), "model": payload["model"]}
+        if construction:
+            entry["construction"] = {"method": construction["method"], "source_sha256": digest}
+            tried_methods.add((digest, construction["method"]))
         result["attempts"].append(entry)
         try:
-            raw, telemetry = (chat or model.chat)(endpoint, payload, 420, api)
+            raw, telemetry = (chat or model.chat)(endpoint, payload, sizing["timeout_seconds"], api)
         except (model.TransportError, TimeoutError, OSError) as exc:
             entry.update(code="interface:transport_unavailable", detail=str(exc))
             _save(directory / "decision.json", entry)
             return _failure(result, entry["code"], entry["detail"])
         (directory / "reply.txt").write_text(raw)
         entry["telemetry"] = telemetry
-        patch = interface_shape.apply_patch(frame["source"], start, frame["module"], raw, frame.get("methods"))
+        patch = interface_calls.decode(frame, start, raw, construction)
+        previous_limit = previous_telemetry = None
         if patch["outcome"] != "written":
             entry.update(code=patch["code"], detail=patch.get("detail"))
             if "reason" in patch:
@@ -345,7 +373,11 @@ def run(folder, result, model_key, chat, attempts, python):
                 "That reply produced no new behavioral observation. Edit the supplied baseline."
             )
             if telemetry.get("done_reason") == "length":
+                previous_limit = sizing["write_budget"]["num_predict"]
+                previous_telemetry = telemetry
                 thinking = False
+            else:
+                construction = None
         else:
             source = patch["source"]
             digest = _hash(source)
@@ -368,6 +400,9 @@ def run(folder, result, model_key, chat, attempts, python):
             entry.update(code=decision, selected=keep, gained=sorted(new - passed), lost=sorted(passed - new))
             if keep:
                 passed, ready, start, selected = new, candidate_ready, source, directory / "candidate" / spec["path"]
+                current_measurement = measured
+                whole = receiver_specification.measure(histories, measured, source_sha256=digest)
+                _save(selected.parent / "specification_complexity.json", whole)
             entry["next_action"] = _repair_action(entry, ready)
             if decision in {"interface:observer_unavailable", "interface:observation_error"}:
                 _save(directory / "decision.json", entry)
@@ -386,6 +421,19 @@ def run(folder, result, model_key, chat, attempts, python):
                 + json.dumps(witness, ensure_ascii=False)
             )
             feedback = behavioral_feedback
+            construction = None
+            if not ready:
+                candidate_path = directory / "candidate" / spec["path"]
+                candidate_evidence = interface_repair.assess(
+                    candidate_path, spec, shape, semantics, measured, digest, focus=decision == "interface:observed",
+                )
+                _save(candidate_path.parent / "repair_guidance.json", candidate_evidence)
+                behavioral_feedback += interface_repair.render(candidate_evidence)
+                feedback = behavioral_feedback
+                if keep:
+                    evidence = candidate_evidence
+                    if not entry["gained"]:
+                        construction = interface_repair.next_construction(evidence, start, shape, tried_methods)
         _save(directory / "decision.json", entry)
     if not ready:
         return _failure(
