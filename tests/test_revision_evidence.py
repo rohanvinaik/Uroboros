@@ -159,7 +159,8 @@ def test_unused_point_cannot_supply_a_revision(tmp_path, monkeypatch, earlier):
     assert request["repair"]["witnesses"][0]["verdict"] == "contradicts:relation:minimal"
 
 
-def test_expression_bridge_can_replace_guard_after_both_points_are_known(tmp_path, monkeypatch):
+@pytest.mark.parametrize("regresses", [False, True])
+def test_expression_bridge_can_replace_guard_after_both_points_are_known(tmp_path, monkeypatch, regresses):
     checked_admission(monkeypatch)
     monkeypatch.setattr(junction, "run", no_junction_rules)
     out = tmp_path / "run"
@@ -167,7 +168,9 @@ def test_expression_bridge_can_replace_guard_after_both_points_are_known(tmp_pat
     wire = FakeChat(
         json.dumps({"expression": "17 // postcards"}), WRONG,
         json.dumps({"expression": "0 if postcards == 0 else 17 // postcards"}), WRONG,
-        json.dumps({"expression": "(postcards + 16) // 17"}),
+        json.dumps({"expression": "(postcards + 16) // 17 if postcards else 1 // postcards"}
+                   if regresses else {"expression": "(postcards + 16) // 17"}),
+        *([CORRECT] if regresses else []),
     )
 
     result = line.execute_line(
@@ -176,14 +179,25 @@ def test_expression_bridge_can_replace_guard_after_both_points_are_known(tmp_pat
     )
 
     assert result["outcome"] == "done", result
-    assert wire.calls == 5
-    [call] = jsonl(out / "round_02/calls.jsonl")
-    request, _ = writer_request(out, 2)
+    assert wire.calls == (6 if regresses else 5)
+    call, *fallback = jsonl(out / "round_02/calls.jsonl")
+    request = json.loads(call["request"]["messages"][0]["content"])
     assert request["reply"]["scaffold"] == "def sheets(postcards):\n    return __inquiry_slot_0__"
     assert request["repair"]["revision_evidence"]["changes"][0]["call"] == "sheets(0)"
     assert call["request"]["format"]["required"] == ["expression"]
-    assert call["source_expression"]["standing"] == "witnesses_checked"
-    assert [(row["call"], row["status"]) for row in call["learning"]["checks"]] == [
+    points = call["write_budget"]["checked_repair_points"]
+    assert points["preserve"] == ["sheets(0)"] and points["remaining"] == ["sheets(1)"]
+    assert points["repair_space_sigma"] is None
+    observed = {row["call"]: row["verdict"] for row in call["source_expression"]["witnesses"]}
+    assert observed["sheets(1)"] == "entailed"
+    if regresses:
+        assert call["source_expression"]["standing"] == "fresh_contradiction"
+        assert observed["sheets(0)"].startswith("contradicts:")
+    else:
+        assert call["source_expression"]["standing"] == "witnesses_checked"
+        assert observed["sheets(0)"] == "entailed"
+    checked = fallback[0] if regresses else call
+    assert [(row["call"], row["status"]) for row in checked["learning"]["checks"]] == [
         ("sheets(postcards=0)", "compatible"),
         ("sheets(postcards=1)", "compatible"),
     ]

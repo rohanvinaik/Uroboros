@@ -40,6 +40,12 @@ def test_expression_attempt_keeps_scaffold_and_emits_unverified_candidate():
     planned = writer_expression.plan(unit, "f", PROFILE, "ollama", ordinary)
     assert planned["code"] == writer_expression.READY
     assert ordinary == baseline
+    reservation = planned["request"]["write_budget"]
+    assert reservation["form"] == "source_expression:v2" and reservation["source"] == "profile"
+    assert reservation["num_predict"] == PROFILE["options"]["num_predict"]
+    assert planned["request"]["payload"]["options"]["num_predict"] == reservation["num_predict"]
+    assert reservation["num_predict"] != ordinary["write_budget"]["num_predict"]
+    assert reservation["repair_space_sigma"] is None
     prompt = json.loads(planned["request"]["payload"]["messages"][0]["content"])
     assert prompt["function"]["writer_intent"]["relations"][0]["id"] == "increment"
     assert prompt["reply"]["scaffold"] == "def f(x: int) -> int:\n    return __inquiry_slot_0__"
@@ -55,6 +61,16 @@ def test_expression_attempt_keeps_scaffold_and_emits_unverified_candidate():
     assert record["request"] == planned["request"]["payload"]
     assert record["source_expression"]["standing"] == "unverified_candidate"
     assert record["fill"] == writer_expression.TYPED
+    source_row, ast_row = contract._calibration_rows(
+        "test-model", [record, {"qualname": "f", "write_budget": ordinary["write_budget"]}],
+        {}, "written", {"f": {"sigma": 3, "regime": "reference_suite"}},
+    )
+    assert (source_row["route_by"], source_row["sigma_reference"], source_row["sigma_regime"]) == (
+        "source_eligibility", None, None,
+    )
+    assert (ast_row["route_by"], ast_row["sigma_reference"], ast_row["sigma_regime"]) == (
+        "sigma", 3, "reference_suite",
+    )
     status, filled = contract.fill(unit, "f", reply)
     assert status == "filled"
     assert filled["body"][0]["signature"] == unit["body"][0]["ast_template"]["signature"]

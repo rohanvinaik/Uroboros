@@ -2942,9 +2942,9 @@ def _reply_form(template: object) -> str:
     return "choices" if template else "ast"
 
 
-def _write_budget(context: dict, prompt: str, record: dict) -> tuple:
+def _write_budget(context: dict, prompt: str, record: dict, *, form: str | None = None) -> tuple:
     """Pick the reply reservation and record its measured or profile basis."""
-    form = _reply_form(context["function"].get("ast_template"))
+    form = form or _reply_form(context["function"].get("ast_template"))
     scored = budget.contract_score(context)
     if isinstance(scored, str):
         return f"budget_score:{scored}", {}
@@ -3604,12 +3604,17 @@ def _calibration_rows(model_key: str, calls: list, fates: dict, outcome: str, re
     measured before the call (``sigma.measure``, from ``references``: ``{qualname: measured}``), an int or None when
     unmeasured, with ``sigma_regime``, the samples it was measured on (None when unmeasured): σ of two regimes is never
     compared. The route reads only these two. ``route_by`` says what decided the call's route: ``sigma``, or ``form``
-    when σ of P was unmeasured."""
+    when σ of P was unmeasured. Source bridges route by their own shape and checked-point eligibility."""
     rows = []
     for entry in calls:
         report, telemetry = entry.get("write_budget") or {}, entry.get("telemetry") or {}
         fate = fates.get(entry["qualname"]) or {"route": "skipped", "ending": outcome, "sigma": {key: None for key in _SIGMA_KEYS}, "clear": False}
         reference = (references or {}).get(entry["qualname"]) or {}
+        source_seat = "source_repair" in entry or "source_expression" in entry
+        if source_seat:
+            # The outer AST route measured the intended program. The source
+            # bridge selected its own seat by shape and checked points.
+            reference = {}
         measured = reference.get("sigma") if isinstance(reference.get("sigma"), int) and not isinstance(reference.get("sigma"), bool) else None
         regime = reference.get("regime") if measured is not None else None
         code = "transport" if "transport" in entry else entry.get("fill", "")
@@ -3630,7 +3635,7 @@ def _calibration_rows(model_key: str, calls: list, fates: dict, outcome: str, re
                 "sigma": fate["sigma"],
                 "sigma_reference": measured,
                 "sigma_regime": regime,
-                "route_by": "form" if measured is None else "sigma",
+                "route_by": "source_eligibility" if source_seat else "form" if measured is None else "sigma",
                 "correct": code == "filled" and fate["route"] == "done" and fate["clear"],
             }
         )

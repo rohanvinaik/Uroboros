@@ -24,7 +24,6 @@ from . import (
     inquiry_schema,
     inquiry_slots,
     local_calls,
-    model,
     writer_intent,
     writer_source,
 )
@@ -90,7 +89,7 @@ def plan(
         return {"code": "writer_expression:request_invalid"}
     if not isinstance(context, dict) or context.get("target") != qualname or not isinstance(context.get("function"), dict):
         return {"code": "writer_expression:request_invalid"}
-    calls = []
+    calls, points = [], None
     if repair is None:
         if "repair" in context or retry is not None:
             return {"code": "writer_expression:ineligible"}
@@ -116,11 +115,14 @@ def plan(
             previous_revision = retry["previous_revision"]
             if previous_revision and len(json.dumps(previous_revision, ensure_ascii=True).encode()) <= 4096:
                 shown["previous_revision"] = previous_revision
-        if isinstance(witnesses, list) and isinstance(displayed, list):
-            shared = [row for row in displayed[:writer_source.MAX_WITNESSES] if row in witnesses]
-            calls = list(dict.fromkeys(writer_source._witnesses(unit, qualname, {"witnesses": shared})))
+        shared = [row for row in displayed[:writer_source.MAX_WITNESSES] if row in witnesses] if isinstance(witnesses, list) and isinstance(displayed, list) else []
+        revision = shown.get("previous_revision") if retry is not None else shown.get("revision_evidence")
+        points = writer_source._repair_points(unit, qualname, shared, revision)
+        calls = points["calls"]
         if not calls:
             return {"code": "writer_expression:no_checked_witness"}
+        if points["remaining"] or points["preserve"]:
+            shown["checked_repair_points"] = points
         shown["instruction"] = (
             "Revise only the open expression in the fixed scaffold. Use the checked witnesses "
             "and satisfy the confirmed obligations."
@@ -145,18 +147,8 @@ def plan(
     }
     payload["format"] = form
     payload["messages"][0]["content"] = json.dumps(context, ensure_ascii=False, indent=1)
-    payload["options"], window = model.context_budget(api, payload["messages"], payload["options"], profile.get("context_limit"))
-    if window and isinstance(window["num_ctx"], str):
-        return {"code": window["num_ctx"]}
-    if window is not None:
-        request["context"] = window
-    request["weight"] = contract.call_weight(context)
-    request["write_budget"] = {
-        **request["write_budget"],
-        "form": "source_expression",
-        "prompt_chars": len(payload["messages"][0]["content"]),
-        "reservation": "ordinary_writer",
-    }
+    if refused := writer_source._source_budget(request, profile, api, context, "source_expression:v2", points):
+        return {"code": refused}
     return {"code": READY, "request": request, "form": form, "hole": hole, **({"calls": calls} if calls else {})}
 
 

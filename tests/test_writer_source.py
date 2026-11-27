@@ -50,6 +50,9 @@ def test_source_repair_uses_checked_transport_then_normal_writer_path(tmp_path, 
     rows = [json.loads(row) for row in (out / "round_01" / "calls.jsonl").read_text().splitlines()]
     assert len(rows) == (1 if code == "writer_source:checked" else 2)
     entry = rows[0]
+    assert entry["write_budget"]["form"] == "source_definition:v2"
+    assert entry["write_budget"]["repair_space_sigma"] is None
+    assert entry["write_budget"]["checked_repair_points"]["contradicted_witnesses"]
     assert json.loads(entry["reply"]) == native
     assert entry["source_repair"]["code"] == code
     form = entry["request"]["format"]

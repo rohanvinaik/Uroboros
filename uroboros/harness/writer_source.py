@@ -38,17 +38,61 @@ _MAX_CALL_BYTES = 512
 _CODE = "writer_source:"
 
 
-def _witnesses(unit, qualname, brief):
-    records = []
-    for index, witness in enumerate(brief.get("witnesses", [])[:MAX_WITNESSES]):
+def _repair_points(unit, qualname, witnesses, revision):
+    """Rejudge displayed records; preserve a newly established point alongside the residual."""
+    records, roles = [], {}
+    revision = revision if isinstance(revision, dict) else {}
+    pending = [("witness", row) for row in witnesses[:MAX_WITNESSES]] if isinstance(witnesses, list) else []
+    residual = revision.get("remaining")
+    if isinstance(residual, list):
+        pending.extend(("remaining", row) for row in residual[:MAX_WITNESSES])
+    changes = revision.get("changes")
+    for change in changes[:MAX_WITNESSES] if isinstance(changes, list) else []:
+        if isinstance(change, dict) and isinstance(change.get("current"), dict):
+            pending.append(("preserve", {**change["current"], "call": change.get("call")}))
+    for index, (role, witness) in enumerate(pending):
+        key = f"source:{index}"
         try:
-            records.append(learning._record({**witness, "id": f"source:{index}"}))
+            records.append(learning._record({**witness, "id": key}))
+            roles[key] = role
         except (TypeError, ValueError, RecursionError):
             continue
     check, judged = premises.decide_records(unit, qualname, records)
-    if check != "checked":
-        return []
-    return [row["call"] for row in records if judged.get(row["id"], {}).get("verdict", "").startswith("contradicts:")]
+    groups = {"remaining": [], "preserve": [], "witness": []}
+    if check == "checked":
+        for record in records:
+            role = roles[record["id"]]
+            verdict = judged.get(record["id"], {}).get("verdict", "")
+            if (verdict == "entailed" if role == "preserve" else verdict.startswith("contradicts:")):
+                groups[role].append(record["call"])
+    remaining, preserve, ordinary = (list(dict.fromkeys(groups[k])) for k in ("remaining", "preserve", "witness"))
+    priority = [*remaining[:1], *preserve[:1], *remaining, *preserve, *ordinary] if remaining or ordinary else []
+    keep = set(list(dict.fromkeys(priority))[:MAX_WITNESSES])
+    calls = [call for call in dict.fromkeys([*ordinary, *remaining, *preserve]) if call in keep]
+    return {
+        "calls": calls, "remaining": [c for c in remaining if c in keep],
+        "contradicted_witnesses": [c for c in ordinary if c in keep],
+        "preserve": [c for c in preserve if c in keep],
+        "standing": "selected_checked_points", "repair_space_sigma": None,
+    }
+
+
+def _source_budget(request, profile, api, context, form, points):
+    """Measure the actual source-form request; the AST reservation belongs to its own wire."""
+    payload = request["payload"]
+    prompt = payload["messages"][0]["content"]
+    options, report = contract._write_budget(context, prompt, profile, form=form)
+    if isinstance(options, str):
+        return options
+    sizing = {key: options[key] for key in ("num_predict", "num_ctx") if key in options}
+    payload["options"], window = model.context_budget(api, payload["messages"], {**payload["options"], **sizing}, profile.get("context_limit"))
+    if window and isinstance(window["num_ctx"], str):
+        return window["num_ctx"]
+    if window is not None:
+        request["context"] = window
+    request["write_budget"] = {**report, "repair_space_sigma": None, **({"checked_repair_points": points} if points else {})}
+    request["weight"] = contract.call_weight(context)
+    return None
 
 
 def plan(unit, qualname, profile, api, brief, ordinary, *, source_history=()):
@@ -60,7 +104,16 @@ def plan(unit, qualname, profile, api, brief, ordinary, *, source_history=()):
         return {"code": _CODE + "shape"}
     if detective.sandbox_state() != "sandboxed":
         return {"code": _CODE + "sandbox_unavailable"}
-    calls = list(dict.fromkeys(_witnesses(unit, qualname, brief)))
+    if brief.get("basis") is not None and brief["basis"] != contract.contract_digest(unit):
+        return {"code": _CODE + "basis"}
+    request = copy.deepcopy(ordinary)
+    payload = request["payload"]
+    context = json.loads(payload["messages"][0]["content"])
+    shown = context.get("repair")
+    if context.get("target") != qualname or not isinstance(shown, dict):
+        return {"code": _CODE + "request_invalid"}
+    points = _repair_points(unit, qualname, shown.get("witnesses"), shown.get("revision_evidence"))
+    calls = points["calls"]
     if not calls:
         return {"code": _CODE + "no_checked_witness"}
     header = frame["preview"].splitlines()[0] + "\n    "
@@ -72,10 +125,9 @@ def plan(unit, qualname, profile, api, brief, ordinary, *, source_history=()):
     hole = next(iter(frame["holes"]))
     token = {"form": form, "header": header, "hole": hole}
     form, exclusions = _pruned_form(unit, qualname, token, source_history)
-    request = copy.deepcopy(ordinary)
-    payload = request["payload"]
-    context = json.loads(payload["messages"][0]["content"])
     context.pop("constructors", None)
+    if points["remaining"] or points["preserve"]:
+        context["repair"]["checked_repair_points"] = points
     context["repair"]["instruction"] = (
         "Write a different implementation that satisfies the confirmed contract and the checked witnesses. "
         "Return one complete Python function in definition. Copy the exact header and indent its body. "
@@ -84,14 +136,8 @@ def plan(unit, qualname, profile, api, brief, ordinary, *, source_history=()):
     context["reply"] = {"definition": "A single complete definition beginning with the literal prefix", "prefix": header}
     payload["messages"][0]["content"] = json.dumps(context, ensure_ascii=False, indent=1)
     payload["format"] = form
-    payload["options"], window = model.context_budget(api, payload["messages"], payload["options"], profile.get("context_limit"))
-    if window and isinstance(window["num_ctx"], str):
-        return {"code": _CODE + "context"}
-    request["weight"] = contract.call_weight(context)
-    request["write_budget"] = {**request["write_budget"], "form": "source_definition",
-                               "prompt_chars": len(payload["messages"][0]["content"])}
-    if window is not None:
-        request["context"] = window
+    if refused := _source_budget(request, profile, api, context, "source_definition:v2", points):
+        return {"code": _CODE + "context", "detail": refused}
     return {"code": _CODE + "ready", "request": request, "form": form, "calls": calls,
             "header": header, "hole": hole, **({"source_exclusions": exclusions} if exclusions else {})}
 
