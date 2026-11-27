@@ -1,6 +1,8 @@
 # Uroboros: operate a coding conversation
 
-The person tells you what they want a program to do. A person or an assistant with access to this checkout, a terminal and the local model can operate Uroboros. The operator turns the request into a checked contract, runs the local writer, and follows the returned decision. The local writer proposes Python for the open parts. Uroboros checks it, uses resolved failures to guide another attempt, and hands back the selected code with its evidence. A Git delivery is complete when the source, tests and certificate have landed together. [README](README.md) · [Coding runbook](docs/CODING.md)
+Uroboros makes the engineering between a request and working Python an executable process. The person supplies intent. The contract records what behaviour that intent settles and leaves implementation choices open. The local writer proposes code. The line uses Python observations, confirmed premises and Detective’s mutation findings to decide what to retain, reopen, ask or deliver. [Project thesis](docs/THESIS.md) · [Worked repair](experiments/assisted-print-shop/README.md#how-the-local-writer-recovered-on-its-own)
+
+As the operator, preserve the original prose and use the entry point that matches what the person supplied. With a supported brief, let the local system propose and review the design. In an assisted run you may frame the request, author a proposed contract or supply technical declarations on the person’s behalf. Leave the open implementation to the writer. In the handoff, say which decisions the operator supplied, which the line made, what was checked and where the result landed. [Coding runbook](docs/CODING.md)
 
 ## Run a brief
 
@@ -40,7 +42,7 @@ For the prose-project route, state the public module and callable, its single st
 
 ## Change Uroboros
 
-Read [the architecture and build record](docs/ARCHITECTURE.md) and the relevant part of [the semantic design](docs/SEMANTICS.md) before changing the runner.
+Start with [the theory of the case and build specification](docs/THEORY_OF_THE_CASE_INTENT_AND_COMMUNICATION.md#build-specification). Read [the architecture and build record](docs/ARCHITECTURE.md) and the relevant part of [the semantic design](docs/SEMANTICS.md) before changing the runner.
 
 Keep functions small and specify their dependencies. A contract can fix AST structure that intent already settles and leave typed subtrees for the local model. Enforce the reply schema during decoding and check the returned AST before rendering. Use intent tests for required and forbidden behavior. Preserve hand-backs and certificate qualifications. Follow Detective's typed decisions and verify changes through the actual command. Run the ordinary pytest suite and an installed-entry-point check when changing the package or runner.
 

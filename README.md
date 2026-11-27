@@ -1,6 +1,6 @@
 # Uroboros
 
-**Describe what a program must do. A system running on your own machine reads the brief, a model small enough to fit on a phone writes the code, and it comes back mutant-complete: every behaviour pinned by a test that fails the moment that behaviour changes.**
+**Uroboros turns coding from an idiomatic art into an industrial process for the work its contract can express.** A person describes what a program must do. A local system makes those requirements executable, gives a small model the implementation choices still open, and uses the evidence from each attempt to decide what happens next.
 
 <p align="center">
   <a href="LICENSE"><img src="https://img.shields.io/github/license/rohanvinaik/Uroboros?style=flat-square&amp;color=5b6abf" alt="License: MIT"></a>
@@ -9,14 +9,16 @@
 
 `Mutant-complete · 4B local model · The whole system is the intelligence`
 
-Mutant-complete specification is a standard almost no code is held to. It means the test suite tells the code apart from every non-equivalent mutant [Wesker](https://github.com/rohanvinaik/Wesker) can make of it. Flip an operator, move a boundary, swap two arguments or delete a statement, and some test goes red. That is stricter than any coverage gate, and stricter than MC/DC, the bar aviation software is certified against. No sane engineer spends that effort on a billing helper, and almost no team asks them to.
+Consider a print shop that fits seventeen postcards on a sheet. The order must fit, and pulling one fewer sheet must leave it short. For whole sheets those two requirements settle the answer for every order before anyone has chosen an algorithm. The contract carries that meaning into construction. A local 4B model can try an expression, run it, discover which requirement it violates, and try again while keeping what worked.
 
-Uroboros makes it the default, and it does the engineering itself:
-- **Your brief becomes a contract.** It is read into typed premises: what each function must return, refuse and preserve. The contract adds the signatures, the dependency order, tests of what each function must do and must never do, and typed holes where the implementation goes.
-- **A 4B local model fills the holes**, and [Detective](https://github.com/rohanvinaik/Detective) and Wesker take the result apart, until nothing survives that shouldn't.
-- **What comes out** is ordinary Python, an ordinary pytest suite and a certificate stating exactly what that suite rules out.
+The engineering judgment lives in the line. Python establishes what happened. The confirmed premises decide what that observation means for the request. [Wesker](https://github.com/rohanvinaik/Wesker) generates changes such as swapping operands or moving a boundary. [Detective](https://github.com/rohanvinaik/Detective) finds tests that distinguish those changes. The target is **mutant-complete** code: within the declared mutation policy, every change that alters behaviour is distinguished by a test. A delivered unit includes ordinary Python, pytest tests and a certificate recording the policy, the distinctions established and any remaining qualifications.
 
-Coding stops being an idiomatic art and becomes an assembly line, running on hardware you own.
+Two local runs show how far this works.
+
+- **From prose to a project.** Given a stamp-pricing brief specifying the rate, callable, module separation and command-line behaviour, the local system translated and reviewed the design, wrote the code and delivered a two-module CLI. It passed 25 independent checks and passed them again after checkpoint restore with inference disabled. [Original brief](experiments/project-20261118/stamp_rate.txt) · [Project receipt](experiments/project-20261118/results/stamp-rate-prose-delivery.json)
+- **From failure to a shipped repair.** Starting from an independently confirmed postcard contract and empty memory, the 4B reversed the division, fixed zero, then repeated the original error. The line retained the two failures and offered the same return cell as a Python expression on its remaining writer call. The model wrote `(postcards + 16) // 17`. Code, tests and the qualified certificate landed together. The committed function passed 4,109 independent orders. [Four calls and their consequences](experiments/assisted-print-shop/README.md#how-the-local-writer-recovered-on-its-own)
+
+The full ambition is for a person with an idea to leave the intervening engineering to the local system. The open question is how broadly it can derive a faithful contract and a workable decomposition from everyday requests. On a harder span-parsing project, the controller reached an unresolved design decision and handed it back. [Thesis](docs/THESIS.md) · [Span project record](experiments/project-20261118/results/local4b-hard-22/report.json)
 
 ---
 
@@ -48,17 +50,9 @@ The first time this ran, the model repeated its rejected answer and the run stop
 
 ## The whole system is the intelligence
 
-The usual way to make a model's code trustworthy is a bigger model. Uroboros puts the intelligence in the arrangement instead:
-- semantic representation of the brief;
-- the constraints the contract fixes;
-- the compiler and the runtime;
-- the evidence each attempt leaves behind;
-- mutation analysis, and design judgment;
-- a bounded model.
+The contract and the accumulated evidence live outside the model. The model's ability affects which solutions it can find within its budget. The checks determine which proposals the line can deliver.
 
-The model is one component. The specification and the accumulated knowledge live outside it, so the guarantee does not depend on how capable it is. That is why 4B is enough.
-
-**The brief is read deterministically.** [GSE for code](docs/SEMANTICS.md), the owner's geometric semantic encoding re-instantiated for programs, reads a brief's sentences into premises. Case splits, formulas, refusals and properties each stay tied to the sentence they translate. A reading that would have to guess is refused by span, never invented.
+**Reading the brief.** A local call can propose the declarations. GSE for code, the owner's geometric semantic encoding for programs, reads supported case splits, formulas, refusals and properties into premises tied to their source sentences. A separate call or the person can compare a restatement of those premises with the original intent. If the reader cannot derive a clause, it returns the span that needs attention. [Semantic design](docs/SEMANTICS.md)
 
 **The contract fixes whatever intent already settles**: signatures, control flow and dependencies. It leaves typed holes for the rest. Here is everything the billing example leaves open in `excess_units`:
 
@@ -69,9 +63,9 @@ The model is one component. The specification and the accumulated knowledge live
            "operator": ["Sub"], "cmpop": ["Gt", "GtE", "Lt", "LtE"]}
 ```
 
-The model writes one expression. It may subtract, compare, branch and call, and nothing else. It may name only what is in scope at that hole: the parameters, the locals bound before it, the functions it may call. Each hole compiles to a schema that is enforced while the model is still generating. It cannot produce malformed syntax, a statement where an expression belongs, an operator the contract left out, or a name that does not exist. Loops come from a catalogue of archetypes, so control flow is chosen from a finite set. The harness checks the returned syntax tree again before rendering a line of Python.
+The model writes one expression. It may subtract, compare, branch and call, and nothing else. It may name only what is in scope at that hole: the parameters, the locals bound before it, the functions it may call. Each hole compiles to a schema that is enforced while the model is still generating. The schema constrains which node kinds, operators and names the writer can propose. The compiler checks additional Python invariants, such as agreement between a comparison’s operators and operands. Loops come from a catalogue of archetypes, so control flow is chosen from a finite set. The harness checks the returned syntax tree again before rendering a line of Python.
 
-**Every witness is decided exactly.** What the code should have done at each input Detective pins is decided by entailment over the premises' rules and by evaluating their formulas in a sandbox. A wrong value comes back with the right one and the premise that says so. On the benchmark's eleven seeded bugs, the deciders caught all eleven with no false alarms.
+**Each witness goes back to the premises.** The line uses entailment and sandboxed evaluation to determine what the contract says about the observed outcome. A contradiction identifies the deciding premise and, where determined, the expected result. A witness the premises leave open becomes a question. On the benchmark's eleven seeded bugs, the deciders caught all eleven with no false alarms.
 
 **The model makes real decisions, and no call judges its own work.**
 - **What it decides.** Local model calls frame briefs, fill holes, supply values Detective asks for, and judge whether a hand-back is a code problem or a contract problem. They also decide whether a survivor Detective's search could not separate is equivalent, and answer design questions.
@@ -91,7 +85,7 @@ The model writes one expression. It may subtract, compare, branch and call, and 
 
 ## Wesker, without his hand
 
-Wesker is the intelligence that decides what *correct* means, by breaking things. Every mutant asks one question: could the code do this instead? The specification is whatever survives all of them. Detective is how those questions get answered. It derives the input that separates the code from each mutant, writes the test, confirms the test kills the mutant it was written for, and names what it cannot know.
+Wesker makes implementation alternatives concrete by mutating the code. Every mutant asks whether a test can tell the changed behaviour apart. The user’s confirmed intent supplies the independent basis for judging the original behaviour. Detective is how those questions get answered. It derives the input that separates the code from each mutant, writes the test, confirms the test kills the mutant it was written for, and names what it cannot know.
 
 On its own, Detective is a command you drive one function at a time, and someone still has to write the function first. Uroboros is the version that runs without anyone's hand. Release it once with a brief and it feeds on its own output:
 
@@ -160,11 +154,11 @@ A certificate says exactly what its suite rules out. In the billing example, Qwe
 
 ## Where it is going
 
-- **Today.** `uroboros build` takes a brief to admitted code locally: GSE for code reads it, a local call confirms it independently, the line builds it and taste refines it. Contracts the reader cannot yet derive still go through the authored-form path.
+- **Today.** On supported briefs, `uroboros build` can derive and independently confirm a contract, run the local writer, and check the module. The operator can supply a proposed form when the reader cannot derive the contract. Git placement and taste review are available options.
 - **Next.** The register GSE for code reads widens sentence by sentence, and `learn` carries what one build resolves into the next.
 - **The destination.** A person with an idea, and a local system doing the engineering between the idea and the certified project.
 
-The design and its build record are in [ARCHITECTURE.md](docs/ARCHITECTURE.md). The current build contract is [AUTONOMOUS_BUILD.md](docs/AUTONOMOUS_BUILD.md), and the learning layer is [LEARNING_LAYER.md](docs/LEARNING_LAYER.md).
+The design and its build record are in [ARCHITECTURE.md](docs/ARCHITECTURE.md). The [build specification](docs/THEORY_OF_THE_CASE_INTENT_AND_COMMUNICATION.md#build-specification) gives the construction and repair obligations. The [autonomous build contract](docs/AUTONOMOUS_BUILD.md) and [learning layer](docs/LEARNING_LAYER.md) describe their operating interfaces.
 
 ---
 
@@ -218,12 +212,6 @@ To write a contract by hand from your own brief, give a chat model this reposito
 
 Detective's README ends on a claim: coding stops being a craft and becomes an assembly line. Uroboros is that line, running.
 
-Rigour has always been rationed: by seniority, by headcount, by which organisation could pay someone patient enough to test what happens at exactly fifty dollars. Uroboros removes the ration. The expertise lives in the cycle, the cycle runs on a model small enough to fit in a pocket, and it needs no one's hand to keep going. Anyone who can say what they want can now have it held to a standard almost no engineering team holds itself to.
-
-That is not something anyone can take back.
-
----
-
-*Wesker asks the question by breaking things. Detective writes down what can be known. Uroboros lets it loose.*
+The practical promise is that the person asking for a program can describe the work in their own terms. In the assisted workflow, a person or subscription assistant can translate the request into a contract and run the tools. The local line still owns implementation and repair. In the autonomous workflow, local calls also frame and review the design. Where the supplied intent leaves a real choice about behaviour, the line can return that question to the person who owns it. [Operate the line](AGENTS.md)
 
 *MIT — Rohan Vinaik.*
