@@ -44,8 +44,10 @@ def fixture(tmp_path: Path, source: str = BANDS, prop: dict | None = None) -> tu
     (unit / "bands.py").write_text(source)
     (unit / "pyproject.toml").write_text('[tool.pytest.ini_options]\npythonpath = ["."]\n')
     prop = copy.deepcopy(PROPERTY if prop is None else prop)
-    (unit / ".detective" / "pins.json").write_text(json.dumps({f"{KEY}::{DIGEST}": [prop]}))
-    rendered = render_module(KEY, [ExecutableProperty(inputs={}, **prop)], function_digest=DIGEST)
+    stored = {"confidence": 1.0, **prop}
+    (unit / ".detective" / "pins.json").write_text(json.dumps({f"{KEY}::{DIGEST}": [stored]}))
+    ephemeral = ExecutableProperty(inputs={}, **stored)
+    rendered = render_module(KEY, [ephemeral], function_digest=DIGEST)
     (unit / PIN).write_text(_stamp_content_digest(rendered))
     pin = {"path": PIN, "sha256": hashlib.sha256((unit / PIN).read_bytes()).hexdigest(), "source_sha256": hashlib.sha256((unit / "bands.py").read_bytes()).hexdigest()}
     return unit, pin, prop
