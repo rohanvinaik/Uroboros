@@ -72,7 +72,7 @@ def test_observed_body_skips_writer_reencoding_but_still_needs_admission(tmp_pat
     if operation == "compile":
         report = json.loads((out / "inquiry_01" / "inquiry.json").read_text())
         assert report["knowledge"]["facts"][0]["observation"] == {"status": "compiled", "executed": False}
-        assert result["learning_events"][0]["code"] == "learning:inquiry_not_target_call"
+        assert any(event.get("code") == "learning:inquiry_not_target_call" for event in result["learning_events"])
     current = json.loads((out / "round_01" / "contract.json").read_text())
     assert current["body"][0]["intent_test"] == original["body"][0]["intent_test"]
     assert current["body"][0]["premises"] == original["body"][0]["premises"]
@@ -86,7 +86,8 @@ def test_observed_wrong_body_is_rejected_and_remembered_before_another_candidate
     checked_admission(monkeypatch)
     monkeypatch.setattr(junction, "run", Junctions(False))
     chat = FakeChat(returning("value"), json.dumps({"decision": "code_wrong"}),
-                    experiment("return high", "clamp(4, 1, 3)", operation=operation), json.dumps({"decision": "code_wrong"}),
+                    experiment("return min(max(value, low), 10)", "clamp(2, 1, 3)", operation=operation),
+                    json.dumps({"decision": "code_wrong"}),
                     experiment("return min(max(value, low), high)", operation=operation))
     runner = Rounds(out, replay_round(fixture("clamp_failing")), replay_round(fixture("clamp_failing")),
                     replay_round(fixture("clamp")))
@@ -95,6 +96,7 @@ def test_observed_wrong_body_is_rejected_and_remembered_before_another_candidate
     assert result["outcome"] == "done" and chat.calls == 5
     assert [row["ending"] for row in result["rounds"]] == ["audit:fix_failing_test"] * 2
     candidate = json.loads((out / "inquiry_01" / "candidate.json").read_text())
+    assert candidate["learning"]["status"] == "compatible"
     memory = json.loads((out / "repair-memory.json").read_text())["clamp"]
     record = repair.recall(memory, memory["basis"], candidate["reply"])
     assert record is not None and record["ending"] == "audit:fix_failing_test"
@@ -138,7 +140,7 @@ def test_resolved_inquiry_point_rejects_the_body_before_detective(tmp_path, monk
     monkeypatch.setattr(junction, "run", Junctions(False))
     good = {"holes": {"body": fixture("clamp")["contract"]["body"][0]["code"]}}
     chat = FakeChat(returning("value"), json.dumps({"decision": "code_wrong"}),
-                    experiment("return high"), json.dumps(good))
+                    experiment("return max(value, low)", "clamp(4, 1, 3)"), json.dumps(good))
     runner = Rounds(out, replay_round(fixture("clamp_failing")), replay_round(fixture("clamp")))
     result = line.execute_line(written(tmp_path, whole_body()), out, WRITER, "local", 2,
                                chat=chat, runner=runner, inquiry_budget=1)

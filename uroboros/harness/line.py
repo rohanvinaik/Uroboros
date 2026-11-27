@@ -20,7 +20,7 @@ input to optional Git admission. See ``docs/ARCHITECTURE.md``.
 Stage 17 interface freeze: ``execute_line(..., learning_memory_file=None,
 learning_budget=0)`` validates a restored learning ledger before output creation.
 The line owns one mutable ledger shared by all play calls, retains independently
-resolved junction records and inquiry observations, and writes learning-memory.json.
+resolved junction, reissue and inquiry observations, and writes learning-memory.json.
 The budget (0..8) governs new finite-family questions; retained constraints always
 apply. Only ``learning:contradicts`` routes directly to code repair. Unknown
 observations never certify or reject code. Exact checks remain beside repair evidence.
@@ -285,9 +285,9 @@ def run_line(contract, mode, ceiling, play, receive, next_step, revise, reissue,
          "invalid_play", and stop. When "done" is True but hand-backs remain, or "done" is False and none remain,
          escalate the unit with why "inconsistent_play", and stop.
       3. The open hand-backs are those whose function is not escalated, in order.
-         - A function with an open hand-back, one of whose callees (or of the functions its hand-back waits on) is
-           escalated, is escalated, why "blocked_by:<the first such callee, else the first such owner>", with no
-           round; again until none is left (its own dependents follow it).
+         - A function with an escalated callee is escalated, even if the current play stopped before measuring
+           the caller. An open hand-back also follows an escalated test owner. Both name
+           "blocked_by:<the first such callee, else the first such owner>" and take no round; repeat for dependents.
          - None open: stop.
          - mode "escalate": escalate the function of every open hand-back that waits on no open one, in order, why
            "mode"; the rest follow their owners as "blocked_by:<owner>" (any left after that, "mode"); stop.
@@ -370,11 +370,16 @@ def run_line(contract, mode, ceiling, play, receive, next_step, revise, reissue,
         while True:
             gone = excluded()
             found = [handback for handback in result["handbacks"] if handback["function"] not in gone]
-            blocked = [(h["function"], blocked_by(h["function"], gone, callees) or next((o for o in waits_on(h) if o in gone), "")) for h in found]
-            blocked = [(function, callee) for function, callee in blocked if callee]
+            # A fill can stop the play before Detective gets to any of its callers.
+            candidates = dict.fromkeys([*(h["function"] for h in found), *(name for name in callees if name not in gone)])
+            blocked = {name: callee for name in candidates if (callee := blocked_by(name, gone, callees))}
+            for handback in found:
+                name = handback["function"]
+                if name not in blocked and (owner := next((o for o in waits_on(handback) if o in gone), "")):
+                    blocked[name] = owner
             if not blocked:
                 return found
-            for function, callee in blocked:
+            for function, callee in blocked.items():
                 escalate(function, BLOCKED_BY + callee)
 
     result = play(played_contract, excluded())  # 1
@@ -893,26 +898,28 @@ def _observe_repair_failure(played, unit, qualname, reply, observations):
         for test in _as_list(observations.get(key)) if isinstance(test, str)
     ]
     if not tests:
-        return {}, []
+        return {}, [], []
     status, outcomes = rerun_failures(played, unit, tests)
     evidence = {"status": status, "tests": outcomes}
     if status != "ran" or reply is None:
-        return evidence, []
+        return evidence, [], []
     calls = {}
     for test, failure in outcomes.items():
         call = asserted_call(failure, qualname.rsplit(".", 1)[-1])
         if call is not None:
             calls.setdefault(call, test)
-    records, checks = [], []
+    records, checks, representations = [], [], {}
     for call, test in calls.items():
         observed = learning.observe(unit, qualname, reply, call)
         if observed["status"] == "observed":
-            records.append({**observed["record"], "id": test})
+            record = {**observed["record"], "id": test}
+            records.append(record)
+            representations[test] = observed.get("representation")
         else:
             checks.append({"test": test, "call": call, "code": observed["code"]})
     code, judgments = premises.decide_records(unit, qualname, records)
     evidence.update(check=code, calls=checks)
-    witnesses = []
+    witnesses, resolved = [], []
     for record in records:
         test = record["id"]
         judged = judgments.get(test, {})
@@ -920,9 +927,50 @@ def _observe_repair_failure(played, unit, qualname, reply, observations):
         if "result_type" in record:
             row["result_type"] = record["result_type"]
         checks.append(row)
-        if code == "checked" and judged.get("verdict", "").startswith("contradicts:"):
-            witnesses.append(row)
-    return evidence, witnesses
+        if code == "checked" and learning._resolved(judged):
+            resolved.append((record, representations[test], judged))
+            if judged["verdict"].startswith("contradicts:"):
+                witnesses.append(row)
+    return evidence, witnesses, resolved
+
+
+def _retain_reissue_calls(
+    memory: dict, unit: dict, qualname: str, origin: dict, rerun: dict,
+    resolved: list[tuple[dict, dict | None, dict]],
+) -> list[dict]:
+    """Update learning from resolved call records under the measured source basis."""
+    from . import learning
+
+    event_origin = {"function": qualname, "origin": origin}
+    if "basis" not in origin:
+        return [{**event_origin, "status": "unresolved",
+                 "residuals": [{"code": "learning:reissue_basis_unavailable"}]}]
+    check = rerun.get("check")
+    resolved_tests = {record["id"] for record, _, _ in resolved}
+    residuals = [
+        {"test": row["test"], "call": row["call"],
+         "code": row.get("verdict") or row.get("code") or "learning:reissue_judgment_missing"}
+        for row in rerun.get("calls", []) if row["test"] not in resolved_tests
+    ]
+    if check not in (None, "checked", "nothing_to_check"):
+        residuals = [{"code": check}]
+    events = []
+    if residuals or not resolved:
+        events.append({**event_origin, "status": "unresolved",
+                       "residuals": residuals or [{"code": "learning:reissue_observation_missing"}]})
+    for record, representation, judgment in resolved:
+        point_origin = {**origin, "test": record["id"]}
+        if representation is not None:
+            point_origin.update(representation=representation, source=representation["rendered_source"])
+        retained = learning.retain(memory, unit, qualname, record, origin=point_origin)
+        event = {key: value for key, value in retained.items() if key != "memory"}
+        if retained["status"] == "retained" and retained["judgment"] != judgment:
+            event = {"status": "unresolved", "residuals": [{"code": "learning:reissue_judgment_changed"}],
+                     "judgment": retained["judgment"], "rerun_judgment": judgment}
+        else:
+            memory.update(retained["memory"])
+        events.append({"function": qualname, "record": record, "origin": point_origin, **event})
+    return events
 
 
 def with_derived(unit: dict, qualname: str, derived: list) -> dict:
@@ -1123,7 +1171,7 @@ def execute_line(source, out, model_key, mode, ceiling, *, contract_writer=None,
     ``refused:inquiry:no_candidate``. Zero inquiry keeps the ordinary ``reply_budget`` escalation.
     ``learning_memory_file`` restores a validated learning ledger before output creation; malformed memory returns
     ``learning_memory_invalid``. The line owns one mutable ledger across all plays, exact junction observations and
-    completed inquiry experiments. ``learning_budget`` (integer 0..8, default 0) bounds new finite-family questions
+    checked reissue observations and completed inquiry experiments. ``learning_budget`` (integer 0..8, default 0) bounds new finite-family questions
     per open function; restored constraints remain active at zero. Full plans and actual reply checks are saved in
     each round's ``learning.json``; ``learning-memory.json`` and ``learning-events.json`` preserve the line's ledger
     and retention decisions. A fresh ``learning:contradicts`` routes directly to code repair with its checked witness.
@@ -1214,6 +1262,10 @@ def execute_line(source, out, model_key, mode, ceiling, *, contract_writer=None,
             if diagnosis is not None:
                 repairs[name] = {**diagnosis, "basis": basis, "rejected": rejected, "restored": True}
 
+    def save_learning():
+        learning_path.write_text(json.dumps(learned, indent=1, ensure_ascii=False))
+        (out / "learning-events.json").write_text(json.dumps(learning_events, indent=1, ensure_ascii=False))
+
     def play(path, excluded, replay_of=None):
         nonlocal folder, count
         folder = out / f"round_{count:02d}"
@@ -1280,6 +1332,7 @@ def execute_line(source, out, model_key, mode, ceiling, *, contract_writer=None,
         measured.update({name: folder for name in ran} | {name: None for name in touched - ran})
         snapshot = folder / "contract.json"
         unit = json.loads(snapshot.read_text()) if snapshot.exists() else {}
+        snapshot_digest = contract.contract_digest(unit)
         for name, read in junctions[folder].items():
             for observed in read.get("records", []):
                 if not isinstance(observed, dict):
@@ -1293,8 +1346,7 @@ def execute_line(source, out, model_key, mode, ceiling, *, contract_writer=None,
                 learned.clear()
                 learned.update(updated)
                 learning_events.append({"function": name, "record": observed, **{key: value for key, value in retained.items() if key != "memory"}})
-        learning_path.write_text(json.dumps(learned, indent=1, ensure_ascii=False))
-        (out / "learning-events.json").write_text(json.dumps(learning_events, indent=1, ensure_ascii=False))
+        save_learning()
         backs = {name: evidence[name] for name in excluded if name in evidence}
         grouped = {}
         for row in (folder / "handbacks.jsonl").read_text().splitlines():
@@ -1308,7 +1360,8 @@ def execute_line(source, out, model_key, mode, ceiling, *, contract_writer=None,
             runs = driven.get("functions", {}).get(name, {}).get("runs", [])
             terminal = runs[-1] if runs else {}
             observations = {key: terminal[key] for key in ("failing_tests", "errored_tests", "load_failed") if key in terminal}
-            backs[name] = {"handback": handback, "contract_entry": node, "round": str(folder), "observations": observations}
+            backs[name] = {"handback": handback, "contract_entry": node, "round": str(folder), "observations": observations,
+                           "snapshot_digest": snapshot_digest}
             if name in source_failures:
                 backs[name]["source_repair"] = source_failures[name]
             if name in source_histories:
@@ -1419,7 +1472,8 @@ def execute_line(source, out, model_key, mode, ceiling, *, contract_writer=None,
         handback = entry["handback"]
         incomplete = handback["ending"] == REPLY_BUDGET
         contradictions = [h for h in entry.get("handbacks", [handback]) if h.get("ending") == decisions.INTENT_CONTRADICTS]
-        current = with_derived(json.loads(Path(path).read_text()), name, [(h.get("evidence") or {}).get("derived") for h in contradictions])
+        played_unit = json.loads(Path(path).read_text())
+        current = with_derived(played_unit, name, [(h.get("evidence") or {}).get("derived") for h in contradictions])
         code, updated, _detail = contract.reissue(current, name)
         if code not in ("reissued", "unwritten"):
             return f"refused:{code}"
@@ -1468,6 +1522,7 @@ def execute_line(source, out, model_key, mode, ceiling, *, contract_writer=None,
         repairs[name] = repair
         template = node.get("ast_template", {})
         prior = replies.pop(name, None)
+        exact_basis = contract.contract_digest(played_unit) == entry["snapshot_digest"]
         if incomplete:
             prior = None  # discard a cached partial representation without assigning a behavior judgment
         options = template.get("choices", {})
@@ -1479,18 +1534,31 @@ def execute_line(source, out, model_key, mode, ceiling, *, contract_writer=None,
                 if status == "expanded" and all(repair_memory.candidate_key(value) == repair_memory.candidate_key(node.get(key)) for key, value in cells.items()):
                     prior = {"choices": candidate}
                     break
-        if prior is not None and repair_memory.candidate_key(prior) not in {repair_memory.candidate_key(old) for old in repair["rejected"]}:
+        if exact_basis and prior is not None and repair_memory.candidate_key(prior) not in {repair_memory.candidate_key(old) for old in repair["rejected"]}:
             repair["rejected"].append(prior)
-        if repair["judgment"] == "code_wrong" and isinstance(repair["observations"], dict):
-            test_rerun, observed_witnesses = _observe_repair_failure(entry["round"], updated, name, prior, repair["observations"])
+        observations = repair["observations"]
+        if repair["judgment"] == "code_wrong" and handback["ending"] != REPEATED and isinstance(observations, dict):
+            origin = {"kind": "reissue", "round": entry["round"], "ending": handback["ending"], "candidate": prior}
+            if exact_basis and prior is not None and node.get("code") is not None:
+                # A deferred or replayed function may be measured after its write.
+                _, played_basis, _ = contract.reissue(played_unit, name)
+                filled, refilled = contract.fill(played_basis, name, prior)
+                if filled == "filled" and contract.contract_digest(refilled) == entry["snapshot_digest"]:
+                    origin["basis"] = contract.contract_digest(played_basis)
+            test_rerun, observed_witnesses, resolved_calls = _observe_repair_failure(
+                entry["round"], played_unit, name, prior if "basis" in origin else None, observations,
+            )
             if test_rerun:
                 repair["test_rerun"] = test_rerun
             if observed_witnesses:
                 repair["witnesses"] = repair.get("witnesses", []) + observed_witnesses
+            if test_rerun:
+                learning_events.extend(_retain_reissue_calls(learned, played_unit, name, origin, test_rerun, resolved_calls))
+                save_learning()
         # Repetition is a new event, not a replacement for why that candidate failed.
         # Clearing this target leaves dependencies, premises and template in the identity.
         diagnosis = None
-        if prior is not None:
+        if exact_basis and prior is not None:
             diagnosis = repair_memory.recall(memories.get(name), basis, prior)
             substantive = {**repair, "evidence_round": entry["round"]}
             memories[name] = repair_memory.remember(memories.get(name), basis, prior, substantive)
@@ -1531,8 +1599,7 @@ def execute_line(source, out, model_key, mode, ceiling, *, contract_writer=None,
             learned.clear()
             learned.update(updated_learning)
             learning_events.extend(harvested["events"])
-            learning_path.write_text(json.dumps(learned, indent=1, ensure_ascii=False))
-            (out / "learning-events.json").write_text(json.dumps(learning_events, indent=1, ensure_ascii=False))
+            save_learning()
             from .inquiry_candidate import feedback, select
 
             candidate = select(updated, name, inquiry, rejected=repair["rejected"])

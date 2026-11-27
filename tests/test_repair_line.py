@@ -212,9 +212,9 @@ def test_the_line_retains_both_type_distinct_rejected_whole_replies(tmp_path, mo
     second = clamp_reply([{"_type": "Return", "value": {"_type": "Constant", "value": 1}}])
     out = tmp_path / "run"
     failed, clean = fixture("clamp_failing"), fixture("clamp")
-    runner = Rounds(out, replay_round(failed), replay_round(failed), replay_round(clean))
+    runner = Rounds(out, replay_round(failed), no_detective, replay_round(clean))
     code_wrong = json.dumps({"decision": "code_wrong"})
-    chat = FakeChat(first, code_wrong, second, code_wrong, clamp_reply())
+    chat = FakeChat(first, code_wrong, second, clamp_reply())
     monkeypatch.setattr(junction, "run", Junctions(False))
     checked_admission(monkeypatch)
 
@@ -235,6 +235,9 @@ def test_the_line_retains_both_type_distinct_rejected_whole_replies(tmp_path, mo
     assert first_record is not None and second_record is not None
     assert first_record["evidence_round"] == str(out / "round_00")
     assert second_record["evidence_round"] == str(out / "round_01")
+    assert first_record["ending"] == "audit:fix_failing_test"
+    assert second_record["ending"] == "learning:contradicts"
+    assert all(replay.left == 0 for replay in runner.replays.values())
 
 
 def test_a_new_run_restores_matching_exclusions_and_the_original_diagnosis(tmp_path, monkeypatch):
