@@ -15,11 +15,14 @@ As the operator, preserve the original prose and use the entry point that matche
 | Input and requested output | Run from the checkout | Start reading here |
 |---|---|---|
 | Prose for one Python module | `uv run uroboros --model qwen3.5-4b build brief.txt --path module.py --out RUN` | `RUN/build.json` |
+| Prose and a supplied Python class with behavior across calls | `uv run uroboros --model qwen3.5-4b build brief.txt --interface base.py --starter impl.py --path impl.py --out RUN` | `RUN/receiver_contract.json` and `RUN/build.json` |
 | Framed brief after a framing refusal | `uv run uroboros --model qwen3.5-4b build brief.json --out NEW_RUN` | `NEW_RUN/build.json` |
 | Confirmed module contract | `uv run uroboros --model qwen3.5-4b line CONFIRMED.json --out RUN --inquiry-budget 2` | `RUN/line.json` |
 | Prose for a two- or three-module command taking one string argument | `uv run uroboros --model qwen3.5-4b project --from-brief brief.txt --out RUN` | `RUN/project.json` and the selected design's report |
 
 For the prose-project route, state the public module and callable, its single string parameter and return type, and the required command-line outputs and exit behavior. Supply those technical declarations from the conversation. The route delivers to its run directory. To restore it, repeat the same command with `--resume`, using the same input, output directory and options. Add `--taste` when design guidance and the optional form pass are wanted. [Project controller](docs/PROJECT_CONTROLLER.md)
+
+For a single concrete class, use its own filename for `--interface` and `--path` and omit `--starter`. Include any supplied examples and pass each supplied unittest file with `--behavior-test`. A `checked_histories` receipt names the selected Python file and the finite evidence checked on it. Return that file and describe the observed behavior. [Class build workflow](docs/CODING.md#build-an-implementation-of-a-supplied-class)
 
 ## Hand the contract to the local writer
 

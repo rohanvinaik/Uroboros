@@ -1,0 +1,411 @@
+"""Preserve the supplied Python receiver and its declaration while editing method bodies.
+
+inspect_interface reads one base-class module and its one-class implementation without
+importing either. With interface_module=None the supplied class is implemented in place.
+Its signatures are bound instance-method declarations, including
+the receiver in each displayed header. Unsupported binding forms yield a refusal.
+apply_patch accepts ordinary definitions or one implementation-class wrapper. It
+preserves the module, replaces only requested definitions, checks additions against
+the stock writer's import and body policies, and compiles the result. Neither
+operation executes code or establishes a behavioral or mutation judgment.
+"""
+
+from __future__ import annotations
+
+import ast
+import builtins
+import copy
+import keyword
+import re
+import textwrap
+from dataclasses import dataclass
+
+from . import contract
+
+
+class _Refusal(Exception):
+    def __init__(self, reason: str, detail: str):
+        self.result = {"outcome": "refused", "code": f"interface:{reason}", "detail": detail}
+
+
+@dataclass
+class _Shape:
+    tree: ast.Module
+    target: ast.ClassDef
+    base: ast.ClassDef
+    interface_module: str | None
+    interface_bindings: dict[str, str]
+    declared: set[str]
+    public: dict[str, ast.FunctionDef]
+    current: dict[str, ast.FunctionDef]
+    active: set[str]
+
+
+def _parse(source: str) -> ast.Module:
+    if not isinstance(source, str) or not source.strip():
+        raise _Refusal("source", "Expected nonempty Python source.")
+    tree = ast.parse(source, type_comments=True)
+    compile(tree, "<supplied-interface>", "exec", dont_inherit=True)
+    return tree
+
+
+def _doc(node: ast.AST) -> bool:
+    return isinstance(node, ast.Expr) and isinstance(node.value, ast.Constant) and isinstance(node.value.value, str)
+
+
+def _module(source: str) -> tuple[ast.Module, ast.ClassDef]:
+    tree = _parse(source)
+    declarations = [node for node in tree.body if not isinstance(node, (ast.Import, ast.ImportFrom)) and not _doc(node)]
+    if len(declarations) != 1 or not isinstance(declarations[0], ast.ClassDef):
+        raise _Refusal("module_shape", "Supply a module containing imports and one class declaration.")
+    cls = declarations[0]
+    if cls.decorator_list or cls.keywords or cls.type_params:
+        raise _Refusal("class_declaration", cls.name)
+    if any(isinstance(n, (ast.Import, ast.ImportFrom)) for n in tree.body[tree.body.index(cls) + 1 :]):
+        raise _Refusal("late_import", cls.name)
+    if any(alias.name == "*" for node in tree.body if isinstance(node, ast.ImportFrom) for alias in node.names):
+        raise _Refusal("star_import", cls.name)
+    return tree, cls
+
+
+def _bindings(tree: ast.Module) -> dict[str, str]:
+    """The bound module name and its origin, including ordinary import aliases."""
+    result = {}
+    for node in tree.body:
+        if isinstance(node, ast.ClassDef):
+            pairs = [(node.name, "<declared>")]
+        elif isinstance(node, ast.Import):
+            pairs = [(a.asname or a.name.split(".")[0], a.name if a.asname else a.name.split(".")[0]) for a in node.names]
+        elif isinstance(node, ast.ImportFrom) and node.module != "__future__":
+            prefix = "." * node.level + (node.module or "")
+            pairs = [(a.asname or a.name, f"{prefix}.{a.name}") for a in node.names]
+        else:
+            continue
+        for name, meaning in pairs:
+            if name in result and result[name] != meaning:
+                raise _Refusal("ambiguous_binding", name)
+            result[name] = meaning
+    return result
+
+
+def _origin(expr, bindings):
+    path = ast.unparse(expr)
+    root, sep, rest = path.partition(".")
+    return bindings.get(root, root if root in vars(builtins) else "<unbound>") + sep + rest
+
+
+def _members(cls: ast.ClassDef, *, interface: bool) -> dict[str, ast.FunctionDef]:
+    result = {}
+    for member in cls.body:
+        if _doc(member) or isinstance(member, ast.Pass):
+            continue
+        if not isinstance(member, ast.FunctionDef):
+            raise _Refusal("member_declaration", f"{cls.name} contains {type(member).__name__}.")
+        if member.name in result:
+            raise _Refusal("duplicate_method", member.name)
+        _instance_method(member, interface=interface)
+        result[member.name] = member
+    return result
+
+
+def _instance_method(method: ast.FunctionDef, *, interface: bool):
+    if not (method.args.posonlyargs or method.args.args) or method.type_params or method.type_comment:
+        raise _Refusal("method_declaration", method.name)
+    if method.name.startswith("__") and method.name != "__init__":
+        raise _Refusal("special_method", method.name)
+    for decorator in method.decorator_list:
+        if not interface or ast.unparse(decorator) not in {"abstractmethod", "abc.abstractmethod"}:
+            raise _Refusal("descriptor", method.name)
+
+
+def _signature(fn: ast.FunctionDef) -> str:
+    returns = " -> " + ast.unparse(fn.returns) if fn.returns else ""
+    return f"def {fn.name}({ast.unparse(fn.args)}){returns}:"
+
+
+def _check_signature(offered: ast.FunctionDef, given: ast.FunctionDef, *, patch: bool):
+    """Use the supplied header verbatim in structure; a patch can leave annotations implicit."""
+    args = copy.deepcopy(offered.args)
+    left = [n for n in ast.walk(args) if isinstance(n, ast.arg)]
+    right = [n for n in ast.walk(given.args) if isinstance(n, ast.arg)]
+    if patch:
+        for a, b in zip(left, right):
+            if a.annotation is None:
+                a.annotation = b.annotation
+    returns = offered.returns if offered.returns is not None or not patch else given.returns
+    if ast.dump(args) != ast.dump(given.args) or _dump(returns) != _dump(given.returns):
+        raise _Refusal("signature_change", _signature(given))
+
+
+def _dump(node):
+    return None if node is None else ast.dump(node)
+
+
+def _same_class(interface, tree, base, target):
+    if target.name != base.name or [_dump(n) for n in target.bases] != [_dump(n) for n in base.bases]:
+        raise _Refusal("class_change", base.name)
+    # An existing import must still execute with the same binding and order.
+    actual = iter(ast.dump(n) for n in tree.body if isinstance(n, (ast.Import, ast.ImportFrom)))
+    for node in interface.body:
+        if isinstance(node, (ast.Import, ast.ImportFrom)) and ast.dump(node) not in actual:
+            raise _Refusal("supplied_import", ast.unparse(node))
+
+
+def _shape(interface_source, starter_source, interface_module, active):
+    inplace = interface_module is None
+    if not inplace and (
+        not isinstance(interface_module, str)
+        or not all(n.isidentifier() and not keyword.iskeyword(n) for n in interface_module.split("."))
+    ):
+        raise _Refusal("module_name", "Supply an importable interface module name.")
+    interface, base = _module(interface_source)
+    origins = _bindings(interface)
+    allowed_bases = {"abc.ABC", "object"} if inplace else {"abc.ABC", "typing.Protocol", "object"}
+    if any(_origin(n, origins) not in allowed_bases for n in base.bases):
+        raise _Refusal("inherited_interface", base.name)
+    tree, target = _module(starter_source)
+    bindings = _bindings(tree)
+    if inplace:
+        _same_class(interface, tree, base, target)
+    elif len(target.bases) != 1 or _origin(target.bases[0], bindings) != f"{interface_module}.{base.name}":
+        raise _Refusal("receiver_base", f"{target.name} must inherit the supplied {base.name}.")
+    public = _members(base, interface=not inplace)
+    declared = set(public)
+    current = _members(target, interface=False)
+    if inplace and (missing := public.keys() - current.keys()):
+        raise _Refusal("missing_method", ", ".join(sorted(missing)))
+    if "__init__" not in public:
+        implicit = ast.parse("def __init__(self): pass").body[0]
+        assert isinstance(implicit, ast.FunctionDef)
+        public["__init__"] = implicit if inplace else current.get("__init__", implicit)
+    for name in current.keys() & public.keys():
+        _check_signature(current[name], public[name], patch=False)
+    if active is None:
+        enabled = set(public)
+    else:
+        if not isinstance(active, (tuple, list, set, frozenset, dict)) or not all(isinstance(name, str) for name in active):
+            raise _Refusal("active_methods", "Supply a collection of public method names.")
+        enabled = set(active) | {"__init__"}
+        if unknown := enabled - public.keys():
+            raise _Refusal("unknown_method", ", ".join(sorted(unknown)))
+    shape = _Shape(tree, target, base, interface_module, origins, declared, public, current, enabled)
+    _signature_imports(shape, enabled, [])
+    return shape
+
+
+def inspect_interface(interface_source, starter_source, interface_module, *, active=None) -> dict:
+    """Return classes and exact active headers, or a named declaration refusal."""
+    try:
+        shape = _shape(interface_source, starter_source, interface_module, active)
+        headers = {name: _signature(fn) for name, fn in shape.public.items()}
+        return {
+            "outcome": "ready",
+            "code": "interface:ready",
+            "class_name": shape.target.name,
+            "base_name": shape.base.name,
+            "all_signatures": headers,
+            "signatures": {name: value for name, value in headers.items() if name in shape.active},
+        }
+    except _Refusal as failure:
+        return failure.result
+    except (SyntaxError, ValueError, RecursionError, UnicodeError) as error:
+        return {"outcome": "refused", "code": "interface:syntax", "detail": str(error)}
+
+
+def _patch_nodes(raw, shape):
+    if not isinstance(raw, str):
+        raise _Refusal("patch_source", "Supply Python method definitions.")
+    source = raw.strip("\n")
+    if "```" in source:
+        match = re.fullmatch(r"\s*```(?:python|py)?[ \t]*\n(.*?)\n```\s*", source, re.DOTALL)
+        if match is None:
+            raise _Refusal("patch_envelope", "Supply exactly one Python block or ordinary definitions.")
+        source = match.group(1)
+    tree = ast.parse(textwrap.dedent(source), type_comments=True)
+    if tree.type_ignores:
+        raise _Refusal("type_comment", "Type-ignore declarations cannot be relocated.")
+    wrapped = False
+    for node in tree.body:
+        if isinstance(node, ast.ClassDef):
+            wrong_base = node.bases and [_dump(n) for n in node.bases] != [_dump(n) for n in shape.target.bases]
+            if (
+                wrapped
+                or node.name != shape.target.name
+                or wrong_base
+                or node.keywords
+                or node.decorator_list
+                or node.type_params
+            ):
+                raise _Refusal("class_change", shape.target.name)
+            wrapped = True
+            for member in node.body:
+                if not isinstance(member, ast.FunctionDef) and not _doc(member):
+                    raise _Refusal("patch_member", type(member).__name__)
+                yield member
+        else:
+            yield node
+
+
+def _render_method(node, shape):
+    _instance_method(node, interface=False)
+    name = node.name
+    if name in shape.public and name not in shape.active:
+        raise _Refusal("inactive_method", name)
+    fixed = shape.public.get(name) or shape.current.get(name)
+    if fixed:
+        _check_signature(node, fixed, patch=True)
+    else:
+        if name in dir(object):
+            raise _Refusal("helper_name", name)
+        signature = [node.args, node.returns] if node.returns else [node.args]
+        if any(isinstance(n, (ast.Call, ast.NamedExpr, ast.Lambda)) for root in signature for n in ast.walk(root)):
+            raise _Refusal("helper_signature", name)
+    verdict, encoded = contract.json_from_ast(node.body)
+    if verdict != "ok":
+        raise _Refusal("body_ast", f"{name}: {verdict}")
+    verdict, body = contract.ast_from_json(encoded, "stmt", "*", contract.BODY_EXCLUDES)
+    if verdict != "ok":
+        raise _Refusal("body_ast", f"{name}: {verdict}")
+    if breaches := contract._policy_breaches([body] if fixed else [body, node.args, node.returns]):
+        raise _Refusal("body_policy", f"{name}: {breaches[0]}")
+    receiver = (node.args.posonlyargs or node.args.args)[0].arg
+    dispatch_owners = {receiver, shape.target.name, *(ast.unparse(base) for base in shape.target.bases)}
+    for statement in body:
+        for part in ast.walk(statement):
+            if isinstance(part, ast.Global):
+                raise _Refusal("global_binding", ", ".join(part.names))
+            if (
+                isinstance(part, ast.Attribute)
+                and isinstance(part.ctx, (ast.Store, ast.Del))
+                and part.attr in shape.public
+                and ast.unparse(part.value) in dispatch_owners
+            ):
+                raise _Refusal("dispatch_change", part.attr)
+    method = copy.copy(fixed or node)
+    method.decorator_list = []
+    method.body = body
+    return method
+
+
+def _annotation_symbols(node, origins):
+    """Read lexical names, descending into forward types while preserving Literal payloads."""
+    if isinstance(node, ast.Constant):
+        if isinstance(node.value, str):
+            try:
+                expression = ast.parse(node.value, mode="eval").body
+            except SyntaxError:
+                raise _Refusal("forward_reference", node.value) from None
+            yield from _annotation_symbols(expression, origins)
+        return
+    if isinstance(node, ast.Name):
+        yield node.id
+        return
+    if isinstance(node, ast.Subscript):
+        yield from _annotation_symbols(node.value, origins)
+        generic = _origin(node.value, origins)
+        if generic in {"typing.Literal", "typing_extensions.Literal"}:
+            # A Literal member may be an imported enum value. A literal string is data.
+            yield from (n.id for n in ast.walk(node.slice) if isinstance(n, ast.Name))
+            return
+        if generic in {"typing.Annotated", "typing_extensions.Annotated"} and isinstance(node.slice, ast.Tuple):
+            first, *metadata = node.slice.elts
+            yield from _annotation_symbols(first, origins)
+            yield from (n.id for expr in metadata for n in ast.walk(expr) if isinstance(n, ast.Name))
+            return
+        yield from _annotation_symbols(node.slice, origins)
+        return
+    if isinstance(node, (ast.Call, ast.NamedExpr, ast.Lambda)):
+        raise _Refusal("executable_annotation", ast.unparse(node))
+    for child in ast.iter_child_nodes(node):
+        yield from _annotation_symbols(child, origins)
+
+
+def _header_symbols(header, origins):
+    result = set()
+    for arg in [*header.args.posonlyargs, *header.args.args, header.args.vararg, *header.args.kwonlyargs, header.args.kwarg]:
+        if arg is not None and arg.annotation is not None:
+            result.update(_annotation_symbols(arg.annotation, origins))
+    if header.returns is not None:
+        result.update(_annotation_symbols(header.returns, origins))
+    for default in [*header.args.defaults, *header.args.kw_defaults]:
+        if default is not None:
+            if any(isinstance(n, (ast.Call, ast.NamedExpr, ast.Lambda)) for n in ast.walk(default)):
+                raise _Refusal("executable_default", _signature(header))
+            result.update(n.id for n in ast.walk(default) if isinstance(n, ast.Name))
+    return result
+
+
+def _signature_imports(shape, edited, additions):
+    """Bind names a copied public header refers to in its original module."""
+    bindings = _bindings(ast.Module(body=[*shape.tree.body, *additions], type_ignores=[]))
+    for name in sorted(set(edited) & shape.public.keys()):
+        from_interface = shape.interface_module is not None and name in shape.declared
+        origins = shape.interface_bindings if from_interface else bindings
+        for symbol in sorted(_header_symbols(shape.public[name], origins)):
+            if symbol not in origins:
+                if symbol not in vars(builtins) or symbol in bindings:
+                    raise _Refusal("signature_binding", symbol)
+                continue
+            if not from_interface:
+                continue
+            address = f"{shape.interface_module}.{symbol}"
+            expected = address if origins[symbol] == "<declared>" else origins[symbol]
+            if bindings.get(symbol) in {expected, address}:
+                continue
+            if symbol in bindings:
+                raise _Refusal("signature_binding", symbol)
+            additions.append(ast.ImportFrom(module=shape.interface_module, names=[ast.alias(name=symbol)], level=0))
+            bindings[symbol] = address
+
+
+def _write_patch(raw, shape):
+    existing_imports = [n for n in shape.tree.body if isinstance(n, (ast.Import, ast.ImportFrom))]
+    known = {ast.unparse(n) for n in existing_imports}
+    bound = {a.asname or a.name.split(".")[0] for n in existing_imports for a in n.names}
+    bound.update({shape.target.name, *vars(builtins)})
+    additions = []
+    methods = {}
+    for node in _patch_nodes(raw, shape):
+        if _doc(node):
+            continue
+        if isinstance(node, (ast.Import, ast.ImportFrom)):
+            spelling = ast.unparse(node)
+            if spelling not in known:
+                aliases = [a.asname or a.name.split(".")[0] for a in node.names]
+                verdict = contract._import_verdict(node, "", bound)
+                if verdict != "ok" or "*" in aliases or len(set(aliases)) != len(aliases):
+                    raise _Refusal("import", spelling)
+                additions.append(node)
+                known.add(spelling)
+                bound.update(aliases)
+            continue
+        if not isinstance(node, ast.FunctionDef):
+            raise _Refusal("patch_member", type(node).__name__)
+        if node.name in methods:
+            raise _Refusal("duplicate_method", node.name)
+        methods[node.name] = _render_method(node, shape)
+    if not methods:
+        raise _Refusal("empty_patch", "Supply at least one method definition.")
+    _signature_imports(shape, methods, additions)
+    index = shape.tree.body.index(shape.target)
+    shape.tree.body[index:index] = additions
+    for name, fn in methods.items():
+        if name in shape.current:
+            shape.target.body[shape.target.body.index(shape.current[name])] = fn
+        else:
+            shape.target.body.append(fn)
+    tree = ast.fix_missing_locations(shape.tree)
+    compile(tree, "<candidate>", "exec", dont_inherit=True)
+    source = ast.unparse(tree) + "\n"
+    compile(source, "<candidate>", "exec", dont_inherit=True)
+    return {"outcome": "written", "code": "interface:written", "methods": list(methods), "source": source}
+
+
+def apply_patch(interface_source, selected_source, interface_module, raw, active=None) -> dict:
+    """Compile a complete candidate atomically from code proposals and fixed public declarations."""
+    try:
+        return _write_patch(raw, _shape(interface_source, selected_source, interface_module, active))
+    except _Refusal as failure:
+        return failure.result
+    except (SyntaxError, ValueError, RecursionError, UnicodeError) as error:
+        return {"outcome": "refused", "code": "interface:syntax", "detail": str(error)}

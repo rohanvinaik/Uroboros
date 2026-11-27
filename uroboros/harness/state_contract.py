@@ -1,0 +1,406 @@
+"""Compile source-supplied receiver histories to finite, executable obligations.
+
+derive(prose, signatures, histories=None) never observes an implementation. Each
+example starts with a fresh receiver. Each step retains its public call and its
+source. An absent expect leaves the return open. An exact return (including
+None) or named exception belongs to the whole preceding history. Two histories
+that settle the same observation differently can distinguish receiver states;
+only conflicting expectations after identical prefixes contradict the contract.
+
+The prose register accepts adjacent literal call/return rows and two-column
+worked examples. Explicit histories use {"steps": [{"method", "args", optional
+"kwargs", optional "expect": {"return": value} or {"raises": name}}]}. This
+evidence is scoped to the supplied JSON values and histories. A history may
+provide construct={"args": [...], "kwargs": {...}} to choose initial arguments.
+"""
+
+from __future__ import annotations
+
+import ast
+import hashlib
+import inspect
+import io
+import json
+import math
+import re
+import tokenize
+
+
+class _Refused(ValueError):
+    def __init__(self, code, detail):
+        super().__init__(detail)
+        self.code = "state_contract:" + code
+
+
+def _json(value):
+    return json.dumps(value, ensure_ascii=True, allow_nan=False, sort_keys=True, separators=(",", ":"))
+
+
+def _digest(text):
+    return hashlib.sha256(text.encode("utf-8")).hexdigest()
+
+
+def _value(value):
+    if value is None or type(value) in (str, int, bool):
+        return value
+    if type(value) is float and math.isfinite(value):
+        return value
+    if type(value) is list:
+        return [_value(item) for item in value]
+    if type(value) is dict and all(type(k) is str for k in value):
+        return {key: _value(item) for key, item in value.items()}
+    raise _Refused("value", "Expected a finite JSON-compatible Python literal")
+
+
+def _signature(name, header):
+    if not (isinstance(name, str) and name.isidentifier() and isinstance(header, str)):
+        raise _Refused("signature", str(name))
+    header = header.strip()
+    if header.startswith("("):
+        header = f"def {name}{header}"
+    tree = ast.parse(header.removesuffix(":") + ":\n    pass")
+    if len(tree.body) != 1 or not isinstance(tree.body[0], ast.FunctionDef) or tree.body[0].name != name:
+        raise _Refused("signature", name)
+    args = tree.body[0].args
+    positional = args.posonlyargs + args.args
+    if not positional:
+        raise _Refused("receiver", name)
+    # Bind the actual receiver separately so keyword calls cannot masquerade as
+    # its implicit argument. No supplied annotation or default is executed.
+    params = []
+    param = inspect.Parameter
+    for i, item in enumerate(positional):
+        kind = param.POSITIONAL_ONLY if i < len(args.posonlyargs) else param.POSITIONAL_OR_KEYWORD
+        default = param.empty if i < len(positional) - len(args.defaults) else None
+        params.append(param(item.arg, kind, default=default))
+    if args.vararg:
+        params.append(param(args.vararg.arg, param.VAR_POSITIONAL))
+    for item, default in zip(args.kwonlyargs, args.kw_defaults, strict=True):
+        params.append(param(item.arg, param.KEYWORD_ONLY, default=param.empty if default is None else None))
+    if args.kwarg:
+        params.append(param(args.kwarg.arg, param.VAR_KEYWORD))
+    return inspect.Signature(params)
+
+
+def _end(text, closing):
+    """Locate a top-level token without splitting strings or nested literals."""
+    depth = 0
+    for token in tokenize.generate_tokens(io.StringIO(text).readline):
+        if token.type != tokenize.OP:
+            continue
+        depth += token.string in ("(", "[", "{")
+        depth -= token.string in (")", "]", "}")
+        if depth == 0 and token.string == closing:
+            return token.end[1] if closing == ")" else token.start[1]
+    return len(text)
+
+
+def _expectation(kind, tail):
+    literal = tail[: _end(tail, ";")].strip()
+    if kind.lower().startswith("raise"):
+        return {"raises": literal.removesuffix(".").strip("`")}
+    # Python reads "2." as float but a period after a complete quoted string
+    # may be sentence punctuation. Parse the actual text first.
+    try:
+        value = ast.literal_eval(literal.strip("`"))
+    except (SyntaxError, ValueError):
+        value = ast.literal_eval(literal.removesuffix(".").strip("`"))
+    return {"return": value}
+
+
+def _step(text, table):
+    row = text.strip()
+    if row.startswith("|"):
+        row = row[1:].strip()
+        if row.endswith("|"):
+            row = row[:-1].strip()
+    row = row.removeprefix("- ")
+    if (
+        not table
+        and row.startswith("`")
+        and "`" in row[1:]
+        and row.partition("`")[2].partition("`")[2].lstrip().startswith(("—", "–"))
+    ):
+        return None  # A declaration with its prose description.
+    row = row.removeprefix("`")
+    if not re.match(r"^[^\W\d]\w*(?:\.[^\W\d]\w*)?\s*\(", row):
+        return None
+    stop = _end(row, ")")
+    call, rest = row[:stop], row[stop:].removeprefix("`").strip()
+    if rest.startswith("|"):
+        rest = rest[1:].strip()
+    elif rest.startswith(("->", "→")):
+        rest = "returns " + rest.removeprefix("->").removeprefix("→").strip()
+    elif not re.match(r"(?:returns?|raises?)\s", rest, re.IGNORECASE):
+        if table:
+            raise _Refused("example_row", text)
+        return None
+    node = ast.parse(call, mode="eval").body
+    if not isinstance(node, ast.Call):
+        raise _Refused("call", call)
+    receiver = None
+    if isinstance(node.func, ast.Name):
+        method = node.func.id
+    elif isinstance(node.func, ast.Attribute) and isinstance(node.func.value, ast.Name):
+        receiver, method = node.func.value.id, node.func.attr
+    else:
+        raise _Refused("call", call)
+    kwargs = {}
+    for kw in node.keywords:
+        if kw.arg is None or kw.arg in kwargs:
+            raise _Refused("arguments", call)
+        kwargs[kw.arg] = ast.literal_eval(kw.value)
+    step = {"method": method, "args": [ast.literal_eval(v) for v in node.args], "kwargs": kwargs}
+    match = re.match(r"^(returns?|raises?)\b\s*(.*)", rest, re.IGNORECASE)
+    if match:
+        kind, tail = match.groups()
+        step["expect"] = _expectation(kind, tail)
+    return receiver, step
+
+
+_HEADERS = (
+    ("queries", "explanations"),
+    ("call", "outcome"),
+    ("call", "result"),
+    ("call", "expected"),
+    ("call", "returns"),
+)
+
+
+def _prose_histories(prose):
+    result, steps = [], []
+    table = False
+    receiver = None
+    for lineno, line in enumerate(prose.splitlines(), 1):
+        parts = tuple(p.strip().lower() for p in line.strip().strip("|").split("|"))
+        header = parts in _HEADERS
+        if table and len(parts) == 2 and all(re.fullmatch(r":?-+:?", p) for p in parts):
+            continue
+        row = None if header else _step(line, table)
+        if row is None:
+            if steps:
+                result.append({"steps": steps})
+            elif table:
+                raise _Refused("example_row", f"Missing first call at line {lineno}")
+            if table and line.strip() and parts and len(parts) > 1 and not header:
+                raise _Refused("example_row", f"Malformed row at line {lineno}")
+            steps, receiver, table = [], None, header
+            continue
+        named_receiver, step = row
+        if named_receiver and receiver and named_receiver != receiver:
+            raise _Refused("multiple_receivers", f"Line {lineno} in a single-receiver history")
+        receiver = named_receiver or receiver
+        steps.append((step, {"line": lineno, "text": line}))
+    if steps:
+        result.append({"steps": steps})
+    elif table:
+        raise _Refused("example_row", "Table has no calls")
+    return result
+
+
+def _structured(histories):
+    if not isinstance(histories, list):
+        raise _Refused("histories", "Expected a list of histories")
+    result = []
+    for i, history in enumerate(histories):
+        if (
+            not isinstance(history, dict)
+            or not {"steps"} <= history.keys() <= {"steps", "construct"}
+            or not isinstance(history["steps"], list)
+            or not history["steps"]
+        ):
+            raise _Refused("history", f"histories[{i}] must supply a nonempty steps list")
+        entry = {"steps": [(step, {"path": f"histories[{i}].steps[{j}]"}) for j, step in enumerate(history["steps"])]}
+        if "construct" in history:
+            entry.update(construct=history["construct"], construct_source={"path": f"histories[{i}].construct"})
+        result.append(entry)
+    return result
+
+
+def _checked(step, origin, methods):
+    if not isinstance(step, dict) or not {"method", "args"} <= step.keys() <= {"method", "args", "kwargs", "expect"}:
+        raise _Refused("step", str(origin))
+    method = step["method"]
+    if not isinstance(method, str) or method not in methods or method.startswith("_"):
+        raise _Refused("method", f"{method} at {origin}")
+    args, kwargs = _value(step["args"]), _value(step.get("kwargs", {}))
+    if not isinstance(args, list) or not isinstance(kwargs, dict):
+        raise _Refused("arguments", str(origin))
+    try:
+        methods[method].bind(object(), *args, **kwargs)
+    except TypeError as error:
+        raise _Refused("arguments", f"{method}: {error} at {origin}") from error
+    kept = {"method": method, "args": args, "kwargs": kwargs, "source": origin}
+    if "expect" in step:
+        expected = step["expect"]
+        if isinstance(expected, dict) and set(expected) == {"return"}:
+            kept["expect"] = {"return": _value(expected["return"])}
+        elif (
+            isinstance(expected, dict)
+            and set(expected) == {"raises"}
+            and isinstance(expected["raises"], str)
+            and expected["raises"].isidentifier()
+        ):
+            kept["expect"] = {"raises": expected["raises"]}
+        else:
+            raise _Refused("expectation", str(origin))
+    return kept
+
+
+def _construct(history, methods):
+    raw = history.get("construct", {})
+    if not isinstance(raw, dict) or not raw.keys() <= {"args", "kwargs"}:
+        raise _Refused("construct", "Constructor invocation must contain only args and kwargs")
+    args, kwargs = _value(raw.get("args", [])), _value(raw.get("kwargs", {}))
+    if not isinstance(args, list) or not isinstance(kwargs, dict):
+        raise _Refused("construct", "Invalid constructor arguments")
+    init = methods.get("__init__")
+    if init is None:
+        if args or kwargs:
+            raise _Refused("constructor_undeclared", "No __init__ signature was supplied for the constructor arguments")
+    else:
+        try:
+            init.bind(object(), *args, **kwargs)
+        except TypeError as error:
+            raise _Refused("constructor_arguments", str(error)) from error
+    return {"args": args, "kwargs": kwargs}
+
+
+_MAX_EFFECT_PREFIX = 128
+_MAX_EFFECT_COMPARISONS = 16384
+_MAX_EFFECT_PAIRS = 128
+
+
+def _one_insert(short, long):
+    """Find a single inserted call without assuming that probes are read-only."""
+    for i, (left, right) in enumerate(zip(short, long, strict=False)):
+        if left != right:
+            return i if short[i:] == long[i + 1 :] else None
+    return len(short)
+
+
+def _effect_index(histories):
+    """Compare exact controls differing by one call, with any common continuation."""
+    probes = {}
+    points = []
+    omitted_long = 0
+    for h, history in enumerate(histories):
+        constructor = _digest(json.dumps(history.get("construct", {"args": [], "kwargs": {}})))
+        prefix = ()
+        for j, step in enumerate(history["steps"]):
+            if j > _MAX_EFFECT_PREFIX:
+                omitted_long += "expect" in step
+                continue
+            call = _digest(json.dumps([step["method"], step["args"], step["kwargs"]], allow_nan=False))
+            if "expect" in step:
+                record = (prefix, _json(step["expect"]), {"history": h, "step": j})
+                probes.setdefault((constructor, call, j), []).append(record)
+                points.append((constructor, call, record))
+            prefix += (call,)
+
+    effects = []
+    comparisons = 0
+    for constructor, call, (prefix, outcome, observed) in points:
+        for shorter, other, control in probes.get((constructor, call, len(prefix) - 1), ()):
+            if comparisons >= _MAX_EFFECT_COMPARISONS or len(effects) >= _MAX_EFFECT_PAIRS:
+                return effects, {
+                    "standing": "bounded",
+                    "comparisons": comparisons,
+                    "long_prefixes_omitted": omitted_long,
+                }
+            comparisons += 1
+            if other == outcome:
+                continue
+            position = _one_insert(shorter, prefix)
+            if position is None:
+                continue
+            full = histories[observed["history"]]["steps"]
+            effects.append(
+                {
+                    "method": full[position]["method"],
+                    "observer": full[observed["step"]]["method"],
+                    "action": {"history": observed["history"], "step": position},
+                    "control": control,
+                    "with_action": observed,
+                }
+            )
+    return effects, {
+        "standing": "bounded" if omitted_long else "examined",
+        "comparisons": comparisons,
+        "long_prefixes_omitted": omitted_long,
+    }
+
+
+def _evidence(histories, methods, signatures):
+    seen = {}
+    first_observation = {}
+    contrasts = []
+    summaries = {name: {"signature": sig, "outcomes": [], "later_observations": []} for name, sig in signatures.items()}
+    result = []
+    for i, history in enumerate(histories):
+        construct = _construct(history, methods)
+        prefix = _digest(json.dumps(construct, allow_nan=False))
+        steps = []
+        for j, (proposed, origin) in enumerate(history["steps"]):
+            step = _checked(proposed, origin, methods)
+            method = step["method"]
+            # A method can observe argument dictionary order and **kwargs order.
+            call = json.dumps([method, step["args"], step["kwargs"]], allow_nan=False)
+            prefix = _digest(prefix + call)
+            if "expect" in step:
+                expectation = _json(step["expect"])
+                if prefix in seen and seen[prefix] != expectation:
+                    raise _Refused(
+                        "conflicting_history", f"Different outcomes for the identical call history at {origin}"
+                    )
+                seen[prefix] = expectation
+                point = {"history": i, "step": j}
+                summaries[method]["outcomes"].append(point)
+                if steps:
+                    summaries[steps[-1]["method"]]["later_observations"].append(point)
+                elif "construct" in history and "__init__" in methods:
+                    summaries["__init__"]["later_observations"].append(point)
+                prior = first_observation.setdefault(call, (expectation, point))
+                if prior[0] != expectation:
+                    contrasts.append({"observer": method, "first": prior[1], "second": point})
+            steps.append(step)
+        entry = {"steps": steps}
+        if "construct" in history:
+            entry.update(construct=construct, construct_source=history["construct_source"])
+        result.append(entry)
+    if not seen:
+        raise _Refused("no_evidence", "No call had an explicit expected return or exception")
+    if not any(m["later_observations"] for m in summaries.values()):
+        raise _Refused("no_cross_call_observation", "No specified outcome follows an earlier call on the same receiver")
+    effects, search = _effect_index(result)
+    return {
+        "histories": result,
+        "methods": summaries,
+        "distinguishable_histories": contrasts,
+        "observable_effects": effects,
+        "effect_search": search,
+    }
+
+
+def derive(prose: str, signatures: dict[str, str], histories: list | None = None) -> dict:
+    """Return ready evidence with source identity, or a named refusal with no runnable histories."""
+    try:
+        if not isinstance(prose, str) or not isinstance(signatures, dict) or not signatures:
+            raise _Refused("inputs", "Expected prose and declared method signatures")
+        methods = {name: _signature(name, sig) for name, sig in signatures.items()}
+        examples = _prose_histories(prose)
+        if histories is not None:
+            examples.extend(_structured(histories))
+        evidence = _evidence(examples, methods, signatures)
+        return {
+            "outcome": "ready",
+            "code": "state_contract:ready",
+            "scope": "specified_receiver_histories",
+            "basis": _digest(json.dumps([prose, signatures, histories], ensure_ascii=True, allow_nan=False)),
+            **evidence,
+        }
+    except _Refused as error:
+        code, detail = error.code, str(error)
+    except (ValueError, TypeError, SyntaxError, tokenize.TokenError, RecursionError, UnicodeError) as error:
+        code, detail = "state_contract:syntax", str(error)
+    return {"outcome": "refused", "code": code, "detail": detail, "histories": []}

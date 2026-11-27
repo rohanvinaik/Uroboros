@@ -1,0 +1,397 @@
+"""Stock build construction for a supplied class interface and observable call histories.
+
+run owns the pre-code contract, baseline, bounded writer requests, fresh checks
+and selection. A checked_histories receipt covers the exact recorded histories
+and supplied tests. It carries neither mutation standing nor Git placement.
+"""
+
+from __future__ import annotations
+
+import hashlib
+import json
+import keyword
+import subprocess
+import sys
+from pathlib import Path
+from tempfile import TemporaryDirectory
+
+from . import contract, detective, interface_shape, model, state_contract
+
+
+def options(parser):
+    parser.add_argument(
+        "--interface", help="Python file declaring the public class or the base of the editable subclass"
+    )
+    parser.add_argument("--starter", help="editable subclass source, optionally a previous selected implementation")
+    parser.add_argument("--method", action="append", help="public method in scope (repeatable, defaults to all)")
+    parser.add_argument("--behavior-test", action="append", help="supplied unittest file (repeatable)")
+    parser.add_argument("--behavior-python", help="interpreter with the supplied tests' dependencies")
+    parser.add_argument("--interface-attempts", type=int, choices=range(1, 17))
+
+
+def attach(spec, args):
+    if not isinstance(spec, dict) or set(spec) != {"path", "prose"} or not args.interface:
+        raise ValueError("supply --interface with a prose brief")
+    path = Path(args.interface)
+    tests = {}
+    for name in args.behavior_test or ():
+        test = Path(name)
+        if test.name in tests:
+            raise ValueError("duplicate test module " + test.name)
+        tests[test.name] = test.read_text()
+    in_place = not args.starter or Path(spec["path"]).stem == path.stem
+    spec["interface"] = {
+        "module": None if in_place else path.stem,
+        "source": path.read_text(),
+        "starter": Path(args.starter or path).read_text(),
+        "tests": tests,
+        "methods": args.method,
+    }
+
+
+def _save(path, value):
+    path.write_text(json.dumps(value, ensure_ascii=False, allow_nan=False, indent=1) + "\n")
+
+
+def _hash(source):
+    return hashlib.sha256(source.encode()).hexdigest()
+
+
+def _valid_module(name):
+    return (
+        isinstance(name, str)
+        and name.isidentifier()
+        and not keyword.iskeyword(name)
+        and name not in sys.stdlib_module_names
+    )
+
+
+def _validate(spec, attempts):
+    frame = spec["interface"]
+    fields = {"module", "source", "starter", "methods", "tests", "histories"}
+    if not isinstance(frame, dict) or not {"module", "source", "starter"} <= frame.keys() <= fields:
+        return "interface:fields"
+    if not all(isinstance(frame[k], str) and frame[k].strip() for k in ("source", "starter")):
+        return "interface:source"
+    path = Path(spec["path"])
+    if (
+        (frame["module"] is not None and not _valid_module(frame["module"]))
+        or path.name != spec["path"]
+        or not _valid_module(path.stem)
+        or path.stem == frame["module"]
+    ):
+        return "interface:module"
+    tests = frame.get("tests", {})
+    if not isinstance(tests, dict) or any(
+        not isinstance(k, str) or not k.endswith(".py") or not k[:-3].isidentifier() or not isinstance(v, str)
+        for k, v in tests.items()
+    ):
+        return "interface:tests"
+    if type(attempts) is not int or not 1 <= attempts <= 16:
+        return "interface:attempts"
+    return None
+
+
+def _freeze_observer(folder):
+    """All comparisons in this build must use identical worker source and obligation names."""
+    directory = folder / "observer"
+    directory.mkdir()
+    hashes = {}
+    for name in ("interface_observer.py", "receiver_changes.py"):
+        source = Path(__file__).with_name(name).read_bytes()
+        (directory / name).write_bytes(source)
+        hashes[name] = hashlib.sha256(source).hexdigest()
+    return directory, hashes
+
+
+def _observe(directory, spec, cls, histories, python, observer):
+    """Execute a read-only snapshot in the selected interpreter under the existing OS sandbox."""
+    frame = spec["interface"]
+    plan = {
+        "workspace": str(directory.resolve()),
+        "module": Path(spec["path"]).stem,
+        "class_name": cls,
+        "histories": histories,
+        "tests": list(frame.get("tests", {})),
+    }
+    cmd = [str(python or sys.executable), "-I", "-B", str((observer / "interface_observer.py").resolve())]
+    try:
+        with TemporaryDirectory() as scratch:
+            observed = subprocess.run(
+                detective.sandboxed(cmd, Path(scratch)),
+                cwd=scratch,
+                input=json.dumps(plan),
+                capture_output=True,
+                text=True,
+                timeout=15,
+                check=True,
+            )
+        result = json.loads(observed.stdout)
+        if (
+            isinstance(result, dict)
+            and isinstance(result.get("code"), str)
+            and isinstance(result.get("rows"), list)
+            and (result["code"] != "interface:observed" or isinstance(result.get("test_inventory"), list))
+        ):
+            return result
+        return {"code": "interface:observer_unavailable", "detail": "Malformed observer receipt.", "rows": []}
+    except (ValueError, KeyError, OSError, subprocess.SubprocessError) as exc:
+        return {"code": "interface:observer_unavailable", "detail": str(exc), "rows": []}
+
+
+def _measure(directory, spec, shape, semantics, source, python, observer):
+    frame = spec["interface"]
+    directory.mkdir()
+    (directory / spec["path"]).write_text(source)
+    if frame["module"] is not None:
+        (directory / (frame["module"] + ".py")).write_text(frame["source"])
+    tests = directory / "tests"
+    tests.mkdir()
+    for name, body in frame.get("tests", {}).items():
+        (tests / name).write_text(body)
+    result = _observe(directory, spec, shape["class_name"], semantics["histories"], python, observer)
+    _save(directory / "observations.json", result)
+    return result
+
+
+def _feedback(observations, histories):
+    """Render a contradiction in execution order, on the receiver that produced it."""
+    witnesses = {}
+    prefixes = {}
+    for row in observations["rows"]:
+        if "step" in row:
+            number = int(row["id"].split(":")[1])
+            step = row["step"]
+            call = {k: step[k] for k in ("method", "args", "kwargs", "expect") if k in step}
+            call.update(observed=row["observed"], status=row["status"])
+            if "text" in step["source"]:
+                call["brief"] = step["source"]["text"].strip()
+            if "receiver_change" in row:
+                call["attributes"] = row["receiver_change"]
+            prefixes.setdefault(number, []).append(call)
+        if row["status"] in {"passed", "unjudged"}:
+            continue
+        channel = "test" if row["id"].startswith("test:") else "history"
+        if channel in witnesses:
+            continue
+        item = dict(row)
+        if "step" in item:
+            item = {
+                "id": row["id"],
+                "status": row["status"],
+                "source": step["source"],
+                "construct": histories[number].get("construct", {"args": [], "kwargs": {}}),
+                "executed_prefix": list(prefixes[number]),
+            }
+        witnesses[channel] = item
+    if observations["code"] != "interface:observed":
+        witnesses["measurement"] = {"code": observations["code"], "detail": observations.get("detail")}
+    return witnesses
+
+
+def _disposition(observations):
+    passed = {r["id"] for r in observations["rows"] if r["status"] == "passed"}
+    ready = (
+        observations["code"] == "interface:observed"
+        and bool(passed)
+        and all(r["status"] in {"passed", "unjudged"} for r in observations["rows"])
+    )
+    return passed, ready
+
+
+def _message(spec, shape, semantics, source, feedback):
+    sig = "\n".join(shape["signatures"].values())
+    obligations = []
+    for history in semantics["histories"]:
+        steps = [{k: v for k, v in step.items() if k != "source"} for step in history["steps"]]
+        obligations.append({"construct": history["construct"], "steps": steps} if "construct" in history else steps)
+    effects = semantics["observable_effects"]
+    comparisons = ""
+    if effects:
+        comparisons = (
+            "\nMatched examples where inserting one call changes a later result "
+            "(zero-based history and step indices):\n" + json.dumps(effects, ensure_ascii=False)
+        )
+    return [
+        {
+            "role": "system",
+            "content": (
+                "Implement Python instance methods for a supplied class. The editor keeps every method you omit. "
+                "Return one Python code block containing the complete definitions of the new or changed methods, "
+                "including __init__ if needed. You may define helper methods. Keep the declared parameter names and signatures. "
+                "Choose the representation yourself. Implement the general requirements for arbitrary valid inputs. "
+                "Preserve earlier behavior. Do not repeat the interface, its docstrings, or tests."
+            ),
+        },
+        {
+            "role": "user",
+            "content": f"{spec['prose']}\n\nPublic declarations in scope:\n{sig}\n\n"
+            f"Checked contract to implement (each sequence starts with a fresh receiver):\n{json.dumps(obligations, ensure_ascii=False)}{comparisons}"
+            f"\n\nCurrent editable module:\n{source}\n\n{feedback}\nSubmit methods for {shape['class_name']}.",
+        },
+    ]
+
+
+def _request(profile, messages, thinking):
+    api = model.resolve_api(profile.get("api", ""))
+    opts = {**profile.get("options", {}), "num_predict": 8192, "num_ctx": 32768}
+    opts, budget = model.context_budget(api, messages, opts, profile.get("context_limit"))
+    if budget and not isinstance(budget["num_ctx"], int):
+        raise ValueError("interface:context_budget")
+    payload, _ = model.request_payload(
+        api, profile["name"], messages, None, opts, thinking, profile.get("keep_alive", "5m")
+    )
+    return api, model.resolve_endpoint(api, profile.get("endpoint", "")), payload
+
+
+def _failure(result, code, detail=None):
+    result["residuals"].append({"code": code, "detail": detail})
+
+
+def _repair_action(entry, ready):
+    if ready:
+        return "deliver"
+    if entry["code"] == "interface:test_inventory_changed":
+        return "preserve_inventory"
+    if entry["code"] != "interface:observed":
+        return "inspect_measurement"
+    if entry["lost"]:
+        return "restore_prior_behavior"
+    if entry["repeated"]:
+        return "revise_repeated_source"
+    if entry["gained"]:
+        return "retain_progress"
+    return "reconsider_transition"
+
+
+_DIRECTION = {
+    "deliver": "The selected source satisfies the recorded obligations.",
+    "preserve_inventory": "The supplied suite discovered different obligations. Preserve the original test inventory.",
+    "inspect_measurement": "The candidate could not be observed under the supplied setup. Inspect the reported error.",
+    "restore_prior_behavior": "Restore the previously passing obligations lost by this edit.",
+    "revise_repeated_source": "This exact source was already tried. Trace the disagreement and change the responsible method.",
+    "retain_progress": "Keep the gains and trace the remaining disagreement back through earlier calls.",
+    "reconsider_transition": "The edit resolved no new obligation. Trace the first disagreement back through earlier calls.",
+}
+
+
+def run(folder, result, model_key, chat, attempts, python):
+    from .build import _write
+
+    spec = result["original"]
+    code = _validate(spec, attempts)
+    if code:
+        return _failure(result, code)
+    if detective.sandbox_state() != "sandboxed":
+        return _failure(result, "interface:sandbox_unavailable")
+    frame = spec["interface"]
+    shape = interface_shape.inspect_interface(
+        frame["source"], frame["starter"], frame["module"], active=frame.get("methods")
+    )
+    if shape["outcome"] != "ready":
+        return _failure(result, shape["code"], shape.get("detail"))
+    semantics = state_contract.derive(spec["prose"], shape["signatures"], frame.get("histories"))
+    if semantics["code"] == "state_contract:no_evidence" and "histories" not in frame:
+        from .state_proposal import derive_from_prose
+
+        semantics = derive_from_prose(spec["prose"], shape["signatures"], model_key, chat=chat)
+    _write(folder, "receiver_contract", {"interface": shape, "semantics": semantics}, result)
+    if semantics["outcome"] != "ready":
+        return _failure(result, semantics["code"], semantics.get("detail"))
+    result.update(stage="interface_check", standing="finite_receiver_histories", attempts=[])
+    observer, result["observer_sha256"] = _freeze_observer(folder)
+    start = frame["starter"]
+    baseline = _measure(folder / "baseline", spec, shape, semantics, start, python, observer)
+    passed, ready = _disposition(baseline)
+    if baseline["code"] != "interface:observed":
+        return _failure(result, baseline["code"], baseline.get("detail"))
+    inventory = set(baseline["test_inventory"])
+    selected = folder / "baseline" / spec["path"]
+    behavioral_feedback = ""
+    if not ready:
+        behavioral_feedback = (
+            "Python ran the starter. Trace the observed disagreement through this receiver's calls. "
+            "A correct return may still leave a later call without the state it needs.\n"
+            + json.dumps(_feedback(baseline, semantics["histories"]), ensure_ascii=False)
+        )
+    feedback = behavioral_feedback
+    seen = {_hash(start)}
+    profile = contract.MODELS[model_key]
+    thinking = True
+    for i in range(1, attempts + 1):
+        if ready:
+            break
+        directory = folder / f"attempt_{i:02d}"
+        directory.mkdir()
+        api, endpoint, payload = _request(profile, _message(spec, shape, semantics, start, feedback), thinking)
+        _save(directory / "request.json", payload)
+        entry = {"number": i, "baseline": _hash(start), "directory": str(directory), "model": payload["model"]}
+        result["attempts"].append(entry)
+        try:
+            raw, telemetry = (chat or model.chat)(endpoint, payload, 420, api)
+        except (model.TransportError, TimeoutError, OSError) as exc:
+            entry.update(code="interface:transport_unavailable", detail=str(exc))
+            _save(directory / "decision.json", entry)
+            return _failure(result, entry["code"], entry["detail"])
+        (directory / "reply.txt").write_text(raw)
+        entry["telemetry"] = telemetry
+        patch = interface_shape.apply_patch(frame["source"], start, frame["module"], raw, frame.get("methods"))
+        if patch["outcome"] != "written":
+            entry.update(code=patch["code"], detail=patch.get("detail"))
+            feedback = (
+                behavioral_feedback + f"\nThe latest reply could not fill the methods: {patch}. "
+                "That reply produced no new behavioral observation. Edit the supplied baseline."
+            )
+            if telemetry.get("done_reason") == "length":
+                thinking = False
+        else:
+            source = patch["source"]
+            digest = _hash(source)
+            entry.update(candidate=digest, methods=patch["methods"], repeated=digest in seen)
+            seen.add(digest)
+            measured = _measure(directory / "candidate", spec, shape, semantics, source, python, observer)
+            new, candidate_ready = _disposition(measured)
+            decision = measured["code"]
+            witness = _feedback(measured, semantics["histories"])
+            if decision == "interface:observed":
+                candidate_inventory = set(measured["test_inventory"])
+                if candidate_inventory != inventory:
+                    decision = "interface:test_inventory_changed"
+                    witness = {
+                        "missing": sorted(inventory - candidate_inventory),
+                        "added": sorted(candidate_inventory - inventory),
+                    }
+                    entry["inventory_change"] = witness
+            keep = decision == "interface:observed" and passed <= new
+            entry.update(code=decision, selected=keep, gained=sorted(new - passed), lost=sorted(passed - new))
+            if keep:
+                passed, ready, start, selected = new, candidate_ready, source, directory / "candidate" / spec["path"]
+            entry["next_action"] = _repair_action(entry, ready)
+            if decision in {"interface:observer_unavailable", "interface:observation_error"}:
+                _save(directory / "decision.json", entry)
+                return _failure(result, decision, measured.get("detail"))
+            behavioral_feedback = (
+                (
+                    "Changes retained."
+                    if keep
+                    else "Rolled back. Observations below concern this attempted edit:\n" + raw
+                )
+                + "\n"
+                + _DIRECTION[entry["next_action"]]
+                + "\nAn earlier call can return the expected value yet fail to preserve information a later call needs. "
+                "Attribute observations describe this implementation only. Choose the method edits yourself."
+                + "\n"
+                + json.dumps(witness, ensure_ascii=False)
+            )
+            feedback = behavioral_feedback
+        _save(directory / "decision.json", entry)
+    if not ready:
+        return _failure(
+            result, "interface:repair_ceiling", {"last_baseline": str(selected), "observations_passed": len(passed)}
+        )
+    result.update(
+        outcome="checked_histories",
+        selected=str(selected.resolve()),
+        selected_sha256=_hash(start),
+        observations_passed=len(passed),
+    )

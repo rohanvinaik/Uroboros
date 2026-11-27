@@ -1,0 +1,213 @@
+"""Bounded evidence about stored receiver attributes during one sandboxed call.
+
+snapshot(receiver) obtains the instance dictionary without invoking a Python
+descriptor or the receiver's attribute lookup, and reads native member slots.
+difference(before, after) reports names only. Equal means the two inspected
+built-in value projections match. Computed attributes, external state, object
+identity, alias relationships and concurrent mutation are outside that claim.
+No part of this observation judges whether a change satisfies a specification.
+"""
+
+from __future__ import annotations
+
+import hashlib
+import itertools
+import struct
+import types
+from typing import NamedTuple
+
+MAX_ATTRIBUTES = 32
+MAX_NAME = 80
+MAX_ITEMS = 64
+MAX_DEPTH = 8
+MAX_NODES = 512
+MAX_SCALAR_BYTES = 2048
+MAX_BASES = 16
+MAX_CLASS_MEMBERS = 256
+MAX_REPORTED = 12
+
+
+_MRO = type.__dict__["__mro__"].__get__
+_CLASS_NAMESPACE = type.__dict__["__dict__"].__get__
+
+
+class _Unknown(Exception):
+    """An explicit gap in a single value projection."""
+
+
+class _Snapshot(NamedTuple):
+    values: dict
+    gaps: tuple
+
+
+def _fingerprint(tag, parts):
+    """Length-delimit every part. Tags distinguish the exact Python built-ins."""
+    digest = hashlib.sha256(tag)
+    for part in parts:
+        digest.update(len(part).to_bytes(4, "big"))
+        digest.update(part)
+    return digest.digest()
+
+
+def _value(value, remaining, seen, depth=0):
+    if remaining[0] <= 0 or depth > MAX_DEPTH:
+        raise _Unknown("value_budget")
+    remaining[0] -= 1
+    kind = type(value)
+    if value is None:
+        return _fingerprint(b"none", ())
+    if kind is bool:
+        return _fingerprint(b"bool", (bytes((value,)),))
+    if kind is int:
+        width = (value.bit_length() + 8) // 8
+        if width > MAX_SCALAR_BYTES:
+            raise _Unknown("value_budget")
+        return _fingerprint(b"int", (value.to_bytes(width, "big", signed=True),))
+    if kind is float:
+        return _fingerprint(b"float", (struct.pack(">d", value),))
+    if kind is str or kind is bytes:
+        if len(value) > MAX_SCALAR_BYTES:
+            raise _Unknown("value_budget")
+        data = value.encode("utf-8", "surrogatepass") if kind is str else value
+        if len(data) > MAX_SCALAR_BYTES:
+            raise _Unknown("value_budget")
+        return _fingerprint(b"str" if kind is str else b"bytes", (data,))
+    # Identity comparisons avoid invoking __eq__ or __hash__ on user metaclasses.
+    if not any(kind is t for t in (list, tuple, set, frozenset, dict)):
+        raise _Unknown("unsupported_type")
+    if len(value) > MAX_ITEMS:
+        raise _Unknown("value_budget")
+    marker = id(value)
+    if marker in seen:
+        raise _Unknown("aliased_or_cyclic_value")
+    seen.add(marker)
+    if kind is dict:
+        parts = (_value(item, remaining, seen, depth + 1) for pair in value.items() for item in pair)
+        return _fingerprint(b"dict", parts)  # Iteration order is observable in Python.
+    parts = (_value(item, remaining, seen, depth + 1) for item in value)
+    if kind is set or kind is frozenset:
+        return _fingerprint(b"set" if kind is set else b"frozenset", sorted(parts))
+    return _fingerprint(b"tuple" if kind is tuple else b"list", parts)
+
+
+def _instance_storage(receiver, namespaces):
+    """Read only the native instance dictionary descriptor. Skip custom getters."""
+    for base, namespace in namespaces:
+        if namespace is None:
+            return None, "class_inventory_budget"
+        for name, member in namespace.items():
+            if type(name) is not str or name != "__dict__":
+                continue
+            if type(member) is not types.GetSetDescriptorType or member.__objclass__ is not base or member.__name__ != "__dict__":
+                return None, "instance_dictionary_shadowed"
+            raw = types.GetSetDescriptorType.__get__(member, receiver)
+            if type(raw) is not dict:
+                return None, "instance_dictionary_unsupported"
+            return raw, None
+    return {}, None
+
+
+def _attributes(receiver):
+    """Collect bounded raw storage without evaluating properties or class hooks."""
+    attributes = {}
+    gaps = set()
+    namespaces = []
+    ancestry = _MRO(type(receiver))
+    if len(ancestry) > MAX_BASES:
+        gaps.add("class_inventory_budget")
+    for base in ancestry[:MAX_BASES]:
+        namespace = _CLASS_NAMESPACE(base)
+        if len(namespace) > MAX_CLASS_MEMBERS:
+            namespace = None
+            gaps.add("class_inventory_budget")
+        namespaces.append((base, namespace))
+
+    data, reason = _instance_storage(receiver, namespaces)
+    if reason:
+        gaps.add(reason)
+    if data is not None:
+        if len(data) > MAX_ATTRIBUTES:
+            gaps.add("attribute_budget")
+        for name, value in itertools.islice(data.items(), MAX_ATTRIBUTES):
+            if type(name) is str and len(name) <= MAX_NAME and name.isidentifier():
+                attributes[name] = (value, None)
+            else:
+                gaps.add("unsupported_attribute_name")
+
+    for base, namespace in namespaces:
+        if namespace is None:
+            continue
+        for name, member in namespace.items():
+            if type(member) is not types.MemberDescriptorType or member.__objclass__ is not base:
+                continue
+            if type(name) is not str or len(name) > MAX_NAME or not name.isidentifier():
+                gaps.add("unsupported_attribute_name")
+                continue
+            if member.__name__ != name:
+                continue  # A second binding of a native slot descriptor is not new storage.
+            try:
+                value = types.MemberDescriptorType.__get__(member, receiver)
+            except AttributeError:
+                continue  # An uninitialised slot has no stored value.
+            if name in attributes:
+                attributes[name] = (None, "ambiguous_storage")
+            elif len(attributes) < MAX_ATTRIBUTES:
+                attributes[name] = (value, None)
+            else:
+                gaps.add("attribute_budget")
+    return attributes, tuple(sorted(gaps))
+
+
+def snapshot(receiver):
+    """Opaque immutable-by-convention snapshot. Do not persist across calls or receivers."""
+    try:
+        attributes, gaps = _attributes(receiver)
+    except (AttributeError, RuntimeError, TypeError, ValueError, OSError):
+        return _Snapshot({}, ("storage_unavailable",))
+    values = {}
+    remaining = [MAX_NODES]
+    for name in sorted(attributes):
+        value, reason = attributes[name]
+        digest = None
+        if reason is None:
+            try:
+                digest = _value(value, remaining, set())
+            except _Unknown as error:
+                reason = error.args[0]
+            except (RuntimeError, ValueError, OverflowError, RecursionError):
+                reason = "value_unavailable"
+        values[name] = (digest, reason)
+    return _Snapshot(values, gaps)
+
+
+def difference(before, after):
+    """A name in equal refers only to its supported, bounded value projection."""
+    if type(before) is not _Snapshot or type(after) is not _Snapshot:
+        return {"code": "receiver:invalid_snapshot"}
+    result = {key: [] for key in ("created", "removed", "changed", "equal", "unobserved")}
+    for name in sorted(before.values.keys() | after.values.keys()):
+        if name not in before.values or name not in after.values:
+            present_before = name in before.values
+            unseen = after if present_before else before
+            if unseen.gaps:
+                result["unobserved"].append({"attribute": name, "reason": "inventory_incomplete"})
+            else:
+                result["removed" if present_before else "created"].append(name)
+                visible = before if present_before else after
+                reason = visible.values[name][1]
+                if reason:
+                    side = "before" if present_before else "after"
+                    result["unobserved"].append({"attribute": name, side: reason})
+            continue
+        old, old_reason = before.values[name]
+        new, new_reason = after.values[name]
+        if old_reason or new_reason:
+            result["unobserved"].append({"attribute": name, "before": old_reason, "after": new_reason})
+        else:
+            result["equal" if old == new else "changed"].append(name)
+    gaps = sorted(set(before.gaps) | set(after.gaps))
+    omitted = {k: len(v) - MAX_REPORTED for k, v in result.items() if len(v) > MAX_REPORTED}
+    code = "receiver:partial" if gaps or omitted or result["unobserved"] else "receiver:compared"
+    return {"code": code, "scope": "stored_attributes_builtin_values", "comparison": "tagged_sha256",
+            "excluded": ["identity_and_alias_topology", "computed_and_external_state"],
+            **{k: v[:MAX_REPORTED] for k, v in result.items()}, "inventory_gaps": gaps, "omitted_counts": omitted}

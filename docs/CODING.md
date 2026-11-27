@@ -178,3 +178,24 @@ Give a fresh frontier model this repository and a prose brief for a small, unfam
   The first live attempt had exposed three faults that no scripted scenario could. The judge gave its `expected` in the record's own shape (`{"returns": "11"}`), which read as a contradiction of a correct value. The impossible derived test this produced then failed in the callee's audit too, and the line blamed the callee. Finally, it marked the true owner `blocked_by` its own callee. Each is fixed and pinned by a test that replays the live run's exact replies.
 
 The shipped write calibration covers the two successful billing expression calls. Statement holes, body holes, and full AST fills are supported by the schema and use the profile fallback until measured calibration is available for those forms.
+
+## Build an implementation of a supplied class
+
+For a concrete class, pass its Python file with `--interface` and the desired filename with `--path`. For a supplied base class and editable subclass, pass both Python files and the implementation filename. It reads their declarations before the first writer call. For example, a lamp brief can include this history on one receiver:
+
+```text
+read() returns False
+press() returns None
+read() returns True
+```
+
+```sh
+uv run uroboros --model qwen3.5-4b build brief.txt --path desk_lamp.py \
+  --interface lamp.py --starter desk_lamp.py --out RUN
+```
+
+An existing implementation can serve as the starter for a revision. Repeat `--method NAME` to scope the public methods for a particular increment. Add `--behavior-test PATH` for each supplied unittest file. Use `--behavior-python PATH` when the tests use dependencies from another interpreter. Each example history begins on a fresh instance. Separate histories with a blank line. A JSON brief can embed the interface sources, tests and structured histories in its `interface` field. For a constructor taking arguments, a history can specify `"construct":{"args":[5],"kwargs":{}}`.
+
+Read `RUN/receiver_contract.json` for the signatures, method observations and their source, and `RUN/build.json` for the selected implementation. A bare behavioral brief with no literal examples can take a local proposal and independent review before the first candidate. An unresolved reading stops at contract authoring. The observer executes the selected class in a sandbox. `checked_histories` identifies the finite obligations and supplied tests it satisfied. `--interface-attempts` sets a limit from 1 to 16 (default 8). Each attempt retains its request, reply, observations and selection decision.
+
+On a failed build, inspect the last attempt's `decision.json` alongside its `candidate/observations.json`, if a candidate was produced. A row can show a correct return and a later row the first contradiction on that receiver. The bounded attribute comparison can help trace where the implementation kept or lost information. An unobserved attribute has no bearing on a public test result. A changed test inventory has its own refusal with the missing and added IDs. The build records the observer hashes alongside the selection.

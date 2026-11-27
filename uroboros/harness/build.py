@@ -138,7 +138,7 @@ def _input_findings(spec: object, model_key: object, ceiling: object, inquiry_bu
     if not isinstance(spec, dict):
         return [_residual("build:spec", "expected a framed brief or {path, prose}")]
     keys = set(spec)
-    if keys not in ({"path", "prose"}, {"path", "doc", "functions"}, {"path", "doc", "functions", "authored"}):
+    if keys not in ({"path", "prose", "interface"}, {"path", "prose"}, {"path", "doc", "functions"}, {"path", "doc", "functions", "authored"}):
         return [_residual("build:spec", "unsupported or missing brief fields")]
     if not authoring._path(spec.get("path")):
         return [_residual("authoring:path", "path must name a relative Python module")]
@@ -390,7 +390,8 @@ def _run(folder: Path, result: dict, model_key: str, chat, runner, target, ceili
 
 
 def build(spec, out, model_key, *, chat=None, runner=None, target=None, ceiling=2, inquiry_budget=2, taste=False,
-          learning_memory_file=None, learning_budget=2, design_budget=0, source_expressions=False, operation_frames=False) -> dict:
+          learning_memory_file=None, learning_budget=2, design_budget=0, source_expressions=False, operation_frames=False,
+          interface_attempts=8, behavior_python=None) -> dict:
     """Persist a brief, independently confirm its derived premises, then run the line."""
     result = {
         "outcome": "refused", "stage": "input", "original": None, "spec": None,
@@ -432,9 +433,18 @@ def build(spec, out, model_key, *, chat=None, runner=None, target=None, ceiling=
         return result
     try:
         _write(folder, "brief", result["original"], result)
-        result = _run(folder, result, model_key, chat, runner, target, ceiling, inquiry_budget, taste,
-                      learning_memory_file, learning_budget, design_budget, source_expressions=source_expressions,
-                      operation_frames=operation_frames)
+        if "interface" in spec:
+            from . import interface_build
+
+            result["stage"] = "interface_contract"
+            if target or taste or learning_memory_file or source_expressions or operation_frames:
+                result["residuals"].append(_residual("interface:unsupported_option", "git placement, taste, transferred memory and expression/operation frames require the module line"))
+            else:
+                interface_build.run(folder, result, model_key, chat, interface_attempts, behavior_python)
+        else:
+            result = _run(folder, result, model_key, chat, runner, target, ceiling, inquiry_budget, taste,
+                          learning_memory_file, learning_budget, design_budget, source_expressions=source_expressions,
+                          operation_frames=operation_frames)
     except Exception as exc:  # noqa: BLE001 — the public build boundary preserves a failed stage's record
         result["outcome"] = "refused"
         result["residuals"].append(_residual("build:" + result["stage"] + ":error", {"error": type(exc).__name__, "detail": str(exc)}))

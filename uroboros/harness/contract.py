@@ -4195,6 +4195,9 @@ def main(argv: list | None = None) -> int:
     build_parser.add_argument("input", help="a framed JSON brief, or a text brief with --path")
     build_parser.add_argument("--path", help="module path for a text brief")
     build_parser.add_argument("--out", required=True)
+    from . import interface_build
+
+    interface_build.options(build_parser)
     build_parser.add_argument("--target")
     build_parser.add_argument("--ceiling", type=int, default=2)
     build_parser.add_argument("--inquiry-budget", type=int, default=2, choices=range(9))
@@ -4279,11 +4282,19 @@ def main(argv: list | None = None) -> int:
         except (OSError, ValueError):
             print("brief:unreadable")
             return 2
+        try:
+            if args.interface or args.starter or args.method or args.behavior_test:
+                interface_build.attach(spec, args)
+            if (args.behavior_python or args.interface_attempts) and not (isinstance(spec, dict) and "interface" in spec):
+                raise ValueError("behavior interpreter and interface attempts require a supplied interface")
+        except (OSError, ValueError) as exc:
+            print("interface:input", str(exc))
+            return 2
         result = build(spec, Path(args.out), args.model, target=Path(args.target) if args.target else None,
                        ceiling=args.ceiling, inquiry_budget=args.inquiry_budget, taste=args.taste,
                        learning_memory_file=Path(args.learning_memory) if args.learning_memory else None, learning_budget=args.learning_budget,
                        design_budget=args.design_budget, source_expressions=args.source_expressions,
-                       operation_frames=args.operation_frames)
+                       operation_frames=args.operation_frames, interface_attempts=args.interface_attempts or 8, behavior_python=args.behavior_python)
         print(f"build: {result['outcome']} ({result['stage']})")
         if result.get("artifacts", {}).get("build"):
             print(f"record: {result['artifacts']['build']}")
@@ -4294,7 +4305,7 @@ def main(argv: list | None = None) -> int:
         else:
             for residual in result.get("residuals", []):
                 print(json.dumps(residual, ensure_ascii=False))
-        return 0 if result["outcome"] == "done" else 1
+        return 0 if result["outcome"] in {"done", "checked_histories"} else 1
     if args.command == "line":
         from .line import execute_line
 
