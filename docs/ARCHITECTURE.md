@@ -321,6 +321,8 @@ The completion packet links setup and source receipts, a reconciled code-shape/p
 
 ## Authority
 
+For the composition of scoped findings into an autonomous next action, see [how scoped determinations compose](THEORY_OF_THE_CASE_INTENT_AND_COMMUNICATION.md#how-scoped-determinations-compose). The [serial learning build specification](THEORY_OF_THE_CASE_INTENT_AND_COMMUNICATION.md#serial-learning-acceptance-for-steps-2-5-and-7) traces the postcard writer requests through repair memory, reusable learning and placement, and defines the remaining production checks.
+
 | Component | Authority |
 |---|---|
 | Person (the intent owner) | States what the program should do and which failures it should expose. May supply or revise a contract, confirm premises, or answer a residual; these are available interventions rather than required approval gates in the autonomous build. |
