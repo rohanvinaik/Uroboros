@@ -18,8 +18,12 @@ Budgets are integer question counts from 0 through 8.
 
 Observed candidate records partition exact typed outcome representations, not
 general Python-value equivalence and never intent truth. Unknown observations
-are outside the buckets. Separated pairs rank useful questions, ties by canonical
-AST call spelling. Only the selected question reaches premises.decide_records;
+are outside the buckets. For a closed choice product, a test is an unanswered
+literal call and a distinction is an observed difference between two surviving
+whole replies. Choose a call from a minimum covering set, or a witnessed upper
+bound if search runs out. Within that set prefer the most separated pairs,
+ties by canonical call spelling. This is an identification cover before the
+target outcome is known. Only the selected question reaches premises.decide_records;
 learning.retain stores resolved judgments. Existing and newly retained rules
 are freshly applied by learning.check; only exact contradictions reject replies.
 After each answer, partitions are recomputed over the surviving whole replies.
@@ -43,6 +47,7 @@ import math
 
 from . import contract as contracts
 from . import learning, premises, repair
+from .receiver_specification import _cover
 
 MAX_FAMILY = 32
 MAX_POINTS = 32
@@ -196,6 +201,37 @@ def _measure(unit, qualname, call, live, cache):
             "observations": observations, "live_before": len(live)}
 
 
+def _next_question(measured, live, complete):
+    """Choose using actual unanswered-call partitions; a pair split is no intent judgment."""
+    ranked = sorted(measured, key=lambda row: (-row["separated_pairs"], row["call"]))
+    if not complete:
+        return ranked[0], {"policy": "observed_pair_count", "family": "supplied"}
+    keys = sorted(live)
+    index = {key: i for i, key in enumerate(keys)}
+    matrix = {}
+    partitions = {}
+    for row in ranked:
+        groups = [[index[key] for key in group["candidates"]] for group in row["partition"]]
+        partitions[row["call"]] = groups
+        matrix[row["call"]] = {
+            (min(a, b), max(a, b))
+            for left, right in itertools.combinations(groups, 2)
+            for a in left for b in right
+        }
+    separable = set().union(*matrix.values())
+    cover = _cover(matrix, separable, (), 20_000)
+    chosen = cover["chosen_histories"]
+    basis = {
+        "policy": "live_choice_pair_cover", "scope": "observed_distinctions_on_unanswered_calls",
+        "standing": cover["standing"], "lower": cover["lower"], "upper": cover["upper"],
+        "chosen_calls": chosen, "certificate": cover["certificate"],
+        "candidates": keys, "observed_partitions": partitions,
+        "separable_pairs": len(separable), "unseparated_pairs": math.comb(len(keys), 2) - len(separable),
+        "unobserved_cells": sum(len(row["unknown"]) for row in ranked),
+    }
+    return next(row for row in ranked if row["call"] in chosen), basis
+
+
 def _ask(unit, qualname, memory, question, live, rejected):
     records = [observed["record"] for observed in question["observations"]]
     check, judgments = premises.decide_records(unit, qualname, records)
@@ -291,13 +327,13 @@ def plan(unit, qualname, memory, *, budget=2, rejected=(), candidates=None):
         if len(live) < 2:
             break
         measured = [_measure(unit, qualname, call, live, cache) for call in points if call not in answered]
-        useful = sorted((m for m in measured if m["separated_pairs"]), key=lambda m: (-m["separated_pairs"], m["call"]))
-        if not useful:
+        if not any(row["separated_pairs"] for row in measured):
             result["residuals"].append(_residual("learning_no_distinguishing_point", measured=len(measured)))
             for question in measured:
                 result["residuals"].extend(_residual(item["code"], call=question["call"], candidate=item["candidate"]) for item in question["unknown"])
             break
-        question = useful[0]
+        question, selection = _next_question(measured, live, complete)
+        question["selection"] = selection
         question["alternatives"] = [{"call": item["call"], "separated_pairs": item["separated_pairs"],
                                      "known": item["known"], "unknown_count": len(item["unknown"])}
                                     for item in measured]

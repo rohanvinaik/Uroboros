@@ -72,6 +72,31 @@ def test_measured_question_beats_redundant_point_and_fixes_common_choice():
     assert "finite family" in result["guidance"]
 
 
+def test_remaining_choice_cover_changes_the_next_question_then_replans_after_its_answer():
+    unit = _unit(samples=(0, 1, 2, 3), choices={
+        "identity": "x", "except_two": "x + (1 if x != 2 else 0)", "odd": "x + x % 2",
+        "last_two": "x + (1 if x >= 2 else 0)", "only_two": "x + (1 if x == 2 else 0)",
+    })
+    plan = learning_questions.plan(unit, "f", learning.empty(), budget=3)
+    first, second, third = plan["questions"]
+    old_choice = min(first["alternatives"], key=lambda item: (-item["separated_pairs"], item["call"]))["call"]
+    assert old_choice == "f(1)"
+    assert first["call"] == "f(2)"
+    basis = first["selection"]
+    assert basis["policy"] == "live_choice_pair_cover" and basis["standing"] == "exact"
+    assert basis["lower"] == basis["upper"] == 3
+    assert set(basis["chosen_calls"]) == {"f(0)", "f(2)", "f(3)"}
+    assert basis["separable_pairs"] == 10 and basis["unseparated_pairs"] == 0
+    assert first["check"] == "checked" and first["live_after"] == 3
+    after = second["selection"]
+    assert after["candidates"] == sorted(set(basis["candidates"]) - set(first["rejected"]))
+    assert first["call"] not in after["observed_partitions"]
+    assert after["lower"] == after["upper"] == 2
+    assert second["call"] in after["chosen_calls"]
+    assert third["selection"]["lower"] == third["selection"]["upper"] == 1
+    assert _labels(plan["live"]) == ["identity"]
+
+
 def test_retained_point_rejects_unseen_body_and_renamed_parameters_with_fresh_intent():
     learned = learning_questions.plan(_unit(), "f", learning.empty(), budget=1)
     other = _unit("renamed", "y", samples=(0,), choices={"right": "y", "unseen_wrong": "y + 5"})
@@ -115,9 +140,19 @@ def test_unknown_observation_is_no_bucket_and_eliminates_nothing(monkeypatch):
     question = result["questions"][0]
     assert question["separated_pairs"] == 1 and question["known"] == 2
     assert len(question["partition"]) == 2 and len(question["unknown"]) == 1
+    assert question["selection"]["separable_pairs"] == 1
+    assert question["selection"]["unseparated_pairs"] == 2
+    assert question["selection"]["unobserved_cells"] == 1
     assert set(_labels(result["live"])) == {"identity", "twice"}
     assert _labels(result["rejected"]) == ["zero"]
     assert any(row["code"] == "fixture_unobserved" for row in result["residuals"])
+
+
+def test_explicit_sample_of_replies_keeps_its_open_family_standing():
+    alternatives = [{"choices": {"result": value}} for value in ("identity", "twice")]
+    result = learning_questions.plan(_unit(), "f", learning.empty(), budget=1, candidates=alternatives)
+    assert not result["family"]["complete"]
+    assert result["questions"][0]["selection"] == {"policy": "observed_pair_count", "family": "supplied"}
 
 
 def test_unknown_only_has_no_question_judgment_or_retention(monkeypatch):
