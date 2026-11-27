@@ -5,10 +5,15 @@ for the writer. focus_methods enumerates competing edit locations; only a new
 execution can establish what a proposed edit actually changes.
 """
 
-from . import history_contrast, source_diagnostics, state_repair_guidance
+from . import (
+    history_contrast,
+    source_diagnostics,
+    state_repair_guidance,
+    test_repair_evidence,
+)
 
 
-def assess(path, spec, shape, semantics, measured, digest, *, focus):
+def assess(path, spec, shape, semantics, measured, digest, *, focus, prior_source=None, basis=None):
     module = spec["interface"]["module"]
     supporting = (path.with_name(f"{module}.py"),) if module else ()
     static = source_diagnostics.observe(path, support_paths=supporting)
@@ -19,7 +24,11 @@ def assess(path, spec, shape, semantics, measured, digest, *, focus):
         and static["source_sha256"] == digest
     ):
         histories = semantics["histories"]
-        result["contrast"] = history_contrast.project(measured, histories)
+        result["supplied_test"] = test_repair_evidence.project(
+            path, path.read_text(), shape["class_name"], spec["interface"].get("tests", {}), measured,
+            source_sha256=digest, editable_methods=shape["signatures"], prior_source=prior_source,
+        )
+        result["contrast"] = history_contrast.project(measured, histories, basis=basis)
         result["state_access"] = state_repair_guidance.diagnose(
             path.read_text(),
             shape["class_name"],
@@ -46,7 +55,7 @@ def render(evidence):
                     f"{tool} {finding['code']} at {finding['path']}:{location['line']}:{location['column']}: "
                     + finding["message"][:400]
                 )
-    for channel in ("contrast", "state_access"):
+    for channel in ("contrast", "state_access", "supplied_test"):
         finding = evidence.get(channel, {})
         if finding.get("standing") == "advisory":
             lines.append(finding["writer_hint"])
@@ -54,7 +63,7 @@ def render(evidence):
         return ""
     return (
         f"\nInspection of measured source {digest}. Use relevant findings to choose a change. "
-        "The public history determines the required behavior.\n" + "\n".join(lines)
+        "Use the supplied history and test under their own stated comparisons.\n" + "\n".join(lines)
     )
 
 
@@ -67,6 +76,7 @@ def focus_methods(evidence):
             [
                 *contrast.get("distinguishing_methods", ()),
                 *access.get("editable_methods", ()),
+                *evidence.get("supplied_test", {}).get("editable_methods", ()),
             ]
         )
     )

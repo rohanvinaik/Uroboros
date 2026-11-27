@@ -23,13 +23,12 @@ def _basis_text(receipt):
             + json.dumps(residual["chosen_histories"])
             + "."
         )
-        selected = set(residual["chosen_histories"])
-        for key in residual["eligible_witness_ids"]:
-            if key.rpartition(":")[0] in selected:
-                witness = receipt["witnesses"][key]
-                step = witness["prefix"][-1]
-                text += f" At {key}, {step['method']}({step['args']!r}, {step['kwargs']!r}) must produce {step['expect']!r}."
-                break
+        witness = receiver_specification.checked_witness(receipt)
+        if witness:
+            step = witness["prefix"][-1]
+            text += (f" At {witness['id']}, {step['method']}({step['args']!r}, {step['kwargs']!r}) "
+                     f"must produce {witness['expect']!r}; the observer recorded {witness['observed']!r} "
+                     f"on selected source {witness['source_sha256']}.")
     return text
 
 

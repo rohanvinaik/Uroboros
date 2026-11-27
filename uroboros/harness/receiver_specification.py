@@ -215,6 +215,21 @@ def _cover(rows, points, eligible, budget):
     }
 
 
+def checked_witness(receipt):
+    """Select a contradicted, source-bound observation from the chosen residual cover."""
+    residual = receipt.get("residual") or {}
+    if residual.get("standing") not in {"exact", "bounded"} or not receipt.get("source_sha256"):
+        return None
+    for history in residual["chosen_histories"]:
+        candidates = [key for key in residual["eligible_witness_ids"]
+                      if key.rpartition(":")[0] == history and receipt["witnesses"][key].get("status") == "contradicted"
+                      and "observed" in receipt["witnesses"][key]]
+        if candidates:
+            key = min(candidates, key=lambda item: len(receipt["witnesses"][item]["prefix"]))
+            return {"id": key, "source_sha256": receipt["source_sha256"], **receipt["witnesses"][key]}
+    return None
+
+
 def _same_step(actual, declared):
     if type(actual) is not dict or actual.keys() != declared.keys():
         return False
@@ -356,6 +371,11 @@ def measure(
     unknown = [point for point in states if states[point] == "unknown"]
     faults = [point for point in states if states[point] == "contradicted"]
     measured = counts["passed"] + counts["contradicted"]
+    # A declared duplicate prefix can contribute to the pre-code cover. Only
+    # the occurrence actually observed contradicting this source can teach its repair.
+    observed_rows = {history: set() for history in rows}
+    for key in eligible:
+        observed_rows[key.rpartition(":")[0]].add(witnesses[key]["point"])
     result.update(
         observation_counts=counts,
         unknown_points=unknown,
@@ -369,7 +389,7 @@ def measure(
         residual=(
             _unknown("no_judged_observations")
             if unknown and not measured
-            else _cover(rows, faults, eligible, search_budget)
+            else _cover(observed_rows, faults, eligible, search_budget)
         ),
     )
     return result

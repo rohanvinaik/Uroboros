@@ -7,6 +7,8 @@ authority over selection, method scope, or the next candidate's body.
 
 import json
 
+from . import receiver_specification
+
 
 def _status(row, step):
     """Accept only observed calls identified by the same compiled source step."""
@@ -45,7 +47,7 @@ def _classify(history_id, steps, rows):
     return "incomplete", [], None
 
 
-def project(observations, histories):
+def project(observations, histories, *, basis=None):
     """Return a source-linked advisory, or an abstention with its missing basis."""
     if observations.get("code") != "interface:observed":
         return {"standing": "abstained", "code": "focus:unobserved"}
@@ -62,11 +64,25 @@ def project(observations, histories):
         kind, methods, failure = _classify(
             key, history["steps"], by_history.get(key, {})
         )
+        if kind == "control" and basis is not None:
+            rows = by_history[key]
+            if any(rows[f"{key}:{i}"].get("prefix_length") != i + 1 or
+                   ("expect" in step and json.dumps(rows[f"{key}:{i}"]["observed"], sort_keys=True) !=
+                    json.dumps(step["expect"], sort_keys=True)) for i, step in enumerate(history["steps"])):
+                continue
         if kind == "control":
             controls.append(key)
             control_methods.update(methods)
-        elif kind == "contradiction" and first_failure is None:
+        elif kind == "contradiction" and basis is None and first_failure is None:
             first_failure = methods, failure
+    if basis is not None and (witness := receiver_specification.checked_witness(basis)):
+        key = witness["id"]
+        bucket = by_history.get(key.rpartition(":")[0], {})
+        row = bucket.get(key)
+        if (_status(row, witness["prefix"][-1]) == "contradicted"
+                and json.dumps(row["observed"], sort_keys=True) == json.dumps(witness["observed"], sort_keys=True)):
+            first_failure = ([step["method"] for step in witness["prefix"]],
+                             {k: row[k] for k in ("id", "step", "observed")})
     if first_failure is None:
         return {"standing": "abstained", "code": "focus:no_checked_contradiction"}
     if not controls:

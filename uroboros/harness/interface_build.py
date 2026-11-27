@@ -164,9 +164,10 @@ def _measure(directory, spec, shape, semantics, source, python, observer):
     return result
 
 
-def _feedback(observations, histories):
+def _feedback(observations, histories, *, basis=None):
     """Render a contradiction in execution order, on the receiver that produced it."""
     witnesses = {}
+    preferred = receiver_specification.checked_witness(basis) if basis is not None else None
     prefixes = {}
     for row in observations["rows"]:
         if "step" in row:
@@ -182,6 +183,9 @@ def _feedback(observations, histories):
         if row["status"] in {"passed", "unjudged"}:
             continue
         channel = "test" if row["id"].startswith("test:") else "history"
+        if (channel == "history" and row["status"] == "contradicted"
+                and basis is not None and (not preferred or row["id"] != preferred["id"])):
+            continue
         if channel in witnesses:
             continue
         item = dict(row)
@@ -315,12 +319,12 @@ def run(folder, result, model_key, chat, attempts, python):
     previous_limit = previous_telemetry = None
     behavioral_feedback = ""
     if not ready:
-        evidence = interface_repair.assess(selected, spec, shape, semantics, baseline, _hash(start), focus=True)
+        evidence = interface_repair.assess(selected, spec, shape, semantics, baseline, _hash(start), focus=True, basis=whole)
         _save(selected.parent / "repair_guidance.json", evidence)
         behavioral_feedback = (
             "Python ran the starter. Trace the observed disagreement through this receiver's calls. "
             "A correct return may still leave a later call without the state it needs.\n"
-            + json.dumps(_feedback(baseline, semantics["histories"]), ensure_ascii=False)
+            + json.dumps(_feedback(baseline, histories, basis=whole), ensure_ascii=False)
             + interface_repair.render(evidence)
         )
     feedback = behavioral_feedback
@@ -386,7 +390,8 @@ def run(folder, result, model_key, chat, attempts, python):
             measured = _measure(directory / "candidate", spec, shape, semantics, source, python, observer)
             new, candidate_ready = _disposition(measured)
             decision = measured["code"]
-            witness = _feedback(measured, semantics["histories"])
+            candidate_basis = receiver_specification.measure(histories, measured, source_sha256=digest)
+            witness = _feedback(measured, histories, basis=candidate_basis)
             if decision == "interface:observed":
                 candidate_inventory = set(measured["test_inventory"])
                 if candidate_inventory != inventory:
@@ -396,12 +401,13 @@ def run(folder, result, model_key, chat, attempts, python):
                         "added": sorted(candidate_inventory - inventory),
                     }
                     entry["inventory_change"] = witness
+            prior_source = start
             keep = decision == "interface:observed" and passed <= new
             entry.update(code=decision, selected=keep, gained=sorted(new - passed), lost=sorted(passed - new))
             if keep:
                 passed, ready, start, selected = new, candidate_ready, source, directory / "candidate" / spec["path"]
                 current_measurement = measured
-                whole = receiver_specification.measure(histories, measured, source_sha256=digest)
+                whole = candidate_basis
                 _save(selected.parent / "specification_complexity.json", whole)
             entry["next_action"] = _repair_action(entry, ready)
             if decision in {"interface:observer_unavailable", "interface:observation_error"}:
@@ -426,6 +432,7 @@ def run(folder, result, model_key, chat, attempts, python):
                 candidate_path = directory / "candidate" / spec["path"]
                 candidate_evidence = interface_repair.assess(
                     candidate_path, spec, shape, semantics, measured, digest, focus=decision == "interface:observed",
+                    prior_source=prior_source, basis=candidate_basis,
                 )
                 _save(candidate_path.parent / "repair_guidance.json", candidate_evidence)
                 behavioral_feedback += interface_repair.render(candidate_evidence)
