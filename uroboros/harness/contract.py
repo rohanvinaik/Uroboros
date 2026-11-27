@@ -4271,6 +4271,14 @@ def main(argv: list | None = None) -> int:
     held.add_argument("--call", help="the confirmer's call or session id: never the call that wrote the premises")
     held.add_argument("--out", help="where the confirmed contract is written (CONTRACT itself when absent)")
     args = parser.parse_args(argv)
+    from . import run_origin
+
+    return run_origin.invoke(args, lambda parsed: _dispatch(parsed, held, build_parser, line, seat))
+
+
+def _dispatch(args, held, build_parser, line, seat):
+    from . import interface_build, project
+
     if args.command == "schema":
         print(json.dumps(contract_schema(), ensure_ascii=False, indent=2))
         return 0

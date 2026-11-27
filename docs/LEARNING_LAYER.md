@@ -1,5 +1,11 @@
 # Reusable distinctions and residual-directed questions
 
+## Recording a project as a learning trajectory
+
+A corpus example begins with a decision the system faced. Keep the confirmed specification, selected source, available observations and admitted alternatives at that instant. Keep the actual successor request and reply, the candidate it produced, the independent observations on that candidate and the decision to keep or undo its changes. The evidence for exposing a distinction is the wire request. The evidence for resolving one is the new observation on the applicable basis. A qualified resemblance between tasks licenses asking a question on the recipient. Its answer still belongs to the recipient's contract.
+
+The planned recording pass takes an ordinary run directory through a portable, content-verified JSON record. The workloads are a multi-module project with nested line rounds, a supplied-class build with retries, and an interrupted run. Preserve all native artifacts, including unsuccessful branches, original inputs, tool faults, unanswered questions, actual budgets, confirmations and external grades. Index each native decision at its own scope. A missing receipt has its own standing. The recorder may operate after a run and must never execute a candidate or use later grades as writer context. Verify relocation, missing bytes, changed bytes, and first-to-next-attempt linkage. The gate is the project's exact-tree local CI.
+
 Stage 17, planned before implementation on 2026-11-12. The owner's request is:
 
 > Continue. Implement the learning layer: retain resolved distinctions as reusable constraints, propagate them across the project, and use them to choose useful next questions. Keep the theory and design docs updated.
@@ -47,6 +53,8 @@ The compact `construct` inquiry route addresses the preceding feasibility bounda
 Candidate hypotheses come from a bounded complete finite reply family, or an explicit supplied alternative set. Potential inputs come from literal intent-test calls and retained diagnostic points. Candidate execution predicts the observable partition; the question asks which behaviors the confirmed premises permit at that input. The next question maximizes separated pairs among currently live, successfully observed candidates, with deterministic ties. After each answer the partition is recomputed over survivors. Coverage is the measured finite partition only, never an estimated universal semantic amplification factor.
 
 Retain completed resolutions, propagate them across the declared project, and apply newly learned constraints to previously visited units before returning. Exhausted bounds, unsupported execution grammar, property silence, and no distinguishing point are named residuals. Open AST spaces still receive retained constraints and check every proposed fill; absence of an enumerable family is not an empty space.
+
+The supplied-interface build can ask a construction question about a rejected mixed edit. Its finite family consists of the proper subsets the existing method checker can reconstruct on the selected baseline. The comparison basis binds the receiver contract, observer and test inventory. The retained result of each measured alternative applies to that exact source on that basis. A successfully observed subset that preserves prior passes and settles an open obligation can become the next incumbent. If a prior pass becomes unobserved, the writer is directed to restore the conditions for checking it. When fresh evidence establishes a regression, the writer receives the behavior-repair instruction. Further questions can reuse these scoped results. Related projects may use the pattern to propose an experiment, with their own execution and premises establishing applicability.
 
 ### Questions over project designs
 
@@ -98,3 +106,72 @@ The closed [stage-22 diagnostic](INQUIRY_PROGRESS.md) restores the three-rule RL
 The subsequent [three-case construction probe](ARCHITECTURE.md#23q-stable-bookkeeping-and-early-checkable-constructions-closed) closes that timing gap in live execution: all three initial inquiries produced checkable first-choice constructions, and three inquiry-session contradictions were verified in actual subsequent requests. Each immediate next reply repeated the rejected source. Five distinct candidates were excluded across the attempts, with no delivered replacement. Candidate-selection exclusion therefore must not be described as exclusion from source-request decoding: the latter still permitted these repetitions. This is the next consumer gap for known distinctions. Broader scaffold eliminations require their own applicability warrant; a point rejection alone does not prove an entire design impossible. Neither the measured transfer advantage nor useful adaptive questioning is established by this targeted probe.
 
 The closed [23r probe](ARCHITECTURE.md#23r-exclusions-scaffold-applicability-and-measurement-ownership-closed) distinguishes exact implementation changes from new execute inputs. Two inquiry counterexamples reached subsequent wire requests: one prompted a changed construction refused by the observer; the other prompted a new input on the unchanged rejected function. Both execution facts in the latter inquiry received fresh contradictory judgments and were retained, leaving five rules over four points from an initial three over three. This is retained knowledge without delivered recovery. Its next implementation must still be expressible, independently observed and admitted; a new question alone does not discharge that obligation.
+
+### Operator protocol for corpus collection
+
+A useful example for a future learner is a *decision with alternatives*. Freeze what the solver could know at that decision. Keep what the writer proposed, what Python observed, which premise judged the observation, what the controller then chose and what happened to the surviving implementation. A second task can supply evidence about the reach of a distinction. A single run supplies an example of reasoning and its consequence.
+
+In the Integer Container replay, the baseline satisfied 68 obligations. The proposal gained five and lost two. At this instant the two edits had only been tested **together**. Assigning blame to deletion was still a hypothesis. Running each proper subset produced new information. Keeping the restore body preserved the old delete behavior and satisfied the five outstanding obligations. For a learning exercise the input ends at the mixed observation. The two probe outcomes and the independent check belong on the answer side. The evidence supports the strategy *separate simultaneous changes when their observed consequences conflict*. Whether that strategy helps a different problem is a recipient experiment. [Worked case](../experiments/stateful-build-20261127/results/checked-transition-replay.json)
+
+
+Assign a unique run ID and a stable project and family ID before seeing the outcome. Put related variants, levels of one task and restored checkpoints in the same evaluation split. Record donor and recipient identities and the condition (empty, relevant, or sham memory) in a public experiment manifest when comparing transfer. Preserve the original brief, exact interface and tests visible to the writer, confirmed contract or source-linked premises, and any seed or scaffold. Keep the independent checker and its answers outside the public input directory. Save its exact version, executed cases, selected-source digest and result after the build.
+
+From this checkout, with the installed environment, the following records a fresh two-module run. The public input directory in this example contains `brief.txt`. The normal Uroboros arguments follow `--`. The recorder supplies the output directory.
+
+```sh
+uv run python scripts/capture_run.py --inputs public-inputs --out runs/parcel-001 \
+  --run-id parcel-001 --project-id parcel --family-id parcel-layouts --split evaluation \
+  -- --model qwen3.5-4b project --from-brief brief.txt
+python3 scripts/record_run.py verify runs/parcel-001
+```
+
+Ordinary coding commands retain their own invocation under `RUN.invocations/`, including exits before a candidate exists. The capture launcher adds immutable copies, package and engine identities, streams, family and split. It retains the raw capture beside the bundle as `parcel-001.capture`, including a started invocation even if the process is interrupted. It records the installed entry, arguments, input copies, stdout, stderr, process exit, times, Python installations and package-source identities before and after execution. The Ollama CLI inventory identifies locally reported model tags. Use native call receipts for the requested model, options, decoding schema and actual telemetry. An installed model alone supplies no evidence that a call used it. A stopped build earns a corpus record under the same capture contract as a delivered build.
+
+To include a grader or an existing experiment, assemble its original public inputs, native run tree, provenance and independent results in one raw directory. Preserve their relative paths. The case document specifies the family and split, entrypoint, live/scripted/replay mode, input paths, native execution roots and provenance path. Each execution root names an output directory owned by the harness. An input file named `calls.json` or a separate grader log remains input or evaluation evidence. Use a new bundle name for the augmented evidence. The original capture and its identity remain available.
+
+```sh
+python3 scripts/record_run.py pack RAW --case CASE.json --out BUNDLE
+python3 scripts/record_run.py verify BUNDLE
+```
+
+**Collecting a comparison.** Add `--study study.json` before the launcher's `--` to freeze a design independently of what the writer sees. Keep this file outside the public input directory. Here is a minimal comparison declaration:
+
+```json
+{"format":"uroboros-study/1","operation_types":["stateful class","backup and restore"],"comparison_axes":["inquiry"],"comparison_group":"receiver-study-01","conditions":{"inquiry":"enabled"}}
+```
+
+An optional `predicted_difficulty` has a label and optional rationale. An optional `external_measures` array records each measure's name, numerical value, units, basis, issuer and standing. The owner of a measure decides what it measures. The case keeps declared difficulty separate from the observed cost of proposing code, the minimum distinguishing histories on a declared basis, and actual completion. Keep family, problem, model, configuration, resource conditions and information visibility fixed when varying one factor. Compare failed, refused, delivered and unobserved cases within each family. A single project supplies one cell of such a comparison.
+
+**Reading a session.** A new bundle writes its trajectory in the `trajectory` field of `record.json`. Each step links to its native iteration. Receiver steps distinguish the proposed transition, both sides of a separating experiment, the selected source and a later request on the same baseline, when present. Use `channels` to locate actual receipts for complexity, model effort, lint/type guidance, taste, learning, architecture and delivery. An empty list means that the index has no such receipt. Inside a receipt, clean, refused, unavailable and measured zero keep their producer's meanings. In particular, a writer request containing an advisory lens and a subsequent measured change to code are two different observations. A tool may suggest a cause before any behavioral observation confirms it.
+
+The [Integer Container decision bundle](../experiments/stateful-build-20261127/results/checked-transition-corpus-v2.tar.gz) includes all five replayed attempts, both subpatches, their observed consequences, and the independent grading receipt. Extract it to obtain `bundle/`. For a verified bundle the command below emits only the evidence available at the specified decision. Use the IDs in `iterations`. On a checked mixed receiver proposal it returns the incumbent and proposed sources and measured changes before the separating experiment. On generation calls it returns the recorded request when available. Use the full trajectory separately for scoring the consequence. Terminal learning ledgers and independent grades belong to retrospective analysis.
+
+```sh
+python3 scripts/record_run.py question bundle --event build:receiver_attempt:5
+```
+
+For a post-run grade, add `evaluation` to the case passed to `pack`. Give the relative `checker` and JSON `receipt` files outside the public inputs and execution roots, plus `subjects` mapping each graded output's relative path to its SHA-256. Record the reference identity, workload, individual results or reproducible seeds and actual verdict in the grader's own receipt. Packing checks the association with the graded bytes. Independence depends on keeping the grader outside generation from the start. Historical v1 bundles retain their original verification rules. Repack their immutable raw trees to derive a new trajectory.
+
+The [JSON record contract](RUN_RECORD.schema.json) defines the portable index. The adjacent `raw/` tree holds the exact source bytes, including receipts the current index does not interpret. The index supplies path, SHA-256, byte count, logical scope, iteration identity and references into native files. Successor links identify order within a scope. A quoted claim of influence additionally requires the actual wire evidence and the result of the proposed action. Use the following observations to interpret the raw record.
+
+| Question to preserve for the learner | Minimum evidence and ownership |
+|---|---|
+| What was the project trying to distinguish? | Original prose, public declarations and dependencies, proposed interpretations, confirmation and its issuer, contract revision, unit or design scope, rival family and allowed observations. A program-mutation basis, a finite receiver basis and a finite design family each carry their own identity. |
+| What was known before this iteration? | Selected candidate and parent digests, hypothesis lineage, checked/contradicted/unobserved points, ruled-out candidates with grounds, open alternatives, question and resource budgets. Preserve bounds, coverage matrix and chosen witnesses where measured. A known zero retains its measured basis. |
+| What did the system communicate? | Exact request with messages and enforced schema, source and constraints actually exposed, eligible alternatives and their exclusions, mode, model and effective limits. A repair recommendation on disk can exist even when no subsequent call received it. |
+| What did the model and the instruments do? | Exact reply, transport and stop reason, proposed source or typed construction, observer version and input, runtime value/exception, tests, typed Detective/Wesker decisions, intent judgments, static and optional taste findings. Keep unsuccessful and repeated proposals. A timeout supplies no behavioral judgment. |
+| What changed? | Compare the selected parent and proposed child against the same obligations and observer. Record gained, preserved, lost and still-open distinctions, selection or rollback, and the next request. Record a changed basis explicitly. Compute marginal coverage relative to the live distinctions before that action. |
+| What can another task reuse? | Persist the literal question, its roles, source warrant, scope and exclusions. A mapping proposes a recipient question. Fresh recipient observation and the recipient's own confirmed premise license a new elimination. Preserve the available alternatives before and after, actual chosen reply, and independent acceptance. |
+| What did the project deliver? | Distinguish a unit passing checks, completed integration, independent acceptance, certificate standing, Git placement, refusal and interruption. Preserve supplied public checks and independent or hidden ones as separately attributed observations. |
+
+For curriculum construction, start with a specific residual and an actual action. Keep the full version space when the run enumerated it and the explicit bounds when it did not. A productive question can be valuable even when the project later stops. A refusal can teach the boundary of the construction language. It supplies no negative label for behavior Python never observed. Count directly settled points and further points resolved through propagation separately, using the actual before/after sets. Repeated executions of the same observation do not establish independent support. Hold out related families together when estimating generalization. These records support that experiment; recording alone establishes no transfer effect.
+
+An optional [learning claim](LEARNING_CLAIM.schema.json) accompanies a verified bundle. Its source identifies a run, case digest, artifact-inventory digest, iteration and obligation. The annotation's interpretation and proposed significance remain advisory. `scripts/check_learning_claim.py CLAIM BUNDLE` derives the transition from the actual selected baseline and proposed candidate. It reports whether the candidate was selected. A resolved point on a rolled-back proposal still describes that proposal; the incumbent retains its earlier behavior. An independent recipient bundle can support a second point observation. Evidence that a prior example improved a later decision requires the actual decision, exposure, and an appropriate comparison. The checker leaves that effect undetermined.
+
+Two [database](../experiments/stateful-build-20261127/results/guided/database-corpus-v1.tar.gz) and [multi-module project](../experiments/project-20261118/results/local4b-control-13/project-corpus-v1.tar.gz) examples exercise the same format. Extract either into a fresh directory, then run `python3 scripts/record_run.py verify DIRECTORY/bundle`. For the database example, run the command below from the Uroboros checkout. It reconstructs the previously failing scan from the two measured candidate receipts and checks which candidate the line selected.
+
+```sh
+uv run python scripts/check_learning_claim.py \
+  experiments/stateful-build-20261127/results/guided/database-A4.learning-claim.json \
+  DIRECTORY/bundle
+```

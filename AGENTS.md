@@ -6,10 +6,12 @@ As the operator, preserve the original prose and use the entry point that matche
 
 ## Run a brief
 
+For a stress campaign, assign the project family and evaluation split before running the brief. Use the capture command around the ordinary installed CLI. Keep the resulting bundle for successes, refusals and interrupted work. Verify it before deriving a learning example. [Capture and verify a corpus run](docs/LEARNING_LAYER.md#operator-protocol-for-corpus-collection)
+
 1. **Keep the request.** Save the original prose as `brief.txt`. You choose a Python filename, function names and a fresh output directory unless the person specified them. Ask in ordinary words when a missing choice changes externally observable behavior. A person can describe inputs, results, boundaries or failures in their own words; the operator supplies JSON, types, commands and paths.
 2. **Check the runner.** From the Uroboros checkout, use `uv sync` with Detective and Wesker checked out beside it. Check `uv run uroboros --help` and that the local Ollama server has `qwen3.5:4b` available. The CLI profile is `qwen3.5-4b`. [Runner setup](docs/CODING.md#set-up-the-runner)
 3. **Choose the entry point.** Run the appropriate command below. Keep the output directory and the exact input. Read the returned record before trying another route.
-4. **Continue from the result.** Let the line handle its bounded code retries. Handle a contract question, a user decision or a delivery fault according to the outcome table below.
+4. **Continue from the result.** Keep `RUN.invocations/` beside the native run directory. Each attempt to launch or resume has its own input and exit receipt. Let the line handle its bounded code retries. Handle a contract question, a user decision or a delivery fault according to the outcome table below.
 5. **Hand back the result.** Use the selected source or delivery path from the run, one example in the person's terms, and any unresolved requirement that affects use. For Git delivery report the commit from the successful admission receipt.
 
 | Input and requested output | Run from the checkout | Start reading here |
@@ -20,9 +22,9 @@ As the operator, preserve the original prose and use the entry point that matche
 | Confirmed module contract | `uv run uroboros --model qwen3.5-4b line CONFIRMED.json --out RUN --inquiry-budget 2` | `RUN/line.json` |
 | Prose for a two- or three-module command taking one string argument | `uv run uroboros --model qwen3.5-4b project --from-brief brief.txt --out RUN` | `RUN/project.json` and the selected design's report |
 
-For the prose-project route, state the public module and callable, its single string parameter and return type, and the required command-line outputs and exit behavior. Supply those technical declarations from the conversation. The route delivers to its run directory. To restore it, repeat the same command with `--resume`, using the same input, output directory and options. Add `--taste` when design guidance and the optional form pass are wanted. [Project controller](docs/PROJECT_CONTROLLER.md)
+For the prose-project route, state the public module and callable, its single string parameter and return type, and the required command-line outputs and exit behavior. Supply those technical declarations from the conversation. The route delivers to its run directory. To restore it, repeat the same command with `--resume`, using the same input, output directory and options. Attach `--organization FILE` for authored module counts, ownership or required/forbidden imports. The checkpoint keeps those requirements. Optional `guidance` carries design preferences. Add `--taste` for the form pass. For requested project Git placement, supply `--target REPO` and report the commit only from a placement receipt. [Project controller](docs/PROJECT_CONTROLLER.md)
 
-For a single concrete class, use its own filename for `--interface` and `--path` and omit `--starter`. Include any supplied examples and pass each supplied unittest file with `--behavior-test`. A `checked_histories` receipt names the selected Python file and the finite evidence checked on it. Return that file and describe the observed behavior. [Class build workflow](docs/CODING.md#build-an-implementation-of-a-supplied-class)
+For a single concrete class, use its own filename for `--interface` and `--path` and omit `--starter`. Include any supplied examples and pass each supplied unittest file with `--behavior-test`. A `checked_histories` receipt names the selected Python file and the finite evidence checked on it. Return that exact file and describe the observed behavior. A mixed edit may be rejected and one of its method bodies subsequently selected through an experiment. Follow the selected source digest in `build.json` even when it differs from the most recent writer reply. [Class build workflow](docs/CODING.md#build-an-implementation-of-a-supplied-class)
 
 ## Hand the contract to the local writer
 

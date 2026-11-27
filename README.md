@@ -7,22 +7,39 @@
   <a href="https://www.python.org/downloads/"><img src="https://img.shields.io/badge/Python-3.12%2B-3776ab?style=flat-square&amp;logo=python&amp;logoColor=white" alt="Python 3.12+"></a>
 </p>
 
-`Mutant-complete · 4B local model · The whole system is the intelligence`
+## A repair the model never proposed
 
-Consider a print shop that fits seventeen postcards on a sheet. The order must fit, and pulling one fewer sheet must leave it short. For whole sheets those two requirements settle the answer for every order before anyone has chosen an algorithm. The contract carries that meaning into construction. A local 4B model can try an expression, run it, discover which requirement it violates, and try again while keeping what worked.
+A practice assessment asks for an integer container. It starts with adding and deleting numbers, then adds medians, expiring values, backups and restores. If a value has eight ticks left when backed up, restoring it at tick 20 must keep it alive until tick 28. Deleting a number must still remove just its earliest live copy. Both promises apply to the same object.
 
-The engineering judgment lives in the line. Python establishes what happened. The confirmed premises decide what that observation means for the request. [Wesker](https://github.com/rohanvinaik/Wesker) generates changes such as swapping operands or moving a boundary. [Detective](https://github.com/rohanvinaik/Detective) finds tests that distinguish those changes. The target is **mutant-complete** code: within the declared mutation policy, every change that alters behaviour is distinguished by a test. A delivered unit includes ordinary Python, pytest tests and a certificate recording the policy, the distinctions established and any remaining qualifications.
+By Level 4 the local 4B writer had produced a baseline that passed 68 of 73 recorded obligations. Its fifth reply contained two changed method bodies. The new `restore` recalculated expiration times. The new `delete_at` collected every matching index and deleted them all. Together the edits fixed five observations and broke two that already passed. **The test count went up. Uroboros declined the patch.**
 
-Two local runs show how far this works.
+Was either change worth keeping? The controller could answer that question with the Python already in hand. It held the baseline fixed, constructed the two remaining single-method alternatives, and ran them against the same histories and tests.
 
-- **From prose to a project.** Given a stamp-pricing brief specifying the rate, callable, module separation and command-line behaviour, the local system translated and reviewed the design, wrote the code and delivered a two-module CLI. It passed 25 independent checks and passed them again after checkpoint restore with inference disabled. [Original brief](experiments/project-20261118/stamp_rate.txt) · [Project receipt](experiments/project-20261118/results/stamp-rate-prose-delivery.json)
-- **From failure to a shipped repair.** Starting from an independently confirmed postcard contract and empty memory, the 4B reversed the division, fixed zero, then repeated the original error. The line retained the two failures and offered the same return cell as a Python expression on its remaining writer call. The model wrote `(postcards + 16) // 17`. Code, tests and the qualified certificate landed together. The committed function passed 4,109 independent orders. [Four calls and their consequences](experiments/assisted-print-shop/README.md#how-the-local-writer-recovered-on-its-own)
+| Change applied to the baseline | Newly satisfied | Previously satisfied and now broken | Decision |
+|---|---:|---:|---|
+| Both method bodies from the writer | 5 | 2 | Keep the baseline and investigate |
+| Only the proposed `delete_at` | 0 | 2 | Discard this edit |
+| Only the proposed `restore` | 5 | 0 | Select this source |
 
-The full ambition is for a person with an idea to leave the intervening engineering to the local system. The open question is how broadly it can derive a faithful contract and a workable decomposition from everyday requests. On a harder span-parsing project, the controller reached an unresolved design decision and handed it back. [Thesis](docs/THESIS.md) · [Span project record](experiments/project-20261118/results/local4b-hard-22/report.json)
+The writer supplied every new method body. The **deterministic controller** noticed that the observations moved in opposite directions, chose the separating experiment, assembled its alternatives and selected the repair from their measured consequences. Nobody told it which method to keep. The selected code passed all four practice levels and matched a separate implementation on 7,680 held-out operations.
 
----
+This was an answer-withheld replay through `build`. It used the first five replies from a real local Qwen3.5 4B run. Later replies and the independent grader were withheld from construction. The earlier controller asked for a sixth reply at this point. The experiment finished with the fifth reply and zero new inference calls. This result has the standing of the observed histories and independent checks. A unit mutation certificate answers a separate question, illustrated below. [Replay record and independent grade](experiments/stateful-build-20261127/results/checked-transition-replay.json) · [See only what was known at that decision](docs/LEARNING_LAYER.md#operator-protocol-for-corpus-collection)
 
-## Six bytes where there should be zero
+## Before there is any code
+
+A print shop fits seventeen postcards on a sheet. Pull enough whole sheets to hold the order. Pull one fewer, and the order must no longer fit. For any nonnegative order those two requirements together pick exactly one whole-number answer. The shop has specified the calculation without telling anyone how to implement it.
+
+In a **live** run, the operator supplied an independently confirmed contract and left one expression open. The 4B wrote `17 // postcards`. Python raised at zero. On its second call the writer protected zero. That exposed a different error: at one postcard it pulled seventeen sheets. The line could now tell the writer *which requirement* remained open. Zero was fixed. Sixteen of those seventeen sheets could be removed.
+
+The third reply repeated the first expression. The line recognized it before execution. On the last available call it kept the same contract and reopened the same cell as a Python expression, carrying both witnesses forward. The writer returned `(postcards + 16) // 17`. The line rechecked zero and one. Code, tests and the qualified certificate landed together, and the committed function passed 4,109 independent orders. The certificate records one crash-only distinction. [Four calls and their consequences](experiments/assisted-print-shop/automatic-repair.json) · [Run the checker yourself](experiments/assisted-print-shop/README.md)
+
+The person owns what the program is for. The contract makes that intent available to the system before the first fill and after each failure. Python can establish what happened at one input. The premises can decide whether it was allowed. A mutation test can establish whether a suite would catch an implementation change. Keeping these judgments distinct lets the system ask a precise next question even when the final answer is still unknown.
+
+## From a paragraph to two modules
+
+A stamp-pricing brief asked for three units per character, a public function that prints nothing, and a command that writes to stdout or stderr and sets the exit status. Those requirements divide responsibility between the callable and its caller. On this brief the local system proposed and reviewed the design, implemented it and delivered a two-module command. It passed 25 independent checks. Restoring the checkpoint with network access denied produced the same delivery digest and passed the same 25 checks. On a harder span parser, the controller stopped at an unresolved design revision. Both outcomes tell the operator what can be used. [Stamp brief](experiments/project-20261118/stamp_rate.txt) · [Delivery and restore](experiments/project-20261118/results/stamp-rate-prose-delivery.json) · [Span parser decision](experiments/project-20261118/results/local4b-hard-22/report.json)
+
+## What mutation tests add
 
 The brief was a paragraph about image buffers. Each row occupies the smallest multiple of the requested alignment that can hold it. A nine-byte row aligned to eight occupies sixteen, and an empty row occupies zero. The arithmetic has to hold for byte counts too large for a float to represent exactly.
 
@@ -79,7 +96,7 @@ The model writes one expression. It may subtract, compare, branch and call, and 
 | **The compiler and runtime** | Observations independent of every model: what compiles, what runs, what an experiment returns |
 | **The harness** | Validating and rendering syntax trees, bounding repair, retaining evidence, following Detective's typed decisions, and placing code in Git |
 | **Wesker** | The mutation regime |
-| **Detective** | The measurement, the tests, the verdict and the next move |
+| **Detective** | The tests, mutation findings and next move within its measurement regime |
 
 ---
 
@@ -95,7 +112,7 @@ On its own, Detective is a command you drive one function at a time, and someone
 4. Detective names the next move. Wrong code reopens its hole, and the rejected implementation goes back to the model with the reason it failed. A contradiction in the contract goes back to the contract.
 5. The new code goes back to step 2.
 
-Each round's evidence becomes part of the next round's context. Nobody steers. The cycle ends when nothing survives that shouldn't, or with a question the premises leave open, typed, with its evidence attached.
+Each round carries its deciding evidence into the next one. The local cycle runs without an operator between attempts. The cycle ends when nothing survives that shouldn't, or with a question the premises leave open, typed, with its evidence attached.
 
 The first Uroboros ran the same cycle in the other direction. Point it at existing Python and it pins every function, splitting tangled ones only where Detective proves behaviour is preserved. It still ships as `uroboros-crawl` ([docs](docs/LEGACY_CRAWLER.md)).
 
@@ -103,11 +120,11 @@ The first Uroboros ran the same cycle in the other direction. Point it at existi
 
 ## Learning without a teacher who knows every answer
 
-Learning does not need an oracle that already knows the answer. A difficulty can produce a smaller question, and the compiler can answer it. The full account is the thesis, [coding as grounded, self-directed inquiry](docs/THESIS.md), an application of the owner's Semantic Specification Learning. [The design record](docs/DESIGN_RECORD.md) keeps the owner's decisions across sessions.
+Learning does not need an oracle that already knows the answer. A difficulty can produce a smaller question, and the compiler can answer it. The [project thesis](docs/THESIS.md) describes how an answer changes the alternatives available to the next decision. [The design record](docs/DESIGN_RECORD.md) keeps the owner's decisions across sessions.
 - **Inquiry.** When a fill fails, the model can propose a bounded experiment: compile this, run that on this input. The compiler and runtime perform it. The model proposes and interprets; it never manufactures the result.
 - **Hypotheses stay live.** A candidate implementation is held as a hypothesis with its own identity, scope and checks, the way TrialLedger's clinical design loop holds hypothetical designs and works out their consequences. Passing a check means compatible with that check, never adopted wholesale.
 - **Evidence persists.** Repair memory carries the causal evidence of every failed attempt forward, within a run and into later runs whose basis matches.
-- **Distinctions propagate.** A resolved distinction becomes a constraint on every candidate at that input. `uroboros learn` carries retained distinctions across a declared project and chooses the next questions over the alternatives still alive.
+- **Distinctions propagate.** In the postcard-to-packing probe, the donor supplied zero and one as useful inputs. The packing contract supplied its own answers. Across those two inputs the recipient required zero and six bottles. Of the three operator-supplied choices, only multiplication remained. The unassisted writer also chose multiplication. The narrowed choice was observable, while a delivery advantage remained open. [Transfer record](experiments/assisted-print-shop/automatic-repair.json) `uroboros learn` carries retained distinctions across a declared project and chooses the next questions over the alternatives still alive.
 
 Four relations stay separate, because each answers a different question:
 - whether two replies are the same candidate;
@@ -119,7 +136,7 @@ Four relations stay separate, because each answers a different question:
 
 ## Taste
 
-Mutant-completeness settles behaviour. Taste is the other half of SICP: coherent primitives, explicit means of combination, useful abstractions.
+A suite can distinguish every measured change to an arithmetic function and still say little about which module should own it. A project contract can require a particular owner or import edge. Optional design guidance addresses the choices the contract leaves open. The SICP-inspired criteria include coherent primitives, explicit means of combination, useful abstractions.
 - **The read.** After a function is certified, `--taste` reads it through Detective's independent lenses, such as complexity, cohesion, interface width, purity and seams.
 - **The rewrite.** Where they agree that the form can improve, the model gets a guided rewrite. It lands only if Detective proves the behaviour preserved, the function certifies again, and the form measurably improves. Otherwise the certified version stands.
 - **The criteria.** They are part of the context the model reasons with, not only a filter applied afterwards.
@@ -158,6 +175,10 @@ A certificate says exactly what its suite rules out. In the billing example, Qwe
 - **Next.** The register GSE for code reads widens sentence by sentence, and `learn` carries what one build resolves into the next.
 - **The destination.** A person with an idea, and a local system doing the engineering between the idea and the certified project.
 
+A future learner could be given the container's mixed edit and asked what to try next. The input would end with the five gains and two losses. The two experiments, their answers and the independent grade would come afterwards. Recognizing when to separate coupled edits on a different program would be evidence of acquiring a problem-solving strategy. The repository now records material for that experiment. Learning such strategies across a corpus remains future work.
+
+For a stress campaign, record successful builds, unresolved decisions and instrument failures through the [collector workflow](docs/LEARNING_LAYER.md#operator-protocol-for-corpus-collection). The original inputs, writer-visible requests, alternative sources and independent observations let a reader reconstruct what the controller knew when it acted.
+
 The design and its build record are in [ARCHITECTURE.md](docs/ARCHITECTURE.md). The [build specification](docs/THEORY_OF_THE_CASE_INTENT_AND_COMMUNICATION.md#build-specification) gives the construction and repair obligations. The [autonomous build contract](docs/AUTONOMOUS_BUILD.md) and [learning layer](docs/LEARNING_LAYER.md) describe their operating interfaces.
 
 ---
@@ -192,6 +213,8 @@ cat "$run_dir/run/line.json"
 | Command | Writes | Does |
 |---|---|---|
 | `uroboros build BRIEF --out RUN` | build and run | Reads a framed JSON brief into a contract, confirms it locally and runs the line; `--path MODULE.py` for a text brief, `--taste` for the design pass |
+| `uroboros build BRIEF --interface BASE.py --starter IMPL.py --path IMPL.py --out RUN` | class source and history checks | Keeps the supplied interface and tests behavior across calls |
+| `uroboros project --from-brief BRIEF --out RUN` | project checkpoint and design reports | Builds a two- or three-module CLI. Use `--organization FILE` for stated structural requirements and `--resume` to restore |
 | `uroboros learn MANIFEST --out OUT` | learning record | Propagates retained distinctions across a declared project and selects bounded next questions |
 | `uroboros schema` | nothing | Prints the form a contract author fills in |
 | `uroboros seat FORM --out CONTRACT` | contract | Seats an authored form, or refuses it and says why |

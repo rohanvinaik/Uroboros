@@ -70,6 +70,8 @@ K'mon and Code illustrates how a person can organize this inquiry and accumulate
 
 ## The state that learns
 
+The evidence for a strategy is a decision and its consequence. In the Integer Container run, the old deletion behavior and the new restore behavior could coexist. The system learned that by constructing and measuring alternatives after a mixed transition. At proposal time the identity of the useful subpatch was unknown. A future learner must see that earlier uncertainty to learn how to choose an experiment. The portable record therefore exposes the decision as it stood and the measured continuation separately. The learner's next test is a different project on which it has to recognize when such a separation is warranted. [Worked example](../README.md#a-repair-the-model-never-proposed) · [Corpus protocol](LEARNING_LAYER.md#operator-protocol-for-corpus-collection)
+
 Let a build state be `(I, B, V, E, H, Q)`: confirmed intent `I`; its current contract, dependency and runtime basis `B`; admissible candidates `V`; observed evidence `E`; scoped hypotheses or rules `H`; and unresolved questions `Q`.
 
 An inquiry step selects a question from the residual, performs a bounded operation, records its observation with provenance, revises the supported hypotheses, and propagates warranted consequences. A generated program is another candidate, not an answer key. A failed construction may improve `E`, `H`, `Q`, or `V` even when it improves no code.

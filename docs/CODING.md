@@ -11,6 +11,8 @@ uv run uroboros --model qwen3.5-4b build examples/packing.brief.json --out RUN -
 uv run uroboros --model qwen3.5-4b build examples/offset.brief.txt --path offset.py --out OTHER_RUN
 ```
 
+The ordinary `build`, `project`, `line` and `play` commands also create a sibling `RUN.invocations/`. Each invocation has its own timestamped receipt, options, public input snapshots and process outcome. A subsequent resume has its own record. For a portable, verified stress-test example with family assignment and a view of what was knowable at each decision, use the [collection workflow](LEARNING_LAYER.md#operator-protocol-for-corpus-collection).
+
 Use a fresh output directory. Read `build.json` for the original brief, readings, independent calls, confirmation decisions, final contract, line outcome and residuals. Framing or semantic refusal stops with its actual code. An independent call can dissent or abstain; that never becomes a synthetic human confirmation. The existing authored-form path below covers explicit contracts beyond the current reader's register.
 
 For a two- or three-module command with one string argument, put the original prose in a text file and start the project controller directly. An explicit declaration such as `Expose quote(text: str) -> int from the importable module pricing.` fixes the public interface. Describe the required behavior and command-line outputs in the same brief.
@@ -20,7 +22,9 @@ uroboros --model qwen3.5-4b project --from-brief brief.txt --out run
 uroboros --model qwen3.5-4b project --from-brief brief.txt --out run --resume
 ```
 
-Use the same input, output directory and options on restore. The command prints a delivery path after unit admission, module assembly and public-interface checks. An unresolved run records the exact stopping decision and each attempted translation in the output directory. The prose-project command delivers to that directory. Git placement with `--target` is available on the module build and line paths.
+Use the same input, output directory and options on restore. The command prints a delivery path after unit admission, module assembly and public-interface checks. An unresolved run records the exact stopping decision and each attempted translation in the output directory. Use the delivery directory for a checked project. When Git delivery is requested, supply a clean target on `main` and check the placement receipt for the commit. Composed project placement is under integration. A checkout that refuses this operation still has its own explicit delivery or refusal standing. A checked assembly can remain available after a target gate refuses placement. A supplied-class build has its own finite-history standing.
+
+An operator can attach an organization contract with `--organization layout.json`. For example, `{"module_count":2,"requires_edges":[["stamp_rate","pricing"]],"guidance":["Keep command-line formatting at the public boundary."]}` requires the first module to import the second. The module count and import direction are enforceable. The guidance is a preference. State which parts came from the person and which the operator proposed. The project saves the accepted organization beside the checkpoint and can restore it after the external attachment is removed. [Organization and design guidance](PROJECT_CONTROLLER.md#stated-organization-and-design-guidance)
 
 ## Inspect the writer handoff
 
@@ -199,6 +203,8 @@ An existing implementation can serve as the starter for a revision. Repeat `--me
 Read `RUN/receiver_contract.json` for the signatures, method observations and their source, and `RUN/build.json` for the selected implementation. A bare behavioral brief with no literal examples can take a local proposal and independent review before the first candidate. An unresolved reading stops at contract authoring. The observer executes the selected class in a sandbox. `checked_histories` identifies the finite obligations and supplied tests it satisfied. `--interface-attempts` sets a limit from 1 to 16 (default 8). Each attempt retains its request, reply, observations and selection decision.
 
 On a failed build, inspect the last attempt's `decision.json` alongside its `candidate/observations.json`, if a candidate was produced. A row can show a correct return and a later row the first contradiction on that receiver. The bounded attribute comparison can help trace where the implementation kept or lost information. An unobserved attribute has no bearing on a public test result. A changed test inventory has its own refusal with the missing and added IDs. The build records the observer hashes alongside the selection.
+
+A mixed edit can improve one public history and undo another. Use the selected path and digest in `build.json` for the handoff. The last writer reply, its candidate, and the source Uroboros selected can all differ. In the Integer Container replay the retained file came from `attempt_05/probe_02/`; `attempt_05/candidate/` contains the rejected two-method change. The decision names both experiments and the obligations each gained or lost. [Worked repair](../README.md#a-repair-the-model-never-proposed)
 
 ### Standard-library imports in a writer proposal
 

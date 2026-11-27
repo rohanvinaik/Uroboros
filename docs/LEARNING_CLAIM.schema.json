@@ -1,0 +1,36 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Uroboros derived learning example, version 1",
+  "description": "Optional sidecar kept outside the immutable run bundle. check_learning_claim.py verifies the bundles and reconstructs observations, source selection, requests and decisions from their native receipts. The label concerns a single before/after candidate measurement. Both author-supplied text fields have advisory standing. A recipient measurement alone leaves causal transfer undetermined.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["format", "source", "label", "hypothesis", "proposed_significance", "recipient"],
+  "properties": {
+    "format": {"const": "uroboros-learning-claim-v1"},
+    "source": {"$ref": "#/$defs/pointReference"},
+    "label": {"enum": ["resolved_point", "lost_point", "persistent_contradiction", "preserved_point", "undetermined"]},
+    "hypothesis": {"$ref": "#/$defs/note"},
+    "proposed_significance": {"$ref": "#/$defs/note"},
+    "recipient": {
+      "description": "Optional independent recipient event to recheck against a second verified bundle. Null means no recheck.",
+      "anyOf": [{"type": "null"}, {"$ref": "#/$defs/pointReference"}]
+    }
+  },
+  "$defs": {
+    "note": {"type": "string", "pattern": "\\S"},
+    "pointReference": {
+      "type": "object", "additionalProperties": false,
+      "required": ["run_id", "case_sha256", "inventory_sha256", "event", "point"],
+      "properties": {
+        "run_id": {"$ref": "#/$defs/note"},
+        "case_sha256": {"type": "string", "pattern": "^[a-f0-9]{64}$", "description": "Canonical JSON SHA-256 of the verified case, including mode, project, data split and provenance reference."},
+        "inventory_sha256": {
+          "type": "string", "pattern": "^[a-f0-9]{64}$",
+          "description": "SHA-256 over UTF-8 JSON of record.artifacts, sorted keys, ASCII escaping and separators comma and colon."
+        },
+        "event": {"$ref": "#/$defs/note", "description": "Exact iteration ID in this verified run, including scope."},
+        "point": {"type": ["string", "null"], "pattern": "\\S", "description": "Native obligation ID. Measured labels currently support declared receiver history points. Null permits an advisory example in any domain."}
+      }
+    }
+  }
+}
