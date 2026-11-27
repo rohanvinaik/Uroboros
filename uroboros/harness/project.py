@@ -762,21 +762,30 @@ def configure_parser(parser) -> None:
     parser.add_argument("--project-guidance", choices=("on", "off"),
                         help="show design guidance to the prose-project proposer (defaults to --taste)")
     parser.add_argument("--target", type=Path)
+    parser.add_argument("--organization", type=Path,
+                        help="structural organization authority (only with --from-brief)")
 
 
 def command(args, model_key) -> int:
     """Print a compact result, retaining the full evidence in its checkpoint."""
     execute = run
     guidance = getattr(args, "project_guidance", None)
+    organization = getattr(args, "organization", None)
+    from_brief = getattr(args, "from_brief", False)
     project_options = {}
-    if getattr(args, "from_brief", False):
+    if from_brief:
         from . import module_project
 
         execute = module_project.run
         if guidance is not None:
             project_options["project_guidance"] = guidance == "on"
+        if organization is not None:
+            project_options["organization_file"] = organization
     elif guidance is not None:
         print(json.dumps({"outcome": "refused", "code": "project:guidance_requires_brief"}))
+        return 2
+    elif organization is not None:
+        print(json.dumps({"outcome": "refused", "code": "project:organization_requires_brief"}))
         return 2
     result = execute(args.contract, args.out, model_key, design_budget=args.design_budget,
                  resume=args.resume, ceiling=args.ceiling, inquiry_budget=args.inquiry_budget,

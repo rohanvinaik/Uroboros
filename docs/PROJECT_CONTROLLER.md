@@ -26,6 +26,34 @@ A scaffold contradiction found before generation has no played round. For this c
 
 ## Building a project from a prose file
 
+### Stated organization and design guidance
+
+The original brief can state organization as part of the project it asks for. An author who needs a fixed organization before Python is generated can also supply it as an organization contract through `project --from-brief BRIEF --organization ORG.json`; the brief alone remains a complete input. The project review binds module ownership, dependency edges, signatures and the command interface before source generation. The layout and integration checks enforce the represented organization and observe the assembled interfaces. The engine's supported project shape is two or three flat, reachable Python modules. A concrete organization requirement outside the checked fields can still reach independent review, with its remaining verification limitation recorded.
+
+SICP-style direction can guide the first proposal. For example, separate the command's effects from reusable logic and give each helper a checkable responsibility. The design guidance and optional Detective taste pass advise on choices left open by the brief. A specified interface, owner, dependency or effect has the standing of a contract obligation where the project can check it. A taste finding has advisory standing and may suggest a revision under the same obligations.
+
+The organization file needs at least one of the fields shown here.
+
+```json
+{
+  "module_count": 3,
+  "owners": {
+    "parse_span": "parsing",
+    "render": "formatting",
+    "run": "cli"
+  },
+  "requires_edges": [["cli", "parsing"], ["cli", "formatting"]],
+  "forbids_edges": [["parsing", "formatting"], ["formatting", "parsing"]],
+  "guidance": ["Keep effects in the command adapter."]
+}
+```
+
+Each edge pair is importer first, imported second. Module names are flat stems without `.py`. `owners` maps a function name to its module stem. `module_count` and `owners` are enforced after the ordinary binding check. A `requires_edges` or `forbids_edges` pair is enforced after executable drafting. The `guidance` list carries SICP-style advice for choices the brief leaves open. Free-form prose about organization remains within the scope of independent review.
+
+The controller saves the canonical authority as `RUN/organization.json` and binds it to the checkpoint and every design report. Whole-project proposals, scoped ownership decisions and independent review receive the same authority. A binding failure carries the expected and observed values into the next design attempt. Before delivery, the controller checks the selected graph. On inference-free restore it recomputes the graph and checks the delivered bytes against the selected source and ownership. Resume can omit `--organization` and use the saved copy. Any re-supplied authority must agree with that copy.
+
+**Verification.** The CLI regression rejects a three-module proposal under a two-module contract, sends the residual into the next proposal, checks the resulting two-module delivery, and restores it without another model call. It also exercises a forbidden import and rejects missing or changed checkpoint authority. The controlled replies establish the controller's use of the contract. Live model use and any effect of advisory guidance remain unmeasured.
+
 On `project --from-brief`, `--project-guidance on` exposes design criteria about effects at the CLI boundary, helper responsibilities and change across interfaces in each proposal. The separate `--taste` flag enables the unit-level taste pass on admitted code. Omitting the guidance flag inherits the value of `--taste`. A matched study can set guidance to `on` and `off` while keeping the post-admission workflow fixed. The checkpoint binds the effective exposure, and the saved proposal requests show what the model received.
 
 `uroboros --model qwen3.5-4b project --from-brief BRIEF --out RUN` starts with the original text. The bounded interface is a flat project with two or three modules and a unary command. The local proposer names functions, module owners, parameters and types, describes helper obligations and selects the public command's error behavior. A separate local call reviews the entire translation against the original text, including the CLI. GSE derives the callable premises. Each receives a separate restatement review against its approved declaration.

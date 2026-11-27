@@ -50,6 +50,7 @@ from . import (
     premises,
     project_behavior,
     project_behavior_repair,
+    project_organization,
     project_partition,
     project_review,
     repair,
@@ -163,11 +164,14 @@ def _rendered_frame(functions, traces):
     return {"rendered_functions": functions, "expression_helper_calls": calls}
 
 
-def _review_prompt(brief, reading, choice, public_interface, partition, rendered):
+def _review_prompt(brief, reading, choice, public_interface, partition, rendered, organization=None):
     return {
         "task": "Independently compare this proposal and its rendered public interface with the entire original brief. Check behavior, exceptions, input alphabet, boundaries, public interfaces and effects. Confirm only if the assembled design covers the brief. On dissent, give one concrete Python call, command argv, or public import. State what the brief requires there, what the proposal permits, and the missing case if relevant.",
         "original": brief, "interface_reading": reading, "proposal": choice, "public_interface": public_interface,
         **({"partition_revision": partition} if partition is not None else {}), **rendered,
+        **({"organization": organization,
+            "organization_note": "Module count, owners, and dependency edges are binding. Only the guidance field is advisory."}
+           if organization is not None else {}),
     }
 
 
@@ -304,10 +308,13 @@ def _revision_basis(brief, previous, form):
 
 
 def translate(brief: str, directory: Path, model_key: str, previous: list, chat=None, *, taste=False,
-              learning_feedback=None, design_inquiry_budget=0, reconsider_objection=False) -> dict:
+              learning_feedback=None, design_inquiry_budget=0, reconsider_objection=False,
+              organization=None) -> dict:
     reading = read_interface(brief)
     result = {"stage": "proposal", "original": {"prose": brief}, "interface_reading": reading, "calls": [], "artifacts": {},
               "confirmations": [], "residuals": [], "code": "project:proposal_unavailable"}
+    if organization is not None:
+        result["organization"] = organization
     try:
         form = proposal_form(reading)
     except ValueError as error:
@@ -337,6 +344,10 @@ def translate(brief: str, directory: Path, model_key: str, previous: list, chat=
     }
     if partition:
         request["required_layout_revision"] = _layout_revision(partition)
+    if organization is not None:
+        request["organization"] = organization
+        if organization.get("guidance"):
+            request["organization_note"] = "Module count, owners, and dependency edges are binding. Only the guidance field is advisory."
     if learning_feedback:
         request["retained_project_distinctions"] = learning_feedback
     if taste:
@@ -381,6 +392,7 @@ def translate(brief: str, directory: Path, model_key: str, previous: list, chat=
     else:
         scoped = project_partition.select(
             directory, result, model_key, brief, partition, chat, learning_feedback=learning_feedback,
+            **({"organization": organization} if organization is not None else {}),
         ) if partition and "basis" in partition else None
         if scoped is not None and scoped["outcome"] in {"refused", "abstain"}:
             code = scoped.get("code", "project:partition_abstained")
@@ -421,6 +433,11 @@ def translate(brief: str, directory: Path, model_key: str, previous: list, chat=
     if bindings["outcome"] != "ready":
         result.update(stage="layout", code=bindings["code"], residuals=[bindings])
         return result
+    if organization is not None:
+        org_layout = project_organization.check_layout(organization, layout, cli)
+        if org_layout is not None:
+            result.update(stage="layout", code=org_layout["code"], residuals=[org_layout])
+            return result
     if choice["outcome"] == "composed":
         traces, findings = _render_behaviors(choice, functions)
         result["behavior_traces"] = traces
@@ -437,7 +454,8 @@ def translate(brief: str, directory: Path, model_key: str, previous: list, chat=
         rendered = {}
     public_interface = _public_interface(choice["public"], cli)
     review_prompt = _review_prompt(brief, reading, choice, public_interface,
-                                   result["partition_revision"] if partition_author is not None else None, rendered)
+                                   result["partition_revision"] if partition_author is not None else None, rendered,
+                                   organization)
     review = project_review.review(directory, result, model_key, review_prompt, authors[0], chat)
     if review is None:
         result["code"] = result["residuals"][-1]["code"]
@@ -460,6 +478,11 @@ def translate(brief: str, directory: Path, model_key: str, previous: list, chat=
     if graph["outcome"] != "ready":
         result.update(stage="layout", code=graph["code"], residuals=[graph])
         return result
+    if organization is not None:
+        org_graph = project_organization.check_edges(organization, graph["edges"])
+        if org_graph is not None:
+            result.update(stage="layout", code=org_graph["code"], residuals=[org_graph])
+            return result
     project = {"reviewer": review["identity"], "authors": [*identities, *([partition_author] if partition_author else [])],
                "layout": layout, "cli": cli, "graph": contract.callees(draft["contract"]), "public_interface": public_interface}
     result["confirmation_basis"] = {"whole_review": review["identity"], "translation": identity}
@@ -476,6 +499,11 @@ def translate(brief: str, directory: Path, model_key: str, previous: list, chat=
     if checked["outcome"] != "ready":
         result.update(stage="layout", code=checked["code"], residuals=[checked])
         return result
+    if organization is not None:
+        org_final = project_organization.check_edges(organization, checked["edges"])
+        if org_final is not None:
+            result.update(stage="layout", code=org_final["code"], residuals=[org_final])
+            return result
     build._write(directory, "contract", finalized["contract"], result)
     result.update(stage="construction", code="project:ready", layout_check=checked)
     return result

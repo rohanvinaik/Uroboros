@@ -23,6 +23,7 @@ from . import (
     project_integration,
     project_partition,
     project_translation,
+    project_organization,
 )
 
 FORMAT = "uroboros.module-project/1"
@@ -112,7 +113,8 @@ def _comparison(folder, history, parent, candidate, cli, memory, budget):
                                            alternatives=alternatives, unavailable=unavailable)
 
 
-def _attempt(brief, folder, model, history, options, memory, parent, question_budget, chat, runner, *, guidance):
+def _attempt(brief, folder, model, history, options, memory, parent, question_budget, chat, runner, *, guidance,
+             organization=None):
     from . import module_layout
 
     previous = [_summary(old, partition_history=True, directory=folder.parent / f"design_{index:02d}")
@@ -123,6 +125,7 @@ def _attempt(brief, folder, model, history, options, memory, parent, question_bu
     translation = project_translation.translate(brief, folder, model, previous, chat, taste=guidance,
                                                 design_inquiry_budget=min(2, options["inquiry_budget"]),
                                                 reconsider_objection=options["inquiry_budget"] > 0,
+                                                **({"organization": organization} if organization is not None else {}),
                                                 **({"learning_feedback": feedback} if feedback else {}))
     code = translation["code"]
     report = {"outcome": "unresolved", "code": code, "translation": translation,
@@ -169,6 +172,11 @@ def _attempt(brief, folder, model, history, options, memory, parent, question_bu
     if materialized["outcome"] != "written":
         report.update(code=materialized["code"], residuals=[materialized])
         return report
+    if organization is not None:
+        residual = project_organization.check_edges(organization, materialized["edges"])
+        if residual is not None:
+            report.update(code=residual["code"], residuals=[residual], revisable=True)
+            return report
     integrated = project_integration.check(unit, translation["layout"], translation["cli"], folder / "delivery",
                                            parent=parent["unit"] if parent else None)
     project._save(folder / "integration.json", integrated)
@@ -230,6 +238,19 @@ def _check_delivery(folder, report, basis, memory):
     owners = module_layout.ownership(unit, layout, sources)
     if owners.get("outcome") == "refused" or not project._same(owners, report["assembly"].get("owners")):
         raise ValueError("project:delivery_owner_changed")
+    org = basis.get("organization")
+    if org is not None:
+        if translation.get("organization") != org:
+            raise ValueError("project:organization_translation_changed")
+        residual = project_organization.check_layout(org, layout, translation["cli"])
+        if residual is not None:
+            raise ValueError(residual["code"])
+        graph = module_layout.check_edges(unit, layout, translation["cli"])
+        if graph.get("outcome") != "ready":
+            raise ValueError(graph.get("code", "project:organization_graph_unready"))
+        residual = project_organization.check_edges(org, graph["edges"])
+        if residual is not None:
+            raise ValueError(residual["code"])
 
 
 def _finalized(folder, translation):
@@ -279,6 +300,8 @@ def _restore(root, basis):
         raise ValueError("project:checkpoint_evidence_changed")
     if basis["initial_learning"] is not None and project._hash(project._local(root, "memory.json")) != basis["initial_learning"]:
         raise ValueError("project:checkpoint_evidence_changed")
+    # run derived basis["organization"] from the checked persisted copy (or none if no file exists);
+    # basis equality above therefore also rejects an unbacked extra file or a changed attachment.
     sealed = state["sealed"]
     if not isinstance(sealed, list) or len(sealed) > 1 + basis["design_budget"]:
         raise ValueError("project:checkpoint_invalid")
@@ -296,6 +319,9 @@ def _restore(root, basis):
         report = project._load(attempt / "report.json")
         if not isinstance(report, dict) or report.get("outcome") not in ("done", "unresolved") or type(report.get("revisable")) is not bool:
             raise ValueError("project:checkpoint_invalid")
+        if report.get("code") != "project:interrupted":
+            if report.get("translation", {}).get("organization") != basis.get("organization"):
+                raise ValueError("project:checkpoint_organization_changed")
         parent, budget = _check_comparison(attempt, report, reports, parent, memory, budget)
         if report.get("design_memory"):
             memory = project._local(attempt, report["design_memory"])
@@ -353,7 +379,8 @@ def _drive(brief, root, state, reports, model, opts, chat, runner, restored):
         project._save(root / "project.json", state)
         folder.mkdir()
         report = _attempt(brief, folder, model, reports, opts, memory, parent, budget, chat, runner,
-                          guidance=state["basis"]["project_guidance"])
+                          guidance=state["basis"]["project_guidance"],
+                          organization=state["basis"].get("organization"))
         _seal(root, state, folder, report)
         reports.append(report)
         restored = False
@@ -367,7 +394,7 @@ def _drive(brief, root, state, reports, model, opts, chat, runner, restored):
 
 def run(source, out, model_key, *, design_budget=2, resume=False, ceiling=2, inquiry_budget=2,
         learning_budget=2, repair_render="record", taste=False, target=None, learning_memory_file=None,
-        project_guidance=None, source_expressions=False, chat=None, runner=None):
+        project_guidance=None, source_expressions=False, organization_file=None, chat=None, runner=None):
     if project_guidance is not None and type(project_guidance) is not bool:
         return {"outcome": "refused", "code": "project:guidance_option"}
     if target is not None or not project._options_ok(model_key, design_budget, resume, ceiling, inquiry_budget,
@@ -386,15 +413,36 @@ def run(source, out, model_key, *, design_budget=2, resume=False, ceiling=2, inq
         basis = project._basis(data, model_key, design_budget, opts, initial)
         basis["project_guidance"] = taste if project_guidance is None else project_guidance
         root = Path(out).resolve()
+        org = None
+        if organization_file is not None:
+            org_path = Path(organization_file)
+            if org_path.is_symlink() or not org_path.is_file():
+                raise ValueError("project:organization_invalid")
+            org = project_organization.decode(org_path.read_bytes())
         if not resume:
+            if org is not None:
+                basis["organization"] = org
             root.mkdir(parents=True)
         elif not root.is_dir():
             return {"outcome": "refused", "code": "project:checkpoint_missing"}
         with project._lease(root):
             if resume:
+                saved_path = root / "organization.json"
+                if saved_path.exists() or saved_path.is_symlink():
+                    try:
+                        saved = project_organization.decode(project._local(root, "organization.json").read_bytes())
+                    except (ValueError, OSError, KeyError, TypeError) as exc:
+                        raise ValueError("project:checkpoint_organization_invalid") from exc
+                    if org is not None and org != saved:
+                        raise ValueError("project:checkpoint_organization_changed")
+                    basis["organization"] = saved
+                elif org is not None:
+                    raise ValueError("project:checkpoint_organization_changed")
                 state, reports = _restore(root, basis)
             else:
                 (root / "brief.txt").write_bytes(data)
+                if org is not None:
+                    project._save(root / "organization.json", org)
                 if initial is not None:
                     (root / "memory.json").write_bytes(initial)
                 state = {"format": FORMAT, "root": str(root), "basis": basis, "sealed": [], "running": None}

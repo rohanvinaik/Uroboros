@@ -248,7 +248,7 @@ def _selection_form(warrant):
     ]}
 
 
-def select(folder, result, model_key, brief, warrant, chat, *, learning_feedback=None):
+def select(folder, result, model_key, brief, warrant, chat, *, learning_feedback=None, organization=None):
     """Ask one checked ownership question, with explicit redesign and abstention."""
     original = warrant["basis"]
     check = {key: value for key, value in warrant.items() if key not in {"basis", "previous_selections"}}
@@ -270,6 +270,9 @@ def select(folder, result, model_key, brief, warrant, chat, *, learning_feedback
         }
     if learning_feedback:
         prompt["retained_project_distinctions"] = learning_feedback
+    if organization is not None:
+        prompt["organization"] = organization
+        prompt["organization_note"] = "Module count, owners, and dependency edges are binding. Only the guidance field is advisory."
     operation = "project_partition_selection"
     call = build._ask(folder, result, model_key, operation, prompt, form, chat)
     if call is None:
