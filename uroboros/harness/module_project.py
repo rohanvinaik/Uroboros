@@ -401,12 +401,120 @@ def _drive(brief, root, state, reports, model, opts, chat, runner, restored):
     return result
 
 
+def _head(target):
+    import subprocess
+
+    done = subprocess.run(["git", "-C", str(target), "rev-parse", "--verify", "-q", "HEAD^{commit}"],
+                          capture_output=True, text=True, check=False)
+    return done.stdout.strip() if done.returncode == 0 else ""
+
+
+def _sha(data):
+    import hashlib
+
+    return hashlib.sha256(data).hexdigest()
+
+
+def _placement_proof(target, commit, manifest):
+    import subprocess
+
+    if _head(target) != commit:
+        return False
+    for name, digest in manifest["files"].items():
+        shown = subprocess.run(["git", "-C", str(target), "show", f"{commit}:{name}"],
+                               capture_output=True, check=False)
+        if shown.returncode or _sha(shown.stdout) != digest:
+            return False
+        if project._hash(project._local(target, name)) != digest:
+            return False
+    ledger = "tests/detective/certificates.json"
+    stored = subprocess.run(["git", "-C", str(target), "show", f"{commit}:{ledger}"],
+                            capture_output=True, check=False)
+    if stored.returncode:
+        return False
+    certificates = json.loads(stored.stdout)
+    current = project._load(project._local(target, ledger))
+    return isinstance(certificates, dict) and project._same(current, certificates) and all(
+        project._same(certificates.get(owner), label) for owner, label in manifest["certificates"].items()
+    )
+
+
+def _placed(result, receipt, path):
+    result["placement"] = str(path)
+    result["code"] = receipt["code"]
+    if receipt["code"] == "project:admitted":
+        result["commit"] = receipt["commit"]
+    else:
+        result["outcome"] = "unresolved" if receipt["outcome"] == "unresolved" else "refused"
+
+
+def _place_project(root, state, result, target):
+    from tempfile import mkdtemp
+
+    from . import admission, project_admission
+
+    receipt_path = root / "project-placement.json"
+    entry = state["sealed"][-1]
+    design = project._local(root, entry["directory"], directory=True)
+    report_path = project._local(design, "report.json")
+    bound = {"checkpoint": project._hash(root / "project.json"), "target": str(target),
+             "design": entry["directory"], "report": project._hash(report_path)}
+    prior = project._load(project._local(root, receipt_path.name)) if receipt_path.exists() else None
+    if prior is not None and prior.get("code") == "project:admitted":
+        folder = project._local(root, str(prior.get("attempt")), directory=True)
+        manifest_path = project._local(folder, "manifest.json")
+        manifest = project._load(manifest_path)
+        sound = (project._hash(manifest_path) == prior.get("manifest")
+                 and all(prior.get(key) == value and manifest.get(key) == value
+                         for key, value in bound.items())
+                 and _placement_proof(target, prior["commit"], manifest))
+        _placed(result, prior if sound else {"outcome": "refused", "code": "project:placement_changed"},
+                receipt_path)
+        return
+    attempt = Path(mkdtemp(prefix="placement_", dir=root))
+    stage = attempt / "stage"
+    receipt = {"format": 1, **bound, "attempt": attempt.name}
+
+    def close(outcome, code, **more):
+        receipt.update({"outcome": outcome, "code": code, **more})
+        project._save(attempt / "receipt.json", receipt)
+        project._save(receipt_path, receipt)
+        _placed(result, receipt, receipt_path)
+
+    report = project._load(report_path)
+    if report.get("outcome") != "done" or report.get("code") != result["code"]:
+        return close("refused", "project:placement_report")
+    prep = project_admission.prepare(design, report, stage)
+    project._save(attempt / "preparation.json", prep)
+    if prep.get("outcome") != "prepared" or prep.get("code") != "project:owners_checked":
+        return close("unresolved", prep["code"], preparation=prep)
+    files, certificates = prep["files"], prep["certificates"]
+    source = report["translation"]["cli"]["module"] + ".py"
+    for name, digest in files.items():
+        if project._hash(project._local(stage, name)) != digest:
+            return close("refused", "project:placement_stage")
+    if source not in files:
+        return close("refused", "project:placement_source")
+    manifest = {**bound, "cli": source, "files": files, "certificates": certificates}
+    project._save(attempt / "manifest.json", manifest)
+    receipt["manifest"] = project._hash(attempt / "manifest.json")
+    before = _head(target)
+    code, detail = admission.place(stage, {"path": source}, [], target,
+                                   f"admit {source}:\nproject {bound['checkpoint']}",
+                                   labels=certificates, project_files=sorted(files))
+    commit = _head(target)
+    if code == "placed" and commit and commit == detail and commit != before and _placement_proof(target, commit, manifest):
+        return close("done", "project:admitted", commit=commit)
+    return close("refused", str(code) if commit == before else "project:placement_unproven",
+                 detail=str(detail))
+
+
 def run(source, out, model_key, *, design_budget=2, resume=False, ceiling=2, inquiry_budget=2,
         learning_budget=2, repair_render="record", taste=False, target=None, learning_memory_file=None,
         project_guidance=None, source_expressions=False, organization_file=None, chat=None, runner=None):
     if project_guidance is not None and type(project_guidance) is not bool:
         return {"outcome": "refused", "code": "project:guidance_option"}
-    if target is not None or not project._options_ok(model_key, design_budget, resume, ceiling, inquiry_budget,
+    if not project._options_ok(model_key, design_budget, resume, ceiling, inquiry_budget,
                                                      learning_budget, taste, repair_render, source_expressions):
         return {"outcome": "refused", "code": "project:options"}
     try:
@@ -421,6 +529,8 @@ def run(source, out, model_key, *, design_budget=2, resume=False, ceiling=2, inq
                 "repair_render": repair_render, "taste": taste, "source_expressions": source_expressions}
         basis = project._basis(data, model_key, design_budget, opts, initial)
         basis["project_guidance"] = taste if project_guidance is None else project_guidance
+        if target is not None:
+            basis["target"] = str(Path(target).resolve())
         root = Path(out).resolve()
         org = None
         if organization_file is not None:
@@ -457,7 +567,10 @@ def run(source, out, model_key, *, design_budget=2, resume=False, ceiling=2, inq
                 state = {"format": FORMAT, "root": str(root), "basis": basis, "sealed": [], "running": None}
                 project._save(root / "project.json", state)
                 reports = []
-            return _drive(brief, root, state, reports, model_key, opts, chat, runner, resume)
+            result = _drive(brief, root, state, reports, model_key, opts, chat, runner, resume)
+            if target is not None and result["outcome"] == "done":
+                _place_project(root, state, result, Path(basis["target"]))
+            return result
     except FileExistsError:
         return {"outcome": "refused", "code": "project:out_exists"}
     except BlockingIOError:

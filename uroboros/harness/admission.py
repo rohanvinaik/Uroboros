@@ -119,8 +119,8 @@ def placed_files(unit: Path, source: dict, pinned: list) -> list:
     return out + [[str(unit / p), p] for p in pinned if p]
 
 
-def place(unit: Path, source: dict, pinned: list, target: Path, message: str, run: Callable | None = None, *, labels: dict | None = None) -> tuple:
-    """Place one measured unit on clean main and restore the paths if its gate, label or commit fails."""
+def place(unit: Path, source: dict, pinned: list, target: Path, message: str, run: Callable | None = None, *, labels: dict | None = None, project_files: list | None = None) -> tuple:
+    """Place a checked unit or explicit project manifest and undo failed placement."""
     sh = run or subprocess.run
 
     def git(*args: str) -> subprocess.CompletedProcess:
@@ -140,12 +140,23 @@ def place(unit: Path, source: dict, pinned: list, target: Path, message: str, ru
     except OSError as exc:
         return "target:lock", str(exc)
     try:
-        return _place_locked(unit, source, pinned, target, message, sh, git, labels)
+        return _place_locked(unit, source, pinned, target, message, sh, git, labels, project_files)
     finally:
         lock.rmdir()
 
 
-def _place_locked(unit, source, pinned, target, message, sh, git, labels):
+def _valid_project_files(names, ledger):
+    if type(names) is not list or not names or any(type(name) is not str for name in names) or len(set(names)) != len(names):
+        return False
+    for name in names:
+        relative = PurePosixPath(name)
+        if (not name or name == "." or name == ledger or name.startswith("/") or "\\" in name or "\0" in name
+                or ".." in relative.parts or relative.as_posix() != name):
+            return False
+    return True
+
+
+def _place_locked(unit, source, pinned, target, message, sh, git, labels, project_files=None):
     status = git("status", "--porcelain")
     if status.returncode or status.stdout.strip():
         return "target:dirty", ""
@@ -157,11 +168,19 @@ def _place_locked(unit, source, pinned, target, message, sh, git, labels):
     revision_base = git("log", "-1", "--fixed-strings", f"--grep={subject}", "--format=%H").stdout.strip()
     previous = git("show", "-s", "--format=%B", revision_base).stdout.splitlines() if revision_base else []
     revises = source.get("revises")
+    if project_files is not None:
+        if revises:
+            return "unit:project_revises", ""
+        if not _valid_project_files(project_files, ledger):
+            return "unit:invalid_project_files", ""
     revision = bool(revises and previous[:2] == [subject, f"contract {revises}"])
-    files = placed_files(unit, source, pinned)
-    if labels is not None and (unit / f"tests/test_{PurePosixPath(module).stem}_asked.py").is_file():
-        asked = f"tests/test_{PurePosixPath(module).stem}_asked.py"
-        files.append([str(unit / asked), asked])
+    if project_files is not None:
+        files = [[str(unit / name), name] for name in project_files]
+    else:
+        files = placed_files(unit, source, pinned)
+        if labels is not None and (unit / f"tests/test_{PurePosixPath(module).stem}_asked.py").is_file():
+            asked = f"tests/test_{PurePosixPath(module).stem}_asked.py"
+            files.append([str(unit / asked), asked])
     owned = set()
     if revision:
         manifests = [line.removeprefix("files ") for line in previous if line.startswith("files ")]

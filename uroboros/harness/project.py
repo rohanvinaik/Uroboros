@@ -795,7 +795,7 @@ def command(args, model_key) -> int:
     print(json.dumps({"outcome": result.get("outcome"), "code": result.get("code"),
                       "restored": result.get("restored", False),
                       "checkpoint": str(Path(args.out).resolve() / "project.json"),
-                      **({"delivery": result["delivery"]} if "delivery" in result else {})}, ensure_ascii=False))
+                      **{key: result[key] for key in ("delivery", "placement", "commit") if key in result}}, ensure_ascii=False))
     latest = result.get("line")
     if isinstance(latest, dict) and next_action(latest)["code"] not in ("design:invalid_line", "design:invalid_escalation", "design:admission_unchecked"):
         try:
