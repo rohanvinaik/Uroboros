@@ -1,0 +1,207 @@
+"""Scoped retry evidence through the ordinary line, saved requests and compact repair."""
+
+import json
+from pathlib import Path
+
+import pytest
+
+from tests.detective_replay import FakeChat
+from tests.test_loop import WRITER, Rounds, jsonl, written
+from tests.test_reissue_learning import (
+    POSTCARD,
+    no_junction_rules,
+    postcard_replay,
+    response,
+)
+from tests.test_repair_line import checked_admission, no_detective, writer_request
+from uroboros.harness import (
+    contract,
+    decisions,
+    junction,
+    learning,
+    line,
+    repair,
+    writer_repair,
+)
+
+INITIAL = response("17 // postcards")
+GUARDED = response("0 if postcards == 0 else 17 // postcards")
+CORRECT = response("(postcards + 16) // 17")
+WRONG = json.dumps({"decision": "code_wrong"})
+
+
+@pytest.mark.parametrize("render", ["record", "compact", "plain"])
+def test_current_and_remaining_postcard_behavior_reach_next_wire(tmp_path, monkeypatch, render):
+    checked_admission(monkeypatch)
+    monkeypatch.setattr(junction, "run", no_junction_rules)
+    out = tmp_path / "run"
+    failed, clean = postcard_replay("clamp_failing"), postcard_replay("clamp")
+    wire = FakeChat(INITIAL, WRONG, GUARDED, WRONG, GUARDED, CORRECT)
+    runner = Rounds(out, failed, failed, no_detective, clean)
+    unit = json.loads(POSTCARD.read_text())
+
+    result = line.execute_line(
+        written(tmp_path, unit), out, WRITER, "local", 3, chat=wire, runner=runner, repair_render=render,
+    )
+
+    assert result["outcome"] == "done", result
+    assert wire.calls == 6 and all(replay.left == 0 for replay in runner.replays.values())
+    first, _ = writer_request(out, 1)
+    assert "revision_evidence" not in first.get("repair", first)
+    request, prompt = writer_request(out, 2)
+    shown = request.get("repair", request)["revision_evidence"]
+    if render == "plain":
+        assert "repair" not in request and prompt
+        assert shown["instruction"] not in prompt
+    assert "under 'current'" in shown["instruction"] and "under 'remaining'" in shown["instruction"]
+    [change] = shown["changes"]
+    [remaining] = shown["remaining"]
+    assert "entire open cell" in shown["instruction"]
+    assert change["call"] == "sheets(0)"
+    assert change["earlier"]["observed"] == {"raises": "ZeroDivisionError"}
+    assert change["earlier"]["verdict"] == "contradicts:relation:returns"
+    assert change["current"]["observed"] == {"returns": "0"}
+    assert change["current"]["verdict"] == "entailed"
+    assert remaining["call"] == "sheets(1)"
+    assert remaining["observed"] == {"returns": "17"}
+    assert remaining["verdict"] == "contradicts:relation:minimal"
+    assert "candidate_key" not in json.dumps(shown)
+    assert all(row["clause"] for row in (change["earlier"], change["current"], remaining))
+    memory = json.loads((out / "repair-memory.json").read_text())["sheets"]
+    full = repair.recall(memory, memory["basis"], json.loads(GUARDED))["revision_evidence"]
+    assert full["basis"] == contract.contract_digest(unit)
+    if render == "compact":
+        record = repair.recall(memory, memory["basis"], json.loads(GUARDED))
+        brief = writer_repair.project(record, {"result": "expr"})
+        assert brief["revision_evidence"] == shown
+        mismatched = {**brief, "revision_evidence": {**shown, "current_round": "not-the-measured-round"}}
+        omitted = {key: value for key, value in brief.items() if key != "revision_evidence"}
+        for altered in (mismatched, omitted):
+            payload = contract.call_payload(unit, "sheets", contract.MODELS[WRITER], "ollama", record,
+                                            writer_brief=altered)["payload"]
+            assert "revision_evidence" not in json.loads(payload["messages"][0]["content"])["repair"]
+    assert full["candidate_key"] == repair.candidate_key(json.loads(GUARDED))
+    earlier = full["changes"][0]["before"]
+    assert earlier["candidate_key"] == repair.candidate_key(json.loads(INITIAL))
+    for origin in (earlier, full):
+        snapshot = json.loads((Path(origin["round"]) / "contract.json").read_text())
+        assert origin["source_digest"] == contract.contract_digest(snapshot)
+    assert change["earlier_evidence"] == {key: earlier[key] for key in ("round", "rule")}
+    assert shown["current_round"] == full["round"]
+    checked = json.loads((out / "round_01/learning.json").read_text())["checks"]["sheets"]
+    assert checked["checks"][0]["judgment"] == full["changes"][0]["after"]["judgment"]
+    [repeat] = jsonl(out / "round_02/calls.jsonl")
+    assert repeat["fill"] == decisions.REPEATED
+    assert "learning" not in repeat
+    after_repeat, _ = writer_request(out, 3)
+    assert "revision_evidence" not in json.dumps(after_repeat)
+
+
+@pytest.mark.parametrize("earlier", ["unavailable", "restored", "changed_basis", "changed_type"])
+def test_unused_point_cannot_supply_a_revision(tmp_path, monkeypatch, earlier):
+    checked_admission(monkeypatch)
+    monkeypatch.setattr(junction, "run", no_junction_rules)
+    source = written(tmp_path, json.loads(POSTCARD.read_text()))
+    out = tmp_path / "run"
+    failed, clean = postcard_replay("clamp_failing"), postcard_replay("clamp")
+    if earlier == "restored":
+        archive = tmp_path / "prior"
+        archived = line.execute_line(source, archive, WRITER, "local", 1, chat=FakeChat(INITIAL, WRONG, CORRECT),
+                                     runner=Rounds(archive, failed, clean))
+        assert archived["outcome"] == "done"
+        wire = FakeChat(GUARDED, WRONG, CORRECT)
+        runner = Rounds(out, failed, clean)
+        memory = archive / "learning-memory.json"
+        guarded_round = 0
+    else:
+        observe = learning.observe
+
+        def unavailable(unit, name, reply, call):
+            if repair.candidate_key(reply) == repair.candidate_key(json.loads(GUARDED)) and call == "sheets(postcards=0)":
+                return {"status": "unresolved", "code": "inquiry:runtime_unavailable"}
+            return observe(unit, name, reply, call)
+
+        if earlier == "unavailable":
+            monkeypatch.setattr(learning, "observe", unavailable)
+        else:
+            play = contract.play
+
+            def changed_receipt(*args, **kwargs):
+                result = play(*args, **kwargs)
+                checked = result["learning"]["checks"].get("sheets", {})
+                if checked.get("candidate_key") == repair.candidate_key(json.loads(GUARDED)):
+                    [row] = checked["checks"]
+                    if earlier == "changed_basis":
+                        row["representation"]["attestation"]["contract_digest"] = "different-basis"
+                    else:
+                        call = "sheets(postcards=False)"
+                        row["call"] = row["record"]["call"] = checked["applicable_rules"][0]["call"] = call
+                return result
+
+            monkeypatch.setattr(contract, "play", changed_receipt)
+        wire = FakeChat(INITIAL, WRONG, GUARDED, WRONG, CORRECT)
+        runner = Rounds(out, failed, failed, clean)
+        memory = None
+        guarded_round = 1
+
+    result = line.execute_line(
+        source, out, WRITER, "local", 2, chat=wire, runner=runner, learning_memory_file=memory,
+    )
+
+    assert result["outcome"] == "done", result
+    checked = json.loads((out / f"round_{guarded_round:02d}/learning.json").read_text())["checks"]["sheets"]
+    assert checked["status"] == ("unresolved" if earlier == "unavailable" else "compatible")
+    request, _ = writer_request(out, guarded_round + 1)
+    assert "revision_evidence" not in request["repair"]
+    assert request["repair"]["witnesses"][0]["verdict"] == "contradicts:relation:minimal"
+
+
+def test_expression_bridge_can_replace_guard_after_both_points_are_known(tmp_path, monkeypatch):
+    checked_admission(monkeypatch)
+    monkeypatch.setattr(junction, "run", no_junction_rules)
+    out = tmp_path / "run"
+    failed, clean = postcard_replay("clamp_failing"), postcard_replay("clamp")
+    wire = FakeChat(
+        json.dumps({"expression": "17 // postcards"}), WRONG,
+        json.dumps({"expression": "0 if postcards == 0 else 17 // postcards"}), WRONG,
+        json.dumps({"expression": "(postcards + 16) // 17"}),
+    )
+
+    result = line.execute_line(
+        written(tmp_path, json.loads(POSTCARD.read_text())), out, WRITER, "local", 2,
+        chat=wire, runner=Rounds(out, failed, failed, clean), source_expressions=True,
+    )
+
+    assert result["outcome"] == "done", result
+    assert wire.calls == 5
+    [call] = jsonl(out / "round_02/calls.jsonl")
+    request, _ = writer_request(out, 2)
+    assert request["reply"]["scaffold"] == "def sheets(postcards):\n    return __inquiry_slot_0__"
+    assert request["repair"]["revision_evidence"]["changes"][0]["call"] == "sheets(0)"
+    assert call["request"]["format"]["required"] == ["expression"]
+    assert call["source_expression"]["standing"] == "witnesses_checked"
+    assert [(row["call"], row["status"]) for row in call["learning"]["checks"]] == [
+        ("sheets(postcards=0)", "compatible"),
+        ("sheets(postcards=1)", "compatible"),
+    ]
+
+
+@pytest.mark.parametrize("restored", [False, True])
+def test_legacy_repair_can_carry_a_malformed_optional_revision(restored):
+    unit = json.loads(POSTCARD.read_text())
+    basis = contract.contract_digest(unit)
+    record = {
+        "basis": basis,
+        "judgment": "code_wrong",
+        "ending": "audit:fix_failing_test",
+        "restored": restored,
+        "revision_evidence": {
+            "basis": basis, "function": "sheets", "round": "round_00", "changes": [None], "remaining": [None],
+        },
+    }
+    brief = writer_repair.project(record, {"result": "expr"})
+    for projection in (None, brief):
+        request = contract.call_payload(unit, "sheets", contract.MODELS[WRITER], "ollama", record, writer_brief=projection)
+        context = json.loads(request["payload"]["messages"][0]["content"])
+        assert context["repair"]["ending"] == record["ending"]
+        assert "revision_evidence" not in context["repair"]

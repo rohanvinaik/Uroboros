@@ -2945,11 +2945,12 @@ def _write_budget(context: dict, prompt: str, record: dict) -> tuple:
 
 
 def _without_source_history(repair: dict) -> dict:
-    """Keep private decode history out of repair diagnostics and prior diagnosis."""
-    visible = {key: value for key, value in repair.items() if key != "source_history"}
+    """Keep decode history and full revision records out of unprojected diagnostics."""
+    hidden = {"source_history", "revision_evidence"}
+    visible = {key: value for key, value in repair.items() if key not in hidden}
     diagnosis = visible.get("diagnosis")
-    if isinstance(diagnosis, dict) and "source_history" in diagnosis:
-        visible["diagnosis"] = {key: value for key, value in diagnosis.items() if key != "source_history"}
+    if isinstance(diagnosis, dict):
+        visible["diagnosis"] = {key: value for key, value in diagnosis.items() if key not in hidden}
     return visible
 
 
@@ -2962,7 +2963,8 @@ def call_payload(contract: dict, qualname: str, record: dict, api: str, repair: 
     record's place. Either way its ``rejected`` replies (each a whole reply, ``{"choices": ...}`` and/or
     ``{"holes": ...}``) constrain finite complete assignments while preserving correlations between cells. Open
     AST spaces retain their exact repeat guard. Inquiry evidence and bounded learning guidance remain visible
-    beside a rendered repair prompt. A supplied compact writer brief replaces only the displayed repair evidence.
+    beside a rendered repair prompt, as does the point-level revision projection. The record and compact forms
+    carry that projection inside repair. A supplied compact writer brief replaces only the displayed repair evidence.
     The full repair still supplies schema exclusions and top-level learning guidance.
     ``reply_tokens`` replaces the reply
     allowance (a truncated call's one larger retry); its budget then records ``truncated_at``, the allowance it
@@ -2981,13 +2983,28 @@ def call_payload(contract: dict, qualname: str, record: dict, api: str, repair: 
         return schema
     shown = repair.get("prompt") if isinstance(repair, dict) and isinstance(repair.get("prompt"), str) else ""
     if repair:
+        from . import revision_evidence
+
+        revision = None
+        if "revision_evidence" in repair and repair.get("basis") == contract_digest(contract):
+            revision = revision_evidence.display(repair, qualname)
         if writer_brief is not None:
-            context["repair"] = writer_brief
+            context["repair"] = {
+                key: value for key, value in writer_brief.items()
+                if key != "revision_evidence" or revision is not None and value == revision
+            }
             shown = ""
         elif not shown:
-            context["repair"] = {key: value for key, value in _without_source_history(repair).items() if key != "learning"}
-        elif "inquiry" in repair:
-            context["inquiry"] = repair["inquiry"]
+            context["repair"] = {
+                key: value for key, value in _without_source_history(repair).items() if key != "learning"
+            }
+            if revision is not None:
+                context["repair"]["revision_evidence"] = revision
+        else:
+            if "inquiry" in repair:
+                context["inquiry"] = repair["inquiry"]
+            if revision is not None:
+                context["revision_evidence"] = revision
         if "learning" in repair:
             context["learning"] = repair["learning"]
         from .constraints import narrow

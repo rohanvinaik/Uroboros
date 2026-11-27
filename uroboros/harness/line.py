@@ -1348,6 +1348,7 @@ def execute_line(source, out, model_key, mode, ceiling, *, contract_writer=None,
                 learning_events.append({"function": name, "record": observed, **{key: value for key, value in retained.items() if key != "memory"}})
         save_learning()
         backs = {name: evidence[name] for name in excluded if name in evidence}
+        learning_checks = (result.get("learning") or {}).get("checks", {})
         grouped = {}
         for row in (folder / "handbacks.jsonl").read_text().splitlines():
             handback = json.loads(row)
@@ -1362,6 +1363,8 @@ def execute_line(source, out, model_key, mode, ceiling, *, contract_writer=None,
             observations = {key: terminal[key] for key in ("failing_tests", "errored_tests", "load_failed") if key in terminal}
             backs[name] = {"handback": handback, "contract_entry": node, "round": str(folder), "observations": observations,
                            "snapshot_digest": snapshot_digest}
+            if name in learning_checks:
+                backs[name]["fresh_learning_check"] = learning_checks[name]
             if name in source_failures:
                 backs[name]["source_repair"] = source_failures[name]
             if name in source_histories:
@@ -1555,6 +1558,14 @@ def execute_line(source, out, model_key, mode, ceiling, *, contract_writer=None,
             if test_rerun:
                 learning_events.extend(_retain_reissue_calls(learned, played_unit, name, origin, test_rerun, resolved_calls))
                 save_learning()
+                checked = entry.get("fresh_learning_check")
+                if checked is not None and origin.get("basis") == basis:
+                    from . import revision_evidence
+
+                    revision = revision_evidence.compare(learned, played_unit, name, basis, prior, entry["round"],
+                                                         checked, learning_events)
+                    if revision is not None:
+                        repair["revision_evidence"] = revision
         # Repetition is a new event, not a replacement for why that candidate failed.
         # Clearing this target leaves dependencies, premises and template in the identity.
         diagnosis = None

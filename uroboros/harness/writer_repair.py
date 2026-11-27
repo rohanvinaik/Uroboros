@@ -13,6 +13,7 @@ import hashlib
 import json
 from pathlib import Path
 
+from . import revision_evidence
 from .line import _rejected_cells
 
 
@@ -70,6 +71,7 @@ def _project(repair: dict, holes: dict, data: bytes) -> dict:
     expression_attempt = repair.get("expression_attempt")
     if isinstance(expression_attempt, dict) and expression_attempt.get("basis") == repair.get("basis"):
         keep("expression_attempt", expression_attempt, 4096)
+    keep("revision_evidence", revision_evidence.display(repair), 4096)
 
     witnesses = repair.get("witnesses") or diagnosis.get("witnesses") or []
     shown = []
