@@ -1,0 +1,94 @@
+from in_memory_db import InMemoryDB
+
+class InMemoryDBImpl(InMemoryDB):
+
+    def __init__(self):
+        self._db = {}
+
+    def set(self, key: str, field: str, value: str) -> None:
+        if key not in self._db:
+            self._db[key] = {}
+        self._db[key][field] = {'value': value, 'expires_at': None}
+
+    def get(self, key: str, field: str) -> str | None:
+        if key not in self._db or field not in self._db[key]:
+            return None
+        data = self._db[key][field]
+        if data['expires_at'] is not None and data['expires_at'] <= 0:
+            return None
+        return data['value']
+
+    def delete(self, key: str, field: str) -> bool:
+        if key not in self._db or field not in self._db[key]:
+            return False
+        del self._db[key][field]
+        if len(self._db[key]) == 0:
+            del self._db[key]
+        return True
+
+    def scan(self, key: str) -> list[str]:
+        if key not in self._db:
+            return []
+        result = []
+        for field, data in sorted(self._db[key].items()):
+            result.append(f"{field}({data['value']})")
+        return result
+
+    def scan_by_prefix(self, key: str, prefix: str) -> list[str]:
+        if key not in self._db:
+            return []
+        result = []
+        for field, data in sorted(self._db[key].items()):
+            if field.startswith(prefix):
+                result.append(f"{field}({data['value']})")
+        return result
+
+    def set_at(self, key: str, field: str, value: str, timestamp: int) -> None:
+        if key not in self._db:
+            self._db[key] = {}
+        self._db[key][field] = {'value': value, 'expires_at': None}
+
+    def set_at_with_ttl(self, key: str, field: str, value: str, timestamp: int, ttl: int) -> None:
+        if key not in self._db:
+            self._db[key] = {}
+        self._db[key][field] = {'value': value, 'expires_at': timestamp + ttl}
+
+    def delete_at(self, key: str, field: str, timestamp: int) -> bool:
+        if key not in self._db or field not in self._db[key]:
+            return False
+        data = self._db[key][field]
+        if data['expires_at'] is not None and data['expires_at'] <= timestamp:
+            return False
+        del self._db[key][field]
+        if len(self._db[key]) == 0:
+            del self._db[key]
+        return True
+
+    def get_at(self, key: str, field: str, timestamp: int) -> str | None:
+        if key not in self._db or field not in self._db[key]:
+            return None
+        data = self._db[key][field]
+        if data['expires_at'] is not None and data['expires_at'] <= timestamp:
+            return None
+        return data['value']
+
+    def scan_at(self, key: str, timestamp: int) -> list[str]:
+        if key not in self._db:
+            return []
+        result = []
+        for field, data in sorted(self._db[key].items()):
+            if data['expires_at'] is not None and data['expires_at'] <= timestamp:
+                continue
+            result.append(f"{field}({data['value']})")
+        return result
+
+    def scan_by_prefix_at(self, key: str, prefix: str, timestamp: int) -> list[str]:
+        if key not in self._db:
+            return []
+        result = []
+        for field, data in sorted(self._db[key].items()):
+            if field.startswith(prefix):
+                if data['expires_at'] is not None and data['expires_at'] <= timestamp:
+                    continue
+                result.append(f"{field}({data['value']})")
+        return result

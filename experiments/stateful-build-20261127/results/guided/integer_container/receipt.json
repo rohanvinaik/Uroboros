@@ -1,0 +1,255 @@
+{
+  "task": "integer_container",
+  "seconds": 264.42,
+  "passed_levels": 2,
+  "outcome": "build_stopped",
+  "levels": [
+    {
+      "level": 1,
+      "outcome": "passed",
+      "seconds": 15.3,
+      "native_outcome": "checked_histories",
+      "stage": "interface_check",
+      "input_sha256": "d64cfb849998a51d81141bc481409a1fc3d681deaf8ae942f7a5bae31bb4d470",
+      "histories": 1,
+      "observations_passed": 16,
+      "attempts": [
+        {
+          "number": 1,
+          "code": "interface:observed",
+          "selected": true,
+          "repeated": false,
+          "candidate": "54c143c560b0fae0c3f2b61a4ff863b180af16656d4ca899c6c22604ea9d267f",
+          "gained": [
+            "history:0:0",
+            "history:0:1",
+            "history:0:2",
+            "history:0:3",
+            "history:0:5",
+            "test:level_1_tests.py:1:supplied_level_1_tests.Level1Tests.test_level_1_case_01_add_two_numbers",
+            "test:level_1_tests.py:1:supplied_level_1_tests.Level1Tests.test_level_1_case_02_add_many_numbers",
+            "test:level_1_tests.py:1:supplied_level_1_tests.Level1Tests.test_level_1_case_03_delete_number",
+            "test:level_1_tests.py:1:supplied_level_1_tests.Level1Tests.test_level_1_case_04_delete_nonexisting_number",
+            "test:level_1_tests.py:1:supplied_level_1_tests.Level1Tests.test_level_1_case_05_add_and_delete_same_numbers",
+            "test:level_1_tests.py:1:supplied_level_1_tests.Level1Tests.test_level_1_case_06_add_delete_several_times",
+            "test:level_1_tests.py:1:supplied_level_1_tests.Level1Tests.test_level_1_case_07_delete_in_random_order",
+            "test:level_1_tests.py:1:supplied_level_1_tests.Level1Tests.test_level_1_case_08_delete_before_add",
+            "test:level_1_tests.py:1:supplied_level_1_tests.Level1Tests.test_level_1_case_09_mixed_operation_1",
+            "test:level_1_tests.py:1:supplied_level_1_tests.Level1Tests.test_level_1_case_10_mixed_operation_2"
+          ],
+          "lost": []
+        }
+      ],
+      "implementation_sha256": "e92f10f7bab9291f6b2ff61f5c4e11dd7d6e897cba2a944414fa7ae4de1c9d1d",
+      "changed_during_build": false,
+      "residuals": [],
+      "score": 100,
+      "tests": [
+        {
+          "level": 1,
+          "passed": 10,
+          "total": 10
+        }
+      ],
+      "selected_sha256": "54c143c560b0fae0c3f2b61a4ff863b180af16656d4ca899c6c22604ea9d267f"
+    },
+    {
+      "level": 2,
+      "outcome": "passed",
+      "seconds": 24.71,
+      "native_outcome": "checked_histories",
+      "stage": "interface_check",
+      "input_sha256": "cbd87983991e2a14ac8c3fb2f3fae5452205f4c2fca2d27ca3573096c650337f",
+      "histories": 2,
+      "observations_passed": 35,
+      "attempts": [
+        {
+          "number": 1,
+          "code": "interface:observed",
+          "selected": true,
+          "repeated": false,
+          "candidate": "46a779fc340e914fd980871fcea49228374448600c963006c97498fc8389cb4d",
+          "gained": [
+            "history:1:4",
+            "history:1:6",
+            "history:1:8",
+            "test:level_2_tests.py:1:supplied_level_2_tests.Level2Tests.test_level_2_case_01_simple_median_odd_length",
+            "test:level_2_tests.py:1:supplied_level_2_tests.Level2Tests.test_level_2_case_02_simple_median_even_length",
+            "test:level_2_tests.py:1:supplied_level_2_tests.Level2Tests.test_level_2_case_03_median_of_empty_container",
+            "test:level_2_tests.py:1:supplied_level_2_tests.Level2Tests.test_level_2_case_04_median_of_non_sorted_container",
+            "test:level_2_tests.py:1:supplied_level_2_tests.Level2Tests.test_level_2_case_05_median_of_container_with_duplicates",
+            "test:level_2_tests.py:1:supplied_level_2_tests.Level2Tests.test_level_2_case_06_median_with_deletions",
+            "test:level_2_tests.py:1:supplied_level_2_tests.Level2Tests.test_level_2_case_07_double_median_and_deletions",
+            "test:level_2_tests.py:1:supplied_level_2_tests.Level2Tests.test_level_2_case_08_median_of_container_with_negative_integers",
+            "test:level_2_tests.py:1:supplied_level_2_tests.Level2Tests.test_level_2_case_09_mixed_operations_1",
+            "test:level_2_tests.py:1:supplied_level_2_tests.Level2Tests.test_level_2_case_10_mixed_operations_2"
+          ],
+          "lost": []
+        }
+      ],
+      "implementation_sha256": "e92f10f7bab9291f6b2ff61f5c4e11dd7d6e897cba2a944414fa7ae4de1c9d1d",
+      "changed_during_build": false,
+      "residuals": [],
+      "score": 200,
+      "tests": [
+        {
+          "level": 1,
+          "passed": 10,
+          "total": 10
+        },
+        {
+          "level": 2,
+          "passed": 10,
+          "total": 10
+        }
+      ],
+      "selected_sha256": "46a779fc340e914fd980871fcea49228374448600c963006c97498fc8389cb4d"
+    },
+    {
+      "level": 3,
+      "outcome": "build_stopped",
+      "seconds": 224.17,
+      "native_outcome": "refused",
+      "stage": "interface_check",
+      "input_sha256": "1bf2ce2397988a87cedfb7e4265d0190f788bdfcdfc27de92ffc7ab60cc7414f",
+      "histories": 3,
+      "observations_passed": null,
+      "attempts": [
+        {
+          "number": 1,
+          "code": "interface:observed",
+          "selected": true,
+          "repeated": false,
+          "candidate": "beb518020328ef18e3129135cb80c14d3696a22b2a466cc9bfb6add1765e6ba1",
+          "gained": [
+            "history:2:0",
+            "history:2:1",
+            "history:2:2",
+            "history:2:3",
+            "history:2:4",
+            "history:2:7",
+            "test:level_3_tests.py:1:supplied_level_3_tests.Level3Tests.test_level_3_case_01_add_at_without_ttl",
+            "test:level_3_tests.py:1:supplied_level_3_tests.Level3Tests.test_level_3_case_02_add_with_ttl_and_expire",
+            "test:level_3_tests.py:1:supplied_level_3_tests.Level3Tests.test_level_3_case_03_ttl_interval_is_half_open",
+            "test:level_3_tests.py:1:supplied_level_3_tests.Level3Tests.test_level_3_case_05_delete_alive_number",
+            "test:level_3_tests.py:1:supplied_level_3_tests.Level3Tests.test_level_3_case_06_delete_removes_earliest_added_copy"
+          ],
+          "lost": []
+        },
+        {
+          "number": 2,
+          "code": "interface:empty_patch"
+        },
+        {
+          "number": 3,
+          "code": "interface:observed",
+          "selected": true,
+          "repeated": true,
+          "candidate": "beb518020328ef18e3129135cb80c14d3696a22b2a466cc9bfb6add1765e6ba1",
+          "gained": [],
+          "lost": []
+        },
+        {
+          "number": 4,
+          "code": "interface:observed",
+          "selected": true,
+          "repeated": true,
+          "candidate": "beb518020328ef18e3129135cb80c14d3696a22b2a466cc9bfb6add1765e6ba1",
+          "gained": [],
+          "lost": []
+        },
+        {
+          "number": 5,
+          "code": "interface:observed",
+          "selected": true,
+          "repeated": true,
+          "candidate": "beb518020328ef18e3129135cb80c14d3696a22b2a466cc9bfb6add1765e6ba1",
+          "gained": [],
+          "lost": []
+        },
+        {
+          "number": 6,
+          "code": "interface:observed",
+          "selected": true,
+          "repeated": true,
+          "candidate": "beb518020328ef18e3129135cb80c14d3696a22b2a466cc9bfb6add1765e6ba1",
+          "gained": [],
+          "lost": []
+        },
+        {
+          "number": 7,
+          "code": "interface:observed",
+          "selected": true,
+          "repeated": false,
+          "candidate": "da37a620d055616860f67f3d2cab16ea2766ae95bc01c1692f70b48416b71f80",
+          "gained": [],
+          "lost": []
+        },
+        {
+          "number": 8,
+          "code": "interface:observed",
+          "selected": true,
+          "repeated": true,
+          "candidate": "da37a620d055616860f67f3d2cab16ea2766ae95bc01c1692f70b48416b71f80",
+          "gained": [],
+          "lost": []
+        }
+      ],
+      "implementation_sha256": "e92f10f7bab9291f6b2ff61f5c4e11dd7d6e897cba2a944414fa7ae4de1c9d1d",
+      "changed_during_build": false,
+      "residuals": [
+        "interface:repair_ceiling"
+      ]
+    }
+  ],
+  "selected": {
+    "file": "integer_container_impl.py.txt",
+    "level": 2,
+    "sha256": "46a779fc340e914fd980871fcea49228374448600c963006c97498fc8389cb4d"
+  },
+  "fresh_replay": {
+    "source_sha256": "46a779fc340e914fd980871fcea49228374448600c963006c97498fc8389cb4d",
+    "levels": [
+      {
+        "level": 1,
+        "score": 100,
+        "tests": [
+          {
+            "level": 1,
+            "passed": 10,
+            "total": 10
+          }
+        ],
+        "locked_files": {
+          "run_single_test.sh": "964588851c6d4858d75408e805298e09fd92e24c8df81fd8ccea1963e732b9b8",
+          "integer_container.py": "7dff2c3fc4fa91041543ba2e7d9ef6857af8bb5762e83adb3192b73468ff1558",
+          "main.sh": "24996f9ebdc76f38c48442b0303dc63a905a6ba0cd0b98ef86179b9c26a4f77d",
+          "tests/level_1_tests.py": "0389476c1d1805ac5dcab94df4821cedc1b3eef56bd8ae392f9bbef81bc89e6a"
+        }
+      },
+      {
+        "level": 2,
+        "score": 200,
+        "tests": [
+          {
+            "level": 1,
+            "passed": 10,
+            "total": 10
+          },
+          {
+            "level": 2,
+            "passed": 10,
+            "total": 10
+          }
+        ],
+        "locked_files": {
+          "run_single_test.sh": "964588851c6d4858d75408e805298e09fd92e24c8df81fd8ccea1963e732b9b8",
+          "integer_container.py": "7dff2c3fc4fa91041543ba2e7d9ef6857af8bb5762e83adb3192b73468ff1558",
+          "main.sh": "24996f9ebdc76f38c48442b0303dc63a905a6ba0cd0b98ef86179b9c26a4f77d",
+          "tests/level_1_tests.py": "0389476c1d1805ac5dcab94df4821cedc1b3eef56bd8ae392f9bbef81bc89e6a",
+          "tests/level_2_tests.py": "62f8b712a54d269f79484fdd636c312373f612f6fd7877ea59fecaf9d4246a5f"
+        }
+      }
+    ]
+  }
+}

@@ -363,5 +363,88 @@
     "supplement_sha256": "283b4aa25644c36ea3ba7d1af47c618e57eb74731a96c202f33d6378d0b66724",
     "supplement_member_count": 186,
     "supplement_members_matching_reference_file": []
+  },
+  "guided": {
+    "reference_sha256": {
+      "in_memory_database": "f9f6c7f4195da1c811e3563800f26f6424ead5ef6b5dc07fe47fdc41760dc6bb",
+      "integer_container": "1695d54c6777044a323aee53a55fecd25a00671ca94ce78dea5d2b46f55b094e"
+    },
+    "levels": {
+      "in_memory_database": [
+        {
+          "level": 1,
+          "matches_complete_public_input": true,
+          "unlocked_test_files": [
+            "level_1_tests.py"
+          ],
+          "starter_sha256": "25b4c243767c79f5470f9586f60d1320540c69ffe2d896552a9c01ed80fb20a4"
+        },
+        {
+          "level": 2,
+          "matches_complete_public_input": true,
+          "unlocked_test_files": [
+            "level_1_tests.py",
+            "level_2_tests.py"
+          ],
+          "starter_sha256": "54342f5a3033c42a25dd363e56ca8b7beb553ca3ec1f26717bb23b980865bc27"
+        },
+        {
+          "level": 3,
+          "matches_complete_public_input": true,
+          "unlocked_test_files": [
+            "level_1_tests.py",
+            "level_2_tests.py",
+            "level_3_tests.py"
+          ],
+          "starter_sha256": "e545253a41b53526b7525b17d5958a956e90b7c6a66918d598978f3f8e3ba91a"
+        },
+        {
+          "level": 4,
+          "matches_complete_public_input": true,
+          "unlocked_test_files": [
+            "level_1_tests.py",
+            "level_2_tests.py",
+            "level_3_tests.py",
+            "level_4_tests.py"
+          ],
+          "starter_sha256": "249dc94b682caefbfd48e460bb35297587ec587974916983f9078e96b317ba10"
+        }
+      ],
+      "integer_container": [
+        {
+          "level": 1,
+          "matches_complete_public_input": true,
+          "unlocked_test_files": [
+            "level_1_tests.py"
+          ],
+          "starter_sha256": "dc7343509e2f20d5a30140b4bf0d8a831f3c3112691f0f00ee7f50cb37549173"
+        },
+        {
+          "level": 2,
+          "matches_complete_public_input": true,
+          "unlocked_test_files": [
+            "level_1_tests.py",
+            "level_2_tests.py"
+          ],
+          "starter_sha256": "54c143c560b0fae0c3f2b61a4ff863b180af16656d4ca899c6c22604ea9d267f"
+        },
+        {
+          "level": 3,
+          "matches_complete_public_input": true,
+          "unlocked_test_files": [
+            "level_1_tests.py",
+            "level_2_tests.py",
+            "level_3_tests.py"
+          ],
+          "starter_sha256": "46a779fc340e914fd980871fcea49228374448600c963006c97498fc8389cb4d"
+        }
+      ]
+    },
+    "archive_sha256": "0bbb8000f664c8246f44e058d4d0e70ef382bbc0acb1418b0e4710cbdbde1bf0",
+    "archive_member_count": 213,
+    "archive_members_matching_reference_file": [],
+    "supplement_sha256": "826811fd7fd59236afb6b9f0b43fd47587c520b1a40cd1fabc7f57143018a872",
+    "supplement_member_count": 137,
+    "supplement_members_matching_reference_file": []
   }
 }

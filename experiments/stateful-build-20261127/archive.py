@@ -103,6 +103,17 @@ def archive(raw, output):
                     native / "baseline/observations.json",
                 ]
             )
+            # A capacity refusal may emit a budget or decomposition without calling a writer.
+            for pattern in (
+                "specification_complexity.json",
+                "baseline/specification_complexity.json",
+                "baseline/repair_guidance.json",
+                "attempt_*/budget.json",
+                "attempt_*/decomposition.json",
+                "attempt_*/candidate/specification_complexity.json",
+                "attempt_*/candidate/repair_guidance.json",
+            ):
+                files.extend(native.glob(pattern))
             for decision in sorted(native.glob("attempt_*/decision.json")):
                 d = read(decision)
                 decisions.append(
@@ -124,9 +135,10 @@ def archive(raw, output):
                     [
                         decision,
                         decision.parent / "request.json",
-                        decision.parent / "reply.txt",
                     ]
                 )
+                if (reply := decision.parent / "reply.txt").is_file():
+                    files.append(reply)
                 candidate = decision.parent / "candidate"
                 if candidate.is_dir():
                     files.extend(
@@ -183,7 +195,10 @@ def archive(raw, output):
             tf.add(path, arcname=path.relative_to(raw), recursive=False)
     experience = index_bundle(bundle)
     experience["bundle"] = bundle.name
-    save(output / "experience.json", {"format": "writer-experience-v1", "bundles": [experience]})
+    save(
+        output / "experience.json",
+        {"format": "writer-experience-v1", "bundles": [experience]},
+    )
     save(
         output / "index.json",
         {

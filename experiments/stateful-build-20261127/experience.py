@@ -44,20 +44,29 @@ def _method_changes(before, after):
     }
 
 
-def _request(files, member, source, class_name, obligations):
+def _request(files, member, source, class_name, obligations, construction=None):
     data = files[member]
     payload = json.loads(data)
     messages = payload["messages"]
     result = {
         "member": member,
         "sha256": _digest(data),
-        "num_predict": payload.get("options", {}).get("num_predict"),
+        "num_predict": payload.get("options", {}).get(
+            "num_predict", payload.get("max_tokens")
+        ),
         "feedback": {"standing": "unlocated"},
     }
+    budget = member.removesuffix("request.json") + "budget.json"
+    if budget in files:
+        result["budget"] = {"member": budget, "sha256": _digest(files[budget])}
     # Match the *actual* request against the archived editable source. Never
     # reconstruct feedback from a decision or from today's prompt renderer.
     start = "Current editable module:\n" + source + "\n\n"
     end = "\nSubmit methods for " + class_name + "."
+    if construction:
+        if construction["source_sha256"] != _digest(source.encode()):
+            raise ValueError(f"Construction and selected source disagree at {member}")
+        end = f"\nSubmit the body for {class_name}.{construction['method']}."
     for i, message in enumerate(messages):
         content = message["content"]
         if (
@@ -170,7 +179,12 @@ def _level(files, task, episode):
             for key in ids
         }
         request = _request(
-            files, path + "/request.json", source, class_name, obligations
+            files,
+            path + "/request.json",
+            source,
+            class_name,
+            obligations,
+            entry.get("construction"),
         )
         if attempts:
             attempts[-1]["successor_request"] = {
@@ -247,6 +261,7 @@ def _level(files, task, episode):
                             "detail",
                             "reason",
                             "next_action",
+                            "construction",
                             "selected",
                             "repeated",
                             "gained",

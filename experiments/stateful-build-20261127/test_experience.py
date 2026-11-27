@@ -7,7 +7,7 @@ import tarfile
 from pathlib import Path
 
 import pytest
-from experience import index_bundle
+from experience import _request, index_bundle
 
 RESULTS = Path(__file__).parent / "results"
 
@@ -177,3 +177,29 @@ def test_missing_reply_and_unrecognized_wire_format_remain_open(tmp_path):
     assert row["selected_after"] == row["baseline"]
     assert row["comparison"]["standing"] == "unmeasured" and row["candidate"] is None
     assert row["successor_request"] == {"standing": "no_successor_in_build"}
+
+
+def test_index_uses_actual_method_submission_and_wire_budget():
+    source = "class Box: pass"
+    plan = {"method": "get", "source_sha256": digest(source.encode())}
+    start = f"Current editable module:\n{source}\n\n"
+    feedback = 'Measured "history:0:1" at π.'
+    content = start + feedback + "\nSubmit the body for Box.get."
+    payload = {"messages": [{"role": "user", "content": content}], "max_tokens": 400}
+    files = {
+        "a/request.json": json.dumps(payload).encode(),
+        "a/budget.json": b'{"outcome":"ready"}',
+    }
+    request = _request(files, "a/request.json", source, "Box", ["history:0:1"], plan)
+    basis = request["feedback"]
+    assert content[basis["start"] : basis["end"]] == feedback
+    assert basis["quoted_obligation_ids"] == ["history:0:1"]
+    assert request["num_predict"] == 400
+    assert request["budget"] == {
+        "member": "a/budget.json",
+        "sha256": digest(files["a/budget.json"]),
+    }
+    other = _request(
+        files, "a/request.json", source, "Box", [], {**plan, "method": "set"}
+    )
+    assert other["feedback"]["standing"] == "unlocated"
