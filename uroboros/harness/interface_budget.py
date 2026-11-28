@@ -7,8 +7,9 @@ feedback. plan() sizes the assembled prompt separately. Finite receiver point-fa
 
 The allowance the form sizes (measured, or the profile's explicit uncalibrated fallback) is the original; a profile
 with an ``output_headroom`` policy (``budget.reply_allowance``) multiplies it once, within the room its context limit
-leaves, and the receipt keeps both. A length retry doubles the allowance it replaces. The wire deadline follows the
-effective allowance (``budget.transport_deadline``).
+leaves, and the receipt keeps both. A caller's ``minimum_reply`` floors the result after that headroom and after a
+retry's growth. A length retry doubles the allowance it replaces. The wire deadline follows the effective allowance
+(``budget.transport_deadline``).
 """
 
 import ast
@@ -20,10 +21,11 @@ from . import budget, contract, model
 BASIS = "receiver-contract-structure-v1"
 OPEN_CLASS = "receiver:open-class-source-v1"
 SINGLE_BODY = "receiver:single-body-v1"
+GROUP_BODY = "receiver:scoped-method-bodies-v1"
 _HTTP_SECONDS = 420
 
 
-def score(spec, shape, semantics, *, method=None):
+def score(spec, shape, semantics, *, method=None, scope=None):
     frame = spec["interface"]
     tree = ast.parse(frame["source"])
     # The in-place form can supply an already implemented class. Its solution
@@ -45,6 +47,8 @@ def score(spec, shape, semantics, *, method=None):
     headers = shape["signatures"]
     if method is not None:
         headers = {method: headers[method]}
+    elif scope is not None:
+        headers = {name: headers[name] for name in scope}
     context = {
         "basis": BASIS,
         "brief": spec["prose"],
@@ -142,6 +146,8 @@ def plan(
     previous_telemetry=None,
     receiver_sigma=None,
     method=None,
+    minimum_reply=None,
+    scope=None,
 ):
     """Return options for the wire and the exact sizing, routing and σ receipts."""
     from . import receiver_specification
@@ -157,13 +163,19 @@ def plan(
         },
     }
     if (
-        form not in (OPEN_CLASS, SINGLE_BODY)
+        form not in (OPEN_CLASS, SINGLE_BODY, GROUP_BODY)
         or (form == OPEN_CLASS and schema is not None)
+        or (form == GROUP_BODY and (method is not None or not scope))
+        or (form != GROUP_BODY and scope is not None)
         or type(thinking) is not bool
+        or (
+            minimum_reply is not None
+            and (type(minimum_reply) is not int or minimum_reply <= 0)
+        )
     ):
         return {**report, "code": "interface:budget_form"}
     try:
-        scored = score(spec, shape, semantics, method=method)
+        scored = score(spec, shape, semantics, method=method, scope=scope)
     except (KeyError, TypeError, ValueError, SyntaxError, RecursionError) as error:
         return {**report, "code": "interface:budget_score", "detail": str(error)}
     api = model.resolve_api(profile.get("api", ""))
@@ -262,6 +274,8 @@ def plan(
         },
         context=None,
     )
+    if scope is not None:
+        report["write_budget"]["scope_methods"] = list(scope)
     if routing["move"] == "decompose":
         return {**report, "outcome": "decompose", "code": "interface:decompose"}
     reservation = report["write_budget"]
@@ -324,6 +338,14 @@ def plan(
             retry="reply_budget",
             retry_cause=cause,
             **({"previous_output_tokens": counted} if cause != "output_allowance_spent" and counted is not None else {}),
+        )
+    if minimum_reply is not None:
+        before = options["num_predict"]
+        options["num_predict"] = max(before, minimum_reply)
+        reservation.update(
+            num_predict=options["num_predict"],
+            minimum_reply=minimum_reply,
+            minimum_reply_applied=options["num_predict"] > before,
         )
     options, context = model.context_budget(
         api, sized_messages, options, profile.get("context_limit")

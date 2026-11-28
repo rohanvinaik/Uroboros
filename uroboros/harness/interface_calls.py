@@ -1,13 +1,20 @@
 """Prepare one measured, budgeted class-writer call and decode its construction.
 
 The call receives the same receiver contract as the observer. A narrowed method
-uses its own teaching-set measurement and reply form. Each returned budget
+uses its own teaching-set measurement and reply form. A group of methods uses the
+whole measured histories and its own scoped reply form. Each returned budget
 describes the exact messages and wire options it sized.
 """
 
 import json
 
-from . import interface_budget, method_construction, model, receiver_specification
+from . import (
+    interface_budget,
+    method_construction,
+    model,
+    receiver_repair_move,
+    receiver_specification,
+)
 
 
 def _basis_text(receipt):
@@ -46,8 +53,11 @@ def prepare(
     previous_telemetry,
     construction,
     whole,
+    *,
+    minimum_reply=None,
 ):
-    method = construction["method"] if construction else None
+    group = bool(construction) and "part_plans" in construction
+    method = construction["method"] if construction and not group else None
     measure = (
         whole
         if method is None
@@ -64,14 +74,32 @@ def prepare(
     content = messages[-1]["content"].removesuffix(instruction)
     if construction:
         messages[0]["content"] = (
-            "Implement the specified Python method of the current class. Use the contract and "
-            "the observed history to choose the method body. "
-            + construction["instruction"]
-        )
-        instruction = f"Submit the body for {shape['class_name']}.{method}."
+            (
+                "Implement the specified Python methods of the current class. Use the contract and "
+                "the observed history to choose the method bodies. "
+            )
+            if group
+            else (
+                "Implement the specified Python method of the current class. Use the contract and "
+                "the observed history to choose the method body. "
+            )
+        ) + construction["instruction"]
+        if group:
+            instruction = (
+                f"Submit the bodies for {shape['class_name']}: "
+                + ", ".join(construction["scope"])
+                + "."
+            )
+        else:
+            instruction = f"Submit the body for {shape['class_name']}.{method}."
     messages[-1]["content"] = content + _basis_text(measure) + "\n" + instruction
     schema = construction["schema"] if construction else None
-    form = interface_budget.SINGLE_BODY if construction else interface_budget.OPEN_CLASS
+    if group:
+        form = interface_budget.GROUP_BODY
+    elif construction:
+        form = interface_budget.SINGLE_BODY
+    else:
+        form = interface_budget.OPEN_CLASS
     sizing = interface_budget.plan(
         model_key,
         profile,
@@ -86,6 +114,8 @@ def prepare(
         receiver_sigma=measure,
         method=method,
         previous_telemetry=previous_telemetry,
+        minimum_reply=minimum_reply,
+        scope=list(construction["scope"]) if group else None,
     )
     if sizing["outcome"] != "ready":
         return sizing, None
@@ -110,7 +140,10 @@ def decode(frame, baseline, raw, construction):
     from . import interface_shape
 
     if construction:
-        raw = method_construction.render(raw, construction)
+        if "part_plans" in construction:
+            raw = receiver_repair_move.render(raw, construction)
+        else:
+            raw = method_construction.render(raw, construction)
         if isinstance(raw, dict):
             return raw
     return interface_shape.apply_patch(

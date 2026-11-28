@@ -338,6 +338,22 @@ One integrator owns main, shared line/contract edits and commit exports. Semanti
 
 The completion packet links setup and source receipts, a reconciled code-shape/path map, obligations and suite cost, independent live acceptance, behavior and resource dispositions, and named unexamined scope. THESIS, DESIGN_RECORD and this architecture remain the authorities; stage packets preserve dated evidence. A fresh checkout must reproduce the declared setup and entry. The endpoint is a local system that constructs, investigates, redesigns, delivers and revises a project after its initial intent, with bounded decisions and retained knowledge throughout.
 
+## Receiver next-move propagation
+
+The stress corpus exposed two points where the `build --interface` controller can observe a distinction without acting on it. TransactionalKV preserved eight observations, then used successive calls on the same incumbent to repeat a truncated reply and an unchanged source. JobScheduler Level 3 reached `checked_histories` without exercising the brief's explicit rule for retrying behind an equal-priority job.
+
+- A repeated incumbent with open, observed contradictions must change the next executable repair move. Use an ordered failing history and inspected state dependencies to choose the methods available to the next construction. Preserve existing passes and record which facts selected the scope. A spent reply allowance is evidence about the same request form and scope. If the controller changes the form, it must report the new basis for sizing.
+- When the supplied suite first passes, check whether the supported receiver rules warrant a separating history. Compile a covered rule from the user's words and derive only the observations it entails. Freeze the expanded basis before the next repair. Any failed measurement retains its own standing. A new history cannot change the contract silently or treat an unobserved result as a contradiction.
+- Replay through `build` with the TransactionalKV replies through attempt 4 and JobScheduler Level 3 replies through attempt 2. Stop at the next proposed model call and save its actual request. Compare the next action and its checked basis with the archived decision. Held-out graders and later replies stay outside the replay input.
+
+| Evidence at the decision | What it can change | Receipt |
+|---|---|---|
+| Output allowance spent on a particular source, behavior basis, and reply form and scope | The reservation for that same request. A new form uses its own sizing and context checks. | `attempt_NN/budget.json` |
+| An unchanged incumbent, a comparable checked transition, and an open contradiction in an ordered history | The allowed edit scope. Static receiver reads and earlier observed attribute changes justify offering coupled bodies. The choice is advisory and the ordinary interface checks still judge the result. | `attempt_NN/decision.json` and the next request's schema |
+| Two affirmative clauses that settle FIFO ties and retry placement, plus a typed example that supplies legal calls | A bounded history with independently stated expected results. The observer runs the history on the selected source. Only a complete observation on the expanded basis can reach the next repair or delivery decision. | `receiver_inquiry.json` and `coverage/observations.json` |
+
+The [withheld replay](../experiments/stateful-build-20261127/results/receiver-next-moves-replay.json) preserves the earlier requests up to relocation of their diagnostic paths. TransactionalKV kept the same incumbent and its eight passing observations. Where the archive requested another open class patch with 238 reply tokens, the controller issued a 4,096-token schema for five permitted method bodies on that same source. JobScheduler Level 3 preserved all 23 prior passes, then tested a fresh equal-priority queue. The first four calls passed. The final `start_next(3)` returned `"high"` where the clauses required `"low"`. The controller recorded the expanded basis and included the contradiction in the next repair request. Both replays stop at the new request. They establish the controller's choice and the evidence it sent. Subsequent 4B repairs remain unmeasured. The inquiry compiler currently recognizes this typed priority/FIFO rule and names unsupported or ambiguous input.
+
 ## Reach goals
 
 ### Learn reusable coding strategies from checked runs

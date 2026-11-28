@@ -24,6 +24,8 @@ from . import (
     interface_shape,
     interface_transition,
     model,
+    receiver_inquiry,
+    receiver_repair_move,
     receiver_specification,
     state_contract,
 )
@@ -293,9 +295,9 @@ def _failure(result, code, detail=None):
     result["residuals"].append({"code": code, "detail": detail})
 
 
-def _repair_action(entry, ready):
+def _repair_action(entry, ready, pending=False):
     if ready:
-        return "deliver"
+        return "check_open_coverage" if pending else "deliver"
     if entry["code"] == "interface:test_inventory_changed":
         return "preserve_inventory"
     if entry["code"] != "interface:observed":
@@ -320,6 +322,7 @@ def _repair_action(entry, ready):
 
 _DIRECTION = {
     "deliver": "The selected source satisfies the recorded obligations.",
+    "check_open_coverage": "The selected source satisfies the recorded obligations. An authorized coverage check is still open.",
     "preserve_inventory": "The supplied suite discovered different obligations. Preserve the original test inventory.",
     "inspect_measurement": "The candidate could not be observed under the supplied setup. Inspect the reported error.",
     "inspect_missing_observation": (
@@ -330,7 +333,120 @@ _DIRECTION = {
     "revise_repeated_source": "This exact source was already tried. Trace the disagreement and change the responsible method.",
     "retain_progress": "Keep the gains and trace the remaining disagreement back through earlier calls.",
     "reconsider_transition": "The edit resolved no new obligation. Trace the first disagreement back through earlier calls.",
+    "construct_scoped_repair": "A bounded set of methods is linked to the observed disagreement. Repair only those methods.",
 }
+
+
+def _history_number(row_id):
+    parts = row_id.split(":")
+    if len(parts) < 2 or parts[0] != "history":
+        return None
+    try:
+        return int(parts[1])
+    except ValueError:
+        return None
+
+
+def _coverage(folder, plan, spec, shape, semantics, source, python, observer, passed, inventory):
+    """Check the planned receiver histories against the selected source once.
+
+    Returns (record, measured, code, detail). A code means a named refusal; the record is always receipt-ready."""
+    old = semantics["histories"]
+    digest = _hash(source)
+    record = {
+        "plan_code": plan["code"],
+        "checks": plan["checks"],
+        "source_sha256": digest,
+        "history_count": {"before": len(old), "after": len(old)},
+        "passed_ids": {"before": sorted(passed), "after": sorted(passed)},
+        "semantics_basis": {"prior": semantics.get("basis"), "new": semantics.get("basis")},
+        "standings": [],
+        "contradicted": [],
+        "status": "abstained",
+        "next_action": "deliver",
+    }
+    checks = plan["checks"]
+    if not checks:
+        return record, None, None, None
+    record["status"] = "refused"
+    extended = plan.get("semantics")
+    added = [c["history"] for c in checks]
+    if plan["code"] != receiver_inquiry.READY:
+        return record, None, "interface:coverage_plan_invalid", plan["code"]
+    if (
+        not isinstance(extended, dict)
+        or not isinstance(extended.get("histories"), list)
+        or json.dumps(extended["histories"][: len(old)]) != json.dumps(old)
+        or json.dumps(extended["histories"][len(old):]) != json.dumps(added)
+    ):
+        return record, None, "interface:coverage_basis_mismatch", "Planned histories do not extend the active histories exactly."
+    record["history_count"]["after"] = len(extended["histories"])
+    record["semantics_basis"]["new"] = extended.get("basis")
+    measured = _measure(folder / "coverage", spec, shape, extended, source, python, observer)
+    if measured["code"] != "interface:observed":
+        return record, measured, "interface:coverage_unavailable", {"code": measured["code"], "detail": measured.get("detail")}
+    after, _ = _disposition(measured)
+    record["passed_ids"]["after"] = sorted(after)
+    if set(measured["test_inventory"]) != inventory:
+        return record, measured, "interface:coverage_inventory_changed", {
+            "missing": sorted(inventory - set(measured["test_inventory"])),
+            "added": sorted(set(measured["test_inventory"]) - inventory),
+        }
+    if not passed <= after:
+        return record, measured, "interface:coverage_regressed", {"lost": sorted(passed - after)}
+    base = len(old)
+    new_rows = {}
+    for row in measured["rows"]:
+        number = _history_number(row["id"])
+        if number is not None and number >= base:
+            new_rows.setdefault(number, []).append(row)
+    for offset, history in enumerate(added):
+        number = base + offset
+        rows = new_rows.get(number, [])
+        steps = history["steps"]
+        if len(rows) != len(steps):
+            return record, measured, "interface:coverage_unavailable", {
+                "history": number, "expected_rows": len(steps), "observed_rows": len(rows),
+            }
+        for position, (row, step) in enumerate(zip(rows, steps, strict=True)):
+            record["standings"].append({"id": row.get("id"), "status": row.get("status")})
+            observed = row.get("observed")
+            exact = (
+                row.get("id") == f"history:{number}:{position}"
+                and "step" in row
+                and json.dumps(row["step"]) == json.dumps(step)
+                and isinstance(observed, dict)
+                and set(observed) in ({"return"}, {"raises"})
+            )
+            if not exact:
+                return record, measured, "interface:coverage_unavailable", {"id": row.get("id"), "status": row.get("status")}
+            if "expect" in step:
+                if row["status"] not in {"passed", "contradicted"}:
+                    return record, measured, "interface:coverage_unavailable", {"id": row["id"], "status": row["status"]}
+            elif row["status"] != "unjudged" or "return" not in observed:
+                return record, measured, "interface:coverage_unavailable", {"id": row["id"], "status": row["status"]}
+            if row["status"] == "contradicted":
+                record["contradicted"].append(row)
+    record["status"] = "contradicted" if record["contradicted"] else "passed"
+    record["next_action"] = "repair_contradicted_coverage" if record["contradicted"] else "deliver"
+    return record, measured, None, None
+
+
+def _allowance_key(frozen, digest, construction):
+    scope = tuple(construction.get("scope") or [construction["method"]]) if construction else ()
+    return (frozen, digest, scope)
+
+
+def _prepare_writer(prepare, construction, basis, digest, retry, floors):
+    key = _allowance_key(basis, digest, construction)
+    prior_key, limit, telemetry = retry
+    immediate = prior_key == key
+    return prepare(
+        previous_limit=limit if immediate else None,
+        previous_telemetry=telemetry if immediate else None,
+        construction=construction,
+        minimum_reply=floors.get(key),
+    )
 
 
 def run(folder, result, model_key, chat, attempts, python):
@@ -358,6 +474,8 @@ def run(folder, result, model_key, chat, attempts, python):
         return _failure(result, semantics["code"], semantics.get("detail"))
     histories = semantics["histories"]
     _write(folder, "specification_complexity", receiver_specification.measure(histories), result)
+    inquiry = receiver_inquiry.plan(spec["prose"], shape["signatures"], semantics)
+    coverage_checked = False
     result.update(stage="interface_check", standing="finite_receiver_histories", attempts=[])
     observer, result["observer_sha256"] = _freeze_observer(folder)
     learning = interface_transition.Learning()
@@ -375,7 +493,10 @@ def run(folder, result, model_key, chat, attempts, python):
     _save(selected.parent / "specification_complexity.json", whole)
     construction = None
     tried_methods = set()
+    tried_scopes = set()
     previous_limit = previous_telemetry = None
+    pending_key = None
+    floors = {}
     behavioral_feedback = ""
     if not ready:
         evidence = interface_repair.assess(selected, spec, shape, semantics, baseline, _hash(start), focus=True, basis=whole)
@@ -390,13 +511,57 @@ def run(folder, result, model_key, chat, attempts, python):
     seen = {_hash(start)}
     profile = contract.MODELS[model_key]
     thinking = True
-    for i in range(1, attempts + 1):
-        if ready:
+    for i in range(1, attempts + 2):
+        if ready and not coverage_checked:
+            coverage_checked = True
+            digest = _hash(start)
+            record, covered, refusal, refusal_detail = _coverage(
+                folder, inquiry, spec, shape, semantics, start, python, observer, passed, inventory
+            )
+            expanded_basis = (
+                _transition_basis(
+                    spec, shape, inquiry["semantics"]["histories"], python, result["observer_sha256"]
+                )
+                if covered is not None and not refusal else frozen
+            )
+            record["behavior_basis"] = {"prior": frozen, "active": expanded_basis}
+            if refusal:
+                record["status"] = "refused"
+                record["next_action"] = "inspect_coverage_measurement"
+                record["refusal"] = {"code": refusal, "detail": refusal_detail}
+            _write(folder, "receiver_inquiry", record, result)
+            if refusal:
+                return _failure(result, refusal, refusal_detail)
+            if covered is not None:
+                semantics = inquiry["semantics"]
+                histories = semantics["histories"]
+                frozen = expanded_basis
+                tried_scopes.clear()
+                current_measurement = covered
+                passed, ready = _disposition(covered)
+                whole = receiver_specification.measure(histories, covered, source_sha256=digest)
+                coverage_path = folder / "coverage"
+                _save(coverage_path / "specification_complexity.json", whole)
+                construction = None
+                if not ready:
+                    evidence = interface_repair.assess(
+                        coverage_path / spec["path"], spec, shape, semantics, covered, digest, focus=True, basis=whole
+                    )
+                    _save(coverage_path / "repair_guidance.json", evidence)
+                    behavioral_feedback = (
+                        "Coverage of the specification's stated rules found a disagreement in the current source.\n"
+                        + json.dumps(
+                            _feedback(covered, histories, basis=whole, source_sha256=digest), ensure_ascii=False
+                        )
+                        + interface_repair.render(evidence)
+                    )
+                    feedback = behavioral_feedback
+        if ready or i > attempts:
             break
         directory = folder / f"attempt_{i:02d}"
         directory.mkdir()
         digest = _hash(start)
-        constraints = learning.constraints(digest)
+        constraints = [item for item in learning.constraints(digest) if item.get("basis") == frozen]
         additional = (
             "\nChecked consequences from exact probe sources: "
             + json.dumps(constraints, ensure_ascii=False)
@@ -404,14 +569,15 @@ def run(folder, result, model_key, chat, attempts, python):
         messages = _message(spec, shape, semantics, start, feedback + additional)
         prepare = partial(
             interface_calls.prepare, model_key, profile, spec, shape, semantics, messages,
-            current_measurement, digest, thinking, previous_limit, previous_telemetry, whole=whole,
+            current_measurement, digest, thinking, whole=whole,
         )
-        sizing, wire = prepare(construction)
+        retry = (pending_key, previous_limit, previous_telemetry)
+        sizing, wire = _prepare_writer(prepare, construction, frozen, digest, retry, floors)
         if sizing["outcome"] == "decompose" and construction is None:
             _save(directory / "decomposition.json", sizing)
             construction = interface_repair.next_construction(evidence, start, shape, tried_methods)
             if construction is not None:
-                sizing, wire = prepare(construction)
+                sizing, wire = _prepare_writer(prepare, construction, frozen, digest, retry, floors)
         _save(directory / "budget.json", sizing)
         if wire is None:
             return _failure(result, sizing["code"], {"budget": str(directory / "budget.json")})
@@ -419,8 +585,12 @@ def run(folder, result, model_key, chat, attempts, python):
         _save(directory / "request.json", payload)
         entry = {"number": i, "baseline": digest, "directory": str(directory), "model": payload["model"]}
         if construction:
-            entry["construction"] = {"method": construction["method"], "source_sha256": digest}
-            tried_methods.add((digest, construction["method"]))
+            scope = construction.get("scope") or [construction["method"]]
+            entry["construction"] = {"scope": list(scope), "source_sha256": digest}
+            if "method" in construction:
+                entry["construction"]["method"] = construction["method"]
+                tried_methods.add((digest, construction["method"]))
+            tried_scopes.add((digest, tuple(scope)))
         result["attempts"].append(entry)
         try:
             raw, telemetry = (chat or model.chat)(endpoint, payload, sizing["timeout_seconds"], api)
@@ -431,7 +601,12 @@ def run(folder, result, model_key, chat, attempts, python):
         (directory / "reply.txt").write_text(raw)
         entry["telemetry"] = telemetry
         patch = interface_calls.decode(frame, start, raw, construction)
+        used_key = _allowance_key(frozen, digest, construction)
+        used_limit = sizing["write_budget"]["num_predict"]
         previous_limit = previous_telemetry = None
+        pending_key = None
+        if telemetry.get("done_reason") == "length" or used_key in floors:
+            floors[used_key] = max(floors.get(used_key, 0), used_limit)
         if patch["outcome"] != "written":
             entry.update(code=patch["code"], detail=patch.get("detail"))
             if "reason" in patch:
@@ -441,8 +616,9 @@ def run(folder, result, model_key, chat, attempts, python):
                 "That reply produced no new behavioral observation. Edit the supplied baseline."
             )
             if telemetry.get("done_reason") == "length":
-                previous_limit = sizing["write_budget"]["num_predict"]
+                previous_limit = used_limit
                 previous_telemetry = telemetry
+                pending_key = used_key
                 thinking = False
             else:
                 construction = None
@@ -487,11 +663,15 @@ def run(folder, result, model_key, chat, attempts, python):
                 current_measurement = measured
                 whole = candidate_basis
                 _save(selected.parent / "specification_complexity.json", whole)
-            entry["next_action"] = _repair_action(entry, ready)
+            pending = bool(inquiry["checks"]) and not coverage_checked
+            entry["next_action"] = _repair_action(entry, ready, pending)
             if probe_selection is not None:
                 start, current_measurement, selected = probe_selection
                 passed, ready = _disposition(current_measurement)
-                entry["next_action"] = "deliver" if ready else "retain_progress"
+                if ready:
+                    entry["next_action"] = "check_open_coverage" if pending else "deliver"
+                else:
+                    entry["next_action"] = "retain_progress"
                 probe_digest = _hash(start)
                 seen.add(probe_digest)
                 whole = receiver_specification.measure(histories, current_measurement, source_sha256=probe_digest)
@@ -527,6 +707,7 @@ def run(folder, result, model_key, chat, attempts, python):
                 + json.dumps(witness, ensure_ascii=False)
             )
             feedback = behavioral_feedback
+            was_construction = bool(entry.get("construction"))
             construction = None
             if not ready:
                 candidate_path = directory / "candidate" / spec["path"]
@@ -539,7 +720,37 @@ def run(folder, result, model_key, chat, attempts, python):
                 feedback = behavioral_feedback
                 if keep:
                     evidence = candidate_evidence
-                    if not entry["gained"]:
+                    repeated_contradiction = (
+                        digest == entry["baseline"]
+                        and transition["code"] == "interface:probe_no_change"
+                        and any(r.get("status") == "contradicted" for r in current_measurement["rows"])
+                    )
+                    if repeated_contradiction:
+                        construction = receiver_repair_move.prepare(start, shape, measured, tried_scopes)
+                        if construction:
+                            entry["next_action"] = "construct_scoped_repair"
+                            entry["repair_move"] = {
+                                "scope": list(construction["scope"]) if "scope" in construction else [construction["method"]],
+                                "warrant": construction.get("warrant"),
+                                "source_sha256": digest,
+                                "basis": frozen,
+                                "witness_basis": whole["basis_sha256"],
+                            }
+                            behavioral_feedback += "\n" + json.dumps(
+                                {"scoped_repair": entry["repair_move"]["scope"], "warrant": construction.get("warrant")},
+                                ensure_ascii=False,
+                            )
+                            feedback = behavioral_feedback
+                        elif was_construction:
+                            entry["next_action"] = "stop_for_repair_stall"
+                            _save(directory / "decision.json", entry)
+                            return _failure(
+                                result, "interface:repair_stalled",
+                                {"last_baseline": str(selected), "observations_passed": len(passed)},
+                            )
+                        else:
+                            construction = interface_repair.next_construction(evidence, start, shape, tried_methods)
+                    elif not entry["gained"]:
                         construction = interface_repair.next_construction(evidence, start, shape, tried_methods)
         _save(directory / "decision.json", entry)
     if not ready:

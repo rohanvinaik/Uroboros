@@ -1,0 +1,410 @@
+{
+  "cases": [
+    {
+      "calls": 5,
+      "checks": {
+        "archived_next_revise_repeated_source": true,
+        "at_most_one_new_writer": true,
+        "new_request_captured": true,
+        "next_scope_uses_selected_incumbent": true,
+        "prefix_requests_match_after_relocation": true,
+        "raw_next_request_present": true,
+        "returned_dict": true,
+        "runtime_cutoff_attempt_present": true,
+        "runtime_next_construct_scoped_repair": true,
+        "scope_exact_properties": true,
+        "stop_code_and_detail": true,
+        "total_calls_cutoff_plus_one": true
+      },
+      "cutoff": 4,
+      "exposed_sha256": {
+        "raw/run/attempt_01/decision.json": "c29934b360582ab29df93f9e2300dd37d98311768cf2de493bc6315cfe7a5d11",
+        "raw/run/attempt_01/reply.txt": "ed14b87abc522c7e6230004e5f8bbec50a3fc579ba41a9196e6cf627f4c2b5aa",
+        "raw/run/attempt_01/request.json": "b5bcee49daf51fb2b1d99cfd8f621436f4bed9b4568b706f890f32da175c6540",
+        "raw/run/attempt_02/decision.json": "a3e68e7a55c2cbd0928ce678115dec21c60e71c2979f5fdeddb3ffdb83ac838c",
+        "raw/run/attempt_02/reply.txt": "1d7276c6cfc0eec4661145597334ae57008c336b751d343b07188d3fbbbeb875",
+        "raw/run/attempt_02/request.json": "8aecab4ce9a33d2ee78f6e18a763271582af7a4d82b53f4569a12ed9e0429aa5",
+        "raw/run/attempt_03/decision.json": "3178a8e1b9b90381af6e20cfd7b87355858341ecac47411b4b6e3fe02691ef5c",
+        "raw/run/attempt_03/reply.txt": "9a4954f8db804e1351cdc5cbdb888c25c5a8e69f762989e8cb86836ee1abade8",
+        "raw/run/attempt_03/request.json": "4b137a9df8ba92d23348369195cbd1004b1434e06ea3c787fb720e28d8c94c8c",
+        "raw/run/attempt_04/decision.json": "6fbf00f4e49b53d2ae7fbcd3bd5e4380a8cb239cbdd9fcf5f8c98bc2c6dfbb8b",
+        "raw/run/attempt_04/reply.txt": "33edc9c9ec9f967ce5b11b987db4af4b2d0b03dd61e8c27c641d8c3eb6302fa7",
+        "raw/run/attempt_04/request.json": "f4120ff16a01c2e28b0c8a78dbe3a936a2126a1248c2302bcc3a013d61681779",
+        "raw/run/brief.json": "48bddb86aa352716d75e598da44abf3670a479b8e68155f229b815934ed042f0"
+      },
+      "prefix_requests": {
+        "1": {
+          "equal_after_run_path_relocation": true,
+          "exact": false
+        },
+        "2": {
+          "equal_after_run_path_relocation": true,
+          "exact": false
+        },
+        "3": {
+          "equal_after_run_path_relocation": true,
+          "exact": false
+        },
+        "4": {
+          "equal_after_run_path_relocation": true,
+          "exact": false
+        }
+      },
+      "report": {
+        "case": "kv",
+        "next_action": {
+          "archived": "revise_repeated_source",
+          "runtime": "construct_scoped_repair"
+        },
+        "next_cap": 4096,
+        "next_scope": [
+          "get",
+          "delete",
+          "set",
+          "rollback",
+          "commit"
+        ],
+        "old_attempt_05": {
+          "old_max_tokens": 238,
+          "old_properties": [],
+          "request_equal_to_new": false,
+          "sha256": "d7bda0c7a948e4772ccf436fc7b7db95158f962a751e509c884efab50f63ec8e"
+        },
+        "raw_request_path": "attempt_05/request.json",
+        "raw_request_sha256": "d0767dd27926dfcd2de01624c9799f58be9b5e67de5eafcfef1be91de24f924d",
+        "source_sha256": "1e23773ecf63d58003139eb7b0d05e2d224ce475b06e4244c42eb901f3f58d5b",
+        "stop": "intentional stop: STOP",
+        "warrant": {
+          "bound": {
+            "max_scope": 6,
+            "scope_size": 5
+          },
+          "failed": "history:0:5",
+          "failed_ids": [
+            "history:0:5",
+            "history:0:7",
+            "history:0:9"
+          ],
+          "standing": "advisory",
+          "uncertainty": "Linked evidence is a projection; cause is not asserted.",
+          "witnesses": [
+            {
+              "decisive": [
+                "_stack"
+              ],
+              "effect": {
+                "changed": [
+                  "_stack"
+                ],
+                "created": [],
+                "removed": []
+              },
+              "id": "history:0:4",
+              "method": "delete",
+              "observer": "history:0:5"
+            },
+            {
+              "decisive": [
+                "_store"
+              ],
+              "effect": {
+                "changed": [
+                  "_store"
+                ],
+                "created": [],
+                "removed": []
+              },
+              "id": "history:0:0",
+              "method": "set",
+              "observer": "history:0:5"
+            },
+            {
+              "decisive": [
+                "_stack"
+              ],
+              "effect": {
+                "changed": [
+                  "_stack"
+                ],
+                "created": [],
+                "removed": []
+              },
+              "id": "history:0:6",
+              "method": "rollback",
+              "observer": "history:0:7"
+            },
+            {
+              "decisive": [
+                "_store"
+              ],
+              "effect": {
+                "changed": [
+                  "_store"
+                ],
+                "created": [],
+                "removed": []
+              },
+              "id": "history:0:0",
+              "method": "set",
+              "observer": "history:0:7"
+            },
+            {
+              "decisive": [
+                "_stack"
+              ],
+              "effect": {
+                "changed": [
+                  "_stack"
+                ],
+                "created": [],
+                "removed": []
+              },
+              "id": "history:0:8",
+              "method": "commit",
+              "observer": "history:0:9"
+            },
+            {
+              "decisive": [
+                "_store"
+              ],
+              "effect": {
+                "changed": [
+                  "_store"
+                ],
+                "created": [],
+                "removed": []
+              },
+              "id": "history:0:0",
+              "method": "set",
+              "observer": "history:0:9"
+            }
+          ]
+        }
+      },
+      "residual_codes": [
+        "interface:transport_unavailable"
+      ],
+      "source_id": "kv"
+    },
+    {
+      "calls": 3,
+      "checks": {
+        "archived_next_deliver": true,
+        "at_most_one_new_writer": true,
+        "contradiction_in_user_message": true,
+        "inquiry_checks_is_list": true,
+        "inquiry_next_repair_contradicted_coverage": true,
+        "inquiry_passed_ids_match_observer": true,
+        "inquiry_status_contradicted": true,
+        "new_request_captured": true,
+        "prefix_requests_match_after_relocation": true,
+        "raw_next_request_present": true,
+        "returned_dict": true,
+        "runtime_cutoff_attempt_present": true,
+        "runtime_next_check_open_coverage": true,
+        "stop_code_and_detail": true,
+        "total_calls_cutoff_plus_one": true
+      },
+      "cutoff": 2,
+      "exposed_sha256": {
+        "raw/run/attempt_01/decision.json": "85160ad8f1faf53b65bbc13f40730f2fd7caec7665df8a2bff64a88ca2a0dcd5",
+        "raw/run/attempt_01/reply.txt": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "raw/run/attempt_01/request.json": "d3569f8ce1262440c517267e974c4bb34f569bde73de67257d5fe644fe075a28",
+        "raw/run/attempt_02/decision.json": "5bf1f759ffead32874e3b454853ee968de813f0345d691d7b4b1501c701eb74a",
+        "raw/run/attempt_02/reply.txt": "2bc86362fe1c589cfd0579f02fff215c81cde5414d0292afd82933ae9bf1c4c8",
+        "raw/run/attempt_02/request.json": "42249727f0fc6fd005d9d8806ddbce1f1190d635775818cb70d977a8c1acf5f1",
+        "raw/run/brief.json": "95b0391fc9b1ce9d3c4406b347c3eb6da061b649ad500ff60fd74095f3d4bde2"
+      },
+      "prefix_requests": {
+        "1": {
+          "equal_after_run_path_relocation": true,
+          "exact": false
+        },
+        "2": {
+          "equal_after_run_path_relocation": true,
+          "exact": false
+        }
+      },
+      "report": {
+        "case": "job",
+        "contradictions": [
+          {
+            "expect": {
+              "return": "low"
+            },
+            "id": "history:3:4",
+            "in_message": true,
+            "observed": {
+              "return": "high"
+            },
+            "status": "contradicted"
+          }
+        ],
+        "inquiry": {
+          "check_count": 1,
+          "next_action": "repair_contradicted_coverage",
+          "source_sha256": "c40d43c551d561ae2d07cdf385ecb07dd16362475899ddd84c0609b3bb155e59",
+          "standings": [
+            {
+              "id": "history:3:0",
+              "status": "passed"
+            },
+            {
+              "id": "history:3:1",
+              "status": "passed"
+            },
+            {
+              "id": "history:3:2",
+              "status": "passed"
+            },
+            {
+              "id": "history:3:3",
+              "status": "passed"
+            },
+            {
+              "id": "history:3:4",
+              "status": "contradicted"
+            }
+          ],
+          "status": "contradicted",
+          "warrants": [
+            {
+              "anchors": [
+                {
+                  "clause": {
+                    "line": 43,
+                    "text": "start_next picks the queued job with lowest integer priority, breaking ties by FIFO insertion order."
+                  },
+                  "history": 2
+                },
+                {
+                  "clause": {
+                    "line": 46,
+                    "text": "Each job starts with 1 retry remaining. If retries_left > 0, decrement retries_left, set status back to \"queued\" and re-enqueue it (at the back for its priority), and return True."
+                  },
+                  "history": 2
+                }
+              ],
+              "clauses": [
+                {
+                  "line": 43,
+                  "text": "start_next picks the queued job with lowest integer priority, breaking ties by FIFO insertion order."
+                },
+                {
+                  "line": 46,
+                  "text": "Each job starts with 1 retry remaining. If retries_left > 0, decrement retries_left, set status back to \"queued\" and re-enqueue it (at the back for its priority), and return True."
+                }
+              ],
+              "example": {
+                "history": 2,
+                "steps": [
+                  {
+                    "args": [
+                      "low",
+                      5,
+                      10
+                    ],
+                    "expect": {
+                      "return": null
+                    },
+                    "kwargs": {},
+                    "method": "submit_priority"
+                  },
+                  {
+                    "args": [
+                      "high",
+                      4,
+                      1
+                    ],
+                    "expect": {
+                      "return": null
+                    },
+                    "kwargs": {},
+                    "method": "submit_priority"
+                  },
+                  {
+                    "args": [
+                      0
+                    ],
+                    "expect": {
+                      "return": "high"
+                    },
+                    "kwargs": {},
+                    "method": "start_next"
+                  },
+                  {
+                    "args": [
+                      "high",
+                      2
+                    ],
+                    "expect": {
+                      "return": true
+                    },
+                    "kwargs": {},
+                    "method": "fail"
+                  },
+                  {
+                    "args": [
+                      "high"
+                    ],
+                    "expect": {
+                      "return": "queued"
+                    },
+                    "kwargs": {},
+                    "method": "status"
+                  },
+                  {
+                    "args": [
+                      3
+                    ],
+                    "expect": {
+                      "return": "high"
+                    },
+                    "kwargs": {},
+                    "method": "start_next"
+                  },
+                  {
+                    "args": [
+                      "high",
+                      4
+                    ],
+                    "expect": {
+                      "return": false
+                    },
+                    "kwargs": {},
+                    "method": "fail"
+                  },
+                  {
+                    "args": [
+                      "high"
+                    ],
+                    "expect": {
+                      "return": "failed"
+                    },
+                    "kwargs": {},
+                    "method": "status"
+                  }
+                ]
+              },
+              "rule": "priority_fifo_retry_requeue"
+            }
+          ]
+        },
+        "next_action": {
+          "archived": "deliver",
+          "runtime": "check_open_coverage"
+        },
+        "next_cap": 472,
+        "raw_request_path": "attempt_03/request.json",
+        "raw_request_sha256": "037531584117d0875dbdddcee45eef8508715b5542ef17fdf776afc2c62b7be8",
+        "stop": "intentional stop: STOP"
+      },
+      "residual_codes": [
+        "interface:transport_unavailable"
+      ],
+      "source_id": "job"
+    }
+  ],
+  "replay_archive": ".detective/campaigns/complete-project-build-20261127/receiver-move-replay-03",
+  "standing": "deterministic next-move replay through build with recorded reply prefixes and zero new inference"
+}
