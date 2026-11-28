@@ -384,6 +384,38 @@ Reissuing the archived repeating request live with only streaming enabled reprod
 
 Graph SCC's scoped reply placed `from collections import deque` above its exact `sccs` wrapper. The ordinary import gate and method compiler accepted the combined patch. The observer recorded two gains and no losses, and all nine supplied observations passed. ServicePlacement's nested helpers compiled within `place`. The rendered proposal matched the incumbent byte for byte, and the observer independently confirmed zero gains and zero losses. The controller returned the named repair stall. [Wave 11 trace and receipts](../experiments/stateful-build-20261127/results/receiver-wave11-replay.json)
 
+### Receiver state references
+
+**Pass brief.** A receiver requirement can identify a value at an earlier event and carry it into a later
+operation. Compile this distinction into the contract before writing code. Exercise the same mechanism
+with a saved document's lifetime and a transaction's parent scope. A reply that preserves the old expiry
+or restores the wrong transaction scope must encounter a checked contradiction that changes its next
+request. Legacy builds keep their established path when no binding specification is supplied or requested.
+
+The [semantic operator policy](SEMANTIC_OPERATORS.md) defines the new wire format, the evidence required
+at each boundary, and the current inventory of represented distinctions. The receiver compiler is pure.
+The controller consumes its canonical contract and separating histories through the existing receiver
+observer and repair loop. Source and observation identities remain visible in the run record.
+
+The implementation and its continuation use one operator, substitution of a state reference at a
+return obligation, over the declared finite cases. The compiler computes the target histories from
+the contract, then compares each rival prediction with the same typed equality as the receiver
+observer. It reuses the receiver's cover solver. The build seats authored bindings or independently
+reviews a proposed binding contract before running the baseline. Explicit inputs and model review have
+distinct authority. Checked cases now reach the initial request, the existing preservation gate, and
+the repair request. Candidate receipts identify whether the measured source stayed selected.
+
+The integration tests use the normal receiver entry points with scripted writers. In DocStore and
+TransactionalKV the first edit repairs an independent failure and leaves one state-relative
+contradiction. The selected repair request contains that observation, the binding and source spans,
+and the exact source and behavior basis. The second edit passes with the original test and history
+inventory intact. The state-reference cover uses two histories for the clock alternatives and one for
+the nested scope alternative. A separate scripted authoring test observes a saved value after a live
+overwrite and checks that dissent, abstention, and reused call identity stop before execution.
+These runs establish the path through construction, observation, and repair for the measured cases.
+Live model authoring and writing on this route remain unmeasured.
+[Construction and repair tests](../tests/test_state_relative_build.py) · [Authoring tests](../tests/test_state_binding_authoring.py)
+
 ## Reach goals
 
 ### Learn reusable coding strategies from checked runs

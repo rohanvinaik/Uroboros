@@ -4434,7 +4434,14 @@ def _dispatch(args, held, build_parser, line, seat):
             print("brief:unreadable")
             return 2
         try:
-            if args.interface or args.starter or args.method or args.behavior_test:
+            if (
+                args.interface
+                or args.starter
+                or args.method
+                or args.behavior_test
+                or args.state_bindings is not None
+                or args.derive_state_bindings
+            ):
                 interface_build.attach(spec, args)
             if (args.behavior_python or args.interface_attempts) and not (isinstance(spec, dict) and "interface" in spec):
                 raise ValueError("behavior interpreter and interface attempts require a supplied interface")

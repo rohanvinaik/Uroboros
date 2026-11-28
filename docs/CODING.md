@@ -218,6 +218,15 @@ An existing implementation can serve as the starter for a revision. Repeat `--me
 
 Read `RUN/receiver_contract.json` for the signatures, method observations and their source, and `RUN/build.json` for the selected implementation. A bare behavioral brief with no literal examples can take a local proposal and independent review before the first candidate. An unresolved reading stops at contract authoring. The observer executes the selected class in a sandbox. `checked_histories` identifies the finite obligations and supplied tests it satisfied. `--interface-attempts` sets a limit from 1 to 16 (default 8). Each attempt retains its request, reply, observations and selection decision.
 
+For requirements that refer to a value from a prior event, supply confirmed bindings with
+`--state-bindings FILE` or embed the object as `interface.state_bindings` in a framed JSON brief.
+Use `--derive-state-bindings` with a prose brief to request a typed draft and an independent intent
+review. The bindings identify the state relevant to each required observation, such as a saved
+lifetime or a parent transaction's visible value. Read the receiver contract for that relation and
+its provenance, and read the attempt's request and decision for its use in repair. The
+[semantic operator policy](SEMANTIC_OPERATORS.md#wire-contract) defines the authored format and
+the covered alternatives.
+
 On a failed build, inspect the last attempt's `decision.json` alongside its `candidate/observations.json`, if a candidate was produced. A row can show a correct return and a later row the first contradiction on that receiver. The bounded attribute comparison can help trace where the implementation kept or lost information. An unobserved attribute has no bearing on a public test result. A changed test inventory has its own refusal with the missing and added IDs. The build records the observer hashes alongside the selection.
 
 A mixed edit can improve one public history and undo another. Use the selected path and digest in `build.json` for the handoff. The last writer reply, its candidate, and the source Uroboros selected can all differ. In the Integer Container replay the retained file came from `attempt_05/probe_02/`; `attempt_05/candidate/` contains the rejected two-method change. The decision names both experiments and the obligations each gained or lost. [Worked repair](../README.md#a-repair-the-model-never-proposed)

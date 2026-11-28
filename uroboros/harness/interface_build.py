@@ -29,6 +29,7 @@ from . import (
     receiver_output,
     receiver_repair_move,
     receiver_specification,
+    state_binding_authoring,
     state_contract,
 )
 
@@ -42,11 +43,30 @@ def options(parser):
     parser.add_argument("--behavior-test", action="append", help="supplied unittest file (repeatable)")
     parser.add_argument("--behavior-python", help="interpreter with the supplied tests' dependencies")
     parser.add_argument("--interface-attempts", type=int, choices=range(1, 17))
+    bindings = parser.add_mutually_exclusive_group()
+    bindings.add_argument(
+        "--state-bindings",
+        metavar="FILE",
+        help="authored state bindings for a prose receiver brief",
+    )
+    bindings.add_argument(
+        "--derive-state-bindings",
+        action="store_true",
+        help="propose and independently review state bindings",
+    )
 
 
 def attach(spec, args):
     if not isinstance(spec, dict) or set(spec) != {"path", "prose"} or not args.interface:
         raise ValueError("supply --interface with a prose brief")
+    bindings = getattr(args, "state_bindings", None)
+    derive = getattr(args, "derive_state_bindings", False)
+    if (bindings is not None or derive) and not getattr(args, "path", None):
+        raise ValueError(
+            "state binding flags require --interface and --path with a prose brief"
+        )
+    if bindings is not None and derive:
+        raise ValueError("choose either --state-bindings or --derive-state-bindings")
     path = Path(args.interface)
     tests = {}
     for name in args.behavior_test or ():
@@ -55,13 +75,20 @@ def attach(spec, args):
             raise ValueError("duplicate test module " + test.name)
         tests[test.name] = test.read_text()
     in_place = not args.starter or Path(spec["path"]).stem == path.stem
-    spec["interface"] = {
+    frame = {
         "module": None if in_place else path.stem,
         "source": path.read_text(),
         "starter": Path(args.starter or path).read_text(),
         "tests": tests,
         "methods": args.method,
     }
+    if bindings is not None:
+        frame["state_bindings"] = state_binding_authoring.load_json(
+            Path(bindings).read_text()
+        )
+    if derive:
+        frame["derive_state_bindings"] = True
+    spec["interface"] = frame
 
 
 def _save(path, value):
@@ -83,9 +110,20 @@ def _valid_module(name):
 
 def _validate(spec, attempts):
     frame = spec["interface"]
-    fields = {"module", "source", "starter", "methods", "tests", "histories"}
+    fields = {
+        "module",
+        "source",
+        "starter",
+        "methods",
+        "tests",
+        "histories",
+        "state_bindings",
+        "derive_state_bindings",
+    }
     if not isinstance(frame, dict) or not {"module", "source", "starter"} <= frame.keys() <= fields:
         return "interface:fields"
+    if error := state_binding_authoring.option_error(frame):
+        return error
     if not all(isinstance(frame[k], str) and frame[k].strip() for k in ("source", "starter")):
         return "interface:source"
     path = Path(spec["path"])
@@ -105,6 +143,74 @@ def _validate(spec, attempts):
     if type(attempts) is not int or not 1 <= attempts <= 16:
         return "interface:attempts"
     return None
+
+
+def _derive_bound(prose, signatures, authored, bindings):
+    """Append literal cases in cover order without changing the receiver compiler's checks."""
+    if authored is not None and not isinstance(authored, list):
+        return state_contract.derive(prose, signatures, authored)
+    literal = bindings["histories"]
+    cases = [
+        (h["id"], i)
+        for h in bindings["contract"]["histories"]
+        for i in range(len(h["cases"]))
+    ]
+    witnesses = bindings["witnesses"]
+    chosen = bindings["policy"]["selected_histories"]
+    if (
+        not len(cases) == len(literal) == len(witnesses)
+        or any(
+            w["history"] != i or w["case"] != cases[i][1]
+            for i, w in enumerate(witnesses)
+        )
+        or any(i not in range(len(literal)) for i in chosen)
+    ):
+        return {
+            "outcome": "refused",
+            "code": "interface:binding_witness_mismatch",
+            "histories": [],
+            "detail": "Compiled witnesses do not correspond to the declared history cases.",
+        }
+    order = list(dict.fromkeys([*chosen, *range(len(literal))]))
+    semantics = state_contract.derive(
+        prose, signatures, [*(authored or []), *(literal[i] for i in order)]
+    )
+    if semantics["outcome"] != "ready":
+        return semantics
+    first = len(semantics["histories"]) - len(order)
+    mapped = []
+    lines = prose.splitlines()
+    for history, index in enumerate(order, first):
+        warrant = witnesses[index]
+        history_id, case = cases[index]
+        mapped.append(
+            {
+                **warrant,
+                "compiled_history": index,
+                "history": history,
+                "history_id": history_id,
+            }
+        )
+        for point in warrant["steps"]:
+            source = semantics["histories"][history]["steps"][point["step"]]["source"]
+            source.update(
+                kind="state_binding",
+                binding_history=history_id,
+                binding_witness=warrant["id"],
+                case=case,
+                step=point["id"],
+                clauses=[
+                    {"line": n, "text": lines[n - 1]} for n in point["source_lines"]
+                ],
+            )
+    semantics["state_bindings"] = {
+        **{
+            key: bindings[key]
+            for key in ("code", "basis", "contract", "policy", "authority")
+        },
+        "witnesses": mapped,
+    }
+    return semantics
 
 
 def _freeze_observer(folder):
@@ -169,7 +275,9 @@ def _measure(directory, spec, shape, semantics, source, python, observer):
     return result
 
 
-def _transition_basis(spec, shape, histories, python, observer_hashes):
+def _transition_basis(
+    spec, shape, histories, python, observer_hashes, *, binding_basis=None
+):
     frame = spec["interface"]
     frozen = {
         "path": spec["path"],
@@ -183,6 +291,8 @@ def _transition_basis(spec, shape, histories, python, observer_hashes):
         "interpreter": str(python or sys.executable),
         "observer": observer_hashes,
     }
+    if binding_basis is not None:
+        frozen["state_bindings"] = binding_basis
     return _hash(json.dumps(frozen, ensure_ascii=False, sort_keys=True))
 
 
@@ -194,9 +304,106 @@ def _keeps_obligations(receipt, inventory, passed):
     )
 
 
-def _measure_probe(directory, spec, shape, semantics, python, observer, source, number):
+def _binding_contradictions(directory, observations, semantics, digest, behavior_basis):
+    """Join observed rows to checked warrants, never to the authored case indices alone."""
+    binding = semantics.get("state_bindings")
+    if binding is None or observations["code"] != "interface:observed":
+        return []
+    contract = {h["id"]: h for h in binding["contract"]["histories"]}
+    points = {
+        f"history:{w['history']}:{p['step']}": (w, p)
+        for w in binding["witnesses"]
+        for p in w["steps"]
+    }
+    rows = observations["rows"]
+    if any(not isinstance(r, dict) or not isinstance(r.get("id"), str) for r in rows):
+        return []
+    if len({r["id"] for r in rows}) != len(rows):
+        return []
+    found = []
+    for row in rows:
+        point = points.get(row["id"])
+        if point is None or row.get("status") != "contradicted":
+            continue
+        witness, step = point
+        position = step["step"]
+        checked = semantics["histories"][witness["history"]]["steps"][position]
+        observed = row.get("observed")
+        if (
+            row.get("prefix_length") != position + 1
+            or json.dumps(row.get("step")) != json.dumps(checked)
+            or "expect" not in checked
+            or not isinstance(observed, dict)
+            or set(observed) not in ({"return"}, {"raises"}, {"unsupported_type"})
+            or json.dumps(observed, sort_keys=True)
+            == json.dumps(checked["expect"], sort_keys=True)
+        ):
+            continue
+        relation = contract[witness["history_id"]]["steps"][position]
+        found.append(
+            {
+                "id": row["id"],
+                "status": "contradicted",
+                "source_sha256": digest,
+                "behavior_basis": behavior_basis,
+                "binding_basis": binding["basis"],
+                "observation_standing": "unsupported_type"
+                if "unsupported_type" in observed
+                else "observed",
+                "expected": checked["expect"],
+                "observed": observed,
+                "source": checked["source"],
+                "witness": {
+                    **step,
+                    "history": witness["history"],
+                    "compiled_history": witness["compiled_history"],
+                    "history_id": witness["history_id"],
+                    "witness_id": witness["id"],
+                    "case": witness["case"],
+                },
+                "relation": relation.get("expect"),
+            }
+        )
+    if found:
+        _save(directory / "binding_contradictions.json", found)
+    return found
+
+
+def _binding_feedback(witnesses, *, current=True):
+    if not witnesses:
+        return ""
+    origin = (
+        "current editable source"
+        if current
+        else "rolled-back candidate, not the editable source"
+    )
+    return (
+        f"\nState binding contradictions ({origin}; observations, not proved causes):\n"
+        + json.dumps(witnesses, ensure_ascii=False, separators=(", ", ":"))
+    )
+
+
+def _measure_probe(
+    directory,
+    spec,
+    shape,
+    semantics,
+    python,
+    observer,
+    source,
+    number,
+    *,
+    behavior_basis=None,
+    binding_contradictions=None,
+):
     probe = directory / f"probe_{number:02d}"
     receipt = _measure(probe, spec, shape, semantics, source, python, observer)
+    if binding_contradictions is not None:
+        binding_contradictions.extend(
+            _binding_contradictions(
+                probe, receipt, semantics, _hash(source), behavior_basis
+            )
+        )
     return receipt, (probe / spec["path"]).resolve()
 
 
@@ -260,6 +467,33 @@ def _disposition(observations):
     return passed, ready
 
 
+def _binding_projection(binding):
+    if binding is None:
+        return ""
+    referenced = {
+        (w["history_id"], p["step"])
+        for w in binding["witnesses"]
+        for p in w["steps"]
+        if p["references"]
+    }
+    groups = []
+    for history in binding["contract"]["histories"]:
+        hid = history["id"]
+        events = []
+        for i, step in enumerate(history["steps"]):
+            if step.get("bindings") or (hid, i) in referenced:
+                events.append(
+                    {k: v for k, v in step.items() if v or k in {"id", "method"}}
+                )
+        groups.append({"id": hid, "cases": history["cases"], "events": events})
+    return (
+        "\nChecked state binding relations. Case keys give the typed values of input roles; each binding "
+        "names a value at a specific event boundary. References select those values, not the candidate's "
+        "private fields. Alternatives are hypotheses, not additional requirements.\n"
+        + json.dumps(groups, ensure_ascii=False, separators=(", ", ":"))
+    )
+
+
 def _message(spec, shape, semantics, source, feedback):
     sig = "\n".join(shape["signatures"].values())
     obligations = []
@@ -273,6 +507,7 @@ def _message(spec, shape, semantics, source, feedback):
             "\nMatched examples where inserting one call changes a later result "
             "(zero-based history and step indices):\n" + json.dumps(effects, ensure_ascii=False)
         )
+    relations = _binding_projection(semantics.get("state_bindings"))
     return [
         {
             "role": "system",
@@ -287,7 +522,7 @@ def _message(spec, shape, semantics, source, feedback):
         {
             "role": "user",
             "content": f"{spec['prose']}\n\nPublic declarations in scope:\n{sig}\n\n"
-            f"Checked contract to implement (each sequence starts with a fresh receiver):\n{json.dumps(obligations, ensure_ascii=False)}{comparisons}"
+            f"Checked contract to implement (each sequence starts with a fresh receiver):\n{json.dumps(obligations, ensure_ascii=False)}{comparisons}{relations}"
             f"\n\nCurrent editable module:\n{source}\n\n{feedback}\nSubmit methods for {shape['class_name']}.",
         },
     ]
@@ -379,7 +614,9 @@ def _coverage(folder, plan, spec, shape, semantics, source, python, observer, pa
         not isinstance(extended, dict)
         or not isinstance(extended.get("histories"), list)
         or json.dumps(extended["histories"][: len(old)]) != json.dumps(old)
-        or json.dumps(extended["histories"][len(old):]) != json.dumps(added)
+        or json.dumps(extended["histories"][len(old) :]) != json.dumps(added)
+        or json.dumps(extended.get("state_bindings"))
+        != json.dumps(semantics.get("state_bindings"))
     ):
         return record, None, "interface:coverage_basis_mismatch", "Planned histories do not extend the active histories exactly."
     record["history_count"]["after"] = len(extended["histories"])
@@ -497,11 +734,26 @@ def run(folder, result, model_key, chat, attempts, python):
     )
     if shape["outcome"] != "ready":
         return _failure(result, shape["code"], shape.get("detail"))
-    semantics = state_contract.derive(spec["prose"], shape["signatures"], frame.get("histories"))
-    if semantics["code"] == "state_contract:no_evidence" and "histories" not in frame:
-        from .state_proposal import derive_from_prose
+    prose, signatures = spec["prose"], shape["signatures"]
+    seated = state_binding_authoring.seat(
+        frame, prose, signatures, model_key, chat=chat
+    )
+    if seated is not None:
+        _write(folder, "state_binding_authoring", seated, result)
+        semantics = (
+            _derive_bound(prose, signatures, frame.get("histories"), seated)
+            if seated["outcome"] == "ready"
+            else {"histories": [], **seated}
+        )
+    else:
+        semantics = state_contract.derive(prose, signatures, frame.get("histories"))
+        if (
+            semantics["code"] == "state_contract:no_evidence"
+            and "histories" not in frame
+        ):
+            from .state_proposal import derive_from_prose
 
-        semantics = derive_from_prose(spec["prose"], shape["signatures"], model_key, chat=chat)
+            semantics = derive_from_prose(prose, signatures, model_key, chat=chat)
     _write(folder, "receiver_contract", {"interface": shape, "semantics": semantics}, result)
     if semantics["outcome"] != "ready":
         return _failure(result, semantics["code"], semantics.get("detail"))
@@ -513,9 +765,22 @@ def run(folder, result, model_key, chat, attempts, python):
     observer, result["observer_sha256"] = _freeze_observer(folder)
     learning = interface_transition.Learning()
     result["transition_learning"] = learning.receipts
-    frozen = _transition_basis(spec, shape, histories, python, result["observer_sha256"])
+    binding_basis = semantics.get("state_bindings", {}).get("basis")
+    behavior_basis = partial(
+        _transition_basis,
+        spec,
+        shape,
+        python=python,
+        observer_hashes=result["observer_sha256"],
+        binding_basis=binding_basis,
+    )
+    frozen = behavior_basis(histories)
     start = frame["starter"]
-    baseline = _measure(folder / "baseline", spec, shape, semantics, start, python, observer)
+    baseline_path = folder / "baseline"
+    baseline = _measure(baseline_path, spec, shape, semantics, start, python, observer)
+    active_bindings = _binding_contradictions(
+        baseline_path, baseline, semantics, _hash(start), frozen
+    )
     passed, ready = _disposition(baseline)
     if baseline["code"] != "interface:observed":
         return _failure(result, baseline["code"], baseline.get("detail"))
@@ -553,12 +818,22 @@ def run(folder, result, model_key, chat, attempts, python):
             record, covered, refusal, refusal_detail = _coverage(
                 folder, inquiry, spec, shape, semantics, start, python, observer, passed, inventory
             )
-            expanded_basis = (
-                _transition_basis(
-                    spec, shape, inquiry["semantics"]["histories"], python, result["observer_sha256"]
+            expanded_basis = frozen
+            covered_bindings = []
+            if covered is not None:
+                extended = inquiry["semantics"]
+                measured_basis = behavior_basis(extended["histories"])
+                covered_bindings = _binding_contradictions(
+                    folder / "coverage",
+                    covered,
+                    extended,
+                    digest,
+                    measured_basis,
                 )
-                if covered is not None and not refusal else frozen
-            )
+                if covered_bindings:
+                    record["binding_contradictions"] = covered_bindings
+                if not refusal:
+                    expanded_basis = measured_basis
             record["behavior_basis"] = {"prior": frozen, "active": expanded_basis}
             if refusal:
                 record["status"] = "refused"
@@ -573,6 +848,7 @@ def run(folder, result, model_key, chat, attempts, python):
                 frozen = expanded_basis
                 tried_scopes.clear()
                 current_measurement = covered
+                active_bindings = covered_bindings
                 passed, ready = _disposition(covered)
                 whole = receiver_specification.measure(histories, covered, source_sha256=digest)
                 coverage_path = folder / "coverage"
@@ -603,7 +879,13 @@ def run(folder, result, model_key, chat, attempts, python):
             "\nChecked consequences from exact probe sources: "
             + json.dumps(constraints, ensure_ascii=False)
         ) if constraints else ""
-        messages = _message(spec, shape, semantics, start, feedback + additional)
+        messages = _message(
+            spec,
+            shape,
+            semantics,
+            start,
+            feedback + _binding_feedback(active_bindings) + additional,
+        )
         prepare = partial(
             interface_calls.prepare, model_key, profile, spec, shape, semantics, messages,
             current_measurement, digest, thinking, whole=whole,
@@ -751,7 +1033,15 @@ def run(folder, result, model_key, chat, attempts, python):
             digest = _hash(source)
             entry.update(candidate=digest, methods=patch["methods"], repeated=digest in seen)
             seen.add(digest)
-            measured = _measure(directory / "candidate", spec, shape, semantics, source, python, observer)
+            candidate_dir = directory / "candidate"
+            measured = _measure(
+                candidate_dir, spec, shape, semantics, source, python, observer
+            )
+            candidate_bindings = _binding_contradictions(
+                candidate_dir, measured, semantics, digest, frozen
+            )
+            if candidate_bindings:
+                entry["binding_contradictions"] = candidate_bindings
             new, candidate_ready = _disposition(measured)
             decision = measured["code"]
             candidate_basis = receiver_specification.measure(histories, measured, source_sha256=digest)
@@ -774,17 +1064,38 @@ def run(folder, result, model_key, chat, attempts, python):
             )
             entry["transition"] = transition
             probe_selection = None
+            probe_bindings = []
             if not keep and transition["code"] == "interface:probe_mixed":
-                measure_probe = partial(_measure_probe, directory, spec, shape, semantics, python, observer)
+                measure_probe = partial(
+                    _measure_probe,
+                    directory,
+                    spec,
+                    shape,
+                    semantics,
+                    python,
+                    observer,
+                    behavior_basis=frozen,
+                    binding_contradictions=probe_bindings
+                    if binding_basis is not None
+                    else None,
+                )
                 experiment, probe_selection = interface_transition.investigate(
                     start, source, transition, frame=frame, class_name=shape["class_name"],
                     before=current_measurement, learning=learning, measure=measure_probe,
                     eligible=partial(_keeps_obligations, inventory=inventory, passed=passed),
                 )
+                if probe_bindings:
+                    experiment["binding_contradictions"] = probe_bindings
                 entry["experiment"] = experiment
             if keep:
-                passed, ready, start, selected = new, candidate_ready, source, directory / "candidate" / spec["path"]
+                passed, ready, start, selected = (
+                    new,
+                    candidate_ready,
+                    source,
+                    candidate_dir / spec["path"],
+                )
                 current_measurement = measured
+                active_bindings = candidate_bindings
                 whole = candidate_basis
                 _save(selected.parent / "specification_complexity.json", whole)
             pending = bool(inquiry["checks"]) and not coverage_checked
@@ -797,6 +1108,11 @@ def run(folder, result, model_key, chat, attempts, python):
                 else:
                     entry["next_action"] = "retain_progress"
                 probe_digest = _hash(start)
+                active_bindings = [
+                    point
+                    for point in probe_bindings
+                    if point["source_sha256"] == probe_digest
+                ]
                 seen.add(probe_digest)
                 whole = receiver_specification.measure(histories, current_measurement, source_sha256=probe_digest)
                 _save(selected.parent / "specification_complexity.json", whole)
@@ -829,6 +1145,7 @@ def run(folder, result, model_key, chat, attempts, python):
                 "Attribute observations describe this implementation only. Choose the method edits yourself."
                 + "\n"
                 + json.dumps(witness, ensure_ascii=False)
+                + ("" if keep else _binding_feedback(candidate_bindings, current=False))
             )
             feedback = behavioral_feedback
             was_construction = bool(entry.get("construction"))
