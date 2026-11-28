@@ -68,7 +68,8 @@ def _function_header(line, signatures):
             return None
     except state_contract._Refused:
         return None
-    return re.match(r"`?([A-Za-z_]\w*)", row).group(1)
+    match = re.match(r"`?([^\W\d]\w*)", row)
+    return match.group(1) if match else None
 
 
 def _clauses(prose, signatures):

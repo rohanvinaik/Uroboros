@@ -104,6 +104,12 @@ def test_malformed_inputs():
     assert receiver_inquiry.plan(PROSE, SIG, bad)["code"] == "receiver_inquiry:unsupported_input"
 
 
+def test_other_declared_unicode_method_does_not_interrupt_clause_reading():
+    signatures = {**SIG, "état": "def état(self) -> str:"}
+    prose = "- état(self) -> str:\n  Return the state.\n" + PROSE
+    assert receiver_inquiry.plan(prose, signatures, _sem(prose, signatures))["code"] == receiver_inquiry.READY
+
+
 def test_typed_ids_and_priority_name_required():
     sig = dict(SIG, submit_priority=SUBMIT.replace("job_id: str", "job_id: int"))
     prose = PROSE.replace('"b"', "7").replace('"a"', "3")
