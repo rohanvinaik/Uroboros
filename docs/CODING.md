@@ -278,6 +278,8 @@ For mixed-purpose modules, use named imports. Examples include `from json import
 
 In a receiver patch, put new imports before the method definitions. The patch checker reuses identical imports from the current module, including when a reply groups the names differently. New names still go through the import policy. If an import is refused, the next request names what to remove or which existing binding to preserve.
 
+Named in-memory operations also include `csv.reader`, `writer`, `DictReader` and `DictWriter` with `io.StringIO` or `BytesIO`; `base64.b64encode`, `b64decode` and their URL-safe variants; `hashlib.sha256` and `blake2b`; and `urllib.parse.urlsplit`, `parse_qs`, `quote` and `urlencode`. Use `from … import …` for these members.
+
 ### Read the complexity and repair decisions
 
 On a supplied-class build, open `RUN/specification_complexity.json` to see the finite contract that existed before writing began. Its policy changes one explicitly required outcome at one public call prefix. Each declared history is an available test. `full` gives the minimum number of those tests needed to distinguish the stated outcomes, or bounds with their search limit. `chosen_histories` names the witnesses. Supplemental Python tests keep their own results.

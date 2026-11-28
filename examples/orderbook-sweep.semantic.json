@@ -1,0 +1,164 @@
+{
+  "authority": {
+    "kind": "authored",
+    "source": "Price-time sweep fills at resting prices and the next resting bid determines the quote."
+  },
+  "contract": {
+    "format": "semantic.contract/1",
+    "id": "orderbook_crossing_sweep",
+    "roles": {
+      "top_bid": {
+        "sort": "int",
+        "domain": [
+          100
+        ]
+      },
+      "next_bid": {
+        "sort": "int",
+        "domain": [
+          99
+        ]
+      },
+      "best": {
+        "sort": "int",
+        "domain": [
+          99,
+          100
+        ]
+      }
+    },
+    "definitions": {},
+    "obligations": [
+      {
+        "id": "sweep_updates_best_bid",
+        "predicate": {
+          "op": "eq",
+          "args": [
+            {
+              "ref": "best"
+            },
+            {
+              "ref": "next_bid"
+            }
+          ]
+        },
+        "source": "After sell qty 3 at 98 sweeps b1 (qty 2 @ 100) and partially fills b2 (qty 2 @ 99), best_bid is 99."
+      }
+    ]
+  },
+  "policy": {
+    "format": "semantic.policy/1",
+    "sites": [
+      {
+        "id": "stale_top_bid",
+        "operator": "substitute_reference",
+        "owner": "obligation",
+        "name": "sweep_updates_best_bid",
+        "path": [
+          "args",
+          1
+        ],
+        "alternatives": "derive"
+      }
+    ]
+  },
+  "probes": [],
+  "experiments": [
+    {
+      "id": "multi_level_sweep",
+      "roles": [
+        "top_bid",
+        "next_bid"
+      ],
+      "output": "best",
+      "actions": [
+        {
+          "id": "b1",
+          "method": "add_order",
+          "requires": [],
+          "args": [
+            {
+              "literal": "b1"
+            },
+            {
+              "literal": "buy"
+            },
+            {
+              "ref": "top_bid"
+            },
+            {
+              "literal": 2
+            }
+          ]
+        },
+        {
+          "id": "b2",
+          "method": "add_order",
+          "requires": [
+            "b1"
+          ],
+          "args": [
+            {
+              "literal": "b2"
+            },
+            {
+              "literal": "buy"
+            },
+            {
+              "ref": "next_bid"
+            },
+            {
+              "literal": 2
+            }
+          ]
+        },
+        {
+          "id": "s1",
+          "method": "add_order",
+          "requires": [
+            "b2"
+          ],
+          "args": [
+            {
+              "literal": "s1"
+            },
+            {
+              "literal": "sell"
+            },
+            {
+              "literal": 98
+            },
+            {
+              "literal": 3
+            }
+          ],
+          "expect": {
+            "return": [
+              [
+                "b1",
+                "s1",
+                100,
+                2
+              ],
+              [
+                "b2",
+                "s1",
+                99,
+                1
+              ]
+            ]
+          }
+        },
+        {
+          "id": "bb",
+          "method": "best_bid",
+          "requires": [
+            "s1"
+          ],
+          "args": []
+        }
+      ],
+      "observe": "bb"
+    }
+  ]
+}

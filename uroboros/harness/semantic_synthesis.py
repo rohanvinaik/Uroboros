@@ -59,7 +59,7 @@ def _arguments(call):
 def _action(action, roles, language):
     common = {"id", "requires"}
     _require(
-        _fields(action, common | {"method", "args"}, {"kwargs", "capture", "when"})
+        _fields(action, common | {"method", "args"}, {"kwargs", "capture", "when", "expect"})
         or _fields(action, common | {"action", "handle", "path", "value"}, {"when"}),
         "Invalid action fields",
     )
@@ -78,6 +78,13 @@ def _action(action, roles, language):
                 _fields(term, {"literal"})
                 or _fields(term, {"ref"}) and type(term["ref"]) is str and term["ref"] in roles,
                 f"Expected a literal or a bound argument role at {name}",
+            )
+        if "expect" in action:
+            outcome = action["expect"]
+            _require(
+                _fields(outcome, {"return"})
+                or _fields(outcome, {"raises"}) and _identifier(outcome["raises"]),
+                f"Expected a literal outcome at {name}",
             )
     else:
         _require(_identifier(action["handle"]), f"Invalid handle at {name}")
@@ -162,6 +169,7 @@ def _protocol(experiment, language):
         type(observe) is str and observe in names and "method" in actions[names[observe]],
         "Observe must name a public call",
     )
+    _require("expect" not in actions[names[observe]], "The observed output comes from the contract")
     order = _ordered_actions(actions, names, captures)
     closure = {names[observe]}
     for index in reversed(order):
@@ -190,6 +198,8 @@ def _step(action, bindings):
     }
     if "capture" in action:
         step["capture"] = action["capture"]
+    if "expect" in action:
+        step["expect"] = deepcopy(action["expect"])
     return step
 
 

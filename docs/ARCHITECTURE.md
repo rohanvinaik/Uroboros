@@ -491,6 +491,30 @@ order-book replies reaches behavioral observation each time, retaining three
 passed obligations and revealing five contradictions. The replay uses archived
 replies with local inference disabled.
 
+#### Repeated rejections and compound receiver observations
+
+Detect a repeated rejected candidate on the same retained source and observation basis.
+Use the retained source's checked contradictions to plan a bounded method repair. Keep
+rollback and subset selection ahead of this route, and leave unavailable measurements
+outside it. Bind the handoff to the retained source, the failed comparison and its prior
+occurrence. Verify the actual scoped writer request with later replies withheld.
+
+A synthesized history can carry authored expectations on intermediate calls. Pass
+those expectations through seating and lowering to the existing receiver observer.
+The selected terminal result still comes from the relational planner. The Order Book
+sweep must check its trade rows and its final quote. Replay the archived false match
+and show which obligation prevents delivery. Admit the named in-memory standard-library
+operations through the shared decode and fill policy, with nearby unsupported members
+as controls. Run the full exact-tree gate after the focused checks and replay.
+
+In the Wave 12 Order Book replay, the fourth reply repeated the third candidate
+against the same retained source and observation. The fifth request constrained
+the writer to `best_ask`, `add_order` and `cancel`, with the reply withheld.
+Separately, the planner-selected sweep ran against the retained candidate from that
+replay. Its quote of 99 passed. Its empty sell result contradicted the two price-time
+fills. Put the published attachment in `interface.semantic` of a fresh framed Order Book
+brief to use both obligations. [Order Book sweep](../examples/orderbook-sweep.semantic.json)
+
 ## Reach goals
 
 ### Learn reusable coding strategies from checked runs

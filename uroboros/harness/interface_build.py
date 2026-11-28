@@ -602,6 +602,52 @@ def _repair_action(entry, ready, pending=False):
     return "reconsider_transition"
 
 
+def _repeated_rejection(entry, prior_attempts):
+    """Identify a checked rejection repeated on the same retained measurement."""
+    transition = entry["transition"]
+    checked = {"interface:probe_no_change", "interface:probe_loss", "interface:probe_mixed"}
+    if (
+        entry["code"] != "interface:observed"
+        or entry["selected"]
+        or transition["code"] not in checked
+        or entry["next_action"] == "inspect_missing_observation"
+    ):
+        return None
+    for previous in reversed(prior_attempts):
+        prior = previous.get("transition", {})
+        if (
+            previous.get("code") == "interface:observed"
+            and previous.get("selected") is False
+            and previous.get("next_action") != "inspect_missing_observation"
+            and prior.get("code") == transition["code"]
+            and all(prior.get(key) == transition[key] for key in (
+                "baseline", "candidate", "basis", "baseline_observation", "gained", "lost",
+            ))
+        ):
+            return previous["number"]
+    return None
+
+
+def _scoped_repair(entry, construction, basis, witness_basis, *, rejected_attempt=None):
+    """Record the source and evidence used for the next scoped wire request."""
+    scope = construction.get("scope") or [construction["method"]]
+    warrant = construction.get("warrant")
+    entry["next_action"] = "construct_scoped_repair"
+    entry["repair_move"] = {
+        "scope": list(scope),
+        "warrant": warrant,
+        "source_sha256": construction["source_sha256"],
+        "basis": basis,
+        "witness_basis": witness_basis,
+    }
+    if rejected_attempt is not None:
+        entry["repair_move"]["repeated_rejection"] = {
+            "prior_attempt": rejected_attempt,
+            "candidate_sha256": entry["candidate"],
+        }
+    return "\n" + json.dumps({"scoped_repair": scope, "warrant": warrant}, ensure_ascii=False)
+
+
 _DIRECTION = {
     "deliver": "The selected source satisfies the recorded obligations.",
     "check_open_coverage": "The selected source satisfies the recorded obligations. An authorized coverage check is still open.",
@@ -1429,18 +1475,7 @@ def run(folder, result, model_key, chat, attempts, python):
                     if repeated_contradiction:
                         construction = receiver_repair_move.prepare(start, shape, measured, tried_scopes)
                         if construction:
-                            entry["next_action"] = "construct_scoped_repair"
-                            entry["repair_move"] = {
-                                "scope": list(construction["scope"]) if "scope" in construction else [construction["method"]],
-                                "warrant": construction.get("warrant"),
-                                "source_sha256": digest,
-                                "basis": frozen,
-                                "witness_basis": whole["basis_sha256"],
-                            }
-                            behavioral_feedback += "\n" + json.dumps(
-                                {"scoped_repair": entry["repair_move"]["scope"], "warrant": construction.get("warrant")},
-                                ensure_ascii=False,
-                            )
+                            behavioral_feedback += _scoped_repair(entry, construction, frozen, whole["basis_sha256"])
                             feedback = behavioral_feedback
                         elif was_construction:
                             entry["next_action"] = "stop_for_repair_stall"
@@ -1453,6 +1488,17 @@ def run(folder, result, model_key, chat, attempts, python):
                             construction = interface_repair.next_construction(evidence, start, shape, tried_methods)
                     elif not entry["gained"]:
                         construction = interface_repair.next_construction(evidence, start, shape, tried_methods)
+                else:
+                    rejected_attempt = _repeated_rejection(entry, result["attempts"][:-1])
+                    if rejected_attempt is not None:
+                        construction = receiver_repair_move.prepare(start, shape, current_measurement, tried_scopes)
+                        if construction:
+                            # Keep the retained witness as the warrant. The rejected
+                            # draft already has its own evidence in the attempt.
+                            feedback = behavioral_feedback + _scoped_repair(
+                                entry, construction, frozen, whole["basis_sha256"],
+                                rejected_attempt=rejected_attempt,
+                            )
         _save(directory / "decision.json", entry)
     if not ready:
         return _failure(

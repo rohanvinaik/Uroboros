@@ -338,8 +338,12 @@ FILL_IMPORTS = frozenset({
 
 # The writer may bind these names directly without opening the entire module's API.
 FILL_IMPORT_MEMBERS = {
+    "base64": frozenset({"b64encode", "b64decode", "urlsafe_b64encode", "urlsafe_b64decode"}),
+    "csv": frozenset({"reader", "writer", "DictReader", "DictWriter"}),
     "datetime": frozenset({"timedelta"}),
     "enum": frozenset({"Enum", "IntEnum", "StrEnum", "auto", "unique"}),
+    "hashlib": frozenset({"sha256", "blake2b"}),
+    "io": frozenset({"StringIO", "BytesIO"}),
     "json": frozenset({"dumps", "loads", "JSONDecodeError"}),
     "operator": frozenset({"add", "and_", "eq", "floordiv", "ge", "gt", "index", "itemgetter", "le", "lt", "mod", "mul", "ne", "neg", "or_", "sub", "truediv", "xor"}),
     "string": frozenset({"ascii_letters", "ascii_lowercase", "ascii_uppercase", "digits", "hexdigits", "octdigits", "printable", "punctuation", "whitespace"}),
@@ -348,6 +352,7 @@ FILL_IMPORT_MEMBERS = {
         "Hashable", "Iterable", "Iterator", "List", "Literal", "Mapping", "MutableMapping", "Never",
         "NoReturn", "Optional", "Self", "Sequence", "Set", "Tuple", "Type", "Union", "cast",
     }),
+    "urllib.parse": frozenset({"urlsplit", "parse_qs", "quote", "urlencode"}),
 }
 
 _IDENT = r"[A-Za-z_][A-Za-z0-9_]*"

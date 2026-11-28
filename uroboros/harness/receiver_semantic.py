@@ -143,6 +143,8 @@ def history(plan):
         }
         if "capture" in step:
             call["capture"] = deepcopy(step["capture"])
+        if index < point and "expect" in step:
+            call["expect"] = deepcopy(step["expect"])
         steps.append(call)
     steps[-1]["expect"] = {"return": deepcopy(probe["expected"])}
     prefix = {"steps": steps}
@@ -266,8 +268,9 @@ def _unreached(scope, steps):
 
 
 def _unreached_probe(probe):
-    point = probe["execution"]["point"]
-    return _unreached(f"probe:{probe['id']}", [{}] * point + [{"expect": None}])
+    execution = probe["execution"]
+    prefix = execution["history"]["steps"][:execution["point"]]
+    return _unreached(f"probe:{probe['id']}", [*prefix, {"expect": None}])
 
 
 def _history_rows(actual, histories, behavior_basis):

@@ -60,6 +60,32 @@ def test_repeat_can_reopen_a_single_construction_with_its_own_budget(tmp_path):
         assert saved["sigma"]["sigma"] is not None
 
 
+def test_rejected_source_repeat_scopes_repair_to_the_retained_measurement(tmp_path):
+    payloads = []
+    starter = STARTER.replace("return len(label)", "self.outbox.append(label)\n        return len(label)")
+    starter = starter.replace("return self.display", 'return ""')
+
+    def writer(_endpoint, payload, _timeout, _api):
+        payloads.append(payload)
+        if "format" in payload:
+            return json.dumps({"body": "return self.display"}), {}
+        return 'def read(self): return "lime"', {}
+
+    result = run_spec(tmp_path / "run", writer, starter=starter, attempts=3)
+    assert result["outcome"] == "checked_histories", result["residuals"]
+    first, repeated, resolved = result["attempts"]
+    assert first["selected"] is repeated["selected"] is False
+    assert first["candidate"] == repeated["candidate"] != repeated["baseline"]
+    assert "format" not in payloads[1]
+    assert repeated["next_action"] == "construct_scoped_repair"
+    move = repeated["repair_move"]
+    assert move["source_sha256"] == repeated["baseline"] == resolved["baseline"]
+    assert move["repeated_rejection"] == {"prior_attempt": 1, "candidate_sha256": first["candidate"]}
+    assert "history:1:2" in payloads[2]["messages"][-1]["content"]
+    assert resolved["construction"]["scope"] == ["read"]
+    assert resolved["selected"] and not resolved["lost"]
+
+
 def test_source_findings_reach_subsequent_writer_and_never_replace_behavior(tmp_path):
     prompts = []
 

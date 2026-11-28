@@ -672,8 +672,11 @@ declares exactly `id, roles, output, actions, observe` and optional `construct`.
 list of distinct finite contract roles to bind. `output` is an unbound role. `observe` names
 the terminal public call whose return is read. An action has `id`, `requires` (action IDs)
 and either `method, args`, optional `kwargs, capture`, or the handle action fields below.
-An action can also have a Boolean `when` term. Argument terms are exact `literal` or bound
-`ref` leaves. `construct` is the original literal history constructor, if needed.
+An action can also have a Boolean `when` term. A public call before the observed point
+can carry an authored `expect` with a literal `return` or named `raises` outcome. The
+observer checks those outcomes along with the terminal result derived by the planner.
+Argument terms are exact `literal` or bound `ref` leaves. `construct` is the original
+literal history constructor, if needed.
 
 Compute the dependency closure of the observed call, reject cycles and unknown dependencies,
 and order it topologically with declared-order ties. Ground the arguments on the finite

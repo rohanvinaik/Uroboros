@@ -237,6 +237,32 @@ def _assert_needs_repair(code, result, out, requests, scope):
     assert not (attempt_path / "candidate").exists()
 
 
+def test_synthesized_sweep_checks_the_fills_when_the_final_quote_matches(tmp_path, monkeypatch):
+    frame = _read(Path(__file__).parents[1] / "examples" / "orderbook-sweep.semantic.json")
+    source = """class OrderBook:
+    def add_order(self, oid, side, price, qty):
+        return []
+    def best_bid(self):
+        return 99
+"""
+    requests = _withhold_reply(monkeypatch)
+    prose = "add_order('b0', 'buy', 99, 1) returns []\nbest_bid() returns 99"
+    code, result, out = _build(tmp_path, "sweep", prose, source, frame)
+    assert code == 1 and result["outcome"] == "refused"
+    [attempt] = result["attempts"]
+    assert attempt["code"] == "interface:transport_unavailable"
+    assert attempt["construction"]["scope"] == ["add_order"]
+    assert requests[0]["format"]["required"] == ["body"]
+    question = _read(out / "semantic_question_01.json")
+    assert question["plan"]["selected"]["expected"] == 99
+    assert question["checked"]["action"] == "repair"
+    observations = _read(out / "semantic_observations_01" / "observations.json")["rows"]
+    fill, quote = observations[-2:]
+    assert fill["step"]["expect"] == {"return": [["b1", "s1", 100, 2], ["b2", "s1", 99, 1]]}
+    assert fill["status"] == "contradicted" and fill["observed"] == {"return": []}
+    assert quote["status"] == "passed" and quote["observed"] == {"return": 99}
+
+
 def test_synthesized_lifetime_histories_change_the_next_real_request(
     tmp_path, monkeypatch
 ):

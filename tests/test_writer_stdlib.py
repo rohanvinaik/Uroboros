@@ -103,6 +103,58 @@ def test_filesystem_imports_still_refused_at_each_boundary(statement):
     assert result["code"] == "interface:import" and "source" not in result
 
 
+@pytest.mark.parametrize(
+    ("imports", "expression", "examples"),
+    [
+        ("from csv import DictReader\nfrom io import StringIO", "list(DictReader(StringIO(value)))",
+         [("name,age\nJoe,25\n", [{"name": "Joe", "age": "25"}]), ("name,age\n", [])]),
+        ("from io import BytesIO", "BytesIO(value.encode()).getvalue().hex()", [("hello", "68656c6c6f"), ("", "")]),
+        ("from base64 import urlsafe_b64encode", "urlsafe_b64encode(value.encode()).decode()",
+         [("hello", "aGVsbG8="), ("", "")]),
+        ("from hashlib import sha256", "sha256(value.encode()).hexdigest()[:8]", [("abc", "ba7816bf"), ("", "e3b0c442")]),
+        ("from urllib.parse import parse_qs", "parse_qs(value)",
+         [("q=hello+world", {"q": ["hello world"]}), ("q=%E2%98%83", {"q": ["☃"]})]),
+    ],
+)
+def test_named_in_memory_imports_reach_both_writers(imports, expression, examples, tmp_path):
+    opened, reply = _open_contract()
+    additions = [statement_node(statement) for statement in imports.splitlines()]
+    assert _holds(additions, import_schema(opened)) == ""
+    assert contract.fill(opened, "polarity", {**reply, "imports": additions})[0] == "filled"
+
+    if detective.sandbox_state() != "sandboxed":
+        pytest.skip("requires the candidate sandbox")
+    declaration = "class Transform:\n    def apply(self, value): pass"
+    spec = {
+        "path": "transform.py",
+        "prose": "\n".join(f"apply({given!r}) returns {expected!r}" for given, expected in examples),
+        "interface": {"module": None, "source": declaration, "starter": declaration},
+    }
+    edit = f"{imports}\ndef apply(self, value): return {expression}"
+    result = build.build(spec, tmp_path / "run", "qwen3.5-4b", interface_attempts=1, chat=lambda *args: (edit, {}))
+    assert result["outcome"] == "checked_histories", result
+    assert result["observations_passed"] == len(examples)
+
+
+@pytest.mark.parametrize(
+    "statement",
+    [
+        "import io", "from io import FileIO", "from csv import register_dialect",
+        "from hashlib import file_digest", "from base64 import encode",
+        "import urllib.parse", "from urllib import request",
+    ],
+)
+def test_adjacent_stdlib_imports_stay_outside_the_named_subset(statement):
+    opened, reply = _open_contract()
+    node = statement_node(statement)
+    assert _holds([node], import_schema(opened)) != ""
+    assert contract.fill(opened, "polarity", {**reply, "imports": [node]})[0].startswith(
+        "bad_reply:imports[0]:unlisted:"
+    )
+    result = interface_shape.apply_patch(DECLARATION, DECLARATION, None, statement + "\ndef value(self): return 1")
+    assert result["code"] == "interface:import" and result["reason"].startswith("unlisted:")
+
+
 def test_used_deepcopy_alias_survives_generation_and_classic_render():
     opened, reply = _open_contract()
     import_alias = statement_node("from copy import deepcopy as detach")
