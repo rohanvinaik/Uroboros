@@ -624,6 +624,14 @@ def restatement(compiled: dict) -> str:
         lines.append("  " + EFFECTS.format(named="; ".join(f"after.{name} is the object passed as {name}" for name in after)))
     if any(_reads(ast.parse(r["holds"], mode="eval")) & set(contracts.RELATION_NAMES) for r in compiled["relations"]):
         lines.append("  SILENT marks a case the premises leave open, a question for the teacher; refuses(f, ...) is whether f's premises refuse that call.")
+    lines += unexpressed_lines(compiled)
+    return "\n".join(lines) + "\n"
+
+
+def unexpressed_lines(compiled: dict) -> list:
+    """Each obligation the premises cannot decide, with where it is held and the code of the intent test it cites: the
+    lines shared by the legacy ``restatement`` (whose bytes ``digest`` hashes) and the review view (``premises_review``)."""
+    lines: list = []
     for item in compiled.get("unexpressed") or []:
         lines.append(f"  Not decided by these premises, which can decide only what a call returns or raises: {json.dumps(item['clause'], ensure_ascii=False)}. It is held by {item['held_by']}.")
         if item.get("test") and item.get("code") is None:
@@ -631,7 +639,7 @@ def restatement(compiled: dict) -> str:
         elif item.get("test"):
             lines.append(f"    The intent test {item['test']}, as it runs (and what of the intent tests it reaches):")
             lines += [f"      {line}" if line else "" for line in item["code"].splitlines()]
-    return "\n".join(lines) + "\n"
+    return lines
 
 
 def _relation_words(relation: dict) -> str:

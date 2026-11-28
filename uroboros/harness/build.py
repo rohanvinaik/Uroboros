@@ -44,7 +44,16 @@ import hashlib
 import json
 from pathlib import Path
 
-from . import authoring, confirmation, contract, line, local_calls, premises, repair
+from . import (
+    authoring,
+    confirmation,
+    contract,
+    line,
+    local_calls,
+    premises,
+    premises_review,
+    repair,
+)
 
 REVIEW_FORM = {
     "type": "object",
@@ -280,6 +289,19 @@ def _review_callable(folder, result, model_key, prompt, compiled, chat, project)
     return None
 
 
+def _review_receipt(call: dict, restatement: str, view: str) -> dict:
+    """What the confirmation's reviewer saw, bound to the admitted call: the view's hash, the canonical restatement's
+    hash (the digest the confirmation records), and the hash of the exact wire content that call was given. The wire
+    request itself stays in ``calls`` under the same identity."""
+    try:
+        wire = call["request"]["payload"]["messages"][0]["content"]
+        wired = hashlib.sha256(wire.encode()).hexdigest()
+    except (KeyError, IndexError, TypeError, AttributeError):
+        wired = None
+    return {"mode": premises_review.MODE, "view_sha256": hashlib.sha256(view.encode()).hexdigest(),
+            "restatement_sha256": hashlib.sha256(restatement.encode()).hexdigest(), "wire_sha256": wired}
+
+
 def _confirm(folder: Path, result: dict, draft: dict, model_key: str, chat, *, project: dict | None = None) -> dict | None:
     if project is not None and not _confirmed_project_review(result, project):
         result["residuals"].append(_residual("project:confirmation_review_unverified", "Callable review requires independent whole-project confirmation."))
@@ -290,19 +312,21 @@ def _confirm(folder: Path, result: dict, draft: dict, model_key: str, chat, *, p
         if isinstance(compiled, str):
             result["residuals"].append(_residual(compiled, "the proposed premises did not compile", qualname))
             return None
-        restatement = premises.restatement(compiled)
+        restatement = premises.restatement(compiled)  # the canonical text premises.digest hashes; never shown for review
+        view = premises_review.view(compiled)
         if project is None:
-            prompt = confirmation.request(result["original"], result["spec"], qualname, restatement)
+            prompt = confirmation.request(result["original"], result["spec"], qualname, view, view=True)
             review = _review(folder, result, model_key, "build_confirm", prompt, compiled["authored"], chat, qualname)
             attribution = "independent local comparison with supplied intent"
         else:
-            prompt = confirmation.project_request(result["spec"], qualname, restatement, project)
+            prompt = confirmation.project_request(result["spec"], qualname, view, project, view=True)
             review = _review_callable(folder, result, model_key, prompt, compiled, chat, project)
             attribution = "independent local comparison with approved project callable"
         if review is None:
             return None
         status, updated = premises.confirm(confirmed, qualname, attribution, review["identity"])
-        result["confirmations"].append({"function": qualname, "outcome": status, "identity": review["identity"], "restatement": restatement, "reason": review["value"]["reason"]})
+        result["confirmations"].append({"function": qualname, "outcome": status, "identity": review["identity"], "restatement": restatement,
+                                        "reason": review["value"]["reason"], "review": _review_receipt(review, restatement, view)})
         _write(folder, "confirmations", result["confirmations"], result)
         if status != "confirmed":
             result["residuals"].append(_residual(status, "premise confirmation was not admitted", qualname))

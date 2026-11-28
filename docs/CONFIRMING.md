@@ -17,6 +17,14 @@ The automated `uroboros build` path uses the fixed `INSTRUCTIONS` and `request` 
 
 A local abstention remains a recorded residual. Changing a communication defect means changing the shared, neutral surface with tests and retaining the previous result; it never means relabelling that result as confirmation.
 
+The transfer stress runs exposed two ways the confirmation sheet can blur semantic roles. The input domain restricts where the requirements apply. Recording a call outside that domain is harness behavior. A guard can also make one relation inapplicable while another clause settles the same input. The review surface must present the domain, the required behavior, and each clause’s applicability with distinct roles. Verify the actual confirmation request on both archived briefs, preserve the original compiled meaning, and keep prior confirmations valid under their recorded digest. A fresh comparison still decides whether any scope, guard, outcome or refusal is warranted by the brief.
+
+The automated path sends a review view derived directly from the compiled premises. It presents input types and the declared domain under input scope. Each behavioral clause presents its condition, what it requires, and the brief text it came from. A definition with a silent region applies where its guard holds and the silent predicate is false. The sheet retains explicit refusals, closed outcome sets, return requirements and cited test code. [Review renderer](../uroboros/harness/premises_review.py)
+
+The canonical text is still `premises.restatement(compiled)`. Existing confirmations remain bound to its digest. New automated confirmations record that same digest and also record the review mode and the digests of the view and exact wire content. The saved request and confirmation share the reviewer’s call identity. Project reviews ground quotations in the view the reviewer received. The 12 checked-in confirmed example functions retained the same digest, confirmer and standing in the compatibility check.
+
+The builders `confirmation.request` and `confirmation.project_request` accept `view=True` with the derived review text. Their default retains the legacy presentation for callers such as the interactive sheet. A change to the canonical restatement still requires confirmation of the changed text.
+
 ```sh
 uv run python scripts/confirmation_sheet.py --out "$(mktemp -d)"            # every example
 uv run python scripts/confirmation_sheet.py --out DIR examples/pairs.form.json  # chosen forms

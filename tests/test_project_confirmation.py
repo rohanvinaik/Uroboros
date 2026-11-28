@@ -26,6 +26,7 @@ from uroboros.harness import (
     local_calls,
     module_project,
     premises,
+    premises_review,
     project_translation,
 )
 
@@ -170,7 +171,11 @@ def test_sealed_control_11_unsupported_objection_gets_one_fresh_comparison(tmp_p
     a, b = wire_request(questioned), wire_request(repeated)
     assert a["sheet"] == b["sheet"]
     assert old_sheet["supplied_intent"] == a["sheet"]["supplied_intent"]
-    assert old_sheet["restatement"] == a["sheet"]["restatement"]
+    # The archived confirmer read the legacy restatement; the same compiled premises now reach the reviewer as the
+    # review view, while the legacy text stays the canonical one confirmations are recorded against.
+    compiled = premises.compile_premises(json.loads((current / "draft.json").read_text())["contract"], "charge")
+    assert old_sheet["restatement"] == premises.restatement(compiled)
+    assert a["sheet"]["restatement"] == premises_review.view(compiled) and a["sheet"]["review_mode"] == premises_review.MODE
     assert "review_question" not in a and b["review_question"]
     assert questioned["identity"] != repeated["identity"] and questioned["value"] == unsupported
     finding = record["unsupported_callable_objections"][0]
@@ -178,6 +183,7 @@ def test_sealed_control_11_unsupported_objection_gets_one_fresh_comparison(tmp_p
                        "quote": "ValueError", "code": "project:callable_quote_absent"}
     if expected == "project:ready":
         assert record["confirmations"][0]["identity"] == repeated["identity"]
+        assert record["confirmations"][0]["restatement"] == old_sheet["restatement"]
         assert len(record["confirmations"]) == 2
     else:
         assert not record["confirmations"] and len(record["calls"]) == 4
