@@ -11,6 +11,8 @@ Run both sittings with an installed Uroboros development environment, the local 
 
 Use `--task integer_container` or `--task in_memory_database` for a single fresh sitting. Add `--prepare` for a local check of the first unlocked brief and invocations without calling a model.
 
+To continue a sitting that passed level three, [`continue_checkpoint.py`](continue_checkpoint.py) takes `--practice`, `--task`, `--out` and `--prior`, the original sitting directory in place. It rechecks the prior receipts and that level three's selected source is the native, locally selected candidate, regrades the same bytes through the ordinary unlocks, and then starts level four from them. With `--prepare` it stops before any build: it records `prepared` and level four's invocation under `--out` and runs no model. Receipts record absolute paths, so an extracted archive copy is refused. [Tests](test_continue_checkpoint.py) run against the original frozen Integer Container sitting and skip when it or the replica is absent.
+
 ## Evidence at each level
 
 1. The driver saves the level's complete prose and supplied example tables. The interface is the original locked file. It takes the active method names from the published signatures in the unlocked requirements. It supplies the scored test files that the practice editor has already unlocked; each test file and the interface are checked byte-for-byte against their originals.

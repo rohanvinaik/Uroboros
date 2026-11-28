@@ -6,3 +6,4 @@ __pycache__/
 .wesker/
 .pytest_cache/
 .lintgate/
+.DS_Store
