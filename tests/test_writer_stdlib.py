@@ -13,10 +13,12 @@ LIBRARY_EXAMPLES = {
     "struct": ("library.pack('>H', value).hex()", [(258, "0102"), (255, "00ff")]),
     "array": ("library.array('i', value).count(3)", [([3, 2, 3], 2), ([], 0)]),
     "difflib": ("library.get_close_matches(value, ['red', 'blue'], n=1)", [("reed", ["red"]), ("xyz", [])]),
+    "fnmatch": ("library.fnmatchcase(value, 'a*')", [("apple", True), ("Apple", False)]),
     "graphlib": (
         "list(library.TopologicalSorter(value).static_order())",
         [({"end": ["start"]}, ["start", "end"]), ({"middle": ["before"], "after": ["middle"]}, ["before", "middle", "after"])],
     ),
+    "heapq": ("library.nsmallest(2, value)", [([5, 3, 1], [1, 3]), ([], [])]),
     "ipaddress": ("library.ip_network(value).num_addresses", [("192.0.2.0/30", 4), ("2001:db8::/127", 2)]),
     "numbers": ("isinstance(value, library.Integral)", [(3, True), (3.5, False)]),
     "textwrap": ("library.wrap(value, width=5)", [("one two", ["one", "two"]), ("short", ["short"])]),

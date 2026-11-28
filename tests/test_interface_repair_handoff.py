@@ -82,3 +82,24 @@ def test_source_findings_reach_subsequent_writer_and_never_replace_behavior(tmp_
         assert "F821" in prompts[0] and "missing_value" in prompts[0]
     else:
         assert lint["standing"] in {"unavailable", "incomplete"}
+
+
+@pytest.mark.parametrize(
+    ("statement", "correction"),
+    [
+        ("import pathlib", "Remove the new import of pathlib."),
+        ("import re as len", "Keep the existing binding of len."),
+    ],
+)
+def test_import_refusal_gives_the_next_writer_the_applicable_correction(tmp_path, statement, correction):
+    payloads = []
+
+    def writer(endpoint, payload, timeout, api):
+        payloads.append(payload)
+        edit = "def post(self, label):\n    self.outbox.append(label)\n    return len(label)"
+        return (statement + "\n" + edit if len(payloads) == 1 else edit), {}
+
+    result = run_spec(tmp_path / "run", writer, attempts=2)
+    assert result["outcome"] == "checked_histories", result
+    assert result["attempts"][0]["code"] == "interface:import"
+    assert correction in payloads[1]["messages"][-1]["content"]

@@ -332,7 +332,7 @@ BODY_EXCLUDES = ("Import", "ImportFrom")
 # to escape it, so that process runs inside the operating system's sandbox (``detective.sandboxed``).
 FILL_IMPORTS = frozenset({
     "array", "binascii", "bisect", "cmath", "collections", "colorsys", "copy",
-    "decimal", "difflib", "fractions", "functools", "graphlib", "heapq", "ipaddress",
+    "decimal", "difflib", "fnmatch", "fractions", "functools", "graphlib", "heapq", "ipaddress",
     "itertools", "math", "numbers", "re", "statistics", "struct", "textwrap", "unicodedata",
 })
 

@@ -272,9 +272,11 @@ A mixed edit can improve one public history and undo another. Use the selected p
 
 ### Standard-library imports in a writer proposal
 
-The writer may add ordinary imports for copying (`copy`), numeric and binary values (`array`, `binascii`, `cmath`, `colorsys`, `decimal`, `fractions`, `math`, `numbers`, `statistics`, `struct`), data structures and algorithms (`bisect`, `collections`, `functools`, `graphlib`, `heapq`, `ipaddress`, `itertools`) and text (`difflib`, `re`, `textwrap`, `unicodedata`). The same vocabulary covers a module fill and a supplied class. For example, a writer can choose `from copy import deepcopy` to isolate nested mutable data across calls. The behavioral contract establishes whether the resulting copy has the required semantics. Imports supplied by the contract author retain their original authority.
+The writer may add ordinary imports for copying (`copy`), numeric and binary values (`array`, `binascii`, `cmath`, `colorsys`, `decimal`, `fractions`, `math`, `numbers`, `statistics`, `struct`), data structures and algorithms (`bisect`, `collections`, `functools`, `graphlib`, `heapq`, `ipaddress`, `itertools`) and text (`difflib`, `fnmatch`, `re`, `textwrap`, `unicodedata`). The same vocabulary covers a module fill and a supplied class. For example, a writer can choose `from copy import deepcopy` to isolate nested mutable data across calls. The behavioral contract establishes whether the resulting copy has the required semantics. Imports supplied by the contract author retain their original authority.
 
 For mixed-purpose modules, use named imports. Examples include `from json import loads, dumps`, `from datetime import timedelta`, `from operator import itemgetter`, `from string import ascii_lowercase`, `from enum import IntEnum` and `from typing import Optional, Union`. Aliases are supported. The decoder and post-generation checker use the same tables in [the contract module](../uroboros/harness/contract.py). The supplied class keeps its declared header when the writer uses an equivalent spelling of a union in a proposed method.
+
+In a receiver patch, put new imports before the method definitions. The patch checker reuses identical imports from the current module, including when a reply groups the names differently. New names still go through the import policy. If an import is refused, the next request names what to remove or which existing binding to preserve.
 
 ### Read the complexity and repair decisions
 

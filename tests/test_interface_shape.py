@@ -421,3 +421,21 @@ def test_equivalence_never_rewrites_the_selected_baseline_or_a_new_helpers_signa
 def test_import_refusal_reports_the_exact_binding_or_policy_reason(statement, reason):
     result = patch(statement + "\ndef take(self): return None")
     assert result == {"outcome": "refused", "code": "interface:import", "detail": statement, "reason": reason}
+
+
+def test_regrouped_imports_keep_the_existing_bindings_and_check_new_members():
+    starter = "from typing import Optional, List\nclass Record:\n    def value(self): pass"
+    body = "\ndef value(self): return 1"
+    result = apply_patch(starter, starter, None, "from typing import Optional, Tuple\nimport heapq" + body)
+    assert result["outcome"] == "written", result
+    assert [ast.unparse(n) for n in ast.parse(result["source"]).body[:-1]] == [
+        "from typing import Optional, List",
+        "from typing import Tuple",
+        "import heapq",
+    ]
+    for statement, reason in (
+        ("from typing import Optional, get_type_hints", "unlisted:typing.get_type_hints"),
+        ("from typing import Optional, Tuple as List", "bound:List"),
+    ):
+        rejected = apply_patch(starter, starter, None, statement + body)
+        assert rejected["reason"] == reason and "source" not in rejected

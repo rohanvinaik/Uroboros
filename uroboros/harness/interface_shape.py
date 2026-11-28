@@ -416,9 +416,16 @@ def _signature_imports(shape, edited, additions):
     return bindings
 
 
+def _import_key(node, alias):
+    """Identify one import independently of its grouping with other names."""
+    if isinstance(node, ast.ImportFrom):
+        return node.level, node.module, alias.name, alias.asname
+    return None, None, alias.name, alias.asname
+
+
 def _write_patch(raw, shape):
     existing_imports = [n for n in shape.tree.body if isinstance(n, (ast.Import, ast.ImportFrom))]
-    known = {ast.unparse(n) for n in existing_imports}
+    known = {_import_key(n, a) for n in existing_imports for a in n.names}
     bound = {a.asname or a.name.split(".")[0] for n in existing_imports for a in n.names}
     bound.update({shape.target.name, *vars(builtins)})
     additions = []
@@ -428,18 +435,21 @@ def _write_patch(raw, shape):
             continue
         if isinstance(node, (ast.Import, ast.ImportFrom)):
             spelling = ast.unparse(node)
-            if spelling not in known:
-                aliases = [a.asname or a.name.split(".")[0] for a in node.names]
-                verdict = contract._import_verdict(node, "", bound)
-                if "*" in aliases:
-                    verdict = "wildcard"
-                elif len(set(aliases)) != len(aliases):
-                    verdict = "duplicate_alias:" + next(alias for alias in aliases if aliases.count(alias) > 1)
-                if verdict != "ok":
-                    raise _Refusal("import", spelling, reason=verdict)
-                additions.append(node)
-                known.add(spelling)
-                bound.update(aliases)
+            aliases = [a.asname or a.name.split(".")[0] for a in node.names]
+            if "*" in aliases:
+                raise _Refusal("import", spelling, reason="wildcard")
+            if len(set(aliases)) != len(aliases):
+                duplicate = next(alias for alias in aliases if aliases.count(alias) > 1)
+                raise _Refusal("import", spelling, reason=f"duplicate_alias:{duplicate}")
+            node.names = [a for a in node.names if _import_key(node, a) not in known]
+            if not node.names:
+                continue
+            verdict = contract._import_verdict(node, "", bound)
+            if verdict != "ok":
+                raise _Refusal("import", spelling, reason=verdict)
+            additions.append(node)
+            known.update(_import_key(node, a) for a in node.names)
+            bound.update(a.asname or a.name.split(".")[0] for a in node.names)
             continue
         if not isinstance(node, ast.FunctionDef):
             raise _Refusal("patch_member", type(node).__name__)

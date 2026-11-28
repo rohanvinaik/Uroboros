@@ -472,6 +472,25 @@ Specification Complexity, SSL, and TrialLedger. Completion requires a public-ent
 replay in which the checked consequence changes the controller's decision with later writer
 replies withheld.
 
+#### Receiver patch import refusals
+
+Replay the wildcard and order-book stress patches against their recorded baselines. Both
+stopped before behavioral observation. The wildcard needs an admitted text-matching module.
+The order-book patches repeat part of a grouped import already present on the baseline.
+Check each newly proposed import binding independently of identical bindings already present.
+Preserve the existing declarations and import order, and continue to refuse new names from
+outside the policy and attempts to bind an existing name to a different import. Send the
+corresponding correction to the writer when a refusal remains.
+
+On the archived eleven-run pass, all five wildcard import refusals were
+`unlisted:fnmatch`. All five order-book refusals were `bound:Optional` on the
+regrouped `typing` statement. `heapq` was already allowed. All ten replies now
+compile against their exact recorded baselines. Replaying the first two wildcard
+replies through `build` passes all eight observed obligations. Replaying all six
+order-book replies reaches behavioral observation each time, retaining three
+passed obligations and revealing five contradictions. The replay uses archived
+replies with local inference disabled.
+
 ## Reach goals
 
 ### Learn reusable coding strategies from checked runs

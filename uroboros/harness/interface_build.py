@@ -1237,6 +1237,12 @@ def run(folder, result, model_key, chat, attempts, python):
                 behavioral_feedback + f"\nThe latest reply could not fill the methods: {patch}. "
                 "That reply produced no new behavioral observation. Edit the supplied baseline."
             )
+            if patch["code"] == "interface:import":
+                cause, _, name = patch["reason"].partition(":")
+                if cause == "unlisted":
+                    feedback += f"\nRemove the new import of {name}. Use an available import or Python built-ins."
+                elif cause == "bound":
+                    feedback += f"\nKeep the existing binding of {name}. For a different import, choose a fresh alias."
             if construction is None:
                 construction = receiver_repair_move.prepare_patch_reissue(start, shape, patch["code"])
                 if construction:
