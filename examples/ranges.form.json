@@ -330,6 +330,15 @@
       },
       "premises": {
         "status": "known",
+        "confirmation": {
+          "by": "independent confirmer (a fresh model call)",
+          "restatement": "8dff816f0d64efc040ea6e4d53b6765ed74c438548d7585639cb0f6217777bcc",
+          "confirmer": {
+            "kind": "model",
+            "model": "claude-sonnet-5-5",
+            "call": "complete-project-build-20261127:ranges-neutral-seat"
+          }
+        },
         "inputs": {
           "ranges": "list"
         },
@@ -363,29 +372,25 @@
             "when": [],
             "holds": "raised is not None or all(s < e for s, e in result)",
             "clause": "Empty ranges (start == end) cover nothing and do not appear in the output."
+          },
+          {
+            "id": "unmodified",
+            "when": [],
+            "holds": "after.ranges == ranges",
+            "clause": "The input list is not modified."
+          },
+          {
+            "id": "new_list",
+            "when": [],
+            "holds": "raised is not None or result is not after.ranges",
+            "clause": "Return a new list"
           }
         ],
-        "confirmation": {
-          "by": "independent confirmer (a fresh model call)",
-          "restatement": "34e51aaada08e60b4ac7a50a34cf4ec6a2e006340824c4ef6a1e5d74fe3a0416",
-          "confirmer": {
-            "kind": "model",
-            "model": "claude-opus-5-5",
-            "call": "uroboros-session-79f21e7c:confirmer-8"
-          }
-        },
         "authored": {
           "kind": "model",
           "model": "claude-opus-5-5",
-          "call": "uroboros-session-79f21e7c:integrator"
-        },
-        "unexpressed": [
-          {
-            "clause": "Return a new list of (start, end) tuples ... The input list is not modified.",
-            "held_by": "the intent test test_merge_ranges_leaves_its_input_alone, which checks the input is unchanged and the result is a new list",
-            "test": "test_merge_ranges_leaves_its_input_alone"
-          }
-        ]
+          "call": "uroboros-session-79f21e7c:builder-effects"
+        }
       },
       "domain": "isinstance(ranges, list) and all(isinstance(p, (tuple, list)) and len(p) == 2 for p in ranges) and all(isinstance(s, int) and not isinstance(s, bool) and isinstance(e, int) and not isinstance(e, bool) for s, e in ranges)"
     }

@@ -1,0 +1,47 @@
+{
+  "case": "board_shop (out of register)",
+  "brief_sha256": "1f1da44366386d51e9b8928138ac73f143a1f25d6287404bbd035e23e4ab18ef",
+  "frame": {
+    "inputs": {
+      "text": "str"
+    },
+    "functions": [
+      "quote"
+    ]
+  },
+  "reader_basis": "b2f9e775122830ce7afadd53a5092fc78362eb93fadd7625619ef412a8e522ed",
+  "model_calls": 0,
+  "readings": [
+    {
+      "prose": "Return the number of words in text.",
+      "refused": [
+        {
+          "span": "the number",
+          "why": "reference_unresolved"
+        }
+      ],
+      "premises": null
+    },
+    {
+      "prose": "The price is three times the number of words in text.",
+      "refused": [
+        {
+          "span": "The price is three times the number of words in text",
+          "why": "no_outcome"
+        }
+      ],
+      "premises": null
+    },
+    {
+      "prose": "Return typed result: the number of words in text.",
+      "refused": [
+        {
+          "span": "Return typed result: the number of words in text.",
+          "why": "typed_syntax"
+        }
+      ],
+      "premises": null
+    }
+  ],
+  "read": "observed: none of these three wordings produced a premise and each was refused by the reader. Not observed: any build of the full brief, so its whole-build outcome is unknown"
+}

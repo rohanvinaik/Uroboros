@@ -770,11 +770,11 @@ NEW_LIST = {"id": "new_list", "when": [], "holds": "raised is not None or result
 
 
 def shipped_ranges(*extra: dict) -> dict:
-    """The shipped merge_ranges premises, proposed, with these relations added and the ``unexpressed`` obligation
-    dropped (the two effect relations state it): a fixture, never the example itself."""
+    """Use the shipped behavioral clauses with just the effects supplied by this test."""
     given = json.loads((EXAMPLES / "ranges.form.json").read_text())["body"][0]["premises"]
     given = {key: copy.deepcopy(value) for key, value in given.items() if key not in ("confirmation", "authored", "unexpressed")}
-    return {**given, "status": "proposed", "relations": [*given["relations"], *copy.deepcopy(list(extra))]}
+    baseline = [row for row in given["relations"] if row["id"] not in ("unmodified", "new_list")]
+    return {**given, "status": "proposed", "relations": [*baseline, *copy.deepcopy(list(extra))]}
 
 
 def test_after_is_read_only_as_an_attribute_naming_a_declared_input():
@@ -823,7 +823,8 @@ def test_the_restatement_explains_before_and_after_only_where_an_effect_is_state
         assert code == "ok", path.name
         for qualname in contract.call_order(built):
             assert premises.state(built, qualname) == "known", (path.name, qualname)
-            assert "after.<input>" not in premises.restatement(premises.compile_premises(built, qualname))
+            compiled = premises.compile_premises(built, qualname)
+            assert ("after.<input>" in premises.restatement(compiled)) == bool(premises.effects(compiled))
 
 
 def test_an_effect_is_unobserved_on_a_record_and_neither_refutes_nor_confirms_it(monkeypatch):

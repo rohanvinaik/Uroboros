@@ -408,12 +408,11 @@ NEW_LIST = {"id": "new_list", "when": [], "holds": "raised is not None or result
 
 
 def effected_ranges() -> dict:
-    """The shipped merge_ranges premises with the two effect relations added and the ``unexpressed`` obligation they
-    state dropped, confirmed: a fixture, never the example itself (which stays as confirmed until a fresh call
-    confirms the change)."""
+    """Confirm the shipped behavioral clauses with this fixture's two effect relations."""
     given = json.loads((EXAMPLES / "ranges.form.json").read_text())["body"][0]["premises"]
     given = {key: copy.deepcopy(value) for key, value in given.items() if key not in ("confirmation", "authored", "unexpressed")}
-    return with_premises("ranges.form.json", "merge_ranges", {**given, "status": "proposed", "relations": [*given["relations"], UNMODIFIED, NEW_LIST]})
+    baseline = [row for row in given["relations"] if row["id"] not in ("unmodified", "new_list")]
+    return with_premises("ranges.form.json", "merge_ranges", {**given, "status": "proposed", "relations": [*baseline, UNMODIFIED, NEW_LIST]})
 
 
 @functools.cache
@@ -431,7 +430,7 @@ def test_an_effect_is_its_own_test_on_a_named_argument_beside_the_literal_calls(
     assert tests["unmodified"]["cases"] == tests["new_list"]["cases"] == tests["apart"]["cases"]
     assert any("raises" in c for c in tests["unmodified"]["cases"]) and any("raises" not in c for c in tests["unmodified"]["cases"])
     shipped = derived("ranges.form.json", "merge_ranges")
-    assert {t["name"] for t in taught["tests"] if t["kind"] != "effect"} == {t["name"] for t in shipped["tests"]}  # the points move with the digest
+    assert {t["name"] for t in taught["tests"] if t["kind"] != "effect"} == {t["name"] for t in shipped["tests"] if t["kind"] != "effect"}
     text = teaching.render(taught)
     tree = ast.parse(text)
     effect = next(f for f in tree.body if isinstance(f, ast.FunctionDef) and f.name == "test_merge_ranges_premise_unmodified_effect")
@@ -461,4 +460,6 @@ def test_derived_effect_tests_catch_sorting_in_place_returning_the_input_and_mut
         assert outcomes and {t for t, passed in outcomes.items() if not passed} == failing, (label, outcomes)
         (tmp_path / f"{label}_shipped").mkdir()
         outcomes = run_pytest(tmp_path / f"{label}_shipped", "ranges.py", module, suite("ranges.form.json", "merge_ranges"))
-        assert outcomes and all(outcomes.values()), (label, outcomes)
+        assert {"test_merge_ranges_premise_unmodified_effect", "test_merge_ranges_premise_new_list_effect"} <= set(outcomes), (label, outcomes)
+        behavior = {t: passed for t, passed in outcomes.items() if not t.endswith("_effect")}
+        assert behavior and all(behavior.values()), (label, outcomes)
