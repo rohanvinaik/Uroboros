@@ -17,6 +17,7 @@ from tests.test_repair_line import checked_admission, no_detective, writer_reque
 from uroboros.harness import (
     contract,
     decisions,
+    inquiry,
     junction,
     learning,
     line,
@@ -47,6 +48,13 @@ def test_current_and_remaining_postcard_behavior_reach_next_wire(tmp_path, monke
 
     assert result["outcome"] == "done", result
     assert wire.calls == 6 and all(replay.left == 0 for replay in runner.replays.values())
+    [epoch] = result["semantic_decisions"]
+    assert epoch["decision"]["action"] == "repair"
+    evidence = epoch["decision"]["evidence"]
+    assert evidence["gained"] == ["sheets(0)"]
+    assert evidence["obligations"] == ["sheets(1)"]
+    entry = json.loads((out / "round_02/entry.json").read_text())
+    assert entry["action"]["semantic_action"] == "repair"
     first, _ = writer_request(out, 1)
     assert "revision_evidence" not in first.get("repair", first)
     request, prompt = writer_request(out, 2)
@@ -98,6 +106,43 @@ def test_current_and_remaining_postcard_behavior_reach_next_wire(tmp_path, monke
     assert "revision_evidence" not in json.dumps(after_repeat)
     if render != "plain":
         assert after_repeat["repair"]["previous_revision"] == shown
+
+
+def test_semantic_repair_selects_writer_before_optional_inquiry(tmp_path, monkeypatch):
+    checked_admission(monkeypatch)
+    monkeypatch.setattr(junction, "run", no_junction_rules)
+    out = tmp_path / "run"
+    failed, clean = postcard_replay("clamp_failing"), postcard_replay("clamp")
+    investigated = []
+
+    def limited_inquiry(_unit, _name, _repair, folder, *_args, **_kwargs):
+        investigated.append(Path(folder).name)
+        assert investigated == ["inquiry_01"]
+        folder.mkdir()
+        return {"status": "unresolved", "residuals": [{"code": "inquiry:withheld"}]}
+
+    monkeypatch.setattr(inquiry, "investigate", limited_inquiry)
+    response_to = FakeChat(INITIAL, WRONG, GUARDED, WRONG, CORRECT)
+
+    def chat(*args, **kwargs):
+        if response_to.calls == 4:
+            context = json.loads(args[1]["messages"][0]["content"])
+            assert context["repair"]["instruction"] == (
+                "Preserve the checked behavior at the corrected call. Repair the remaining "
+                "contradiction in the open cells under the confirmed contract."
+            )
+            assert context["repair"]["revision_evidence"]["remaining"][0]["call"] == "sheets(1)"
+        return response_to(*args, **kwargs)
+
+    result = line.execute_line(
+        written(tmp_path, json.loads(POSTCARD.read_text())), out, WRITER, "local", 2,
+        chat=chat, runner=Rounds(out, failed, failed, clean), inquiry_budget=1,
+    )
+
+    assert result["outcome"] == "done", result
+    assert response_to.calls == 5
+    assert investigated == ["inquiry_01"]
+    assert not (out / "inquiry_02").exists()
 
 
 @pytest.mark.parametrize("earlier", ["unavailable", "restored", "changed_basis", "changed_type"])
@@ -152,6 +197,7 @@ def test_unused_point_cannot_supply_a_revision(tmp_path, monkeypatch, earlier):
     )
 
     assert result["outcome"] == "done", result
+    assert "semantic_decisions" not in result
     checked = json.loads((out / f"round_{guarded_round:02d}/learning.json").read_text())["checks"]["sheets"]
     assert checked["status"] == ("unresolved" if earlier == "unavailable" else "compatible")
     request, _ = writer_request(out, guarded_round + 1)

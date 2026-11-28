@@ -1,0 +1,341 @@
+"""Adapt the shared semantic controller to public receiver histories.
+
+``prepare(document, signatures)`` seats explicit authored input and generates its
+family. ``Session.question()`` and ``Session.checked(...)`` advance the same
+shared epoch before and after observing a probe. ``history(plan)`` accepts
+only a receiver singleton. ``coverage(plan, semantics, signatures)`` appends
+that public prefix through the existing receiver contract validator.
+"""
+
+from __future__ import annotations
+
+from copy import deepcopy
+from dataclasses import dataclass
+
+from . import receiver_inquiry, state_contract
+
+READY = "receiver_semantic:ready"
+HISTORY = "receiver_semantic:history"
+QUESTION_LIMIT = 32
+
+
+def prepare(document, signatures):
+    from uroboros.semantics import semantic_operators
+
+    from . import semantic_contract
+
+    if not isinstance(document, dict) or set(document) != {
+        "contract",
+        "authority",
+        "probes",
+        "policy",
+    }:
+        return {
+            "code": "receiver_semantic:fields",
+            "detail": "Expected contract, authority, probes and policy.",
+        }
+    seated = semantic_contract.seat(
+        {key: document[key] for key in ("contract", "authority", "probes")},
+        signatures,
+        document["policy"],
+    )
+    if seated["code"] != "semantic_seat:ready":
+        return dict(seated)
+    family = semantic_operators.generate(
+        seated["validated"], seated["policy"], None, None
+    )
+    if family["code"] not in {"semantic_variants:ready", "semantic_variants:bounded"}:
+        return dict(family)
+    return {"code": READY, "seated": seated, "family": family}
+
+
+@dataclass
+class Session:
+    seated: dict
+    family: dict
+    epoch: dict | None = None
+    coverage_start: int = 0
+    coverage_histories: tuple = ()
+
+    def plan(self):
+        from . import semantic_questions
+
+        return semantic_questions.plan(
+            self.seated, self.family, self.epoch or {"asked": []}, None
+        )
+
+    def advance(self, kind, **evidence):
+        from . import semantic_epoch
+
+        decision = semantic_epoch.advance(
+            self.epoch,
+            {"kind": kind, "basis": self.seated["basis"], **evidence},
+            self.seated,
+            None,
+        )
+        self.epoch = decision["epoch"]
+        return decision
+
+    def checked(self, receipt, semantics, source, observer, behavior_basis):
+        snapshot = {
+            "source": source,
+            "observer": observer,
+            "rows": _rows(receipt, semantics, behavior_basis, self.seated["probes"]),
+        }
+        existing = len(semantics["histories"])
+        for number, history in enumerate(self.coverage_histories, self.coverage_start):
+            if number >= existing:
+                snapshot["rows"].extend(
+                    _unreached(f"history:{number}", history["steps"])
+                )
+        return self.advance("checked", observation=snapshot)
+
+
+def history(plan):
+    """Lower a singleton judgment to a literal receiver prefix for the observer."""
+    probe = plan.get("selected")
+    if (
+        not isinstance(probe, dict)
+        or probe.get("mode") != "receiver"
+        or "expected" not in probe
+    ):
+        return {"code": "receiver_semantic:unsupported_probe"}
+    execution = probe["execution"]
+    raw = execution["history"]
+    point = execution["point"]
+    if type(point) is not int or not 0 <= point < len(raw["steps"]):
+        return {"code": "receiver_semantic:point"}
+    steps = []
+    for step in raw["steps"][: point + 1]:
+        if not isinstance(step, dict):
+            return {"code": "receiver_semantic:step"}
+        steps.append(
+            {
+                "method": step["method"],
+                "args": deepcopy(step.get("args", [])),
+                "kwargs": deepcopy(step.get("kwargs", {})),
+            }
+        )
+    steps[-1]["expect"] = {"return": deepcopy(probe["expected"])}
+    prefix = {"steps": steps}
+    if "construct" in raw:
+        prefix["construct"] = deepcopy(raw["construct"])
+    return {
+        "code": HISTORY,
+        "prefix": prefix,
+        "warrant": {
+            "kind": "semantic_probe",
+            "probe": probe["id"],
+            "basis": probe["basis"],
+            "separates": list(probe["separates"]),
+        },
+    }
+
+
+def coverage(plan, semantics, signatures):
+    """Validate the exact selected history using the existing receiver evidence owner."""
+    lowered = history(plan)
+    if lowered["code"] != HISTORY:
+        return lowered
+    try:
+        methods = {
+            name: state_contract._signature(name, text)
+            for name, text in signatures.items()
+        }
+        item = lowered["prefix"]
+        warrant = lowered["warrant"]
+        derived = {
+            "steps": [
+                (step, dict(warrant, step=index))
+                for index, step in enumerate(item["steps"])
+            ]
+        }
+        if "construct" in item:
+            derived.update(construct=item["construct"], construct_source=warrant)
+        extended = receiver_inquiry._extend(semantics, derived, methods, signatures)
+    except state_contract._Refused as exc:
+        return {"code": exc.code, "detail": str(exc)}
+    return {
+        "code": HISTORY,
+        "checks": [{"history": extended["histories"][-1], "warrant": warrant}],
+        "semantics": extended,
+    }
+
+
+def repair_scope(decision, receipt, histories, signatures):
+    """Project the checked public prefix to eligible methods without asserting cause."""
+    action = decision["action"]
+    if action not in {"repair", "repair_prerequisite"}:
+        return []
+    eligible = set(decision["evidence"].get("obligations", ()))
+    for row in receipt["rows"]:
+        if not row["id"].startswith("history:"):
+            continue
+        _, number, position = row["id"].split(":")
+        history = histories[int(number)]
+        scope_id = _history_id(history, int(number))
+        if f"{scope_id}:{position}" not in eligible:
+            continue
+        if position == "init" and action == "repair_prerequisite":
+            return ["__init__"] if "__init__" in signatures else []
+        step = row.get("step")
+        if not isinstance(step, dict):
+            continue
+        if action == "repair_prerequisite" and row["status"] == "interrupted":
+            return [step["method"]] if step["method"] in signatures else []
+        if (
+            action == "repair"
+            and row["status"] == "contradicted"
+            and step["source"].get("kind") == "semantic_probe"
+        ):
+            prefix = history["steps"][: int(position) + 1]
+            return list(
+                dict.fromkeys(
+                    item["method"] for item in prefix if item["method"] in signatures
+                )
+            )
+    return []
+
+
+def _standing(row, *, expected, halted):
+    if row is None:
+        return "unreached" if halted else "unavailable"
+    status = row["status"]
+    if "unsupported_type" in row.get("observed", {}):
+        return "unavailable"
+    if expected and status in {"passed", "contradicted"}:
+        return status
+    if not expected:
+        if status == "unjudged":
+            return "passed"
+        if status == "interrupted":
+            return "contradicted"
+    return "unavailable"
+
+
+def _history_id(history, number):
+    origin = history["steps"][-1]["source"]
+    if origin.get("kind") == "semantic_probe":
+        return f"probe:{origin['probe']}"
+    return f"history:{number}"
+
+
+def _unreached(scope, steps):
+    return [
+        {"id": f"{scope}:init", "standing": "unreached", "kind": "prerequisite"},
+        *[
+            {
+                "id": f"{scope}:{index}",
+                "standing": "unreached",
+                "kind": "behavior" if "expect" in step else "prerequisite",
+            }
+            for index, step in enumerate(steps)
+        ],
+    ]
+
+
+def _unreached_probe(probe):
+    point = probe["execution"]["point"]
+    return _unreached(f"probe:{probe['id']}", [{}] * point + [{"expect": None}])
+
+
+def _history_rows(actual, histories, behavior_basis):
+    out = {}
+    for number, item in enumerate(histories):
+        scope = _history_id(item, number)
+        origin = f"history:{number}"
+        constructed = actual.get(f"{origin}:init")
+        started = f"{origin}:0" in actual
+        halted = constructed is not None
+        init = {
+            "id": f"{scope}:init",
+            "standing": "unavailable",
+            "kind": "prerequisite",
+        }
+        if halted:
+            init.update(
+                standing="contradicted",
+                witness={"observation": constructed, "behavior_basis": behavior_basis},
+            )
+        elif started:
+            init["standing"] = "passed"
+        rows = [init]
+        for index, step in enumerate(item["steps"]):
+            observed = actual.get(f"{origin}:{index}")
+            expected = "expect" in step
+            standing = _standing(observed, expected=expected, halted=halted)
+            kind = "behavior" if expected else "prerequisite"
+            row = {"id": f"{scope}:{index}", "standing": standing, "kind": kind}
+            if standing != "passed":
+                row["witness"] = {
+                    "obligation": step,
+                    "observation": observed,
+                    "behavior_basis": behavior_basis,
+                }
+            rows.append(row)
+            halted = halted or (
+                observed is not None and observed["status"] == "interrupted"
+            )
+        out[scope] = rows
+    return out
+
+
+def _rows(receipt, semantics, behavior_basis, probes):
+    if receipt["code"] != "interface:observed":
+        return [
+            {
+                "id": "receiver:observer",
+                "standing": "unavailable",
+                "kind": "prerequisite",
+                "witness": {
+                    "code": receipt["code"],
+                    "detail": receipt.get("detail"),
+                    "behavior_basis": behavior_basis,
+                },
+            }
+        ]
+    if any(
+        not isinstance(row, dict)
+        or not isinstance(row.get("id"), str)
+        or not isinstance(row.get("status"), str)
+        for row in receipt["rows"]
+    ):
+        return [
+            {
+                "id": "receiver:observer",
+                "standing": "unavailable",
+                "kind": "prerequisite",
+            }
+        ]
+    actual = {row["id"]: row for row in receipt["rows"]}
+    if len(actual) != len(receipt["rows"]):
+        return [
+            {
+                "id": "receiver:observer",
+                "standing": "unavailable",
+                "kind": "prerequisite",
+            }
+        ]
+    projected = _history_rows(actual, semantics["histories"], behavior_basis)
+    receiver_probes = [probe for probe in probes if probe["mode"] == "receiver"]
+    semantic_rows = [
+        projected.pop(f"probe:{probe['id']}", None) or _unreached_probe(probe)
+        for probe in receiver_probes
+    ]
+    rows = [row for group in (*projected.values(), *semantic_rows) for row in group]
+    for row in receipt["rows"]:
+        if row["id"].startswith("test:"):
+            standing = (
+                row["status"]
+                if row["status"] in {"passed", "contradicted"}
+                else "unavailable"
+            )
+            rows.append(
+                {
+                    "id": row["id"],
+                    "standing": standing,
+                    "kind": "behavior",
+                    "witness": {"observation": row, "behavior_basis": behavior_basis},
+                }
+            )
+    return rows

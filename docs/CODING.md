@@ -227,6 +227,15 @@ its provenance, and read the attempt's request and decision for its use in repai
 [semantic operator policy](SEMANTIC_OPERATORS.md#wire-contract) defines the authored format and
 the covered alternatives.
 
+A framed receiver brief may instead include `interface.semantic` with `contract`,
+`authority`, `probes`, and `policy` from the
+[shared evaluator wire](SEMANTIC_OPERATORS.md#frozen-first-implementation).
+The finite frame can name a parameterized rule and declare alternatives at the rule's
+definition. Each probe specifies both its role bindings and public execution context.
+The controller can measure a separating history on the starter and scope its first
+writer request from the checked result. The semantic and state-binding forms are separate
+seats. Their exact premises and observer results remain available in the run directory.
+
 On a failed build, inspect the last attempt's `decision.json` alongside its `candidate/observations.json`, if a candidate was produced. A row can show a correct return and a later row the first contradiction on that receiver. The bounded attribute comparison can help trace where the implementation kept or lost information. An unobserved attribute has no bearing on a public test result. A changed test inventory has its own refusal with the missing and added IDs. The build records the observer hashes alongside the selection.
 
 A mixed edit can improve one public history and undo another. Use the selected path and digest in `build.json` for the handoff. The last writer reply, its candidate, and the source Uroboros selected can all differ. In the Integer Container replay the retained file came from `attempt_05/probe_02/`; `attempt_05/candidate/` contains the rejected two-method change. The decision names both experiments and the obligations each gained or lost. [Worked repair](../README.md#a-repair-the-model-never-proposed)

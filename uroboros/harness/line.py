@@ -1275,6 +1275,7 @@ def execute_line(source, out, model_key, mode, ceiling, *, contract_writer=None,
     learning_path = out / "learning-memory.json"
     learning_path.write_text(json.dumps(learned, indent=1, ensure_ascii=False))
     learning_events = []
+    semantic_decisions = []
     model = contract.MODELS[model_key]
     seat = daemon._seat(find_cassette("receiver"), model)
     try:
@@ -1609,6 +1610,7 @@ def execute_line(source, out, model_key, mode, ceiling, *, contract_writer=None,
             "basis": basis,
             "rejected": rejected,
         }
+        semantic_action = None
         source_repair = entry.get("source_repair")
         if isinstance(source_repair, dict) and source_repair.get("basis") == basis:
             repair["source_repair"] = source_repair
@@ -1672,6 +1674,18 @@ def execute_line(source, out, model_key, mode, ceiling, *, contract_writer=None,
                     revision = revision_evidence.compare(learned, played_unit, name, basis, prior, entry["round"],
                                                          checked, learning_events)
                     if revision is not None:
+                        from . import semantic_continuation
+
+                        semantic = semantic_continuation.module_repair(revision)
+                        semantic_decisions.append({
+                            "function": name, "round": entry["round"], "decision": semantic,
+                        })
+                        if semantic["action"] == "repair":
+                            semantic_action = "repair"
+                            repair["instruction"] = (
+                                "Preserve the checked behavior at the corrected call. Repair the remaining "
+                                "contradiction in the open cells under the confirmed contract."
+                            )
                         repair["revision_evidence"] = revision
         # Repetition is a new event, not a replacement for why that candidate failed.
         # Clearing this target leaves dependencies, premises and template in the identity.
@@ -1692,7 +1706,7 @@ def execute_line(source, out, model_key, mode, ceiling, *, contract_writer=None,
                 if retry is not None:
                     expression_retries[name] = retry
         (out / "repair-memory.json").write_text(json.dumps(memories, indent=1, ensure_ascii=False))
-        if inquiry_budget:
+        if inquiry_budget and semantic_action is None:
             from .inquiry import investigate
 
             def remember_rejection(candidate_reply, checked, provenance=None):
@@ -1784,6 +1798,8 @@ def execute_line(source, out, model_key, mode, ceiling, *, contract_writer=None,
         revised.write_text(json.dumps(updated, indent=1, ensure_ascii=False))
         cause.clear()
         cause.update({"step": "reissue", "function": name, "ending": handback["ending"], "judgment": repair["judgment"], "basis": basis})
+        if semantic_action is not None:
+            cause["semantic_action"] = semantic_action
         return str(revised)
 
     def replay(played, excluded):
@@ -1800,6 +1816,8 @@ def execute_line(source, out, model_key, mode, ceiling, *, contract_writer=None,
     result["contract_writer"] = contract_writer
     result["learning_memory"] = str(learning_path)
     result["learning_events"] = learning_events
+    if semantic_decisions:
+        result["semantic_decisions"] = semantic_decisions
     result["sandbox"] = detective.sandbox_state()
     writer = [contract_writer or "contract_author"]
     receivers = {}

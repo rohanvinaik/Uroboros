@@ -113,6 +113,21 @@ def _comparison(folder, history, parent, candidate, cli, memory, budget):
                                            alternatives=alternatives, unavailable=unavailable)
 
 
+def _scoped_transition(project_transition, decision):
+    """Use the checked epoch disposition before offering a scoped revision."""
+    if project_transition is None or decision is None or decision["code"].startswith("semantic_continuation:"):
+        return project_transition
+    if decision["action"] not in ("retain_incumbent", "test_subpatch"):
+        return None
+    return {
+        **project_transition,
+        "question": {
+            **project_transition["question"],
+            "semantic_action": {"action": decision["action"], "basis": decision["epoch"]["basis"]},
+        },
+    }
+
+
 def _attempt(brief, folder, model, history, options, memory, parent, question_budget, chat, runner, *, guidance,
              organization=None):
     from . import module_layout
@@ -125,6 +140,7 @@ def _attempt(brief, folder, model, history, options, memory, parent, question_bu
     transition = project_design_learning.revision(
         parent["unit"], parent["cli"]["function"], project._load(memory), history, root=folder.parent,
     ) if parent and memory else None
+    transition = _scoped_transition(transition, history[-1].get("semantic_epoch") if history else None)
     translation = project_translation.translate(brief, folder, model, previous, chat, taste=guidance,
                                                 design_inquiry_budget=min(2, options["inquiry_budget"]),
                                                 reconsider_objection=options["inquiry_budget"] > 0,
@@ -153,6 +169,9 @@ def _attempt(brief, folder, model, history, options, memory, parent, question_bu
             memory = folder / report["design_memory"]
             project._save(memory, ledger)
         if comparison["code"] == "project:design_contradicts_parent":
+            from . import semantic_continuation
+
+            report["semantic_epoch"] = semantic_continuation.project_repair(comparison, cli["function"])
             report.update(code=comparison["code"], revisable=True,
                           residuals=[{"code": comparison["code"], "detail": comparison["witness"]}])
             return report
@@ -273,7 +292,7 @@ def _check_comparison(folder, report, history, parent, memory, budget):
     eligible = parent is not None and current is not None and _same_interface(parent, current)
     receipt = report.get("design_learning")
     if not eligible:
-        if receipt is not None or report.get("code") == "project:design_contradicts_parent":
+        if receipt is not None or "semantic_epoch" in report or report.get("code") == "project:design_contradicts_parent":
             raise ValueError("project:design_learning_evidence_changed")
         return parent or current, budget
     stored = project._load(project._local(folder, "design-learning.json"))
@@ -289,7 +308,13 @@ def _check_comparison(folder, report, history, parent, memory, budget):
         expected = [{"code": comparison["code"], "detail": comparison["witness"]}]
         if report["code"] != comparison["code"] or not project._same(report.get("residuals"), expected):
             raise ValueError("project:design_learning_evidence_changed")
-    elif report.get("code") == "project:design_contradicts_parent":
+        if "semantic_epoch" in report:
+            from . import semantic_continuation
+
+            verified = semantic_continuation.project_repair(comparison, current["cli"]["function"])
+            if not project._same(verified, report["semantic_epoch"]):
+                raise ValueError("project:semantic_epoch_evidence_changed")
+    elif "semantic_epoch" in report or report.get("code") == "project:design_contradicts_parent":
         raise ValueError("project:design_learning_evidence_changed")
     design_memory = report.get("design_memory")
     if bool(comparison["retained_rule"]) != bool(design_memory) or (design_memory and (

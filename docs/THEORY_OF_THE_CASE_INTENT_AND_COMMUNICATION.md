@@ -294,3 +294,8 @@ This is a learning epoch in the sense of Semantic Specification Learning. A plau
 An operation can take its meaning from the state at a particular event. In DocStore, the contents of a saved document refer to the capture event, and expiration in the live store refers to the restore event plus the saved remaining lifetime. Substituting the restore event for the capture event in the lifetime calculation preserves the representation and changes the meaning. In a nested transaction, an inner rollback reveals the outer scope. It neither keeps what the inner transaction wrote nor resets the committed store. Those alternatives can be named and distinguished before implementation.
 
 The [semantic operator policy](SEMANTIC_OPERATORS.md) gives these changes a computable form. A semantic variant varies a grounded binding under the same contract and observation domain. The controller can derive a separating history before code exists. Observation judges a candidate on that history. The finding and the binding that warrants it travel together into the next allowed construction. The policy and its measure name the covered neighborhood explicitly.
+
+The [semantic operator thesis and build specification](SEMANTIC_OPERATORS.md#the-thesis)
+records the language of commitments and its evaluator, the SICP and TrialLedger precedents,
+and the mechanism by which warranted consequences narrow the learning trajectory. Its
+[module handoffs](SEMANTIC_OPERATORS.md#modules-and-production-handoffs) define the next build.

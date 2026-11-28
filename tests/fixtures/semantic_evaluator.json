@@ -1,0 +1,114 @@
+{
+  "contract": {
+    "format": "semantic.contract/1",
+    "id": "saved_lifetime",
+    "roles": {
+      "original_expiry": {"sort": "int", "domain": [10]},
+      "capture_time": {"sort": "int", "domain": [2, 7]},
+      "restore_time": {"sort": "int", "domain": [20]},
+      "read_time": {"sort": "int", "domain": [25]},
+      "visible": {"sort": "bool", "domain": [false, true]}
+    },
+    "definitions": {
+      "remaining": {
+        "parameters": ["original_expiry", "capture_time"],
+        "body": {"op": "sub", "args": [{"ref": "original_expiry"}, {"ref": "capture_time"}]}
+      },
+      "live": {
+        "parameters": [],
+        "body": {
+          "op": "lt",
+          "args": [
+            {"ref": "read_time"},
+            {"op": "add", "args": [
+              {"ref": "restore_time"},
+              {"call": "remaining", "args": [{"ref": "original_expiry"}, {"ref": "capture_time"}]}
+            ]}
+          ]
+        }
+      }
+    },
+    "obligations": [
+      {
+        "id": "visibility",
+        "predicate": {"op": "eq", "args": [{"ref": "visible"}, {"call": "live", "args": []}]},
+        "source": "Capture remaining lifetime and restore it relative to the restore event."
+      }
+    ]
+  },
+  "policy": {
+    "format": "semantic.policy/1",
+    "sites": [
+      {
+        "id": "remaining_anchor",
+        "operator": "substitute_reference",
+        "owner": "definition",
+        "name": "remaining",
+        "path": ["args", 1],
+        "alternatives": [{"ref": "restore_time"}]
+      },
+      {
+        "id": "restart_full_lifetime",
+        "operator": "replace_relation",
+        "owner": "definition",
+        "name": "live",
+        "path": [],
+        "alternatives": [
+          {
+            "op": "lt",
+            "args": [
+              {"ref": "read_time"},
+              {"op": "add", "args": [{"ref": "restore_time"}, {"ref": "original_expiry"}]}
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "probes": [
+    {
+      "id": "capture_early",
+      "mode": "receiver",
+      "bind": {"capture_time": 2},
+      "output": "visible",
+      "execution": {
+        "history": {
+          "steps": [
+            {"method": "put", "args": [10]},
+            {"method": "save", "args": [2]},
+            {"method": "restore", "args": [20]},
+            {"method": "visible_at", "args": [25]}
+          ]
+        },
+        "point": 3
+      }
+    },
+    {
+      "id": "capture_late",
+      "mode": "receiver",
+      "bind": {"capture_time": 7},
+      "output": "visible",
+      "execution": {
+        "history": {
+          "steps": [
+            {"method": "put", "args": [10]},
+            {"method": "save", "args": [7]},
+            {"method": "restore", "args": [20]},
+            {"method": "visible_at", "args": [25]}
+          ]
+        },
+        "point": 3
+      }
+    }
+  ],
+  "expected": {
+    "target": {"capture_early": true, "capture_late": false},
+    "separates": {
+      "capture_early": ["remaining_anchor"],
+      "capture_late": ["restart_full_lifetime"]
+    },
+    "minimum_histories": 2,
+    "first_question": "capture_early",
+    "second_question": "capture_late"
+  }
+}

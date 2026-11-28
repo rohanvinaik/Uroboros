@@ -416,6 +416,36 @@ These runs establish the path through construction, observation, and repair for 
 Live model authoring and writing on this route remain unmeasured.
 [Construction and repair tests](../tests/test_state_relative_build.py) · [Authoring tests](../tests/test_state_binding_authoring.py)
 
+### Semantic operator evaluator and learning loop
+
+**Bounded implementation.** The first shared evaluator handles finite authored domains,
+parameterized relations, explicit operator sites and observer switches for declared probes.
+The receiver passes its authorized contract through seating, variant generation, question
+selection, the existing observer, and the epoch reducer. The ordinary module and prose-project
+paths use the same checked transition reducer with their own confirmed premise producers.
+
+The receiver acceptance runs identical DocStore source and prose with and without the authored
+semantic frame. The control delivers without a writer call. The semantic run selects two
+separating histories, observes the late-capture contradiction, and emits a scoped repair on the
+unchanged candidate before any writer reply. The postcard replay uses the corrected zero case
+and remaining contradiction to request the next writer directly. The folio-fee replay scopes
+revision to the helper and revalidates the checked decision on checkpoint restore. These
+results exercise symbolic selection, the sandbox, and the real consumer with scripted or held
+out writer responses.
+
+**Remaining extension.** Keep the existing receiver evidence path as the compatibility baseline.
+Extend the bounded evaluator to infer legal histories from a relation's guards and effects,
+observe mutations through returned handles, and compile the broader operator families. The
+module and project paths currently adapt checked receipts. Seating and planning new relational
+contracts through those paths remains a further step.
+
+The [semantic operator build specification](SEMANTIC_OPERATORS.md#build-specification) owns the
+module assignments, authority boundaries, build order, and acceptance cases. The
+[operator thesis](SEMANTIC_OPERATORS.md#the-thesis) records the connection to SICP,
+Specification Complexity, SSL, and TrialLedger. Completion requires a public-entry-point
+replay in which the checked consequence changes the controller's decision with later writer
+replies withheld.
+
 ## Reach goals
 
 ### Learn reusable coding strategies from checked runs

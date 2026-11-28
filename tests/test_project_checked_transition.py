@@ -1,6 +1,7 @@
 """Exercise a checked helper-design revision through the real project command."""
 
 import copy
+import hashlib
 import json
 import subprocess
 import sys
@@ -70,11 +71,18 @@ def test_folio_fee_helper_revision_replans_restores_and_cli_acceptance(
     assert observed["parent"]["outcome"] != observed["candidate"]["outcome"]
     assert receipt["witness"]["candidate"] == observed["candidate"]["outcome"]
     assert receipt["witness"]["judgment"]["verdict"].startswith("contradicts:")
+    semantic = rejected["semantic_epoch"]
+    assert semantic["action"] == "retain_incumbent"
+    assert semantic["evidence"]["lost"] == [receipt["witness"]["call"]]
+    assert semantic["evidence"]["adopted"] == receipt["parent"]
 
     next_prompt = json.loads(requests[8]["messages"][0]["content"])
     assert next_prompt["target"] == "width"
     assert next_prompt["checked_point"]["input"] == receipt["witness"]["call"]
     assert next_prompt["checked_point"]["retained_rule"] == receipt["retained_rule"]
+    assert next_prompt["checked_point"]["semantic_action"] == {
+        "action": "retain_incumbent", "basis": semantic["epoch"]["basis"],
+    }
     assert next_prompt["checked_point"]["observed"] == {
         "parent": observed["parent"]["outcome"],
         "candidate": observed["candidate"]["outcome"],
@@ -128,4 +136,15 @@ def test_folio_fee_helper_revision_replans_restores_and_cli_acceptance(
     assert len(requests) == 12 and len(line_calls) == 2
     status, restored = invoke("--resume", "--learning-budget", "1", budget=2)
     assert status == 0 and restored == {**delivered, "restored": True}
+    assert len(requests) == 12 and len(line_calls) == 2
+
+    report_path = root / "design_01" / "report.json"
+    rejected["semantic_epoch"]["action"] = "deliver"
+    report_path.write_text(json.dumps(rejected))
+    checkpoint_path = root / "project.json"
+    checkpoint = json.loads(checkpoint_path.read_text())
+    checkpoint["sealed"][1]["files"]["report.json"] = hashlib.sha256(report_path.read_bytes()).hexdigest()
+    checkpoint_path.write_text(json.dumps(checkpoint))
+    status, tampered = invoke("--resume", "--learning-budget", "1", budget=2)
+    assert status == 2 and tampered["code"] == "project:semantic_epoch_evidence_changed"
     assert len(requests) == 12 and len(line_calls) == 2
