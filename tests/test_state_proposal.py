@@ -128,3 +128,84 @@ def test_proposed_constructor_is_source_bound_and_reviewed():
         "kind": "proposed_from_prose",
         "clauses": [{"line": 1, "text": "The latch starts closed."}],
     }
+
+
+LOCKER_BASE = '''from abc import ABC, abstractmethod
+
+
+class LeaseLockerBase(ABC):
+    @abstractmethod
+    def put(self, key: str, value: int, now: int, ttl: int) -> None:
+        raise NotImplementedError
+
+    @abstractmethod
+    def take_oldest(self, key: str, now: int) -> int | None:
+        raise NotImplementedError
+
+    @abstractmethod
+    def snapshot(self, now: int) -> dict[str, list[int]]:
+        raise NotImplementedError
+'''
+LOCKER_STARTER = '''from lease_locker_base import LeaseLockerBase
+
+
+class LeaseLocker(LeaseLockerBase):
+    def put(self, key: str, value: int, now: int, ttl: int) -> None:
+        raise NotImplementedError
+
+    def take_oldest(self, key: str, now: int) -> int | None:
+        raise NotImplementedError
+
+    def snapshot(self, now: int) -> dict[str, list[int]]:
+        raise NotImplementedError
+'''
+LOCKER_BRIEF = """Implement LeaseLocker by completing the subclass in lease_locker.py against LeaseLockerBase.
+
+Requirements:
+- put(key: str, value: int, now: int, ttl: int) -> None:
+  Store value under key so it is live for timestamps t with now <= t < now + ttl.
+- take_oldest(key: str, now: int) -> int | None:
+  Remove and return the earliest live value for key, or None if it has none.
+- snapshot(now: int) -> dict[str, list[int]]:
+  Return a fresh mapping of live values.
+"""
+
+
+def _route(brief, *replies):
+    """The prewriter route of interface_build.run: derive, then author from prose when there is no evidence."""
+    from uroboros.harness import interface_shape, state_contract
+
+    shape = interface_shape.inspect_interface(LOCKER_BASE, LOCKER_STARTER, "lease_locker_base")
+    assert shape["outcome"] == "ready"
+    semantics = state_contract.derive(brief, shape["signatures"])
+    seen, script = [], _chat(*replies)
+
+    def chat(endpoint, payload, timeout, api):
+        seen.append(payload)
+        return script(endpoint, payload, timeout, api)
+
+    if semantics["code"] == "state_contract:no_evidence":
+        semantics = state_proposal.derive_from_prose(brief, shape["signatures"], "qwen3.5-4b", chat)
+    return semantics, seen
+
+
+def test_annotated_declaration_headings_reach_the_state_history_author():
+    step = {"args_json": '["a", 7, 0, 5]', "kwargs_json": "{}", "expectation": {"unspecified": True}}
+    step = {"method": "put", "source_lines": [5], **step}
+    take = {
+        "method": "take_oldest",
+        "args_json": '["a", 3]',
+        "kwargs_json": "{}",
+        "expectation": {"return_json": "7"},
+        "source_lines": [7],
+    }
+    construct = {"args_json": "[]", "kwargs_json": "{}", "source_lines": [1]}
+    reply = {"decision": "propose", "histories": [{"construct": construct, "steps": [step, take]}]}
+    result, seen = _route(LOCKER_BRIEF, reply, {"decision": "confirm", "reason": "Within the lease."})
+    assert result["outcome"] == "ready", result.get("detail")
+    assert [c["operation"] for c in result["calls"]] == ["state_history_propose", "state_history_review"]
+    assert result["histories"][0]["steps"][1]["expect"] == {"return": 7}
+    # The author saw the original numbered lines, declarations included.
+    assert len(seen) == 2 and "put(key: str, value: int, now: int, ttl: int) -> None:" in json.dumps(seen[0])
+    abstained, _ = _route(LOCKER_BRIEF, {"decision": "abstain", "reason": "No numeric example."})
+    assert abstained["code"] == "state_proposal:author_abstained" and len(abstained["calls"]) == 1

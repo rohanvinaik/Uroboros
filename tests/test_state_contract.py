@@ -92,6 +92,95 @@ def test_refused_prose_has_no_runnable_partial_histories(text, code):
     assert (result["outcome"], result["code"], result["histories"]) == ("refused", "state_contract:" + code, [])
 
 
+LOCKER = {
+    "put": "def put(self, key: str, value: int, now: int, ttl: int) -> None:",
+    "take_oldest": "def take_oldest(self, key: str, now: int) -> int | None:",
+    "snapshot": "def snapshot(self, now: int) -> dict[str, list[int]]:",
+    "ping": "def ping(self, a: int, b: int = 3, *, c: int = 1) -> None:",
+}
+WORKED = 'put("a", 7, 0, 5) -> None\ntake_oldest("a", 1) -> 7\n'
+
+
+def test_annotated_declarations_are_interface_display_not_calls():
+    headings = (
+        "Requirements:\n"
+        "- put(key: str, value: int, now: int, ttl: int) -> None:\n"
+        "  Validate that ttl is positive.\n"
+        "- take_oldest(key: str, now: int) -> int | None:\n"
+        "- `snapshot(now: int) -> dict[str, list[int]]:`\n"
+        "- put(self, key: str, value: int, now: int, ttl: int) -> None:\n"
+    )
+    bare = derive(WORKED, LOCKER)
+    result = derive(headings + "\n" + WORKED, LOCKER)
+    assert (result["outcome"], bare["outcome"]) == ("ready", "ready")
+    # The declarations add no step and fabricate no behavior.
+    assert [s["method"] for s in result["histories"][0]["steps"]] == ["put", "take_oldest"]
+    assert [s.get("expect") for s in result["histories"][0]["steps"]] == [{"return": None}, {"return": 7}]
+    assert result["methods"] == bare["methods"] and len(result["histories"]) == 1
+    assert result["histories"][0]["steps"][0]["source"]["line"] == 8
+    only = derive(headings, LOCKER)
+    assert (only["code"], only["histories"]) == ("state_contract:no_evidence", [])
+
+
+def test_declaration_with_the_same_defaults_is_accepted():
+    prose = "- ping(a: int, b: int = 3, *, c: int = 1) -> None:\n" + WORKED
+    assert derive(prose, LOCKER)["outcome"] == "ready"
+
+
+def test_backticked_description_form_still_declares_without_a_call():
+    prose = "- `put(key, value, now, ttl)` – stores a value\n" + WORKED
+    assert derive(prose, LOCKER)["outcome"] == "ready"
+    assert derive("- `put(key, value, now, ttl)` – stores a value", LOCKER)["code"] == "state_contract:no_evidence"
+
+
+@pytest.mark.parametrize(
+    ("line", "needle"),
+    [
+        ("- put(key: str, value: int, now: int) -> None:", "parameters disagree"),
+        ("- put(k: str, value: int, now: int, ttl: int) -> None:", "parameters disagree"),
+        ("- put(key: str, value: int, now: int, ttl: int = 1) -> None:", "parameters disagree"),
+        ("- put(key: str, value: int, now: int, ttl: str) -> None:", "parameters disagree"),
+        ("- put(key: str, value: int, now: int, ttl: int) -> int:", "return annotation disagrees"),
+        ("- take_oldest(key: str, now: int) -> int:", "return annotation disagrees"),
+        ("- evict(key: str) -> None:", "not among the supplied"),
+        ("- ping(a: int, b: int = 5, *, c: int = 1) -> None:", "parameters disagree"),
+        ("- ping(a: int, b: int = 3, *, c: int = 2) -> None:", "parameters disagree"),
+        ("- ping(a: int, b: int = None, *, c: int = 1) -> None:", "parameters disagree"),
+    ],
+)
+def test_declaration_that_disagrees_with_the_supplied_interface_refuses_with_its_line(line, needle):
+    prose = "Requirements:\n" + line + "\n" + WORKED
+    result = derive(prose, LOCKER)
+    assert (result["outcome"], result["code"], result["histories"]) == ("refused", "state_contract:declaration", [])
+    assert result["source"] == {"line": 2, "text": line}
+    assert needle in result["detail"] and "line 2" in result["detail"]
+    assert derive(prose, LOCKER) == result
+
+
+@pytest.mark.parametrize(
+    ("prose", "code", "line"),
+    [
+        ('Intro.\nput("a", 7, 0, 5) -> None:\n', "syntax", 2),  # a call, not a signature
+        ("Intro.\nput(a, 7, 0, 5) -> None\n", "syntax", 2),  # unbound name
+        ("Intro.\nQueries | Explanations\nbogus | returns 1", "example_row", 3),
+        ("Intro.\nCall | Outcome\n|---|---|\n| put(key: str) -> None: | returns None |", "syntax", 4),
+        ("Intro.\n| put(key: str) -> None: | returns None |", "syntax", 2),
+        ("Intro.\nfirst.put('x') -> None\nsecond.snapshot(0) -> {}", "multiple_receivers", 3),
+    ],
+)
+def test_prose_line_refusals_keep_their_code_and_name_the_original_line(prose, code, line):
+    result = derive(prose, LOCKER)
+    assert (result["outcome"], result["code"]) == ("refused", "state_contract:" + code)
+    assert result["source"] == {"line": line, "text": prose.splitlines()[line - 1]}
+    assert f"ine {line}" in result["detail"]
+
+
+def test_arrow_or_colon_alone_is_not_a_declaration():
+    prose = "Note: values flow a -> b:\nput('x') -> None\npeek() -> 'x'\n"
+    assert len(derive(prose, INTERFACE)["histories"][0]["steps"]) == 2
+    assert derive("take(item):\nput('x') -> None\npeek() -> 'x'", INTERFACE)["outcome"] == "ready"
+
+
 @pytest.mark.parametrize(
     "histories", [False, {}, [{}], [{"steps": []}], [{"steps": [{"method": "clear", "args": [], "expect": None}]}]]
 )

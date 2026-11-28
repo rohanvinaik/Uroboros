@@ -8,7 +8,11 @@ that settle the same observation differently can distinguish receiver states;
 only conflicting expectations after identical prefixes contradict the contract.
 
 The prose register accepts adjacent literal call/return rows and two-column
-worked examples. Explicit histories use {"steps": [{"method", "args", optional
+worked examples. A heading that is an annotated Python signature with a return
+annotation and closing colon, such as ``- put(key: str) -> None:``, declares the
+interface rather than a call: it must agree with the supplied signature, adds no
+step and is refused (code ``declaration``) if it disagrees. A refusal caused by a
+prose line carries ``source`` {"line", "text"} and names the line in its detail. Explicit histories use {"steps": [{"method", "args", optional
 "kwargs", optional "expect": {"return": value} or {"raises": name}}]}. This
 evidence is scoped to the supplied JSON values and histories. A history may
 provide construct={"args": [...], "kwargs": {...}} to choose initial arguments.
@@ -27,9 +31,10 @@ import tokenize
 
 
 class _Refused(ValueError):
-    def __init__(self, code, detail):
+    def __init__(self, code, detail, origin=None):
         super().__init__(detail)
         self.code = "state_contract:" + code
+        self.origin = origin  # {"line": 1-based, "text": original source line} when a prose line caused it.
 
 
 def _json(value):
@@ -52,7 +57,7 @@ def _value(value):
     raise _Refused("value", "Expected a finite JSON-compatible Python literal")
 
 
-def _signature(name, header):
+def _function(name, header):
     if not (isinstance(name, str) and name.isidentifier() and isinstance(header, str)):
         raise _Refused("signature", str(name))
     header = header.strip()
@@ -61,7 +66,11 @@ def _signature(name, header):
     tree = ast.parse(header.removesuffix(":") + ":\n    pass")
     if len(tree.body) != 1 or not isinstance(tree.body[0], ast.FunctionDef) or tree.body[0].name != name:
         raise _Refused("signature", name)
-    args = tree.body[0].args
+    return tree.body[0]
+
+
+def _signature(name, header):
+    args = _function(name, header).args
     positional = args.posonlyargs + args.args
     if not positional:
         raise _Refused("receiver", name)
@@ -108,12 +117,81 @@ def _expectation(kind, tail):
     return {"return": value}
 
 
-def _step(text, table):
+def _parts(args, skip):
+    """Structure of a parameter list: kinds, names, default expressions (None when absent), annotation trees."""
+
+    def note(node):
+        return None if node is None else ast.dump(node)
+
+    positional = args.posonlyargs + args.args
+    parts = []
+    for i, item in enumerate(positional):
+        if i >= skip:
+            kind = "posonly" if i < len(args.posonlyargs) else "pos"
+            first = len(positional) - len(args.defaults)
+            default = note(args.defaults[i - first]) if i >= first else None
+            parts.append((kind, item.arg, default, note(item.annotation)))
+    if args.vararg:
+        parts.append(("var", args.vararg.arg, False, note(args.vararg.annotation)))
+    for item, default in zip(args.kwonlyargs, args.kw_defaults, strict=True):
+        parts.append(("kw", item.arg, note(default), note(item.annotation)))
+    if args.kwarg:
+        parts.append(("kwvar", args.kwarg.arg, False, note(args.kwarg.annotation)))
+    return parts
+
+
+def _declaration(text, signatures):
+    """Recognize an annotated Python signature shown as a heading, e.g. ``put(key: str) -> None:``.
+
+    The heading must parse as a function header whose name is followed by a return annotation and a
+    closing colon. A call with literal arguments never parses that way, so worked calls keep their
+    meaning. Returns None when the line is not such a heading. Returns True when it agrees with the
+    supplied signature (a redundant display; no history is taken from it) and refuses otherwise,
+    because a declaration may neither add a method nor change the supplied interface."""
+    row = text.strip()
+    if row.startswith("`"):
+        row = row[1:]
+        row = row[:-2] + ":" if row.endswith("`:") else row.removesuffix("`") if row.endswith(":`") else row
+    if not row.endswith(":") or "->" not in row or not re.match(r"[^\W\d]\w*\s*\(", row):
+        return None
+    try:
+        tree = ast.parse("def " + row + "\n    pass")
+    except SyntaxError:
+        return None
+    function = tree.body[0] if len(tree.body) == 1 else None
+    if not isinstance(function, ast.FunctionDef) or function.returns is None:
+        return None
+    name = function.name
+    if name not in signatures:
+        raise _Refused("declaration", f"{name} is not among the supplied method signatures")
+    supplied = _function(name, signatures[name])
+    positional = supplied.args.posonlyargs + supplied.args.args
+    receiver = positional[0].arg if positional else None
+    declared = function.args.posonlyargs + function.args.args
+    skip = 1 if declared and declared[0].arg == receiver else 0
+    if not _compatible(_parts(function.args, skip), _parts(supplied.args, 1)):
+        raise _Refused("declaration", f"{name} parameters disagree with the supplied signature")
+    shown, settled = function.returns, supplied.returns
+    if settled is not None and ast.dump(shown) != ast.dump(settled):
+        raise _Refused("declaration", f"{name} return annotation disagrees with the supplied signature")
+    return True
+
+
+def _compatible(shown, settled):
+    """Same parameters in the same kinds with the same default expressions; an annotation may be absent on either side."""
+    return len(shown) == len(settled) and all(
+        a[:3] == b[:3] and (a[3] is None or b[3] is None or a[3] == b[3]) for a, b in zip(shown, settled, strict=True)
+    )
+
+
+def _step(text, table, signatures=None):
     row = text.strip()
     if row.startswith("|"):
         row = row[1:].strip()
         if row.endswith("|"):
             row = row[:-1].strip()
+    elif signatures and not table and _declaration(row.removeprefix("- "), signatures):
+        return None  # An interface declaration, not evidence of a call.
     row = row.removeprefix("- ")
     if (
         not table
@@ -167,7 +245,19 @@ _HEADERS = (
 )
 
 
-def _prose_histories(prose):
+def _prose_step(line, lineno, table, signatures):
+    """Parse one prose line; any refusal keeps its code and names the original line and text."""
+    origin = {"line": lineno, "text": line}
+    try:
+        return _step(line, table, signatures)
+    except _Refused as error:
+        code, detail = error.code.removeprefix("state_contract:"), str(error)
+    except (ValueError, TypeError, SyntaxError, tokenize.TokenError, RecursionError, UnicodeError) as error:
+        code, detail = "syntax", str(error)
+    raise _Refused(code, f"line {lineno}: {line!r}: {detail}", origin)
+
+
+def _prose_histories(prose, signatures=None):
     result, steps = [], []
     table = False
     receiver = None
@@ -176,19 +266,21 @@ def _prose_histories(prose):
         header = parts in _HEADERS
         if table and len(parts) == 2 and all(re.fullmatch(r":?-+:?", p) for p in parts):
             continue
-        row = None if header else _step(line, table)
+        row = None if header else _prose_step(line, lineno, table, signatures)
         if row is None:
             if steps:
                 result.append({"steps": steps})
             elif table:
-                raise _Refused("example_row", f"Missing first call at line {lineno}")
+                raise _Refused("example_row", f"Missing first call at line {lineno}", {"line": lineno, "text": line})
             if table and line.strip() and parts and len(parts) > 1 and not header:
-                raise _Refused("example_row", f"Malformed row at line {lineno}")
+                raise _Refused("example_row", f"Malformed row at line {lineno}", {"line": lineno, "text": line})
             steps, receiver, table = [], None, header
             continue
         named_receiver, step = row
         if named_receiver and receiver and named_receiver != receiver:
-            raise _Refused("multiple_receivers", f"Line {lineno} in a single-receiver history")
+            raise _Refused(
+                "multiple_receivers", f"Line {lineno} in a single-receiver history", {"line": lineno, "text": line}
+            )
         receiver = named_receiver or receiver
         steps.append((step, {"line": lineno, "text": line}))
     if steps:
@@ -388,7 +480,7 @@ def derive(prose: str, signatures: dict[str, str], histories: list | None = None
         if not isinstance(prose, str) or not isinstance(signatures, dict) or not signatures:
             raise _Refused("inputs", "Expected prose and declared method signatures")
         methods = {name: _signature(name, sig) for name, sig in signatures.items()}
-        examples = _prose_histories(prose)
+        examples = _prose_histories(prose, signatures)
         if histories is not None:
             examples.extend(_structured(histories))
         evidence = _evidence(examples, methods, signatures)
@@ -400,7 +492,10 @@ def derive(prose: str, signatures: dict[str, str], histories: list | None = None
             **evidence,
         }
     except _Refused as error:
-        code, detail = error.code, str(error)
+        code, detail, origin = error.code, str(error), error.origin
     except (ValueError, TypeError, SyntaxError, tokenize.TokenError, RecursionError, UnicodeError) as error:
-        code, detail = "state_contract:syntax", str(error)
-    return {"outcome": "refused", "code": code, "detail": detail, "histories": []}
+        code, detail, origin = "state_contract:syntax", str(error), None
+    refusal = {"outcome": "refused", "code": code, "detail": detail, "histories": []}
+    if origin:
+        refusal["source"] = origin
+    return refusal
