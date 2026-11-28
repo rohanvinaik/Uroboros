@@ -29,6 +29,11 @@ remembered with source provenance and exact witnesses before final source select
 saved inquiry learning fields never supply authority. A surviving proposal still
 passes the ordinary final learning check and admission. No inquiry budget is added.
 
+Round entry: before each play the line saves ``round_NN/entry.json`` (``round_entry``): the contract it will play,
+the grant, the action that led here, the open hand-backs, the learning ledger and the repair records it starts with.
+It is the only record of the entering state apart from the round's own after-state, and claims nothing about what any
+model request contained.
+
 Stage 23r: ``audit`` / ``converge`` measurement refusals belong to Detective.
 Their exact ending and decision remain in the hand-back; they preserve the filled
 candidate and stop before the receiver or code-repair ceiling. Missing or mismatched
@@ -40,6 +45,7 @@ measurement stop supplies no authorization to rewrite code or raise an allowance
 from __future__ import annotations
 
 import re
+import sys
 from pathlib import Path, PurePosixPath
 
 from .decisions import (
@@ -1010,6 +1016,51 @@ def without_request(entry: dict) -> dict:
     return kept
 
 
+def round_entry(index, path, *, excluded, replay_of, action, learned, repairs, findings, model_key, contract_writer):
+    """The line's state at the instant it decides to play a round (pure; JSON-safe copies, strict JSON).
+
+    Everything here existed before ``contract.play`` was called: the contract file the round will play, who holds
+    each authority, the functions already escalated, the action that led here, the hand-backs still open from the
+    previous round, the learning ledger and the repair records the round starts with. Nothing the round produces is
+    in it (``round_NN/contract.json``, ``learning-memory.json`` and ``play.json`` are written after the play), so it is
+    the only record that tells entering constraints from the round's own after-state. It states what the line held;
+    it makes no claim about the content of any model request, which ``calls.jsonl`` records on its own."""
+    import hashlib
+    import json
+
+    from . import contract
+
+    try:
+        data = Path(path).read_bytes()
+    except OSError:
+        data = None
+    try:
+        unit = None if data is None else json.loads(data)
+    except ValueError:
+        unit = None
+    entry = {
+        "format": "uroboros-round-entry/1",
+        "standing": "line state before the play call; not a record of any model request",
+        "round": index,
+        "folder": f"round_{index:02d}",
+        "prior_rounds": [f"round_{n:02d}" for n in range(index)],
+        "contract": {
+            "path": str(path),
+            "sha256": None if data is None else hashlib.sha256(data).hexdigest(),
+            "digest": contract.contract_digest(unit) if isinstance(unit, dict) else None,
+            "value": unit,
+        },
+        "grant": {"model": model_key, "contract_writer": contract_writer, "admission": "local-harness"},
+        "excluded": list(excluded),
+        "replay_of": replay_of,
+        "action": action,
+        "open_findings": findings,
+        "learning": learned,
+        "repairs": repairs,
+    }
+    return json.loads(json.dumps(entry, default=str, allow_nan=False))
+
+
 # ── The completeness map (docs/ARCHITECTURE.md, The build, item 3) ──────────────────────────────────────────────────
 
 COMPLETENESS_KEYS = ("behaviours", "pinned_by_intent", "pinned_by_derived", "pinned_by_detective", "residual", "open_questions")
@@ -1268,26 +1319,68 @@ def execute_line(source, out, model_key, mode, ceiling, *, contract_writer=None,
 
     expression_retries = {}
 
+    cause = {"step": "initial"}  # why the next play is being made, set by the branch that chose it
+
+    def hold_entry(index, path, excluded, replay_of, previous):
+        """Capture the state the line holds before this round. Returns the receipt, or None when it cannot be made."""
+        open_findings = {
+            name: {
+                "ending": held["handback"]["ending"],
+                "decision": held["handback"].get("decision"),
+                "observations": held["observations"],
+                "round": Path(held["round"]).name,
+                "snapshot_digest": held["snapshot_digest"],
+            }
+            for name, held in evidence.items()
+            if previous is not None and held["round"] == str(previous) and name not in excluded
+        }
+        action = dict(cause)
+        cause.clear()
+        cause["step"] = "unrecorded"
+        try:
+            return round_entry(
+                index, path, excluded=excluded, replay_of=replay_of, action=action, learned=learned, repairs=repairs,
+                findings=open_findings, model_key=model_key, contract_writer=contract_writer,
+            )
+        except (ValueError, TypeError) as exc:
+            print(f"line: round entry not recorded: {type(exc).__name__}: {exc}", file=sys.stderr)
+            return None
+
+    def save_entry(index, receipt):
+        """Write the held receipt beside the round, after the play has created its folder, even if the play was
+        interrupted. A receipt that cannot be written leaves the round without one: its entry is then unrecorded."""
+        if receipt is None:
+            return
+        try:
+            (out / f"round_{index:02d}").mkdir(parents=True, exist_ok=True)
+            (out / f"round_{index:02d}" / "entry.json").write_text(json.dumps(receipt, indent=1, ensure_ascii=False, allow_nan=False))
+        except (OSError, ValueError) as exc:
+            print(f"line: round entry not recorded: {type(exc).__name__}: {exc}", file=sys.stderr)
+
     def play(path, excluded, replay_of=None):
         nonlocal folder, count
+        held_entry = hold_entry(count, path, excluded, replay_of, folder)
         folder = out / f"round_{count:02d}"
         count += 1
-        result = contract.play(
-            Path(path),
-            folder,
-            model_key,
-            chat=chat,
-            runner=runner,
-            contract_writer=contract_writer,
-            admission="local-harness",
-            excluded=excluded,
-            repairs=repairs,
-            learning_memory=learned,
-            learning_budget=learning_budget,
-            compact_writer=repair_render == "compact",
-            source_expressions=source_expressions,
-            **({"expression_retries": dict(expression_retries)} if expression_retries else {}),
-        )
+        try:
+            result = contract.play(
+                Path(path),
+                folder,
+                model_key,
+                chat=chat,
+                runner=runner,
+                contract_writer=contract_writer,
+                admission="local-harness",
+                excluded=excluded,
+                repairs=repairs,
+                learning_memory=learned,
+                learning_budget=learning_budget,
+                compact_writer=repair_render == "compact",
+                source_expressions=source_expressions,
+                **({"expression_retries": dict(expression_retries)} if expression_retries else {}),
+            )
+        finally:
+            save_entry(count - 1, held_entry)
         expression_retries.clear()
         if replay_of:
             result["replay_of"] = replay_of
@@ -1689,9 +1782,13 @@ def execute_line(source, out, model_key, mode, ceiling, *, contract_writer=None,
             repairs[name] = {**repair, "prompt": repair_prompt(repair, holes, repair_render, **extra)}
         revised = out / f"reissue_{count:02d}.json"
         revised.write_text(json.dumps(updated, indent=1, ensure_ascii=False))
+        cause.clear()
+        cause.update({"step": "reissue", "function": name, "ending": handback["ending"], "judgment": repair["judgment"], "basis": basis})
         return str(revised)
 
     def replay(played, excluded):
+        cause.clear()
+        cause.update({"step": "replay", "of": played})
         snapshot = Path(played) / "contract.json"
         return play(str(snapshot if snapshot.exists() else source), excluded, replay_of=played)
 

@@ -134,6 +134,27 @@ python3 scripts/record_run.py pack RAW --case CASE.json --out BUNDLE
 python3 scripts/record_run.py verify BUNDLE
 ```
 
+**Resuming a project in place.** A project checkpoint binds the absolute `--out` it was written under, and the native controller alone decides whether a checkpoint may be restored. A resumed capture therefore runs at exactly that path, on exactly the bytes its verified predecessor holds. Supply both halves explicitly, with the same public input tree and `--resume` among the Uroboros arguments:
+
+```sh
+uv run python scripts/capture_run.py --inputs public-inputs --out runs/parcel-002 \
+  --run-id parcel-002 --project-id parcel --family-id parcel-layouts --split evaluation \
+  --resume-from runs/parcel-001 --resume-at "$PWD/runs/parcel-001.capture/run" \
+  -- --model qwen3.5-4b project --from-brief brief.txt --resume
+```
+
+`--resume-at` is the canonical absolute `--out` that the predecessor's `raw/invocation.json` recorded; a symlink, an alias, a copy elsewhere or a path inside the bundle is refused. Either flag alone, `--resume` without them, or a non-`project` command is refused before anything is created. Before the child starts the launcher verifies the predecessor with `record_run.py verify`, then requires the same project, family, split, public input bytes and study conditions, and a new run ID. It compares the live directory and its `RUN.invocations` journal with the predecessor's `raw/run` and `raw/run.invocations` file by file and byte by byte, including empty directories. A missing, extra or changed entry is named in the refusal, and the live directory is not touched. The child receives the original `--out` unchanged. Every other option, including the brief identity, is left for the native controller to accept or refuse, and its refusal receipt is kept in the new bundle like any other result. A new bundle must be at a fresh path whose `.capture` sibling does not overlap the predecessor, the live directory, its journal or the inputs.
+
+Afterwards the live directory and journal are copied into the new capture, so the predecessor remains the exact before-state and the new bundle is the after-state; the new bundle can itself be resumed. `invocation.json` gains a `resume` object: the predecessor's `record.json` SHA-256, run ID, process status and exit, the live directory's tree digest before launch, and whether the copy succeeded. A status of `interrupted` means the child was sent SIGINT. If the launcher is killed outright, its `.capture` holds only the started invocation with the pre-launch digest and no `run/`; copy the live directory to `RAW/run` and its `.invocations` sibling to `RAW/run.invocations`, then `pack` it. That record keeps the status `started`, so the exit remains unknown rather than guessed.
+
+When a bundle has been relocated or archived and the live directory no longer exists, place the verified before-state first. The helper refuses to overwrite anything and refuses any other path:
+
+```sh
+python3 scripts/resume_native.py restore ARCHIVE/parcel-001 --at "$PWD/runs/parcel-001.capture/run"
+```
+
+This restores bytes only. Whether the native controller accepts them (for example after a package, model or option change) is still its decision, and the resumed record shows that decision. Bundles that were not made by `capture_run.py` for a project, such as hand-assembled archives without a recorded `--out`, are refused; they can be read and asked about, but not resumed through this path.
+
 **Collecting a comparison.** Add `--study study.json` before the launcher's `--` to freeze a design independently of what the writer sees. Keep this file outside the public input directory. Here is a minimal comparison declaration:
 
 ```json
@@ -149,6 +170,20 @@ The [Integer Container decision bundle](../experiments/stateful-build-20261127/r
 ```sh
 python3 scripts/record_run.py question bundle --event build:receiver_attempt:5
 ```
+
+The view (`"view": "uroboros-question/2"`) works for v1 and v2 bundles and covers every indexed decision. It is a function of the evidence at the cut. It carries no count, list, path, role name or reason that depends on what happened afterwards, so two futures that share the same evidence at the decision give the same view up to event identity. A test builds such pairs for every decision kind and requires equal views and different retrievable outcomes.
+
+`requests` holds the native wire payload that decision received. The writer and receiver record a bare chat payload; design and inquiry record a call plan around one, whose `api`, `endpoint`, `verdict` and `missing_*` fields appear in `request_basis` with the payload's SHA-256 and its location. The plan's other fields are not read. A project design is bound to the opening call recorded in its own design directory or proposal receipt, so its view cannot contain that design's contract, report or later calls. A later request legitimately carries what earlier decisions produced, which is how a consequence reaches the next question. `missing` lists only `not_recorded` (no request was recorded for this decision, whatever the reason) and `no_wire_payload` (something was recorded that is not a chat payload); it never says why a request is absent, because the reason is itself an outcome.
+
+A line round is the line's decision to play a contract. Production runs save `round_NN/entry.json` before the play call: the contract file the round will play (path, SHA-256, contract digest and value), the grant, the functions already escalated, the action that led to the round (`initial`, `reissue` with its function, ending and judgment, `replay`, or `unrecorded`), the hand-backs still open from the previous round, the learning ledger and the repair records the round starts with. It is written beside the round but captured first, and also when the play is interrupted. It states what the line held. It is not a claim about the content of any model request, which `calls.jsonl` records separately, and a writer call's own view is the place for that request. The round's own `contract.json`, `learning-memory.json`, `play.json`, calls and hand-backs are written afterwards and are never read for the round's view. Runs recorded before the entry existed have no entering ledger or prior-action record that can be told from the after-state, so their line-round view says `line_round_entry: not_recorded` and gives only the adjacent earlier round's outcome. A bundle packed with an entry carries it as the `entry` evidence role of that round; the role is added only when the file exists, so published v1 and v2 bundles verify exactly as before, while an older checkout asked to verify a newly packed bundle will report a record difference.
+
+The answers are retrieved separately and are not part of the blinded input:
+
+```sh
+python3 scripts/record_run.py outcome bundle --event build:receiver_attempt:5
+```
+
+It returns the successor, every receipt the record holds for that event with its value, and for a project design the ids of its design calls. Use it to score the consequence, never to build a solver's context. The view says only what the producer wrote down before the decision. Whether the system chose for the stated reason is not recorded in it.
 
 For a post-run grade, add `evaluation` to the case passed to `pack`. Give the relative `checker` and JSON `receipt` files outside the public inputs and execution roots, plus `subjects` mapping each graded output's relative path to its SHA-256. Record the reference identity, workload, individual results or reproducible seeds and actual verdict in the grader's own receipt. Packing checks the association with the graded bytes. Independence depends on keeping the grader outside generation from the start. Historical v1 bundles retain their original verification rules. Repack their immutable raw trees to derive a new trajectory.
 

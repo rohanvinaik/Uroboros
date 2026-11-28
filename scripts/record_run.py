@@ -661,6 +661,7 @@ def _iterations(raw, files, directories, case, *, legacy=False):
                 ev, "admission_receipt", folder / "admission.json", object_receipt=True
             )
             present(ev, "taste_receipt", folder / "taste.json", object_receipt=True)
+            present(ev, "entry", folder / "entry.json", object_receipt=True)
         if not legacy and tag == "design":
             present(ev, "assembly", folder / "assembly.json", object_receipt=True)
             present(
@@ -753,6 +754,11 @@ def main():
     )
     before.add_argument("bundle", type=Path)
     before.add_argument("--event", required=True)
+    after = modes.add_parser(
+        "outcome", help="return what a recorded decision produced; the answer side of question"
+    )
+    after.add_argument("bundle", type=Path)
+    after.add_argument("--event", required=True)
     args = parser.parse_args()
     try:
         record = (
@@ -760,14 +766,14 @@ def main():
             if args.command == "pack"
             else verify(args.bundle)
         )
-        if args.command == "question":
+        if args.command in ("question", "outcome"):
             if __package__:
-                from .session_arc import question
+                from . import session_arc
             else:
-                from session_arc import question
+                import session_arc
             print(
                 json.dumps(
-                    question(args.bundle, record, args.event),
+                    getattr(session_arc, args.command)(args.bundle, record, args.event),
                     ensure_ascii=False,
                     allow_nan=False,
                 )

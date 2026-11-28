@@ -3,8 +3,17 @@
 project receives the packer's validated inventory and iterations. Episode IDs
 refer back to its exact wire, source and observation references. Only the
 producer can identify a next action. Adjacency alone establishes order.
+
+question (view uroboros-question/2) returns what was recorded before one
+decision: the native wire payload of the request that decision received, plus
+the contract, grant and earlier round for a line round. Requests are recorded as
+a bare chat payload (writer, receiver) or as a call plan around one (design,
+inquiry); both reduce to the payload. A gap is named, never filled. Outcomes are
+located under linked.answer_refs and never read. The view works on v1 and v2
+bundles because it uses only the verified iterations.
 """
 
+import hashlib
 import json
 from pathlib import Path
 
@@ -316,60 +325,199 @@ def project(raw, case, files, events):
     }
 
 
+VIEW = "uroboros-question/2"
+
+_PLAN = (
+    "api",
+    "endpoint",
+    "verdict",
+    "invocation",
+    "missing_evidence",
+    "missing_vocabulary",
+    "ignored_options",
+)
+
+
+def _digest(value):
+    return hashlib.sha256(
+        json.dumps(value, sort_keys=True, ensure_ascii=False, allow_nan=False).encode()
+    ).hexdigest()
+
+
+def _wire(value):
+    """Recognize the two recorded request shapes: a bare chat payload or a call plan."""
+    if isinstance(value, dict):
+        inner = value.get("payload")
+        if isinstance(inner, dict) and isinstance(inner.get("messages"), list):
+            return inner, _select(value, *_PLAN)
+        if isinstance(value.get("messages"), list):
+            return value, {}
+    return None, None
+
+
+def _wires(raw, refs, cache, name):
+    """Native payloads for request references; every other value is a named gap."""
+    payloads, basis, missing = [], [], []
+    for ref in refs:
+        payload, plan = _wire(_read(raw, ref, cache))
+        if payload is None:
+            missing.append({"evidence": name, "reason": "no_wire_payload", "ref": ref})
+            continue
+        payloads.append(payload)
+        basis.append({"ref": ref, "sha256": _digest(payload), "plan": plan})
+    return payloads, basis, missing
+
+
+def _mixed(raw, record, evidence, row, cache):
+    transition = row.get("transition", {})
+    if transition.get("code") != "interface:probe_mixed":
+        return None
+    out = {
+        "cut": "after_proposal_measurement",
+        "comparison": _select(
+            transition,
+            "basis",
+            "candidate_basis",
+            "baseline",
+            "candidate",
+            "baseline_observation",
+            "candidate_observation",
+            "scope",
+            "changes",
+            "gained",
+            "lost",
+            "unavailable",
+            "missing",
+        ),
+    }
+    for role in ("baseline_source", "candidate_source"):
+        out[role] = [
+            {
+                "source": (raw / ref["artifact"]).read_text(),
+                "sha256": record["artifacts"][ref["artifact"]]["sha256"],
+            }
+            for ref in evidence.get(role, [])
+        ]
+    contract = evidence.get("contract", [])
+    if contract:
+        out["histories"] = _read(raw, contract[0], cache).get("semantics", {}).get("histories", [])
+    return out
+
+
+def _round(raw, record, event, events, cache):
+    """What the line held when it began a round, from the receipt it saved before playing it.
+
+    Nothing the round wrote is read: its contract.json, learning-memory.json, play.json, calls and
+    hand-backs all come after the decision. A run that saved no entry receipt (every run recorded before the
+    producer did) gets an abstention, not a reconstruction from those later files."""
+    out, missing = {}, []
+    held = event["evidence"].get("entry", [])
+    if held:
+        ref = held[0]
+        out["entry"] = {**ref, "sha256": record["artifacts"][ref["artifact"]]["sha256"], "value": _read(raw, ref, cache)}
+    else:
+        missing.append({"evidence": "line_round_entry", "reason": "not_recorded"})
+    previous = [e for e in events.values() if e["successor"] == event["id"]]
+    if previous:
+        earlier = previous[0]["evidence"].get("decision", [])
+        row = _read(raw, earlier[0], cache) if earlier else None
+        if isinstance(row, dict):
+            out["preceding_round"] = {
+                "event": previous[0]["id"],
+                "order": "adjacent_in_scope",
+                **_select(row, "outcome", "done", "calls"),
+            }
+        else:
+            missing.append({"evidence": "preceding_round_decision", "reason": "not_recorded"})
+    return out, missing
+
+
+def _opening(events, evidence):
+    """The request refs of a design's own opening call, or [] when none is bound to it.
+
+    Why none is bound is not said: a refused proposal and an unrecorded one would otherwise differ in the view
+    by something that happened after the choice."""
+    scopes = [Path(r["artifact"]).parent.as_posix() for r in evidence.get("calls", [])]
+    scopes += [r["artifact"] for r in evidence.get("proposal", [])]
+    opening = [
+        e for e in events.values() if e["kind"] == "design_call" and e["scope"] in scopes and e["ordinal"] == 0
+    ]
+    return opening[0]["evidence"].get("request", []) if len(opening) == 1 else []
+
+
 def question(bundle, record, event_id):
-    """Return the evidence available before the named choice, withholding its outcome."""
+    """Return only what existed before the named choice.
+
+    The view is a function of the evidence at the cut. It carries no count, list, path or reason that depends on
+    what happened afterwards, and it does not say where an answer is kept: ``outcome`` retrieves that
+    separately. Two futures that share the same evidence at the cut give the same view up to event identity."""
     raw = bundle / "raw"
     cache = {}
-    event = next((e for e in record["iterations"] if e["id"] == event_id), None)
+    events = {e["id"]: e for e in record["iterations"]}
+    event = events.get(event_id)
     if event is None:
         raise ValueError("unknown event")
-    evidence = event["evidence"]
-    out = {"event": event_id, "scope": event["scope"], "kind": event["kind"]}
-    if event["kind"] == "receiver_attempt":
-        refs = evidence.get("decision") or evidence.get("build_decision", [])
-        row = _read(raw, refs[0], cache) if refs else {}
-        transition = row.get("transition", {})
-        if transition.get("code") == "interface:probe_mixed":
-            out["cut"] = "after_proposal_measurement"
-            out["comparison"] = _select(
-                transition,
-                "basis",
-                "candidate_basis",
-                "baseline",
-                "candidate",
-                "baseline_observation",
-                "candidate_observation",
-                "scope",
-                "changes",
-                "gained",
-                "lost",
-                "unavailable",
-                "missing",
-            )
-            for role in ("baseline_source", "candidate_source"):
-                out[role] = [
-                    {
-                        "source": (raw / ref["artifact"]).read_text(),
-                        "sha256": record["artifacts"][ref["artifact"]]["sha256"],
-                    }
-                    for ref in evidence.get(role, [])
-                ]
-            contract = evidence.get("contract", [])
-            if contract:
-                out["histories"] = (
-                    _read(raw, contract[0], cache)
-                    .get("semantics", {})
-                    .get("histories", [])
-                )
-            return out
-    requests = []
-    for ref in evidence.get("request", []):
-        value = _read(raw, ref, cache)
-        requests.append(
-            value.get("payload", value) if isinstance(value, dict) else value
-        )
+    evidence, kind = event["evidence"], event["kind"]
+    out = {"view": VIEW, "event": event_id, "scope": event["scope"], "kind": kind}
+    name = "inquiry_selection_request" if kind == "inquiry_episode" else kind + "_request"
+    refs, missing, extra = list(evidence.get("request", [])), [], {}
+    if kind == "receiver_attempt":
+        decision = evidence.get("decision") or evidence.get("build_decision", [])
+        row = _read(raw, decision[0], cache) if decision else {}
+        extra = _mixed(raw, record, evidence, row, cache) or {}
+    elif kind == "project_design":
+        refs = _opening(events, evidence)
+    elif kind == "line_round":
+        extra, missing = _round(raw, record, event, events, cache)
+        extra["cut"] = "round_start"
+        refs = []
+    elif kind == "writer_call":
+        receipt = evidence.get("receipt", [])
+        row = _read(raw, receipt[0], cache) if receipt else None
+        if isinstance(row, dict):
+            extra = _select(row, "qualname", "write_budget", "context")
+    if not refs and kind != "line_round":
+        missing.append({"evidence": name, "reason": "not_recorded"})
+    requests, basis, gaps = _wires(raw, refs, cache, name)
     return {
         **out,
-        "cut": "recorded_request" if requests else "no_recorded_request",
+        "cut": extra.pop("cut", "recorded_request" if requests else "no_recorded_request"),
         "requests": requests,
+        "request_basis": basis,
+        **extra,
+        "missing": [*missing, *gaps],
     }
+
+
+def _value(raw, ref, cache):
+    if ref["artifact"].endswith((".json", ".jsonl")):
+        return _read(raw, ref, cache)
+    return (raw / ref["artifact"]).read_text()
+
+
+def outcome(bundle, record, event_id):
+    """Everything the record holds for a decision, retrospectively: its successor and the receipts it produced.
+
+    This is the answer side. Do not put it in front of a solver; ``question`` is the blinded input."""
+    raw = bundle / "raw"
+    cache = {}
+    events = {e["id"]: e for e in record["iterations"]}
+    event = events.get(event_id)
+    if event is None:
+        raise ValueError("unknown event")
+    answers = {
+        role: [{"ref": ref, "value": _value(raw, ref, cache)} for ref in refs]
+        for role, refs in event["evidence"].items()
+    }
+    out = {
+        "view": "uroboros-outcome/1",
+        "event": event_id,
+        "scope": event["scope"],
+        "kind": event["kind"],
+        "successor": event["successor"],
+        "answers": answers,
+    }
+    if event["kind"] == "project_design":
+        scopes = {Path(r["artifact"]).parent.as_posix() for r in event["evidence"].get("calls", [])}
+        out["design_calls"] = [e["id"] for e in events.values() if e["kind"] == "design_call" and e["scope"] in scopes]
+    return out
