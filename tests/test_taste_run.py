@@ -427,3 +427,50 @@ def test_existing_target_runs_its_gate_and_restores_failed_rewrite(tmp_path, bas
         candidate = json.loads((selected / "contract.json").read_text())
         assert candidate["revises"] == contract.contract_digest(baseline[1])
         assert "2 passed" in (selected / "admission_gate.log").read_text()
+
+
+def _append(path):
+    with path.open("a") as handle:
+        handle.write("\n# drift\n")
+
+
+def _crlf(path):
+    path.write_bytes(path.read_bytes().replace(b"\n", b"\r\n"))
+
+
+def _sibling(path):
+    (path / "tests" / "test_unit_extra.py").write_text("def test_extra():\n    pass\n")
+
+
+@pytest.mark.parametrize("tampered, step, folder, change", [
+    ("tool-edits-module", "verify-rewrite", "preservation", _append),
+    ("candidate-drift", "plan", "candidate", _append),
+    ("crlf-only", "plan", "candidate", _crlf),
+    ("sibling-test-file", "plan", "candidate", _sibling),
+])
+def test_verdict_cannot_cross_trees(tmp_path, baseline, tampered, step, folder, change):
+    """Preservation, the after-read and admission must all concern one module, its tests and its sibling inventory."""
+    engine = Engine()
+
+    def runner(argv, cwd):
+        result = engine(argv, cwd)
+        if (argv[0], cwd.name) == (step, folder):
+            change(cwd / "unit.py" if change is not _sibling else cwd)
+        return result
+
+    result, _, _ = run_case(tmp_path, baseline, runner)
+    item = result["regions"][0]
+    assert item["improvement"] == "verified_tree_differs" and item["outcome"] == "verified_tree_differs"
+    assert result["outcome"] == "unchanged" and result["selected"] == str(baseline[0])
+    trees = item["trees"]
+    assert trees["scope"].startswith("module bytes + tests/test_<module>.py bytes")
+    assert trees["verified_before"] != trees["candidate"] or trees["verified_before"] != trees["verified_after"]
+
+
+def test_supported_single_unit_tree_has_no_sibling_python(tmp_path, baseline):
+    """The supported path is one module and its intent tests; the sibling inventory is empty and the pass succeeds."""
+    result, _, _ = run_case(tmp_path, baseline)
+    trees = result["regions"][0]["trees"]
+    assert result["outcome"] == "improved"
+    assert trees["verified_before"] == trees["verified_after"] == trees["candidate"]
+    assert trees["candidate"]["siblings"] == {}

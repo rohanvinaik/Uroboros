@@ -100,6 +100,7 @@ def test_partial_duplicate_cannot_supply_an_unobserved_cover_edge():
     unavailable["rows"] = []
     unknown = receiver_specification.measure(histories, unavailable, source_sha256=SHA)
     assert receiver_specification.checked_witness(unknown) is None
-    assert "history" not in interface_build._feedback(
-        observed, histories, basis=unknown
-    )
+    # Coverage cannot decide, but Python executed a contradiction: it stays visible, unselected.
+    shown = interface_build._feedback(observed, histories, basis=unknown, source_sha256=SHA)
+    assert shown["history"]["id"] == "history:0:0"
+    assert shown["history"]["selection"] == "coverage_undecided"

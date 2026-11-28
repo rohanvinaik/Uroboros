@@ -47,7 +47,7 @@ def _classify(history_id, steps, rows):
     return "incomplete", [], None
 
 
-def project(observations, histories, *, basis=None):
+def project(observations, histories, *, basis=None, source_sha256=None):
     """Return a source-linked advisory, or an abstention with its missing basis."""
     if observations.get("code") != "interface:observed":
         return {"standing": "abstained", "code": "focus:unobserved"}
@@ -58,6 +58,12 @@ def project(observations, histories, *, basis=None):
             group = by_history.setdefault(key.rpartition(":")[0], {})
             group[key] = None if key in group else row
 
+    # A matrix of another contract or source, or one that could not be measured, authorizes no witness. The
+    # contradiction the observer executed stays visible in execution order, as when no basis is supplied.
+    attested = basis is not None and receiver_specification.attests(basis, histories, source_sha256)
+    preferred = receiver_specification.checked_witness(basis) if attested else None
+    selection = "checked_cover" if preferred else "execution_order"
+    basis = basis if attested else None
     controls, control_methods, first_failure = [], set(), None
     for i, history in enumerate(histories):
         key = f"history:{i}"
@@ -73,9 +79,10 @@ def project(observations, histories, *, basis=None):
         if kind == "control":
             controls.append(key)
             control_methods.update(methods)
-        elif kind == "contradiction" and basis is None and first_failure is None:
+        elif kind == "contradiction" and not preferred and first_failure is None:
             first_failure = methods, failure
-    if basis is not None and (witness := receiver_specification.checked_witness(basis)):
+    if preferred:
+        witness = preferred
         key = witness["id"]
         bucket = by_history.get(key.rpartition(":")[0], {})
         row = bucket.get(key)
@@ -97,6 +104,7 @@ def project(observations, histories, *, basis=None):
     return {
         "standing": "advisory",
         "code": "focus:prefix_contrast",
+        "selection": selection,
         "failing_call": failure,
         "control_histories": controls,
         "distinguishing_methods": distinct,

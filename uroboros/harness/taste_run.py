@@ -38,6 +38,7 @@ baseline with a named reason; it cannot turn a successful delivery into failure.
 from __future__ import annotations
 
 import ast
+import hashlib
 import json
 import shutil
 from copy import deepcopy
@@ -249,6 +250,36 @@ def _interface(source: dict, candidate: object, qualname: str) -> str:
     return "unchanged_reply" if unchanged else "same_interface"
 
 
+_TREE_SCOPE = "module bytes + tests/test_<module>.py bytes; other Python files compared as an inventory"
+
+
+def _tree(folder: Path, source: dict) -> dict | None:
+    """Exact-byte digests of the module and its intent tests: the pair a verdict is about (``_TREE_SCOPE``).
+
+    The supported single-unit path renders one module that imports only the standard library (contract imports
+    and ``added_imports``), so no sibling module can be imported by it. Another Python file could still be
+    collected beside the tests; ``siblings`` therefore inventories every other ``*.py`` (excluding caches and
+    Detective's ``tests/detective`` store, which the verification tool itself writes) as a separate check.
+    An imported project owner or a multi-module layout is outside this path and is not covered by this check."""
+    try:
+        paths = {"module": folder / source["path"], "tests": folder / "tests" / f"test_{Path(source['path']).stem}.py"}
+        pair = {name: hashlib.sha256(path.read_bytes()).hexdigest() for name, path in paths.items()}
+        known = {path.resolve() for path in paths.values()}
+        siblings = {
+            path.relative_to(folder).as_posix(): hashlib.sha256(path.read_bytes()).hexdigest()
+            for path in sorted(folder.rglob("*.py"))
+            if path.resolve() not in known and "__pycache__" not in path.parts
+            and path.relative_to(folder).parts[:2] != ("tests", "detective")
+        }
+        return {**pair, "siblings": siblings}
+    except OSError:
+        return None
+
+
+def _pair(tree: dict | None) -> tuple | None:
+    return None if tree is None else (tree["module"], tree["tests"])
+
+
 def _rewrite(cli: _CLI, cwd: Path, source: dict, qualname: str, before: dict, model_key: str, chat, record: dict) -> Path | str:
     """One play in a separate folder; the receipt copy's proof files stay frozen."""
     receipt = cwd.parent / "receipt.json"
@@ -282,6 +313,7 @@ def _rewrite(cli: _CLI, cwd: Path, source: dict, qualname: str, before: dict, mo
     if interface != "same_interface":
         return interface
     shutil.copyfile(candidate / source["path"], cwd / source["path"])
+    proved = _tree(cwd, source)
     argv = ["verify-rewrite", str(receipt), before["region"], "--json", "--learn", "--project-root", str(cwd)]
     if "paired budget" in (before.get("gate") or ""):
         argv.append("--budget")
@@ -291,10 +323,19 @@ def _rewrite(cli: _CLI, cwd: Path, source: dict, qualname: str, before: dict, mo
     record["after_plan"] = rows
     after = rows.get(before["region"].partition("::")[2]) if isinstance(rows, dict) else None
     record["after"] = after
+    # Preservation was measured on the copy; the after-read, certification and admission concern the play folder.
+    # They agree only when both hold the same module and tests, before and after both tools ran.
+    after_tree, candidate_tree = _tree(cwd, source), _tree(candidate, source)
+    record["trees"] = {"scope": _TREE_SCOPE, "verified_before": proved, "verified_after": after_tree, "candidate": candidate_tree}
+    # The pair must be unchanged by the tool. Siblings are compared before it ran (the tool may add files).
+    same_tree = (proved is not None and candidate_tree is not None and _pair(proved) == _pair(after_tree) == _pair(candidate_tree)
+                 and proved["siblings"] == candidate_tree["siblings"])
     accepted = taste.improvement(before, after, record["verification"], played.get("done") is True, True)
     # A reported PRESERVED payload with a failed CLI invocation is not success.
     if accepted == "improved" and (type(verified.get("exit")) is not int or verified["exit"] != 0):
         accepted = "verification_failed"
+    if accepted == "improved" and not same_tree:
+        accepted = "verified_tree_differs"
     record["improvement"] = accepted
     return candidate if accepted == "improved" else accepted
 

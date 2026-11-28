@@ -28,7 +28,7 @@ def assess(path, spec, shape, semantics, measured, digest, *, focus, prior_sourc
             path, path.read_text(), shape["class_name"], spec["interface"].get("tests", {}), measured,
             source_sha256=digest, editable_methods=shape["signatures"], prior_source=prior_source,
         )
-        result["contrast"] = history_contrast.project(measured, histories, basis=basis)
+        result["contrast"] = history_contrast.project(measured, histories, basis=basis, source_sha256=digest)
         result["state_access"] = state_repair_guidance.diagnose(
             path.read_text(),
             shape["class_name"],

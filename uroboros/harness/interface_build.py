@@ -196,10 +196,19 @@ def _measure_probe(directory, spec, shape, semantics, python, observer, source, 
     return receipt, (probe / spec["path"]).resolve()
 
 
-def _feedback(observations, histories, *, basis=None):
-    """Render a contradiction in execution order, on the receiver that produced it."""
+def _feedback(observations, histories, *, basis=None, source_sha256=None):
+    """Render a contradiction in execution order, on the receiver that produced it.
+
+    A coverage receipt may choose which contradicted occurrence to show only when it measured these exact
+    histories and this exact source. A matrix of another identity authorizes nothing. When coverage cannot
+    decide (no measurable matrix, a foreign matrix, or no checked cover) the observer's own first
+    contradiction stays visible, labeled ``selection``, and carries no claim about which edit is responsible."""
     witnesses = {}
-    preferred = receiver_specification.checked_witness(basis) if basis is not None else None
+    attested = basis is not None and receiver_specification.attests(basis, histories, source_sha256)
+    preferred = receiver_specification.checked_witness(basis) if attested else None
+    undecided = None if basis is None or preferred else (
+        "coverage_undecided" if attested else "basis_identity_mismatch"
+    )
     prefixes = {}
     for row in observations["rows"]:
         if "step" in row:
@@ -216,7 +225,7 @@ def _feedback(observations, histories, *, basis=None):
             continue
         channel = "test" if row["id"].startswith("test:") else "history"
         if (channel == "history" and row["status"] == "contradicted"
-                and basis is not None and (not preferred or row["id"] != preferred["id"])):
+                and preferred and row["id"] != preferred["id"]):
             continue
         if channel in witnesses:
             continue
@@ -229,6 +238,8 @@ def _feedback(observations, histories, *, basis=None):
                 "construct": histories[number].get("construct", {"args": [], "kwargs": {}}),
                 "executed_prefix": list(prefixes[number]),
             }
+        if channel == "history" and row["status"] == "contradicted" and undecided:
+            item["selection"] = undecided
         witnesses[channel] = item
     if observations["code"] != "interface:observed":
         witnesses["measurement"] = {"code": observations["code"], "detail": observations.get("detail")}
@@ -372,7 +383,7 @@ def run(folder, result, model_key, chat, attempts, python):
         behavioral_feedback = (
             "Python ran the starter. Trace the observed disagreement through this receiver's calls. "
             "A correct return may still leave a later call without the state it needs.\n"
-            + json.dumps(_feedback(baseline, histories, basis=whole), ensure_ascii=False)
+            + json.dumps(_feedback(baseline, histories, basis=whole, source_sha256=_hash(start)), ensure_ascii=False)
             + interface_repair.render(evidence)
         )
     feedback = behavioral_feedback
@@ -444,7 +455,7 @@ def run(folder, result, model_key, chat, attempts, python):
             new, candidate_ready = _disposition(measured)
             decision = measured["code"]
             candidate_basis = receiver_specification.measure(histories, measured, source_sha256=digest)
-            witness = _feedback(measured, histories, basis=candidate_basis)
+            witness = _feedback(measured, histories, basis=candidate_basis, source_sha256=digest)
             if decision == "interface:observed":
                 candidate_inventory = set(measured["test_inventory"])
                 if candidate_inventory != inventory:
@@ -493,7 +504,7 @@ def run(folder, result, model_key, chat, attempts, python):
                 behavioral_feedback = (
                     "A measured proper subpatch is the current baseline. "
                     "It preserved previous passes and resolved a witnessed contradiction.\n"
-                    + json.dumps(_feedback(current_measurement, histories, basis=whole), ensure_ascii=False)
+                    + json.dumps(_feedback(current_measurement, histories, basis=whole, source_sha256=probe_digest), ensure_ascii=False)
                     + interface_repair.render(evidence)
                 )
                 feedback, construction = behavioral_feedback, None
@@ -535,9 +546,20 @@ def run(folder, result, model_key, chat, attempts, python):
         return _failure(
             result, "interface:repair_ceiling", {"last_baseline": str(selected), "observations_passed": len(passed)}
         )
+    # The receipt names the exact bytes on disk that the observer ran, not the string the loop believes it selected.
+    # Text decoding would fold CRLF into LF, so the file is hashed as bytes and compared with the encoded source.
+    try:
+        recorded = hashlib.sha256(selected.read_bytes()).hexdigest()
+    except OSError as exc:
+        return _failure(result, "interface:selected_source_unreadable", {"selected": str(selected), "error": type(exc).__name__})
+    if recorded != _hash(start):
+        return _failure(result, "interface:selected_source_changed", {"selected": str(selected), "found_sha256": recorded})
+    # Steps with no declared expectation are observed, never judged. They stay visible beside the judged passes.
+    unjudged = sum(row["status"] == "unjudged" for row in current_measurement["rows"])
     result.update(
         outcome="checked_histories",
         selected=str(selected.resolve()),
         selected_sha256=_hash(start),
         observations_passed=len(passed),
+        observations_unjudged=unjudged,
     )

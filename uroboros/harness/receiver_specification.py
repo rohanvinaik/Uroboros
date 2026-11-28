@@ -215,6 +215,27 @@ def _cover(rows, points, eligible, budget):
     }
 
 
+def selects(receipt):
+    """Whether a receipt measured the declared histories and can therefore choose among their contradictions."""
+    return isinstance(receipt, dict) and receipt.get("basis_sha256") is not None
+
+
+def attests(receipt, histories, source_sha256=None):
+    """Whether a receipt measured these exact histories, and this exact source when a digest is supplied.
+
+    A matrix of another contract, or of another source's observations, names witnesses that do not belong
+    to the rows being rendered; it can authorize nothing here."""
+    if not selects(receipt):
+        return False
+    try:
+        expected = measure(histories)["basis_sha256"]
+    except (ValueError, TypeError, RecursionError, OverflowError):
+        return False
+    return expected == receipt["basis_sha256"] and (
+        source_sha256 is None or receipt.get("source_sha256") == source_sha256
+    )
+
+
 def checked_witness(receipt):
     """Select a contradicted, source-bound observation from the chosen residual cover."""
     residual = receipt.get("residual") or {}
