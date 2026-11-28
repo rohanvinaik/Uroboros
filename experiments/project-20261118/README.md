@@ -9,6 +9,8 @@ Give only `brief.txt` to the local model. The frozen workload has two public int
 .venv/bin/python experiments/project-20261118/accept_span.py check RESTORED_DELIVERY --resume-of FIRST.json --receipt RESTORED.json
 ```
 
+The later stamp-rate control delivered two modules from prose, passed 25 independent observations and passed them again after a network-denied restore. The hard span run stopped before delivery. A separate folio-fee controller replay exercised checked design revision with a scripted transport and a separately obtained matching scoped decision. [Stamp delivery and restore](results/stamp-rate-prose-delivery.json) · [Hard span run](results/local4b-hard-22/report.json) · [Folio-fee provenance](results/folio-fee-design-transition.json)
+
 A matching pair binds the tested sources and observed behavior. The controller separately records design revisions, component admission, integration and consumption of the checkpoint. Missing delivery leaves acceptance unmeasured.
 
 The first [4B run](results/local4b-01/report.json) ended during review. Offline semantic replay of each proposed function also refused its opening procedural sentence. To distinguish the project wiring from the reader's text-processing coverage, the second run includes a separate positive control. Its `stamp_rate` command computes a text charge using length and multiplication, operations the semantic platform can express. Freeze and score each workload independently. The span-width workload continues to own the parser and validation claim.

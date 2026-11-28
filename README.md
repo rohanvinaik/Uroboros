@@ -37,7 +37,7 @@ The person owns what the program is for. The contract makes that intent availabl
 
 ## From a paragraph to two modules
 
-A stamp-pricing brief asked for three units per character, a public function that prints nothing, and a command that writes to stdout or stderr and sets the exit status. Those requirements divide responsibility between the callable and its caller. On this brief the local system proposed and reviewed the design, implemented it and delivered a two-module command. It passed 25 independent checks. Restoring the checkpoint with network access denied produced the same delivery digest and passed the same 25 checks. On a harder span parser, the controller stopped at an unresolved design revision. Both outcomes tell the operator what can be used. [Stamp brief](experiments/project-20261118/stamp_rate.txt) · [Delivery and restore](experiments/project-20261118/results/stamp-rate-prose-delivery.json) · [Span parser decision](experiments/project-20261118/results/local4b-hard-22/report.json)
+A stamp-pricing brief asked for three units per character, a public function that prints nothing, and a command that writes to stdout or stderr and sets the exit status. Those requirements divide responsibility between the callable and its caller. On this brief the local system proposed and reviewed the design, implemented it and delivered a two-module command. It passed 25 independent checks. Restoring the checkpoint with network access denied produced the same delivery digest and passed the same 25 checks. On a harder span parser, the controller stopped at an unresolved design revision. A separate fresh window-sizing brief stopped on its required module count before code generation. [Window project receipt](experiments/project-20261118/results/window-ticks-01.json) Both outcomes tell the operator what can be used. [Stamp brief](experiments/project-20261118/stamp_rate.txt) · [Delivery and restore](experiments/project-20261118/results/stamp-rate-prose-delivery.json) · [Span parser decision](experiments/project-20261118/results/local4b-hard-22/report.json)
 
 ## What mutation tests add
 
@@ -124,7 +124,7 @@ Learning does not need an oracle that already knows the answer. A difficulty can
 - **Inquiry.** When a fill fails, the model can propose a bounded experiment: compile this, run that on this input. The compiler and runtime perform it. The model proposes and interprets; it never manufactures the result.
 - **Hypotheses stay live.** A candidate implementation is held as a hypothesis with its own identity, scope and checks, the way TrialLedger's clinical design loop holds hypothetical designs and works out their consequences. Passing a check means compatible with that check, never adopted wholesale.
 - **Evidence persists.** Repair memory carries the causal evidence of every failed attempt forward, within a run and into later runs whose basis matches.
-- **Distinctions propagate.** In the postcard-to-packing probe, the donor supplied zero and one as useful inputs. The packing contract supplied its own answers. Across those two inputs the recipient required zero and six bottles. Of the three operator-supplied choices, only multiplication remained. The unassisted writer also chose multiplication. The narrowed choice was observable, while a delivery advantage remained open. [Transfer record](experiments/assisted-print-shop/automatic-repair.json) `uroboros learn` carries retained distinctions across a declared project and chooses the next questions over the alternatives still alive.
+- **Distinctions propagate.** In the postcard-to-packing probe, the donor supplied zero and one as useful inputs. The packing contract supplied its own answers. Across those two inputs the recipient required zero and six bottles. Of the three operator-supplied choices, only multiplication remained. The control writer, given all three choices, also chose multiplication. The narrowed choice was observable, while a delivery advantage remained open. [Transfer record](experiments/assisted-print-shop/automatic-repair.json) `uroboros learn` carries retained distinctions across a declared project and chooses the next questions over the alternatives still alive.
 
 Four relations stay separate, because each answers a different question:
 - whether two replies are the same candidate;
@@ -145,7 +145,7 @@ A suite can distinguish every measured change to an arithmetic function and stil
 
 ## What comes back
 
-Every run ends in one distinct state, and each calls for a different response. Within a run, wrong code is reopened and retried automatically, up to `--ceiling` repair rounds per function (default 2).
+The unit coding line reports the outcomes below. The supplied-class route reports `checked_histories` when its observations pass. A prose project reports its assembly, integration and any requested Git placement separately. On the unit line, wrong code is reopened and retried automatically, up to `--ceiling` repair rounds per function (default 2).
 
 | Ending | What it means | Your move |
 |---|---|---|
@@ -172,7 +172,7 @@ A certificate says exactly what its suite rules out. In the billing example, Qwe
 ## Where it is going
 
 - **Today.** On supported briefs, `uroboros build` can derive and independently confirm a contract, run the local writer, and check the module. The operator can supply a proposed form when the reader cannot derive the contract. Git placement and taste review are available options.
-- **Next.** The register GSE for code reads widens sentence by sentence, and `learn` carries what one build resolves into the next.
+- **Across briefs.** `learn` already carries resolved input distinctions into a related unit. In the matched six-task trial, relevant memory eliminated candidates, with two deliveries in that arm, three with empty memory and two with sham memory. Whether prior experience improves delivery on fresh tasks remains open. [Matched trial](experiments/transfer-20261113/results/local4b-transfer-04/summary.json)
 - **The destination.** A person with an idea, and a local system doing the engineering between the idea and the certified project.
 
 A future learner could be given the container's mixed edit and asked what to try next. The input would end with the five gains and two losses. The two experiments, their answers and the independent grade would come afterwards. Recognizing when to separate coupled edits on a different program would be evidence of acquiring a problem-solving strategy. The repository now records material for that experiment. Learning such strategies across a corpus remains future work.
@@ -214,7 +214,7 @@ cat "$run_dir/run/line.json"
 |---|---|---|
 | `uroboros build BRIEF --out RUN` | build and run | Reads a framed JSON brief into a contract, confirms it locally and runs the line; `--path MODULE.py` for a text brief, `--taste` for the design pass |
 | `uroboros build BRIEF --interface BASE.py --starter IMPL.py --path IMPL.py --out RUN` | class source and history checks | Keeps the supplied interface and tests behavior across calls |
-| `uroboros project --from-brief BRIEF --out RUN` | project checkpoint and design reports | Builds a two- or three-module CLI. Use `--organization FILE` for stated structural requirements and `--resume` to restore |
+| `uroboros project --from-brief BRIEF --out RUN` | project checkpoint and design reports | Builds a two- or three-module CLI. Use `--organization FILE` for structural requirements, `--target REPO` for checked Git placement and `--resume` to verify the saved result |
 | `uroboros learn MANIFEST --out OUT` | learning record | Propagates retained distinctions across a declared project and selects bounded next questions |
 | `uroboros schema` | nothing | Prints the form a contract author fills in |
 | `uroboros seat FORM --out CONTRACT` | contract | Seats an authored form, or refuses it and says why |

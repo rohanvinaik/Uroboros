@@ -40,7 +40,7 @@ Taste remains optional for a particular operation, as the owner specified. It gu
 
 ## Implementation status at this checkpoint
 
-The following names the integrated scope and remaining evidence. The [integration packet](BUILD_2026_11_12.md) and its final verification receipt distinguish the completed stage from the wider competence thesis:
+This table records the November 12 integration. Later evidence for each kind of repair and transfer is indexed in [the thesis](THESIS.md#what-the-runs-establish). The [integration packet](BUILD_2026_11_12.md) and its final verification receipt distinguish the completed stage from the wider competence thesis:
 
 | Element | State and next observing boundary |
 |---|---|
@@ -48,7 +48,7 @@ The following names the integrated scope and remaining evidence. The [integratio
 | Typed repair identity, substantive memory, cross-run restoration, finite-choice correlations | Implemented in production paths; focused tests pass; exact-tree verification is recorded in the packet's final receipt |
 | Deterministic authoring and independent local confirmation through `uroboros build` | Implemented with the shared neutral glossary. The initial 4B confirmation abstention is retained; the neutral-sheet packing run passed. The free-text offset run refused duplicate function names |
 | Compiler and expression inquiry | Implemented and wired between repair and generation; real compiler/runtime tests pass |
-| Bounded program experiments and explicit hypothetical revision frames | Implemented as `uroboros.inquiry/2`; 99 component tests and actual compiler-to-writer integration checks pass. The live feedback campaign executed a proposed experiment, reused its exact fact and repaired the code. Novel follow-up selection and live revisions remain unestablished |
+| Bounded program experiments and explicit hypothetical revision frames | Implemented as `uroboros.inquiry/2`; 99 component tests and actual compiler-to-writer integration checks pass. The live feedback campaign executed a proposed experiment, reused its exact fact and repaired the code. This packet measured reuse of an exact fact. A later RLE run revised its experiment and delivered the translated body. [Inquiry archive](../experiments/inquiry-progress-20261113/README.md) |
 | Optional taste pass | Implemented and wired after admission; scripted orchestration and real target-gate checks pass; live benefit unmeasured |
 | Premise before-state isolation | Fixed across witness, reference, nested-call and teaching paths; fresh snapshots preserve internal aliases and SILENT. Isolation and reference suites pass; the packet records the full gate |
 | Detective checks of new decisions | `rejected_candidates` measured COMPLETE 11/11, with a crash-only qualification; `candidate_key` and `constraints.narrow` met named engine measurement refusals. The packet must preserve those refusals |

@@ -6,7 +6,7 @@ As the operator, preserve the original prose and use the entry point that matche
 
 ## Run a brief
 
-For a stress campaign, assign the project family and evaluation split before running the brief. Use the capture command around the ordinary installed CLI. Keep the resulting bundle for successes, refusals and interrupted work. Verify it before deriving a learning example. [Capture and verify a corpus run](docs/LEARNING_LAYER.md#operator-protocol-for-corpus-collection)
+For a stress campaign, assign the project family and evaluation split before running the brief. Use the capture command around the ordinary installed CLI. Keep the resulting bundle for successes, refusals and interrupted work. Verify it before deriving a learning example. Label fresh local inference, replay with archived replies, and scripted decisions explicitly. Record what reached the next decision and which source the observer checked. [Capture and verify a corpus run](docs/LEARNING_LAYER.md#operator-protocol-for-corpus-collection)
 
 1. **Keep the request.** Save the original prose as `brief.txt`. You choose a Python filename, function names and a fresh output directory unless the person specified them. Ask in ordinary words when a missing choice changes externally observable behavior. A person can describe inputs, results, boundaries or failures in their own words; the operator supplies JSON, types, commands and paths.
 2. **Check the runner.** From the Uroboros checkout, use `uv sync` with Detective and Wesker checked out beside it. Check `uv run uroboros --help` and that the local Ollama server has `qwen3.5:4b` available. The CLI profile is `qwen3.5-4b`. [Runner setup](docs/CODING.md#set-up-the-runner)
@@ -41,7 +41,7 @@ For a single concrete class, use its own filename for `--interface` and `--path`
 | Open intent question or conflicting premises | Resolve the specific user-visible distinction or revise the proposed contract. Use `uroboros answer` with the exact filled snapshot, `questions.json` and an attributed answers file when the line issued questions. Then rerun against the resulting contract. |
 | Instrument or delivery fault | Retain the candidate and the receipt. Address the reported tool, measurement, target gate or certificate fault before retrying that operation. |
 | Checked module | Use the source under `selected`, or use `uv run uroboros-admission admit PLAY --target REPO` for Git delivery. The target must be clean on `main`. You can also pass `--target REPO` to `build` or `line`. Require an `admitted` receipt with the commit before reporting Git delivery. |
-| Checked prose project | Return the reported delivery directory and its invocation. Include integration evidence and any independently run acceptance check. |
+| Checked prose project | Return the reported delivery directory, its invocation and integration evidence. Include any independent acceptance result. If the person requested Git delivery, report the commit verified by the placement receipt or the specific placement refusal. |
 
 [Result and admission guide](docs/CODING.md#read-the-result-and-admit-it) · [Worked operator example](experiments/assisted-print-shop/README.md)
 
