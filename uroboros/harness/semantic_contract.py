@@ -16,6 +16,7 @@ from copy import deepcopy
 from keyword import iskeyword
 
 from ..semantics import relational_contract
+from . import state_contract
 
 
 class _Refusal(ValueError):
@@ -129,10 +130,22 @@ def _receiver(execution, declarations, where):
             code,
             f"Invalid constructor source at {where}",
         )
+    captures = set()
     for index, step in enumerate(steps):
         location = f"{where} step {index}"
+        if type(step) is dict and "source" in step:
+            _require(
+                type(step["source"]) is dict, code, f"Invalid source at {location}"
+            )
+        try:
+            action = state_contract.check_handle_step(step, captures, normalized=True)
+        except state_contract._Refused as error:
+            raise _Refusal(code, f"{error} at {location}") from error
+        if action is not None:
+            _require(index != point, code, f"Expected a public call at the probe point {location}")
+            continue
         _require(
-            _object(step, {"method"}, {"args", "kwargs", "expect", "source"}),
+            _object(step, {"method"}, {"args", "kwargs", "expect", "source", "capture"}),
             code,
             f"Invalid call at {location}",
         )
@@ -145,10 +158,6 @@ def _receiver(execution, declarations, where):
             f"Expected a declared public method at {location}",
         )
         _arguments(step, code, location)
-        if "source" in step:
-            _require(
-                type(step["source"]) is dict, code, f"Invalid source at {location}"
-            )
         if "expect" in step:
             expect = step["expect"]
             _require(

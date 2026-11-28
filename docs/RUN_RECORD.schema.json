@@ -14,7 +14,8 @@
     "format": {
       "enum": [
         "uroboros-run-record-v1",
-        "uroboros-run-record-v2"
+        "uroboros-run-record-v2",
+        "uroboros-run-record-v3"
       ]
     },
     "case": {
@@ -49,6 +50,17 @@
       "type": "array",
       "items": {
         "$ref": "#/$defs/iteration"
+      }
+    },
+    "semantic": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["episodes"],
+      "properties": {
+        "episodes": {
+          "type": "array",
+          "items": {"$ref": "#/$defs/semantic_episode"}
+        }
       }
     },
     "trajectory": {
@@ -308,6 +320,39 @@
         }
       }
     },
+    "semantic_episode": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["scope", "kind", "evidence"],
+      "properties": {
+        "scope": {
+          "anyOf": [{"const": "."}, {"$ref": "#/$defs/path"}]
+        },
+        "kind": {"enum": ["receiver", "module", "project"]},
+        "event": {
+          "$ref": "#/$defs/name",
+          "description": "ID of the corresponding indexed iteration, when a native relation identifies it."
+        },
+        "evidence": {
+          "type": "object",
+          "minProperties": 1,
+          "description": "Named native evidence. A shared scope is not a causal link, and each receipt keeps its own standing.",
+          "propertyNames": {
+            "enum": [
+              "receipt", "contract", "grounding", "plan", "variant_family", "planned_actions",
+              "lowering", "observation", "coverage", "question_action", "checked_action", "subsequent_action",
+              "refusal", "entering_source", "candidate_source", "test_source"
+            ]
+          },
+          "additionalProperties": {
+            "type": "array",
+            "minItems": 1,
+            "uniqueItems": true,
+            "items": {"$ref": "#/$defs/reference"}
+          }
+        }
+      }
+    },
     "iteration": {
       "type": "object",
       "additionalProperties": false,
@@ -333,7 +378,8 @@
             "design_call",
             "line_round",
             "project_design",
-            "inquiry_episode"
+            "inquiry_episode",
+            "semantic_question"
           ]
         },
         "ordinal": {
@@ -362,34 +408,24 @@
   },
   "allOf": [
     {
-      "if": {
-        "properties": {
-          "format": {
-            "const": "uroboros-run-record-v2"
-          }
-        }
-      },
-      "then": {
-        "required": [
-          "trajectory"
-        ]
-      },
+      "if": {"properties": {"format": {"const": "uroboros-run-record-v3"}}},
+      "then": {"required": ["semantic"]},
       "else": {
-        "not": {
-          "required": [
-            "trajectory"
-          ]
-        },
+        "not": {"required": ["semantic"]},
         "properties": {
-          "case": {
-            "not": {
-              "required": [
-                "evaluation"
-              ]
-            }
+          "iterations": {
+            "not": {"contains": {"properties": {"kind": {"const": "semantic_question"}}}}
           }
         }
       }
+    },
+    {
+      "if": {"properties": {"format": {"const": "uroboros-run-record-v1"}}},
+      "then": {
+        "not": {"required": ["trajectory"]},
+        "properties": {"case": {"not": {"required": ["evaluation"]}}}
+      },
+      "else": {"required": ["trajectory"]}
     }
   ]
 }

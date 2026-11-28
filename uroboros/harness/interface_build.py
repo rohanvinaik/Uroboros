@@ -433,7 +433,7 @@ def _feedback(observations, histories, *, basis=None, source_sha256=None):
         if "step" in row:
             number = int(row["id"].split(":")[1])
             step = row["step"]
-            call = {k: step[k] for k in ("method", "args", "kwargs", "expect") if k in step}
+            call = {k: step[k] for k in ("method", "args", "kwargs", "capture", "expect") if k in step}
             call.update(observed=row["observed"], status=row["status"])
             if "text" in step["source"]:
                 call["brief"] = step["source"]["text"].strip()
@@ -442,7 +442,10 @@ def _feedback(observations, histories, *, basis=None, source_sha256=None):
             prefixes.setdefault(number, []).append(call)
         if row["status"] in {"passed", "unjudged"}:
             continue
-        channel = "test" if row["id"].startswith("test:") else "history"
+        if _handle_interruption(row):
+            channel = "unavailable"
+        else:
+            channel = "test" if row["id"].startswith("test:") else "history"
         if (channel == "history" and row["status"] == "contradicted"
                 and preferred and row["id"] != preferred["id"]):
             continue
@@ -473,6 +476,34 @@ def _disposition(observations):
         and all(r["status"] in {"passed", "unjudged"} for r in observations["rows"])
     )
     return passed, ready
+
+
+def _handle_interruption(row):
+    return (
+        row["status"] == "interrupted"
+        and row.get("step", {}).get("method") == state_contract.HANDLE_ACTION
+        and "unavailable" in row.get("observed", {})
+    )
+
+
+def _unavailable_handle(observations):
+    """Return the recorded interruption from the harness action, if any."""
+    return next((row for row in observations["rows"] if _handle_interruption(row)), None)
+
+
+def _unresolved_synthesis(synthesis):
+    if synthesis is None:
+        return None
+    if (
+        synthesis["code"] == "semantic_synthesis:bounded"
+        or not synthesis["probes"]
+        or any(
+            finding.get("reason") not in {"semantic_eval:refuted", "semantic_eval:inconsistent"}
+            for finding in synthesis["residuals"]
+        )
+    ):
+        return {"code": synthesis["code"], "residuals": synthesis["residuals"]}
+    return None
 
 
 def _binding_projection(binding):
@@ -516,6 +547,12 @@ def _message(spec, shape, semantics, source, feedback):
             "(zero-based history and step indices):\n" + json.dumps(effects, ensure_ascii=False)
         )
     relations = _binding_projection(semantics.get("state_bindings"))
+    handle_actions = ""
+    if any(step["method"] == "@set_item" for h in semantics["histories"] for step in h["steps"]):
+        handle_actions = (
+            "\nThe harness's @set_item action changes the returned value named by an earlier capture. "
+            "Its arguments are the capture name, path, and replacement value."
+        )
     return [
         {
             "role": "system",
@@ -530,7 +567,7 @@ def _message(spec, shape, semantics, source, feedback):
         {
             "role": "user",
             "content": f"{spec['prose']}\n\nPublic declarations in scope:\n{sig}\n\n"
-            f"Checked contract to implement (each sequence starts with a fresh receiver):\n{json.dumps(obligations, ensure_ascii=False)}{comparisons}{relations}"
+            f"Checked contract to implement (each sequence starts with a fresh receiver):\n{json.dumps(obligations, ensure_ascii=False)}{comparisons}{relations}{handle_actions}"
             f"\n\nCurrent editable module:\n{source}\n\n{feedback}\nSubmit methods for {shape['class_name']}.",
         },
     ]
@@ -643,6 +680,10 @@ def _coverage(
             "missing": sorted(inventory - set(measured["test_inventory"])),
             "added": sorted(set(measured["test_inventory"]) - inventory),
         }
+    unavailable = _unavailable_handle(measured)
+    if unavailable is not None:
+        record["unavailable"] = unavailable
+        return record, measured, "interface:coverage_unavailable", unavailable
     if not passed <= after:
         return record, measured, "interface:coverage_regressed", {"lost": sorted(passed - after)}
     base = len(old)
@@ -811,10 +852,17 @@ def run(folder, result, model_key, chat, attempts, python):
         return _failure(result, shape["code"], shape.get("detail"))
     prose, signatures = spec["prose"], shape["signatures"]
     semantic = None
+    synthesis_block = None
     seeded_question = None
     if "semantic" in frame:
         prepared = receiver_semantic.prepare(frame["semantic"], signatures)
         _write(folder, "receiver_semantic", prepared, result)
+        synthesis = prepared.get("synthesis")
+        if synthesis is None and prepared["code"].startswith("semantic_synthesis:"):
+            synthesis = prepared
+        if synthesis is not None:
+            _write(folder, "semantic_synthesis", synthesis, result)
+            synthesis_block = _unresolved_synthesis(synthesis)
         if prepared["code"] != receiver_semantic.READY:
             return _failure(result, prepared["code"], prepared.get("detail"))
         semantic = receiver_semantic.Session(prepared["seated"], prepared["family"])
@@ -845,6 +893,8 @@ def run(folder, result, model_key, chat, attempts, python):
                 if question["action"] != "observe":
                     _write(folder, "semantic_question_01", seeded_question, result)
                     code = "interface:semantic_intent_open" if question["action"] == "ask_intent" else "interface:semantic_question_open"
+                    if synthesis_block is not None and code == "interface:semantic_question_open":
+                        return _failure(result, "interface:semantic_synthesis_open", synthesis_block)
                     return _failure(result, code, "semantic_question_01.json")
                 lowered = receiver_semantic.coverage(
                     plan, {"histories": [], "basis": semantic.seated["basis"]}, signatures
@@ -998,6 +1048,8 @@ def run(folder, result, model_key, chat, attempts, python):
                 semantic_done = True
                 break
             if checked["code"] != "interface:semantic_question_checked":
+                if synthesis_block is not None and checked["code"] == "interface:semantic_question_open":
+                    return _failure(result, "interface:semantic_synthesis_open", synthesis_block)
                 return _failure(result, checked["code"], checked.get("detail"))
             semantics = checked["semantics"]
             histories = semantics["histories"]
@@ -1022,6 +1074,11 @@ def run(folder, result, model_key, chat, attempts, python):
                     + interface_repair.render(evidence)
                 )
                 feedback = behavioral_feedback
+        unavailable = _unavailable_handle(current_measurement)
+        if unavailable is not None and not any(
+            row["status"] == "contradicted" for row in current_measurement["rows"]
+        ):
+            return _failure(result, "interface:coverage_unavailable", unavailable)
         if ready or completed >= attempts:
             break
         if i > wire_limit:
@@ -1395,6 +1452,8 @@ def run(folder, result, model_key, chat, attempts, python):
         return _failure(
             result, "interface:repair_ceiling", {"last_baseline": str(selected), "observations_passed": len(passed)}
         )
+    if synthesis_block is not None:
+        return _failure(result, "interface:semantic_synthesis_open", synthesis_block)
     # The receipt names the exact bytes on disk that the observer ran, not the string the loop believes it selected.
     # Text decoding would fold CRLF into LF, so the file is hashed as bytes and compared with the encoded source.
     try:

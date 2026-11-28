@@ -239,16 +239,17 @@ This inventory describes observable obligations and implemented decision channel
 | Domain and membership | Sign sets encode strict and inclusive comparisons, intervals, membership, and Boolean conditions. Guards, return rules, and refusal premises supply executable teaching points where supported. | Unread spans, unsupported domains, and absent witnesses retain their own standing. |
 | Required and forbidden outcomes | Guarded consequences, required and forbidden relations, exact returns and exceptions, and exact result type. Authoring finalizes confirmed rules and eligible scaffolds. Teaching compiles both signs. | A declaration or a sampled result alone does not create a behavioral obligation. |
 | Computation and operand roles | Supported arithmetic, rounding, quantifiers, indexing, bounded parsing, collection and text operations, and calls through declared premises. Least-sufficient count and lower median can project confirmed roles into a scoped writer cell. | Median's duplicate counting and rank are a bounded case. |
-| Call effects and sequence | The module line can teach call-local input effects such as `after.<argument>`. Receiver builds preserve ordered literal histories and can derive a bounded witness when inserting one call changes a later expected result. A narrow inquiry derives a FIFO retry contrast. | Stored attribute fingerprints are diagnostic. Receiver complexity measures point rivals at declared call prefixes. |
+| Call effects and sequence | The module line can teach call-local input effects such as `after.<argument>`. Receiver builds observe ordered histories, ground a declared action graph on finite bindings and can capture a returned container for a permitted write before a later public call. A narrow inquiry derives a FIFO retry contrast. | Stored attribute fingerprints are diagnostic. A handle belongs to one history. Unsupported mutations and unavailable results remain open. |
 | State reference | A receiver contract can bind a typed semantic value to an event boundary and refer to it in later obligations. The state reference policy varies that binding and identifies separating histories for the receiver observer. | The source authority and finite case space determine the checked meaning. The contract leaves storage and algorithm open. |
-| Named relations and finite inquiry | An authored receiver frame can define parameterized relations and explicit variants. The shared evaluator derives allowed outcomes, the planner selects declared separating probes, and the epoch reducer consumes exact observed effects to guide repair. | Probe bindings and execution descriptors are authored in this slice. The ordinary module and project controllers share checked continuation decisions under their existing premise authority. |
+| Named relations and finite inquiry | An authored frame can define parameterized relations, explicit variants and derivation at authorized operator sites. The shared evaluator derives allowed outcomes. The receiver planner can use grounded histories to choose a separator and the epoch reducer can route repair. The direct module line and assembled-project observer run their supported public probes. | The authority, domain and action protocol are declared. Module and project attachments plan their checks from the frame. The receiver updates its live question state after an observation. |
 | Project composition | Declared callable and CLI behavior have separate observations. Organization can specify module count, ownership and graph constraints. A public counterexample can scope a dependency revision. | Public disagreement alone leaves the cause inside a helper open. Taste is advisory. |
 | Candidate and revision equivalence | Finite whole-reply exclusion preserves correlations. Inquiry separates predictions. Destination validation reobserves retained points under current premises. Transitions retain checked gains, losses, and unavailable observations. | Text equality, source identity, behavior agreement, meaning, and evidence applicability warrant different decisions. |
 
-The current policy implements the bounded state reference operator below. Occurrence identity,
-independence across future writes, and feasibility versus ranked selection still need the shared
-semantics and production consumers described in the build specification. LeaseLocker exposes the
-first two distinctions. PlacementSolver exposes the third.
+The state-reference and returned-view fixtures exercise event binding and independence across a
+later write. LeaseLocker still supplies a useful distinct acceptance case for occurrence identity.
+PlacementSolver supplies a separate acceptance case for feasibility versus ranked selection.
+Keep those tests tied to their own authorized basis and show which exact checked result changes
+the next production decision.
 
 The module line seats source-linked claims as premises and sends its writer the open implementation
 cells. Tests, compiler findings, and Detective's results establish different facts about each reply.
@@ -653,3 +654,113 @@ their confirmed premises and measured source receipts before calling it. It pres
 checked evidence through the same reducer without fabricating an authored contract.
 It cannot process a question event. Its action remains scoped to the supplied checked
 rows, and gives no independent authority for a release.
+
+## Completing the production paths
+
+This stage retains the contract and epoch wire. The remaining production connections are
+bounded synthesis of public histories, later actions on returned values, and the public
+module and project consumers. Each uses the existing contract authority, planner, and observer
+or admission instrument. Run focused checks during parallel work and run the single full
+repository gate after integration and review.
+
+### Synthesize receiver histories
+
+An authored `interface.semantic` may add `experiments` alongside explicit `probes`.
+`semantic_synthesis.synthesize(validated, experiments, limits=None)` returns
+`{"code", "probes", "residuals"}` in the `semantic_synthesis` namespace. Each experiment
+declares exactly `id, roles, output, actions, observe` and optional `construct`. `roles` is a
+list of distinct finite contract roles to bind. `output` is an unbound role. `observe` names
+the terminal public call whose return is read. An action has `id`, `requires` (action IDs)
+and either `method, args`, optional `kwargs, capture`, or the handle action fields below.
+An action can also have a Boolean `when` term. Argument terms are exact `literal` or bound
+`ref` leaves. `construct` is the original literal history constructor, if needed.
+
+Compute the dependency closure of the observed call, reject cycles and unknown dependencies,
+and order it topologically with declared-order ties. Ground the arguments on the finite
+role assignments. Every guard on that closure must be entailed by the target contract
+under the chosen binding. A refuted guard rules out that history. Open, invalid, or bounded
+answers keep a named residual, and cannot authorize an experiment. Stable probe IDs include
+the experiment and assignment identity. Emit ordinary receiver descriptors and let the
+existing planner calculate predictions and choose separators. A generated probe's binding
+and literal call arguments therefore share a derivation. The action graph supplies an
+authorized public protocol and dependencies. The symbolic evaluator provides compatible
+grounded histories and their expected observations.
+
+### Observe later writes through a returned handle
+
+A public history call can declare an optional `capture` identifier. The existing sandbox
+worker retains the raw return for that one history under the identifier. A later step can
+declare `{"action":"set_item", "handle": NAME, "path": [KEY, ...], "value": JSON}`.
+Only exact built-in lists and dictionaries along a nonempty bounded path participate.
+List keys are exact in-range integers; dictionary keys are strings. Use the checked
+receiver form `method: "@set_item", args: [handle, path, value], kwargs: {}` internally.
+It is a test action, with no callable candidate declaration. A capture cannot be overwritten
+or read before its producer. Missing or unsupported handles and inaccessible paths leave
+a named observation unavailable and stop the dependent history. Never call candidate
+methods or attributes to execute the mutation. Flush handles between histories. A later
+ordinary read observes the consequence of the permitted write. The expected outcome comes
+from the contract. Constructor, call, handle action, and measured behavioral contradiction
+remain distinct.
+
+### Use authored semantic contracts on the public module and project paths
+
+The framed module brief can provide a top-level `semantic` frame containing the contract,
+authority, probes and policy with `build --design-budget 0`. The prose-project command
+accepts the same authored frame as `--semantic-contract FILE`. Each path binds the frame
+against the confirmed declaration. Existing authoring transforms retain their own input and
+authority.
+
+An executable public probe yields a supported exact expected return, derived before grading.
+The module binds the probe to its declared callable, materializes it as an ordinary derived
+check beside the original obligations, and passes through `line` and admission. The project
+runs its public probe on the actual assembled module via the established sandboxed public
+observer. Keep scoped refusals for unsupported calls and open intent. Both paths preserve
+the selected probe, input and expected outcome and the exact basis used to derive them.
+Retain or reobserve all original required behavior. The project checkpoints record the exact
+authored frame and checked probe results. On restore rebuild and revalidate the receipts
+under their original authority without inference. A changed frame or unavailable or altered
+observation cannot establish delivery.
+
+### Derive alternatives at an authorized operator site
+
+A policy site can use `"alternatives": "derive"` in place of a list. The site still declares
+its owner, term path, and operator. The reference operator enumerates other in-scope roles
+of the same nominal sort in stable lexical order. Boundary and quantifier operators generate
+their defined counterpart. Polarity wraps the Boolean term or removes its outer negation.
+An arbitrary `replace_relation` still requires explicit alternatives. Every generated term
+goes through the same typed site and whole-contract validation, identity, and bound used
+for an authored alternative. Derivation of rivals grants no authority to change intent.
+
+### Acceptance for these connections
+
+- Synthesized histories for DocStore must produce the authored early and late capture
+  contrast without any concrete input histories supplied to semantic inquiry. The
+  same-source control does not have to answer the new demand. Confirm which route the
+  actual controller takes before supplying another writer reply.
+- An independent and a shared returned view should agree on the first read. Measure
+  a write through the captured result and a subsequent public read. The selected
+  observation must distinguish them under the same authority and route repair of the
+  contradicted source. Reject an unbound handle, unsafe action, and foreign provenance.
+- For module and project, show a supported authored probe reaches a real check.
+  Demonstrate a contradiction, a correct candidate, and an unavailable or otherwise
+  unresolved probe. Restore a checked project without inference and refuse a changed
+  semantic frame. Preserve the established routes when the frame is absent.
+
+### Continue the acceptance plan
+
+Use the eleven-run corpus to locate where the current representation or observer leaves a
+distinction open. Keep the operator and its applicability general. Retain an answer-withheld
+replay whenever a newly accepted observation is expected to change the next controller action.
+
+| Remaining acceptance | Separating evidence and next move |
+|---|---|
+| Nested transaction state | Observe a read after rolling back the inner transaction. Give the committed store, outer transaction and inner transaction distinct observable values. The authorized state reference determines which value the read must reveal. Trace the scoped repair and check that outer rollback still works. |
+| Lease occurrence identity | Issue two occurrences with equal public key values. An action warranted by the first must have the stated effect on that occurrence and preserve the second. Keep the occurrence binding across the history and observe the effect through the public API. |
+| Feasibility and ranked choice | Give two feasible placements with different costs and at least one infeasible placement. Observe which values the contract permits when it requires feasibility and which remain when it requires an optimum. Carry the premise and the actual observed placement into the next decision. |
+| Live production use | On a fresh brief, save the original contract, the chosen question, its observed answer, the actual 4B request that consumes it and the checked response. Grade the selected source independently. An offline replay can isolate the controller's effect with later replies withheld. |
+
+Widen the evaluator or observation language only where a case locates the missing distinction.
+Keep measured observer limits separate from type, compiler and writer failures. Use fresh
+destinations to test whether a retained distinction or a proposed strategy changes a useful
+decision. Broader project composition and the corpus-driven structural learner have separate
+acceptance plans. [Reach goals](ARCHITECTURE.md#reach-goals)

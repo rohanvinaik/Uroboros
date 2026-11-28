@@ -418,11 +418,14 @@ Live model authoring and writing on this route remain unmeasured.
 
 ### Semantic operator evaluator and learning loop
 
-**Bounded implementation.** The first shared evaluator handles finite authored domains,
-parameterized relations, explicit operator sites and observer switches for declared probes.
-The receiver passes its authorized contract through seating, variant generation, question
-selection, the existing observer, and the epoch reducer. The ordinary module and prose-project
-paths use the same checked transition reducer with their own confirmed premise producers.
+**Bounded implementation.** The shared evaluator handles finite authored domains,
+parameterized relations and authorized operator sites. At such a site it can now generate
+well-typed reference, boundary, quantifier and polarity alternatives. The receiver passes its
+authorized contract through seating, variant generation, question selection, the existing
+observer and the epoch reducer. It can ground executable histories from a declared action
+graph. A history may retain a returned built-in list or dictionary and write through that
+handle before the next public call. Unsupported actions and open guards retain their own
+standing and cannot establish behavior.
 
 The receiver acceptance runs identical DocStore source and prose with and without the authored
 semantic frame. The control delivers without a writer call. The semantic run selects two
@@ -433,11 +436,34 @@ revision to the helper and revalidates the checked decision on checkpoint restor
 results exercise symbolic selection, the sandbox, and the real consumer with scripted or held
 out writer responses.
 
-**Remaining extension.** Keep the existing receiver evidence path as the compatibility baseline.
-Extend the bounded evaluator to infer legal histories from a relation's guards and effects,
-observe mutations through returned handles, and compile the broader operator families. The
-module and project paths currently adapt checked receipts. Seating and planning new relational
-contracts through those paths remains a further step.
+**Public module and project paths.** A framed module brief can supply an authored semantic
+contract on the direct line. The planner's executable checks join the original pytest
+obligations. A prose project can attach the same contract for the public callable. The
+controller observes that callable on the assembled source after the existing integration
+checks, pins the authorized frame and receipt, and reobserves on restore without inference.
+These checks leave their scope, residuals and authority visible. Receiver question
+selection can adapt after each observation. The module and project attachments plan finite
+checks from the frame before observing the candidate.
+
+The added acceptance fixtures exercise a lifetime contrast synthesized from action
+dependencies, a write-through contrast whose initial reads agree, a module test that
+distinguishes integers from Boolean aliases, and project restore after its exact public
+observation. The write-through contradiction reaches a scoped repair with later replies
+withheld. The project restore tests refuse changed authority or a changed runtime result.
+These fixtures use controlled writer responses. The live stress campaign measures the
+resulting design separately.
+
+General prose-to-action-graph authoring, additional observer operations and wider domains
+remain extension points. A declared finite policy governs what can be explored and a check
+establishes only the distinctions observed within that policy.
+
+**Evidence handoff.** The corpus starts with eleven new runs on the integrated design.
+Version 3 preserves authorized finite alternatives, the symbolic plan, actual observations
+and checked dispositions, while retaining exact writer requests in their existing channel.
+The next evidence pass traces a reached decision or records where the case stopped.
+Use fresh cases to test whether a checked consequence changes a real local
+4B request and whether the resulting program preserves earlier commitments. Keep the
+selection and its basis available for later strategy evaluation. [Collection protocol](LEARNING_LAYER.md#collect-the-sicp-centered-corpus)
 
 The [semantic operator build specification](SEMANTIC_OPERATORS.md#build-specification) owns the
 module assignments, authority boundaries, build order, and acceptance cases. The

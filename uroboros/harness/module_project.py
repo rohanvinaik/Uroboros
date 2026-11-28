@@ -6,8 +6,11 @@ A distinct call reviews each translation. The ordinary single-unit controller
 checks all functions on each new translation; layout and integration then check
 the selected files. All completed and interrupted attempts retain separate
 directories. Restoring a sealed terminal decision consumes no new model call.
-An unsealed attempt spends its slot and is preserved as interrupted. External
-acceptance is measured separately from controller completion.
+An unsealed attempt spends its slot and is preserved as interrupted. An optional
+semantic_file pins the authored frame byte for byte in the checkpoint. Successful
+semantic delivery additionally requires fresh sandboxed probes of the assembled
+public callable, including on restore. External acceptance is measured separately
+from controller completion.
 """
 
 from __future__ import annotations
@@ -128,8 +131,31 @@ def _scoped_transition(project_transition, decision):
     }
 
 
+def _semantic_receipt(frame, unit, cli, delivery, files):
+    """Use only the confirmed command export as authority for a public probe."""
+    import ast
+
+    from . import premises, semantic_public
+
+    name = cli["function"]
+    node = next(node for _, kind, node, _ in contract.elements(unit)
+                if kind == "function" and node["function"] == name)
+    signature = project._effective_signature(node)
+    args = premises.parameters(node)
+    _, returns = contract.ast_from_json(signature.get("returns"), "expr", "?")
+    declaration = f"{name}({ast.unparse(args)})"
+    if returns is not None:
+        declaration += f" -> {ast.unparse(returns)}"
+    prepared = semantic_public.prepare(frame, {name: declaration}, mode="project")
+    if prepared["code"] != "semantic_public:ready":
+        return prepared
+    observed = project_integration.check_semantic(cli, delivery, files=files,
+                                                  seat=prepared["seated"]["basis"], plans=prepared["checks"])
+    return {**observed, "preparation": prepared}
+
+
 def _attempt(brief, folder, model, history, options, memory, parent, question_budget, chat, runner, *, guidance,
-             organization=None):
+             organization=None, semantic_frame=None):
     from . import module_layout
 
     previous = [_summary(old, partition_history=True, directory=folder.parent / f"design_{index:02d}")
@@ -207,6 +233,15 @@ def _attempt(brief, folder, model, history, options, memory, parent, question_bu
     if integrated["outcome"] != "checked":
         report.update(code=integrated["code"], residuals=[integrated], revisable=integrated["code"] in REVISION)
         return report
+    if semantic_frame is not None:
+        semantic = _semantic_receipt(semantic_frame, unit, translation["cli"], folder / "delivery",
+                                     materialized["files"])
+        project._save(folder / "semantic.json", semantic)
+        report["semantic"] = semantic
+        if semantic["code"] != "project:semantic_checked":
+            # A public observation does not locate a fault in a particular helper.
+            report.update(code=semantic["code"], residuals=semantic["residuals"], revisable=False)
+            return report
     return {**report, "outcome": "done", "code": "project:checked", "revisable": False,
             "selected_unit": chosen.relative_to(folder).as_posix(), "delivery": "delivery"}
 
@@ -218,7 +253,7 @@ def _seal(root, state, folder, report):
     project._save(root / "project.json", state)
 
 
-def _check_delivery(folder, report, basis, memory):
+def _check_delivery(folder, report, basis, memory, *, semantic_frame=None):
     """A report's own status cannot supply missing selection or integration."""
     from . import module_layout
 
@@ -274,6 +309,20 @@ def _check_delivery(folder, report, basis, memory):
         residual = project_organization.check_edges(org, graph["edges"])
         if residual is not None:
             raise ValueError(residual["code"])
+    receipt_path = folder / "semantic.json"
+    if "semantic" in basis:
+        if semantic_frame is None:
+            raise ValueError("project:checkpoint_semantic_invalid")
+        stored = project._load(project._local(folder, receipt_path.name))
+        if not project._same(report.get("semantic"), stored):
+            raise ValueError("project:semantic_evidence_changed")
+        verified = _semantic_receipt(semantic_frame, unit, translation["cli"], delivery, files)
+        if verified["code"] == "project:semantic_observation_unavailable":
+            raise ValueError(verified["code"])
+        if verified["code"] != "project:semantic_checked" or not project._same(stored, verified):
+            raise ValueError("project:semantic_evidence_changed")
+    elif "semantic" in report or receipt_path.exists():
+        raise ValueError("project:semantic_evidence_changed")
 
 
 def _finalized(folder, translation):
@@ -324,7 +373,7 @@ def _check_comparison(folder, report, history, parent, memory, budget):
     return parent, budget - comparison["questions_used"]
 
 
-def _restore(root, basis):
+def _restore(root, basis, *, semantic_frame=None):
     state = project._load(project._local(root, "project.json"))
     if not isinstance(state, dict) or set(state) != {"format", "root", "basis", "sealed", "running"} or state["format"] != FORMAT:
         raise ValueError("project:checkpoint_invalid")
@@ -360,7 +409,7 @@ def _restore(root, basis):
         if report.get("design_memory"):
             memory = project._local(attempt, report["design_memory"])
         if report["outcome"] == "done":
-            _check_delivery(attempt, report, basis, memory)
+            _check_delivery(attempt, report, basis, memory, semantic_frame=semantic_frame)
         elif report.get("code") == "project:checked" or "delivery" in report:
             raise ValueError("project:checkpoint_invalid")
         if report.get("memory"):
@@ -379,7 +428,7 @@ def _restore(root, basis):
     return state, reports
 
 
-def _drive(brief, root, state, reports, model, opts, chat, runner, restored):
+def _drive(brief, root, state, reports, model, opts, chat, runner, restored, *, semantic_frame=None):
     if state["running"] is not None:
         folder = root / state["running"]
         folder.mkdir(exist_ok=True)
@@ -414,7 +463,7 @@ def _drive(brief, root, state, reports, model, opts, chat, runner, restored):
         folder.mkdir()
         report = _attempt(brief, folder, model, reports, opts, memory, parent, budget, chat, runner,
                           guidance=state["basis"]["project_guidance"],
-                          organization=state["basis"].get("organization"))
+                          organization=state["basis"].get("organization"), semantic_frame=semantic_frame)
         _seal(root, state, folder, report)
         reports.append(report)
         restored = False
@@ -534,9 +583,28 @@ def _place_project(root, state, result, target):
                  detail=str(detail))
 
 
+def _read_semantic(path):
+    def unique(pairs):
+        fields = dict(pairs)
+        if len(fields) != len(pairs):
+            raise ValueError("duplicate JSON member")
+        return fields
+
+    if path.is_symlink() or not path.is_file():
+        raise ValueError("expected a regular semantic contract file")
+    data = path.read_bytes()
+    frame = json.loads(data.decode("utf-8"), object_pairs_hook=unique)
+    if not isinstance(frame, dict):
+        raise ValueError("expected a semantic frame object")
+    # Reject non-finite numbers (including overflowed exponents) and surrogates.
+    json.dumps(frame, ensure_ascii=False, allow_nan=False).encode("utf-8")
+    return data, frame
+
+
 def run(source, out, model_key, *, design_budget=2, resume=False, ceiling=2, inquiry_budget=2,
         learning_budget=2, repair_render="record", taste=False, target=None, learning_memory_file=None,
-        project_guidance=None, source_expressions=False, organization_file=None, chat=None, runner=None):
+        project_guidance=None, source_expressions=False, organization_file=None, semantic_file=None,
+        chat=None, runner=None):
     if project_guidance is not None and type(project_guidance) is not bool:
         return {"outcome": "refused", "code": "project:guidance_option"}
     if not project._options_ok(model_key, design_budget, resume, ceiling, inquiry_budget,
@@ -557,12 +625,20 @@ def run(source, out, model_key, *, design_budget=2, resume=False, ceiling=2, inq
         if target is not None:
             basis["target"] = str(Path(target).resolve())
         root = Path(out).resolve()
+        semantic_data, semantic_frame = None, None
+        if semantic_file is not None:
+            try:
+                semantic_data, semantic_frame = _read_semantic(Path(semantic_file))
+            except (OSError, TypeError, ValueError, RecursionError) as exc:
+                raise ValueError("project:semantic_contract_invalid") from exc
         org = None
         if organization_file is not None:
             org_path = Path(organization_file)
             if org_path.is_symlink() or not org_path.is_file():
                 raise ValueError("project:organization_invalid")
             org = project_organization.decode(org_path.read_bytes())
+        if semantic_data is not None:
+            basis["semantic"] = _sha(semantic_data)
         if not resume:
             if org is not None:
                 basis["organization"] = org
@@ -582,9 +658,23 @@ def run(source, out, model_key, *, design_budget=2, resume=False, ceiling=2, inq
                     basis["organization"] = saved
                 elif org is not None:
                     raise ValueError("project:checkpoint_organization_changed")
-                state, reports = _restore(root, basis)
+                pinned = root / "semantic-contract.json"
+                if pinned.exists() or pinned.is_symlink():
+                    try:
+                        saved_data, saved_frame = _read_semantic(project._local(root, pinned.name))
+                    except (OSError, ValueError, RecursionError) as exc:
+                        raise ValueError("project:checkpoint_semantic_invalid") from exc
+                    if semantic_data is not None and semantic_data != saved_data:
+                        raise ValueError("project:checkpoint_basis_changed")
+                    basis["semantic"] = _sha(saved_data)
+                    semantic_frame = saved_frame
+                elif semantic_data is not None:
+                    raise ValueError("project:checkpoint_basis_changed")
+                state, reports = _restore(root, basis, semantic_frame=semantic_frame)
             else:
                 (root / "brief.txt").write_bytes(data)
+                if semantic_data is not None:
+                    (root / "semantic-contract.json").write_bytes(semantic_data)
                 if org is not None:
                     project._save(root / "organization.json", org)
                 if initial is not None:
@@ -592,7 +682,8 @@ def run(source, out, model_key, *, design_budget=2, resume=False, ceiling=2, inq
                 state = {"format": FORMAT, "root": str(root), "basis": basis, "sealed": [], "running": None}
                 project._save(root / "project.json", state)
                 reports = []
-            result = _drive(brief, root, state, reports, model_key, opts, chat, runner, resume)
+            result = _drive(brief, root, state, reports, model_key, opts, chat, runner, resume,
+                            semantic_frame=semantic_frame)
             if target is not None and result["outcome"] == "done":
                 _place_project(root, state, result, Path(basis["target"]))
             return result

@@ -2,11 +2,13 @@
 
 ``generate(contract, policy, sites=None, limits=None)`` consumes a validated
 ``semantic.contract/1`` result. It preserves policy/alternative order and
-returns a contract-basis-bound family with named refusals. A definition site
-changes its body for all uses; an obligation site changes only the indicated
-occurrence in its predicate. No execution, inference, or equivalence testing
-is performed here. The variant ID identifies a normalized scoped rewrite,
-not a proof about its predictions.
+returns a contract-basis-bound family with named refusals. Only a declared
+site with ``alternatives: "derive"`` can request the registered operator's
+finite alternatives. A definition site changes its body for all uses; an
+obligation site changes only the indicated occurrence in its predicate. No
+execution, intent inference, or equivalence testing is performed here. The
+variant ID identifies a normalized scoped rewrite, not a proof about its
+predictions.
 """
 
 from __future__ import annotations
@@ -24,6 +26,8 @@ _FORMAT = "semantic.policy/1"
 _READY = "semantic_contract:ready"
 _SITE_KEYS = {"id", "operator", "owner", "name", "path", "alternatives"}
 _DEFAULT_VARIANTS = 128
+_BOUNDARIES = {"lt": "le", "le": "lt"}
+_QUANTIFIERS = {"all": "any", "any": "all"}
 
 
 def _wire(value):
@@ -50,9 +54,10 @@ class _Scope:
         declaration = self.document["roles"].get(self.binders.get(ref, ref))
         return declaration["sort"] if declaration is not None else None
 
-    def is_boolean(self, term):
+    def is_boolean(self, term: dict):
         """Check the Boolean sort of an already validated term, not mere truthiness."""
-        pending, seen = [(self, term)], set()
+        pending: list[tuple[_Scope, dict]] = [(self, term)]
+        seen = set()
         while pending:
             scope, term = pending.pop()
             if "literal" in term:
@@ -93,15 +98,33 @@ def _reference(before, after, scope):
     return None
 
 
+def _derive_reference(before, scope: _Scope):
+    if before.keys() != {"ref"}:
+        return None
+    current = before["ref"]
+    sort = scope.sort(current)
+    roles: dict[str, dict] = scope.document["roles"]
+    # Binders add visible names and shadow any role with the same spelling.
+    return [
+        {"ref": name}
+        for name in sorted(roles.keys() | scope.binders.keys())
+        if name != current and scope.sort(name) == sort
+    ]
+
+
 def _boundary(before, after, scope):
-    pairs = {"lt": "le", "le": "lt"}
     if (
-        before.get("op") not in pairs
-        or after.get("op") != pairs[before["op"]]
+        before.get("op") not in _BOUNDARIES
+        or after.get("op") != _BOUNDARIES[before["op"]]
         or not _same(before["args"], after["args"])
     ):
         return "inapplicable"
     return None
+
+
+def _derive_boundary(before, scope):
+    counterpart = _BOUNDARIES.get(before.get("op"))
+    return None if counterpart is None else [{**before, "op": counterpart}]
 
 
 def _polarity(before, after, scope):
@@ -111,11 +134,18 @@ def _polarity(before, after, scope):
     return "inapplicable"
 
 
+def _derive_polarity(before, scope):
+    if before.get("op") == "not":
+        return [before["args"][0]]
+    if scope.is_boolean(before):
+        return [{"op": "not", "args": [before]}]
+    return None
+
+
 def _quantifier(before, after, scope):
-    pairs = {"all": "any", "any": "all"}
     if (
-        before.get("quantifier") not in pairs
-        or after.get("quantifier") != pairs[before["quantifier"]]
+        before.get("quantifier") not in _QUANTIFIERS
+        or after.get("quantifier") != _QUANTIFIERS[before["quantifier"]]
     ):
         return "inapplicable"
     binder = before["binder"]
@@ -128,6 +158,11 @@ def _quantifier(before, after, scope):
     return None
 
 
+def _derive_quantifier(before, scope):
+    counterpart = _QUANTIFIERS.get(before.get("quantifier"))
+    return None if counterpart is None else [{**before, "quantifier": counterpart}]
+
+
 def _relation(before, after, scope):
     return (
         None if scope.is_boolean(before) and scope.is_boolean(after) else "inapplicable"
@@ -138,14 +173,15 @@ def _relation(before, after, scope):
 class _Operator:
     version: int
     check: Callable[[dict, dict, _Scope], str | None]
+    derive: Callable[[dict, _Scope], list[dict] | None] | None = None
 
 
 _REGISTRY = MappingProxyType(
     {
-        "substitute_reference": _Operator(1, _reference),
-        "vary_boundary": _Operator(1, _boundary),
-        "vary_polarity": _Operator(1, _polarity),
-        "vary_quantifier": _Operator(1, _quantifier),
+        "substitute_reference": _Operator(1, _reference, _derive_reference),
+        "vary_boundary": _Operator(1, _boundary, _derive_boundary),
+        "vary_polarity": _Operator(1, _polarity, _derive_polarity),
+        "vary_quantifier": _Operator(1, _quantifier, _derive_quantifier),
         "replace_relation": _Operator(1, _relation),
     }
 )
@@ -163,8 +199,10 @@ def _site_shape(site):
         and site["owner"] in ("definition", "obligation")
         and type(site["path"]) is list
         and all(type(key) in (int, str) for key in site["path"])
-        and type(site["alternatives"]) is list
-        and bool(site["alternatives"])
+        and (
+            (type(site["alternatives"]) is str and site["alternatives"] == "derive")
+            or (type(site["alternatives"]) is list and bool(site["alternatives"]))
+        )
     )
 
 
@@ -296,8 +334,21 @@ def _site_variants(target, site, residuals):
         )
         return
     before, scope = located
+    alternatives = site["alternatives"]
+    if type(alternatives) is str:
+        derive = operator.derive
+        if derive is None:
+            residuals.append(_finding("explicit_alternatives_required", site=label))
+            return
+        alternatives = derive(before, scope)
+        if alternatives is None:
+            residuals.append(_finding("inapplicable", site=label))
+            return
+        if not alternatives:
+            residuals.append(_finding("no_alternatives", site=label))
+            return
     path = owner + site["path"]
-    for i, after in enumerate(site["alternatives"]):
+    for i, after in enumerate(alternatives):
         context = {"site": label, "alternative": i}
         rival = validate(_replace(document, path, after))
         if rival["code"] != _READY:

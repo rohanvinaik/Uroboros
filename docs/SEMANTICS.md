@@ -249,3 +249,10 @@ A checked consequence keeps the source, basis and observer that produced it as i
 - *All-unjudged histories with one passed test claim readiness (I1).* The observer emits `unjudged` only for a step with no expectation. Declared expectations are always judged, so the finding reduces to the missing count above.
 
 Exactness is scoped. These results concern the named observer receipts and scripted writers. They show no live benefit, and an unavailable observer still cannot answer intent.
+
+An authored semantic frame is another source of typed obligations. It declares the relations,
+authority and semantic operators that may vary those relations. The receiver can ground a
+legal history, choose a separator and use its checked consequence in the next repair.
+The module and assembled-project observers accept their own finite probe modes. These paths
+share the evaluator and preserve the independent confirmation of the brief. The [operator
+specification](SEMANTIC_OPERATORS.md) defines the language and the limits of each observer.

@@ -8,9 +8,10 @@ question (view uroboros-question/2) returns what was recorded before one
 decision: the native wire payload of the request that decision received, plus
 the contract, grant and earlier round for a line round. Requests are recorded as
 a bare chat payload (writer, receiver) or as a call plan around one (design,
-inquiry); both reduce to the payload. A gap is named, never filled. Outcomes are
-located under linked.answer_refs and never read. The view works on v1 and v2
-bundles because it uses only the verified iterations.
+inquiry); both reduce to the payload. A v3 semantic question has a native
+pre-observation plan, not a model request. Gaps are never filled, and answers
+are available only through the separate outcome view. The view uses only
+verified iterations, including on older bundles.
 """
 
 import hashlib
@@ -401,6 +402,17 @@ def _mixed(raw, record, evidence, row, cache):
     contract = evidence.get("contract", [])
     if contract:
         out["histories"] = _read(raw, contract[0], cache).get("semantics", {}).get("histories", [])
+    if record.get("format") == "uroboros-run-record-v3":
+        if contract:
+            out["histories_origin"] = "receiver_contract_declarations"
+        # Expanded histories can measure the same Python source on a different
+        # basis. Only the observation named by this comparison was available.
+        observation_id = transition.get("baseline_observation")
+        for ref in evidence.get("baseline_observation", []):
+            observed = _read(raw, ref, cache)
+            if isinstance(observed, dict) and _digest(observed) == observation_id:
+                out["baseline_observation"] = observed
+                break
     return out
 
 
@@ -461,6 +473,25 @@ def question(bundle, record, event_id):
     out = {"view": VIEW, "event": event_id, "scope": event["scope"], "kind": kind}
     name = "inquiry_selection_request" if kind == "inquiry_episode" else kind + "_request"
     refs, missing, extra = list(evidence.get("request", [])), [], {}
+    if kind == "semantic_question":
+        # The planner's own value is the before-cut evidence. Do not expose
+        # the containing receipt, which may also hold the experiment's answer.
+        row = _read(raw, evidence["receipt"][0], cache)
+        return {
+            **out,
+            "cut": "before_observation",
+            "requests": [],
+            "request_basis": [],
+            "plan": row["plan"],
+            **{
+                key: row[key]
+                for key in ("source_sha256", "behavior_basis")
+                if isinstance(row.get(key), str)
+                and len(row[key]) == 64
+                and all(ch in "0123456789abcdef" for ch in row[key])
+            },
+            "missing": [],
+        }
     if kind == "receiver_attempt":
         decision = evidence.get("decision") or evidence.get("build_decision", [])
         row = _read(raw, decision[0], cache) if decision else {}

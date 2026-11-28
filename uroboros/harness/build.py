@@ -3,7 +3,7 @@
 ``build(spec, out, model_key, *, chat=None, runner=None, target=None, ceiling=2,
 inquiry_budget=2, taste=False, learning_memory_file=None, learning_budget=2, design_budget=0,
 source_expressions=False, operation_frames=False) -> dict`` accepts either a framed brief
-``{path, doc, functions: [{name, prose, inputs}], authored?: identity}`` or free
+``{path, doc, functions: [{name, prose, inputs}], authored?: identity, semantic?: frame}`` or free
 prose ``{path, prose}``. ``out`` must be a fresh directory. The existing local
 wire owns model invocation and creates every local-call identity.
 
@@ -23,6 +23,9 @@ that line. The API default zero preserves existing callers; the installed build
 command defaults to two. Its checkpoint is out/project/project.json. This is a
 single-module construction loop, not multi-module synthesis or intent revision.
 The line owns code writing, inquiry, mutation measurement, admission and taste.
+An authored semantic frame is kept out of framing and confirmation. After
+finalization it can add ordinary derived checks on the direct line path
+(``design_budget=0``); the frame and plans are retained in ``semantic.json``.
 Stage 17: restored learning memory is validated before output or model calls;
 the same file and bounded learning-question budget pass to the line. The default
 budget is two questions per open function. Retained constraints apply at budget
@@ -147,7 +150,8 @@ def _input_findings(spec: object, model_key: object, ceiling: object, inquiry_bu
     if not isinstance(spec, dict):
         return [_residual("build:spec", "expected a framed brief or {path, prose}")]
     keys = set(spec)
-    if keys not in ({"path", "prose", "interface"}, {"path", "prose"}, {"path", "doc", "functions"}, {"path", "doc", "functions", "authored"}):
+    framed = {"path", "doc", "functions"}
+    if keys not in ({"path", "prose", "interface"}, {"path", "prose"}) and not framed <= keys <= framed | {"authored", "semantic"}:
         return [_residual("build:spec", "unsupported or missing brief fields")]
     if not authoring._path(spec.get("path")):
         return [_residual("authoring:path", "path must name a relative Python module")]
@@ -315,7 +319,10 @@ def _confirm(folder: Path, result: dict, draft: dict, model_key: str, chat, *, p
         restatement = premises.restatement(compiled)  # the canonical text premises.digest hashes; never shown for review
         view = premises_review.view(compiled)
         if project is None:
-            prompt = confirmation.request(result["original"], result["spec"], qualname, view, view=True)
+            original = result["original"]
+            if "semantic" in original:
+                original = {key: value for key, value in original.items() if key != "semantic"}
+            prompt = confirmation.request(original, result["spec"], qualname, view, view=True)
             review = _review(folder, result, model_key, "build_confirm", prompt, compiled["authored"], chat, qualname)
             attribution = "independent local comparison with supplied intent"
         else:
@@ -360,6 +367,33 @@ def _construction(folder, result, model_key, chat, runner, target, ceiling, inqu
     return result
 
 
+def _public_contract(folder, result, unit):
+    """Attach authored separators only on the supported direct line route."""
+    from . import semantic_public
+
+    result["stage"] = "semantic"
+    frame = result["original"]["semantic"]
+    prepared = semantic_public.prepare(frame, line.public_declarations(unit), mode="call")
+    receipt = {"frame": frame, **prepared}
+    if prepared["code"] != "semantic_public:ready":
+        _write(folder, "semantic", receipt, result)
+        result["residuals"].extend(prepared["residuals"])
+        return None
+    unit, checks, residuals = line.with_public_checks(unit, prepared)
+    receipt["lowered"] = checks
+    verdict = contract.contract_verdict(unit)
+    if verdict != "ok":
+        residuals.append(_residual("semantic_public:derived_contract", verdict))
+    if residuals:
+        receipt.update(code="semantic_public:unavailable", residuals=[*prepared["residuals"], *residuals])
+    _write(folder, "semantic", receipt, result)
+    result["residuals"].extend(receipt["residuals"])
+    if residuals:
+        return None
+    _write(folder, "contract", unit, result)
+    return checks
+
+
 def _run(folder: Path, result: dict, model_key: str, chat, runner, target, ceiling: int, inquiry_budget: int, taste: bool,
          learning_memory_file=None, learning_budget=2, design_budget=0, *, source_expressions=False, operation_frames=False) -> dict:
     original = result["original"]
@@ -370,7 +404,7 @@ def _run(folder: Path, result: dict, model_key: str, chat, runner, target, ceili
             return result
         by = "local structural proposal; not confirmation"
     else:
-        spec = {key: value for key, value in original.items() if key != "authored"}
+        spec = {key: value for key, value in original.items() if key not in ("authored", "semantic")}
         digest = hashlib.sha256(json.dumps(spec, sort_keys=True, ensure_ascii=False).encode()).hexdigest()
         author = original.get("authored", {"kind": "person", "model": None, "call": "supplied-brief:" + digest})
         by = "supplied intent; not a human confirmation"
@@ -390,7 +424,15 @@ def _run(folder: Path, result: dict, model_key: str, chat, runner, target, ceili
     if result["finalized"]["outcome"] != "written":
         result["residuals"].extend(result["finalized"]["residuals"])
         return result
-    _write(folder, "contract", result["finalized"]["contract"], result)
+    unit = result["finalized"]["contract"]
+    line_options = {}
+    if "semantic" in original:
+        checks = _public_contract(folder, result, unit)
+        if checks is None:
+            return result
+        line_options["public_checks"] = checks
+    else:
+        _write(folder, "contract", unit, result)
     if design_budget:
         return _construction(folder, result, model_key, chat, runner, target, ceiling, inquiry_budget, taste,
                              learning_memory_file, learning_budget, design_budget, source_expressions=source_expressions)
@@ -400,6 +442,7 @@ def _run(folder: Path, result: dict, model_key: str, chat, runner, target, ceili
         contract_writer="local brief author", target=target, chat=chat, runner=runner,
         inquiry_budget=inquiry_budget, taste=taste,
         learning_memory_file=learning_memory_file, learning_budget=learning_budget, source_expressions=source_expressions,
+        **line_options,
     )
     played = result["line"]
     if not isinstance(played, dict) or not isinstance(played.get("outcome"), str):
@@ -457,6 +500,16 @@ def build(spec, out, model_key, *, chat=None, runner=None, target=None, ceiling=
         return result
     try:
         _write(folder, "brief", result["original"], result)
+        if "semantic" in spec:
+            receipt = {"frame": result["original"]["semantic"]}
+            if design_budget:
+                result["stage"] = "semantic"
+                failure = _residual("semantic_public:unsupported_design", "Use --design-budget 0 with an authored module semantic frame")
+                result["residuals"].append(failure)
+                receipt.update(failure)
+            _write(folder, "semantic", receipt, result)
+            if design_budget:
+                return _finish(folder, result)
         if "interface" in spec:
             from . import interface_build
 

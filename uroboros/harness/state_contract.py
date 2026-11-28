@@ -13,9 +13,12 @@ annotation and closing colon, such as ``- put(key: str) -> None:``, declares the
 interface rather than a call: it must agree with the supplied signature, adds no
 step and is refused (code ``declaration``) if it disagrees. A refusal caused by a
 prose line carries ``source`` {"line", "text"} and names the line in its detail. Explicit histories use {"steps": [{"method", "args", optional
-"kwargs", optional "expect": {"return": value} or {"raises": name}}]}. This
-evidence is scoped to the supplied JSON values and histories. A history may
-provide construct={"args": [...], "kwargs": {...}} to choose initial arguments.
+"kwargs", optional "expect": {"return": value} or {"raises": name}}]}.
+Public calls may name a returned handle with ``capture``. A later raw step
+``{action: "set_item", handle, path, value}`` compiles to ``@set_item`` and
+is scoped to a preceding unique capture in that history. Actions are not
+candidate methods or expectation points. A history may provide
+construct={"args": [...], "kwargs": {...}} to choose initial arguments.
 """
 
 from __future__ import annotations
@@ -28,6 +31,11 @@ import json
 import math
 import re
 import tokenize
+from keyword import iskeyword
+
+
+HANDLE_ACTION = "@set_item"
+MAX_HANDLE_DEPTH = 16
 
 
 class _Refused(ValueError):
@@ -45,16 +53,76 @@ def _digest(text):
     return hashlib.sha256(text.encode("utf-8")).hexdigest()
 
 
-def _value(value):
+def _value(value, depth=None):
+    if depth is not None and depth < 0:
+        raise _Refused("value", "Handle action literal exceeds the depth bound")
+    nested = None if depth is None else depth - 1
     if value is None or type(value) in (str, int, bool):
         return value
     if type(value) is float and math.isfinite(value):
         return value
     if type(value) is list:
-        return [_value(item) for item in value]
+        return [_value(item, nested) for item in value]
     if type(value) is dict and all(type(k) is str for k in value):
-        return {key: _value(item) for key, item in value.items()}
+        return {key: _value(item, nested) for key, item in value.items()}
     raise _Refused("value", "Expected a finite JSON-compatible Python literal")
+
+
+def step_identity(step):
+    """Identify a normalized step, preserving the exact legacy three-item form."""
+    identity = [step["method"], step["args"], step["kwargs"]]
+    if "capture" in step:
+        identity.append(step["capture"])
+    return identity
+
+
+def _handle_identifier(value):
+    return type(value) is str and value.isidentifier() and not iskeyword(value)
+
+
+def check_handle_step(step, captures, *, normalized=False):
+    """Check per-history handle scope and return normalized action fields, or None for a call.
+
+    The caller traverses in execution order and validates public calls separately.
+    ``normalized=True`` also accepts the internal action wire for replay.
+    """
+    if not isinstance(step, dict):
+        return None
+    if "action" in step:
+        if (
+            step.keys() != {"action", "handle", "path", "value"}
+            or type(step["action"]) is not str
+            or step["action"] != "set_item"
+        ):
+            raise _Refused("handle_action", "Expected a set_item action without a call or expectation")
+        handle, path, value = step["handle"], step["path"], step["value"]
+    elif step.get("method") == HANDLE_ACTION:
+        if (
+            not normalized
+            or not {"method", "args", "kwargs"} <= step.keys() <= {"method", "args", "kwargs", "source"}
+            or type(step["args"]) is not list
+            or len(step["args"]) != 3
+            or type(step["kwargs"]) is not dict
+            or step["kwargs"]
+        ):
+            raise _Refused("handle_action", "Invalid normalized set_item action")
+        handle, path, value = step["args"]
+    else:
+        if "capture" in step:
+            capture = step["capture"]
+            if not _handle_identifier(capture) or capture in captures:
+                raise _Refused("capture", "Expected a unique capture identifier in this history")
+            captures.add(capture)
+        return None
+    if not _handle_identifier(handle) or handle not in captures:
+        raise _Refused("handle_scope", "Handle action requires a preceding capture in this history")
+    if (
+        type(path) is not list
+        or not 0 < len(path) <= MAX_HANDLE_DEPTH
+        or not all(type(key) is int or type(key) is str for key in path)
+    ):
+        raise _Refused("handle_path", "Expected a nonempty bounded path of exact integer or string keys")
+    return {"method": HANDLE_ACTION, "args": [handle, list(path), _value(value, MAX_HANDLE_DEPTH)], "kwargs": {}}
 
 
 def _function(name, header):
@@ -310,7 +378,10 @@ def _structured(histories):
 
 
 def _checked(step, origin, methods):
-    if not isinstance(step, dict) or not {"method", "args"} <= step.keys() <= {"method", "args", "kwargs", "expect"}:
+    if (
+        not isinstance(step, dict)
+        or not {"method", "args"} <= step.keys() <= {"method", "args", "kwargs", "expect", "capture"}
+    ):
         raise _Refused("step", str(origin))
     method = step["method"]
     if not isinstance(method, str) or method not in methods or method.startswith("_"):
@@ -323,6 +394,8 @@ def _checked(step, origin, methods):
     except TypeError as error:
         raise _Refused("arguments", f"{method}: {error} at {origin}") from error
     kept = {"method": method, "args": args, "kwargs": kwargs, "source": origin}
+    if "capture" in step:
+        kept["capture"] = step["capture"]
     if "expect" in step:
         expected = step["expect"]
         if isinstance(expected, dict) and set(expected) == {"return"}:
@@ -383,7 +456,7 @@ def _effect_index(histories):
             if j > _MAX_EFFECT_PREFIX:
                 omitted_long += "expect" in step
                 continue
-            call = _digest(json.dumps([step["method"], step["args"], step["kwargs"]], allow_nan=False))
+            call = _digest(json.dumps(step_identity(step), allow_nan=False))
             if "expect" in step:
                 record = (prefix, _json(step["expect"]), {"history": h, "step": j})
                 probes.setdefault((constructor, call, j), []).append(record)
@@ -432,12 +505,17 @@ def _evidence(histories, methods, signatures):
     for i, history in enumerate(histories):
         construct = _construct(history, methods)
         prefix = _digest(json.dumps(construct, allow_nan=False))
-        steps = []
+        steps, captures = [], set()
+        last_method = None
         for j, (proposed, origin) in enumerate(history["steps"]):
-            step = _checked(proposed, origin, methods)
+            try:
+                action = check_handle_step(proposed, captures, normalized=True)
+            except _Refused as error:
+                raise _Refused(error.code.removeprefix("state_contract:"), f"{error} at {origin}", origin) from error
+            step = _checked(proposed, origin, methods) if action is None else {**action, "source": origin}
             method = step["method"]
             # A method can observe argument dictionary order and **kwargs order.
-            call = json.dumps([method, step["args"], step["kwargs"]], allow_nan=False)
+            call = json.dumps(step_identity(step), allow_nan=False)
             prefix = _digest(prefix + call)
             if "expect" in step:
                 expectation = _json(step["expect"])
@@ -448,13 +526,15 @@ def _evidence(histories, methods, signatures):
                 seen[prefix] = expectation
                 point = {"history": i, "step": j}
                 summaries[method]["outcomes"].append(point)
-                if steps:
-                    summaries[steps[-1]["method"]]["later_observations"].append(point)
+                if last_method is not None:
+                    summaries[last_method]["later_observations"].append(point)
                 elif "construct" in history and "__init__" in methods:
                     summaries["__init__"]["later_observations"].append(point)
                 prior = first_observation.setdefault(call, (expectation, point))
                 if prior[0] != expectation:
                     contrasts.append({"observer": method, "first": prior[1], "second": point})
+            if action is None:
+                last_method = method
             steps.append(step)
         entry = {"steps": steps}
         if "construct" in history:

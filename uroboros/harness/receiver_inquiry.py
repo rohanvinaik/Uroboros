@@ -214,7 +214,13 @@ def _match(history, signatures, chooser, retry):
 
 
 def _plain(step):
-    return {k: step[k] for k in ("method", "args", "kwargs", "expect") if k in step}
+    if step.get("method") == state_contract.HANDLE_ACTION:
+        handle, path, value = step["args"]
+        return {"action": "set_item", "handle": handle, "path": path, "value": value}
+    fields = ("action", "handle", "path", "value") if "action" in step else (
+        "method", "args", "kwargs", "capture", "expect",
+    )
+    return {key: step[key] for key in fields if key in step}
 
 
 def _represented(histories, derived):

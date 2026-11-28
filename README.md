@@ -29,6 +29,14 @@ Was either change worth keeping? The controller could answer that question with 
 
 This was an answer-withheld replay through `build`. It used the first five replies from a real local Qwen3.5 4B run. Later replies and the independent grader were withheld from construction. The earlier controller asked for a sixth reply at this point. The experiment finished with the fifth reply and zero new inference calls. This result has the standing of the observed histories and independent checks. A unit mutation certificate answers a separate question, illustrated below. [Replay record and independent grade](experiments/stateful-build-20261127/results/checked-transition-replay.json) · [See only what was known at that decision](docs/LEARNING_LAYER.md#operator-protocol-for-corpus-collection)
 
+## An experiment the specification makes possible
+
+Suppose an object returns a view of stored data. The specification says callers can read the data without acquiring the ability to change the store. A shared container and a copy can return the same value on the first read. That first observation leaves two interpretations alive.
+
+The controller can derive a history from the declared protocol. It reads and captures the returned container, changes one item through that handle, then reads the object again. In the checked fixture the shared implementation returned `7` on the second read, and the independent view returned the required `1`. The runtime provided the two observations. The contract determined their standing. The controller used the contradiction to open a scoped repair before the next writer reply.
+
+This is the SICP connection in operation. The declarations describe relations and legal ways to combine public actions. Python works out what those relations imply and finds a history that distinguishes alternatives. The writer can then implement the part still open. The fixture exercises that sequence under controlled replies. Fresh runs can measure how far it carries the local model on other briefs. [Executable fixture](tests/test_semantic_experiments.py) · [Semantic operators](docs/SEMANTIC_OPERATORS.md)
+
 ## Before there is any code
 
 A print shop fits seventeen postcards on a sheet. Pull enough whole sheets to hold the order. Pull one fewer, and the order must no longer fit. For any nonnegative order those two requirements together pick exactly one whole-number answer. The shop has specified the calculation without telling anyone how to implement it.
@@ -175,13 +183,13 @@ A certificate says exactly what its suite rules out. In the billing example, Qwe
 
 ## Where it is going
 
-- **Today.** On supported briefs, `uroboros build` can derive and independently confirm a contract, run the local writer, and check the module. The operator can supply a proposed form when the reader cannot derive the contract. Git placement and taste review are available options.
+- **Today.** On supported briefs, `uroboros build` can derive and independently confirm a contract, run the local writer, and check the module. An authored semantic contract can supply finite relations and experiments for the receiver or public callable. Git placement and taste review are available options. [Supply a semantic contract](docs/CODING.md#attach-an-authored-semantic-contract)
 - **Across briefs.** `learn` already carries resolved input distinctions into a related unit. In the matched six-task trial, relevant memory eliminated candidates, with two deliveries in that arm, three with empty memory and two with sham memory. Whether prior experience improves delivery on fresh tasks remains open. [Matched trial](experiments/transfer-20261113/results/local4b-transfer-04/summary.json)
 - **The destination.** A person with an idea, and a local system doing the engineering between the idea and the certified project.
 
 A future learner could be given the container's mixed edit and asked what to try next. The input would end with the five gains and two losses. The two experiments, their answers and the independent grade would come afterwards. Recognizing when to separate coupled edits on a different program would be evidence of acquiring a problem-solving strategy. The repository now records material for that experiment. Learning such strategies across a corpus remains future work.
 
-For a stress campaign, record successful builds, unresolved decisions and instrument failures through the [collector workflow](docs/LEARNING_LAYER.md#operator-protocol-for-corpus-collection). The original inputs, writer-visible requests, alternative sources and independent observations let a reader reconstruct what the controller knew when it acted.
+For a stress campaign, record successful builds, unresolved decisions and instrument failures. The collector separates the authorized alternatives and selected experiment, the actual writer request, the measured consequence and the independent grade. Its question view lets a future learner face the recorded decision with the answer still withheld. [Corpus workflow](docs/LEARNING_LAYER.md#operator-protocol-for-corpus-collection)
 
 The design and its build record are in [ARCHITECTURE.md](docs/ARCHITECTURE.md). The [build specification](docs/THEORY_OF_THE_CASE_INTENT_AND_COMMUNICATION.md#build-specification) gives the construction and repair obligations. The [autonomous build contract](docs/AUTONOMOUS_BUILD.md) and [learning layer](docs/LEARNING_LAYER.md) describe their operating interfaces.
 
@@ -216,9 +224,9 @@ cat "$run_dir/run/line.json"
 
 | Command | Writes | Does |
 |---|---|---|
-| `uroboros build BRIEF --out RUN` | build and run | Reads a framed JSON brief into a contract, confirms it locally and runs the line; `--path MODULE.py` for a text brief, `--taste` for the design pass |
-| `uroboros build BRIEF --interface BASE.py --starter IMPL.py --path IMPL.py --out RUN` | class source and history checks | Keeps the supplied interface and tests behavior across calls |
-| `uroboros project --from-brief BRIEF --out RUN` | project checkpoint and design reports | Builds a two- or three-module CLI. Use `--organization FILE` for structural requirements, `--target REPO` for checked Git placement and `--resume` to verify the saved result |
+| `uroboros build BRIEF --out RUN` | build and run | Reads, confirms and checks a module contract. Use `--path MODULE.py` for prose. Use `--design-budget 0` for a framed brief with an authored `semantic` field |
+| `uroboros build BRIEF --interface BASE.py --starter IMPL.py --path IMPL.py --out RUN` | class source and history checks | Keeps the supplied interface and checks behavior across calls. An authored receiver frame can supply finite relations and an experiment protocol |
+| `uroboros project --from-brief BRIEF --out RUN` | project checkpoint and design reports | Builds a two- or three-module CLI. Use `--organization FILE` for structural requirements, `--semantic-contract FILE` for public-call probes, `--target REPO` for Git placement and `--resume` to verify the saved result |
 | `uroboros learn MANIFEST --out OUT` | learning record | Propagates retained distinctions across a declared project and selects bounded next questions |
 | `uroboros schema` | nothing | Prints the form a contract author fills in |
 | `uroboros seat FORM --out CONTRACT` | contract | Seats an authored form, or refuses it and says why |

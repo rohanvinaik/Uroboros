@@ -15,7 +15,8 @@ from collections import defaultdict
 from pathlib import Path, PurePosixPath
 
 LEGACY = "uroboros-run-record-v1"
-FORMAT = "uroboros-run-record-v2"
+TRAJECTORY = "uroboros-run-record-v2"
+FORMAT = "uroboros-run-record-v3"
 FIELDS = {
     "run_id",
     "project_id",
@@ -218,7 +219,11 @@ def _ref(path, **parts):
     return {"artifact": path.as_posix(), **parts}
 
 
-def _iterations(raw, files, directories, case, *, legacy=False):
+def _observation_id(value):
+    return hashlib.sha256(json.dumps(value, sort_keys=True, ensure_ascii=False).encode()).hexdigest()
+
+
+def _iterations(raw, files, directories, case, *, legacy=False, semantic=None):
     """Index native producer locations beneath the declared execution roots only."""
     roots = [Path(name) for name in case["execution_roots"]]
 
@@ -299,13 +304,28 @@ def _iterations(raw, files, directories, case, *, legacy=False):
             local_call(evidence, row, path, f"{base}/{i}")
 
     receiver_scopes = set()
+    semantic_receiver_scopes = set()
+    semantic_measurements = defaultdict(list)
     decisions = {}
     retained = {}
     for name in files:
         path = Path(name)
         folder = path.parent
+        if (
+            semantic is not None
+            and name not in excluded
+            and path.name == "observations.json"
+            and re.fullmatch(r"semantic_observations_[0-9]+", folder.name)
+            and producer(folder.parent)
+        ):
+            semantic_measurements[folder.parent].append(folder)
         if not producer(folder) or name in excluded:
             continue
+        if semantic is not None and folder in roots and (
+            path.name in {"receiver_semantic.json", "semantic_baseline.json", "semantic_coverage.json"}
+            or re.fullmatch(r"semantic_question_[0-9]+\.json", path.name)
+        ):
+            semantic_receiver_scopes.add(folder)
         if path.name == "build.json":
             data = _json(raw / path)
             if not isinstance(data, dict):
@@ -441,23 +461,52 @@ def _iterations(raw, files, directories, case, *, legacy=False):
             name,
         )
 
-    def bound_measurement(evidence, role, folder, source_hash):
+    def measurement_source(folder, source_hash, *, strict=False):
         if not isinstance(source_hash, str):
             return None
         sources = [
-            p
+            p.relative_to(raw)
             for p in sorted((raw / folder).glob("*.py"))
             if files.get(p.relative_to(raw).as_posix(), {}).get("sha256") == source_hash
         ]
         if len(sources) != 1:
             return None
-        present(evidence, role + "_source", sources[0].relative_to(raw))
-        present(
-            evidence,
-            role + "_observation",
-            folder / "observations.json",
-            object_receipt=True,
+        if strict and sources[0].as_posix() in excluded:
+            return None
+        return sources[0]
+
+    def matches_observation(folder, observation_id):
+        observation = folder / "observations.json"
+        return (
+            isinstance(observation_id, str)
+            and observation.as_posix() in files
+            and observation.as_posix() not in excluded
+            and observation_id == _observation_id(_json(raw / observation))
         )
+
+    def semantic_parent(scope, nominal, source_hash, observation_id):
+        if matches_observation(nominal, observation_id) and measurement_source(
+            nominal, source_hash, strict=True
+        ) is not None:
+            return nominal
+        matches = [
+            path
+            for path in semantic_measurements.get(scope, ())
+            if matches_observation(path, observation_id)
+            and measurement_source(path, source_hash, strict=True) is not None
+        ]
+        return matches[0] if len(matches) == 1 else nominal
+
+    def bound_measurement(evidence, role, folder, source_hash, *, observation_id=None, strict=False):
+        source = measurement_source(folder, source_hash, strict=strict)
+        if source is None:
+            return None
+        present(evidence, role + "_source", source)
+        if strict and not matches_observation(folder, observation_id):
+            # Expanded histories can observe the same source differently. A
+            # source match alone establishes neither measurement nor guidance.
+            return None
+        present(evidence, role + "_observation", folder / "observations.json", object_receipt=True)
         for key, name in (
             ("sigma", "specification_complexity.json"),
             ("guidance", "repair_guidance.json"),
@@ -542,7 +591,21 @@ def _iterations(raw, files, directories, case, *, legacy=False):
                 prior = folder.parent / "baseline"
             else:
                 prior = parent[1]
-            bound_measurement(ev, "baseline", prior, baseline)
+            proof = entry.get("transition")
+            strict_baseline = semantic is not None and (
+                folder.parent in semantic_receiver_scopes or "semantic_request" in entry
+            )
+            observation_id = (
+                proof.get("baseline_observation")
+                if isinstance(proof, dict) and proof.get("baseline") == baseline
+                else None
+            )
+            if strict_baseline:
+                prior = semantic_parent(folder.parent, prior, baseline, observation_id)
+            bound_measurement(
+                ev, "baseline", prior, baseline,
+                observation_id=observation_id, strict=strict_baseline,
+            )
             candidate = entry.get("candidate")
             measured = bound_measurement(
                 ev, "candidate", folder / "candidate", candidate
@@ -594,11 +657,7 @@ def _iterations(raw, files, directories, case, *, legacy=False):
                     obs = pf / "observations.json"
                     if bound is None or obs.as_posix() not in files:
                         raise ValueError(f"unbound probe measurement: {pf}")
-                    digest = hashlib.sha256(
-                        json.dumps(
-                            _json(raw / obs), sort_keys=True, ensure_ascii=False
-                        ).encode()
-                    ).hexdigest()
+                    digest = _observation_id(_json(raw / obs))
                     if tr.get("candidate_observation") != digest:
                         raise ValueError(f"observation digest differs: {obs}")
                     if probe.get("code") == "interface:probe_selected":
@@ -667,6 +726,14 @@ def _iterations(raw, files, directories, case, *, legacy=False):
             present(
                 ev, "placement_receipt", folder / "placement.json", object_receipt=True
             )
+    if semantic is not None:
+        if __package__:
+            from .semantic_arc import project as project_semantic
+        else:
+            from semantic_arc import project as project_semantic
+        semantic["episodes"] = project_semantic(
+            raw, files, roots, excluded, producer, events, event, _json
+        )
     for members in groups.values():
         ordered = sorted(members, key=lambda row: row["ordinal"])
         for current, following in itertools.pairwise(ordered):
@@ -677,19 +744,25 @@ def _iterations(raw, files, directories, case, *, legacy=False):
 def _record(raw, case, version=FORMAT):
     files, directories = _tree(raw)
     _case(case, files, raw, legacy=version == LEGACY)
-    events = _iterations(raw, files, directories, case, legacy=version == LEGACY)
+    semantic = {} if version == FORMAT else None
+    events = _iterations(
+        raw, files, directories, case, legacy=version == LEGACY, semantic=semantic
+    )
     result = {
         "format": version,
         "case": case,
         "artifacts": files,
         "iterations": events,
     }
-    if version == FORMAT:
+    if version in (TRAJECTORY, FORMAT):
         if __package__:
             from .session_arc import project
         else:
             from session_arc import project
-        result["trajectory"] = project(raw, case, files, events)
+        trajectory_events = [e for e in events if e["kind"] != "semantic_question"]
+        result["trajectory"] = project(raw, case, files, trajectory_events)
+    if semantic is not None:
+        result["semantic"] = semantic
     return result
 
 
@@ -702,7 +775,7 @@ def verify(bundle: Path):
         if not stat.S_ISREG((bundle / name).lstat().st_mode):
             raise ValueError(f"unsupported bundle entry: {name}")
     stored = _json(bundle / "record.json")
-    if not isinstance(stored, dict) or stored.get("format") not in (FORMAT, LEGACY):
+    if not isinstance(stored, dict) or stored.get("format") not in (FORMAT, TRAJECTORY, LEGACY):
         raise ValueError("unknown run record format")
     record = _record(bundle / "raw", _json(bundle / "case.json"), stored["format"])
     if json.dumps(stored, sort_keys=True) != json.dumps(record, sort_keys=True):

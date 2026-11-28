@@ -1,7 +1,8 @@
 """Adapt the shared semantic controller to public receiver histories.
 
-``prepare(document, signatures)`` seats explicit authored input and generates its
-family. ``Session.question()`` and ``Session.checked(...)`` advance the same
+``prepare(document, signatures)`` seats explicit and synthesized probes and
+returns the variant family and, when requested, the exact synthesis receipt.
+``Session.plan()`` and ``Session.checked(...)`` use the same
 shared epoch before and after observing a probe. ``history(plan)`` accepts
 only a receiver singleton. ``coverage(plan, semantics, signatures)`` appends
 that public prefix through the existing receiver contract validator.
@@ -17,36 +18,51 @@ from . import receiver_inquiry, state_contract
 READY = "receiver_semantic:ready"
 HISTORY = "receiver_semantic:history"
 QUESTION_LIMIT = 32
+_SET_ITEM = state_contract.HANDLE_ACTION
 
 
 def prepare(document, signatures):
-    from uroboros.semantics import semantic_operators
+    from uroboros.semantics import relational_contract, semantic_operators
 
-    from . import semantic_contract
+    from . import semantic_contract, semantic_synthesis
 
-    if not isinstance(document, dict) or set(document) != {
-        "contract",
-        "authority",
-        "probes",
-        "policy",
-    }:
+    required = {"contract", "authority", "probes", "policy"}
+    if (
+        not isinstance(document, dict)
+        or not required <= document.keys() <= required | {"experiments"}
+    ):
         return {
             "code": "receiver_semantic:fields",
             "detail": "Expected contract, authority, probes and policy.",
         }
-    seated = semantic_contract.seat(
-        {key: document[key] for key in ("contract", "authority", "probes")},
-        signatures,
-        document["policy"],
-    )
+    authored = {key: document[key] for key in ("contract", "authority", "probes")}
+    synthesis = None
+    if "experiments" in document:
+        if type(authored["probes"]) is not list:
+            return {
+                "code": "semantic_seat:probe",
+                "detail": "Expected an ordered list of explicit probes",
+            }
+        validated = relational_contract.validate(authored["contract"])
+        if validated["code"] != "semantic_contract:ready":
+            return {
+                "code": "semantic_seat:contract",
+                "detail": f"{validated['code']}: {validated['detail']}",
+            }
+        synthesis = semantic_synthesis.synthesize(validated, document["experiments"])
+        if synthesis["code"] not in {"semantic_synthesis:ready", "semantic_synthesis:bounded"}:
+            return synthesis
+        authored["probes"] = [*authored["probes"], *synthesis["probes"]]
+    provenance = {"synthesis": synthesis} if synthesis is not None else {}
+    seated = semantic_contract.seat(authored, signatures, document["policy"])
     if seated["code"] != "semantic_seat:ready":
-        return dict(seated)
+        return {**seated, **provenance}
     family = semantic_operators.generate(
         seated["validated"], seated["policy"], None, None
     )
     if family["code"] not in {"semantic_variants:ready", "semantic_variants:bounded"}:
-        return dict(family)
-    return {"code": READY, "seated": seated, "family": family}
+        return {**family, **provenance}
+    return {"code": READY, "seated": seated, "family": family, **provenance}
 
 
 @dataclass
@@ -105,17 +121,29 @@ def history(plan):
     point = execution["point"]
     if type(point) is not int or not 0 <= point < len(raw["steps"]):
         return {"code": "receiver_semantic:point"}
-    steps = []
-    for step in raw["steps"][: point + 1]:
+    steps, captures = [], set()
+    for index, step in enumerate(raw["steps"][: point + 1]):
         if not isinstance(step, dict):
             return {"code": "receiver_semantic:step"}
-        steps.append(
-            {
-                "method": step["method"],
-                "args": deepcopy(step.get("args", [])),
-                "kwargs": deepcopy(step.get("kwargs", {})),
-            }
-        )
+        try:
+            action = state_contract.check_handle_step(step, captures, normalized=True)
+        except state_contract._Refused as exc:
+            return {"code": exc.code, "detail": str(exc)}
+        if action is not None:
+            if index == point:
+                return {"code": "receiver_semantic:point"}
+            steps.append(receiver_inquiry._plain(action))
+            continue
+        if "method" not in step:
+            return {"code": "receiver_semantic:step"}
+        call = {
+            "method": step["method"],
+            "args": deepcopy(step.get("args", [])),
+            "kwargs": deepcopy(step.get("kwargs", {})),
+        }
+        if "capture" in step:
+            call["capture"] = deepcopy(step["capture"])
+        steps.append(call)
     steps[-1]["expect"] = {"return": deepcopy(probe["expected"])}
     prefix = {"steps": steps}
     if "construct" in raw:
@@ -182,7 +210,8 @@ def repair_scope(decision, receipt, histories, signatures):
         if not isinstance(step, dict):
             continue
         if action == "repair_prerequisite" and row["status"] == "interrupted":
-            return [step["method"]] if step["method"] in signatures else []
+            method = step["method"]
+            return [method] if method != _SET_ITEM and method in signatures else []
         if (
             action == "repair"
             and row["status"] == "contradicted"
@@ -191,13 +220,15 @@ def repair_scope(decision, receipt, histories, signatures):
             prefix = history["steps"][: int(position) + 1]
             return list(
                 dict.fromkeys(
-                    item["method"] for item in prefix if item["method"] in signatures
+                    item["method"]
+                    for item in prefix
+                    if item["method"] != _SET_ITEM and item["method"] in signatures
                 )
             )
     return []
 
 
-def _standing(row, *, expected, halted):
+def _standing(row, *, expected, halted, handle_action):
     if row is None:
         return "unreached" if halted else "unavailable"
     status = row["status"]
@@ -208,7 +239,7 @@ def _standing(row, *, expected, halted):
     if not expected:
         if status == "unjudged":
             return "passed"
-        if status == "interrupted":
+        if status == "interrupted" and not handle_action:
             return "contradicted"
     return "unavailable"
 
@@ -263,7 +294,10 @@ def _history_rows(actual, histories, behavior_basis):
         for index, step in enumerate(item["steps"]):
             observed = actual.get(f"{origin}:{index}")
             expected = "expect" in step
-            standing = _standing(observed, expected=expected, halted=halted)
+            handle_action = step["method"] == _SET_ITEM
+            standing = _standing(
+                observed, expected=expected, halted=halted, handle_action=handle_action
+            )
             kind = "behavior" if expected else "prerequisite"
             row = {"id": f"{scope}:{index}", "standing": standing, "kind": kind}
             if standing != "passed":
@@ -274,7 +308,8 @@ def _history_rows(actual, histories, behavior_basis):
                 }
             rows.append(row)
             halted = halted or (
-                observed is not None and observed["status"] == "interrupted"
+                observed is not None
+                and (observed["status"] == "interrupted" or handle_action and standing == "unavailable")
             )
         out[scope] = rows
     return out

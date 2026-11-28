@@ -15,6 +15,8 @@ import json
 import math
 import re
 
+from uroboros.harness.state_contract import HANDLE_ACTION, check_handle_step, step_identity
+
 POLICY = "declared_receiver_point_outcome_v1"
 _MAX_HISTORIES = 128
 _MAX_STEPS = 2048
@@ -92,6 +94,28 @@ def _args(call):
     return args, kwargs
 
 
+def _step_basis(step: dict, captures: set[str]) -> tuple[str, dict, str]:
+    if step.keys() - {
+        "method",
+        "args",
+        "kwargs",
+        "source",
+        "expect",
+        "capture",
+    }:
+        raise ValueError("call")
+    name = step.get("method")
+    if type(name) is not str or not (name.isidentifier() or name == HANDLE_ACTION):
+        raise ValueError("call")
+    origin = step.get("source")
+    if "args" not in step or type(origin) is not dict or not origin:
+        raise ValueError("source_or_arguments")
+    _, kwargs = _args(step)
+    action = check_handle_step(step, captures, normalized=True)
+    wire = _wire(step_identity(action if action is not None else {**step, "kwargs": kwargs}))
+    return name, origin, wire
+
+
 def _matrix(histories, method):
     if type(histories) is not list or len(histories) > _MAX_HISTORIES:
         raise ValueError("history_budget_or_shape")
@@ -122,25 +146,14 @@ def _matrix(histories, method):
         witness_cost = len(prefix[0])
         row = rows[f"history:{h}"] = set()
         in_scope = method is None or method == "__init__"
+        captures = set()
         for i, step in enumerate(steps):
-            if type(step) is not dict or step.keys() - {
-                "method",
-                "args",
-                "kwargs",
-                "source",
-                "expect",
-            }:
+            if type(step) is not dict:
                 raise ValueError("call")
-            name = step.get("method")
-            if type(name) is not str or not name.isidentifier():
-                raise ValueError("call")
-            origin = step.get("source")
-            if "args" not in step or type(origin) is not dict or not origin:
-                raise ValueError("source_or_arguments")
-            args, kwargs = _args(step)
-            prefix.append(_wire([name, args, kwargs]))
+            name, origin, wire = _step_basis(step, captures)
+            prefix.append(wire)
             witness_cost += len(_wire(step))
-            in_scope |= name == method
+            in_scope |= name != HANDLE_ACTION and name == method
             if "expect" not in step:
                 continue
             expect = step.get("expect")

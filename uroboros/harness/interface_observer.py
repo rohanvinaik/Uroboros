@@ -60,15 +60,63 @@ def _receiver_change(before, receiver):
         return {"code": "receiver:diagnostic_unavailable"}
 
 
-def _value(value):
-    """Restrict observations to type-preserving JSON values, including nested values."""
-    if type(value) in (int, str, bool, type(None)) or type(value) is float and math.isfinite(value):
+def _value(value, depth=None):
+    """Copy type-preserving JSON values, including nested values."""
+    if depth is not None and depth < 0:
+        raise ValueError("literal depth")
+    nested = None if depth is None else depth - 1
+    kind = type(value)
+    if value is None or kind is int or kind is str or kind is bool or kind is float and math.isfinite(value):
         return value
-    if type(value) is list:
-        return [_value(item) for item in value]
-    if type(value) is dict and all(type(k) is str for k in value):
-        return {k: _value(v) for k, v in value.items()}
-    raise ValueError(type(value).__name__)
+    if kind is list:
+        return [_value(item, nested) for item in value]
+    if kind is dict and all(type(k) is str for k in value):
+        return {k: _value(v, nested) for k, v in value.items()}
+    raise ValueError("unsupported literal")
+
+
+# Frozen state_contract action wire; this worker can run without the package installed.
+_HANDLE_ACTION = "@set_item"
+_MAX_HANDLE_DEPTH = 16
+
+
+def _set_item(step, handles):
+    """Mutate only the captured object along the permitted built-in path."""
+    args, kwargs = step.get("args"), step.get("kwargs")
+    if type(args) is not list or len(args) != 3 or type(kwargs) is not dict or kwargs or "expect" in step:
+        return "invalid_handle_action"
+    handle, path, literal = args
+    if type(handle) is not str or handle not in handles:
+        return "missing_handle"
+    if type(path) is not list or not 0 < len(path) <= _MAX_HANDLE_DEPTH:
+        return "invalid_handle_path"
+    try:
+        replacement = _value(literal, _MAX_HANDLE_DEPTH)
+    except ValueError:
+        return "invalid_handle_literal"
+    container = handles[handle]
+    for index, key in enumerate(path):
+        if type(container) is list:
+            if type(key) is not int:
+                return "invalid_list_key"
+            if not -len(container) <= key < len(container):
+                return "list_index_out_of_range"
+        elif type(container) is dict:
+            if type(key) is not str:
+                return "invalid_dict_key"
+            # Even an exact string could collide with a candidate key. Iteration
+            # itself does not hash keys or invoke their equality methods.
+            if not all(type(existing) is str for existing in container):
+                return "unsupported_dict_keys"
+        else:
+            return "unsupported_handle_container"
+        if index + 1 == len(path):
+            container[key] = replacement
+            return None
+        try:
+            container = container[key]
+        except KeyError:
+            return "missing_path_key"
 
 
 def _same(actual, expected):
@@ -86,13 +134,20 @@ def _same(actual, expected):
 def _history(cls, number, history):
     steps = history["steps"]
     constructor = deepcopy(history.get("construct", {}))
-    rows = []
+    rows, handles = [], {}
     try:
         receiver = cls(*constructor.get("args", []), **constructor.get("kwargs", {}))
     except Exception as exc:  # noqa: BLE001 - Any candidate constructor exception is an observed setup error.
         return [{"id": f"history:{number}:init", "status": "error", "detail": str(exc)}]
     for i, step in enumerate(steps):
         row = {"id": f"history:{number}:{i}", "step": step, "prefix_length": i + 1}
+        if step["method"] == _HANDLE_ACTION:
+            reason = _set_item(step, handles)
+            if reason is not None:
+                rows.append({**row, "observed": {"unavailable": reason}, "status": "interrupted"})
+                break
+            rows.append({**row, "observed": {"return": None}, "status": "unjudged"})
+            continue
         expected = step.get("expect")
         before = _snapshot(receiver)
         try:
@@ -101,6 +156,8 @@ def _history(cls, number, history):
         except Exception as exc:  # noqa: BLE001 - The candidate's exception type is a possible expected result.
             observed = {"raises": type(exc).__name__}
         else:
+            if "capture" in step:
+                handles.setdefault(step["capture"], value)
             try:
                 observed = {"return": _value(value)}
             except (ValueError, RecursionError):

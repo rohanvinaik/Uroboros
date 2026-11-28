@@ -19,6 +19,7 @@ import json
 import math
 from dataclasses import dataclass
 from graphlib import CycleError, TopologicalSorter
+from typing import Any
 
 
 class _Invalid(ValueError):
@@ -269,7 +270,7 @@ class _Language:
         return term
 
 
-def _roles(roles):
+def _roles(roles: dict[str, Any]):
     if type(roles) is not dict or len(roles) > _MAX_ROLES:
         raise _Invalid("malformed roles or too many roles")
     names, kinds, domains = {}, [], []
@@ -295,7 +296,7 @@ def _roles(roles):
     return names, tuple(kinds), tuple(domains)
 
 
-def _definitions(declarations, names, kinds):
+def _definitions(declarations: dict[str, Any], names, kinds):
     if type(declarations) is not dict:
         raise _Invalid("malformed definitions")
     definitions, parameters, graph = {}, {}, {}

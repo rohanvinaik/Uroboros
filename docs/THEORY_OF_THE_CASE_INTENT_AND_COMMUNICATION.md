@@ -297,5 +297,11 @@ The [semantic operator policy](SEMANTIC_OPERATORS.md) gives these changes a comp
 
 The [semantic operator thesis and build specification](SEMANTIC_OPERATORS.md#the-thesis)
 records the language of commitments and its evaluator, the SICP and TrialLedger precedents,
-and the mechanism by which warranted consequences narrow the learning trajectory. Its
-[module handoffs](SEMANTIC_OPERATORS.md#modules-and-production-handoffs) define the next build.
+and the mechanism by which warranted consequences narrow the learning trajectory. The
+[production handoffs](SEMANTIC_OPERATORS.md#completing-the-production-paths) seat the authored
+language, synthesize histories and carry warranted findings into the receiver's next decision.
+A relation that distinguishes returning a copy from returning a shared container can be written
+before either implementation exists. A read, a write through the returned value and another read
+bring its consequence into view. The controller holds the remaining legal alternatives and uses
+the observed contradiction on its own basis. The [run record](LEARNING_LAYER.md#collect-the-sicp-centered-corpus)
+keeps that reasoning episode and its future outcome available as separate views.

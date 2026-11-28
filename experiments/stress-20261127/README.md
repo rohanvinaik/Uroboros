@@ -55,7 +55,7 @@ The campaign's claims are void if the grader passes a named mutant or fails the 
 
 ## Reading the sitting bundles
 
-[`handoff_sittings.py`](handoff_sittings.py) converts a `run.py` output into one v2 bundle per task. It stages each level's brief, input record, starter, log and whole native `build/` tree. That tree already contains `brief.json` with the interface, unlocked tests and starter exactly as the writer received them. It does not copy `result.json`, `submission.json` or `replay/` into the public side. The grade is an attributed `evaluation`: each level whose selected source bytes match the graded claim and lie inside that level's build is a subject; otherwise the grade is withheld with its reason. A stopped level keeps its build tree and has no grade. Run it on the archived frozen sittings to see both shapes:
+[`handoff_sittings.py`](handoff_sittings.py) converts a `run.py` output into one verified bundle per task using the installed collector. It stages each level's brief, input record, starter, log and whole native `build/` tree. That tree contains `brief.json` with the interface, unlocked tests and starter exactly as the writer received them. The grading and replay files stay outside the public side. The attributed `evaluation` lists graded subjects whose selected bytes match the grade and lie inside that level's build. A stopped level keeps its build tree and has no grade. Run it on the archived frozen sittings to see both shapes. For new semantic-operator stress runs, use the [current collection protocol](../../docs/LEARNING_LAYER.md#collect-the-sicp-centered-corpus).
 
 ```sh
 mkdir -p /tmp/frozen && for a in live-evidence raw-run-files; do tar -xzf experiments/stateful-build-20261127/results/frozen/$a.tar.gz -C /tmp/frozen; done

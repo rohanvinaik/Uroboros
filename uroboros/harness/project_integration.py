@@ -12,26 +12,36 @@ source unit. Held-out end-user acceptance is a separate campaign measurement.
 
 from __future__ import annotations
 
+import hashlib
 import json
 import os
+import shutil
 import subprocess
 import sys
 import tempfile
+from functools import partial
 from pathlib import Path
 
 from . import contract, detective
 
+_PUBLIC_FLAGS = ("-E", "-s", "-S", "-B", "-X", "utf8")
 _API = """
 import importlib, json, sys
 fn = getattr(importlib.import_module(sys.argv[1]), sys.argv[2])
-required = {"int": int, "str": str}.get(sys.argv[4]) if len(sys.argv) == 5 else None
+semantic = len(sys.argv) == 6 and sys.argv[5] == "semantic"
+required = {"int": int, "str": str}.get(sys.argv[4]) if len(sys.argv) >= 5 else None
+call = json.loads(sys.argv[3]) if semantic else {"args": [sys.argv[3]], "kwargs": {}}
 try:
-    returned = fn(sys.argv[3])
+    returned = fn(*call["args"], **call["kwargs"])
 except Exception as error:
     result = {"kind": "raises", "value": type(error).__name__, "builtin": type(error) is ValueError}
 else:
     if required is not None and type(returned) is not required:
         result = {"kind": "wrong_type", "type": type(returned).__name__}
+    elif semantic and all(type(returned) is not kind for kind in (str, int, bool, float, type(None))):
+        result = {"kind": "wrong_type", "type": type(returned).__name__}
+    elif semantic and type(returned) is float and not -float("inf") < returned < float("inf"):
+        result = {"kind": "wrong_value", "type": "float", "value": repr(returned)}
     else:
         result = {"kind": "returns", "value": returned, "type": type(returned).__name__}
 if required is not None:
@@ -41,8 +51,29 @@ print(json.dumps(result, ensure_ascii=True, allow_nan=False))
 """
 
 
+def _environment():
+    env = {**os.environ, "PYTEST_DISABLE_PLUGIN_AUTOLOAD": "1", "PYTHONDONTWRITEBYTECODE": "1"}
+    env.pop("PYTEST_ADDOPTS", None)
+    return env
+
+
+def _observe(work, env, args):
+    argv = detective.sandboxed([sys.executable, *args], work)
+    if argv[0] != detective.SANDBOX_EXEC:
+        return {"code": "project:sandbox_unavailable"}
+    try:
+        run = subprocess.run(argv, cwd=work, env=env, stdin=subprocess.DEVNULL,
+                             capture_output=True, timeout=45, check=False)
+    except subprocess.TimeoutExpired:
+        return {"code": "project:integration_timeout"}
+    try:
+        return {"exit": run.returncode, "stdout": run.stdout.decode(), "stderr": run.stderr.decode()}
+    except UnicodeDecodeError:
+        return {"code": "project:integration_invalid_utf8", "exit": run.returncode}
+
+
 def _public_case(observe, cli, case):
-    flags = ["-E", "-s", "-S", "-B", "-X", "utf8"]
+    flags = _PUBLIC_FLAGS
     module, fn, arg = cli["module"], cli["function"], case["argument"]
     return_type = cli.get("return_type")
     api = observe([*flags, "-c", _API, module, fn, arg, *([return_type] if return_type is not None else [])])
@@ -57,6 +88,103 @@ def _public_case(observe, cli, case):
         value["annotation_matches"] = True
     api_expected = {"exit": 0, "stdout": json.dumps(value, ensure_ascii=True) + "\n", "stderr": ""}
     return {"case": case, "api": api, "command": command, "passed": api == api_expected and command == cli_expected}
+
+
+def _sha(data):
+    return hashlib.sha256(data).hexdigest()
+
+
+def _observer_basis():
+    executable = Path(sys.executable).resolve()
+    sandbox = shutil.which(detective.SANDBOX_EXEC)
+    return {
+        "mode": "project.public-call/1", "flags": list(_PUBLIC_FLAGS),
+        "program": _sha(_API.encode()), "adapter": _sha(Path(__file__).read_bytes()),
+        "runtime": {"executable": str(executable), "sha256": _sha(executable.read_bytes()),
+                    "version": sys.version},
+        "sandbox": {"command": detective.SANDBOX_EXEC,
+                    "sha256": _sha(Path(sandbox).read_bytes()) if sandbox else None,
+                    "adapter": _sha(Path(detective.__file__).read_bytes())},
+    }
+
+
+def _typed_equal(observed, expected):
+    if type(observed) is not type(expected):
+        return False
+    return observed.hex() == expected.hex() if type(observed) is float else observed == expected
+
+
+def _semantic_call(work, cli, execution):
+    try:
+        wire = json.dumps(execution, ensure_ascii=True, allow_nan=False)
+        result = _observe(work, _environment(), [*_PUBLIC_FLAGS, "-c", _API, cli["module"], cli["function"],
+                                                 wire, cli.get("return_type", ""), "semantic"])
+    except OSError as exc:
+        return None, {"code": "project:observer_launch_unavailable", "errno": exc.errno}
+    if "code" in result:
+        return None, {"code": result["code"]}
+    if result.get("exit") != 0 or result.get("stderr"):
+        return None, {"code": "project:observer_process_failed", "exit": result.get("exit")}
+    try:
+        observed = json.loads(result["stdout"])
+    except (ValueError, KeyError, RecursionError):
+        observed = None
+    if not isinstance(observed, dict) or observed.get("kind") not in ("returns", "raises", "wrong_type", "wrong_value"):
+        return None, {"code": "project:observer_invalid_outcome"}
+    if observed["kind"] == "returns" and ("value" not in observed
+            or type(observed["value"]) not in (str, int, bool, float, type(None))
+            or observed.get("type") != type(observed["value"]).__name__):
+        return None, {"code": "project:observer_invalid_outcome"}
+    return observed, None
+
+
+def check_semantic(cli, delivery, *, files, seat, plans):
+    """Measure checked singleton-return plans against the exact assembled Python files."""
+    receipt = {"code": "project:semantic_checked", "seat": seat, "files": files,
+               "source": _sha(json.dumps(files, sort_keys=True).encode()), "measurements": [], "residuals": []}
+    unavailable = "project:semantic_observation_unavailable"
+    unsupported = "project:semantic_probe_unsupported"
+    contradicted = "project:semantic_probe_contradicted"
+    try:
+        sources = {path.name: path.read_bytes() for path in delivery.glob("*.py") if not path.is_symlink()}
+        if not sources or {name: _sha(data) for name, data in sources.items()} != files:
+            return {**receipt, "code": unavailable, "residuals": [{"code": "project:semantic_source_changed"}]}
+        if detective.sandbox_state() != "sandboxed":
+            return {**receipt, "code": unavailable, "residuals": [{"code": "project:sandbox_unavailable"}]}
+        receipt["observer"] = _observer_basis()
+    except OSError as exc:
+        return {**receipt, "code": unavailable,
+                "residuals": [{"code": "project:observer_basis_unavailable", "errno": exc.errno}]}
+    for plan in plans:
+        execution = plan["execution"]
+        expected = plan["expected"]
+        args, kwargs = execution["args"], execution["kwargs"]
+        row = {"probe": plan["id"], "plan": plan, "seat": seat, "source": receipt["source"],
+               "expected": expected, "observed": None}
+        receipt["measurements"].append(row)
+        if (execution["name"] != cli["function"] or len(args) + len(kwargs) != 1
+                or any(type(value) is not str for value in (*args, *kwargs.values()))):
+            row.update(code=unsupported, standing="unavailable")
+        else:
+            # Each probe sees the same source snapshot, not another probe's working files.
+            with tempfile.TemporaryDirectory(prefix="uroboros-project-semantic-") as temp:
+                work = Path(temp)
+                for name, data in sources.items():
+                    (work / name).write_bytes(data)
+                observed, cause = _semantic_call(work, cli, execution)
+            row["observed"] = observed
+            if cause is not None:
+                row.update(code=unavailable, standing="unavailable", cause=cause)
+            elif (observed["kind"] == "returns" and _typed_equal(observed["value"], expected)
+                  and observed.get("annotation_matches", True) is True):
+                row.update(code="project:semantic_probe_passed", standing="passed")
+            else:
+                row.update(code=contradicted, standing="contradicted")
+        if row["standing"] != "passed":
+            receipt["residuals"].append(row)
+    if receipt["residuals"]:
+        receipt["code"] = receipt["residuals"][0]["code"]
+    return receipt
 
 
 def check(unit: dict, layout: dict, cli: dict, delivery: Path, *, parent=None) -> dict:
@@ -81,20 +209,7 @@ def check(unit: dict, layout: dict, cli: dict, delivery: Path, *, parent=None) -
         suite = work / "obligations"
         suite.mkdir()
         (suite / "test_contract.py").write_text(tests)
-        env = {**os.environ, "PYTEST_DISABLE_PLUGIN_AUTOLOAD": "1", "PYTHONDONTWRITEBYTECODE": "1"}
-        env.pop("PYTEST_ADDOPTS", None)
-        def observe(args):
-            argv = detective.sandboxed([sys.executable, *args], work)
-            if argv[0] != detective.SANDBOX_EXEC:
-                return {"code": "project:sandbox_unavailable"}
-            try:
-                run = subprocess.run(argv, cwd=work, env=env, stdin=subprocess.DEVNULL, capture_output=True, timeout=45, check=False)
-            except subprocess.TimeoutExpired:
-                return {"code": "project:integration_timeout"}
-            try:
-                return {"exit": run.returncode, "stdout": run.stdout.decode(), "stderr": run.stderr.decode()}
-            except UnicodeDecodeError:
-                return {"code": "project:integration_invalid_utf8", "exit": run.returncode}
+        observe = partial(_observe, work, _environment())
         # Import the verifier in isolated mode. Application module names become
         # visible only after pytest and its installed dependencies resolve.
         bootstrap = ("import os, sys, pytest; "

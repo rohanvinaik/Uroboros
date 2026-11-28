@@ -138,7 +138,7 @@ class _Interpreter:
         self.language = language
         self.work = work
 
-    def run(self, term, values, frame=None, bound=(), depth=0):
+    def run(self, term, values, frame: _CallFrame | None = None, bound=(), depth=0):
         if depth >= _MAX_DEPTH:
             raise _Bounded
         self.work.step()
@@ -149,7 +149,9 @@ class _Interpreter:
         if tag == "global":
             return values[value]
         if tag == "local":
-            arity = len(frame.args) if frame is not None else 0
+            if frame is None:
+                return bound[value]
+            arity = len(frame.args)
             if value >= arity:
                 return bound[value - arity]
             if value not in frame.memo:

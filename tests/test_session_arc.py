@@ -4,7 +4,7 @@ from pathlib import Path
 
 import pytest
 
-from scripts.record_run import FORMAT, LEGACY, pack, verify
+from scripts.record_run import FORMAT, LEGACY, TRAJECTORY, pack, verify
 from scripts.session_arc import outcome, question
 
 SRC = {
@@ -546,11 +546,25 @@ def test_receiver_futures_have_identical_views(tmp_path):
 
 
 def test_mixed_receiver_cut_futures_have_identical_views(tmp_path):
+    declared = [{"id": "base_history"}]
+    observed = {"rows": [{"id": "expanded_history"}]}
+
     def probed(raw):
         make_arc(raw)
+        run = raw / "run"
+        w(run / "receiver_contract.json", {"semantics": {"histories": declared}})
+        w(run / "receiver_semantic.json", {"seated": {}})
+        w(run / "semantic_observations_01/base.py", SRC["base"])
+        w(run / "semantic_observations_01/observations.json", observed)
+        path = run / "attempt_1/decision.json"
+        decision = json.loads(path.read_text())
+        identity = obs_digest(observed)
+        decision["transition"].update(baseline=H["base"], baseline_observation=identity)
+        decision["experiment"]["probes"][0]["transition"]["baseline_observation"] = identity
+        w(path, decision)
 
     def adopted(raw):
-        make_arc(raw)
+        probed(raw)
         decision = json.loads((raw / "run/attempt_1/decision.json").read_text())
         decision.pop("experiment")
         decision["selected"] = True
@@ -558,6 +572,8 @@ def test_mixed_receiver_cut_futures_have_identical_views(tmp_path):
 
     shown, _a, _b = futures(tmp_path, "run:receiver_attempt:1", probed, adopted)
     assert shown["cut"] == "after_proposal_measurement" and H["probe"] not in json.dumps(shown)
+    assert shown["histories"] == declared and shown["histories_origin"] == "receiver_contract_declarations"
+    assert shown["baseline_observation"] == observed
 
 
 def test_line_round_futures_sharing_an_entry_have_identical_views(tmp_path):
@@ -633,10 +649,11 @@ def test_archived_published_v2_receiver_cut_is_unchanged_and_still_verifies(tmp_
     extract(ROOT / "experiments/stateful-build-20261127/results/checked-transition-corpus-v2.tar.gz", tmp_path)
     bundle = tmp_path / "bundle"
     rec = verify(bundle)
-    assert rec["format"] == FORMAT
+    assert rec["format"] == TRAJECTORY
     shown = question(bundle, rec, "build:receiver_attempt:5")
     assert shown["cut"] == "after_proposal_measurement"
     assert shown["comparison"]["lost"] and shown["histories"]
+    assert {"baseline_observation", "histories_origin"}.isdisjoint(shown)
     for role in ("probe_01_source", "probe_02_source"):
         for ref in rec["iterations"][-1]["evidence"][role]:
             text = (bundle / "raw" / ref["artifact"]).read_text()

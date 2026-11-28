@@ -26,6 +26,12 @@ A scaffold contradiction found before generation has no played round. For this c
 
 ## Building a project from a prose file
 
+### Authored relations on the assembled public callable
+
+Use `project --from-brief BRIEF --semantic-contract FILE --out RUN` to attach a finite, authored relation frame. The controller binds it to the confirmed public declaration. It plans executable probes under that authority and observes the actual assembled callable in the existing sandbox after the normal public integration checks. The result binds the probe basis and delivered file inventory. Its typed return or refusal stays distinct from the contract's prediction.
+
+The frame is pinned byte for byte as `RUN/semantic-contract.json`. The design's `semantic.json` and sealed report retain the public observations and planner evidence. Resume can use the pinned frame without the flag. It reobserves without model inference and refuses changed or unavailable evidence. A semantic contradiction here returns its scoped residual. The checked parent-to-design revision path below handles a separate channel and can reopen a helper when its own evidence warrants that action. [Running an attachment](CODING.md#attach-an-authored-semantic-contract)
+
 ### Checked change across design attempts
 
 **Pass brief.** A public call refutes one revised helper under the confirmed parent contract. The controller carries the observed before and after outcomes and their authority into the next design decision. If the checked dependency walk leaves a single changed helper with a fixed declaration, ask for that helper's behavior while carrying the other choices forward. A different state, including a missing measurement, keeps its own route. The replacement receives ordinary fresh review and checks. Verify this with a distinct two-module brief and restore the outcome with inference disabled.

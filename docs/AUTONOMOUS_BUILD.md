@@ -21,6 +21,8 @@ The engineering target is an unattended run after the initial brief. A complete 
 
 The thesis is tested through the public end-to-end path. A live run records its original brief, models and digests, choices and defaults, intermediate contracts, repair evidence, typed decisions, admitted source, and independent acceptance results. Module existence and a green scripted suite alone do not establish it.
 
+An authored semantic contract can further determine what the line should check. The supplied-class route can derive and choose a receiver experiment and route a repair from its measured consequence. The direct module line lowers supported plans to intent checks and the prose-project controller checks its assembled public callable. Each instrument retains its native standing through delivery and collection. [Semantic operator build](SEMANTIC_OPERATORS.md#completing-the-production-paths) · [Corpus contract](LEARNING_LAYER.md#collect-the-sicp-centered-corpus)
+
 ## First build wave
 
 Root owns integration, CLI behavior, live experiments and the engineering packet. Parallel builders own their assigned new leaf modules and tests. Existing shared files are edited by root after symbolic reference checks. Each new module freezes its interface in its docstring before implementation.

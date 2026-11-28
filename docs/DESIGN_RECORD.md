@@ -55,3 +55,16 @@ This table records the November 12 integration. Later evidence for each kind of 
 | General project-scale coding competence | Not established by these component checks; requires the live acceptance campaign and explicit residual accounting |
 
 Do not convert a previous green run, a historical COMPLETE result or a scripted model into a current capability claim. Read the final receipt before treating this integrated stage as verified on the current source tree.
+
+## Semantic operators and stress collection, 2026-11-28
+
+The current stage records how SICP's primitives, means of combination and abstraction make the
+language of intent executable. Checked consequences determine which commitments can travel to
+the next choice. An observation names the candidate and basis it concerns. The effect of a
+retained distinction on a future task needs fresh destination evidence.
+
+The owner will rerun eleven stress cases on this design. The corpus must preserve the problem-solving
+trajectory, including open or unavailable observations, lawful alternatives, selection and rollback,
+and the exact evidence passed to a later decision. Keep the independent grade outside generation.
+The future structural learner follows a larger corpus and remains the owner's design work.
+[Operator universe and build](SEMANTIC_OPERATORS.md) · [Collection procedure](LEARNING_LAYER.md#collect-the-sicp-centered-corpus) · [Reach goals](ARCHITECTURE.md#reach-goals)

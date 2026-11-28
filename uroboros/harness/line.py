@@ -1001,6 +1001,132 @@ def with_derived(unit: dict, qualname: str, derived: list) -> dict:
     return new
 
 
+def _public_signature(node):
+    return node.get("signature") or node["ast_template"]["signature"]
+
+
+def public_declarations(unit):
+    """Signature text from the finalized top-level functions, not the brief's proposal."""
+    import ast
+
+    from . import contract
+
+    declarations = {}
+    for name, kind, node, lineage in contract.elements(unit):
+        if kind != "function" or lineage or name.startswith("_"):
+            continue
+        signature = _public_signature(node)
+        args = contract.ast_from_json(signature["args"], "arguments")[1]
+        returns = contract.ast_from_json(signature.get("returns"), "expr", "?")[1]
+        annotation = f" -> {ast.unparse(returns)}" if returns is not None else ""
+        declarations[name] = f"{name}({ast.unparse(args)}){annotation}"
+    return declarations
+
+
+def _public_call(unit, execution):
+    """Bind to the framed module signature and render only seated JSON literals."""
+    from inspect import Parameter, Signature
+
+    from . import contract
+
+    name = execution["name"]
+    node, kind, lineage = contract._find(unit, name)
+    if kind != "function" or lineage or name.startswith("_"):
+        raise ValueError("Expected a confirmed top-level public function")
+    arguments = contract.ast_from_json(_public_signature(node)["args"], "arguments")[1]
+    if arguments.posonlyargs or arguments.kwonlyargs or arguments.defaults or arguments.vararg or arguments.kwarg:
+        raise ValueError("Unsupported framed function signature")
+    args, kwargs = execution["args"], execution["kwargs"]
+    Signature(Parameter(arg.arg, Parameter.POSITIONAL_OR_KEYWORD) for arg in arguments.args).bind(*args, **kwargs)
+    # The seat has checked exact JSON shape, finite floats, the callable name
+    # and keyword-map keys. Binding admits only parameters of this declaration.
+    terms = [repr(value) for value in args] + [f"{key}={value!r}" for key, value in kwargs.items()]
+    return f"{name}({', '.join(terms)})"
+
+
+def with_public_checks(unit, prepared):
+    """Lower seated call probes through the ordinary intent-test contract.
+
+    Returns the augmented unit, test-ID mappings, and any lowering residuals.
+    The caller must hand back residuals rather than run a partial contract.
+    """
+    from . import contract
+
+    lowered, residuals = [], []
+    for selected in prepared["checks"]:
+        name = selected["execution"]["name"]
+        probe = selected["id"]
+        expected = selected["expected"]
+        exact_type = {bool: "type:bool", int: "type:int", str: "type:str"}.get(type(expected))
+        if exact_type is None or contract._derived_type(exact_type) is None:
+            residuals.append({"code": "semantic_public:unsupported_return", "probe": probe, "type": type(expected).__name__})
+            continue
+        try:
+            call = _public_call(unit, selected["execution"])
+        except (TypeError, ValueError) as exc:
+            residuals.append({"code": "semantic_public:unsupported_call", "probe": probe, "detail": str(exc)})
+            continue
+        derived = [
+            {"call": call, "expected": expectation, "provenance": "premise",
+             "clause": prepared["seated"]["authority"]["source"],
+             "witness": {"semantic_probe": probe, "basis": selected["basis"]}}
+            for expectation in (exact_type, repr(expected))
+        ]
+        if not contract._derived_ok(derived):
+            residuals.append({"code": "semantic_public:unsupported_check", "probe": probe})
+            continue
+        unit = with_derived(unit, name, derived)
+        held = contract._find(unit, name)[0]["intent_test"]["derived"]
+        lowered.append({"probe": selected, "tests": {f"test_{name}_derived_{held.index(item)}": item for item in derived}})
+    return unit, lowered, residuals
+
+
+def _public_check_run(folder, unit, snapshot_digest, played, checks):
+    """Link lowered tests to their actual source and ordinary play evidence."""
+    import hashlib
+
+    from . import contract
+
+    path = unit.get("path")
+    module = folder / path if path else None
+    test_path = f"tests/test_{Path(path).stem}.py" if path else None
+    test_file = folder / test_path if test_path else None
+    source_sha256 = hashlib.sha256(module.read_bytes()).hexdigest() if module is not None and module.is_file() else None
+    test_bytes = test_file.read_bytes() if test_file is not None and test_file.is_file() else None
+    test_sha256 = hashlib.sha256(test_bytes).hexdigest() if test_bytes is not None else None
+    functions = (played.get("detective") or {}).get("functions") or {}
+    observations = []
+    for check in checks:
+        selected = check["probe"]
+        name = selected["execution"]["name"]
+        runs = functions.get(name, {}).get("runs") or []
+        terminal = runs[-1] if runs else {}
+        failed = {test_id(test) for test in terminal.get("failing_tests") or ()}
+        errored = {test_id(test) for test in terminal.get("errored_tests") or ()}
+        node = contract._find(unit, name)[0] if unit else None
+        held = ((node or {}).get("intent_test") or {}).get("derived") or []
+        tests = {}
+        for test, item in check["tests"].items():
+            index = int(test.rsplit("_", 1)[-1])
+            test_id_ = f"{test_path}::{test}"
+            standing = "unavailable"
+            if (source_sha256 and test_bytes is not None and index < len(held) and held[index] == item
+                    and contract._derived_test(name, index, item).strip().encode() in test_bytes):
+                if test_id_ in failed:
+                    standing = "failed"
+                elif test_id_ in errored:
+                    standing = "errored"
+                elif played["done"]:
+                    standing = "passed"
+                else:
+                    standing = "unverified"
+            tests[test] = standing
+        observations.append({"probe": selected["id"], "basis": selected["basis"], "tests": tests})
+    return {"round": str(folder), "contract_digest": snapshot_digest, "sandbox": played.get("sandbox"),
+            "source": path, "source_sha256": source_sha256, "test_file": test_path, "test_sha256": test_sha256,
+            "checks": observations}
+
+
 def without_request(entry: dict) -> dict:
     """A function's evidence as line.json keeps it (pure): its hand-backs' call records without the request each call
     sent (the prompt and its schema, kept whole in calls.jsonl)."""
@@ -1185,7 +1311,7 @@ def premises_unready(unit: object) -> list:
     return [{"function": slip["function"], "why": slip["code"], "detail": slip["detail"]} for slip in contract._authoring_slips(unit)]
 
 
-def execute_line(source, out, model_key, mode, ceiling, *, contract_writer=None, target=None, chat=None, runner=None, repair_render="record", inquiry_budget=0, taste=False, repair_memory_file=None, learning_memory_file=None, learning_budget=0, source_expressions=False):
+def execute_line(source, out, model_key, mode, ceiling, *, contract_writer=None, target=None, chat=None, runner=None, repair_render="record", inquiry_budget=0, taste=False, repair_memory_file=None, learning_memory_file=None, learning_budget=0, source_expressions=False, public_checks=None):
     """Run the production adapters and write the rounds, escalations, completeness map, and the questions or the
     optional placement result, to ``out/line.json``.
 
@@ -1276,6 +1402,7 @@ def execute_line(source, out, model_key, mode, ceiling, *, contract_writer=None,
     learning_path.write_text(json.dumps(learned, indent=1, ensure_ascii=False))
     learning_events = []
     semantic_decisions = []
+    public_observations = []
     model = contract.MODELS[model_key]
     seat = daemon._seat(find_cassette("receiver"), model)
     try:
@@ -1431,6 +1558,10 @@ def execute_line(source, out, model_key, mode, ceiling, *, contract_writer=None,
         snapshot = folder / "contract.json"
         unit = json.loads(snapshot.read_text()) if snapshot.exists() else {}
         snapshot_digest = contract.contract_digest(unit)
+        if public_checks:
+            receipt = _public_check_run(folder, unit, snapshot_digest, result, public_checks)
+            (folder / "semantic-checks.json").write_text(json.dumps(receipt, indent=1, ensure_ascii=False))
+            public_observations.append(receipt)
         for name, read in junctions[folder].items():
             for observed in read.get("records", []):
                 if not isinstance(observed, dict):
@@ -1818,6 +1949,8 @@ def execute_line(source, out, model_key, mode, ceiling, *, contract_writer=None,
     result["learning_events"] = learning_events
     if semantic_decisions:
         result["semantic_decisions"] = semantic_decisions
+    if public_checks:
+        result["semantic_checks"] = public_observations
     result["sandbox"] = detective.sandbox_state()
     writer = [contract_writer or "contract_author"]
     receivers = {}

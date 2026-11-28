@@ -63,6 +63,30 @@ def test_equivalent_to_repeated_derive_of_fresh_history():
     assert again["code"] == "state_contract:ready"
 
 
+def test_extending_a_history_basis_preserves_the_captured_return_and_action():
+    signatures = {
+        **SIG,
+        "view": "def view(self) -> list[int]:",
+        "read_value": "def read_value(self) -> int:",
+    }
+    history = {
+        "steps": [
+            {"method": "view", "args": [], "capture": "items"},
+            {"action": "set_item", "handle": "items", "path": [0], "value": 7},
+            {"method": "read_value", "args": [], "expect": {"return": 7}},
+        ]
+    }
+    baseline = state_contract.derive(PROSE, signatures, [history])
+    assert baseline["code"] == "state_contract:ready", baseline
+    original = json.dumps(baseline["histories"])
+
+    extended = receiver_inquiry.plan(PROSE, signatures, baseline)
+
+    assert extended["code"] == "receiver_inquiry:ready", extended
+    assert json.dumps(extended["semantics"]["histories"][:-1]) == original
+    assert json.dumps(baseline["histories"]) == original
+
+
 def test_named_retry_sentence_and_renamed_methods():
     sig = {
         "push": "def push(self, tag: str, cost: int, priority: int) -> None:",

@@ -26,6 +26,27 @@ Use the same input, output directory and options on restore. The command prints 
 
 An operator can attach an organization contract with `--organization layout.json`. For example, `{"module_count":2,"requires_edges":[["stamp_rate","pricing"]],"guidance":["Keep command-line formatting at the public boundary."]}` requires the first module to import the second. The module count and import direction are enforceable. The guidance is a preference. State which parts came from the person and which the operator proposed. The project saves the accepted organization beside the checkpoint and can restore it after the external attachment is removed. [Organization and design guidance](PROJECT_CONTROLLER.md#stated-organization-and-design-guidance)
 
+## Attach an authored semantic contract
+
+The attachment describes relations, the authority that warrants them, executable probes and an operator policy. It is bound against the confirmed public declaration. Use the [semantic wire and examples](SEMANTIC_OPERATORS.md#build-specification) to author it and retain the original brief alongside it.
+
+For a single module, put the frame under the top-level `semantic` key of a framed JSON brief and choose the direct line:
+
+```sh
+uv run uroboros --model qwen3.5-4b build framed.json --design-budget 0 --out MODULE_RUN
+```
+
+Read `MODULE_RUN/semantic.json` for the plan and generated checks. The line runs its original checks and the derived exact-type and value tests. Read `MODULE_RUN/line/line.json` for the checked rounds. The attachment belongs to the direct line. A nonzero design budget on this route returns a named refusal.
+
+For a prose project, pass the frame as a separate file:
+
+```sh
+uv run uroboros --model qwen3.5-4b project --from-brief brief.txt --semantic-contract semantic.json --out PROJECT_RUN
+uv run uroboros --model qwen3.5-4b project --from-brief brief.txt --out PROJECT_RUN --resume
+```
+
+Use the same other options for restore. The controller pins the frame's bytes as `PROJECT_RUN/semantic-contract.json` and reobserves the delivered public callable under that frame. Read the selected design's `semantic.json` and integration report for the typed results. A supplied frame on restore must match the pinned bytes. A changed or unavailable observation leaves a named restore refusal.
+
 ## Inspect the writer handoff
 
 With automatic authoring, the local model proposes a frame for free text, another call reviews it, and GSE reads the frame and prose into proposed premises. For supported briefs, the harness uses confirmed premises to derive positive and negative intent tests and to fix the parts of the scaffold the premises settle. With an authored form, the operator supplies that structure and the tests. In either route, the confirmed contract is the stored specification and the starting point for the line.
@@ -79,7 +100,7 @@ Use the same source and options when resuming. `project.json` binds the original
 
 The installed `build` command defaults to `--design-budget 2` and enters this controller after finalization; `--design-budget 0` preserves the original direct-line path. The Python build API defaults to zero for compatibility. Standalone `project` also defaults to two construction calls, two inquiry selections per repair and two learning questions per open function. All three budgets accept 0 through 8. `line` remains the underlying single-construction entry.
 
-This controller currently handles one module and its declared function dependencies. It supports catalogue reconstruction; helper synthesis, changed interfaces, intent translation revision and a multi-module build graph remain named design work. [PROJECT_CONTROLLER.md](PROJECT_CONTROLLER.md) records its boundaries and acceptance checks.
+The confirmed-contract controller, `project CONTRACT`, operates on one module. It revises catalogue constructions under fixed intent. The separate `project --from-brief` controller can propose and arrange a small set of modules, observe their assembled command and revise a scoped helper under checked conditions. General dependency-aware project revision remains a reach goal. [Project paths and acceptance checks](PROJECT_CONTROLLER.md)
 
 Successful compile experiments and returned execute experiments can also supply an ordinary whole-body candidate without another writer call. `inquiry_NN/candidate.json` records the original source, operation, observation status, any local renaming, the learning check and disposition. Compilation supplies syntax evidence only; the constructed body remains an unverified proposal. Fresh checks against retained constraints can reject it immediately, and Detective, the premise junction and admission remain necessary.
 
@@ -159,6 +180,8 @@ Give a fresh frontier model this repository and a prose brief for a small, unfam
 
 ## Run a stress campaign
 
+For the semantic-operator pass, follow the [eleven-run collection protocol](LEARNING_LAYER.md#collect-the-sicp-centered-corpus). Keep the question view, runtime outcome and actual next request so the corpus can distinguish symbolic action, model construction and independent acceptance. Use the verified v3 bundle for new captures.
+
 A stress campaign is a fixed set of fresh briefs graded outside generation. Before the first model call, assign each task's project, family and split, record the brief, organization, grader and reference digests, and name the outcomes. `experiments/stress-20261127/` is the worked instance: [its README](../experiments/stress-20261127/README.md) lists the assignment, commands and falsifiers, and `campaign.py freeze` writes `assignment.json`, which `launch` re-checks.
 
 1. Preflight with no model: `.venv/bin/python experiments/stress-20261127/campaign.py prepare --out DIR`. It checks the digests, that the public inputs hold only the brief and organization, that the independent grader accepts the held-out reference, that `uroboros project` offers the options used, and that the practice sittings prepare.
@@ -235,6 +258,13 @@ definition. Each probe specifies both its role bindings and public execution con
 The controller can measure a separating history on the starter and scope its first
 writer request from the checked result. The semantic and state-binding forms are separate
 seats. Their exact premises and observer results remain available in the run directory.
+
+Add `experiments` to the semantic frame when the role domains and action prerequisites
+can supply the histories. A receiver call can capture a returned built-in collection.
+A later declared `set_item` action and public read can then check whether a returned view
+shares state. Read `semantic_synthesis.json` for the generated histories and any unresolved
+guards. The [experiment and handle formats](SEMANTIC_OPERATORS.md#completing-the-production-paths)
+describe the supported actions.
 
 On a failed build, inspect the last attempt's `decision.json` alongside its `candidate/observations.json`, if a candidate was produced. A row can show a correct return and a later row the first contradiction on that receiver. The bounded attribute comparison can help trace where the implementation kept or lost information. An unobserved attribute has no bearing on a public test result. A changed test inventory has its own refusal with the missing and added IDs. The build records the observer hashes alongside the selection.
 
