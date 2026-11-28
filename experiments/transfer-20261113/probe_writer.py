@@ -81,16 +81,37 @@ def inputs():
             "archived_server": condition["server"]}
 
 
+def projected(request, original):
+    """The rebuilt request at the archived revision's own field set (the frozen request this probe pins).
+
+    Current production adds ``function.writer_intent`` to a call's context; the archived call 0004 has none. Only that
+    one field, and only when the archived context lacks it, is projected out; every other byte is still compared exactly
+    by ``requests``. This is the historical request, not the current production one: the field is recorded here."""
+    message = request["payload"]["messages"][0]
+    context = json.loads(message["content"])
+    archived = json.loads(original["messages"][0]["content"])
+    if "writer_intent" not in context["function"] or "writer_intent" in archived["function"]:
+        return request
+    context["function"].pop("writer_intent")
+    content = json.dumps(context, ensure_ascii=False, indent=1)
+    payload = {**request["payload"], "messages": [{**message, "content": content}, *request["payload"]["messages"][1:]]}
+    window = {**request["context"], "prompt_bytes": len(content.encode("utf-8"))}
+    return {**request, "payload": payload, "context": window, "projected_absent_fields": ["function.writer_intent"]}
+
+
 def requests(frozen, out):
     """Build from the unchanged canonical repair; only the displayed repair may differ."""
     unit, full, original = frozen["unit"], frozen["repair"], frozen["wire"]["request"]
-    profile = contract.MODELS[KEY]
+    # The probe pins its reply allowance (OPTIONS: 2048 in a 131072 window): a profile's output-headroom policy would
+    # scale that explicit budget, so the frozen record is the profile without it.
+    profile = {key: value for key, value in contract.MODELS[KEY].items() if key != "output_headroom"}
     fixed = {**profile, "options": {**profile["options"], **OPTIONS}, "context_limit": OPTIONS["num_ctx"],
              "write_calibration": budget.profile_calibration(KEY, profile)}
     brief = writer_repair.capture(out, full, contract._find(unit, TARGET)[0]["ast_template"]["holes"])
     with model.temperature_policy(0):
         prepared = {arm: contract.call_payload(unit, TARGET, fixed, "ollama", full, writer_brief=brief if arm == "compact" else None)
                     for arm in ARMS}
+    prepared = {arm: projected(request, original) for arm, request in prepared.items()}
     record, compact = (prepared[arm]["payload"] for arm in ARMS)
     context = json.loads(original["messages"][0]["content"])
     shown = json.loads(compact["messages"][0]["content"])
@@ -178,7 +199,8 @@ def execute(out, *, expected_head=None):
         for arm, request in pair.items():
             helper.save(out / arm / "planned-request.json", request["payload"])
             state["arms"][arm] = {"request_sha256": digest(repair.candidate_key(request["payload"]).encode()),
-                                  "prompt_bytes": request["context"]["prompt_bytes"], "status": "planned"}
+                                  "prompt_bytes": request["context"]["prompt_bytes"], "status": "planned",
+                                  "projected_absent_fields": request.get("projected_absent_fields", [])}
         if expected_head is None:
             state["status"] = "replayed"
             return state

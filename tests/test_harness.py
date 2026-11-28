@@ -2674,7 +2674,10 @@ def test_coding_seat_sizes_its_rendered_request_with_its_own_reply_cap():
     telemetry = result.records[0].telemetry
     assert telemetry["prompt_tokens"] == 2501
     assert telemetry["context"]["prompt_bytes"] == 20_000
-    assert telemetry["context"]["reply_tokens"] == seat.options["num_predict"] == 64
+    # The seat's cassette cap (64) is the original allowance; the profile's one headroom policy doubles it once.
+    assert telemetry["reply_allowance"]["original"] == seat.options["num_predict"] == 64
+    assert telemetry["context"]["reply_tokens"] == telemetry["reply_allowance"]["effective"] == 128
+    assert calls[0]["options"]["num_predict"] == 128
 
     oversized = {"record": "x" * profile["context_limit"]}
     refused = invoke(seat, oversized, {"decision": decisions.DECISIONS}, chat=chat)

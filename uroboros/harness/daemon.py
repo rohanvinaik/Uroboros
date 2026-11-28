@@ -65,6 +65,7 @@ def _held(cassette: Cassette, model: dict, system: str = "") -> Cassette:
         timeout_s=float(model["timeout_s"]),
         options=dict(model.get("options") or {}),
         context_limit=model.get("context_limit"),
+        output_headroom=model.get("output_headroom"),
         system=system,
     )
 

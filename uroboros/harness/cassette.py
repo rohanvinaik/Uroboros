@@ -97,6 +97,7 @@ class Cassette:
     slots: tuple = field(default_factory=tuple)
     answer: str = "block"  # "block" | "none": whether the standard answer text follows the prompt (``run.plan``)
     context_limit: int | None = None  # assigned by the model profile when the coding line takes this seat
+    output_headroom: dict | None = None  # the profile's reply-headroom policy (budget.reply_allowance), None for a cassette run as declared
 
     def verdict(self) -> str:
         """THE GATE for this cassette (:func:`decisions.cassette_verdict`)."""

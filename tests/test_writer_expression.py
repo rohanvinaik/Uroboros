@@ -42,7 +42,9 @@ def test_expression_attempt_keeps_scaffold_and_emits_unverified_candidate():
     assert ordinary == baseline
     reservation = planned["request"]["write_budget"]
     assert reservation["form"] == "source_expression:v2" and reservation["source"] == "profile"
-    assert reservation["num_predict"] == PROFILE["options"]["num_predict"]
+    # The source seat's uncalibrated form takes the profile fallback, then the 4B headroom policy once.
+    assert reservation["reply_allowance"]["original"] == PROFILE["options"]["num_predict"]
+    assert reservation["num_predict"] == 2 * PROFILE["options"]["num_predict"]
     assert planned["request"]["payload"]["options"]["num_predict"] == reservation["num_predict"]
     assert reservation["num_predict"] != ordinary["write_budget"]["num_predict"]
     assert reservation["repair_space_sigma"] is None
@@ -51,7 +53,9 @@ def test_expression_attempt_keeps_scaffold_and_emits_unverified_candidate():
     assert prompt["reply"]["scaffold"] == "def f(x: int) -> int:\n    return __inquiry_slot_0__"
 
     def send(endpoint, payload, timeout, api):
-        assert (endpoint, timeout, api) == ("local", 1, "ollama")
+        # The caller's wall (1) never shortens the request's own deadline: the 4B profile's 180 s scaled to its
+        # doubled allowance.
+        assert (endpoint, timeout, api) == ("local", 360, "ollama")
         assert payload == planned["request"]["payload"]
         assert payload["format"] == planned["form"]
         return '{"expression":"x - 1"}', {"done_reason": "stop"}

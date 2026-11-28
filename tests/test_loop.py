@@ -696,7 +696,9 @@ def test_the_write_budget_reads_the_profile_merged_with_the_shipped_measurements
     wire = Wire(TransportError("down"), TransportError("down"))
     contract.play(written(tmp_path, seated("usage-bill.form.json")), tmp_path / "play", WRITER, chat=wire)
     budget_read = jsonl(tmp_path / "play" / "calls.jsonl")[0]["write_budget"]
-    assert (budget_read["source"], budget_read["rows"], budget_read["num_predict"]) == ("measured", 1, budget_read["score"] * 4)
+    # The measured cap (score x 4) is the original allowance; the 4B headroom policy doubles it once.
+    assert (budget_read["source"], budget_read["rows"], budget_read["reply_allowance"]["original"]) == ("measured", 1, budget_read["score"] * 4)
+    assert budget_read["num_predict"] == budget_read["reply_allowance"]["effective"] == budget_read["score"] * 8
 
 
 def test_do_this_names_a_run_that_was_not_sandboxed_on_a_line_of_its_own():

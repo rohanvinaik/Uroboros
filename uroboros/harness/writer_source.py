@@ -90,7 +90,18 @@ def _source_budget(request, profile, api, context, form, points):
         return window["num_ctx"]
     if window is not None:
         request["context"] = window
-    request["write_budget"] = {**report, "repair_space_sigma": None, **({"checked_repair_points": points} if points else {})}
+    # A source seat is chosen by its shape and checked points, so the outer program σ is not carried over: its
+    # standing here is explicitly unavailable, and the reply allowance keeps its original, room and effective amounts.
+    request["write_budget"] = {
+        **report, "repair_space_sigma": None,
+        "program_sigma": {"standing": "unavailable", "sigma": None, "regime": None, "why": "source_seat_not_routed_by_program_sigma"},
+        **({"checked_repair_points": points} if points else {}),
+    }
+    request.pop("timeout_seconds", None)
+    request.pop("transport_deadline", None)
+    deadline = contract._deadline_for(report, profile, options["num_predict"]) if isinstance(options.get("num_predict"), int) else None
+    if deadline:
+        request.update(timeout_seconds=deadline["seconds"], transport_deadline=deadline)
     request["weight"] = contract.call_weight(context)
     return None
 

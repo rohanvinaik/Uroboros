@@ -26,6 +26,8 @@ from uroboros.harness import (
 
 _RESULTS = Path(__file__).resolve().parents[1] / "experiments" / "transfer-20261113" / "results"
 _ARCHIVES = ("local4b-writer-definition-01", "local4b-writer-second-definition-01", "local4b-writer-behavioral-definition-01")
+# These replay archived requests, which were recorded under the 4B profile without the output-headroom policy.
+pytestmark = pytest.mark.usefixtures("historic_4b_profile")
 
 
 @pytest.fixture

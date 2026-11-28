@@ -1,0 +1,245 @@
+{
+ "format": "uroboros.budget-wire-evidence/1",
+ "standing": "offline wire plan under a scripted length stop; no model was reached",
+ "input": {
+  "contract": "experiments/transfer-20261113/fixtures/contracts/field_lengths.json",
+  "contract_sha256": "3b8e1825b1c3ea3569abf9f2f99459c5c50694e272d71854cc06400254194ecf",
+  "function": "field_lengths",
+  "attribution": {
+   "format": "uroboros.transfer-fixtures/1",
+   "authoring": {
+    "model": "Codex",
+    "call": "transfer-20261113:Codex:benchmark-intent-authoring",
+    "standing": "proposed benchmark intent"
+   },
+   "preparation_sha256": "f78f06f338212d7402c9498020fb99070820a6cc72dbe56b7dcdd52f0f92fb52",
+   "confirmation": "No frozen fixture contains confirmation. The campaign must record an actual separate local-model confirmation."
+  }
+ },
+ "profile": {
+  "model": "qwen3.5-4b",
+  "output_headroom": {
+   "policy": "qwen3.5-4b-output-headroom/v1",
+   "factor": 2,
+   "deadline_tokens": 2048
+  },
+  "options": {
+   "temperature": 0,
+   "num_ctx": 16384,
+   "num_predict": 2048
+  },
+  "timeout_s": 180,
+  "context_limit": 262144
+ },
+ "historic_profile": {
+  "initial": {
+   "options": {
+    "temperature": 0,
+    "num_ctx": 16384,
+    "num_predict": 2048
+   },
+   "write_budget": {
+    "score": 233,
+    "parts": {
+     "json": 77,
+     "tests": 156,
+     "below": 0,
+     "intents": 0
+    },
+    "form": "holes:body",
+    "prompt_chars": 3542,
+    "thinking": false,
+    "source": "profile",
+    "reason": "uncalibrated",
+    "num_predict": 2048
+   },
+   "timeout_seconds": null,
+   "transport_deadline": null,
+   "context": {
+    "prompt_bytes": 3555,
+    "reply_tokens": 2048,
+    "minimum": 16384,
+    "maximum": 262144,
+    "num_ctx": 16384
+   }
+  },
+  "ordinary_retry_after_reported_length_stop": {
+   "calls": [
+    {
+     "num_predict": 2048,
+     "timeout_s": 180
+    },
+    {
+     "num_predict": 4096,
+     "timeout_s": 180
+    }
+   ],
+   "retry_write_budget": {
+    "score": 233,
+    "parts": {
+     "json": 77,
+     "tests": 156,
+     "below": 0,
+     "intents": 0
+    },
+    "form": "holes:body",
+    "prompt_chars": 3542,
+    "thinking": false,
+    "source": "profile",
+    "reason": "uncalibrated",
+    "num_predict": 4096,
+    "truncated_at": 2048,
+    "retry": {
+     "cause": "output_allowance_spent",
+     "done_reason": "length",
+     "allowance": 4096
+    }
+   },
+   "retry_transport_deadline": null,
+   "code": ""
+  }
+ },
+ "production_profile": {
+  "initial": {
+   "options": {
+    "temperature": 0,
+    "num_ctx": 16384,
+    "num_predict": 4096
+   },
+   "write_budget": {
+    "score": 233,
+    "parts": {
+     "json": 77,
+     "tests": 156,
+     "below": 0,
+     "intents": 0
+    },
+    "form": "holes:body",
+    "prompt_chars": 3542,
+    "thinking": false,
+    "source": "profile",
+    "reason": "uncalibrated",
+    "num_predict": 4096,
+    "reply_allowance": {
+     "policy": "qwen3.5-4b-output-headroom/v1",
+     "factor": 2,
+     "original": 2048,
+     "effective": 4096,
+     "applied": true,
+     "deadline_reference": 2048,
+     "wanted": 4096,
+     "available": 257565,
+     "limited_by": null
+    }
+   },
+   "timeout_seconds": 360,
+   "transport_deadline": {
+    "seconds": 360,
+    "basis": "profile_timeout_scaled_to_allowance",
+    "base_seconds": 180,
+    "reference_allowance": 2048,
+    "allowance": 4096
+   },
+   "context": {
+    "prompt_bytes": 3555,
+    "reply_tokens": 4096,
+    "minimum": 16384,
+    "maximum": 262144,
+    "num_ctx": 16384
+   }
+  },
+  "ordinary_retry_after_reported_length_stop": {
+   "calls": [
+    {
+     "num_predict": 4096,
+     "timeout_s": 360
+    },
+    {
+     "num_predict": 8192,
+     "timeout_s": 280
+    }
+   ],
+   "retry_write_budget": {
+    "score": 233,
+    "parts": {
+     "json": 77,
+     "tests": 156,
+     "below": 0,
+     "intents": 0
+    },
+    "form": "holes:body",
+    "prompt_chars": 3542,
+    "thinking": false,
+    "source": "profile",
+    "reason": "uncalibrated",
+    "num_predict": 8192,
+    "reply_allowance": {
+     "policy": "qwen3.5-4b-output-headroom/v1",
+     "factor": 2,
+     "original": 2048,
+     "effective": 4096,
+     "applied": true,
+     "deadline_reference": 2048,
+     "wanted": 4096,
+     "available": 257565,
+     "limited_by": null
+    },
+    "truncated_at": 4096,
+    "retry": {
+     "cause": "output_allowance_spent",
+     "done_reason": "length",
+     "allowance": 8192
+    }
+   },
+   "retry_transport_deadline": {
+    "seconds": 280,
+    "basis": "prior_length_total_ms_and_output_tokens",
+    "base_seconds": 180,
+    "previous_total_ms": 100000,
+    "previous_output_tokens": 4096,
+    "wall_seconds": 280
+   },
+   "code": ""
+  }
+ },
+ "seats": {
+  "ask": {
+   "num_predict": 4096,
+   "timeout_s": 360,
+   "outcome": "admitted",
+   "reply_allowance": {
+    "policy": "qwen3.5-4b-output-headroom/v1",
+    "factor": 2,
+    "original": 2048,
+    "effective": 4096,
+    "applied": true,
+    "deadline_reference": 2048,
+    "wanted": 4096,
+    "available": 261092,
+    "limited_by": null
+   }
+  },
+  "judge": {
+   "historic": {
+    "num_predict": 1024,
+    "reply_allowance": null,
+    "timeout_s": 180.0
+   },
+   "production": {
+    "num_predict": 2048,
+    "reply_allowance": {
+     "policy": "qwen3.5-4b-output-headroom/v1",
+     "factor": 2,
+     "original": 1024,
+     "effective": 2048,
+     "applied": true,
+     "deadline_reference": 2048,
+     "wanted": 2048,
+     "available": 261119,
+     "limited_by": null
+    },
+    "timeout_s": 180.0
+   }
+  }
+ }
+}

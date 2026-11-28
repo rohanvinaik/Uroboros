@@ -195,7 +195,9 @@ The unit trials below trace the development of the junction and its judge. For t
 
   The first live attempt had exposed three faults that no scripted scenario could. The judge gave its `expected` in the record's own shape (`{"returns": "11"}`), which read as a contradiction of a correct value. The impossible derived test this produced then failed in the callee's audit too, and the line blamed the callee. Finally, it marked the true owner `blocked_by` its own callee. Each is fixed and pinned by a test that replays the live run's exact replies.
 
-The shipped write calibration covers the two successful billing expression calls. Statement holes, body holes, and full AST fills are supported by the schema and use the profile fallback until measured calibration is available for those forms.
+To diagnose a length stop, read the writer call’s `write_budget`, `context`, `telemetry` and `transport_deadline` together. The budget gives the reply form, the source of its allowance and `num_predict`. The context gives the requested total window, `num_ctx`, sized to fit the prompt, chat framing and reply together. The telemetry gives the backend’s actual prompt and output token counts and its stop reason. A reported length stop with the allowance fully spent is an output-budget stop. When the count is lower or unavailable, the receipt records a backend length stop and leaves the cause open. A sizing refusal occurs before transport, and a transport timeout occurs while waiting for a reply.
+
+The production Qwen3.5 4B profile gives each initial reply twice its baseline allowance, subject to the available window. An uncalibrated ordinary body fill starts at 4,096 tokens. If the backend reports a truncated reply, the ordinary writer can request 8,192 and reserve a larger window as needed. A timeout is sized separately. The budget records the original and effective allowances and whether the baseline came from same-form measurements or the profile fallback. A reply can stop as soon as it completes. [Historical budget receipts](../experiments/transfer-20261113/results/local4b-writer-01/evidence.tar.gz)
 
 ## Build an implementation of a supplied class
 

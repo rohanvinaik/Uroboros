@@ -27,14 +27,19 @@ STOP = json.dumps({'answer': {'operation': 'stop', 'source': '', 'claim': 'The r
 
 
 class TruncatedWire(FakeChat):
-    """First two actual wire returns exhaust their allowances with malformed JSON."""
+    """First two actual wire returns exhaust their allowances with malformed JSON.
+
+    The scripted wire reports the count a real exact-cap stop reports, ``output_tokens`` equal to the request's
+    ``num_predict``: that count, not ``done_reason`` ``length`` alone, is the evidence an allowance was spent."""
 
     def __init__(self, *later):
         super().__init__(*PARTIALS, *later)
 
     def __call__(self, endpoint, payload, timeout_s, api='openai'):
         content, telemetry = super().__call__(endpoint, payload, timeout_s, api)
-        return content, {**telemetry, 'done_reason': 'length' if self.calls <= 2 else 'stop'}
+        if self.calls <= 2:
+            return content, {**telemetry, 'done_reason': 'length', 'output_tokens': payload['options']['num_predict']}
+        return content, {**telemetry, 'done_reason': 'stop'}
 
 
 def rows(path):
@@ -66,7 +71,14 @@ def assert_double_truncation(out, wire):
     assert [row['reply'] for row in real] == list(PARTIALS)
     assert [row['fill'] for row in real] == ['truncated', 'truncated']
     assert [row['telemetry']['done_reason'] for row in real] == ['length', 'length']
-    assert wire.payloads[1]['options']['num_predict'] > wire.payloads[0]['options']['num_predict']
+    # The uncalibrated body's profile fallback (2048) is doubled once by the 4B headroom policy; the one
+    # length retry then doubles the allowance it replaces.
+    assert [wire.payloads[0]['options']['num_predict'], wire.payloads[1]['options']['num_predict']] == [4096, 8192]
+    write = [row['write_budget'] for row in real]
+    assert [w['reply_allowance']['original'] for w in write] == [2048, 2048]
+    assert [w['num_predict'] for w in write] == [4096, 8192] and write[1]['truncated_at'] == 4096
+    assert write[1]['retry']['cause'] == 'output_allowance_spent'
+    assert all(w['program_sigma']['standing'] == 'unavailable' for w in write)  # no measured program σ under this stand-in runner
     handbacks = rows(out / 'round_00/handbacks.jsonl')
     assert handbacks[0]['ending'] == 'reply_budget'
     assert handbacks[0]['evidence']['reply'] == PARTIALS[-1]
@@ -90,6 +102,8 @@ def test_double_truncation_reaches_runtime_body_and_ordinary_admission(tmp_path,
     assert result['outcome'] == ('done' if accepted else 'admission_failed')
     assert wire.calls == 2 + budget
     assert_double_truncation(out, wire)
+    # The inquiry selection is a separate local seat: the same policy, applied once to its own request.
+    assert wire.payloads[2]['options']['num_predict'] == 4096
     assert len(result['rounds']) == 1
     assert {k: result['rounds'][0][k] for k in ('ending', 'decision', 'by', 'step')} == {
         'ending': 'reply_budget', 'decision': 'representation_incomplete', 'by': 'ending', 'step': 'reissue'}

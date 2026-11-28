@@ -172,6 +172,111 @@ def write_cap(score, prompt_chars, calibration):
     return {"num_predict": num_predict, "prompt_tokens_estimate": prompt_tokens_estimate, "needed": needed}
 
 
+# ── The production output-headroom policy (docs/ARCHITECTURE.md, The build, item 3) ─────────────────────────────────
+#
+# A profile opts in with ``"output_headroom": {"policy": OUTPUT_HEADROOM_QWEN35_4B, "factor": 2, "deadline_tokens":
+# 2048}``; ``deadline_tokens`` is the allowance the profile's own ``timeout_s`` was set for. Nothing else
+# does, so another profile, an experiment's own record and a replay under its recorded profile keep the allowance
+# they name. The policy multiplies the FIRST-attempt reply allowance once, whatever sized it (a measured cap, the
+# profile's own ``num_predict`` or a seat's cassette). It is a headroom over an allowance already sized by the form
+# (measured or an explicitly uncalibrated profile fallback); it is not a measure of the call's difficulty and
+# carries no σ. A length retry doubles the allowance it replaces (``contract._larger_reply``), so it never applies
+# the factor again.
+
+FRAMING_TOKENS = 1024  # the chat template's share of a window (decisions.context_window)
+OUTPUT_HEADROOM_QWEN35_4B = "qwen3.5-4b-output-headroom/v1"
+OUTPUT_HEADROOM_FACTOR = 2
+
+
+def reply_allowance(record, original, *, prompt_bytes, maximum):
+    """The first-attempt reply allowance a profile's headroom policy gives one request, with its receipt (pure).
+
+    ``record`` is the profile; ``original`` the allowance the form or seat sized (an int > 0); ``prompt_bytes`` the
+    request's bytes (a byte a token, as ``decisions.context_window`` counts); ``maximum`` the exact context limit the
+    profile declares (an int > 0), or None when it declares none. ``None`` when the profile names no policy: the
+    caller changes nothing and records nothing. Otherwise a dict::
+
+        {"policy", "factor", "original", "wanted": original * factor, "available", "effective", "limited_by",
+         "applied", "deadline_reference"}
+
+    ``available`` is the reply room the limit leaves after the prompt and the chat framing (None: no known limit; it
+    may be negative). ``effective`` is ``wanted`` when it fits, else the room that is left, never less than
+    ``original``: a request only the original allowance fits keeps it, and the caller's own context check, not this
+    one, decides whether even that fits. ``limited_by`` is ``"context"`` when the room cut the headroom. A policy
+    that cannot be read, or an allowance that is not an int > 0, is ``applied`` False with ``effective`` the
+    original and a ``why``. ``deadline_reference`` is the allowance the profile's wall was set for
+    (``deadline_tokens``, else ``original``): ``transport_deadline`` scales the wall only above it."""
+    policy = record.get("output_headroom") if isinstance(record, dict) else None
+    if policy is None:
+        return None
+    named = policy.get("policy") if isinstance(policy, dict) else None
+    factor = policy.get("factor") if isinstance(policy, dict) else None
+    reference = policy.get("deadline_tokens") if isinstance(policy, dict) else None
+    reference = reference if _is_int(reference) and reference > 0 else original
+    receipt = {"policy": named, "factor": factor, "original": original, "effective": original, "applied": False,
+               "deadline_reference": reference}
+    if not (isinstance(named, str) and _is_int(factor) and factor >= 1):
+        return {**receipt, "why": "output_headroom:invalid"}
+    if not (_is_int(original) and original > 0 and _is_count(prompt_bytes)):
+        return {**receipt, "why": "output_headroom:allowance_invalid"}
+    wanted = original * factor
+    available = maximum - prompt_bytes - FRAMING_TOKENS if _is_int(maximum) and maximum > 0 else None
+    effective, limited = wanted, None
+    if available is not None and wanted > available:
+        effective, limited = max(original, available), "context"
+    return {**receipt, "wanted": wanted, "available": available, "effective": effective, "limited_by": limited,
+            "applied": effective > original}
+
+
+def transport_deadline(base_seconds, reference, allowance, telemetry=None):
+    """The seconds one request may take to produce ``allowance`` reply tokens, with its basis (pure).
+
+    ``base_seconds`` is the deadline the setup was validated with, for ``reference`` tokens (None: the allowance is
+    not scaled). A prior reply that stopped at its allowance (``telemetry`` with ``done_reason`` ``length``, a
+    positive ``output_tokens`` and ``total_ms``) gives an observed throughput: the deadline is that rate over
+    ``allowance`` plus the slack the prior call left in the base, never under the base
+    (``prior_length_total_ms_and_output_tokens``). Without one, an allowance above ``reference`` scales the base in
+    proportion (``profile_timeout_scaled_to_allowance``: an assumed, not measured, rate). Otherwise the base
+    stands (``profile_timeout``). A deadline is a bound on the wire call; running out of it leaves no
+    ``done_reason``, which is how it differs from an output allowance spent (``length``)."""
+    base = {"seconds": base_seconds, "basis": "profile_timeout", "base_seconds": base_seconds}
+    if not (_is_positive_number(base_seconds) and _is_int(allowance) and allowance > 0):
+        return base
+    tokens = telemetry.get("output_tokens") if isinstance(telemetry, dict) else None
+    ms = telemetry.get("total_ms") if isinstance(telemetry, dict) else None
+    if (
+        isinstance(telemetry, dict)
+        and telemetry.get("done_reason") == "length"
+        and _is_int(tokens)
+        and tokens > 0
+        and _is_positive_number(ms)
+    ):
+        elapsed = ms / 1000
+        slack = max(0.0, base_seconds - elapsed)
+        return {**base, "seconds": max(base_seconds, math.ceil(elapsed * allowance / tokens + slack)),
+                "basis": "prior_length_total_ms_and_output_tokens", "previous_total_ms": ms, "previous_output_tokens": tokens}
+    if _is_int(reference) and reference > 0 and allowance > reference:
+        return {**base, "seconds": math.ceil(base_seconds * allowance / reference),
+                "basis": "profile_timeout_scaled_to_allowance", "reference_allowance": reference, "allowance": allowance}
+    return base
+
+
+def length_retry_cause(replaced, telemetry):
+    """The cause a length retry may name, and the positive count the wire reported (pure): ``(cause, tokens)``.
+
+    ``done_reason`` ``length`` is the backend's reason alone. ``output_allowance_spent`` needs the reply's own positive
+    ``output_tokens`` reaching ``replaced``, the allowance the retry replaces; a positive count below it, or no usable
+    count, is ``backend_length_stop`` and does not say the allowance was used up. ``telemetry`` None (the caller carried
+    no reply) keeps the original ``output_allowance_spent`` receipt. ``tokens`` is the positive count or None."""
+    if telemetry is None:
+        return "output_allowance_spent", None
+    tokens = telemetry.get("output_tokens") if isinstance(telemetry, dict) else None
+    counted = tokens if _is_int(tokens) and tokens > 0 else None
+    if counted is not None and _is_int(replaced) and counted >= replaced:
+        return "output_allowance_spent", counted
+    return "backend_length_stop", counted
+
+
 _INT_KEYS = ("score", "output_tokens", "prompt_chars", "prompt_tokens")
 _BOOL_KEYS = ("correct", "thinking")
 

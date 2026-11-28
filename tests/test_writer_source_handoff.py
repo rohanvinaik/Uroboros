@@ -12,6 +12,8 @@ import pytest
 from uroboros.harness import contract, detective, line, model, writer_source
 
 EXPERIMENTS = Path(__file__).resolve().parents[1] / "experiments" / "transfer-20261113"
+# These replay archived requests, which were recorded under the 4B profile without the output-headroom policy.
+pytestmark = pytest.mark.usefixtures("historic_4b_profile")
 
 
 @pytest.fixture

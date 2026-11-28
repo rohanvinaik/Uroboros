@@ -4,12 +4,16 @@ score() counts original declarations, supplied test AST, editable headers and
 grounded calls before code generation. It excludes candidate bodies and repair
 feedback. plan() sizes the assembled prompt separately. Finite receiver point-fault
 σ routes calls within its own regime. Open-world program-reference σ stays separate.
+
+The allowance the form sizes (measured, or the profile's explicit uncalibrated fallback) is the original; a profile
+with an ``output_headroom`` policy (``budget.reply_allowance``) multiplies it once, within the room its context limit
+leaves, and the receipt keeps both. A length retry doubles the allowance it replaces. The wire deadline follows the
+effective allowance (``budget.transport_deadline``).
 """
 
 import ast
 import hashlib
 import json
-import math
 
 from . import budget, contract, model
 
@@ -111,28 +115,16 @@ def _routing(model_key, profile, form, thinking, rows, receipt):
     return report
 
 
-def _deadline(telemetry, allowance):
-    """Extrapolate one length stop at its observed throughput, keeping the original timing slack."""
-    base = {"seconds": _HTTP_SECONDS, "basis": "existing_interface_http_deadline"}
-    if not telemetry or telemetry.get("done_reason") != "length":
-        return base
-    tokens, ms = telemetry.get("output_tokens"), telemetry.get("total_ms")
-    if (
-        type(tokens) is not int
-        or tokens <= 0
-        or type(ms) not in (float, int)
-        or not math.isfinite(ms)
-        or ms <= 0
-    ):
-        return base
-    elapsed = ms / 1000
-    slack = max(0.0, _HTTP_SECONDS - elapsed)
-    return {
-        "seconds": max(_HTTP_SECONDS, math.ceil(elapsed * allowance / tokens + slack)),
-        "basis": "prior_length_total_ms_and_output_tokens",
-        "previous_total_ms": ms,
-        "previous_output_tokens": tokens,
-    }
+def _deadline(telemetry, allowance, reference=None):
+    """The wall for one wire call: observed throughput after a length stop, else the existing deadline.
+
+    ``reference`` is the allowance the existing deadline was set for (None for a profile with no headroom policy,
+    whose deadline is never scaled). Without a measured rate, an allowance above it scales the existing deadline in
+    proportion, so the call can exercise the allowance it was given."""
+    found = budget.transport_deadline(_HTTP_SECONDS, reference, allowance, telemetry)
+    if found["basis"] == "profile_timeout":
+        return {**found, "basis": "existing_interface_http_deadline"}
+    return found
 
 
 def plan(
@@ -306,6 +298,14 @@ def plan(
         )
     if type(options.get("num_predict")) is not int or options["num_predict"] <= 0:
         return {**report, "code": "interface:budget_profile"}
+    # The profile's output headroom multiplies the allowance the form sized (measured, or the profile's explicit
+    # fallback) once. A retry below doubles the allowance it replaces and is never scaled by the factor again.
+    allowance = budget.reply_allowance(
+        profile, options["num_predict"], prompt_bytes=prompt_bytes, maximum=maximum if isinstance(maximum, int) else None
+    )
+    if allowance is not None:
+        options["num_predict"] = allowance["effective"]
+        reservation.update(num_predict=allowance["effective"], reply_allowance=allowance)
     if previous_limit is not None:
         larger = contract._larger_reply(
             {
@@ -317,10 +317,13 @@ def plan(
         if larger is None:
             return {**report, "code": "interface:reply_budget_exhausted"}
         options["num_predict"] = max(options["num_predict"], larger)
+        cause, counted = budget.length_retry_cause(previous_limit, previous_telemetry)
         reservation.update(
             previous_limit=previous_limit,
             num_predict=options["num_predict"],
             retry="reply_budget",
+            retry_cause=cause,
+            **({"previous_output_tokens": counted} if cause != "output_allowance_spent" and counted is not None else {}),
         )
     options, context = model.context_budget(
         api, sized_messages, options, profile.get("context_limit")
@@ -345,6 +348,7 @@ def plan(
     deadline = _deadline(
         previous_telemetry if previous_limit is not None else None,
         options["num_predict"],
+        allowance["deadline_reference"] if allowance else None,
     )
     return {
         **report,

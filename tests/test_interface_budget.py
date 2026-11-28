@@ -69,11 +69,19 @@ def test_whole_class_reservation_reads_only_correct_matched_setup_receipts():
             "overhead_tokens": contract._FRAMING_TOKENS,
         },
     )
+    # The measured cap is the original allowance; the profile's one headroom policy doubles it once, so the
+    # smaller measured task stays smaller than the profile fallback would be.
+    allowance = write["reply_allowance"]
+    assert allowance["original"] == expected["num_predict"]
+    assert allowance["policy"] == budget.OUTPUT_HEADROOM_QWEN35_4B and allowance["factor"] == 2
     assert (
         result["options"]["num_predict"]
-        == expected["num_predict"]
+        == write["num_predict"]
+        == allowance["effective"]
+        == 2 * expected["num_predict"]
         == result["context"]["reply_tokens"]
     )
+    assert allowance["limited_by"] is None and allowance["available"] > allowance["effective"]
     assert write["source"] == "measured" and write["rows"] == len(positives)
     assert write["conditioning"] == "exact_receiver_sigma"
     assert write["calibration_score_range"] == [
@@ -99,16 +107,19 @@ def test_single_body_uses_profile_and_includes_schema_in_context_and_length_retr
     }
     first = interface_budget.plan(key, profile, *inputs(), messages, **kwargs)
     assert first["outcome"] == "ready"
-    cap = profile["options"]["num_predict"]
+    profile_cap = profile["options"]["num_predict"]
+    cap = 2 * profile_cap  # the uncalibrated profile fallback, then the one 4B headroom policy
     assert (
         first["write_budget"]["source"] == "profile"
-        and first["options"]["num_predict"] == cap
+        and first["write_budget"]["reason"] == "uncalibrated"
+        and first["options"]["num_predict"] == cap == 4096
     )
+    assert first["write_budget"]["reply_allowance"]["original"] == profile_cap
     assert first["context"]["prompt_bytes"] > len(messages[0]["content"].encode())
     larger = interface_budget.plan(
         key, profile, *inputs(), messages, previous_limit=cap, **kwargs
     )
-    assert larger["options"]["num_predict"] == 2 * cap
+    assert larger["options"]["num_predict"] == 2 * cap == 8192
     assert (
         larger["write_budget"]["retry"] == "reply_budget"
         and larger["routing"]["rows"] == 0

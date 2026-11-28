@@ -107,7 +107,7 @@ def test_malformed_optional_evidence_is_preserved_on_disk(tmp_path):
     assert writer_repair.project(repair, {})["omitted"]["witnesses"] == 2
 
 
-def test_archived_field_lengths_record_and_compact_requests(tmp_path):
+def test_archived_field_lengths_record_and_compact_requests(tmp_path, historic_4b_profile):
     archive = Path(__file__).resolve().parents[1] / "experiments/transfer-20261113/results/local4b-construction-03/evidence.tar.gz"
     base = "campaign/recipients/17-field_lengths-relevant/"
     with tarfile.open(archive) as tar:

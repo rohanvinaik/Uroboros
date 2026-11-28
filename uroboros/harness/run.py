@@ -25,6 +25,7 @@ import json
 from collections.abc import Callable
 from dataclasses import asdict, dataclass, field
 
+from . import budget as reply_budget
 from . import decisions, model, schema
 from .cassette import Cassette
 
@@ -140,7 +141,16 @@ def plan(cassette: Cassette, evidence: dict, vocabulary: dict | None = None, par
             user = f"{user}\n\n{schema.answer_block(slots)}"
     messages = ([{"role": "system", "content": cassette.system}] if cassette.system else []) + [{"role": "user", "content": user}]
     endpoint = model.resolve_endpoint(api, cassette.endpoint)
-    options, budget = model.context_budget(api, messages, cassette.options, cassette.context_limit)
+    # A seat run under a profile with an output-headroom policy gets the policy's allowance in place of the one the
+    # cassette declares: once, within the room its context limit leaves. A cassette run as declared is untouched.
+    allowance = reply_budget.reply_allowance(
+        {"output_headroom": cassette.output_headroom}, cassette.options.get("num_predict"),
+        prompt_bytes=sum(len(m["content"].encode("utf-8", errors="surrogatepass")) for m in messages),
+        maximum=cassette.context_limit or cassette.options.get("num_ctx"),
+    ) if cassette.output_headroom is not None else None
+    sized = {**cassette.options, "num_predict": allowance["effective"]} if allowance and allowance["applied"] else cassette.options
+    deadline = reply_budget.transport_deadline(cassette.timeout_s, allowance["deadline_reference"], sized.get("num_predict")) if allowance else None
+    options, budget = model.context_budget(api, messages, sized, cassette.context_limit)
     if invocation == "ok" and budget and isinstance(budget["num_ctx"], str):
         invocation = budget["num_ctx"]
     payload, ignored = model.request_payload(api, cassette.model, messages, fmt, options, cassette.think, cassette.keep_alive)
@@ -156,6 +166,7 @@ def plan(cassette: Cassette, evidence: dict, vocabulary: dict | None = None, par
         "payload": payload,
         "slots": slots,
         **({"context": budget} if budget else {}),
+        **({"reply_allowance": allowance, "timeout_s": deadline["seconds"], "transport_deadline": deadline} if allowance else {}),
     }
 
 
@@ -229,12 +240,14 @@ def invoke(cassette: Cassette, evidence: dict, vocabulary: dict | None = None, p
     previous = ""
     for i in range(max(1, cassette.pass_budget)):
         try:
-            content, telemetry = call(p["endpoint"], p["payload"], cassette.timeout_s, p["api"])
+            content, telemetry = call(p["endpoint"], p["payload"], p.get("timeout_s", cassette.timeout_s), p["api"])
             error = ""
         except model.TransportError as exc:
             content, telemetry, error = "", {}, str(exc)
         if "context" in p:
             telemetry = {**telemetry, "context": p["context"]}
+        if "reply_allowance" in p:
+            telemetry = {**telemetry, "reply_allowance": p["reply_allowance"], "transport_deadline": p["transport_deadline"]}
         code, reply = ("transport_error", {}) if error else _admit(generative, content, p["slots"])
         move = decisions.next_move(code, i, cassette.pass_budget, previous)
         out.records.append(CallRecord(i, content, telemetry, code, move, error))

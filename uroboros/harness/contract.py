@@ -17,7 +17,9 @@ subtrees. ``fill`` checks the same grammar before admitting a reply and the harn
 References read the same filled cells throughout the module.
 
 The local writer answers one bounded request. ``call_payload`` records the contract score, reply form,
-measured budget or profile fallback, and context reservation. Detective over Wesker drives each verification
+measured budget or profile fallback, the profile's output headroom (``reply_allowance``: the original allowance, the
+room its context limit leaves, the effective amount and what limited it), the transport deadline and the
+context reservation. Detective over Wesker drives each verification
 step after rendering. The resulting certificate or typed hand-back carries the evidence forward.
 
 Stage 17 interface freeze: ``play(..., learning_memory=None, learning_budget=0)``
@@ -100,6 +102,7 @@ import keyword
 import math
 import re
 import symtable
+import time
 from collections.abc import Callable
 from pathlib import Path, PurePosixPath
 
@@ -2821,6 +2824,9 @@ MODELS: dict = {
         "timeout_s": 180,
         "options": {"temperature": 0, "num_ctx": 16384, "num_predict": 2048},
         "context_limit": 262144,
+        # The one production reply-headroom policy (budget.reply_allowance): every first-attempt allowance this
+        # profile is sized to, measured or the uncalibrated profile fallback, is doubled once, within the window.
+        "output_headroom": {"policy": budget.OUTPUT_HEADROOM_QWEN35_4B, "factor": budget.OUTPUT_HEADROOM_FACTOR, "deadline_tokens": 2048},
         "max_weight": None,
         "write_calibration": {
             # Measured on the checked and admitted usage-billing expression example.
@@ -2943,6 +2949,52 @@ def _reply_form(template: object) -> str:
 
 
 def _write_budget(context: dict, prompt: str, record: dict, *, form: str | None = None) -> tuple:
+    """Pick the first-attempt reply allowance: the form's measured or profile basis, then the profile's headroom.
+
+    The sizing (``_sized_budget``) is the original allowance and its basis. A profile that names an
+    ``output_headroom`` policy (``budget.reply_allowance``) has that allowance multiplied once, within the room its
+    context limit leaves. ``num_predict`` of the options and of the report is then the effective allowance, and
+    ``reply_allowance`` keeps the original, the room (``available``), the effective amount and what limited it, beside
+    the unchanged ``source`` (measured or profile), ``reason`` and ``form``. A profile with no policy gets exactly
+    ``_sized_budget``'s answer."""
+    options, report = _sized_budget(context, prompt, record, form=form)
+    if isinstance(options, str):
+        return options, report
+    allowance = budget.reply_allowance(
+        record, options.get("num_predict"),
+        prompt_bytes=len(prompt.encode("utf-8", errors="surrogatepass")),
+        maximum=record.get("context_limit") or options.get("num_ctx"),
+    )
+    if allowance is None:
+        return options, report
+    if not isinstance(allowance["effective"], int) or isinstance(allowance["effective"], bool):
+        # No usable allowance to scale: the receipt says why, and the options stay as the profile gave them (a missing
+        # reply budget is left for the context check to name; it is never filled with None).
+        return options, {**report, "reply_allowance": allowance}
+    return {**options, "num_predict": allowance["effective"]}, {**report, "num_predict": allowance["effective"], "reply_allowance": allowance}
+
+
+def _length_retry(allowance: int, replaced: object, telemetry: dict | None) -> dict:
+    """The receipt of a length retry's cause (pure). ``done_reason`` ``length`` is the backend's reason alone. It is
+    ``output_allowance_spent`` only with the wire's own count of output tokens reaching the allowance this retry
+    replaces (``replaced``); a positive count below it, or a reply that gave no usable count, is
+    ``backend_length_stop`` and does not say the allowance was used up (``previous_output_tokens`` keeps a positive count
+    that was reported). No ``telemetry`` (a caller that did not carry the reply's) keeps the original receipt."""
+    cause, tokens = budget.length_retry_cause(replaced, telemetry)
+    spent = {"cause": cause, "done_reason": "length", "allowance": allowance}
+    return spent if cause == "output_allowance_spent" or tokens is None else {**spent, "previous_output_tokens": tokens}
+
+
+def _deadline_for(report: dict, record: dict, allowance: int | None, telemetry: dict | None = None) -> dict | None:
+    """The transport deadline for a write call whose allowance carries a headroom receipt (``budget.transport_deadline``),
+    or None for one that does not: those keep the caller's own wall."""
+    receipt = report.get("reply_allowance")
+    if not isinstance(receipt, dict):
+        return None
+    return budget.transport_deadline(record.get("timeout_s") or _DEFAULT_TIMEOUT_S, receipt["deadline_reference"], allowance, telemetry)
+
+
+def _sized_budget(context: dict, prompt: str, record: dict, *, form: str | None = None) -> tuple:
     """Pick the reply reservation and record its measured or profile basis."""
     form = form or _reply_form(context["function"].get("ast_template"))
     scored = budget.contract_score(context)
@@ -2987,7 +3039,18 @@ def _without_source_history(repair: dict) -> dict:
     return visible
 
 
-def call_payload(contract: dict, qualname: str, record: dict, api: str, repair: dict | None = None, reply_tokens: int | None = None, *, writer_brief: dict | None = None) -> dict | str:
+def call_payload(
+    contract: dict,
+    qualname: str,
+    record: dict,
+    api: str,
+    repair: dict | None = None,
+    reply_tokens: int | None = None,
+    *,
+    writer_brief: dict | None = None,
+    program_sigma: dict | None = None,
+    previous_telemetry: dict | None = None,
+) -> dict | str:
     """The exact request one call sends and its weight, with a context budget for adaptive profiles (pure). The payload is
     built by the harness's wire (``model.request_payload``) with the call's schema as the format. A ``repair`` (the
     line's repair record) is shown to the call under the request's ``repair`` key, with ``learning`` projected once
@@ -3001,7 +3064,13 @@ def call_payload(contract: dict, qualname: str, record: dict, api: str, repair: 
     The full repair still supplies schema exclusions and top-level learning guidance.
     ``reply_tokens`` replaces the reply
     allowance (a truncated call's one larger retry); its budget then records ``truncated_at``, the allowance it
-    replaces. Codes: a contract verdict · ``unknown_target`` · ``written`` (its cells are filled; a filled cell is never
+    replaces, and ``retry`` (``_length_retry``: ``output_allowance_spent`` only where the reply's own ``output_tokens`` reached that
+    allowance, else ``backend_length_stop``, the backend's ``length`` alone). The profile's output headroom applies to the
+    first-attempt allowance only: ``reply_tokens`` is explicit and is never scaled again. A profile with a headroom
+    policy also gets ``timeout_seconds`` and its ``transport_deadline`` receipt (``_deadline_for``;
+    ``previous_telemetry``, the truncated reply's, gives the retry its measured throughput). ``program_sigma``, the
+    caller's standing for σ of the function's reference, is recorded beside the budget, never derived from its
+    score. Codes: a contract verdict · ``unknown_target`` · ``written`` (its cells are filled; a filled cell is never
     asked again) · ``over_capacity`` (heavier than the model's ``max_weight``) · ``context_over_capacity`` (the window
     cannot fit the request) · ``context_options_invalid`` (the model lacks a finite positive window or reply budget) ·
     ``no_remaining_choices`` (every complete assignment of the bounded finite family was rejected)."""
@@ -3064,14 +3133,24 @@ def call_payload(contract: dict, qualname: str, record: dict, api: str, repair: 
     if isinstance(options, str):
         return options
     if reply_tokens is not None:
+        write_budget = {
+            **write_budget, "num_predict": reply_tokens, "truncated_at": write_budget.get("num_predict"),
+            "retry": _length_retry(reply_tokens, write_budget.get("num_predict"), previous_telemetry),
+        }
         options = {**options, "num_predict": reply_tokens}
-        write_budget = {**write_budget, "num_predict": reply_tokens, "truncated_at": write_budget.get("num_predict")}
+    if program_sigma is not None:
+        write_budget = {**write_budget, "program_sigma": program_sigma}
+    deadline = _deadline_for(write_budget, record, options.get("num_predict"), previous_telemetry if reply_tokens is not None else None)
     messages = [{"role": "user", "content": prompt}]
     options, window = wire.context_budget(api, messages, options, record.get("context_limit"))
     if window and isinstance(window["num_ctx"], str):
         return window["num_ctx"]
     payload, ignored = wire.request_payload(api, record["name"], messages, schema, options, record.get("think"), record.get("keep_alive") or "")
-    return {"weight": weight, "payload": payload, "ignored": ignored, "write_budget": write_budget, **({"context": window} if window else {})}
+    return {
+        "weight": weight, "payload": payload, "ignored": ignored, "write_budget": write_budget,
+        **({"context": window} if window else {}),
+        **({"timeout_seconds": deadline["seconds"], "transport_deadline": deadline} if deadline else {}),
+    }
 
 
 def _log(out_dir: Path, entry: dict) -> None:
@@ -3079,7 +3158,7 @@ def _log(out_dir: Path, entry: dict) -> None:
         f.write(json.dumps(entry, ensure_ascii=False) + "\n")
 
 
-_FRAMING_TOKENS = 1024  # the chat template's share of a window (decisions.context_window)
+_FRAMING_TOKENS = budget.FRAMING_TOKENS  # the chat template's share of a window (decisions.context_window)
 
 
 def _larger_reply(request: dict, record: dict) -> int | None:
@@ -3107,15 +3186,27 @@ def _sent(send: Callable, endpoint: str, api: str, timeout_s: float, qualname: s
     """One write call sent and read: ``(entry, reply)``. ``entry`` is its ``calls.jsonl`` record: the call's weight,
     budget and window, ``request`` (the payload exactly as sent: messages, format, options), and the raw ``reply`` with
     its ``telemetry``, or ``transport`` (the failure). ``reply`` is the reply read as JSON, or ``None`` with
-    ``entry["fill"]`` naming why it is not: ``truncated`` or ``unparseable`` (``decisions.reply_failure``)."""
+    ``entry["fill"]`` naming why it is not: ``truncated`` or ``unparseable`` (``decisions.reply_failure``).
+
+    A request that carries a transport deadline (``timeout_seconds``: a profile with an output-headroom policy) is sent
+    under at least that wall, and its receipt is kept in the entry. A transport failure then records how long the call
+    ran and ``transport_cause``: ``deadline`` when it ran out the wall, ``other`` otherwise. An output allowance spent
+    is never that: it is a reply with ``done_reason`` ``length`` and ``fill`` ``truncated``."""
     entry = {"qualname": qualname, "weight": request["weight"], "ignored": request["ignored"], "write_budget": request["write_budget"]}
     if "context" in request:
         entry["context"] = request["context"]
+    deadline = request.get("transport_deadline")
+    wall = max(timeout_s, request["timeout_seconds"]) if deadline else timeout_s
+    if deadline:
+        entry["transport_deadline"] = {**deadline, "wall_seconds": wall}
     entry["request"] = request["payload"]
+    started = time.monotonic()
     try:
-        content, telemetry = send(endpoint, request["payload"], timeout_s, api)
+        content, telemetry = send(endpoint, request["payload"], wall, api)
     except wire.TransportError as exc:
-        return {**entry, "transport": str(exc)}, None
+        elapsed = time.monotonic() - started
+        cause = {"transport_elapsed_s": round(elapsed, 3), "transport_cause": "deadline" if elapsed >= wall - 1 else "other"} if deadline else {}
+        return {**entry, "transport": str(exc), **cause}, None
     entry = {**entry, "telemetry": telemetry, "reply": content}
     try:
         reply = json.loads(content)
@@ -3136,7 +3227,13 @@ def _ask(send: Callable, endpoint: str, api: str, timeout_s: float, contract: di
     if entry.get("fill") != "truncated":
         return [entry], reply, "transport" if "transport" in entry else entry.get("fill", "")
     larger = _larger_reply(request, record)
-    retry = call_payload(contract, qualname, record, api, repair, reply_tokens=larger, writer_brief=writer_brief) if larger else "no_larger_reply"
+    retry = (
+        call_payload(
+            contract, qualname, record, api, repair, reply_tokens=larger, writer_brief=writer_brief,
+            program_sigma=request["write_budget"].get("program_sigma"), previous_telemetry=entry.get("telemetry"),
+        )
+        if larger else "no_larger_reply"
+    )
     if isinstance(retry, str):
         return [{**entry, "retry": retry}], None, decisions.REPLY_BUDGET
     again, reply = _sent(send, endpoint, api, timeout_s, qualname, retry)
@@ -3834,6 +3931,12 @@ def play(
 
         references[qualname] = sigma.measure(contract, qualname, cache=sigma.cache_path(out_dir)) if runner is None else {"sigma": None, "why": sigma.STAND_IN, "digest": None, "regime": None}
         measured, regime = references[qualname]["sigma"], references[qualname].get("regime")
+        # What the budget receipt may say about σ of this function's reference: a measured count, or unavailable. The
+        # structural score that sizes the call is never reported as σ.
+        standing = {
+            "standing": "measured" if isinstance(measured, int) and not isinstance(measured, bool) else "unavailable",
+            "sigma": measured, "regime": regime, "why": references[qualname].get("why"),
+        }
         if budget.route(model_key, profile, form, sigma=measured, regime=regime) == "decompose":  # measured never to complete: no call is made
             evidence = {"form": form, "sigma_reference": measured, "sigma_regime": regime, "route_by": "form" if measured is None else "sigma", "why": references[qualname]["why"]}
             skip(qualname, decisions.DECOMPOSE, evidence)
@@ -3865,7 +3968,7 @@ def play(
         if compact_writer and repair and repair.get("ending"):
             template = node.get("ast_template") or {}
             brief = writer_repair.capture(out_dir, repair, template.get("holes") or {})
-        request = call_payload(contract, qualname, model, api, repair, writer_brief=brief)
+        request = call_payload(contract, qualname, model, api, repair, writer_brief=brief, program_sigma=standing)
         if request == "written":
             continue
         if isinstance(request, str):
@@ -3888,7 +3991,7 @@ def play(
                     previously_rejected.add(repair_memory.candidate_key(rejected_reply))
                     repair = {**(repair or {}), "rejected": [*rejected, rejected_reply]}
                 brief = {**brief, "source_repair": writer_source.feedback(source_entry, source_basis, out_dir.name)}
-                request = call_payload(contract, qualname, model, api, repair, writer_brief=brief)
+                request = call_payload(contract, qualname, model, api, repair, writer_brief=brief, program_sigma=standing)
         automatic = None if source_expressions else (expression_retries or {}).get(qualname)
         automatic_refused = False
         if reply is None and (source_expressions or automatic) and isinstance(request, dict):
@@ -3917,7 +4020,7 @@ def play(
                     else:
                         if brief is not None:
                             brief = writer_repair.capture(out_dir, repair, (node.get("ast_template") or {}).get("holes") or {})
-                        request = call_payload(contract, qualname, model, api, repair, writer_brief=brief)
+                        request = call_payload(contract, qualname, model, api, repair, writer_brief=brief, program_sigma=standing)
         if reply is None and not automatic_refused:
             if isinstance(request, str):
                 code = request

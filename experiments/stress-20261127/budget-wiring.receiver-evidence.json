@@ -1,0 +1,343 @@
+{
+ "single_body_uncalibrated_historic": {
+  "outcome": "ready",
+  "code": "interface:budget_ready",
+  "timeout_seconds": 420,
+  "options": {
+   "temperature": 0,
+   "num_ctx": 16384,
+   "num_predict": 2048
+  },
+  "write_budget": {
+   "form": "receiver:single-body-v1",
+   "source": "profile",
+   "reason": "uncalibrated",
+   "num_predict": 2048,
+   "reply_allowance": null,
+   "retry": null,
+   "retry_cause": null,
+   "conditioning": "profile_no_same_form_success",
+   "sigma_reference": 1,
+   "sigma_regime": "declared_receiver_point_outcome_v1"
+  },
+  "sigma": {
+   "standing": "exact",
+   "sigma": 1,
+   "lower": 1,
+   "upper": 1,
+   "distinctions": 2,
+   "regime": "declared_receiver_point_outcome_v1",
+   "basis_sha256": "4186c9feedde816c3cfce3f9cc323bf0e3115534f864d2a881967d757a415513",
+   "scope_method": "read"
+  },
+  "program_sigma": {
+   "sigma": null,
+   "regime": null,
+   "why": "receiver_histories:no_admissible_program_reference"
+  },
+  "transport_deadline": {
+   "seconds": 420,
+   "basis": "existing_interface_http_deadline",
+   "base_seconds": 420
+  }
+ },
+ "single_body_uncalibrated_production": {
+  "outcome": "ready",
+  "code": "interface:budget_ready",
+  "timeout_seconds": 840,
+  "options": {
+   "temperature": 0,
+   "num_ctx": 16384,
+   "num_predict": 4096
+  },
+  "write_budget": {
+   "form": "receiver:single-body-v1",
+   "source": "profile",
+   "reason": "uncalibrated",
+   "num_predict": 4096,
+   "reply_allowance": {
+    "policy": "qwen3.5-4b-output-headroom/v1",
+    "factor": 2,
+    "original": 2048,
+    "effective": 4096,
+    "applied": true,
+    "deadline_reference": 2048,
+    "wanted": 4096,
+    "available": 261067,
+    "limited_by": null
+   },
+   "retry": null,
+   "retry_cause": null,
+   "conditioning": "profile_no_same_form_success",
+   "sigma_reference": 1,
+   "sigma_regime": "declared_receiver_point_outcome_v1"
+  },
+  "sigma": {
+   "standing": "exact",
+   "sigma": 1,
+   "lower": 1,
+   "upper": 1,
+   "distinctions": 2,
+   "regime": "declared_receiver_point_outcome_v1",
+   "basis_sha256": "4186c9feedde816c3cfce3f9cc323bf0e3115534f864d2a881967d757a415513",
+   "scope_method": "read"
+  },
+  "program_sigma": {
+   "sigma": null,
+   "regime": null,
+   "why": "receiver_histories:no_admissible_program_reference"
+  },
+  "transport_deadline": {
+   "seconds": 840,
+   "basis": "profile_timeout_scaled_to_allowance",
+   "base_seconds": 420,
+   "reference_allowance": 2048,
+   "allowance": 4096
+  }
+ },
+ "single_body_length_retry_production": {
+  "outcome": "ready",
+  "code": "interface:budget_ready",
+  "timeout_seconds": 520,
+  "options": {
+   "temperature": 0,
+   "num_ctx": 16384,
+   "num_predict": 8192
+  },
+  "write_budget": {
+   "form": "receiver:single-body-v1",
+   "source": "profile",
+   "reason": "uncalibrated",
+   "num_predict": 8192,
+   "reply_allowance": {
+    "policy": "qwen3.5-4b-output-headroom/v1",
+    "factor": 2,
+    "original": 2048,
+    "effective": 4096,
+    "applied": true,
+    "deadline_reference": 2048,
+    "wanted": 4096,
+    "available": 261067,
+    "limited_by": null
+   },
+   "retry": "reply_budget",
+   "retry_cause": "output_allowance_spent",
+   "conditioning": "profile_no_same_form_success",
+   "sigma_reference": 1,
+   "sigma_regime": "declared_receiver_point_outcome_v1"
+  },
+  "sigma": {
+   "standing": "exact",
+   "sigma": 1,
+   "lower": 1,
+   "upper": 1,
+   "distinctions": 2,
+   "regime": "declared_receiver_point_outcome_v1",
+   "basis_sha256": "4186c9feedde816c3cfce3f9cc323bf0e3115534f864d2a881967d757a415513",
+   "scope_method": "read"
+  },
+  "program_sigma": {
+   "sigma": null,
+   "regime": null,
+   "why": "receiver_histories:no_admissible_program_reference"
+  },
+  "transport_deadline": {
+   "seconds": 520,
+   "basis": "prior_length_total_ms_and_output_tokens",
+   "base_seconds": 420,
+   "previous_total_ms": 100000,
+   "previous_output_tokens": 4096
+  }
+ },
+ "whole_class_measured_production": {
+  "outcome": "ready",
+  "code": "interface:budget_ready",
+  "timeout_seconds": 420,
+  "options": {
+   "temperature": 0,
+   "num_ctx": 16384,
+   "num_predict": 86
+  },
+  "write_budget": {
+   "form": "receiver:open-class-source-v1",
+   "source": "measured",
+   "reason": "independently_passed_form",
+   "num_predict": 86,
+   "reply_allowance": {
+    "policy": "qwen3.5-4b-output-headroom/v1",
+    "factor": 2,
+    "original": 43,
+    "effective": 86,
+    "applied": true,
+    "deadline_reference": 2048,
+    "wanted": 86,
+    "available": 261090,
+    "limited_by": null
+   },
+   "retry": null,
+   "retry_cause": null,
+   "conditioning": "exact_receiver_sigma",
+   "sigma_reference": 1,
+   "sigma_regime": "declared_receiver_point_outcome_v1"
+  },
+  "sigma": {
+   "standing": "exact",
+   "sigma": 1,
+   "lower": 1,
+   "upper": 1,
+   "distinctions": 2,
+   "regime": "declared_receiver_point_outcome_v1",
+   "basis_sha256": "4186c9feedde816c3cfce3f9cc323bf0e3115534f864d2a881967d757a415513",
+   "scope_method": null
+  },
+  "program_sigma": {
+   "sigma": null,
+   "regime": null,
+   "why": "receiver_histories:no_admissible_program_reference"
+  },
+  "transport_deadline": {
+   "seconds": 420,
+   "basis": "existing_interface_http_deadline",
+   "base_seconds": 420
+  }
+ },
+ "whole_class_measured_historic": {
+  "outcome": "ready",
+  "code": "interface:budget_ready",
+  "timeout_seconds": 420,
+  "options": {
+   "temperature": 0,
+   "num_ctx": 16384,
+   "num_predict": 43
+  },
+  "write_budget": {
+   "form": "receiver:open-class-source-v1",
+   "source": "measured",
+   "reason": "independently_passed_form",
+   "num_predict": 43,
+   "reply_allowance": null,
+   "retry": null,
+   "retry_cause": null,
+   "conditioning": "exact_receiver_sigma",
+   "sigma_reference": 1,
+   "sigma_regime": "declared_receiver_point_outcome_v1"
+  },
+  "sigma": {
+   "standing": "exact",
+   "sigma": 1,
+   "lower": 1,
+   "upper": 1,
+   "distinctions": 2,
+   "regime": "declared_receiver_point_outcome_v1",
+   "basis_sha256": "4186c9feedde816c3cfce3f9cc323bf0e3115534f864d2a881967d757a415513",
+   "scope_method": null
+  },
+  "program_sigma": {
+   "sigma": null,
+   "regime": null,
+   "why": "receiver_histories:no_admissible_program_reference"
+  },
+  "transport_deadline": {
+   "seconds": 420,
+   "basis": "existing_interface_http_deadline",
+   "base_seconds": 420
+  }
+ },
+ "near_context_room_2048": {
+  "outcome": "ready",
+  "code": "interface:budget_ready",
+  "timeout_seconds": 420,
+  "options": {
+   "temperature": 0,
+   "num_ctx": 3125,
+   "num_predict": 2048
+  },
+  "write_budget": {
+   "form": "receiver:single-body-v1",
+   "source": "profile",
+   "reason": "uncalibrated",
+   "num_predict": 2048,
+   "reply_allowance": {
+    "policy": "qwen3.5-4b-output-headroom/v1",
+    "factor": 2,
+    "original": 2048,
+    "effective": 2048,
+    "applied": false,
+    "deadline_reference": 2048,
+    "wanted": 4096,
+    "available": 2048,
+    "limited_by": "context"
+   },
+   "retry": null,
+   "retry_cause": null,
+   "conditioning": "profile_no_same_form_success",
+   "sigma_reference": 1,
+   "sigma_regime": "declared_receiver_point_outcome_v1"
+  },
+  "sigma": {
+   "standing": "exact",
+   "sigma": 1,
+   "lower": 1,
+   "upper": 1,
+   "distinctions": 2,
+   "regime": "declared_receiver_point_outcome_v1",
+   "basis_sha256": "4186c9feedde816c3cfce3f9cc323bf0e3115534f864d2a881967d757a415513",
+   "scope_method": "read"
+  },
+  "program_sigma": {
+   "sigma": null,
+   "regime": null,
+   "why": "receiver_histories:no_admissible_program_reference"
+  },
+  "transport_deadline": {
+   "seconds": 420,
+   "basis": "existing_interface_http_deadline",
+   "base_seconds": 420
+  }
+ },
+ "near_context_room_2047": {
+  "outcome": "refused",
+  "code": "interface:context_budget",
+  "timeout_seconds": null,
+  "options": null,
+  "write_budget": {
+   "form": "receiver:single-body-v1",
+   "source": "profile",
+   "reason": "uncalibrated",
+   "num_predict": 2048,
+   "reply_allowance": {
+    "policy": "qwen3.5-4b-output-headroom/v1",
+    "factor": 2,
+    "original": 2048,
+    "effective": 2048,
+    "applied": false,
+    "deadline_reference": 2048,
+    "wanted": 4096,
+    "available": 2047,
+    "limited_by": "context"
+   },
+   "retry": null,
+   "retry_cause": null,
+   "conditioning": "profile_no_same_form_success",
+   "sigma_reference": 1,
+   "sigma_regime": "declared_receiver_point_outcome_v1"
+  },
+  "sigma": {
+   "standing": "exact",
+   "sigma": 1,
+   "lower": 1,
+   "upper": 1,
+   "distinctions": 2,
+   "regime": "declared_receiver_point_outcome_v1",
+   "basis_sha256": "4186c9feedde816c3cfce3f9cc323bf0e3115534f864d2a881967d757a415513",
+   "scope_method": "read"
+  },
+  "program_sigma": {
+   "sigma": null,
+   "regime": null,
+   "why": "receiver_histories:no_admissible_program_reference"
+  },
+  "transport_deadline": null
+ },
+ "_note": "offline interface_budget.plan over tests.test_interface_budget.inputs(); scripted telemetry for the retry; no model reached"
+}

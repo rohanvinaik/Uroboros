@@ -96,6 +96,8 @@ def ask(model_key: str, prompt: str, form: dict, operation: str, *, chat=None) -
     seat = dataclasses.replace(
         base, id=operation, label=operation,
         warrant="The caller checks the returned selection against its explicit contract.",
+        # The seat's own allowance: the profile's, held to 4096. A profile with an output-headroom policy then has it
+        # multiplied once when the request is planned (``run.plan``), so this stays the original amount.
         options={**base.options, "num_predict": min(4096, profile.get("options", {}).get("num_predict", 2048))},
         slots=(Slot("answer", "form", source="runtime", allow_abstain=False),),
     )
