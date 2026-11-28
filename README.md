@@ -1,6 +1,10 @@
 # Uroboros
 
-**Uroboros turns coding from an idiomatic art into an industrial process for the work its contract can express.** A person describes what a program must do. A local system makes those requirements executable, gives a small model the implementation choices still open, and uses the evidence from each attempt to decide what happens next.
+**Uroboros is a coding system that reasons in ordinary Python.** It can take a failed attempt, figure out what it needs to learn, construct an experiment, and use the result to decide how to repair the code. The reasoning in the example below runs in standard-library Python. You can read exactly how the program reached its decision.
+
+The hard part was giving Python something it could reason about. A person’s intent becomes executable requirements. Each attempt produces observations tied to the requirement being checked and the version of the program that ran. When a revision fixes one thing and breaks another, Python can carry both facts forward and ask a question whose answer would change what it does next.
+
+**That is the intelligence this project is about.** A 4B model can turn a bounded request into candidate code. The controller can take what that code did and work out a next move on its own. This is what makes an assembly line possible for the work Uroboros can express.
 
 <p align="center">
   <a href="LICENSE"><img src="https://img.shields.io/github/license/rohanvinaik/Uroboros?style=flat-square&amp;color=5b6abf" alt="License: MIT"></a>
@@ -21,7 +25,7 @@ Was either change worth keeping? The controller could answer that question with 
 | Only the proposed `delete_at` | 0 | 2 | Discard this edit |
 | Only the proposed `restore` | 5 | 0 | Select this source |
 
-The writer supplied every new method body. The **deterministic controller** noticed that the observations moved in opposite directions, chose the separating experiment, assembled its alternatives and selected the repair from their measured consequences. Nobody told it which method to keep. The selected code passed all four practice levels and matched a separate implementation on 7,680 held-out operations.
+**The rule was written in advance. The answer had to be found.** A gain on one requirement left every previously satisfied requirement in force, regardless of the total score. That gave the controller a question it could answer by experiment. Each trial tested one of the 4B’s edits while holding the rest of the program fixed. The observations settled which edit to keep. The selected code passed all four practice levels and matched a separate implementation on 7,680 held-out operations. [Decision code](uroboros/harness/interface_transition.py)
 
 This was an answer-withheld replay through `build`. It used the first five replies from a real local Qwen3.5 4B run. Later replies and the independent grader were withheld from construction. The earlier controller asked for a sixth reply at this point. The experiment finished with the fifth reply and zero new inference calls. This result has the standing of the observed histories and independent checks. A unit mutation certificate answers a separate question, illustrated below. [Replay record and independent grade](experiments/stateful-build-20261127/results/checked-transition-replay.json) · [See only what was known at that decision](docs/LEARNING_LAYER.md#operator-protocol-for-corpus-collection)
 
@@ -233,7 +237,7 @@ To write a contract by hand from your own brief, give a chat model this reposito
 
 ## What the cycle is for
 
-Detective's README ends on a claim: coding stops being a craft and becomes an assembly line. Uroboros is that line, running.
+Detective’s README ends with the idea of coding as an assembly line. Uroboros puts that idea to work. It grew out of Wesker, Detective, and the work of giving a computer a precise account of what each attempt taught it. Once that evidence is available to the program, the next move can be a result it works out for itself.
 
 The practical promise is that the person asking for a program can describe the work in their own terms. In the assisted workflow, a person or subscription assistant can translate the request into a contract and run the tools. The local line still owns implementation and repair. In the autonomous workflow, local calls also frame and review the design. Where the supplied intent leaves a real choice about behaviour, the line can return that question to the person who owns it. [Operate the line](AGENTS.md)
 
