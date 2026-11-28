@@ -369,6 +369,21 @@ All eight archived completed rejections still produce their original compiler de
 
 The live plain-mode TransactionalKV and DocStore L4 retests completed all six calls under their 16,384-token grants. They emitted 341 to 1,368 tokens per reply, and all six replies reached the observer. Both cases reached the three-completed-reply repair ceiling, with eight and 30 observations passing respectively. TransactionalKV requested and ran a scoped repair on its third call. These results expose the remaining behavioral repair work with the budget and patch-form channels recorded separately.
 
+### Receiver repetition and scoped Python cells
+
+Wave 11 returned an exact repeated suffix in a truncated DocStore L4 reply. The next wire call timed out without a response. The former warrants changing the writer's construction. The latter is a transport observation. The Graph SCC and ServicePlacement scoped replies crossed the same decoder check with different syntax: an import before the addressed method wrapper, and local helper definitions within an addressed method.
+
+- Observe the receiver's Ollama stream by channel. An exact repeated suffix above a fixed evidence bound can stop generation with a local receipt that identifies the channel, period, and observed extent. A backend length stop remains distinct. A timeout without an identified repeated suffix retains transport standing.
+- Reframe a repeated open reply as a checked scoped repair when the incumbent's witness can support one. Otherwise use the declared keyed form. Once the eligible repair form is exhausted, hand back the repeated generation with the incumbent and its checked gains. Repetition supplies no behavioral evidence.
+- Parse a scoped cell with the ordinary Python rules. Local function definitions remain within their lexical owner. Imports preceding an exact method wrapper are module dependency proposals and must pass the ordinary interface import gate. Additional class members, local imports, and conflicting headers get a named refusal. Keep the scope available when the response failed in its construction.
+- Replay the three Wave 11 replies against their recorded sources and scope. Measure any decoded code against the supplied receiver obligations and keep its judgment separate from the parser result.
+
+The detector requires four exact contiguous copies totaling at least 1,024 bytes, with a block size from 64 to 4,096 bytes. It records the channel and a digest of the repeated block. DocStore L4's archived length reply contains 24 copies of a 2,227-byte block. Its first repair had gained 26 observations without losing any. Replaying those two replies preserved that source and offered `snapshot`, `tag`, `put_at`, `restore`, `get_at` and `by_tag` at 16,384 reply tokens. The earlier same-form retry had asked for 32,768 tokens. Its timeout supplies no reply evidence.
+
+Reissuing the archived repeating request live with only streaming enabled reproduced a byte-identical prefix. The adapter closed the stream after four copies at 138 seconds and 20,069 content bytes. The archived backend had returned a length stop after 647 seconds and 65,201 content bytes. A separate live DocStore build delivered on its first streamed reply under the supplied histories and tests.
+
+Graph SCC's scoped reply placed `from collections import deque` above its exact `sccs` wrapper. The ordinary import gate and method compiler accepted the combined patch. The observer recorded two gains and no losses, and all nine supplied observations passed. ServicePlacement's nested helpers compiled within `place`. The rendered proposal matched the incumbent byte for byte, and the observer independently confirmed zero gains and zero losses. The controller returned the named repair stall. [Wave 11 trace and receipts](../experiments/stateful-build-20261127/results/receiver-wave11-replay.json)
+
 ## Reach goals
 
 ### Learn reusable coding strategies from checked runs

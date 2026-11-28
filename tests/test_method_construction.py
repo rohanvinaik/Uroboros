@@ -39,6 +39,7 @@ def test_fixed_header_and_bounded_body_pass_the_normal_shape_and_runtime():
     for body in (
         "self.notes[title] = page\nreturn page",
         SIGNATURE + "\n    self.notes[title] = page\n    return page",
+        "def page_value():\n    return page\nself.notes[title] = page_value()\nreturn page_value()",
         "```python\nself.notes[title] = page\nreturn page\n```",
     ):
         reply = json.dumps({"body": body})
@@ -71,7 +72,7 @@ def test_fixed_header_and_bounded_body_pass_the_normal_shape_and_runtime():
         ("class Other:\n    pass", "declaration"),
         ("if page:\n    import math\nreturn page", "declaration"),
         ("return __import__('math')", "body_policy"),
-        ("return page\n\ndef extra():\n    pass", "declaration"),
+        (SIGNATURE + "\n    return page\n\ndef extra():\n    pass", "wrapper"),
         ("```python\nreturn page\n```\nmore", "reply"),
     ],
 )

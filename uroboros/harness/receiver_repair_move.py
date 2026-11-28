@@ -15,11 +15,11 @@ from . import method_construction
 
 MAX_SCOPE = 6
 STANDING = "advisory"
-REISSUE_CODES = ("interface:duplicate_method", "interface:syntax")
+REISSUE_CODES = ("interface:duplicate_method", "interface:syntax", "interface:reply_repetition")
 
 
-def _refusal(code, detail):
-    return {"outcome": "refused", "code": "construction:" + code, "detail": detail}
+def _refusal(code, detail, **extra):
+    return {"outcome": "refused", "code": "construction:" + code, "detail": detail, **extra}
 
 
 def _members(source, class_name, active=None):
@@ -202,6 +202,11 @@ def prepare_scope(source, shape, scope, *, warrant, use_declaration=False):
             "instruction": (
                 "Return a JSON object keyed by method name with a nonempty string body for each method "
                 "you change. Allowed names: " + ", ".join(scope) + ". A subset is acceptable. "
+                "Each value is the statements of that one method only, scoped to it; other methods stay "
+                "available to call. Local helper functions may be defined lexically inside a body; nested "
+                "imports and classes are refused. To use a module import for a method, give that value as "
+                "top-level import statements followed by exactly one wrapper def with that method's exact "
+                "fixed declaration; the ordinary import policy still decides admission. "
                 "The linked evidence is advisory and does not assert a cause."
             ),
             "source_sha256": digest,
@@ -315,10 +320,16 @@ def render(raw, construction):
     scope = construction["scope"]
     unknown = [k for k in data if k not in scope]
     if unknown:
-        return _refusal("scope", "Unscoped method names: " + ", ".join(sorted(unknown)))
+        return _refusal(
+            "scope",
+            "Unscoped method names: " + ", ".join(sorted(unknown)),
+            method=min(unknown),
+        )
     for key, value in data.items():
         if not isinstance(value, str) or not value.strip():
-            return _refusal("reply", "Body for " + key + " must be a nonempty string.")
+            return _refusal(
+                "reply", "Body for " + key + " must be a nonempty string.", method=key
+            )
     chunks = []
     for name in scope:
         if name not in data:
@@ -327,6 +338,6 @@ def render(raw, construction):
             json.dumps({"body": data[name]}), construction["part_plans"][name]
         )
         if isinstance(out, dict):
-            return out
+            return dict(out, method=name)
         chunks.append(out)
     return "\n".join(chunks)

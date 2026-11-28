@@ -6,6 +6,7 @@ whole measured histories and its own scoped reply form. Each returned budget
 describes the exact messages and wire options it sized.
 """
 
+import hashlib
 import json
 
 from . import (
@@ -129,6 +130,8 @@ def prepare(
         thinking,
         profile.get("keep_alive", "5m"),
     )
+    if api == "ollama":
+        payload["stream"] = True
     return sizing, (
         api,
         model.resolve_endpoint(api, profile.get("endpoint", "")),
@@ -140,6 +143,16 @@ def decode(frame, baseline, raw, construction):
     from . import interface_shape
 
     if construction:
+        digest = construction.get("source_sha256")
+        if (
+            not isinstance(baseline, str)
+            or digest != hashlib.sha256(baseline.encode()).hexdigest()
+        ):
+            return {
+                "outcome": "refused",
+                "code": "construction:source",
+                "detail": "The construction plan does not match the baseline source.",
+            }
         if "part_plans" in construction:
             raw = receiver_repair_move.render(raw, construction)
         else:

@@ -6,8 +6,9 @@ the adaptive ``num_ctx`` reservation, ``keep_alive``, and ``think``.
 
 Either way the request is built from what the cassette declares plus the typed hole
 the hardware computed, and the reply comes back verbatim with its telemetry. There is
-no tool calling, no streaming, no shell — the model receives messages and returns
-text, and nothing else crosses the wire.
+no tool calling and no shell — the model receives messages and returns text. The one
+exception is an explicit Ollama ``stream: true`` payload, observed as NDJSON so an
+exact output repetition can close the response early.
 
 A process releases what it used. llama-server's router has no idle timeout (b10180),
 so a model stayed resident until ``--models-max`` evicted it: a qwen3-4b sat in RAM for
@@ -53,6 +54,9 @@ from contextvars import ContextVar
 from . import decisions
 
 _temperature: ContextVar[int | float | None] = ContextVar("uroboros_temperature_policy", default=None)
+
+#: Sample the receiver's output after roughly this many additional bytes per channel.
+_SAMPLE_BYTES = 512
 
 
 def _valid_temperature(value: object) -> bool:
@@ -171,6 +175,70 @@ def _post(url: str, payload: dict, timeout_s: float) -> dict:
         raise TransportError(f"bad_envelope: {exc}") from exc
 
 
+def _ollama_telemetry(raw: dict) -> dict:
+    return {
+        "prompt_tokens": raw.get("prompt_eval_count", 0),
+        "output_tokens": raw.get("eval_count", 0),
+        "eval_ms": round(raw.get("eval_duration", 0) / 1e6, 1),
+        "total_ms": round(raw.get("total_duration", 0) / 1e6, 1),
+        "load_ms": round(raw.get("load_duration", 0) / 1e6, 1),
+        "done_reason": raw.get("done_reason", ""),
+        "api": "ollama",
+    }
+
+
+def _post_stream(url: str, payload: dict, timeout_s: float) -> tuple[str, dict]:
+    """POST a streaming Ollama request and observe its NDJSON; return ``(content, telemetry)``.
+
+    Content and thinking are aggregated independently; thinking is never returned as
+    reply. After ~512 more bytes in a channel the detector samples that channel and
+    an exact repetition in a nonterminal chunk closes the response early."""
+    from . import receiver_output
+
+    req = urllib.request.Request(url, data=json.dumps(payload).encode(), headers={"Content-Type": "application/json"})
+    channels = {"content": [], "thinking": []}
+    sampled = {"content": 0, "thinking": 0}
+    sizes = {"content": 0, "thinking": 0}
+    try:
+        with urllib.request.urlopen(req, timeout=timeout_s) as resp:
+            for line in resp:
+                if not line.strip():
+                    continue
+                try:
+                    chunk = json.loads(line)
+                except json.JSONDecodeError as exc:
+                    raise TransportError(f"bad_stream: {exc}") from exc
+                if not isinstance(chunk, dict):
+                    raise TransportError("bad_stream: chunk is not an object")
+                if chunk.get("error"):
+                    raise TransportError(f"backend_stream: {str(chunk['error'])[:300]}")
+                message = chunk.get("message") or {}
+                if not isinstance(message, dict):
+                    raise TransportError("bad_stream: message is not an object")
+                for name in ("content", "thinking"):
+                    piece = message.get(name, "")
+                    if not isinstance(piece, str):
+                        raise TransportError(f"bad_stream: {name} is not text")
+                    if piece:
+                        channels[name].append(piece)
+                        sizes[name] += len(piece.encode("utf-8", errors="surrogatepass"))
+                if chunk.get("done") is True:
+                    return "".join(channels["content"]), _ollama_telemetry(chunk)
+                for name in ("content", "thinking"):
+                    if sizes[name] - sampled[name] >= _SAMPLE_BYTES:
+                        sampled[name] = sizes[name]
+                        evidence = receiver_output.repetition("".join(channels[name]))
+                        if evidence is not None:
+                            telemetry = {"api": "ollama", "receiver_output": {**evidence, "channel": name}}
+                            return "".join(channels["content"]), telemetry
+    except urllib.error.HTTPError as exc:
+        body = exc.read().decode(errors="replace")[:300]
+        raise TransportError(f"http_{exc.code}: {body}") from exc
+    except (urllib.error.URLError, TimeoutError, OSError) as exc:
+        raise TransportError(f"unreachable: {exc}") from exc
+    raise TransportError("bad_stream: ended without a terminal chunk")
+
+
 def chat(endpoint: str, payload: dict, timeout_s: float, api: str = "openai") -> tuple[str, dict]:
     """POST one chat request; return ``(content, telemetry)``. The per-call wall is the
     guard against one slow generation stalling a caller. Telemetry carries the same
@@ -180,18 +248,13 @@ def chat(endpoint: str, payload: dict, timeout_s: float, api: str = "openai") ->
     _check_temperature(payload, api)
     started = time.monotonic()
     if api == "ollama":
+        if payload.get("stream") is True:
+            content, telemetry = _post_stream(f"{endpoint}/api/chat", payload, timeout_s)
+            _note_used(api, endpoint, payload)
+            return content, telemetry
         raw = _post(f"{endpoint}/api/chat", payload, timeout_s)
         _note_used(api, endpoint, payload)
-        telemetry = {
-            "prompt_tokens": raw.get("prompt_eval_count", 0),
-            "output_tokens": raw.get("eval_count", 0),
-            "eval_ms": round(raw.get("eval_duration", 0) / 1e6, 1),
-            "total_ms": round(raw.get("total_duration", 0) / 1e6, 1),
-            "load_ms": round(raw.get("load_duration", 0) / 1e6, 1),
-            "done_reason": raw.get("done_reason", ""),
-            "api": "ollama",
-        }
-        return str(raw.get("message", {}).get("content", "")), telemetry
+        return str(raw.get("message", {}).get("content", "")), _ollama_telemetry(raw)
     raw = _post(f"{endpoint}/chat/completions", payload, timeout_s)
     _note_used(api, endpoint, payload)
     usage = raw.get("usage", {}) or {}

@@ -29,7 +29,10 @@ def _plan(class_name, method, digest, signature):
         "instruction": (
             f"Write the replacement Python body of {class_name}.{method}. Its fixed declaration is {signature}\n"
             "Return a JSON object with a single string field named body. Include the statements of this one method, "
-            "with indentation for nested blocks. Other methods stay available to call."
+            "with indentation for nested blocks. Other methods stay available to call. "
+            "Local helper functions may be defined lexically inside the body; nested imports and classes are refused. "
+            "To use a module import, supply exactly one wrapper def with the fixed declaration, preceded only by "
+            "top-level import statements; the ordinary import policy still decides whether they are admitted."
         ),
     }
 
@@ -116,6 +119,16 @@ def _refusal(code, detail):
     return {"outcome": "refused", "code": "construction:" + code, "detail": detail}
 
 
+def _fixed_wrapper(node, plan):
+    return (
+        isinstance(node, ast.FunctionDef)
+        and not node.decorator_list
+        and not node.type_params
+        and not node.type_comment
+        and interface_shape._signature(node) == plan["signature"]
+    )
+
+
 def render(reply, plan):
     try:
         data = json.loads(
@@ -130,6 +143,7 @@ def render(reply, plan):
         body = textwrap.dedent(data["body"].strip("\r\n"))
         body = textwrap.dedent(_unfence(body, {"", "py", "python"}))
         tree = ast.parse(body, type_comments=True)
+        expected = ast.parse(plan["signature"] + "\n    pass").body[0]
     except (
         AttributeError,
         TypeError,
@@ -140,42 +154,45 @@ def render(reply, plan):
         return _refusal("reply", str(error))
     if not tree.body or tree.type_ignores:
         return _refusal("body", "The body needs executable Python statements.")
-    if len(tree.body) == 1 and isinstance(tree.body[0], ast.FunctionDef):
-        offered = tree.body[0]
-        if (
-            offered.decorator_list
-            or offered.type_params
-            or offered.type_comment
-            or interface_shape._signature(offered) != plan["signature"]
-        ):
+    top = tree.body
+    import_types = (ast.Import, ast.ImportFrom)
+    definitions = (ast.FunctionDef, ast.AsyncFunctionDef)
+    if not isinstance(expected, ast.FunctionDef):
+        return _refusal("signature", plan["signature"])
+    imports = []
+    statements = top
+    standalone = [node for node in top if not isinstance(node, import_types)]
+    if (
+        any(isinstance(node, definitions) and node.name == expected.name for node in top)
+        or (len(standalone) == 1 and isinstance(standalone[0], definitions))
+    ):
+        wrapper = standalone[0]
+        if len(standalone) != 1 or wrapper is not top[-1]:
+            return _refusal(
+                "wrapper",
+                "Supply imports followed by exactly one wrapper " + plan["signature"],
+            )
+        if not isinstance(wrapper, ast.FunctionDef) or not _fixed_wrapper(wrapper, plan):
             return _refusal("signature", plan["signature"])
-        statements = offered.body
-    else:
-        statements = tree.body
+        imports, statements = top[:-1], wrapper.body
+    # Local functions keep their lexical bindings. The ordinary patch checker
+    # checks the rendered method and any proposed module import together.
     if any(
-        isinstance(
-            n,
-            (
-                ast.ClassDef,
-                ast.FunctionDef,
-                ast.AsyncFunctionDef,
-                ast.Import,
-                ast.ImportFrom,
-            ),
-        )
+        isinstance(n, (ast.ClassDef, ast.Import, ast.ImportFrom))
         for stmt in statements
         for n in ast.walk(stmt)
     ):
         return _refusal(
             "declaration",
-            "Supply statements for the named method without declarations or imports.",
+            "Supply statements for the named method without nested classes or imports.",
         )
     if breaches := contract._policy_breaches(statements):
         return _refusal("body_policy", breaches[0])
     try:
-        fixed = ast.parse(plan["signature"] + "\n    pass").body[0]
-        fixed.body = statements
-        source = ast.unparse(fixed) + "\n"
+        expected.body = statements
+        module = ast.Module(body=[*imports, expected], type_ignores=[])
+        ast.fix_missing_locations(module)
+        source = ast.unparse(module) + "\n"
         compile(source, "<method-proposal>", "exec", dont_inherit=True)
     except (SyntaxError, ValueError, RecursionError) as error:
         return _refusal("body", str(error))

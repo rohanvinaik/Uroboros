@@ -26,6 +26,7 @@ from . import (
     interface_transition,
     model,
     receiver_inquiry,
+    receiver_output,
     receiver_repair_move,
     receiver_specification,
     state_contract,
@@ -433,6 +434,37 @@ def _coverage(folder, plan, spec, shape, semantics, source, python, observer, pa
     return record, measured, None, None
 
 
+def _repetition_evidence(raw, telemetry):
+    """Return (evidence, basis) of exact output repetition, or (None, None).
+
+    A local stream observation comes first. A returned backend length reply
+    also supplies exact content bytes for a suffix comparison."""
+    trusted = telemetry.get("receiver_output") if isinstance(telemetry, dict) else None
+    if (
+        isinstance(trusted, dict)
+        and trusted.get("code") == "receiver:exact_output_repetition"
+        and telemetry.get("done_reason") is None
+    ):
+        return trusted, "stream"
+    if isinstance(telemetry, dict) and telemetry.get("done_reason") == "length":
+        measured = receiver_output.repetition(raw)
+        if isinstance(measured, dict) and measured.get("code") == "receiver:exact_output_repetition":
+            return {**measured, "channel": "content"}, "raw_suffix"
+    return None, None
+
+
+def _after_repetition(start, shape, measured, construction, tried_scopes, digest):
+    proposed = receiver_repair_move.prepare(start, shape, measured, tried_scopes)
+    if proposed is None and construction is None:
+        proposed = receiver_repair_move.prepare_patch_reissue(start, shape, "interface:reply_repetition")
+    if proposed is None:
+        return None
+    names = set(proposed["scope"])
+    if any(source == digest and set(scope) == names for source, scope in tried_scopes):
+        return None
+    return proposed
+
+
 def _allowance_key(frozen, digest, construction):
     scope = tuple(construction.get("scope") or [construction["method"]]) if construction else ()
     return (frozen, digest, scope)
@@ -600,13 +632,58 @@ def run(folder, result, model_key, chat, attempts, python):
         try:
             raw, telemetry = (chat or model.chat)(endpoint, payload, sizing["timeout_seconds"], api)
         except (model.TransportError, TimeoutError, OSError) as exc:
-            entry.update(code="interface:transport_unavailable", detail=str(exc))
+            entry.update(
+                code="interface:transport_unavailable",
+                detail=str(exc),
+                counters={"wire_attempts": i, "incomplete_replies": incomplete, "completed_replies": completed},
+            )
             _save(directory / "decision.json", entry)
             return _failure(result, entry["code"], entry["detail"])
         (directory / "reply.txt").write_text(raw)
         entry["telemetry"] = telemetry
         used_key = _allowance_key(frozen, digest, construction)
         used_limit = sizing["write_budget"]["num_predict"]
+        repetition, repetition_basis = _repetition_evidence(raw, telemetry)
+        if repetition is not None:
+            incomplete += 1
+            disposition = {"previous_allowance": used_limit, "source": "receiver_output", "basis": repetition_basis}
+            counters = {"wire_attempts": i, "incomplete_replies": incomplete, "completed_replies": completed}
+            entry.update(
+                code="interface:reply_repetition",
+                detail=None,
+                behavioral_observation=None,
+                evidence=repetition,
+                disposition=disposition,
+                counters=counters,
+            )
+            previous_limit = previous_telemetry = None
+            pending_key = None
+            room = incomplete <= attempts and i < wire_limit
+            moved = (
+                _after_repetition(start, shape, current_measurement, construction, tried_scopes, digest)
+                if room else None
+            )
+            if moved is None:
+                entry["next_action"] = "stop_for_reply_repetition"
+                why = "no_alternative_form" if room else "wire_budget"
+                disposition["why"] = why
+                _save(directory / "decision.json", entry)
+                return _failure(
+                    result, "interface:reply_repetition_exhausted",
+                    {"incumbent": digest, "observations_passed": len(passed), **counters, "why": why},
+                )
+            construction = moved
+            entry["next_action"] = "reissue_scoped_after_repetition"
+            entry["repetition_reissue"] = {
+                "scope": list(moved["scope"]),
+                "cause": "interface:reply_repetition",
+                "source_sha256": digest,
+                "behavior_basis": frozen,
+                "warrant": moved["warrant"],
+            }
+            feedback = behavioral_feedback + "\nThe previous output repeated before completion. Fill only the scoped cells."
+            _save(directory / "decision.json", entry)
+            continue
         previous_limit = previous_telemetry = None
         pending_key = None
         if telemetry.get("done_reason") == "length" or used_key in floors:
@@ -664,6 +741,9 @@ def run(folder, result, model_key, chat, attempts, python):
                         "source_sha256": digest,
                         "basis": frozen,
                     }
+            elif patch["code"] in {"construction:declaration", "construction:signature", "construction:wrapper"}:
+                entry["reissue_scoped_cell"] = patch
+                entry["next_action"] = "reissue_scoped_cell"
             elif construction.get("warrant", {}).get("basis", {}).get("type") != "patch_form_only":
                 construction = None
         else:

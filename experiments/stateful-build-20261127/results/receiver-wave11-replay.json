@@ -1,0 +1,306 @@
+{
+  "archive_revision": "3dfaf97",
+  "source_archive": "experiments/corpus-20261128-wave11-retest-3dfaf97/runs",
+  "archived_doc_store_transport": {
+    "code": "interface:transport_unavailable",
+    "reply_present": false
+  },
+  "withheld_replays": [
+    {
+      "case": "05-doc-store-L4",
+      "archive_cutoff": 2,
+      "recorded_code": "interface:reply_incomplete",
+      "receipt": ".detective/campaigns/complete-project-build-20261127/wave11-closed-replay-01/05-doc-store-L4/build.json",
+      "attempts": [
+        {
+          "n": 1,
+          "code": "interface:observed",
+          "action": "inspect_missing_observation",
+          "baseline": "42281b78ea79677996ef185182ebe53fbbdce7ec0c7c420891004c5aa361c4bf",
+          "candidate": "74c6a03131e667cade1c20a7eee6b4eed8daf8b261bfee5d4c577e9c03f6d5f4",
+          "selected": true,
+          "gained": 26,
+          "lost": 0,
+          "scope": [],
+          "grant": 16384,
+          "evidence": null,
+          "transition": "interface:probe_unobserved"
+        },
+        {
+          "n": 2,
+          "code": "interface:reply_repetition",
+          "action": "reissue_scoped_after_repetition",
+          "baseline": "74c6a03131e667cade1c20a7eee6b4eed8daf8b261bfee5d4c577e9c03f6d5f4",
+          "candidate": null,
+          "selected": null,
+          "gained": 0,
+          "lost": 0,
+          "scope": [],
+          "grant": 16384,
+          "evidence": {
+            "code": "receiver:exact_output_repetition",
+            "period_bytes": 2227,
+            "copies": 24,
+            "repeated_bytes": 53448,
+            "block_sha256": "38974104e2037a1213bcbb3e1134b1922e9a3696bd0defe771a2cc4ebfb882d0",
+            "channel": "content"
+          },
+          "transition": null
+        },
+        {
+          "n": 3,
+          "code": "interface:transport_unavailable",
+          "action": null,
+          "baseline": "74c6a03131e667cade1c20a7eee6b4eed8daf8b261bfee5d4c577e9c03f6d5f4",
+          "candidate": null,
+          "selected": null,
+          "gained": 0,
+          "lost": 0,
+          "scope": [
+            "snapshot",
+            "tag",
+            "put_at",
+            "restore",
+            "get_at",
+            "by_tag"
+          ],
+          "grant": 16384,
+          "evidence": null,
+          "transition": null
+        }
+      ],
+      "outcome": "refused",
+      "residuals": [
+        {
+          "code": "interface:transport_unavailable",
+          "detail": "withheld replay boundary"
+        }
+      ]
+    },
+    {
+      "case": "08-graph-scc",
+      "archive_cutoff": 6,
+      "recorded_code": "construction:declaration",
+      "receipt": ".detective/campaigns/complete-project-build-20261127/wave11-closed-replay-01/08-graph-scc/build.json",
+      "attempts": [
+        {
+          "n": 1,
+          "code": "interface:observed",
+          "action": "retain_progress",
+          "baseline": "56a325ca6ad7c628a650bf2646e9fe56aa8c5c0c4ef1b8c5fa21740ebd7acf21",
+          "candidate": "2b93a8f2d68019ceb1747a5ac1b3f084b2a76271beee89067f74e67afb6fd9ee",
+          "selected": true,
+          "gained": 7,
+          "lost": 0,
+          "scope": [],
+          "grant": 16384,
+          "evidence": null,
+          "transition": "interface:probe_gain"
+        },
+        {
+          "n": 2,
+          "code": "interface:observed",
+          "action": "reconsider_transition",
+          "baseline": "2b93a8f2d68019ceb1747a5ac1b3f084b2a76271beee89067f74e67afb6fd9ee",
+          "candidate": "5020db7b96b5ecdeb336afc1a0da240840176d63cd33d8bb0190bd07c69234f3",
+          "selected": true,
+          "gained": 0,
+          "lost": 0,
+          "scope": [],
+          "grant": 16384,
+          "evidence": null,
+          "transition": "interface:probe_no_change"
+        },
+        {
+          "n": 3,
+          "code": "interface:observed",
+          "action": "reconsider_transition",
+          "baseline": "5020db7b96b5ecdeb336afc1a0da240840176d63cd33d8bb0190bd07c69234f3",
+          "candidate": "bbddf73eeed82e6345724e5be5c4ea915542a1ec86e98cf64b31d9a5b7da3d86",
+          "selected": true,
+          "gained": 0,
+          "lost": 0,
+          "scope": [],
+          "grant": 16384,
+          "evidence": null,
+          "transition": "interface:probe_no_change"
+        },
+        {
+          "n": 4,
+          "code": "interface:observed",
+          "action": "reconsider_transition",
+          "baseline": "bbddf73eeed82e6345724e5be5c4ea915542a1ec86e98cf64b31d9a5b7da3d86",
+          "candidate": "b83c4bbb4ff5cb983be0f2379861d6d1c819e0ff95740508fb7138bbfb3df2ad",
+          "selected": true,
+          "gained": 0,
+          "lost": 0,
+          "scope": [],
+          "grant": 16384,
+          "evidence": null,
+          "transition": "interface:probe_no_change"
+        },
+        {
+          "n": 5,
+          "code": "interface:observed",
+          "action": "construct_scoped_repair",
+          "baseline": "b83c4bbb4ff5cb983be0f2379861d6d1c819e0ff95740508fb7138bbfb3df2ad",
+          "candidate": "b83c4bbb4ff5cb983be0f2379861d6d1c819e0ff95740508fb7138bbfb3df2ad",
+          "selected": true,
+          "gained": 0,
+          "lost": 0,
+          "scope": [],
+          "grant": 16384,
+          "evidence": null,
+          "transition": "interface:probe_no_change"
+        },
+        {
+          "n": 6,
+          "code": "interface:observed",
+          "action": "deliver",
+          "baseline": "b83c4bbb4ff5cb983be0f2379861d6d1c819e0ff95740508fb7138bbfb3df2ad",
+          "candidate": "958b3658dca9f69d6129200bd36ae2bc7e58e71c4baff4a06fab5443956cab2a",
+          "selected": true,
+          "gained": 2,
+          "lost": 0,
+          "scope": [
+            "sccs",
+            "add_edge"
+          ],
+          "grant": 16384,
+          "evidence": null,
+          "transition": "interface:probe_gain"
+        }
+      ],
+      "outcome": "checked_histories",
+      "residuals": []
+    },
+    {
+      "case": "12-service-placement",
+      "archive_cutoff": 4,
+      "recorded_code": "construction:declaration",
+      "receipt": ".detective/campaigns/complete-project-build-20261127/wave11-closed-replay-01/12-service-placement/build.json",
+      "attempts": [
+        {
+          "n": 1,
+          "code": "interface:observed",
+          "action": "retain_progress",
+          "baseline": "fcf359d560af69e664a99f9b4218a35d5d9b112f3d3b6547b4fac0272c331ecb",
+          "candidate": "bd0cc2f4f89d8987d6891537c88d8cacc375f887e0e6f17b6a5d602c3acec239",
+          "selected": true,
+          "gained": 7,
+          "lost": 0,
+          "scope": [],
+          "grant": 16384,
+          "evidence": null,
+          "transition": "interface:probe_gain"
+        },
+        {
+          "n": 2,
+          "code": "interface:observed",
+          "action": "reconsider_transition",
+          "baseline": "bd0cc2f4f89d8987d6891537c88d8cacc375f887e0e6f17b6a5d602c3acec239",
+          "candidate": "b81c0a7b907de68af56e5668b4c64e55c832e6ef8aa98c573b04e90164d14387",
+          "selected": true,
+          "gained": 0,
+          "lost": 0,
+          "scope": [],
+          "grant": 16384,
+          "evidence": null,
+          "transition": "interface:probe_no_change"
+        },
+        {
+          "n": 3,
+          "code": "interface:observed",
+          "action": "construct_scoped_repair",
+          "baseline": "b81c0a7b907de68af56e5668b4c64e55c832e6ef8aa98c573b04e90164d14387",
+          "candidate": "b81c0a7b907de68af56e5668b4c64e55c832e6ef8aa98c573b04e90164d14387",
+          "selected": true,
+          "gained": 0,
+          "lost": 0,
+          "scope": [],
+          "grant": 16384,
+          "evidence": null,
+          "transition": "interface:probe_no_change"
+        },
+        {
+          "n": 4,
+          "code": "interface:observed",
+          "action": "stop_for_repair_stall",
+          "baseline": "b81c0a7b907de68af56e5668b4c64e55c832e6ef8aa98c573b04e90164d14387",
+          "candidate": "b81c0a7b907de68af56e5668b4c64e55c832e6ef8aa98c573b04e90164d14387",
+          "selected": true,
+          "gained": 0,
+          "lost": 0,
+          "scope": [
+            "place",
+            "anti_affinity",
+            "co_locate",
+            "add_service",
+            "add_host"
+          ],
+          "grant": 16384,
+          "evidence": null,
+          "transition": "interface:probe_no_change"
+        }
+      ],
+      "outcome": "refused",
+      "residuals": [
+        {
+          "code": "interface:repair_stalled",
+          "detail": {
+            "last_baseline": ".detective/campaigns/complete-project-build-20261127/wave11-closed-replay-01/12-service-placement/attempt_04/candidate/placement.py",
+            "observations_passed": 7
+          }
+        }
+      ]
+    }
+  ],
+  "live_doc_store_build": {
+    "outcome": "checked_histories",
+    "exit": 0,
+    "residuals": [],
+    "attempts": [
+      {
+        "n": 1,
+        "code": "interface:observed",
+        "action": "deliver",
+        "grant": 16384,
+        "stream": true,
+        "scope": [],
+        "gained": 33,
+        "lost": 0,
+        "evidence": null,
+        "telemetry": {
+          "prompt_tokens": 3832,
+          "output_tokens": 1409,
+          "eval_ms": 31109.6,
+          "total_ms": 37242.6,
+          "load_ms": 1343.9,
+          "done_reason": "stop",
+          "api": "ollama"
+        }
+      }
+    ]
+  },
+  "live_archived_request_reissued": {
+    "archive_request_sha256": "5e6c5800db60964b87ae38f32568cc58976ee4dae65f141f1252482eecc2e5ba",
+    "changed_fields": [
+      "stream"
+    ],
+    "grant": 16384,
+    "elapsed_seconds": 137.98,
+    "observed_reply_bytes": 20069,
+    "telemetry": {
+      "api": "ollama",
+      "receiver_output": {
+        "code": "receiver:exact_output_repetition",
+        "period_bytes": 2227,
+        "copies": 4,
+        "repeated_bytes": 8908,
+        "block_sha256": "ffe64ff0b274d25177c680102944f0b4e76b42004a951af834df25dbdf75eb42",
+        "channel": "content"
+      }
+    },
+    "exact_prefix_of_archived_reply": true
+  }
+}
