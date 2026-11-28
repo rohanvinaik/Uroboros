@@ -86,6 +86,191 @@ def test_rejected_source_repeat_scopes_repair_to_the_retained_measurement(tmp_pa
     assert resolved["selected"] and not resolved["lost"]
 
 
+SHELF = """class LoanShelf:
+    def __init__(self):
+        self.kits = {'camera'}
+    def check_out(self, kit):
+        if kit not in self.kits:
+            return False
+        self.kits.remove(kit)
+        return True
+    def put_back(self, kit):
+        if kit in self.kits:
+            return False
+        return False
+    def is_available(self, kit):
+        return kit in self.kits
+"""
+SHELF_PROSE = """is_available("camera") returns True
+check_out("camera") returns True
+is_available("camera") returns False
+put_back("camera") returns True
+is_available("camera") returns True
+
+put_back("alien") returns False
+put_back("camera") returns False"""
+ONE_SIDED_RETURN = (
+    "def put_back(self, kit):\n"
+    "    if kit in self.kits:\n"
+    "        return False\n"
+    "    self.kits.add(kit)\n"
+    "    return True"
+)
+
+
+@pytest.mark.parametrize("linked_initializer", [True, False], ids=["linked", "unrelated"])
+def test_repeated_mixed_return_opens_only_a_linked_initializer(tmp_path, linked_initializer):
+    if detective.sandbox_state() != "sandboxed":
+        pytest.skip("requires candidate isolation")
+    shelf = SHELF
+    one_sided = ONE_SIDED_RETURN
+    scope = ["put_back", "check_out", "is_available"]
+    if linked_initializer:
+        scope.append("__init__")
+    else:
+        # Same checkout-to-return provenance, but checkout initializes the field.
+        seed = "if not hasattr(self, 'kits'):\n            self.kits = {'camera'}\n        "
+        shelf = (shelf.replace("self.kits = {'camera'}", "self.audit = []")
+                 .replace("if kit not in self.kits:", seed + "if kit not in self.kits:")
+                 .replace("if kit in self.kits:", "if hasattr(self, 'kits') and kit in self.kits:")
+                 .replace("return kit in self.kits", "return kit in self.kits if hasattr(self, 'kits') else kit == 'camera'"))
+        one_sided = one_sided.replace(
+            "    if kit in self.kits:",
+            "    if not hasattr(self, 'kits'):\n        self.kits = {'camera'}\n    if kit in self.kits:",
+        )
+    spec = {
+        "path": "shelf.py",
+        "prose": SHELF_PROSE,
+        "interface": {"source": shelf, "starter": shelf, "module": None},
+    }
+    payloads = []
+
+    def writer(_endpoint, payload, _timeout, _api):
+        payloads.append(payload)
+        if len(payloads) <= 2:
+            assert "format" not in payload
+            return one_sided, {}
+        assert len(payloads) == 3
+        assert payload["format"] == {
+            "type": "object",
+            "properties": {name: {"type": "string", "minLength": 1} for name in scope},
+            "additionalProperties": False,
+            "minProperties": 1,
+        }
+        prompt = payload["messages"][-1]["content"]
+        assert shelf in prompt  # The editable module is not the rolled-back draft.
+        assert "Retained source gave {'return': False}. Rejected edit gave {'return': True}." in prompt
+        assert "put_back('camera') requires {'return': True}" in prompt
+        assert "put_back('alien') requires {'return': False}" in prompt
+        assert "Rolled back. Observations below concern this attempted edit" not in prompt
+        if not linked_initializer:
+            return json.dumps({"put_back": (
+                "if kit != 'camera' or not hasattr(self, 'kits') or kit in self.kits:\n"
+                "    return False\n"
+                "self.kits.add(kit)\n"
+                "return True"
+            )}), {}
+        return json.dumps({
+            "__init__": "self.kits = {'camera'}\nself.catalog = frozenset(self.kits)",
+            "put_back": (
+                "if kit not in self.catalog or kit in self.kits:\n"
+                "    return False\n"
+                "self.kits.add(kit)\n"
+                "return True"
+            ),
+        }), {}
+
+    dest = tmp_path / "shelf_run"
+    result = build.build(spec, dest, "qwen3.5-4b", chat=writer, interface_attempts=3)
+    assert result["outcome"] == "checked_histories", result["residuals"]
+    first, repeat, resolved = result["attempts"]
+    assert first["selected"] is repeat["selected"] is False
+    assert first["candidate"] == repeat["candidate"] != first["baseline"]
+    assert first["baseline"] == repeat["baseline"] == resolved["baseline"]
+    assert first["transition"]["code"] == repeat["transition"]["code"] == "interface:probe_mixed"
+    assert first["experiment"]["code"] == repeat["experiment"]["code"] == "interface:probe_unsupported_scope"
+    assert first["gained"] == repeat["gained"] == ["history:0:3", "history:0:4"]
+    assert first["lost"] == repeat["lost"] == ["history:1:0"]
+    assert "repair_move" not in first
+    move = repeat["repair_move"]
+    assert move["scope"] == resolved["construction"]["scope"] == scope
+    assert move["source_sha256"] == resolved["baseline"]
+    assert move["repeated_rejection"] == {"prior_attempt": 1, "candidate_sha256": first["candidate"]}
+    warrant = move["warrant"]
+    contrast = warrant["state_contrast"]
+    assert warrant["standing"] == "advisory"
+    assert "Closing one side does not discharge the other" in contrast["uncertainty"]
+    transition = repeat["transition"]
+    assert contrast["behavior_basis"] == move["basis"] == transition["basis"] == transition["candidate_basis"]
+    assert contrast["incumbent"] == {
+        "source_sha256": repeat["baseline"], "observation_sha256": transition["baseline_observation"],
+    }
+    assert contrast["candidate"] == {
+        "source_sha256": repeat["candidate"], "observation_sha256": transition["candidate_observation"],
+    }
+    assert contrast["opposed"] == [{"method": "put_back", "gained": ["history:0:3"], "lost": ["history:1:0"]}]
+    known, unknown = contrast["histories"]
+    assert known["history"] == 0 and unknown["history"] == 1
+    assert known["steps"][1]["method"] == "check_out"
+    assert known["steps"][3]["args"] == ["camera"] and known["steps"][3]["expect"] == {"return": True}
+    assert unknown["steps"][0]["args"] == ["alien"] and unknown["steps"][0]["expect"] == {"return": False}
+    assert contrast["gained"] == [
+        {"id": f"history:0:{step}", "history": 0, "step": step, "method": method,
+         "before": {"status": "contradicted", "observed": {"return": False}},
+         "after": {"status": "passed", "observed": {"return": True}}}
+        for step, method in [(3, "put_back"), (4, "is_available")]
+    ]
+    assert contrast["lost"] == [
+        {"id": "history:1:0", "history": 1, "step": 0, "method": "put_back",
+         "before": {"status": "passed", "observed": {"return": False}},
+         "after": {"status": "contradicted", "observed": {"return": True}}},
+    ]
+    link, = [w for w in warrant["witnesses"] if w["observer"] == "history:0:3"]
+    assert (link["id"], link["decisive"]) == ("history:0:1", ["kits"])
+    if linked_initializer:
+        assert contrast["initializer"] == {"method": "__init__", "links": [link]}
+        assert set(resolved["methods"]) == {"__init__", "put_back"}
+    else:
+        assert "initializer" not in contrast
+        assert resolved["methods"] == ["put_back"]
+    assert resolved["selected"] and resolved["lost"] == []
+    final = json.loads((dest / "attempt_03" / "candidate" / "observations.json").read_text())
+    assert {row["id"]: row["status"] for row in final["rows"]} == {
+        f"history:{h}:{s}": "passed" for h, count in enumerate((5, 2)) for s in range(count)
+    }
+
+
+def test_mixed_repeat_without_same_method_conflict_keeps_original_scope(tmp_path):
+    if detective.sandbox_state() != "sandboxed":
+        pytest.skip("requires candidate isolation")
+    shelf = SHELF + "    def contains(self, kit):\n        return kit in self.kits\n"
+    spec = {
+        "path": "shelf.py",
+        "prose": SHELF_PROSE.replace('put_back("alien") returns False',
+                                    'put_back("alien") returns False\ncontains("alien") returns False'),
+        "interface": {"source": shelf, "starter": shelf, "module": None},
+    }
+    prompts = []
+
+    def writer(_endpoint, payload, _timeout, _api):
+        prompts.append(payload)
+        if len(prompts) < 3:
+            return ONE_SIDED_RETURN.replace("return True", 'return kit == "camera"'), {}
+        assert list(payload["format"]["properties"]) == ["put_back", "check_out", "is_available"]
+        return json.dumps({"put_back": ONE_SIDED_RETURN.split("\n", 1)[1].replace(
+            "if kit in self.kits:", 'if kit != "camera" or kit in self.kits:',
+        )}), {}
+
+    result = build.build(spec, tmp_path / "no_contrast", "qwen3.5-4b", chat=writer, interface_attempts=3)
+    assert result["outcome"] == "checked_histories", result["residuals"]
+    first, repeat, resolved = result["attempts"]
+    assert first["candidate"] == repeat["candidate"] and not first["selected"] and not repeat["selected"]
+    assert repeat["transition"]["code"] == "interface:probe_mixed"
+    assert repeat["transition"]["lost"] == ["history:1:1"]  # contains, not put_back
+    assert "state_contrast" not in repeat["repair_move"]["warrant"]
+    assert resolved["selected"] and not resolved["lost"]
+
+
 def test_source_findings_reach_subsequent_writer_and_never_replace_behavior(tmp_path):
     prompts = []
 

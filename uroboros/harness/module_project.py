@@ -10,13 +10,17 @@ An unsealed attempt spends its slot and is preserved as interrupted. An optional
 semantic_file pins the authored frame byte for byte in the checkpoint. Successful
 semantic delivery additionally requires fresh sandboxed probes of the assembled
 public callable, including on restore. External acceptance is measured separately
-from controller completion.
+from controller completion. revise_diagnostic checks a separate guard-only
+revision using a read-only sealed parent and issues a revision receipt, not a
+restorable checkpoint.
 """
 
 from __future__ import annotations
 
+import fcntl
 import json
 from pathlib import Path
+from tempfile import TemporaryDirectory
 
 from . import (
     contract,
@@ -253,7 +257,7 @@ def _seal(root, state, folder, report):
     project._save(root / "project.json", state)
 
 
-def _check_delivery(folder, report, basis, memory, *, semantic_frame=None):
+def _check_delivery(folder, report, basis, memory, *, semantic_frame=None, observations=None):
     """A report's own status cannot supply missing selection or integration."""
     from . import module_layout
 
@@ -317,6 +321,8 @@ def _check_delivery(folder, report, basis, memory, *, semantic_frame=None):
         if not project._same(report.get("semantic"), stored):
             raise ValueError("project:semantic_evidence_changed")
         verified = _semantic_receipt(semantic_frame, unit, translation["cli"], delivery, files)
+        if observations is not None:
+            observations["semantic"] = verified
         if verified["code"] == "project:semantic_observation_unavailable":
             raise ValueError(verified["code"])
         if verified["code"] != "project:semantic_checked" or not project._same(stored, verified):
@@ -334,7 +340,7 @@ def _finalized(folder, translation):
     return {"unit": unit, "digest": project._hash(path), "cli": translation["cli"], "design": folder.name}
 
 
-def _check_comparison(folder, report, history, parent, memory, budget):
+def _check_comparison(folder, report, history, parent, memory, budget, *, observations=None):
     translation = report.get("translation", {})
     ready = translation.get("code") == "project:ready"
     current = _finalized(folder, translation) if ready else None
@@ -348,6 +354,8 @@ def _check_comparison(folder, report, history, parent, memory, budget):
     if not project._same(stored, receipt):
         raise ValueError("project:design_learning_evidence_changed")
     comparison, ledger = _comparison(folder, history, parent, current["unit"], current["cli"], memory, budget)
+    if observations is not None:
+        observations["design_comparison"] = comparison
     if (comparison["code"] == "project:design_sandbox_unavailable" and isinstance(stored, dict)
             and stored.get("code") != comparison["code"]):
         raise ValueError("project:design_restore_observer_unavailable")
@@ -373,7 +381,7 @@ def _check_comparison(folder, report, history, parent, memory, budget):
     return parent, budget - comparison["questions_used"]
 
 
-def _restore(root, basis, *, semantic_frame=None):
+def _restore(root, basis, *, semantic_frame=None, observations=None):
     state = project._load(project._local(root, "project.json"))
     if not isinstance(state, dict) or set(state) != {"format", "root", "basis", "sealed", "running"} or state["format"] != FORMAT:
         raise ValueError("project:checkpoint_invalid")
@@ -405,11 +413,12 @@ def _restore(root, basis, *, semantic_frame=None):
         if (report.get("code") != "project:interrupted"
                 and report.get("translation", {}).get("organization") != basis.get("organization")):
             raise ValueError("project:checkpoint_organization_changed")
-        parent, budget = _check_comparison(attempt, report, reports, parent, memory, budget)
+        observed = observations.setdefault(name, {}) if observations is not None else None
+        parent, budget = _check_comparison(attempt, report, reports, parent, memory, budget, observations=observed)
         if report.get("design_memory"):
             memory = project._local(attempt, report["design_memory"])
         if report["outcome"] == "done":
-            _check_delivery(attempt, report, basis, memory, semantic_frame=semantic_frame)
+            _check_delivery(attempt, report, basis, memory, semantic_frame=semantic_frame, observations=observed)
         elif report.get("code") == "project:checked" or "delivery" in report:
             raise ValueError("project:checkpoint_invalid")
         if report.get("memory"):
@@ -599,6 +608,296 @@ def _read_semantic(path):
     # Reject non-finite numbers (including overflowed exponents) and surrogates.
     json.dumps(frame, ensure_ascii=False, allow_nan=False).encode("utf-8")
     return data, frame
+
+
+class _DiagnosticStop(ValueError):
+    def __init__(self, code, detail=None, *, outcome="refused"):
+        super().__init__(detail or code)
+        self.code = "project:diagnostic_" + code
+        self.outcome = outcome
+
+
+def _diagnostic_change(path):
+    def unique(pairs):
+        fields = dict(pairs)
+        if len(fields) != len(pairs):
+            raise ValueError("duplicate diagnostic field")
+        return fields
+
+    try:
+        if not path.exists() and not path.is_symlink():
+            raise _DiagnosticStop("change_missing")
+        if path.is_symlink() or not path.is_file():
+            raise ValueError("expected a regular diagnostic change file")
+        raw = path.read_bytes()
+        change = json.loads(raw.decode("utf-8"), object_pairs_hook=unique)
+        if not isinstance(change, dict) or not change or change.keys() - {"error_text", "error_exit"}:
+            raise ValueError("expected one or both of error_text and error_exit")
+        if "error_text" in change:
+            text = change["error_text"]
+            if not isinstance(text, str) or not 1 <= len(text) <= 500 or text.splitlines() != [text]:
+                raise ValueError("error_text must be nonempty single-line text of at most 500 characters")
+            text.encode("utf-8")
+        if "error_exit" in change and (type(change["error_exit"]) is not int or not 1 <= change["error_exit"] <= 125):
+            raise ValueError("error_exit must be an integer from 1 to 125")
+    except _DiagnosticStop:
+        raise
+    except (OSError, ValueError, RecursionError) as exc:
+        raise _DiagnosticStop("change_invalid", str(exc)) from exc
+    return raw, change
+
+
+def _diagnostic_basis(root, held):
+    """Recompute the normal basis from the saved inputs and exact recorded options."""
+    opts = held["options"]
+    keys = {"ceiling", "inquiry_budget", "learning_budget", "repair_render", "taste", "source_expressions"}
+    model, budget = held["model"], held["design_budget"]
+    if (not isinstance(opts, dict) or opts.keys() != keys or type(held["project_guidance"]) is not bool
+            or not project._options_ok(model, budget, False, **opts)):
+        raise ValueError("project:checkpoint_invalid")
+
+    def optional(name):
+        path = root / name
+        return project._local(root, name) if path.exists() or path.is_symlink() else None
+
+    brief = project._local(root, "brief.txt").read_bytes()
+    text = brief.decode("utf-8")
+    if not text.strip() or len(text) > 64000:
+        raise ValueError("project:brief")
+    memory = optional("memory.json")
+    initial = memory.read_bytes() if memory is not None else None
+    if initial is not None:
+        learning.validate(json.loads(initial))
+    basis = project._basis(brief, model, budget, opts, initial)
+    basis["project_guidance"] = held["project_guidance"]
+    if "target" in held:
+        # A historical placement is not authority to read or write that target.
+        target = held["target"]
+        if not isinstance(target, str) or not Path(target).is_absolute():
+            raise ValueError("project:checkpoint_invalid")
+        basis["target"] = target
+    org = optional("organization.json")
+    if org is not None:
+        basis["organization"] = project_organization.decode(org.read_bytes())
+    path = optional("semantic-contract.json")
+    frame = None
+    if path is not None:
+        raw, frame = _read_semantic(path)
+        basis["semantic"] = _sha(raw)
+    return basis, frame
+
+
+def _diagnostic_parent(root, record):
+    checkpoint = project._local(root, "project.json")
+    checkpoint_bytes = checkpoint.read_bytes()
+    saved = json.loads(checkpoint_bytes)
+    if not isinstance(saved, dict) or saved.get("format") != FORMAT:
+        raise ValueError("project:checkpoint_invalid")
+    basis, frame = _diagnostic_basis(root, saved["basis"])
+    state, reports = _restore(root, basis, semantic_frame=frame, observations=record["checks"]["restore"])
+    if project._hash(checkpoint) != _sha(checkpoint_bytes):
+        raise ValueError("project:checkpoint_evidence_changed")
+    if state["running"] is not None or not reports or reports[-1]["outcome"] != "done":
+        raise _DiagnosticStop("parent_unchecked")
+    report, entry = reports[-1], state["sealed"][-1]
+    design = project._local(root, entry["directory"], directory=True)
+
+    def sealed_bytes(relative):
+        data = project._local(design, relative).read_bytes()
+        if _sha(data) != entry["files"].get(relative):
+            raise ValueError("project:checkpoint_evidence_changed")
+        return data
+
+    translation = report["translation"]
+    selected = report["selected_unit"]
+    contract_path = selected + "/contract.json"
+    unit = json.loads(sealed_bytes(contract_path))
+    source_path = selected + "/" + unit["path"]
+    source = sealed_bytes(source_path).decode("utf-8")
+    files = {name: sealed_bytes("delivery/" + name) for name in report["assembly"]["files"]}
+    prior = None
+    for old_entry, old_report in zip(state["sealed"][:-1], reports[:-1], strict=True):
+        if old_report.get("translation", {}).get("code") == "project:ready":
+            old_design = project._local(root, old_entry["directory"], directory=True)
+            prior = _finalized(old_design, old_report["translation"])
+            if (prior["digest"] != old_entry["files"].get("contract.json")
+                    or not _same_interface(prior, _finalized(design, translation))):
+                raise ValueError("project:checkpoint_evidence_changed")
+            break
+    expected = {"design": prior["design"], "contract_sha256": prior["digest"]} if prior is not None else None
+    if not project._same(report.get("parent"), expected):
+        raise ValueError("project:checkpoint_evidence_changed")
+    record["parent"].update(checkpoint_sha256=_sha(checkpoint_bytes), basis=basis, design=design.name,
+                            report_sha256=entry["files"]["report.json"], summary=_summary(report),
+                            selected={"directory": selected, "contract": contract_path, "source": source_path,
+                                      "contract_sha256": entry["files"][contract_path],
+                                      "source_sha256": entry["files"][source_path]},
+                            delivery_files=report["assembly"]["files"], prior_public_contract=expected)
+    return report, unit, source, files, prior["unit"] if prior else None, frame
+
+
+_DIAGNOSTIC_UNOBSERVED = {"project:sandbox_unavailable", "project:integration_timeout",
+                         "project:semantic_observation_unavailable", "project:design_restore_observer_unavailable"}
+
+
+def _stable_integration(receipt, *, omit_diagnostic=False):
+    # Pytest output includes elapsed time. Bind the authored/derived cases and
+    # both exact public streams, but not timing in the internal test transcript.
+    stable = dict(receipt)
+    for key in stable.keys() & {"intent", "parent_intent"}:
+        row = stable[key]
+        if (not isinstance(row, dict) or row.keys() != {"exit", "stdout", "stderr"}
+                or type(row["exit"]) is not int or not all(isinstance(row[name], str) for name in ("stdout", "stderr"))):
+            raise ValueError("invalid integration test transcript")
+        stable[key] = row["exit"]
+    if omit_diagnostic:
+        stable.pop("command")
+        for key in stable.keys() & {"observations", "parent_observations"}:
+            stable[key] = [({k: v for k, v in row.items() if k != "command"} if row["case"]["kind"] == "raises" else row)
+                           for row in stable[key]]
+    return stable
+
+
+def _diagnostic_runtime(unit, layout, cli, delivery, prior, checks, name, failure):
+    try:
+        observed = project_integration.check(unit, layout, cli, delivery, parent=prior)
+    except OSError as exc:
+        checks[name] = {"code": "project:observer_launch_unavailable", "detail": str(exc)}
+        raise _DiagnosticStop("unobserved", checks[name]["code"], outcome="unobserved") from exc
+    checks[name] = observed
+    if observed.get("code") in _DIAGNOSTIC_UNOBSERVED:
+        raise _DiagnosticStop("unobserved", observed["code"], outcome="unobserved")
+    if observed.get("outcome") != "checked" or observed.get("code") != "project:integration_checked":
+        raise _DiagnosticStop(failure, observed.get("code"))
+    return observed
+
+
+def _check_diagnostic_revision(root, stage, change, record):
+    from . import module_layout
+
+    checks = record["checks"]
+    try:
+        lock = project._local(root, ".controller.lock")
+        with lock.open("rb") as lease:
+            fcntl.flock(lease, fcntl.LOCK_SH | fcntl.LOCK_NB)
+            report, unit, source, files, prior, frame = _diagnostic_parent(root, record)
+    except _DiagnosticStop:
+        raise
+    except BlockingIOError as exc:
+        raise _DiagnosticStop("parent_busy") from exc
+    except (OSError, TypeError, ValueError, KeyError, AttributeError, IndexError, RecursionError) as exc:
+        detail = str(exc)
+        if detail in _DIAGNOSTIC_UNOBSERVED:
+            raise _DiagnosticStop("unobserved", detail, outcome="unobserved") from exc
+        stale = detail.endswith("_changed") or detail == "design:artifact_missing"
+        raise _DiagnosticStop("parent_stale" if stale else "parent_invalid", detail) from exc
+    translation = report["translation"]
+    old, layout = translation["cli"], translation["layout"]
+    cli = {**old, **change}
+    record["cli"] = {"before": old, "after": cli}
+    if cli == old:
+        raise _DiagnosticStop("change_unchanged")
+    graph = module_layout.check_edges(unit, layout, old)
+    checks["parent_graph"] = graph
+    if graph["outcome"] != "ready" or graph["edges"] != report["assembly"].get("edges"):
+        raise _DiagnosticStop("parent_stale", "parent import edges changed")
+
+    # The old and new observers see private snapshots; the checked parent never
+    # becomes a work directory. Authenticate its old diagnostic before revising.
+    original = stage / "original"
+    original.mkdir()
+    for name, data in files.items():
+        (original / name).write_bytes(data)
+    before = _diagnostic_runtime(unit, layout, old, original, prior, checks, "parent_integration", "parent_stale")
+    try:
+        consistent = project._same(_stable_integration(report["integration"]), _stable_integration(before))
+    except (TypeError, AttributeError, ValueError) as exc:
+        raise _DiagnosticStop("parent_invalid", "invalid integration receipt") from exc
+    if not consistent:
+        raise _DiagnosticStop("parent_stale", "fresh integration disagrees with the stored public receipt")
+
+    candidate = stage / "candidate"
+    assembly = module_layout.materialize(unit, source, layout, cli, candidate)
+    checks["assembly"] = assembly
+    if assembly["outcome"] != "written":
+        raise _DiagnosticStop("checks_failed", assembly["code"])
+    command = cli["module"] + ".py"
+    old_guard, new_guard = (module_layout._main_guard(spec).encode("utf-8") for spec in (old, cli))
+    expected = dict(files)
+    if not files[command].endswith(old_guard):
+        raise _DiagnosticStop("parent_stale", "parent command guard changed")
+    expected[command] = files[command][:-len(old_guard)] + new_guard
+    hashes = {name: _sha(data) for name, data in expected.items()}
+    preserved = (assembly["edges"] == report["assembly"]["edges"] and assembly["files"] == hashes
+                 and _inventory(candidate) == hashes)
+    checks["preservation"] = {"guard_only": preserved, "expected_files": hashes}
+    if not preserved:
+        raise _DiagnosticStop("checks_failed", "non-diagnostic assembly changed")
+    after = _diagnostic_runtime(unit, layout, cli, candidate, prior, checks, "integration", "checks_failed")
+    same_public = project._same(_stable_integration(before, omit_diagnostic=True),
+                                _stable_integration(after, omit_diagnostic=True))
+    checks["preservation"]["public_observations"] = same_public
+    if not same_public:
+        raise _DiagnosticStop("checks_failed", "non-diagnostic public observations changed")
+    if frame is not None:
+        semantic = _semantic_receipt(frame, unit, cli, candidate, hashes)
+        checks["semantic"] = semantic
+        if semantic["code"] in _DIAGNOSTIC_UNOBSERVED:
+            raise _DiagnosticStop("unobserved", semantic["code"], outcome="unobserved")
+        if semantic["code"] != "project:semantic_checked":
+            raise _DiagnosticStop("checks_failed", semantic["code"])
+    if _inventory(candidate) != hashes:
+        raise _DiagnosticStop("checks_failed", "checked delivery changed")
+    record["delivery_files"] = hashes
+    return candidate
+
+
+def revise_diagnostic(parent, change_file, out):
+    """Check a guard-only change from a sealed prose project, with no model or placement."""
+    record = {"format": "uroboros.project-diagnostic-revision/1", "checks": {"restore": {}}}
+    receipt = None
+    try:
+        root = Path(parent).resolve()
+        destination = Path(out)
+        folder = destination.resolve()
+        if folder.is_relative_to(root) or destination.is_symlink():
+            raise _DiagnosticStop("out_unsafe")
+        raw, change = _diagnostic_change(Path(change_file))
+        if not root.exists():
+            raise _DiagnosticStop("parent_missing")
+        if not root.is_dir():
+            raise _DiagnosticStop("parent_invalid", "expected a prose project run directory")
+        if not (root / "project.json").exists() and not (root / "project.json").is_symlink():
+            raise _DiagnosticStop("parent_missing")
+        try:
+            folder.mkdir(parents=True, exist_ok=False)
+        except FileExistsError as exc:
+            raise _DiagnosticStop("out_exists") from exc
+        receipt = folder / "revision.json"
+        record.update(revision=str(receipt), parent={"root": str(root)},
+                      change={"file": "diagnostic.json", "sha256": _sha(raw), "fields": change})
+        (folder / "diagnostic.json").write_bytes(raw)
+        with TemporaryDirectory(prefix=".diagnostic-", dir=folder) as temp:
+            candidate = _check_diagnostic_revision(root, Path(temp), change, record)
+            delivery = folder / "delivery"
+            completed = {**record, "outcome": "done", "code": "project:diagnostic_revised", "delivery": str(delivery)}
+            candidate.rename(delivery)
+            try:
+                project._save(receipt, completed)
+            except OSError:
+                delivery.rename(candidate)
+                raise
+            return completed
+    except _DiagnosticStop as exc:
+        record.update(outcome=exc.outcome, code=exc.code, detail=str(exc))
+    except (OSError, ValueError, RuntimeError) as exc:
+        record.update(outcome="refused", code="project:diagnostic_unavailable", detail=str(exc))
+    if receipt is not None:
+        try:
+            project._save(receipt, record)
+        except OSError:
+            record.pop("revision", None)
+    return record
 
 
 def run(source, out, model_key, *, design_budget=2, resume=False, ceiling=2, inquiry_budget=2,

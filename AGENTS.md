@@ -6,6 +6,8 @@ As the operator, preserve the original prose and use the entry point that matche
 
 ## Run a brief
 
+Use the [operating decisions guide](docs/OPERATING_DECISIONS.md) to trace a hand-back from its checked basis to the next action. It covers framing dissent, open intent, unavailable measurements, checked conflicts and delivery. The worked everyday cases show how to read a v3 decision and its consequence.
+
 For a stress campaign, assign the family, split and condition before running the brief. Wrap the ordinary installed CLI with capture and preserve every outcome. Verify each bundle. Use the question view as the input to a replay and the outcome view for scoring after the decision. Keep fresh local inference, replay and scripted runs distinct. Record what actually reached the next decision and the basis on which the observer checked the selected source. [Corpus collection](docs/LEARNING_LAYER.md#operator-protocol-for-corpus-collection) · [Eleven-run pass](docs/LEARNING_LAYER.md#collect-the-sicp-centered-corpus)
 
 1. **Keep the request.** Save the original prose as `brief.txt`. You choose a Python filename, function names and a fresh output directory unless the person specified them. Ask in ordinary words when a missing choice changes externally observable behavior. A person can describe inputs, results, boundaries or failures in their own words; the operator supplies JSON, types, commands and paths.

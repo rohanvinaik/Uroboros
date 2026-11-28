@@ -337,6 +337,14 @@ def project(raw, files, roots, excluded, producer, events, add_event, load):
     for scope in sorted(roots):
         index.receiver(scope, events, add_event)
         index.module_plan(scope)
+        path = scope / "revision.json"
+        revision = index.object(path)
+        if revision and revision.get("format") == "uroboros.project-diagnostic-revision/1":
+            evidence = {"receipt": [_ref(path)]}
+            _fields(evidence, path, revision, {"contract": "change", "checked_action": "code"})
+            if "integration" in revision.get("checks", {}):
+                evidence["observation"] = [_ref(path, "/checks/integration")]
+            index.episode("project", scope, evidence)
     line_scopes = {*roots, *(root / "line" for root in roots)}
     project_scopes = {*roots, *(root / "project" for root in roots)}
     for (name, kind, _), event in sorted(events.items()):

@@ -1,6 +1,7 @@
 """Scoped receiver repair move: wire checked evidence into a bounded edit scope.
 
 prepare builds a single or group plan from an observed contradiction.
+prepare_rejected adds a checked contrast on a repeated rejection, when available.
 prepare_scope is the shared construction for a declared scope of existing methods.
 prepare_patch_reissue asks again for form-only patch failures.
 render validates a model reply and reuses method_construction.render.
@@ -11,7 +12,7 @@ import ast
 import hashlib
 import json
 
-from . import method_construction
+from . import interface_transition, method_construction
 
 MAX_SCOPE = 6
 STANDING = "advisory"
@@ -267,6 +268,216 @@ def prepare(source, shape, measured, tried_scopes):
         return prepare_scope(source, shape, scope, warrant=warrant)
     except (KeyError, TypeError, AttributeError, SyntaxError, ValueError, RecursionError):
         return None
+
+
+def _typed_json(value):
+    # Python equality conflates some distinct JSON inputs (e.g. True and 1).
+    return json.dumps(value, ensure_ascii=False, sort_keys=True, allow_nan=False)
+
+
+def _result(value):
+    return isinstance(value, dict) and (
+        set(value) == {"return"}
+        or (set(value) == {"raises"} and isinstance(value["raises"], str) and bool(value["raises"]))
+    )
+
+
+def _call_steps(receipt, histories):
+    """Join executed rows to the exact frozen calls, not just their row IDs."""
+    rows = {row["id"]: row for row in receipt["rows"] if not row["id"].startswith("test:")}
+    for h, history in enumerate(histories):
+        for s, step in enumerate(history["steps"]):
+            row = rows[f"history:{h}:{s}"]
+            observed = row["observed"]
+            if (
+                type(row["prefix_length"]) is not int
+                or row["prefix_length"] != s + 1
+                or _typed_json(row["step"]) != _typed_json(step)
+                or not _result(observed)
+            ):
+                return None
+            if "expect" not in step:
+                status = "unjudged" if "return" in observed else None
+            elif _result(step["expect"]):
+                status = "passed" if _typed_json(observed) == _typed_json(step["expect"]) else "contradicted"
+            else:
+                return None
+            if status is None or row["status"] != status:
+                return None
+    if len(rows) != sum(len(h["steps"]) for h in histories):
+        return None
+    return rows
+
+
+def _call_input(history, step):
+    return _typed_json({
+        "construct": history.get("construct", {"args": [], "kwargs": {}}),
+        "prefix": [
+            {key: call[key] for key in ("method", "args", "kwargs") if key in call}
+            for call in history["steps"][:step + 1]
+        ],
+    })
+
+
+def _direct_attributes(method, context):
+    """Conservative syntactic receiver accesses in this method's own body."""
+    args = method.args.posonlyargs + method.args.args
+    if not args:
+        return set()
+    receiver = args[0].arg
+    # For initialization, require a direct assignment statement, not an
+    # annotation, loop target, conditional store, or inferred helper effect.
+    writes = set()
+    if context is ast.Store:
+        for stmt in method.body:
+            if isinstance(stmt, (ast.Return, ast.Raise)):
+                break
+            if isinstance(stmt, ast.Assign):
+                targets = stmt.targets
+            elif isinstance(stmt, (ast.AnnAssign, ast.AugAssign)) and stmt.value is not None:
+                targets = [stmt.target]
+            else:
+                continue
+            writes.update(node for target in targets for node in ast.walk(target))
+    pending = list(method.body)
+    out = set()
+    while pending:
+        node = pending.pop()
+        if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef, ast.Lambda,
+                             ast.ListComp, ast.SetComp, ast.DictComp, ast.GeneratorExp)):
+            continue
+        if isinstance(node, ast.AnnAssign) and node.value is None:
+            continue
+        if isinstance(node, ast.Name) and node.id == receiver and not isinstance(node.ctx, ast.Load):
+            return set()
+        if (
+            isinstance(node, ast.Attribute) and isinstance(node.ctx, context)
+            and (context is ast.Load or node in writes)
+            and isinstance(node.value, ast.Name) and node.value.id == receiver
+        ):
+            out.add(node.attr)
+        pending.extend(ast.iter_child_nodes(node))
+    return out
+
+
+def _state_contrast(proof, histories, old, public_methods):
+    changes = {change["id"]: change for change in proof["changes"]}
+    calls = {}
+    used_histories = set()
+    for direction in ("gained", "lost"):
+        for row_id in proof[direction]:
+            if row_id not in old:
+                continue  # The contrast is about public calls, not suite cases.
+            h, s = _parse_id(row_id)
+            step = histories[h]["steps"][s]
+            used_histories.add(h)
+            calls[row_id] = {
+                "id": row_id, "history": h, "step": s, "method": step["method"],
+                "before": {key: changes[row_id]["before"][key] for key in ("status", "observed")},
+                "after": {key: changes[row_id]["after"][key] for key in ("status", "observed")},
+            }
+
+    def by_input(direction, method):
+        return {
+            row_id: _call_input(histories[calls[row_id]["history"]], calls[row_id]["step"])
+            for row_id in proof[direction] if row_id in calls and calls[row_id]["method"] == method
+        }
+
+    opposed = []
+    for method in sorted(public_methods):
+        if method == "__init__":
+            continue
+        gained, lost = (by_input(direction, method) for direction in ("gained", "lost"))
+        gain_inputs, loss_inputs = set(gained.values()), set(lost.values())
+        if not gain_inputs or not loss_inputs or len(gain_inputs | loss_inputs) < 2:
+            continue
+        opposed.append({
+            "method": method,
+            "gained": [r for r, value in gained.items() if loss_inputs != {value}],
+            "lost": [r for r, value in lost.items() if gain_inputs != {value}],
+        })
+    if not opposed:
+        return None
+    return {
+        "type": "same_method_checked_mixed",
+        "behavior_basis": proof["basis"],
+        "incumbent": {"source_sha256": proof["baseline"], "observation_sha256": proof["baseline_observation"]},
+        "candidate": {"source_sha256": proof["candidate"], "observation_sha256": proof["candidate_observation"]},
+        "opposed": opposed,
+        "histories": [{"history": h, **histories[h]} for h in sorted(used_histories)],
+        **{key: [calls[r] for r in proof[key] if r in calls] for key in ("gained", "lost")},
+        "uncertainty": (
+            "The rejected candidate closes the gained checks but fails the lost checks. "
+            "Closing one side does not discharge the other. The contrast identifies an open implementation "
+            "choice, not a source cause, a repair verdict, or a change to the checked requirements."
+        ),
+    }
+
+
+def prepare_rejected(source, shape, measured, tried_scopes, *, histories, basis, transition,
+                     candidate_source, candidate_measurement):
+    """Keep the retained plan; on a checked mixed contrast, optionally open its initializer.
+
+    Call after repeated rejection and after any eligible proper subpatch has
+    been considered. The contrast describes the rejected source, while linked
+    receiver provenance and any widened scope describe only the retained one.
+    """
+    plan = prepare(source, shape, measured, tried_scopes)
+    if plan is None:
+        return None
+    try:
+        if transition["code"] != "interface:probe_mixed" or not isinstance(basis, str) or not basis:
+            return plan
+        digest = plan["source_sha256"]
+        candidate = interface_transition.source_sha256(candidate_source)
+        if digest == candidate:
+            return plan
+        proof = interface_transition.compare(
+            measured, candidate_measurement, baseline=digest, candidate=candidate,
+            basis=basis, candidate_basis=basis, scope=transition["scope"],
+        )
+        if (
+            _typed_json(proof) != _typed_json(transition)
+            or any(item["before"] != "unjudged" or item["after"] != "unjudged"
+                   for item in proof["unavailable"])
+        ):
+            return plan
+        old = _call_steps(measured, histories)
+        if old is None or _call_steps(candidate_measurement, histories) is None:
+            return plan
+        scope = plan["scope"]
+        active = _active_names(shape)
+        contrast = _state_contrast(proof, histories, old, active)
+        if contrast is None:
+            return plan
+        warrant = dict(plan["warrant"], state_contrast=contrast)
+        members = _members(source, shape["class_name"], active)
+        widened = [*scope, "__init__"]
+        if (
+            "__init__" in members and "__init__" not in scope and len(widened) <= MAX_SCOPE
+            and not any(digest == sha and set(widened) == set(names) for sha, names in (tried_scopes or ()))
+        ):
+            writes = _direct_attributes(members["__init__"], ast.Store)
+            links = []
+            for pair in contrast["opposed"]:
+                method = pair["method"]
+                if method not in scope:
+                    continue
+                shared = writes & _direct_attributes(members[method], ast.Load)
+                for witness in warrant["witnesses"]:
+                    if witness["observer"] in pair["gained"] and (fields := shared & set(witness["decisive"])):
+                        links.append({**witness, "decisive": sorted(fields)})
+            if links:
+                widened_contrast = dict(contrast, initializer={"method": "__init__", "links": links})
+                wider = prepare_scope(source, shape, widened, warrant=dict(
+                    warrant, state_contrast=widened_contrast,
+                    bound={"max_scope": MAX_SCOPE, "scope_size": len(widened)},
+                ))
+                if wider is not None:
+                    return wider
+        return prepare_scope(source, shape, scope, warrant=warrant) or plan
+    except (KeyError, TypeError, AttributeError, SyntaxError, ValueError, RecursionError):
+        return plan
 
 
 def prepare_patch_reissue(source, shape, code):

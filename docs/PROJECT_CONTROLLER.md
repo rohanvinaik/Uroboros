@@ -26,6 +26,24 @@ A scaffold contradiction found before generation has no played round. For this c
 
 ## Building a project from a prose file
 
+### Revise a delivered command diagnostic
+
+Run `uroboros project PARENT_RUN --revise-diagnostic CHANGE.json --out NEW_RUN`
+to change the diagnostic of a checked prose project. The operator supplies one
+or both of `error_text` and `error_exit`, such as
+`{"error_text":"Use one route and quantity.","error_exit":2}`. `error_text` is
+a single line of at most 500 characters and `error_exit` is an integer from 1
+through 125.
+
+The controller verifies the parent checkpoint on its original basis. It changes
+the command's diagnostic and checks the new assembly and public behavior. The
+original callable and its layout are carried forward under their existing
+obligations. Attached semantic checks are observed again when present. The
+revision uses the existing renderer and sandbox, with no model invocation.
+Use the fresh `delivery/` when `revision.json` reports
+`project:diagnostic_revised`. This receipt names a checked revision, and the
+ordinary project checkpoint remains the parent for future invocations.
+
 ### Authored relations on the assembled public callable
 
 Use `project --from-brief BRIEF --semantic-contract FILE --out RUN` to attach a finite, authored relation frame. The controller binds it to the confirmed public declaration. It plans executable probes under that authority and observes the actual assembled callable in the existing sandbox after the normal public integration checks. The result binds the probe basis and delivered file inventory. Its typed return or refusal stays distinct from the contract's prediction.

@@ -45,6 +45,7 @@ model capability, gamma claim or measurement proxy for design quality.
 
 from __future__ import annotations
 
+import argparse
 import contextlib
 import copy
 import fcntl
@@ -732,8 +733,6 @@ def run(source, out, model_key, *, design_budget=2, resume=False, ceiling=2,
 
 
 def _positive(value):
-    import argparse
-
     try:
         parsed = int(value)
     except (TypeError, ValueError):
@@ -743,12 +742,32 @@ def _positive(value):
     return parsed
 
 
+class _ProjectOutput(argparse.Action):
+    def __call__(self, parser, namespace, values, option_string=None):
+        if getattr(namespace, "revise_diagnostic", None) is not None:
+            namespace.revision_out = values
+        else:
+            namespace.out = values
+
+
+class _DiagnosticFile(argparse.Action):
+    def __call__(self, parser, namespace, values, option_string=None):
+        # The generic invocation journal writes beside args.out *before* dispatch.
+        # A revision owns its evidence and must validate its destination against
+        # the read-only parent before anything writes there, in either flag order.
+        namespace.revise_diagnostic = values
+        if namespace.out is not None:
+            namespace.revision_out, namespace.out = namespace.out, None
+
+
 def configure_parser(parser) -> None:
-    """Configure construction from a checked unit or an original project brief."""
-    parser.add_argument("contract", metavar="SOURCE", type=Path)
+    """Configure ordinary construction and the separate checked diagnostic revision."""
+    parser.add_argument("contract", metavar="SOURCE_OR_PARENT_RUN", type=Path)
     parser.add_argument("--from-brief", action="store_true",
                         help="propose, review, build and check a multi-module command from a prose file")
-    parser.add_argument("--out", type=Path, required=True)
+    parser.add_argument("--revise-diagnostic", type=Path, metavar="FILE", action=_DiagnosticFile,
+                        help="check a completed prose project with an authored error_text and/or error_exit change")
+    parser.add_argument("--out", type=Path, action=_ProjectOutput, required=True)
     parser.add_argument("--resume", action="store_true")
     parser.add_argument("--design-budget", type=int, choices=range(9), default=2)
     parser.add_argument("--ceiling", type=_positive, default=2)
@@ -768,8 +787,26 @@ def configure_parser(parser) -> None:
                         help="authored semantic contract (only with --from-brief)")
 
 
+def _diagnostic_command(args) -> int:
+    from . import module_project
+
+    conflicts = {"from_brief": False, "resume": False, "target": None, "project_guidance": None,
+                 "organization": None, "semantic_contract": None, "learning_memory": None,
+                 "taste": False, "source_expressions": False, "design_budget": 2, "ceiling": 2,
+                 "inquiry_budget": 2, "learning_budget": 2, "repair_render": "record"}
+    if any(getattr(args, key, default) != default for key, default in conflicts.items()):
+        result = {"outcome": "refused", "code": "project:diagnostic_options"}
+    else:
+        result = module_project.revise_diagnostic(args.contract, args.revise_diagnostic,
+                                                  getattr(args, "revision_out", args.out))
+    print(json.dumps({key: result[key] for key in ("outcome", "code", "revision", "delivery") if key in result}))
+    return {"done": 0, "refused": 2, "unobserved": 1}[result["outcome"]]
+
+
 def command(args, model_key) -> int:
-    """Print a compact result, retaining the full evidence in its checkpoint."""
+    """Print a compact result, retaining the full evidence in its own record."""
+    if getattr(args, "revise_diagnostic", None) is not None:
+        return _diagnostic_command(args)
     execute = run
     guidance = getattr(args, "project_guidance", None)
     organization = getattr(args, "organization", None)

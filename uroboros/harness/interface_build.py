@@ -648,6 +648,30 @@ def _scoped_repair(entry, construction, basis, witness_basis, *, rejected_attemp
     return "\n" + json.dumps({"scoped_repair": scope, "warrant": warrant}, ensure_ascii=False)
 
 
+def _contrast_feedback(contrast):
+    """Render the checked distinction relative to the source the writer edits."""
+    histories = {item["history"]: item["steps"] for item in contrast["histories"]}
+
+    def call(step):
+        arguments = [repr(arg) for arg in step["args"]]
+        arguments.extend(f"{name}={value!r}" for name, value in step["kwargs"].items())
+        return f"{step['method']}({', '.join(arguments)})"
+
+    lines = ["Edit the retained source shown above. The previous edit was rejected.",
+             "These are the measured results of the same history on the two versions."]
+    for number, steps in histories.items():
+        lines.append(f"History {number}, in order: " + " then ".join(map(call, steps)))
+    for row in (*contrast["gained"], *contrast["lost"]):
+        step = histories[row["history"]][row["step"]]
+        lines.append(
+            f"{row['id']} {call(step)} requires {step['expect']!r}. "
+            f"Retained source gave {row['before']['observed']!r}. "
+            f"Rejected edit gave {row['after']['observed']!r}."
+        )
+    lines.append("Find a representation and behavior that satisfy both outcomes together.")
+    return "\n".join(lines)
+
+
 _DIRECTION = {
     "deliver": "The selected source satisfies the recorded obligations.",
     "check_open_coverage": "The selected source satisfies the recorded obligations. An authorized coverage check is still open.",
@@ -1491,14 +1515,18 @@ def run(folder, result, model_key, chat, attempts, python):
                 else:
                     rejected_attempt = _repeated_rejection(entry, result["attempts"][:-1])
                     if rejected_attempt is not None:
-                        construction = receiver_repair_move.prepare(start, shape, current_measurement, tried_scopes)
+                        construction = receiver_repair_move.prepare_rejected(
+                            start, shape, current_measurement, tried_scopes,
+                            histories=histories, basis=frozen, transition=transition,
+                            candidate_source=source, candidate_measurement=measured,
+                        )
                         if construction:
-                            # Keep the retained witness as the warrant. The rejected
-                            # draft already has its own evidence in the attempt.
-                            feedback = behavioral_feedback + _scoped_repair(
+                            scope_feedback = _scoped_repair(
                                 entry, construction, frozen, whole["basis_sha256"],
                                 rejected_attempt=rejected_attempt,
                             )
+                            contrast = construction["warrant"].get("state_contrast")
+                            feedback = _contrast_feedback(contrast) if contrast else behavioral_feedback + scope_feedback
         _save(directory / "decision.json", entry)
     if not ready:
         return _failure(

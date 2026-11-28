@@ -67,6 +67,32 @@ REVIEW_FORM = {
     "required": ["decision", "reason"], "additionalProperties": False,
 }
 
+FRAME_REVIEW_FORM = copy.deepcopy(REVIEW_FORM)
+FRAME_REVIEW_FORM["properties"]["objection"] = {
+    "anyOf": [
+        {
+            "type": "object",
+            "properties": {
+                "kind": {"enum": ["structure"]},
+                "source_excerpt": {"type": "string", "minLength": 1, "maxLength": 500},
+                "proposal_excerpt": {"type": "string", "minLength": 1, "maxLength": 500},
+            },
+            "required": ["kind", "source_excerpt", "proposal_excerpt"],
+            "additionalProperties": False,
+        },
+        {
+            "type": "object",
+            "properties": {
+                "kind": {"enum": ["intent"]},
+                "source_excerpt": {"type": "string", "minLength": 1, "maxLength": 500},
+                "question": {"type": "string", "minLength": 1, "maxLength": 500},
+            },
+            "required": ["kind", "source_excerpt", "question"],
+            "additionalProperties": False,
+        },
+    ],
+}
+
 FRAME_FORM = {
     "type": "object",
     "properties": {
@@ -108,6 +134,26 @@ def _operation_form(kind: str, role: str, clauses: tuple[str, ...], **fields: di
 
 
 OPERATION_FRAME_FORM = copy.deepcopy(FRAME_FORM)
+
+READING_REVISION_FORM = {
+    "type": "object",
+    "properties": {
+        "outcome": {"enum": ["restated", "abstain"]},
+        "reason": {"type": "string", "minLength": 1, "maxLength": 2000},
+        "clauses": {
+            "type": "array", "maxItems": 12,
+            "items": {
+                "type": "object",
+                "properties": {
+                    "source": {"type": "string", "minLength": 1, "maxLength": 2000},
+                    "read_as": {"type": "string", "minLength": 1, "maxLength": 2000},
+                },
+                "required": ["source", "read_as"], "additionalProperties": False,
+            },
+        },
+    },
+    "required": ["outcome", "reason", "clauses"], "additionalProperties": False,
+}
 OPERATION_FRAME_FORM["properties"]["functions"]["items"]["properties"].update(
     returns={"enum": ["int", "str"]},
     operation={"anyOf": [
@@ -195,6 +241,59 @@ def _review(folder: Path, result: dict, model_key: str, operation: str, prompt: 
     return call
 
 
+def _frame_route(value, original, framed):
+    """Interpret one review on the exact text it reviewed."""
+    decision = value["decision"]
+    objection = value.get("objection")
+    if objection is None:
+        return "accept_frame" if decision == "confirm" else f"review_{decision}"
+    if decision == "confirm":
+        return "conflicting_review"
+    source = objection["source_excerpt"]
+    if not source.strip() or source not in original["prose"]:
+        return "unattested_objection"
+    if objection["kind"] == "intent":
+        return "ask_intent" if objection["question"].strip() else "unattested_objection"
+    excerpt = objection["proposal_excerpt"]
+    if not excerpt.strip() or excerpt not in json.dumps(framed, ensure_ascii=False):
+        return "unattested_objection"
+    return "revise_frame"
+
+
+def _attest_frame(folder, result, model_key, previous, framed, author, chat, rejected):
+    """Record one independently reviewed proposal and its permitted successor."""
+    original = result["original"]
+    call = _ask(folder, result, model_key, "build_frame_review", {
+        "task": "Independently review the structural proposal against the full original brief. Set decision to "
+                "confirm when it covers the intent and adds no requirements. If you find a correctable error, "
+                "set decision to dissent and include a structure objection quoting exact prose and proposal excerpts. "
+                "If a user choice changes behavior, set decision to abstain and give an intent objection with one "
+                "question. Abstain without an objection only when you cannot reach a decision.",
+        "original": original, "proposal": framed,
+        "boundary": "This reviews structure only. It does not confirm generated premises or certify code.",
+    }, FRAME_REVIEW_FORM, chat)
+    if call is None:
+        return None
+    if any(premises.independence(actor, call["identity"]) != "known" for actor in (*previous, author)):
+        result["residuals"].append(_residual("premises:not_independent", "A proposal requires a fresh independent review."))
+        return None
+    value = call["value"]
+    action = _frame_route(value, original, framed)
+    if action == "revise_frame" and rejected is not None:
+        action = "revision_exhausted"
+    receipt = {
+        "action": action,
+        "original_sha256": hashlib.sha256(repair.candidate_key(original).encode()).hexdigest(),
+        "proposal_sha256": hashlib.sha256(repair.candidate_key(framed).encode()).hexdigest(),
+        "proposal": framed, "author": author, "reviewer": call["identity"], "review": value,
+    }
+    if rejected is not None:
+        receipt["revises"] = rejected["proposal_sha256"]
+    result.setdefault("framing", []).append(receipt)
+    _write(folder, "framing", result["framing"], result)
+    return receipt
+
+
 def _frame(folder: Path, result: dict, model_key: str, chat, *, operation_frames: bool = False) -> tuple:
     original = result["original"]
     prompt = {
@@ -221,32 +320,60 @@ def _frame(folder: Path, result: dict, model_key: str, chat, *, operation_frames
              "and preserving input and order for state."),
             "Every clause must be a contiguous quotation from that function's prose and support the named obligation.",
         ])
-    proposed = _ask(folder, result, model_key, "build_frame", prompt, form, chat)
-    if proposed is None:
+    previous = ()
+    rejected = None
+    for attempt in range(2):
+        operation = "build_frame_revision" if attempt else "build_frame"
+        proposed = _ask(folder, result, model_key, operation, prompt, form, chat)
+        if proposed is None:
+            return None, None
+        value, author = proposed["value"], proposed["identity"]
+        if any(premises.independence(actor, author) != "known" for actor in previous):
+            result["residuals"].append(_residual("premises:not_independent", "The reviser must use a fresh call."))
+            return None, None
+        if value["outcome"] != "proposed":
+            result["residuals"].append(_residual("build:frame:abstain", value["reason"]))
+            return None, None
+        framed = {"path": original["path"], "doc": value["doc"], "functions": value["functions"]}
+        findings = authoring._spec_findings(framed, author)
+        if not findings:
+            for function in framed["functions"]:
+                if function["prose"] not in original["prose"]:
+                    findings.append(_residual("build:frame:unsupported_prose", "function prose is not a verbatim supporting excerpt", function["name"]))
+                if len(function["inputs"]) > 16:
+                    findings.append(_residual("build:frame:input_bound", "at most 16 parameters are admitted", function["name"]))
+        if rejected is not None and framed["functions"] == rejected["proposal"]["functions"]:
+            findings.append(_residual("build:frame:repeated_structure", rejected["proposal_sha256"]))
+        result["residuals"].extend(findings)
+        if findings:
+            return None, None
+        result["spec"] = framed
+        _write(folder, "proposal", framed, result)
+        review = _attest_frame(folder, result, model_key, previous, framed, author, chat, rejected)
+        if review is None:
+            return None, None
+        action, value = review["action"], review["review"]
+        if action == "accept_frame":
+            return framed, author
+        if action == "revise_frame":
+            previous = (author, review["reviewer"])
+            rejected = review
+            prompt = {**prompt, "rejected_proposal": framed, "independent_objection": value,
+                      "task": "Revise the proposal against the same original brief. Address the cited structural "
+                              "objection and preserve the supported intent. A fresh call will review the revision. "
+                              "Abstain if a user choice is required."}
+            continue
+        if action == "ask_intent":
+            finding = _residual("build:frame:intent_open", value["objection"])
+        elif action == "revision_exhausted":
+            finding = _residual("build:frame:revision_exhausted", value)
+        elif action in {"conflicting_review", "unattested_objection"}:
+            finding = _residual("build:frame:" + action, value)
+        else:
+            finding = _residual("build:build_frame_review:" + value["decision"], value["reason"])
+        result["residuals"].append(finding)
         return None, None
-    value = proposed["value"]
-    if value["outcome"] != "proposed":
-        result["residuals"].append(_residual("build:frame:abstain", value["reason"]))
-        return None, None
-    framed = {"path": original["path"], "doc": value["doc"], "functions": value["functions"]}
-    findings = authoring._spec_findings(framed, proposed["identity"])
-    if not findings:
-        for function in framed["functions"]:
-            if function["prose"] not in original["prose"]:
-                findings.append(_residual("build:frame:unsupported_prose", "function prose is not a verbatim supporting excerpt", function["name"]))
-            if len(function["inputs"]) > 16:
-                findings.append(_residual("build:frame:input_bound", "at most 16 parameters are admitted", function["name"]))
-    result["residuals"].extend(findings)
-    if findings:
-        return None, None
-    result["spec"] = framed
-    _write(folder, "proposal", framed, result)
-    review = _review(folder, result, model_key, "build_frame_review", {
-        "task": "Independently review this structural proposal against the full original brief. Confirm only if it covers the stated intent and adds no requirements; otherwise dissent or abstain with the unresolved distinction.",
-        "original": original, "proposal": framed,
-        "boundary": "This reviews structure only. It does not confirm generated premises or certify code.",
-    }, proposed["identity"], chat)
-    return (framed, proposed["identity"]) if review is not None else (None, None)
+    return None, None
 
 
 def _confirmed_project_review(result: dict, project: dict) -> bool:
@@ -394,6 +521,52 @@ def _public_contract(folder, result, unit):
     return checks
 
 
+def _revise_reading(folder, result, model_key, chat):
+    """Give one source-linked restatement to the ordinary reader, under fresh authorship."""
+    spec, original, refused = result["spec"], result["original"], result["draft"]
+    findings = refused["residuals"]
+    if (
+        "prose" not in original or len(spec["functions"]) != 1
+        or "operation" in spec["functions"][0]
+        or not findings or any(not item["code"].startswith("semantics:") for item in findings)
+    ):
+        return None
+    function = spec["functions"][0]
+    call = _ask(folder, result, model_key, "build_reading_revision", {
+        "task": "Restate the one function's stated requirements in short executable clauses. Cite exact source "
+                "sentences for every clause. Use forms such as 'Return x plus 7.' or "
+                "'Refuse with ValueError when: x < 0.' Use the fixed parameters. Preserve the covered cases, "
+                "required exceptions and boundaries. The reader findings describe what its prior pass could "
+                "compile. Decide from the original wording whether the intent can be restated. Abstain if "
+                "restating it would require deciding new intent.",
+        "original": original, "declaration": function, "reader_findings": findings,
+    }, READING_REVISION_FORM, chat, function["name"])
+    if call is None:
+        return None
+    value = call["value"]
+    receipt = {"code": "build:reading_revision:abstain", "prior_draft": refused,
+               "author": call["identity"], "proposal": value}
+    draft = None
+    if value["outcome"] == "restated":
+        if not value["clauses"] or any(
+            not item["source"].strip() or item["source"] not in function["prose"]
+            or not item["read_as"].strip() or "\n" in item["read_as"] or "\r" in item["read_as"]
+            for item in value["clauses"]
+        ):
+            receipt["code"] = "build:reading_revision:unattested"
+        else:
+            prose = "\n".join(item["read_as"] for item in value["clauses"])
+            draft = authoring.draft(spec, call["identity"], reading_prose={function["name"]: prose})
+            receipt["candidate_draft"] = draft
+            receipt["code"] = "build:reading_revision:" + draft["outcome"]
+    _write(folder, "reading-revision", receipt, result)
+    result["reading_revision"] = receipt
+    if draft is None or draft["outcome"] != "drafted":
+        result["residuals"].append(_residual(receipt["code"], "The restatement did not produce a compiled draft."))
+        return None
+    return draft
+
+
 def _run(folder: Path, result: dict, model_key: str, chat, runner, target, ceiling: int, inquiry_budget: int, taste: bool,
          learning_memory_file=None, learning_budget=2, design_budget=0, *, source_expressions=False, operation_frames=False) -> dict:
     original = result["original"]
@@ -412,8 +585,12 @@ def _run(folder: Path, result: dict, model_key: str, chat, runner, target, ceili
     result["draft"] = authoring.draft(spec, author)
     _write(folder, "draft", result["draft"], result)
     if result["draft"]["outcome"] != "drafted":
-        result["residuals"].extend(result["draft"]["residuals"])
-        return result
+        revised = _revise_reading(folder, result, model_key, chat)
+        if revised is None:
+            result["residuals"].extend(result["draft"]["residuals"])
+            return result
+        result["draft"] = revised
+        _write(folder, "draft", revised, result)
     result["stage"] = "confirmation"
     confirmed = _confirm(folder, result, result["draft"]["contract"], model_key, chat)
     if confirmed is None:

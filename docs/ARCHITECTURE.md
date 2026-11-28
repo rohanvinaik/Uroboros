@@ -515,6 +515,34 @@ replay. Its quote of 99 passed. Its empty sell result contradicted the two price
 fills. Put the published attachment in `interface.semantic` of a fresh framed Order Book
 brief to use both obligations. [Order Book sweep](../examples/orderbook-sweep.semantic.json)
 
+#### Everyday workflow hand-backs and checked revisions
+
+Preserve the [everyday corpus](../experiments/naive-workflows-20261128/README.md).
+Framing now needs a remedy per state. An independently reported structural
+objection may license one fresh proposal when the cited excerpts occur in the
+original brief and the exact proposal. An open intent question asks the person.
+An unsupported excerpt or repeated structure hands back its own code. A revised
+proposal requires independent review, and ordinary premise confirmation still
+establishes its executable authority. A single-function prose draft declined by
+the reader may propose one source-linked restatement. The ordinary reader must
+compile it and the confirmation still compares with the original wording.
+
+For a repeated checked mixed receiver edit, pass the paired same-method rows
+into the successor as a state contrast. A field initialized by an existing
+constructor may open that constructor when independent checked footprint
+evidence reaches the affected call. Subpatch selection retains its earlier
+position in the decision order. The paired observations explain the scope.
+
+Start authority-changing project revision with a command diagnostic. The parent
+must be a checked prose-project checkpoint whose delivery is freshly
+revalidated. An operator-authored patch can change the public diagnostic text
+or exit status. Compile and check the revised command in a fresh output
+directory. Carry the exact parent identity and authored change into the receipt,
+preserve ownership and callable checks, and reobserve any attached semantics.
+This tests changing one requirement on a delivered tool. Richer project
+revisions require a typed change to their own authority and a corresponding
+affected-dependency calculation.
+
 ## Reach goals
 
 ### Learn reusable coding strategies from checked runs

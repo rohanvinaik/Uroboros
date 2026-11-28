@@ -200,6 +200,191 @@ def test_revised_translation_uses_selected_source_integrates_and_restores(world,
     assert len(requests) == 6 and len(line_calls) == 1
 
 
+@pytest.fixture
+def diagnostic_parent(world, monkeypatch):
+    if detective.sandbox_state() != "sandboxed":
+        pytest.skip("Diagnostic revision requires Detective's sandbox")
+    _, root, responses, requests, invoke = world
+    calls = scripted_selection(monkeypatch)
+    responses.extend([proposal(), AGREE, AGREE, AGREE])
+    status, parent = invoke("--taste", "--source-expressions", budget=0)
+    assert status == 0 and parent["code"] == "project:checked", parent
+    assert len(requests) == 4 and len(calls) == 1 and not responses
+    return root, Path(parent["delivery"]), requests, calls
+
+
+def _project_bytes(root):
+    return {path.relative_to(root): path.read_bytes() for path in root.rglob("*") if path.is_file()}
+
+
+def test_installed_diagnostic_revision_preserves_checked_delivery(diagnostic_parent, tmp_path):
+    root, old, requests, calls = diagnostic_parent
+    before = _project_bytes(root)
+    change, out = tmp_path / "change.json", tmp_path / "revision"
+    authored = '{"error_text": "entrée \\"incorrecte\\"", "error_exit": 19}\n'.encode("utf-8")
+    change.write_bytes(authored)
+    cmd = Path(sys.executable).parent / "uroboros"
+    run = subprocess.run([str(cmd), "project", str(root), "--revise-diagnostic", str(change), "--out", str(out)],
+                         capture_output=True, text=True, check=False)
+    summary = json.loads(run.stdout)
+    assert run.returncode == 0 and summary == {"outcome": "done", "code": "project:diagnostic_revised",
+                                               "revision": str(out / "revision.json"), "delivery": str(out / "delivery")}, summary
+    assert not (out / "project.json").exists()
+    revision = json.loads((out / "revision.json").read_bytes())
+    assert revision["parent"]["checkpoint_sha256"] == hashlib.sha256(before[Path("project.json")]).hexdigest()
+    assert revision["parent"]["summary"]["cli"]["error_text"] == "bad argument"
+    assert revision["parent"]["basis"]["options"]["source_expressions"] is True
+    assert revision["parent"]["selected"]["directory"].endswith("/taste")
+    assert revision["change"]["sha256"] == hashlib.sha256(authored).hexdigest()
+    assert (out / "diagnostic.json").read_bytes() == authored
+    delivered = Path(summary["delivery"])
+    assert set(path.name for path in old.iterdir()) == set(revision["delivery_files"])
+    assert revision["delivery_files"] == {p.name: hashlib.sha256(p.read_bytes()).hexdigest() for p in delivered.iterdir()}
+    for name in ("measure_logic.py", "width_logic.py"):
+        assert (delivered / name).read_bytes() == (old / name).read_bytes()
+    checks = revision["checks"]
+    assert checks["preservation"]["guard_only"] is True
+    parent = checks["parent_integration"]
+    checked = checks["integration"]
+    assert parent["command"] == {"exit": 9, "stdout": "", "stderr": "bad argument\n"}
+    assert checked["command"] == {"exit": 19, "stdout": "", "stderr": 'entrée "incorrecte"\n'}
+    assert checked["intent"]["exit"] == 0 and checked["observations"] == parent["observations"]
+    assert checks["preservation"]["public_observations"] is True
+    command = detective.sandboxed([sys.executable, "-B", "-X", "utf8", "-m", "measure_cmd"], delivered)
+    assert command[0] == detective.SANDBOX_EXEC
+    observed = subprocess.run(command, cwd=delivered, capture_output=True, timeout=45, check=False)
+    assert (observed.returncode, observed.stdout, observed.stderr) == (19, b"", 'entrée "incorrecte"\n'.encode())
+    assert _project_bytes(root) == before
+    assert len(requests) == 4 and len(calls) == 1
+
+
+@pytest.mark.parametrize(("raw", "code"), [
+    (None, "change_missing"),
+    (b'{"function":"other"}', "change_invalid"),
+    (b'{"error_exit":true}', "change_invalid"),
+    (b'{"error_exit":9.0}', "change_invalid"),
+    (b'{"error_exit":126}', "change_invalid"),
+    (b'{"error_exit":1,"error_exit":2}', "change_invalid"),
+    (b'{"error_text":"a\\nb"}', "change_invalid"),
+    (b'{"error_text":"\\ud800"}', "change_invalid"),
+    (b'{"error_text":""}', "change_invalid"),
+    (json.dumps({"error_text": "x" * 501}).encode(), "change_invalid"),
+])
+def test_diagnostic_patch_refuses_non_authority(raw, code, tmp_path, capsys):
+    change, out = tmp_path / "change.json", tmp_path / "revision"
+    if raw is not None:
+        change.write_bytes(raw)
+    assert contract.main(["project", str(tmp_path / "unused"), "--out", str(out),
+                          "--revise-diagnostic", str(change)]) == 2
+    result = json.loads(capsys.readouterr().out)
+    assert result == {"outcome": "refused", "code": "project:diagnostic_" + code}
+    assert not out.exists()
+
+
+def test_diagnostic_refuses_unchanged_stale_and_unsafe_output(diagnostic_parent, tmp_path, capsys):
+    root, old, requests, calls = diagnostic_parent
+    change = tmp_path / "change.json"
+    before = _project_bytes(root)
+
+    def invoke(out, *opts):
+        status = contract.main(["project", str(root), "--out", str(out), "--revise-diagnostic", str(change), *opts])
+        return status, json.loads(capsys.readouterr().out)
+
+    change.write_text('{"error_text":"bad argument"}')
+    status, result = invoke(tmp_path / "unchanged")
+    assert status == 2 and result["code"] == "project:diagnostic_change_unchanged"
+    change.write_text('{"error_exit": 7}')
+    for opts in (("--resume",), ("--from-brief",), ("--target", str(root)), ("--semantic-contract", str(change))):
+        status, result = invoke(tmp_path / "conflict", *opts)
+        assert status == 2 and result["code"] == "project:diagnostic_options"
+    status, result = invoke(root / "unsafe")
+    assert status == 2 and result["code"] == "project:diagnostic_out_unsafe"
+    assert _project_bytes(root) == before and not (root / "unsafe.invocations").exists()
+    (old / "measure_logic.py").write_text("# modified after completion\n")
+    status, result = invoke(tmp_path / "stale")
+    assert status == 2 and result["code"] == "project:diagnostic_parent_stale"
+    assert not (tmp_path / "stale" / "delivery").exists()
+    assert len(requests) == 4 and len(calls) == 1
+
+
+def test_diagnostic_fresh_old_check_rejects_a_resealed_public_receipt(diagnostic_parent, tmp_path, capsys):
+    root, old, _, _ = diagnostic_parent
+    design = old.parent
+    report = read_report(root, 0)
+    report["integration"]["command"]["exit"] = 10
+    _write(design / "integration.json", report["integration"])
+    _write(design / "report.json", report)
+    checkpoint = root / "project.json"
+    state = json.loads(checkpoint.read_bytes())
+    state["sealed"][0]["files"] = module_project._inventory(design)
+    _write(checkpoint, state)
+    change, out = tmp_path / "change.json", tmp_path / "revision"
+    change.write_text('{"error_exit": 7}')
+    assert contract.main(["project", str(root), "--revise-diagnostic", str(change), "--out", str(out)]) == 2
+    result = json.loads(capsys.readouterr().out)
+    assert result["code"] == "project:diagnostic_parent_stale" and "delivery" not in result
+    checks = json.loads((out / "revision.json").read_bytes())["checks"]
+    assert checks["parent_integration"]["command"]["exit"] == 9 and "assembly" not in checks
+    assert not (out / "delivery").exists()
+
+
+def test_diagnostic_rechecks_earlier_public_contract_after_a_layout_replan(world, monkeypatch, tmp_path, capsys):
+    if detective.sandbox_state() != "sandboxed":
+        pytest.skip("Diagnostic revision requires Detective's sandbox")
+    _, root, responses, requests, invoke = world
+    calls = scripted_selection(monkeypatch, decompose_first=True)
+    revised = proposal()
+    revised["helpers"][0]["implementation_module"] = "different_width"
+    responses.extend([proposal(), AGREE, AGREE, AGREE, revised, AGREE, AGREE, AGREE])
+    status, parent = invoke("--learning-budget", "0")
+    assert status == 0, parent
+    report = read_report(root, 1)
+    assert report["parent"]["design"] == "design_00"
+    change, out = tmp_path / "change.json", tmp_path / "revision"
+    change.write_text('{"error_exit": 7}')
+    assert contract.main(["project", str(root), "--revise-diagnostic", str(change), "--out", str(out)]) == 0
+    assert json.loads(capsys.readouterr().out)["code"] == "project:diagnostic_revised"
+    receipt = json.loads((out / "revision.json").read_bytes())
+    assert receipt["parent"]["prior_public_contract"] == report["parent"]
+    old, new = (receipt["checks"][key] for key in ("parent_integration", "integration"))
+    assert new["parent_intent"]["exit"] == 0
+    assert new["parent_observations"] == old["parent_observations"] and new["parent_observations"]
+    assert new["command"] == {"exit": 7, "stdout": "", "stderr": "bad argument\n"}
+    assert len(requests) == 8 and len(calls) == 2 and not responses
+
+
+@pytest.mark.parametrize("unobserved", [False, True])
+def test_diagnostic_failed_check_retains_evidence_without_delivery(diagnostic_parent, tmp_path, capsys, monkeypatch,
+                                                                  unobserved):
+    from uroboros.harness import module_layout
+
+    root, _, _, _ = diagnostic_parent
+    change, out = tmp_path / "change.json", tmp_path / "revision"
+    change.write_text('{"error_exit": 7}')
+    if unobserved:
+        monkeypatch.setattr(detective, "sandbox_state", lambda: "unavailable")
+    else:
+        render = module_layout._main_guard
+
+        def wrong_guard(cli):
+            return render(cli).replace("raise SystemExit(7)", "raise SystemExit(8)")
+
+        monkeypatch.setattr(module_layout, "_main_guard", wrong_guard)
+    status = contract.main(["project", str(root), "--revise-diagnostic", str(change), "--out", str(out)])
+    result = json.loads(capsys.readouterr().out)
+    receipt = json.loads((out / "revision.json").read_bytes())
+    assert "delivery" not in result and not (out / "delivery").exists()
+    if unobserved:
+        assert status == 1 and result["outcome"] == "unobserved"
+        assert result["code"] == "project:diagnostic_unobserved"
+        assert receipt["checks"]["parent_integration"]["code"] == "project:sandbox_unavailable"
+    else:
+        assert status == 2 and result["outcome"] == "refused"
+        assert result["code"] == "project:diagnostic_checks_failed"
+        assert receipt["checks"]["parent_integration"]["command"]["exit"] == 9
+        assert receipt["checks"]["integration"]["command"]["exit"] == 8
+
+
 def test_module_cycle_then_exact_repeat_spends_one_new_proposal_only(world, monkeypatch):
     _, root, responses, requests, invoke = world
     line_calls = scripted_selection(monkeypatch)

@@ -350,6 +350,30 @@ def _iterations(raw, files, directories, case, *, legacy=False, semantic=None):
                     if any(a != b for a, b in zip(separate, combined, strict=False)):
                         raise ValueError(f"conflicting call receipts: {path}, {other}")
                 design_calls(data["calls"], folder, path, "/calls")
+                if semantic is not None:
+                    sealed = {}
+                    for i, row in enumerate(_list(data.get("framing", []), path)):
+                        who = row.get("reviewer")
+                        if isinstance(who, dict) and isinstance(who.get("call"), str):
+                            sealed["build_frame_review", who["call"]] = (
+                                "framing_decision", f"/framing/{i}"
+                            )
+                    revision = data.get("reading_revision", {})
+                    author = revision.get("author", {}) if isinstance(revision, dict) else {}
+                    if isinstance(author, dict) and isinstance(author.get("call"), str):
+                        sealed["build_reading_revision", author["call"]] = (
+                            "reading_decision", "/reading_revision"
+                        )
+                    for i, row in enumerate(data["calls"]):
+                        identity = row.get("identity", {})
+                        if not isinstance(identity, dict):
+                            continue
+                        key = (row["operation"], identity.get("call"))
+                        if isinstance(key[1], str) and key in sealed:
+                            role, pointer = sealed[key]
+                            event(folder, "design_call", i).setdefault(role, []).append(
+                                _ref(path, pointer=pointer)
+                            )
         elif path.name == "receiver_contract.json":
             receiver_scopes.add(folder)
         elif path.name == "calls.json":

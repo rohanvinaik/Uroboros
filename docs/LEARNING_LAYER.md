@@ -217,6 +217,13 @@ uv run python scripts/check_learning_claim.py \
 
 ### Collect the SICP-centered corpus
 
+The [everyday-workflow archive](../experiments/naive-workflows-20261128/README.md)
+adds plain-prose refusals, a repeated receiver trade-off and a live scoped repair.
+On newer runs, the outcome of a design call can link a `framing_decision` or
+`reading_decision` receipt by call identity. Read its disposition before
+interpreting what the following request did. The blinded view still exposes
+the request that was available to the acting call.
+
 The eleven-run pass collects episodes of how code gets worked out. A case can teach something even when the final program is unresolved. Keep the decision state before a next move, the checked changes afterward, and the evidence that carried forward to the actual next move. Freeze the case list before calling the model. Use the same unchanged case identifiers as the preceding campaign when repeating a task, and give the new run an independent run ID and condition. Mark reused development families as development. Put truly held-out families together in their designated split.
 
 1. **Register the question each task can expose.** Name the public primitives, allowed compositions, declared abstractions and state relationships the task exercises. Capture the original brief and any exact interface, organization, semantic attachment, tests and starter code supplied to the runner. Record who authored each attachment. Predeclare the model, revision, options and experiment condition in the case's study and capture receipts. For example, a study can use `comparison_axes: ["controller_design"]` and `conditions: {"controller_design":"sicp_semantic_operators"}`. A frame's presence is a condition only when the file was actually supplied.

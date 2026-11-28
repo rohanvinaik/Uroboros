@@ -221,6 +221,69 @@ def test_structure_review_refusal_stops_before_deriving_premises(tmp_path, monke
     assert len(result["calls"]) == 2
 
 
+def test_attested_frame_objection_is_consumed_by_a_fresh_reviser(tmp_path, monkeypatch):
+    calls = _capture_line(monkeypatch)
+    original = {"path": "offsets.py", "prose": "Return x plus 7."}
+    wrong = _proposal()
+    wrong["functions"][0]["inputs"]["extra"] = "int"
+    objection = {
+        "decision": "abstain",
+        "reason": "The extra parameter has no supporting requirement.",
+        "objection": {"kind": "structure", "source_excerpt": "Return x plus 7.",
+                      "proposal_excerpt": "extra"},
+    }
+    result = builds.build(original, tmp_path / "run", MODEL,
+                          chat=_chat(wrong, objection, _proposal(), AGREE, AGREE))
+    assert result["outcome"] == "done", result["residuals"]
+    assert len(calls) == 1 and not result["residuals"]
+    assert [r["action"] for r in result["framing"]] == ["revise_frame", "accept_frame"]
+    assert [r["operation"] for r in result["calls"]] == [
+        "build_frame", "build_frame_review", "build_frame_revision", "build_frame_review", "build_confirm",
+    ]
+    request = result["calls"][2]["request"]["payload"]["messages"][0]["content"]
+    assert "Return x plus 7." in request and objection["reason"] in request
+    assert result["author"]["identity"] == result["calls"][2]["identity"]
+    assert len({r["identity"]["call"] for r in result["calls"]}) == 5
+
+
+@pytest.mark.parametrize(
+    ("objection", "code"),
+    [
+        ({"kind": "intent", "source_excerpt": "Return x plus 7.", "question": "Which input is x?"},
+         "build:frame:intent_open"),
+        ({"kind": "structure", "source_excerpt": "Absent wording", "proposal_excerpt": "offset"},
+         "build:frame:unattested_objection"),
+    ],
+)
+def test_frame_intent_and_unattested_review_have_distinct_handbacks(tmp_path, objection, code):
+    response = {"decision": "dissent", "reason": "More evidence is required.", "objection": objection}
+    result = builds.build({"path": "offsets.py", "prose": "Return x plus 7."}, tmp_path / "run", MODEL,
+                          chat=_chat(_proposal(), response))
+    assert result["residuals"][0]["code"] == code
+    assert len(result["calls"]) == 2 and result["draft"] is None
+
+
+def test_reader_refusal_can_propose_a_source_linked_reading_for_fresh_review(tmp_path, monkeypatch):
+    calls = _capture_line(monkeypatch)
+    prose = "Please give me x with seven added."
+    proposal = _proposal()
+    proposal["functions"][0]["prose"] = prose
+    revised = {"outcome": "restated", "reason": "The customer requests addition.",
+               "clauses": [{"source": prose, "read_as": "Return x plus 7."}]}
+    result = builds.build({"path": "offsets.py", "prose": prose}, tmp_path / "run", MODEL,
+                          chat=_chat(proposal, AGREE, revised, AGREE))
+    assert result["outcome"] == "done", result["residuals"]
+    assert len(calls) == 1
+    assert result["reading_revision"]["prior_draft"]["outcome"] == "refused"
+    assert result["spec"]["functions"][0]["prose"] == prose
+    assert result["calls"][2]["operation"] == "build_reading_revision"
+    assert result["calls"][3]["operation"] == "build_confirm"
+    assert prose in json.dumps(result["calls"][3]["request"])
+    compiled = premises.compile_premises(result["finalized"]["contract"], "offset")
+    assert compiled["authored"] == result["calls"][2]["identity"]
+    assert compiled["confirmation"]["confirmer"] == result["calls"][3]["identity"]
+
+
 def test_frame_cannot_rewrite_or_invent_its_supporting_prose(tmp_path, monkeypatch):
     calls = _capture_line(monkeypatch)
     proposal = _proposal()

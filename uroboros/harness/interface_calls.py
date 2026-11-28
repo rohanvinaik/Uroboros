@@ -85,6 +85,13 @@ def prepare(
                 "the observed history to choose the method body. "
             )
         ) + construction["instruction"]
+        if construction.get("warrant", {}).get("state_contrast"):
+            messages[0]["content"] = (
+                "Edit only the methods named in the JSON schema. The user message shows the retained source "
+                "and two measurements of the same history. Satisfy the requirements together. Return one JSON "
+                "object. Each key names a method you change, and each value contains only that method's Python "
+                "statements, starting with the first statement. Omit method headers, other methods and commentary."
+            )
         if group:
             instruction = (
                 f"Submit the bodies for {shape['class_name']}: "

@@ -110,7 +110,7 @@ def _applied(predicate: object) -> set:
     return names
 
 
-def draft(spec: object, author: object) -> dict:
+def draft(spec: object, author: object, *, reading_prose: dict[str, str] | None = None) -> dict:
     """Read complete framed prose into proposed premises and a non-runnable contract."""
     findings = _spec_findings(spec, author)
     readings: list = []
@@ -121,7 +121,8 @@ def draft(spec: object, author: object) -> dict:
     body = []
     for function in spec["functions"]:
         name = function["name"]
-        reading = read(function["prose"], {"inputs": function["inputs"], "functions": names})
+        text = (reading_prose or {}).get(name, function["prose"])
+        reading = read(text, {"inputs": function["inputs"], "functions": names})
         lowered = operation_roles.lower_from_frame(function) if "operation" in function else None
         report = {"function": name, "trace": reading.trace, "refused": list(reading.refused), "non_bearing": list(reading.non_bearing)}
         if lowered is not None:

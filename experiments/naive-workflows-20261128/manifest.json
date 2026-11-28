@@ -1,0 +1,79 @@
+{
+  "head": "7562f33",
+  "archive": "verified-runs.tar.gz",
+  "sha256": "82f80f4abf88a423f01701497a98e821f814d774b66ea66c7a7aed273c4f774c",
+  "bundles": {
+    "guests-framed": {
+      "mode": "live",
+      "events": 0,
+      "record_sha256": "35e994f0b01414e39fc7b1b07e547a74f2e1e244f104231645f5b9aaebf4684f"
+    },
+    "guests-plain": {
+      "mode": "live",
+      "events": 2,
+      "record_sha256": "3bad8acfea6c71fd9f1c9e6256f691e751ef0a4e0f88739bf4d32de09497fdcf"
+    },
+    "shelf-assisted": {
+      "mode": "live",
+      "events": 4,
+      "record_sha256": "3ffd7a63500976753ccb6df260605a05a9546027173e406de26b96f6889b64dd"
+    },
+    "shelf-existing-live": {
+      "mode": "live",
+      "events": 3,
+      "record_sha256": "22b682f38a2064c6b4b9699672b2347e0c3fc179136c94b959fc6cf184200b10"
+    },
+    "shelf-existing-live-graded": {
+      "mode": "live",
+      "events": 3,
+      "record_sha256": "cef24b2cc8b2d5fcffa7072858bedc3071e11195070ec06ef291b70de1932c1c"
+    },
+    "shelf-ownership-controlled": {
+      "mode": "scripted",
+      "events": 3,
+      "record_sha256": "137891bcb579556691cc89b4eef2fbe7529c7119b28f8bba3ddf4820ef542828"
+    },
+    "studio-framed": {
+      "mode": "live",
+      "events": 0,
+      "record_sha256": "4b3ce4be8b97e3329268571a60b5be2e76e3a135a580ad2b5cbc0883f4d38c85"
+    },
+    "studio-plain": {
+      "mode": "live",
+      "events": 2,
+      "record_sha256": "5db551c107a50ea98a9c3a3411ddd8fa2397b89b9be603ddd79427372a773433"
+    }
+  },
+  "follow_up": {
+    "standing": "development trees before final gate",
+    "archive": "follow-up-runs.tar.gz",
+    "sha256": "4caf092b331074758af97161fda52ccd6e825b69cadaac01c55d9e685584e1dc",
+    "bundles": {
+      "studio-framing-revised": {
+        "mode": "live",
+        "events": 2,
+        "record_sha256": "3f667ab6518023b9b393b85ecd3f453311434fd3f476a4ae701cd55b9986705d"
+      },
+      "guests-framing-revised": {
+        "mode": "live",
+        "events": 2,
+        "record_sha256": "918dba0243488959de0304fa022a7809550c89c529f636b897c309fbaa71053c"
+      },
+      "studio-frame-routing": {
+        "mode": "live",
+        "events": 3,
+        "record_sha256": "14eab57a826b56c26630508f0f6de97bb67bdc28b226d13f273bfac01f41ce86"
+      },
+      "shelf-state-contrast-continuation": {
+        "mode": "replay",
+        "events": 5,
+        "record_sha256": "043a74331ff30980cd54f1fccfea4789fc9ec02203878de46078624f32a71fc1"
+      },
+      "shelf-state-contrast-directed": {
+        "mode": "replay",
+        "events": 5,
+        "record_sha256": "fd244b2c8a3172458fd6faba0cd12f122e84f39dd42874aedacf37324e763c11"
+      }
+    }
+  }
+}

@@ -45,6 +45,28 @@ def inputs(tmp_path):
     return root, c, tmp_path / "packed"
 
 
+def test_workflow_revision_links_native_decisions_without_adding_a_writer_call(inputs):
+    root, case, dest = inputs
+    reviewer = {"kind": "model", "model": "local", "call": "review:1"}
+    put(root, "build.json", {
+        "calls": [{"operation": "build_frame_review", "identity": reviewer,
+                   "outcome": "admitted"}],
+        "framing": [{"action": "revise_frame", "reviewer": reviewer}],
+    })
+    put(root, "revision.json", {
+        "format": "uroboros.project-diagnostic-revision/1", "code": "project:diagnostic_revised",
+        "change": {"fields": {"error_exit": 3}}, "checks": {"integration": {"outcome": "checked"}},
+    })
+    record = record_run.pack(root, case, dest)
+    assert record_run.verify(dest) == record
+    [event] = record["iterations"]
+    assert event["kind"] == "design_call"
+    assert event["evidence"]["framing_decision"] == [{"artifact": "build.json", "pointer": "/framing/0"}]
+    [episode] = record["semantic"]["episodes"]
+    assert episode["kind"] == "project" and "event" not in episode
+    assert episode["evidence"]["observation"] == [{"artifact": "revision.json", "pointer": "/checks/integration"}]
+
+
 def test_projects_partial_attempts_byte_preservation_and_links(inputs):
     root, case, bundle = inputs
     case.write_text(
