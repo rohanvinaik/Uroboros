@@ -14,6 +14,62 @@ import textwrap
 from . import contract, interface_shape
 
 
+def _plan(class_name, method, digest, signature):
+    return {
+        "class_name": class_name,
+        "method": method,
+        "source_sha256": digest,
+        "signature": signature,
+        "schema": {
+            "type": "object",
+            "properties": {"body": {"type": "string", "minLength": 1}},
+            "required": ["body"],
+            "additionalProperties": False,
+        },
+        "instruction": (
+            f"Write the replacement Python body of {class_name}.{method}. Its fixed declaration is {signature}\n"
+            "Return a JSON object with a single string field named body. Include the statements of this one method, "
+            "with indentation for nested blocks. Other methods stay available to call."
+        ),
+    }
+
+
+def prepare_declared(source, class_name, method, digest, signature):
+    """Plan a method absent from the starter from a trusted exact declaration."""
+    try:
+        if (
+            not isinstance(source, str)
+            or not isinstance(signature, str)
+            or not isinstance(method, str)
+            or hashlib.sha256(source.encode()).hexdigest() != digest
+        ):
+            return None
+        _tree, cls = interface_shape._module(source)
+        if cls.name != class_name or method in interface_shape._members(cls, interface=False):
+            return None
+        parsed = ast.parse(signature + "\n    pass")
+        if len(parsed.body) != 1 or not isinstance(parsed.body[0], ast.FunctionDef):
+            return None
+        node = parsed.body[0]
+        if (
+            node.name != method
+            or node.decorator_list
+            or node.type_params
+            or node.type_comment
+            or interface_shape._signature(node) != signature
+        ):
+            return None
+    except (
+        interface_shape._Refusal,
+        SyntaxError,
+        TypeError,
+        ValueError,
+        RecursionError,
+    ):
+        return None
+    return _plan(class_name, method, digest, signature)
+
+
 def prepare(source, class_name, method, source_sha256):
     try:
         if (
@@ -37,23 +93,7 @@ def prepare(source, class_name, method, source_sha256):
         RecursionError,
     ):
         return None
-    return {
-        "class_name": class_name,
-        "method": method,
-        "source_sha256": source_sha256,
-        "signature": signature,
-        "schema": {
-            "type": "object",
-            "properties": {"body": {"type": "string", "minLength": 1}},
-            "required": ["body"],
-            "additionalProperties": False,
-        },
-        "instruction": (
-            f"Write the replacement Python body of {class_name}.{method}. Its fixed declaration is {signature}\n"
-            "Return a JSON object with a single string field named body. Include the statements of this one method, "
-            "with indentation for nested blocks. Other methods stay available to call."
-        ),
-    }
+    return _plan(class_name, method, source_sha256, signature)
 
 
 def _unfence(text, languages):

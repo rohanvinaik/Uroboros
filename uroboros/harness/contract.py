@@ -2824,6 +2824,8 @@ MODELS: dict = {
         "timeout_s": 180,
         "options": {"temperature": 0, "num_ctx": 16384, "num_predict": 2048},
         "context_limit": 262144,
+        # Receiver patches use the reply capacity of the completed calibration calls before applying headroom.
+        "receiver_reply_floor": 8192,
         # The one production reply-headroom policy (budget.reply_allowance): every first-attempt allowance this
         # profile is sized to, measured or the uncalibrated profile fallback, is doubled once, within the window.
         "output_headroom": {"policy": budget.OUTPUT_HEADROOM_QWEN35_4B, "factor": budget.OUTPUT_HEADROOM_FACTOR, "deadline_tokens": 2048},

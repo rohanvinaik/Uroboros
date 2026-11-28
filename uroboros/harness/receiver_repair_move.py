@@ -1,6 +1,8 @@
 """Scoped receiver repair move: wire checked evidence into a bounded edit scope.
 
 prepare builds a single or group plan from an observed contradiction.
+prepare_scope is the shared construction for a declared scope of existing methods.
+prepare_patch_reissue asks again for form-only patch failures.
 render validates a model reply and reuses method_construction.render.
 Scope proof is advisory only; no cause is asserted.
 """
@@ -13,6 +15,7 @@ from . import method_construction
 
 MAX_SCOPE = 6
 STANDING = "advisory"
+REISSUE_CODES = ("interface:duplicate_method", "interface:syntax")
 
 
 def _refusal(code, detail):
@@ -137,10 +140,75 @@ def _witness(row, shared):
 
 
 def _active_names(shape):
-    sigs = shape.get("signatures")
+    sigs = shape.get("signatures") if isinstance(shape, dict) else None
     if isinstance(sigs, dict):
         return set(sigs)
     return None
+
+
+def prepare_scope(source, shape, scope, *, warrant, use_declaration=False):
+    """Build a single or group plan for declared methods.
+
+    With use_declaration, methods genuinely absent from the starter are planned
+    from their trusted declared signature; present methods use the normal path.
+    """
+    try:
+        class_name = shape["class_name"]
+        active = _active_names(shape)
+        if active is None or not isinstance(class_name, str):
+            return None
+        members = _members(source, class_name, active)
+        if members is None or (not members and not use_declaration):
+            return None
+        if not isinstance(scope, (list, tuple)):
+            return None
+        scope = list(dict.fromkeys(scope))
+        if not scope or any(not isinstance(n, str) for n in scope):
+            return None
+        if any(n not in members for n in scope) and not use_declaration:
+            return None
+        digest = hashlib.sha256(source.encode()).hexdigest()
+        parts = {}
+        for name in scope:
+            if name in members:
+                p = method_construction.prepare(source, class_name, name, digest)
+            elif name in active:
+                p = method_construction.prepare_declared(
+                    source, class_name, name, digest, shape["signatures"][name]
+                )
+            else:
+                return None
+            if p is None:
+                return None
+            p = dict(p)
+            p["scope"] = list(scope)
+            p["warrant"] = warrant
+            parts[name] = p
+        if len(scope) == 1:
+            return parts[scope[0]]
+        schema = {
+            "type": "object",
+            "properties": {
+                n: {"type": "string", "minLength": 1} for n in scope
+            },
+            "additionalProperties": False,
+            "minProperties": 1,
+        }
+        return {
+            "class_name": class_name,
+            "scope": list(scope),
+            "warrant": warrant,
+            "schema": schema,
+            "instruction": (
+                "Return a JSON object keyed by method name with a nonempty string body for each method "
+                "you change. Allowed names: " + ", ".join(scope) + ". A subset is acceptable. "
+                "The linked evidence is advisory and does not assert a cause."
+            ),
+            "source_sha256": digest,
+            "part_plans": parts,
+        }
+    except (KeyError, TypeError, AttributeError, SyntaxError, ValueError, RecursionError):
+        return None
 
 
 def prepare(source, shape, measured, tried_scopes):
@@ -191,38 +259,38 @@ def prepare(source, shape, measured, tried_scopes):
             "bound": {"max_scope": MAX_SCOPE, "scope_size": len(scope)},
             "uncertainty": "Linked evidence is a projection; cause is not asserted.",
         }
-        parts = {}
-        for name in scope:
-            p = method_construction.prepare(source, class_name, name, digest)
-            if p is None:
-                return None
-            p = dict(p)
-            p["scope"] = list(scope)
-            p["warrant"] = warrant
-            parts[name] = p
-        if len(scope) == 1:
-            return parts[scope[0]]
-        schema = {
-            "type": "object",
-            "properties": {
-                n: {"type": "string", "minLength": 1} for n in scope
-            },
-            "additionalProperties": False,
-            "minProperties": 1,
+        return prepare_scope(source, shape, scope, warrant=warrant)
+    except (KeyError, TypeError, AttributeError, SyntaxError, ValueError, RecursionError):
+        return None
+
+
+def prepare_patch_reissue(source, shape, code):
+    """Re-ask for method bodies after a form-only patch failure.
+
+    Covers the whole declared scope; carries no behavioral authority and
+    never decodes or chooses among conflicting duplicate definitions.
+    """
+    try:
+        if code not in REISSUE_CODES:
+            return None
+        if not isinstance(shape, dict) or not isinstance(shape.get("signatures"), dict):
+            return None
+        class_name = shape.get("class_name")
+        if not isinstance(class_name, str):
+            return None
+        scope = list(shape["signatures"])
+        if not scope:
+            return None
+        warrant = {
+            "standing": STANDING,
+            "basis": {"type": "patch_form_only", "format": code},
+            "behavior_authority": False,
+            "bound": {"scope_size": len(scope)},
+            "uncertainty": "Only the patch form failed; no behavior or cause is asserted.",
         }
-        return {
-            "class_name": class_name,
-            "scope": list(scope),
-            "warrant": warrant,
-            "schema": schema,
-            "instruction": (
-                "Return a JSON object keyed by method name with a nonempty string body for each method "
-                "you change. Allowed names: " + ", ".join(scope) + ". A subset is acceptable. "
-                "The linked evidence is advisory and does not assert a cause."
-            ),
-            "source_sha256": digest,
-            "part_plans": parts,
-        }
+        return prepare_scope(
+            source, shape, scope, warrant=warrant, use_declaration=True
+        )
     except (KeyError, TypeError, AttributeError, SyntaxError, ValueError, RecursionError):
         return None
 

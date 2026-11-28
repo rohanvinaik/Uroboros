@@ -203,12 +203,15 @@ def test_receiver_seat_keeps_a_near_limit_original_and_refuses_only_what_cannot_
     assert only["outcome"] == "ready" and only["options"]["num_predict"] == 2048
     assert only["write_budget"]["reply_allowance"]["limited_by"] == "context"
     assert at(2047)["code"] == "interface:context_budget"
-    assert at(5000)["options"]["num_predict"] == 4096
+    clipped = at(5000)
+    assert clipped["options"]["num_predict"] == 5000
+    assert clipped["write_budget"]["receiver_reply_floor"]["limited_by"] == "context_reply_room"
     measured = interface_budget.plan(KEY, PROFILE, *inputs(), [{"content": "Implement the declared method."}], thinking=True)
-    assert measured["options"]["num_predict"] < 2048 and measured["timeout_seconds"] == 420  # small measured tasks keep the wall
+    assert measured["write_budget"]["receiver_reply_floor"]["estimate"] < 2048
+    assert measured["options"]["num_predict"] == 16384 and measured["timeout_seconds"] == 3360
     first = interface_budget.plan(KEY, PROFILE, *inputs(), messages, **kwargs)
-    assert first["timeout_seconds"] == 840 and first["transport_deadline"]["basis"] == "profile_timeout_scaled_to_allowance"
-    legacy = interface_budget.plan(KEY, frozen(), *inputs(), messages, **kwargs)
+    assert first["timeout_seconds"] == 3360 and first["transport_deadline"]["basis"] == "profile_timeout_scaled_to_allowance"
+    legacy = interface_budget.plan(KEY, frozen(receiver_reply_floor=None), *inputs(), messages, **kwargs)
     assert legacy["options"]["num_predict"] == 2048 and legacy["timeout_seconds"] == 420
     assert legacy["transport_deadline"]["basis"] == "existing_interface_http_deadline"
 
@@ -218,13 +221,14 @@ def test_receiver_length_retry_cause_follows_the_reported_count_like_the_writer_
 
     kwargs = {"form": interface_budget.SINGLE_BODY, "method": "read", "thinking": True, "schema": {"enum": ["x"]}}
     messages = [{"content": "Write the body."}]
+    first = interface_budget.plan(KEY, PROFILE, *inputs(), messages, **kwargs)["options"]["num_predict"]
 
     def retry(telemetry):
-        plan = interface_budget.plan(KEY, PROFILE, *inputs(), messages, previous_limit=4096, previous_telemetry=telemetry, **kwargs)
-        assert plan["outcome"] == "ready" and plan["options"]["num_predict"] == 8192
+        plan = interface_budget.plan(KEY, PROFILE, *inputs(), messages, previous_limit=first, previous_telemetry=telemetry, **kwargs)
+        assert plan["outcome"] == "ready" and plan["options"]["num_predict"] == 2 * first
         return plan["write_budget"]
 
-    assert retry({"done_reason": "length", "output_tokens": 4096})["retry_cause"] == "output_allowance_spent"
+    assert retry({"done_reason": "length", "output_tokens": first})["retry_cause"] == "output_allowance_spent"
     assert retry(None)["retry_cause"] == "output_allowance_spent"  # no reply carried: the original receipt
     lower = retry({"done_reason": "length", "output_tokens": 300})
     assert (lower["retry_cause"], lower["previous_output_tokens"]) == ("backend_length_stop", 300)

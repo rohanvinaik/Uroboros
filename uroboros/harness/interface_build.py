@@ -17,6 +17,7 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 
 from . import (
+    budget,
     contract,
     detective,
     interface_calls,
@@ -510,8 +511,10 @@ def run(folder, result, model_key, chat, attempts, python):
     feedback = behavioral_feedback
     seen = {_hash(start)}
     profile = contract.MODELS[model_key]
-    thinking = True
-    for i in range(1, attempts + 2):
+    thinking = profile.get("think") is True
+    incomplete = completed = 0
+    wire_limit = attempts * 2
+    for i in range(1, wire_limit + 2):
         if ready and not coverage_checked:
             coverage_checked = True
             digest = _hash(start)
@@ -556,7 +559,9 @@ def run(folder, result, model_key, chat, attempts, python):
                         + interface_repair.render(evidence)
                     )
                     feedback = behavioral_feedback
-        if ready or i > attempts:
+        if ready or completed >= attempts:
+            break
+        if i > wire_limit:
             break
         directory = folder / f"attempt_{i:02d}"
         directory.mkdir()
@@ -600,13 +605,47 @@ def run(folder, result, model_key, chat, attempts, python):
             return _failure(result, entry["code"], entry["detail"])
         (directory / "reply.txt").write_text(raw)
         entry["telemetry"] = telemetry
-        patch = interface_calls.decode(frame, start, raw, construction)
         used_key = _allowance_key(frozen, digest, construction)
         used_limit = sizing["write_budget"]["num_predict"]
         previous_limit = previous_telemetry = None
         pending_key = None
         if telemetry.get("done_reason") == "length" or used_key in floors:
             floors[used_key] = max(floors.get(used_key, 0), used_limit)
+        if telemetry.get("done_reason") == "length":
+            incomplete += 1
+            cause, tokens = budget.length_retry_cause(used_limit, telemetry)
+            entry.update(
+                code="interface:reply_incomplete",
+                detail=None,
+                behavioral_observation=None,
+                disposition={"previous_allowance": used_limit, "retry_cause": cause, "output_tokens": tokens},
+                counters={
+                    "wire_attempts": i,
+                    "incomplete_replies": incomplete,
+                    "completed_replies": completed,
+                },
+            )
+            if incomplete > attempts or i >= wire_limit:
+                entry["next_action"] = "stop_for_reply_incomplete"
+                _save(directory / "decision.json", entry)
+                return _failure(
+                    result, "interface:reply_incomplete_exhausted",
+                    {"wire_attempts": i, "incomplete_replies": incomplete, "completed_replies": completed,
+                     "retry_cause": cause, "previous_allowance": used_limit},
+                )
+            previous_limit = used_limit
+            previous_telemetry = telemetry
+            pending_key = used_key
+            entry["next_action"] = "reissue_incomplete_reply"
+            _save(directory / "decision.json", entry)
+            continue
+        completed += 1
+        entry["counters"] = {
+            "wire_attempts": i,
+            "incomplete_replies": incomplete,
+            "completed_replies": completed,
+        }
+        patch = interface_calls.decode(frame, start, raw, construction)
         if patch["outcome"] != "written":
             entry.update(code=patch["code"], detail=patch.get("detail"))
             if "reason" in patch:
@@ -615,12 +654,17 @@ def run(folder, result, model_key, chat, attempts, python):
                 behavioral_feedback + f"\nThe latest reply could not fill the methods: {patch}. "
                 "That reply produced no new behavioral observation. Edit the supplied baseline."
             )
-            if telemetry.get("done_reason") == "length":
-                previous_limit = used_limit
-                previous_telemetry = telemetry
-                pending_key = used_key
-                thinking = False
-            else:
+            if construction is None:
+                construction = receiver_repair_move.prepare_patch_reissue(start, shape, patch["code"])
+                if construction:
+                    entry["next_action"] = "construct_patch_reissue"
+                    entry["patch_reissue"] = {
+                        "scope": construction["scope"],
+                        "warrant": construction["warrant"],
+                        "source_sha256": digest,
+                        "basis": frozen,
+                    }
+            elif construction.get("warrant", {}).get("basis", {}).get("type") != "patch_form_only":
                 construction = None
         else:
             source = patch["source"]

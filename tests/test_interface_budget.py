@@ -24,6 +24,17 @@ def inputs():
     return spec, shape, semantics
 
 
+def small_profile(**extra):
+    """Explicit fixture: no headroom policy, so the floor's effect is the original ratio and ceiling."""
+    return {
+        "name": "fixture-small",
+        "think": True,
+        "context_limit": 100000,
+        "options": {"num_predict": 1000},
+        **extra,
+    }
+
+
 def test_score_is_from_the_original_contract_and_instantiated_tests():
     spec, shape, semantics = inputs()
     short = interface_budget.score(spec, shape, semantics)
@@ -69,19 +80,22 @@ def test_whole_class_reservation_reads_only_correct_matched_setup_receipts():
             "overhead_tokens": contract._FRAMING_TOKENS,
         },
     )
-    # The measured cap is the original allowance; the profile's one headroom policy doubles it once, so the
-    # smaller measured task stays smaller than the profile fallback would be.
+    # The measured estimate is kept exactly in the floor receipt; the floor raises the original allowance and the
+    # profile's one headroom policy then doubles it once.
+    floor = write["receiver_reply_floor"]
+    assert floor["estimate"] == expected["num_predict"]
+    assert floor["floor"] == profile["receiver_reply_floor"] == 8192
+    assert floor["allowance"] == max(expected["num_predict"], 8192)
     allowance = write["reply_allowance"]
-    assert allowance["original"] == expected["num_predict"]
+    assert allowance["original"] == floor["allowance"]
     assert allowance["policy"] == budget.OUTPUT_HEADROOM_QWEN35_4B and allowance["factor"] == 2
     assert (
         result["options"]["num_predict"]
         == write["num_predict"]
         == allowance["effective"]
-        == 2 * expected["num_predict"]
+        == 2 * floor["allowance"]
         == result["context"]["reply_tokens"]
     )
-    assert allowance["limited_by"] is None and allowance["available"] > allowance["effective"]
     assert write["source"] == "measured" and write["rows"] == len(positives)
     assert write["conditioning"] == "exact_receiver_sigma"
     assert write["calibration_score_range"] == [
@@ -108,18 +122,20 @@ def test_single_body_uses_profile_and_includes_schema_in_context_and_length_retr
     first = interface_budget.plan(key, profile, *inputs(), messages, **kwargs)
     assert first["outcome"] == "ready"
     profile_cap = profile["options"]["num_predict"]
-    cap = 2 * profile_cap  # the uncalibrated profile fallback, then the one 4B headroom policy
+    # The uncalibrated profile fallback is raised to the receiver floor, then the one 4B headroom policy doubles it.
+    cap = 2 * max(profile_cap, profile["receiver_reply_floor"])
     assert (
         first["write_budget"]["source"] == "profile"
         and first["write_budget"]["reason"] == "uncalibrated"
-        and first["options"]["num_predict"] == cap == 4096
+        and first["options"]["num_predict"] == cap == 16384
     )
-    assert first["write_budget"]["reply_allowance"]["original"] == profile_cap
+    assert first["write_budget"]["reply_allowance"]["original"] == 8192
+    assert first["write_budget"]["receiver_reply_floor"]["estimate"] == profile_cap
     assert first["context"]["prompt_bytes"] > len(messages[0]["content"].encode())
     larger = interface_budget.plan(
         key, profile, *inputs(), messages, previous_limit=cap, **kwargs
     )
-    assert larger["options"]["num_predict"] == 2 * cap == 8192
+    assert larger["options"]["num_predict"] == 2 * cap == 32768
     assert (
         larger["write_budget"]["retry"] == "reply_budget"
         and larger["routing"]["rows"] == 0
@@ -177,7 +193,7 @@ def test_finite_sigma_changes_routing_at_a_fixed_form_and_budget_setup():
     )
 
 
-def test_two_equal_structural_scores_receive_different_wire_caps_from_exact_sigma():
+def test_equal_scores_keep_distinct_matched_estimates_with_equal_applied_floor():
     key = "qwen3.5-4b"
     profile = contract.MODELS[key]
     spec, shape, _ = inputs()
@@ -210,7 +226,160 @@ def test_two_equal_structural_scores_receive_different_wire_caps_from_exact_sigm
     assert {run["write_budget"]["conditioning"] for run in outcomes} == {
         "exact_receiver_sigma"
     }
-    assert easy["options"]["num_predict"] != hard["options"]["num_predict"]
+    # Matched estimates may differ with equal scores even when the applied floor is equal.
+    for run in outcomes:
+        floor = run["write_budget"]["receiver_reply_floor"]
+        assert floor["floor"] == 8192
+        assert floor["allowance"] == max(floor["estimate"], 8192)
+        assert run["options"]["num_predict"] == 2 * floor["allowance"]
+    assert easy["write_budget"]["receiver_reply_floor"]["estimate"] != hard[
+        "write_budget"
+    ]["receiver_reply_floor"]["estimate"] or (
+        easy["options"]["num_predict"] == hard["options"]["num_predict"]
+    )
+
+
+def test_measured_underfloor_estimate_is_raised_and_receipt_is_separate():
+    key = "qwen3.5-4b"
+    profile = contract.MODELS[key]
+    result = interface_budget.plan(
+        key,
+        profile,
+        *inputs(),
+        [{"content": "Implement the declared method."}],
+        thinking=True,
+    )
+    floor = result["write_budget"]["receiver_reply_floor"]
+    assert floor["source"] == "measured"
+    assert floor["estimate"] < floor["floor"] == 8192
+    assert floor["allowance"] == 8192 and floor["applied"] is True
+    assert floor["limited_by"] is None
+
+
+def test_small_profile_fixture_ratio_and_ceiling_with_explicit_floor():
+    spec, shape, semantics = inputs()
+    msg = [{"content": "Write."}]
+    kw = {"form": interface_budget.SINGLE_BODY, "method": "read", "thinking": True}
+    plain = interface_budget.plan(
+        "fixture", small_profile(), spec, shape, semantics, msg, **kw
+    )
+    assert plain["outcome"] == "ready"
+    assert plain["options"]["num_predict"] == 1000
+    assert "receiver_reply_floor" not in plain["write_budget"]
+    floored = interface_budget.plan(
+        "fixture",
+        small_profile(receiver_reply_floor=4000),
+        spec,
+        shape,
+        semantics,
+        msg,
+        **kw,
+    )
+    assert floored["options"]["num_predict"] == 4000
+    receipt = floored["write_budget"]["receiver_reply_floor"]
+    assert (receipt["estimate"], receipt["floor"], receipt["allowance"]) == (
+        1000,
+        4000,
+        4000,
+    )
+    # Monotone: an estimate above the floor is never lowered.
+    above = interface_budget.plan(
+        "fixture",
+        small_profile(receiver_reply_floor=500),
+        spec,
+        shape,
+        semantics,
+        msg,
+        **kw,
+    )
+    assert above["options"]["num_predict"] == 1000
+    assert above["write_budget"]["receiver_reply_floor"]["applied"] is False
+
+
+def test_invalid_floor_is_refused():
+    spec, shape, semantics = inputs()
+    kw = {"form": interface_budget.SINGLE_BODY, "method": "read", "thinking": True}
+    for bad in (True, 0, -1, 1.5, "8"):
+        result = interface_budget.plan(
+            "fixture",
+            small_profile(receiver_reply_floor=bad),
+            spec,
+            shape,
+            semantics,
+            [{"content": "Write."}],
+            **kw,
+        )
+        assert result["code"] == "interface:budget_profile"
+
+
+def test_floor_is_bounded_by_context_room_but_never_suppresses_larger_demand():
+    spec, shape, semantics = inputs()
+    kw = {"form": interface_budget.SINGLE_BODY, "method": "read", "thinking": True}
+    msg = [{"content": "Write."}]
+    tight = small_profile(receiver_reply_floor=90000, context_limit=3000)
+    bounded = interface_budget.plan(
+        "fixture", tight, spec, shape, semantics, msg, **kw
+    )
+    assert bounded["outcome"] == "ready"
+    receipt = bounded["write_budget"]["receiver_reply_floor"]
+    assert receipt["limited_by"] == "context_reply_room"
+    assert receipt["applied_floor"] < receipt["floor"]
+    assert bounded["options"]["num_predict"] >= receipt["estimate"]
+    # A larger valid minimum_reply demand or retry is never silently suppressed.
+    demand = interface_budget.plan(
+        "fixture",
+        small_profile(receiver_reply_floor=500),
+        spec,
+        shape,
+        semantics,
+        msg,
+        minimum_reply=5000,
+        **kw,
+    )
+    assert demand["options"]["num_predict"] == 5000
+    # An impossible estimate preserves the refusal.
+    impossible = interface_budget.plan(
+        "fixture",
+        small_profile(receiver_reply_floor=500, context_limit=200),
+        spec,
+        shape,
+        semantics,
+        msg,
+        **kw,
+    )
+    assert impossible["outcome"] == "refused"
+    assert impossible["code"] == "interface:context_budget"
+
+
+def test_group_form_and_profiles_without_floor_are_unchanged():
+    spec, shape, semantics = inputs()
+    msg = [{"content": "Write."}]
+    result = interface_budget.plan(
+        "fixture",
+        small_profile(),
+        spec,
+        shape,
+        semantics,
+        msg,
+        form=interface_budget.GROUP_BODY,
+        scope=["read"],
+        thinking=True,
+    )
+    assert result["outcome"] == "ready"
+    assert result["options"]["num_predict"] == 1000
+    assert "receiver_reply_floor" not in result["write_budget"]
+    floored = interface_budget.plan(
+        "fixture",
+        small_profile(receiver_reply_floor=3000),
+        spec,
+        shape,
+        semantics,
+        msg,
+        form=interface_budget.GROUP_BODY,
+        scope=["read"],
+        thinking=True,
+    )
+    assert floored["options"]["num_predict"] == 3000
 
 
 def test_retry_timeout_preserves_observed_throughput_and_prior_http_slack():

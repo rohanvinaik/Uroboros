@@ -6,7 +6,8 @@ feedback. plan() sizes the assembled prompt separately. Finite receiver point-fa
 σ routes calls within its own regime. Open-world program-reference σ stays separate.
 
 The allowance the form sizes (measured, or the profile's explicit uncalibrated fallback) is the original; a profile
-with an ``output_headroom`` policy (``budget.reply_allowance``) multiplies it once, within the room its context limit
+may carry a positive integer ``receiver_reply_floor`` which raises the original (never lowers it) before any
+``output_headroom`` policy (``budget.reply_allowance``) multiplies it once, within the room its context limit
 leaves, and the receipt keeps both. A caller's ``minimum_reply`` floors the result after that headroom and after a
 retry's growth. A length retry doubles the allowance it replaces. The wire deadline follows the effective allowance
 (``budget.transport_deadline``).
@@ -312,8 +313,39 @@ def plan(
         )
     if type(options.get("num_predict")) is not int or options["num_predict"] <= 0:
         return {**report, "code": "interface:budget_profile"}
+    # Receiver wire reservation floor: raises the original allowance before output headroom.
+    floor = profile.get("receiver_reply_floor")
+    if floor is not None:
+        if type(floor) is not int or floor <= 0:
+            return {**report, "code": "interface:budget_profile"}
+        estimate = options["num_predict"]
+        applied = floor
+        limited = None
+        if isinstance(maximum, int):
+            room = maximum - prompt_bytes - contract._FRAMING_TOKENS
+            if room <= 0 or estimate > room:
+                # The prompt or the estimate itself does not fit: preserve the refusal path below.
+                applied = floor
+            elif floor > room:
+                applied = room
+                limited = "context_reply_room"
+        original = max(estimate, applied)
+        options["num_predict"] = original
+        reservation.update(
+            num_predict=original,
+            receiver_reply_floor={
+                "estimate": estimate,
+                "floor": floor,
+                "applied_floor": applied,
+                "source": reservation["source"],
+                "allowance": original,
+                "applied": original > estimate,
+                "limited_by": limited,
+            },
+        )
     # The profile's output headroom multiplies the allowance the form sized (measured, or the profile's explicit
-    # fallback) once. A retry below doubles the allowance it replaces and is never scaled by the factor again.
+    # fallback, after any receiver floor) once. A retry below doubles the allowance it replaces and is never scaled
+    # by the factor again.
     allowance = budget.reply_allowance(
         profile, options["num_predict"], prompt_bytes=prompt_bytes, maximum=maximum if isinstance(maximum, int) else None
     )

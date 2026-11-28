@@ -354,6 +354,21 @@ The stress corpus exposed two points where the `build --interface` controller ca
 
 The [withheld replay](../experiments/stateful-build-20261127/results/receiver-next-moves-replay.json) preserves the earlier requests up to relocation of their diagnostic paths. TransactionalKV kept the same incumbent and its eight passing observations. Where the archive requested another open class patch with 238 reply tokens, the controller issued a 4,096-token schema for five permitted method bodies on that same source. JobScheduler Level 3 preserved all 23 prior passes, then tested a fresh equal-priority queue. The first four calls passed. The final `start_next(3)` returned `"high"` where the clauses required `"low"`. The controller recorded the expanded basis and included the contradiction in the next repair request. Both replays stop at the new request. They establish the controller's choice and the evidence it sent. Subsequent 4B repairs remain unmeasured. The inquiry compiler currently recognizes this typed priority/FIFO rule and names unsupported or ambiguous input.
 
+### Receiver reply capacity and patch form
+
+Wave 10 logged 31 output stops at the granted allowance in 59 calls. The completed replies exposed a separate problem: seven refused patches proposed different bodies for the same method, and one mixed prose with Python. Calibrated output demand and the maximum the writer is allowed to emit need separate receipts. The controller also needs separate actions for incomplete output and a completed patch that fails validation.
+
+- Keep finite receiver complexity, form, thinking mode and structural work in the estimate. Reserve at least the receiver profile's output floor and carry any longer grant warranted by calibration or a same-scope reissue. Apply headroom and the actual context limit, and size the transport deadline to the result.
+- Honor the model profile's thinking setting on the first request and its incomplete-reply retries. An initial live probe exhausted 16,384 tokens with the receiver's former forced thinking setting. The configured Qwen receiver mode is plain.
+- Record a backend length stop before decoding. Reissue the same edit request within a separate bounded allowance for incomplete replies. Only completed replies use the repair attempt budget. Keep the incumbent, passes and coverage basis while the wire request is incomplete.
+- Change a completed open patch's reply form when Python cannot parse it or a method has competing definitions. Give each declared editable method one body slot. The compiler and observers decide whether a replacement can be used.
+
+The local 4B receiver profile now reserves at least the 8,192-token grant used by the calibration runs. The existing headroom policy doubles the reservation when the window permits. The finite complexity and structural estimate remain visible and can require a larger grant. Recomputing the 59 Wave 10 requests gave each an initial 16,384-token allowance in a 32,768-token active context. The 31 archived truncations had exhausted allowances between 172 and 3,220 tokens. This is a capacity comparison over recorded inputs. The preceding next-move replay uses the earlier sizing policy at commit `7c71944`.
+
+All eight archived completed rejections still produce their original compiler decisions. Each now yields a keyed body exchange rooted in the same incumbent. The declared method slots include an inherited method even when its override is missing from the starter. The ordinary signature and body checks still apply to the rendered definitions.
+
+The live plain-mode TransactionalKV and DocStore L4 retests completed all six calls under their 16,384-token grants. They emitted 341 to 1,368 tokens per reply, and all six replies reached the observer. Both cases reached the three-completed-reply repair ceiling, with eight and 30 observations passing respectively. TransactionalKV requested and ran a scoped repair on its third call. These results expose the remaining behavioral repair work with the budget and patch-form channels recorded separately.
+
 ## Reach goals
 
 ### Learn reusable coding strategies from checked runs
