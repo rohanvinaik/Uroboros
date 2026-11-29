@@ -473,6 +473,7 @@ def _episodes(bundle, record):
 def test_old_archive_projection_stays_exact_even_with_semantic_native_bytes(inputs, version):
     raw, case, bundle = inputs
     _case_roots(case, "run")
+    put(raw, "run/receiver_semantic_authoring.json", {"code": "receiver_semantic_authoring:ready"})
     put(raw, "run/receiver_semantic.json", {"code": "semantic_seat:ready"})
     put(raw, "run/semantic_question_01.json", {"plan": {"code": "semantic_questions:open"}})
     put(raw, "run/line/line.json", {"rounds": [], "semantic_checks": [{"future": True}]})
@@ -547,6 +548,31 @@ def test_v3_semantic_empty_and_required(inputs):
             record_run.verify(bundle)
 
 
+def test_refused_receiver_authoring_is_grounding_without_a_question(inputs):
+    raw, case, bundle = inputs
+    actual = "run/receiver_semantic_authoring.json"
+    supplied = "input-only/receiver_semantic_authoring.json"
+    _case_roots(case, "run", "input-only", inputs=["brief.txt", supplied])
+    refusal = {
+        "outcome": "refused",
+        "code": "receiver_semantic_authoring:review_dissent",
+        "authority": {"standing": "review_dissent"},
+        "calls": [],
+    }
+    put(raw, actual, refusal)
+    put(raw, supplied, b"supplied input, not a receipt")
+    put(raw, "run/delivery/receiver_semantic_authoring.json", b"not a producer receipt")
+    put(raw, "external/receiver_semantic_authoring.json", b"outside execution roots")
+
+    record = record_run.pack(raw, case, bundle)
+    assert record_run.verify(bundle) == record
+    assert record["iterations"] == record["trajectory"]["steps"] == []
+    assert _episodes(bundle, record) == [{
+        "kind": "receiver", "scope": "run", "evidence": {"grounding": [_ref(actual)]},
+    }]
+    assert json.loads((bundle / "raw" / actual).read_bytes()) == refusal
+
+
 def test_receiver_semantic_question_has_stable_view_across_two_futures(inputs):
     raw, case, bundle = inputs
     _case_roots(case, "receiver", mode="replay")
@@ -560,6 +586,11 @@ def test_receiver_semantic_question_has_stable_view_across_two_futures(inputs):
     digest = hashlib.sha256(blob).hexdigest()
     before = {"plan": public, "source_sha256": digest, "behavior_basis": "a" * 64}
     put(raw, seed, {"seed": True, "checked": {"unreplayable": True}})
+    authoring = f"{scope}/receiver_semantic_authoring.json"
+    put(raw, authoring, {
+        "outcome": "ready", "authority": {"standing": "independent_model_confirmation"},
+        "calls": [{"value": "native authoring reply, not question input"}],
+    })
     put(raw, f"{scope}/receiver_semantic.json", {"seated": {"basis": "seat"}})
     put(raw, f"{scope}/receiver_contract.json", {"semantics": {"histories": []}})
     put(raw, f"{scope}/semantic_synthesis.json", {"probes": []})
@@ -587,7 +618,7 @@ def test_receiver_semantic_question_has_stable_view_across_two_futures(inputs):
     assert first_answer["answers"]["entering_source"][0]["value"] == blob.decode()
     episodes = _episodes(bundle, first)
     assert episodes[0]["evidence"] == {
-        "grounding": [_ref(f"{scope}/receiver_semantic.json"), _ref(f"{scope}/semantic_synthesis.json")],
+        "grounding": [_ref(authoring), _ref(f"{scope}/receiver_semantic.json"), _ref(f"{scope}/semantic_synthesis.json")],
         "contract": [_ref(f"{scope}/receiver_contract.json")],
     }
     assert episodes[1] == {"kind": "receiver", "scope": scope, "evidence": {"grounding": [_ref(seed)]}}

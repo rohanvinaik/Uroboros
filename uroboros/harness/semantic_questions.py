@@ -6,16 +6,22 @@ reissuing a probe; it is not an answer and cannot exclude a rival. Limits are
 ``probes`` (default 32) and the evaluator's ``assignments`` and ``steps``.
 Comparisons record known membership differences in ``differs`` and the
 subset actionable in the authored mode in ``separates``. The minimum cover
-over the remaining measured plans counts only the latter.
+over the remaining measured plans counts only the latter. The receiver adapter
+can pass ``receiver={source, observer, repair}``: the same comparisons reduce
+checked public outcomes for that exact source, and repair-time selection uses
+only attested prefix faults/prediction links and marginal live separations.
+This source evidence never modifies the seated target.
 """
 
 from __future__ import annotations
 
 from copy import deepcopy
+from itertools import combinations
 
 from ..semantics import relational_eval
+from . import semantic_epoch, state_contract
 from .receiver_specification import _cover
-from .semantic_contract import _attested
+from .semantic_contract import _attested, _digest, _in_domain, _wire
 
 _DEFAULT_PROBES = 32
 _COVER_BUDGET = 20_000
@@ -235,7 +241,172 @@ def _selected(probe, comparison, basis):
     return selected
 
 
-def plan(seated, family, epoch, limits=None):
+def execution_keys(history, point):
+    """Exact constructor and ordered public prefix, independent of judgment labels."""
+    construct = history.get("construct", {})
+    prefix = [(construct.get("args", []), construct.get("kwargs", {}))]
+    # Keep map insertion order and the JSON type tags, recursively.
+    keys = [_digest(["receiver.construct/1", list(prefix[0])])]
+    capture = set()
+    for step in history["steps"][: point + 1]:
+        action = state_contract.check_handle_step(step, capture, normalized=True)
+        if action is not None:
+            step = action
+        prefix.append([step["method"], step.get("args", []), step.get("kwargs", {}), step.get("capture")])
+        keys.append(_digest(["receiver.prefix/1", [list(prefix[0]), *prefix[1:]]]))
+    return keys
+
+
+def _public_points(epoch, seated, source, observer):
+    points = {}
+    for row in semantic_epoch.checked_public(epoch, seated, source, observer):
+        points.setdefault(row["key"], []).append(row)
+    return points
+
+
+def _observation(rows):
+    values = {_wire(row["outcome"]): row["outcome"] for row in rows if "outcome" in row}
+    if len(values) > 1:
+        return "ambiguous", None
+    if values:
+        if any(row["standing"] == "interrupted" for row in rows):
+            return "ambiguous", None
+        return "observed", next(iter(values.values()))
+    for standing in ("interrupted", "unavailable", "unreached"):
+        if any(row["standing"] == standing for row in rows):
+            return standing, None
+    return "unmatched_execution", None
+
+
+def _receiver_residual(seated, variants, probes, comparisons, points, source, observer):
+    roles = seated["validated"]["contract"]["roles"]
+    standings = {v["id"]: {"supports": [], "exclusions": []} for v in variants}
+    checked, blockers, grounds = [], [], {}
+    runtime_target = {"supports": [], "exclusions": []}
+    for probe, prediction in zip(probes, comparisons, strict=True):
+        if probe["mode"] != "receiver":
+            continue
+        pid, execution = probe["id"], probe["execution"]
+        keys = execution_keys(execution["history"], execution["point"])
+        rows = points.get(keys[-1], [])
+        standing, outcome = _observation(rows)
+        prefix_faults = [
+            row for key in keys[1:-1] for row in points.get(key, [])
+            if row["standing"] == "contradicted" and "outcome" in row
+            and _observation(points[key])[0] == "observed"
+        ]
+        blocked = [
+            row for key in keys[:-1] for row in points.get(key, [])
+            if row["standing"] == "interrupted"
+        ]
+        reached = [key for key in keys[:-1] if any(
+            row["standing"] in ("passed", "contradicted", "unjudged") for row in points.get(key, [])
+        )]
+        grounds[pid] = {"key": keys[-1], "prefix_faults": prefix_faults,
+                        "blocked": blocked, "reached": reached, "keys": keys}
+        support = {"probe": pid, "key": keys[-1], "rows": rows}
+        if standing == "observed" and "return" not in outcome:
+            standing = "unsupported_outcome_channel"
+        if standing == "observed" and not _in_domain(outcome["return"], roles[probe["output"]]):
+            standing = "outside_output_domain"
+        if standing != "observed":
+            blockers.append({**support, "reason": standing})
+            continue
+        observed = _wire(outcome["return"])
+        match = {"probe": pid, "key": keys[-1], "outcome": outcome, "rows": rows,
+                 "prefix_faults": prefix_faults, "consistent": [], "refuted": [], "unknown": []}
+        for identity, forecast in [(None, prediction["target"]), *prediction["rivals"].items()]:
+            subject = runtime_target if identity is None else standings[identity]
+            if forecast is None:
+                match["unknown"].append(identity)
+            elif any(_wire(value) == observed for value in forecast):
+                match["consistent"].append(identity)
+                subject["supports"].append(pid)
+            else:
+                match["refuted"].append(identity)
+                subject["exclusions"].append(pid)
+        checked.append(match)
+    excluded = {key for key, row in standings.items() if row["exclusions"]}
+    # An exclusion of a whole declared alternative removes its predictions at
+    # other covered probes; it does not assert the outcome of any such probe.
+    propagated = {
+        key: {"from": standings[key]["exclusions"], "covered": [
+            row["probe"] for row in comparisons if key in row["differs"]
+            and row["probe"] not in standings[key]["exclusions"]
+        ]} for key in standings if key in excluded
+    }
+    for row in (*standings.values(), runtime_target):
+        row["standing"] = ("refuted" if row["exclusions"] else
+                           "consistent_on_checked_points" if row["supports"] else "unclassified")
+    live = [key for key in standings if key not in excluded]
+    residual = {
+        "basis": seated["basis"], "source": source, "observer": observer,
+        "target": {"standing": "confirmed_reference", "source_fit": runtime_target},
+        "direct": checked, "rivals": standings, "inferred_exclusions": propagated,
+        "live": live, "blockers": blockers, "unrepresented_behavior": "open",
+    }
+    return residual, grounds
+
+
+def _normative_steps(probe, expected):
+    execution = probe["execution"]
+    point = execution["point"]
+    return [{"point": i, "expect": step["expect"]}
+            for i, step in enumerate(execution["history"]["steps"][:point]) if "expect" in step
+            ] + [{"point": point, "expect": {"return": expected}}]
+
+
+def _already_checked(probe, prediction, grounds, points):
+    if probe["mode"] != "receiver" or not _singleton(prediction["target"]):
+        return False
+    keys = grounds[probe["id"]]["keys"]
+    same_execution = None
+    for step in _normative_steps(probe, prediction["target"][0]):
+        rows = points.get(keys[step["point"] + 1], [])
+        if _observation(rows)[0] != "observed":
+            return False
+        checks = {(row["transition"], row["row"].rsplit(":", 1)[0]) for row in rows
+                  if row["standing"] == "passed" and "expected" in row
+                  and _wire(row["expected"]) == _wire(step["expect"])}
+        same_execution = checks if same_execution is None else same_execution & checks
+    return bool(same_execution)
+
+
+def _marginal(probe, prediction, residual, grounds):
+    """Only exact prefix faults or attested prediction links can seed inquiry."""
+    if probe["mode"] != "receiver" or not _singleton(prediction["target"]):
+        return None
+    pid = probe["id"]
+    context = grounds[pid]
+    if context["blocked"] or any(row["key"] == context["key"] for row in residual["direct"]):
+        return None
+    if any(row["probe"] == pid and row["reason"] != "unmatched_execution"
+           for row in residual["blockers"]):
+        return None
+    live = set(residual["live"])
+    linked = [row for row in residual["direct"] if None in row["refuted"] and any(
+        identity in live and identity in prediction["differs"] for identity in row["consistent"]
+    )]
+    if not (context["prefix_faults"] or linked):
+        return None
+    separates = [key for key in prediction["separates"] if key in live]
+    forecasts = {key: {_wire(value) for value in forecast}
+                 for key, forecast in prediction["rivals"].items()
+                 if key in live and forecast}
+    pairs = [[a, b] for a, b in combinations(forecasts, 2) if forecasts[a].isdisjoint(forecasts[b])]
+    separated = [key for key in forecasts if key in separates or any(key in pair for pair in pairs)]
+    if not separated:
+        return None
+    return {"by": context["prefix_faults"], "linked": [row["probe"] for row in linked],
+            "distinctions": separated, "rival_pairs": pairs, "against_target": separates,
+            "score": len(separates) + len(pairs),
+            "execution_prerequisites": {"reached": context["reached"], "unknown": [
+                key for key in context["keys"][:-1] if key not in context["reached"]
+            ]},
+            "normative_outcomes": _normative_steps(probe, prediction["target"][0])}
+
+
+def plan(seated, family, epoch, limits=None, *, receiver=None):
     """Choose the remaining probe with greatest known coverage, in authored tie order."""
     if not _attested(seated):
         return _invalid(_result(), "invalid_seat")
@@ -258,17 +429,62 @@ def plan(seated, family, epoch, limits=None):
     asked = set(epoch["asked"]) if epoch is not None else set()
     available = [probe for probe in seated["probes"] if probe["id"] not in asked]
     cap = limits.get("probes", _DEFAULT_PROBES)
-    if len(available) > cap:
+    catalog = seated["probes"] if receiver is not None else available
+    if len(catalog) > cap:
         bounded = True
-        residuals.append(_finding("probe_bound", available=len(available), limit=cap))
+        residuals.append(_finding("probe_bound", available=len(catalog), limit=cap))
     evaluator_limits = {key: limits[key] for key in _EVAL_KEYS if key in limits}
     variants = family["variants"]
     comparisons = result["comparisons"]
     evidence_start = len(residuals)
-    for probe in available[:cap]:
+    compared = available[:cap]
+    if receiver is not None:
+        # Include adopted and independently checked probes in the same bounded
+        # prediction pass. Being asked is neither evidence nor a live distinction.
+        compared = seated["probes"][:cap]
+    predictions = {}
+    for probe in compared:
         row, capped = _compare(target, variants, probe, evaluator_limits, residuals)
-        comparisons.append(row)
+        predictions[probe["id"]] = row
         bounded |= capped
+    available = [p for p in available if p["id"] in predictions]
+    comparisons.extend(predictions[p["id"]] for p in available)
+    if receiver is not None:
+        source, observer = receiver["source"], receiver["observer"]
+        try:
+            points = _public_points(epoch, seated, source, observer)
+        except (ValueError, TypeError, KeyError):
+            return _invalid(result, "invalid_checked_history")
+        residual, grounds = _receiver_residual(
+            seated, variants, compared, list(predictions.values()), points, source, observer
+        )
+        result["behavioral_residual"] = residual
+        if receiver.get("repair"):
+            choices = [(probe, _marginal(probe, predictions[probe["id"]], residual, grounds))
+                       for probe in available]
+            choices = [(probe, reason) for probe, reason in choices if reason is not None]
+            if choices:
+                probe, reason = max(choices, key=lambda choice: choice[1]["score"])
+                row = dict(predictions[probe["id"]], separates=reason["distinctions"])
+                result["selected"] = _selected(probe, row, result["basis"])
+                result["receiver_question"] = {
+                    **reason, "source": source, "observer": observer,
+                    "after": epoch["history"][-1]["digest"],
+                }
+            else:
+                residuals.append(_finding("no_relevant_live_separator"))
+            result["coverage"]["scope"] = "marginal_source_distinctions"
+            result["code"] = "semantic_questions:" + ("bounded" if bounded else "ready" if choices else "open")
+            return result
+        # A previously judged exact history can serve both warrants. Merely
+        # observing the expected value at an unjudged point does not enroll it.
+        reused = {probe["id"] for probe in available if _already_checked(
+            probe, predictions[probe["id"]], grounds, points
+        )}
+        if reused:
+            result["reused_checked_probes"] = [p["id"] for p in available if p["id"] in reused]
+            available = [p for p in available if p["id"] not in reused]
+            comparisons[:] = [row for row in comparisons if row["probe"] not in reused]
     insufficient = len(residuals) > evidence_start
 
     known, coverage = _coverage(comparisons)

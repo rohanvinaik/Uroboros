@@ -259,12 +259,27 @@ The controller can measure a separating history on the starter and scope its fir
 writer request from the checked result. The semantic and state-binding forms are separate
 seats. Their exact premises and observer results remain available in the run directory.
 
+For a supplied interface and a prose brief, add `--derive-receiver-semantics`
+to request this finite relational frame. The draft cites the supplied requirements
+and uses only the supported public operations. The compiler checks the draft and a
+fresh review judges it against the original prose. Read
+`RUN/receiver_semantic_authoring.json` for the proposal, provenance and review.
+A named refusal leaves the affected relation open. Keep the original brief if
+you supply an attributed authored frame in a later run.
+
 Add `experiments` to the semantic frame when the role domains and action prerequisites
 can supply the histories. A receiver call can capture a returned built-in collection.
 A later declared `set_item` action and public read can then check whether a returned view
 shares state. Read `semantic_synthesis.json` for the generated histories and any unresolved
 guards. The [experiment and handle formats](SEMANTIC_OPERATORS.md#completing-the-production-paths)
 describe the supported actions.
+
+For a checked transition, read the applicable `semantic_question_*.json` alongside
+the raw observation and the next attempt's `request.json`. A question can run
+while a required behavior is contradicted if its own public setup is executable.
+Read which predictions survived on the observed source before interpreting the
+repair scope. A passing return value and its required preceding effect have their
+own judgments.
 
 On a failed build, inspect the last attempt's `decision.json` alongside its `candidate/observations.json`, if a candidate was produced. A row can show a correct return and a later row the first contradiction on that receiver. The bounded attribute comparison can help trace where the implementation kept or lost information. An unobserved attribute has no bearing on a public test result. A changed test inventory has its own refusal with the missing and added IDs. The build records the observer hashes alongside the selection.
 

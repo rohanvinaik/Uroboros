@@ -4346,6 +4346,12 @@ def main(argv: list | None = None) -> int:
     from . import interface_build
 
     interface_build.options(build_parser)
+    build_parser.add_argument(
+        "--derive-receiver-semantics",
+        dest="derive_receiver_semantics",
+        action="store_true",
+        help="propose and independently review a source-linked receiver semantic frame (requires --interface and --path; excludes state binding options)",
+    )
     build_parser.add_argument("--target")
     build_parser.add_argument("--ceiling", type=int, default=2)
     build_parser.add_argument("--inquiry-budget", type=int, default=2, choices=range(9))
@@ -4386,6 +4392,11 @@ def main(argv: list | None = None) -> int:
     held.add_argument("--call", help="the confirmer's call or session id: never the call that wrote the premises")
     held.add_argument("--out", help="where the confirmed contract is written (CONTRACT itself when absent)")
     args = parser.parse_args(argv)
+    if args.command == "build" and args.derive_receiver_semantics:
+        if not args.interface or not args.path:
+            build_parser.error("--derive-receiver-semantics requires --interface and --path")
+        if args.state_bindings is not None or args.derive_state_bindings:
+            build_parser.error("--derive-receiver-semantics is not allowed with --state-bindings or --derive-state-bindings")
     from . import run_origin
 
     return run_origin.invoke(args, lambda parsed: _dispatch(parsed, held, build_parser, line, seat))
@@ -4446,6 +4457,7 @@ def _dispatch(args, held, build_parser, line, seat):
                 or args.behavior_test
                 or args.state_bindings is not None
                 or args.derive_state_bindings
+                or args.derive_receiver_semantics
             ):
                 interface_build.attach(spec, args)
             if (args.behavior_python or args.interface_attempts) and not (isinstance(spec, dict) and "interface" in spec):

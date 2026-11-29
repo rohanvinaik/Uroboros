@@ -543,6 +543,48 @@ This tests changing one requirement on a delivered tool. Richer project
 revisions require a typed change to their own authority and a corresponding
 affected-dependency calculation.
 
+#### Checked receiver transitions drive semantic inquiry
+
+The receiver must reduce the consequences of a checked repair before selecting its
+successor action. A literal postcondition can gain a pass while a required earlier
+effect remains contradicted. The transition ledger still preserves that measured pass.
+The semantic decision must also preserve the distinction between a matching
+projection and a witnessed state transition. The planning basis includes the
+confirmed relations, allowed public histories, observer, candidate and incumbent.
+
+- Seat time- and role-bound relations from attributed authored input or independently
+  reviewed proposals. Keep authority, execution prerequisites and expected results
+  distinct. A later read can be executable on a history whose earlier required
+  effect is still wrong.
+- Project checked observations onto exact, applicable semantic predictions. Track
+  which predictions a direct finding refutes, which exclusions follow through
+  shared bindings, and which alternatives remain. Scope implementation findings
+  to the observed source. Unavailable or incompatible evidence leaves an explicit
+  residual. A checked result cannot confirm a new reading of the brief.
+- Let the existing planner choose a separating public observation on the residual
+  before another writer call when its own prerequisites are available. Preserve the
+  incumbent and required behavior while observing a proposal. Return the verified
+  consequence and its scope to construction, and retain the derivation in the run
+  record. Keep evidence about earlier sources inspectable after a new edit.
+
+Pass: replay the shelf's earlier replies through `build` with later replies and
+grader data withheld. Show that the checked transition changes the question or
+construction selected, and that the observation narrows the applicable alternatives.
+Use the same machinery on a nested rollback history and include a blocked or foreign
+observation as a control. Preserve the existing behavior and tool boundaries under
+the full repository gate. The [semantic operator specification](SEMANTIC_OPERATORS.md)
+defines the distinction and applicability rules.
+
+The shelf replay keeps the first archived reply and stops at the next writer
+request. The checked borrowed-kit return refutes two predictions and removes a
+redundant question about an unknown kit. Two fresh observations of effects and
+permissions reach the scoped request with their excluded alternatives. The same
+source with an unmatched public prefix supplies no such exclusion. The nested
+rollback and reviewed-prose cases exercise the same observer and handoff. A
+scripted mixed reply also checks that the controller preserves earlier passes and
+rechecks the new obligation on the next source. The corpus retains these as
+deterministic controller evidence. [Worked replay](../experiments/naive-workflows-20261128/README.md#replay-an-evidence-driven-decision)
+
 ## Reach goals
 
 ### Learn reusable coding strategies from checked runs

@@ -43,9 +43,35 @@ def _result(state, action, evidence, code="ready"):
     }
 
 
+def _sha(value):
+    return type(value) is str and re.fullmatch(r"[0-9a-f]{64}", value) is not None
+
+
+def _public(public, basis):
+    """Validate the receiver adapter's checked public channel, not its telemetry."""
+    _require(
+        _object(public, {"basis", "behavior_basis", "points"})
+        and public["basis"] == basis and _sha(public["behavior_basis"])
+        and type(public["points"]) is list,
+        "public_basis", "Expected exact seat and execution bases for public evidence",
+    )
+    for point in public["points"]:
+        _require(
+            _object(point, {"key", "row", "standing"}, {"outcome", "expected"})
+            and _sha(point["key"]) and _label(point["row"])
+            and point["standing"] in (*_CHECKED, *_OPEN, "unjudged", "interrupted")
+            and ("outcome" not in point or (
+                point["standing"] in (*_CHECKED, "unjudged")
+                and (_object(point["outcome"], {"return"})
+                     or _object(point["outcome"], {"raises"}))
+            )),
+            "public_point", "Expected a checked public point or a named blocker",
+        )
+
+
 def _snapshot(snapshot, basis):
     _require(
-        _object(snapshot, {"source", "observer", "rows"}, {"basis"}),
+        _object(snapshot, {"source", "observer", "rows"}, {"basis", "public"}),
         "observation",
         "Expected a source-bound observation snapshot",
     )
@@ -62,6 +88,8 @@ def _snapshot(snapshot, basis):
         "observation",
         "Expected a source SHA256, observer identity and row list",
     )
+    if "public" in snapshot:
+        _public(snapshot["public"], basis)
     index = {}
     for row in snapshot["rows"]:
         _require(
@@ -137,6 +165,19 @@ def _state(epoch, basis, known_probes):
     return deepcopy(epoch), index
 
 
+def checked_public(epoch, seated, source, observer):
+    """Read admitted points for one exact source on the frozen observer/seat."""
+    state, _ = _state(epoch, seated["basis"], {p["id"] for p in seated["probes"]})
+    for event in state["history"]:
+        if (event.get("candidate") == source and event.get("observer") == observer
+                and "public" in event):
+            public = event["public"]
+            _public(public, seated["basis"])
+            for point in public["points"]:
+                yield dict(point, behavior_basis=public["behavior_basis"],
+                           transition=event["digest"])
+
+
 def _question(state, plan, probes, seated):
     _require(
         type(plan) is dict
@@ -156,6 +197,16 @@ def _question(state, plan, probes, seated):
     )
     selected = plan["selected"]
     evidence = {"basis": basis, "plan_code": plan["code"], "plan_digest": _digest(plan)}
+    if "receiver_question" in plan:
+        reason, incumbent = plan["receiver_question"], state["incumbent"]
+        _require(
+            type(reason) is dict and incumbent is not None and bool(state["history"])
+            and reason.get("source") == incumbent["source"]
+            and reason.get("observer") == incumbent["observer"]
+            and reason.get("after") == state["history"][-1]["digest"],
+            "stale_receiver_question", "A scoped question requires the current checked source",
+        )
+        evidence["receiver_question"] = reason
     if selected is None:
         action = (
             "construct"
@@ -361,6 +412,8 @@ def _checked(state, candidate, old):
         rows=candidate["rows"],
         previous=state["history"][-1]["digest"] if state["history"] else None,
     )
+    if "public" in candidate:
+        evidence["public"] = candidate["public"]
     evidence["digest"] = _history_digest(evidence)
     state["incumbent"] = adopted
     state["history"].append(evidence)

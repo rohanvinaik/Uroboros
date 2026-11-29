@@ -94,7 +94,11 @@ class _Index:
 
     def receiver(self, scope, events, add_event):
         grounding = []
-        for leaf in ("receiver_semantic.json", "semantic_synthesis.json"):
+        for leaf in (
+            "receiver_semantic_authoring.json",
+            "receiver_semantic.json",
+            "semantic_synthesis.json",
+        ):
             path = scope / leaf
             if self.object(path) is not None:
                 grounding.append(_ref(path))

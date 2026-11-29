@@ -1,0 +1,108 @@
+{
+  "authority": {
+    "kind": "authored",
+    "source": "shelf-state-contrast-directed/raw/run/brief.json, original prose: Staff should be able to check out an available kit and put it back later. Report whether each action succeeded. Checking out a kit twice, putting back a kit that was not borrowed, and acting on an unknown kit should all report false."
+  },
+  "contract": {
+    "format": "semantic.contract/1",
+    "id": "shelf_return_permission_and_effect",
+    "roles": {
+      "kit": {"sort": "str", "domain": ["mic", "camera", "unknown"]},
+      "registered": {"sort": "bool", "domain": [false, true]},
+      "outstanding": {"sort": "bool", "domain": [false, true]},
+      "listed_before": {"sort": "bool", "domain": [false, true]},
+      "observe_reborrow": {"sort": "bool", "domain": [false, true]},
+      "result": {"sort": "bool", "domain": [false, true]}
+    },
+    "definitions": {
+      "may_return": {
+        "parameters": ["registered", "outstanding", "listed_before"],
+        "body": {"op": "and", "args": [{"ref": "registered"}, {"ref": "outstanding"}]}
+      }
+    },
+    "obligations": [
+      {
+        "id": "return_permission",
+        "source": "Checking out a kit twice, putting back a kit that was not borrowed, and acting on an unknown kit should all report false.",
+        "predicate": {"op": "implies", "args": [
+          {"op": "not", "args": [{"ref": "observe_reborrow"}]},
+          {"op": "eq", "args": [{"ref": "result"}, {"call": "may_return", "args": [{"ref": "registered"}, {"ref": "outstanding"}, {"ref": "listed_before"}]}]}
+        ]}
+      },
+      {
+        "id": "return_restores_borrowability",
+        "source": "Staff should be able to check out an available kit and put it back later. Report whether each action succeeded.",
+        "predicate": {"op": "implies", "args": [
+          {"ref": "observe_reborrow"},
+          {"op": "eq", "args": [{"ref": "result"}, {"op": "or", "args": [
+            {"ref": "listed_before"}, {"call": "may_return", "args": [{"ref": "registered"}, {"ref": "outstanding"}, {"ref": "listed_before"}]}
+          ]}]}
+        ]}
+      }
+    ]
+  },
+  "policy": {
+    "format": "semantic.policy/1",
+    "sites": [
+      {
+        "id": "return_guard",
+        "operator": "replace_relation",
+        "owner": "definition",
+        "name": "may_return",
+        "path": [],
+        "alternatives": [
+          {"op": "not", "args": [{"ref": "listed_before"}]},
+          {"ref": "listed_before"},
+          {"ref": "registered"},
+          {"literal": false}
+        ]
+      }
+    ]
+  },
+  "probes": [
+    {
+      "id": "worked_borrowed_return",
+      "mode": "receiver",
+      "bind": {"kit": "mic", "registered": true, "outstanding": true, "listed_before": false, "observe_reborrow": false},
+      "output": "result",
+      "execution": {
+        "history": {"steps": [
+          {"method": "available", "args": []},
+          {"method": "check_out", "args": ["mic"]},
+          {"method": "check_out", "args": ["mic"]},
+          {"method": "available", "args": []},
+          {"method": "put_back", "args": ["mic"]}
+        ]},
+        "point": 4
+      }
+    },
+    {
+      "id": "reborrow_after_return",
+      "mode": "receiver",
+      "bind": {"kit": "mic", "registered": true, "outstanding": true, "listed_before": false, "observe_reborrow": true},
+      "output": "result",
+      "execution": {
+        "history": {"steps": [
+          {"method": "check_out", "args": ["mic"], "expect": {"return": true}},
+          {"method": "put_back", "args": ["mic"]},
+          {"method": "check_out", "args": ["mic"]}
+        ]},
+        "point": 2
+      }
+    },
+    {
+      "id": "unborrowed_return",
+      "mode": "receiver",
+      "bind": {"kit": "camera", "registered": true, "outstanding": false, "listed_before": true, "observe_reborrow": false},
+      "output": "result",
+      "execution": {"history": {"steps": [{"method": "put_back", "args": ["camera"]}]}, "point": 0}
+    },
+    {
+      "id": "unknown_return",
+      "mode": "receiver",
+      "bind": {"kit": "unknown", "registered": false, "outstanding": false, "listed_before": false, "observe_reborrow": false},
+      "output": "result",
+      "execution": {"history": {"steps": [{"method": "put_back", "args": ["unknown"]}]}, "point": 0}
+    }
+  ]
+}

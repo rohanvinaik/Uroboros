@@ -6,7 +6,7 @@ from pathlib import Path
 
 import pytest
 
-from uroboros.harness import contract, detective, model
+from uroboros.harness import build, contract, detective, model
 
 FIXTURE = Path(__file__).parent / "fixtures" / "semantic_evaluator.json"
 
@@ -209,3 +209,188 @@ def test_receiver_hands_back_intent_without_running_its_writer(tmp_path, monkeyp
     question = _read(out / "semantic_question_01.json")
     assert question["question"]["action"] == "ask_intent"
     assert not (out / "semantic_observations_01").exists()
+
+
+RETURN_STARTER = """class ItemPool:
+    def __init__(self):
+        self.free = {'known'}
+        self.requested = False
+
+    def withdraw(self, item):
+        self.free.remove(item)
+        self.requested = False
+        return True
+
+    def restore(self, item):
+        self.requested = item == 'known'
+        return False
+
+    def listed(self, item):
+        return item in self.free
+
+    def contains(self, item):
+        return item in self.free
+"""
+RETURN_PROSE = """Withdrawing the known item removes it from the pool. Restore must put it back and report success. Listing and membership must both reflect the pool. Restoring a foreign item is refused.
+
+withdraw('known') returns True
+restore('known') returns True
+listed('known') returns True
+restore('foreign') returns False
+"""
+MIXED_RETURN = """def restore(self, item):
+    self.free.add(item)
+    return True
+
+def listed(self, item):
+    return item in self.free or (item == 'known' and self.requested)
+"""
+
+
+def _return_frame():
+    # Two rivals agree on the ordinary report and listing, but only one
+    # predicts a correct-looking projection despite a missing effect.
+    roles = ("reported", "listed_value", "actual")
+
+    def predicts(*values):
+        terms = [{"op": "eq", "args": [{"ref": role}, {"literal": value}]}
+                 for role, value in zip(roles, values, strict=True)]
+        return {"op": "and", "args": [terms[0], {"op": "and", "args": terms[1:]}]}
+
+    def calls(*names):
+        return [{"method": name, "args": ["known"]} for name in names]
+
+    def probe(identifier, role, steps):
+        return {"id": identifier, "mode": "receiver", "bind": {}, "output": role,
+                "execution": {"history": {"steps": steps}, "point": len(steps) - 1}}
+
+    # Same public method name as the experiment, but unrelated execution and
+    # unrelated variant. Its larger coverage must not make it an early question.
+    def unrelated(value):
+        return {"op": "eq", "args": [{"ref": "unrelated"}, {"literal": value}]}
+
+    return {
+        "authority": {"kind": "authored", "source": RETURN_PROSE},
+        "contract": {
+            "format": "semantic.contract/1", "id": "effect_vs_projection",
+            "roles": {key: {"sort": "bool", "domain": [False, True]}
+                      for key in (*roles, "unrelated")},
+            "definitions": {},
+            "obligations": [
+                {"id": "return_to_pool", "predicate": predicts(True, True, True),
+                 "source": "Restoration reports success and makes the item present."},
+                {"id": "fresh_pool", "predicate": unrelated(True),
+                 "source": "Membership of the known item in a fresh pool."},
+            ],
+        },
+        "policy": {"format": "semantic.policy/1", "sites": [
+            {"id": "projection_only", "owner": "obligation", "name": "return_to_pool",
+             "operator": "replace_relation", "path": [],
+             "alternatives": [predicts(False, True, False), predicts(False, True, True)]},
+            {"id": "fresh_membership", "owner": "obligation", "name": "fresh_pool",
+             "operator": "replace_relation", "path": [], "alternatives": [unrelated(False)]},
+        ]},
+        "probes": [
+            probe("fresh_membership", "unrelated", calls("contains")),
+            probe("report_after_withdrawal", "reported", calls("withdraw", "restore")),
+            probe("listing_after_restore", "listed_value", calls("withdraw", "restore", "listed")),
+            probe("check_effect", "actual", calls("withdraw", "restore", "contains")),
+        ],
+    }
+
+
+@pytest.mark.parametrize("semantic", [False, True], ids=["ordinary", "semantic"])
+def test_mixed_reply_and_false_projection_change_the_next_request(tmp_path, semantic):
+    if detective.sandbox_state() != "sandboxed":
+        pytest.skip("requires the candidate sandbox")
+    out = tmp_path / "mixed"
+    frame = {"module": None, "source": RETURN_STARTER, "starter": RETURN_STARTER}
+    if semantic:
+        frame["semantic"] = _return_frame()
+    spec = {"path": "pool.py", "prose": RETURN_PROSE, "interface": frame}
+    calls = []
+
+    def scripted(_endpoint, payload, _timeout, _api):
+        calls.append(payload)
+        if len(calls) == 1:
+            assert not list(out.glob("semantic_question_*.json"))
+            return MIXED_RETURN, {}
+        assert len(calls) == 2
+        first = _read(out / "attempt_01" / "decision.json")
+        assert first["transition"]["gained"] and first["transition"]["lost"]
+        assert not first["selected"]
+        assert first["experiment"]["probes"][-1]["methods"] == ["listed"]
+        if not semantic:
+            assert not list(out.glob("semantic_question_*.json"))
+            raise model.TransportError("Control's later reply withheld")
+
+        receipt = _read(out / "semantic_question_01.json")
+        assert receipt["question"]["action"] == "observe"
+        assert receipt["plan"]["selected"]["id"] == "check_effect"
+        assert receipt["plan"]["receiver_question"]["linked"] == ["report_after_withdrawal"]
+        digest = first["experiment"]["selected"]
+        assert receipt["source_sha256"] == digest
+        assert first["semantic_decision"]["behavioral"]["source"] == first["candidate"]
+        subset = first["semantic_selected_subpatch"]["behavioral"]
+        assert subset["source"] == digest
+        family = _read(out / "receiver_semantic.json")["family"]
+        projection_only, effect_required = [v for v in family["variants"] if v["site"] == "projection_only"]
+        for variant in (projection_only, effect_required):
+            key = variant["id"]
+            assert subset["rivals"][key]["supports"] == ["report_after_withdrawal", "listing_after_restore"]
+            delta = first["semantic_selected_subpatch"]["evidence"]["behavioral_delta"]
+            assert delta["rivals"][key] == {"before": "refuted", "after": "consistent_on_checked_points"}
+        effect = receipt["checked"]["construction_requirement"]
+        assert effect["observation"] == {"return": False}
+        assert effect["expected"] == {"return": True}
+        [fresh] = [v for v in family["variants"] if v["site"] == "fresh_membership"]
+        assert effect["rule_out"] == [effect_required["id"], fresh["id"]]
+        assert effect["exclusions"] == [
+            {"variant": variant["id"], "witnesses": probes,
+             **{k: variant[k] for k in ("site", "operator", "change")}}
+            for variant, probes in (
+                (effect_required, ["check_effect"]),
+                (fresh, ["report_after_withdrawal", "check_effect"]),
+            )
+        ]
+        [row] = receipt["coverage"]["contradicted"]
+        assert set(effect["witnesses"]) == {"report_after_withdrawal", "check_effect"}
+        assert effect["witnesses"]["check_effect"] == {
+            "row": row["id"], "bindings": {}, "output": "actual",
+            "observation": row["observed"], "expected": row["step"]["expect"],
+        }
+        assert effect["witnesses"]["report_after_withdrawal"]["output"] == "reported"
+        assert effect["relations"]["obligations"] == frame["semantic"]["contract"]["obligations"]
+        assert receipt["checked"]["behavioral"]["target"]["standing"] == "confirmed_reference"
+        marker = "Semantic receiver decision from checked evidence:\n"
+        text = payload["messages"][-1]["content"].split(marker, 1)[1]
+        wire, _ = json.JSONDecoder().raw_decode(text)
+        assert wire["construction_requirement"] == effect
+        assert wire["evidence"]["source"] == effect["source"] == digest
+        assert wire["evidence"]["observer"] == effect["observer"] == subset["observer"]
+        assert wire["evidence"]["basis"] == effect["basis"] == subset["basis"]
+        assert effect["obligation"] == "probe:check_effect:2"
+        assert "rows" not in wire["evidence"] and "behavioral" not in wire
+        assert set(payload["format"]["properties"]) == {"withdraw", "restore", "contains"}
+        # Execute an actual completion on the normal gate, but only after
+        # demonstrating the changed task without a supplied repair answer.
+        return json.dumps({
+            "restore": "if item != 'known' or item in self.free:\n    return False\nself.free.add(item)\nreturn True",
+        }), {}
+
+    result = build.build(spec, out, "qwen3.5-4b", chat=scripted, interface_attempts=2)
+    assert len(calls) == 2
+    if not semantic:
+        assert result["attempts"][-1]["code"] == "interface:transport_unavailable"
+        return
+    assert result["outcome"] == "checked_histories", result["residuals"]
+    first, second = result["attempts"]
+    assert second["baseline"] == first["experiment"]["selected"]
+    assert second["selected"]
+    assert second["semantic_decision"]["behavioral"]["target"]["source_fit"]["standing"] == "consistent_on_checked_points"
+    candidate = _read(out / "attempt_02" / "candidate" / "observations.json")
+    assert any(row.get("step", {}).get("source", {}).get("probe") == "check_effect"
+               and row.get("observed") == {"return": True} and row["status"] == "passed"
+               for row in candidate["rows"])
+    checked = _read(Path(result["selected"]).parent / "observations.json")
+    assert all(row["status"] in {"passed", "unjudged"} for row in checked["rows"])

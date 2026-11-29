@@ -62,6 +62,11 @@ def attach(spec, args):
         raise ValueError("supply --interface with a prose brief")
     bindings = getattr(args, "state_bindings", None)
     derive = getattr(args, "derive_state_bindings", False)
+    derive_semantic = getattr(args, "derive_receiver_semantics", False)
+    if derive_semantic and (bindings is not None or derive):
+        raise ValueError("choose receiver semantic or state binding authoring, not both")
+    if derive_semantic and not getattr(args, "path", None):
+        raise ValueError("--derive-receiver-semantics requires --interface and --path with a prose brief")
     if (bindings is not None or derive) and not getattr(args, "path", None):
         raise ValueError(
             "state binding flags require --interface and --path with a prose brief"
@@ -89,6 +94,8 @@ def attach(spec, args):
         )
     if derive:
         frame["derive_state_bindings"] = True
+    if derive_semantic:
+        frame["derive_receiver_semantics"] = True
     spec["interface"] = frame
 
 
@@ -121,12 +128,18 @@ def _validate(spec, attempts):
         "state_bindings",
         "derive_state_bindings",
         "semantic",
+        "derive_receiver_semantics",
     }
     if not isinstance(frame, dict) or not {"module", "source", "starter"} <= frame.keys() <= fields:
         return "interface:fields"
     if error := state_binding_authoring.option_error(frame):
         return error
-    if "semantic" in frame and (
+    if "derive_receiver_semantics" in frame:
+        if frame["derive_receiver_semantics"] is not True:
+            return "interface:derive_receiver_semantics_flag"
+        if "semantic" in frame:
+            return "interface:semantic_with_receiver_authoring"
+    if ("semantic" in frame or "derive_receiver_semantics" in frame) and (
         "state_bindings" in frame or "derive_state_bindings" in frame
     ):
         return "interface:semantic_with_state_bindings"
@@ -266,7 +279,7 @@ def _observe(directory, spec, cls, histories, python, observer):
         return {"code": "interface:observer_unavailable", "detail": str(exc), "rows": []}
 
 
-def _measure(directory, spec, shape, semantics, source, python, observer):
+def _measure(directory, spec, shape, semantics, source, python, observer, *, semantic_context=None):
     frame = spec["interface"]
     directory.mkdir()
     (directory / spec["path"]).write_text(source)
@@ -276,9 +289,35 @@ def _measure(directory, spec, shape, semantics, source, python, observer):
     tests.mkdir()
     for name, body in frame.get("tests", {}).items():
         (tests / name).write_text(body)
-    result = _observe(directory, spec, shape["class_name"], semantics["histories"], python, observer)
+    histories = semantics["histories"]
+    if semantic_context is not None:
+        def identities():
+            return (
+                hashlib.sha256((directory / spec["path"]).read_bytes()).hexdigest(),
+                {name: hashlib.sha256((observer / name).read_bytes()).hexdigest()
+                 for name in ("interface_observer.py", "receiver_changes.py")},
+            )
+
+        source_digest, observer_hashes = identities()
+    result = _observe(directory, spec, shape["class_name"], histories, python, observer)
+    if semantic_context is not None:
+        if identities() == (source_digest, observer_hashes):
+            result["semantic_execution"] = receiver_semantic.execution_receipt(
+                source_digest, semantic_context([], observer_hashes=observer_hashes),
+                semantic_context(histories, observer_hashes=observer_hashes), histories,
+            )
+        else:
+            result = {"code": "interface:observation_error", "rows": [],
+                      "detail": "Source or frozen observer changed during measurement."}
     _save(directory / "observations.json", result)
     return result
+
+
+def _measure_with_context(*args, semantic_context):
+    """Keep ordinary measurements positional; bind context only for semantic runs."""
+    if semantic_context is None:
+        return _measure(*args)
+    return _measure(*args, semantic_context=semantic_context)
 
 
 def _transition_basis(
@@ -403,9 +442,13 @@ def _measure_probe(
     *,
     behavior_basis=None,
     binding_contradictions=None,
+    semantic_context=None,
 ):
     probe = directory / f"probe_{number:02d}"
-    receipt = _measure(probe, spec, shape, semantics, source, python, observer)
+    receipt = _measure_with_context(
+        probe, spec, shape, semantics, source, python, observer,
+        semantic_context=semantic_context,
+    )
     if binding_contradictions is not None:
         binding_contradictions.extend(
             _binding_contradictions(
@@ -701,7 +744,7 @@ def _history_number(row_id):
 
 def _coverage(
     folder, plan, spec, shape, semantics, source, python, observer, passed, inventory,
-    *, path=None, ready_code=receiver_inquiry.READY,
+    *, path=None, ready_code=receiver_inquiry.READY, semantic_context=None,
 ):
     """Check the planned receiver histories against the selected source once.
 
@@ -739,8 +782,11 @@ def _coverage(
         return record, None, "interface:coverage_basis_mismatch", "Planned histories do not extend the active histories exactly."
     record["history_count"]["after"] = len(extended["histories"])
     record["semantics_basis"]["new"] = extended.get("basis")
-    measured = _measure(path if path is not None else folder / "coverage",
-                        spec, shape, extended, source, python, observer)
+    measured = _measure_with_context(
+        path if path is not None else folder / "coverage",
+        spec, shape, extended, source, python, observer,
+        semantic_context=semantic_context,
+    )
     if measured["code"] != "interface:observed":
         return record, measured, "interface:coverage_unavailable", {"code": measured["code"], "detail": measured.get("detail")}
     after, _ = _disposition(measured)
@@ -795,8 +841,7 @@ def _coverage(
 
 
 def _semantic_question(folder, session, spec, shape, semantics, source,
-                       python, observer, passed, inventory, behavior_basis, observer_basis):
-    plan = session.plan()
+                       python, observer, passed, inventory, behavior_basis, observer_basis, *, plan):
     index = len((session.epoch or {}).get("asked", ())) + 1
     record_path = folder / f"semantic_question_{index:02d}.json"
     record = {"plan": plan, "source_sha256": _hash(source), "behavior_basis": behavior_basis(semantics["histories"])}
@@ -824,7 +869,7 @@ def _semantic_question(folder, session, spec, shape, semantics, source,
     path = folder / f"semantic_observations_{index:02d}"
     coverage, measured, refusal, detail = _coverage(
         folder, lowered, spec, shape, semantics, source, python, observer, passed,
-        inventory, path=path, ready_code=receiver_semantic.HISTORY,
+        inventory, path=path, ready_code=receiver_semantic.HISTORY, semantic_context=behavior_basis,
     )
     record["coverage"] = coverage
     extended = lowered["semantics"]
@@ -835,6 +880,14 @@ def _semantic_question(folder, session, spec, shape, semantics, source,
         record["checked"] = session.checked(
             measured, extended, _hash(source), observer_basis, expanded_basis
         )
+        if record["checked"]["code"] != "semantic_epoch:ready" and refusal is None:
+            refusal, detail = record["checked"]["code"], record["checked"]["evidence"]
+        if refusal is None and "receiver_question" in plan:
+            point = plan["selected"]["execution"]["point"]
+            row_id = f"history:{len(semantics['histories'])}:{point}"
+            requirement = session.construction_requirement(plan, record["checked"], row_id)
+            if requirement is not None:
+                record["checked"]["construction_requirement"] = requirement
     _save(record_path, record)
     if refusal and not (
         refusal == "interface:coverage_unavailable"
@@ -853,7 +906,13 @@ def _semantic_question(folder, session, spec, shape, semantics, source,
 def _semantic_feedback(decision):
     if decision is None:
         return ""
-    view = {key: decision[key] for key in ("code", "action", "evidence")}
+    evidence = decision["evidence"]
+    view = {"code": decision["code"], "action": decision["action"], "evidence": {
+        key: evidence[key] for key in ("source", "basis", "observer", "reason", "obligations", "gained", "lost", "adopted")
+        if key in evidence
+    }}
+    if "construction_requirement" in decision:
+        view["construction_requirement"] = decision["construction_requirement"]
     return "\nSemantic receiver decision from checked evidence:\n" + json.dumps(view, ensure_ascii=False)
 
 
@@ -924,8 +983,17 @@ def run(folder, result, model_key, chat, attempts, python):
     semantic = None
     synthesis_block = None
     seeded_question = None
-    if "semantic" in frame:
-        prepared = receiver_semantic.prepare(frame["semantic"], signatures)
+    semantic_document = frame.get("semantic")
+    if frame.get("derive_receiver_semantics"):
+        from . import receiver_semantic_authoring
+
+        authored = receiver_semantic_authoring.seat(prose, signatures, model_key, chat=chat)
+        _write(folder, "receiver_semantic_authoring", authored, result)
+        if authored["code"] != "receiver_semantic_authoring:ready":
+            return _failure(result, authored["code"], authored.get("detail"))
+        semantic_document = authored["document"]
+    if "semantic" in frame or frame.get("derive_receiver_semantics"):
+        prepared = receiver_semantic.prepare(semantic_document, signatures)
         _write(folder, "receiver_semantic", prepared, result)
         synthesis = prepared.get("synthesis")
         if synthesis is None and prepared["code"].startswith("semantic_synthesis:"):
@@ -981,7 +1049,7 @@ def run(folder, result, model_key, chat, attempts, python):
     _write(folder, "specification_complexity", receiver_specification.measure(histories), result)
     inquiry = receiver_inquiry.plan(spec["prose"], shape["signatures"], semantics)
     if semantic is not None:
-        semantic.coverage_start = len(histories)
+        semantic.coverage_start = sum(not receiver_semantic._is_probe(h) for h in histories)
         semantic.coverage_histories = tuple(check["history"] for check in inquiry["checks"])
     coverage_checked = False
     result.update(stage="interface_check", standing="finite_receiver_histories", attempts=[])
@@ -1000,10 +1068,14 @@ def run(folder, result, model_key, chat, attempts, python):
         semantic_basis=semantic.seated["basis"] if semantic is not None else None,
     )
     frozen = behavior_basis(histories)
+    semantic_context = behavior_basis if semantic is not None else None
     semantic_observer = behavior_basis([]) if semantic is not None else None
     start = frame["starter"]
     baseline_path = folder / "baseline"
-    baseline = _measure(baseline_path, spec, shape, semantics, start, python, observer)
+    baseline = _measure_with_context(
+        baseline_path, spec, shape, semantics, start, python, observer,
+        semantic_context=semantic_context,
+    )
     active_bindings = _binding_contradictions(
         baseline_path, baseline, semantics, _hash(start), frozen
     )
@@ -1012,6 +1084,8 @@ def run(folder, result, model_key, chat, attempts, python):
     if semantic is not None:
         semantic_decision = semantic.checked(baseline, semantics, _hash(start), semantic_observer, frozen)
         _write(folder, "semantic_baseline", semantic_decision, result)
+        if semantic_decision["code"] != "semantic_epoch:ready" and baseline["code"] == "interface:observed":
+            return _failure(result, semantic_decision["code"], semantic_decision["evidence"])
         if seeded_question is not None:
             seeded_question.update(
                 checked=semantic_decision,
@@ -1054,8 +1128,14 @@ def run(folder, result, model_key, chat, attempts, python):
         if ready and not coverage_checked:
             coverage_checked = True
             digest = _hash(start)
+            if semantic is not None:
+                try:
+                    inquiry = receiver_semantic.rebase_coverage(inquiry, semantics, signatures)
+                except state_contract._Refused as exc:
+                    return _failure(result, exc.code, str(exc))
             record, covered, refusal, refusal_detail = _coverage(
-                folder, inquiry, spec, shape, semantics, start, python, observer, passed, inventory
+                folder, inquiry, spec, shape, semantics, start, python, observer, passed, inventory,
+                semantic_context=semantic_context,
             )
             expanded_basis = frozen
             covered_bindings = []
@@ -1092,6 +1172,8 @@ def run(folder, result, model_key, chat, attempts, python):
                 if semantic is not None:
                     semantic_decision = semantic.checked(covered, semantics, digest, semantic_observer, frozen)
                     _write(folder, "semantic_coverage", semantic_decision, result)
+                    if semantic_decision["code"] != "semantic_epoch:ready":
+                        return _failure(result, semantic_decision["code"], semantic_decision["evidence"])
                 whole = receiver_specification.measure(histories, covered, source_sha256=digest)
                 coverage_path = folder / "coverage"
                 _save(coverage_path / "specification_complexity.json", whole)
@@ -1109,10 +1191,13 @@ def run(folder, result, model_key, chat, attempts, python):
                         + interface_repair.render(evidence)
                     )
                     feedback = behavioral_feedback
-        while ready and not semantic_done:
+        while not semantic_done and (ready or semantic_decision["action"] == "repair"):
+            plan = semantic.plan(repair=not ready)
+            if not ready and plan["selected"] is None:
+                break
             checked = _semantic_question(
                 folder, semantic, spec, shape, semantics, start, python, observer,
-                passed, inventory, behavior_basis, semantic_observer,
+                passed, inventory, behavior_basis, semantic_observer, plan=plan,
             )
             if checked["code"] == "interface:semantic_questions_done":
                 semantic_done = True
@@ -1196,7 +1281,11 @@ def run(folder, result, model_key, chat, attempts, python):
         _save(directory / "request.json", payload)
         entry = {"number": i, "baseline": digest, "directory": str(directory), "model": payload["model"]}
         if semantic_decision is not None:
-            entry["semantic_request"] = {key: semantic_decision[key] for key in ("code", "action", "evidence")}
+            entry["semantic_request"] = {
+                key: semantic_decision[key]
+                for key in ("code", "action", "evidence", "construction_requirement")
+                if key in semantic_decision
+            }
         if construction:
             scope = construction.get("scope") or [construction["method"]]
             entry["construction"] = {"scope": list(scope), "source_sha256": digest}
@@ -1334,8 +1423,9 @@ def run(folder, result, model_key, chat, attempts, python):
             entry.update(candidate=digest, methods=patch["methods"], repeated=digest in seen)
             seen.add(digest)
             candidate_dir = directory / "candidate"
-            measured = _measure(
-                candidate_dir, spec, shape, semantics, source, python, observer
+            measured = _measure_with_context(
+                candidate_dir, spec, shape, semantics, source, python, observer,
+                semantic_context=semantic_context,
             )
             candidate_bindings = _binding_contradictions(
                 candidate_dir, measured, semantics, digest, frozen
@@ -1364,7 +1454,7 @@ def run(folder, result, model_key, chat, attempts, python):
                 )
                 entry["semantic_decision"] = semantic_candidate
                 shared = (semantic_candidate["epoch"] or {}).get("incumbent")
-                if shared is None or shared["source"] != digest:
+                if semantic_candidate["code"] != "semantic_epoch:ready" or shared is None or shared["source"] != digest:
                     keep = False
                 elif not keep and digest != entry["baseline"]:
                     _save(directory / "decision.json", entry)
@@ -1390,6 +1480,7 @@ def run(folder, result, model_key, chat, attempts, python):
                     python,
                     observer,
                     behavior_basis=frozen,
+                    semantic_context=semantic_context,
                     binding_contradictions=probe_bindings
                     if binding_basis is not None
                     else None,

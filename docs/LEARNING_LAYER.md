@@ -224,6 +224,15 @@ On newer runs, the outcome of a design call can link a `framing_decision` or
 interpreting what the following request did. The blinded view still exposes
 the request that was available to the acting call.
 
+For a reviewed receiver frame, the grounding evidence includes the authoring receipt
+and its independent review, including a refusal before the first candidate. In a
+checked repair episode, the question plan can contain the entering source's observed
+predictions, the alternatives excluded by them, and the remaining separating choices.
+Keep that plan separate from the fresh observer result and the successor writer
+request. A partially correct candidate can leave useful observations even when the
+controller rolls back or the run stops. Each finding remains scoped to the measured
+source and public history. Reusing it on a new source needs an applicable check.
+
 The eleven-run pass collects episodes of how code gets worked out. A case can teach something even when the final program is unresolved. Keep the decision state before a next move, the checked changes afterward, and the evidence that carried forward to the actual next move. Freeze the case list before calling the model. Use the same unchanged case identifiers as the preceding campaign when repeating a task, and give the new run an independent run ID and condition. Mark reused development families as development. Put truly held-out families together in their designated split.
 
 1. **Register the question each task can expose.** Name the public primitives, allowed compositions, declared abstractions and state relationships the task exercises. Capture the original brief and any exact interface, organization, semantic attachment, tests and starter code supplied to the runner. Record who authored each attachment. Predeclare the model, revision, options and experiment condition in the case's study and capture receipts. For example, a study can use `comparison_axes: ["controller_design"]` and `conditions: {"controller_design":"sicp_semantic_operators"}`. A frame's presence is a condition only when the file was actually supplied.

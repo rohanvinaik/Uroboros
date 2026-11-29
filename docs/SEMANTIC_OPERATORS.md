@@ -749,6 +749,55 @@ for an authored alternative. Derivation of rivals grants no authority to change 
   unresolved probe. Restore a checked project without inference and refuse a changed
   semantic frame. Preserve the established routes when the frame is absent.
 
+### Use checked transitions to reduce the receiver's alternatives
+
+The target contract and the explanation of a candidate's behavior have different
+subjects. Confirmed premises determine the outcomes the target permits. A runtime
+observation determines what happened on one source and one public history.
+Controller learning uses the second to narrow the bounded explanations of that
+source's behavior. It changes the target only through a new authority decision.
+
+For a checked observation `o` on public history `h`, let `A(r, h)` be the outcomes
+that a bounded alternative `r` permits on that same history and output. A supported
+exclusion requires a decided judgment that `o` is outside `A(r, h)`. Keep the exact
+nominal type, source, observer, public history and contract basis in that judgment.
+A permitted result leaves the alternative viable. An unavailable observation, an
+open prediction or a shared result leaves the affected question open. The observed
+source can behave outside the entire known family. A single survivor describes the
+remaining modeled explanation under the measured basis. It does not prove that the
+implementation has that design.
+
+An SSL epoch retains both what was observed directly and the consequences that
+follow from it. Excluding an alternative discharges its part of the remaining
+separation problem for that source. A fact that binds a shared role can also make
+new relations decidable, through the evaluator's supported modes. Record the
+grounds of each consequence. Source revisions reopen source-specific predictions
+unless the new source is observed or a scoped preservation proof applies. Retain a
+failed candidate's checked evidence even when the construction branch is discarded.
+This is the coding instance of Structural Amplification. Its marginal significance
+is the still-open distinctions a fact can settle through the declared structure.
+Test pass counts and writer token allowances use different units.
+
+The question is the next operation of the semantic evaluator. A reachable observer
+action can be useful while an earlier required result is contradicted. Separate
+execution prerequisites, such as acquiring a live list handle, from expectations,
+such as the list's contents. Within the available observations, choose a separator
+of the remaining relevant alternatives. Reuse exact checked history observations
+when their bindings agree, and preserve a named residual when an available history
+cannot establish the relation. When a result determines a construction obligation,
+send that scoped obligation and the source to edit. The writer chooses the Python
+representation. For example, a return may require an outstanding loan at the call
+boundary. A known loan and an unregistered key can both be absent from the current
+listing. The contract separates them through prior state and the subsequent effects
+of a return. Each public observation establishes only its declared projection.
+
+Keep the planner's basis, the selected experiment and its observation, the updated
+alternatives and the actual successor action in successive records. An engine that
+has learned a distinction should take a different justified action in an
+answer-withheld replay. Apply the same acceptance to another relation, such as which
+state a nested rollback reveals. Keep independent delivery evidence and later
+corpus-driven learning on their existing paths.
+
 ### Continue the acceptance plan
 
 Use the eleven-run corpus to locate where the current representation or observer leaves a

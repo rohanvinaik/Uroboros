@@ -473,3 +473,89 @@ def test_changed_observer_and_missing_protected_pass_do_not_adopt_new_source(cas
     assert blocked["epoch"]["incumbent"] == baseline
     assert blocked["evidence"]["unverified_protected"] == ["public_name"]
     assert blocked["evidence"]["lost"] == []
+
+
+def test_public_execution_identity_keeps_types_order_and_handle_effects():
+    construct = {"args": [], "kwargs": {"x": 1, "y": 2}}
+    history = {"construct": construct, "steps": [
+        {"method": "view", "capture": "h", "args": [True], "kwargs": {"x": 1, "y": 2}},
+        {"action": "set_item", "handle": "h", "path": [0], "value": 2},
+        {"method": "read"},
+    ]}
+    original = semantic_questions.execution_keys(history, 2)
+    for modify, first_changed in (
+        (lambda h: h["construct"].update(kwargs={"y": 2, "x": 1}), 0),
+        (lambda h: h["steps"][0].update(args=[1]), 1),
+        (lambda h: h["steps"][0].update(kwargs={"y": 2, "x": 1}), 1),
+        (lambda h: h["steps"][1].update(value=3), 2),
+    ):
+        changed = copy.deepcopy(history)
+        modify(changed)
+        keys = semantic_questions.execution_keys(changed, 2)
+        assert original[:first_changed] == keys[:first_changed]
+        assert set(original[first_changed:]).isdisjoint(keys[first_changed:])
+
+
+@pytest.mark.parametrize("standing,observed,reason", [
+    ("unavailable", None, "unavailable"),
+    ("unreached", None, "unreached"),
+    ("interrupted", None, "interrupted"),
+    ("contradicted", {"return": 1}, "outside_output_domain"),
+    ("contradicted", {"raises": "TypeError"}, "unsupported_outcome_channel"),
+])
+def test_public_blockers_do_not_exclude_a_behavior_hypothesis(case, standing, observed, reason):
+    seated = _seat(case)
+    family = _family(seated["validated"], case)
+    probe = case["probes"][0]
+    execution = probe["execution"]
+    key = semantic_questions.execution_keys(execution["history"], execution["point"])[-1]
+    snapshot = _snapshot("a", "passed", "contradicted")
+    point = {"key": key, "row": "history:0:3", "standing": standing}
+    if observed is not None:
+        point["outcome"] = observed
+    snapshot["public"] = {"basis": seated["basis"], "behavior_basis": "b" * 64, "points": [point]}
+    checked = _check(None, seated, snapshot)
+    plan = semantic_questions.plan(seated, family, checked["epoch"], receiver={
+        "source": snapshot["source"], "observer": snapshot["observer"], "repair": True,
+    })
+    residual = plan["behavioral_residual"]
+    assert plan["selected"] is None
+    assert residual["direct"] == [] and residual["inferred_exclusions"] == {}
+    assert {row["probe"]: row["reason"] for row in residual["blockers"]}[probe["id"]] == reason
+    assert all(rival["standing"] == "unclassified" for rival in residual["rivals"].values())
+
+
+def test_public_residual_learns_only_from_the_exact_source_observer_and_authority(case):
+    seated = _seat(case)
+    family = _family(seated["validated"], case)
+    probe = case["probes"][0]
+    execution = probe["execution"]
+    key = semantic_questions.execution_keys(execution["history"], execution["point"])[-1]
+    snapshot = _snapshot("a", "passed", "contradicted")
+    point = {"key": key, "row": "history:0:3", "standing": "passed", "outcome": {"return": True}}
+    snapshot["public"] = {"basis": seated["basis"], "behavior_basis": "c" * 64, "points": [point]}
+    checked = _check(None, seated, snapshot)
+
+    def residual(epoch, source="a" * 64, observer=snapshot["observer"]):
+        return semantic_questions.plan(seated, family, epoch, receiver={
+            "source": source, "observer": observer,
+        })["behavioral_residual"]
+
+    measured = residual(checked["epoch"])
+    assert len(measured["direct"]) == 1
+    assert len(measured["inferred_exclusions"]) == 1
+    assert measured["unrepresented_behavior"] == "open"
+    assert residual(checked["epoch"], source="b" * 64)["direct"] == []
+    assert residual(checked["epoch"], observer="e" * 64)["direct"] == []
+    stale = copy.deepcopy(snapshot)
+    stale["public"]["basis"] = "e" * 64
+    refused = _check(checked["epoch"], seated, stale)
+    assert refused["code"] == "semantic_epoch:public_basis"
+    assert refused["epoch"] == checked["epoch"]
+
+    reread = copy.deepcopy(snapshot)
+    reread["public"]["points"][0]["outcome"] = {"return": False}
+    ambiguous = _check(checked["epoch"], seated, reread)
+    open_again = residual(ambiguous["epoch"])
+    assert open_again["direct"] == [] and open_again["inferred_exclusions"] == {}
+    assert any(row["reason"] == "ambiguous" for row in open_again["blockers"])

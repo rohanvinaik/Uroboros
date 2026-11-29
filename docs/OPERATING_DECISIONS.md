@@ -20,6 +20,7 @@ licensed on that basis. Keep the exact action and result together when you conti
 | The compiler or transport stopped before observation | Keep the reported instrument or reply fault. Inspect that boundary and use its bounded recovery route. |
 | A check refuted an implementation | Keep the candidate and exact counterexample. Use a scoped repair when the checked producer and observer evidence warrants one. |
 | A repair gained one obligation and lost another | Keep the previously checked source. Read the opposing observations and the result of any proper-subpatch experiment. A repeated conflict may require changing the representation shared by the operations. |
+| A checked repair leaves a live distinction the observer can test | Read the `semantic_question` receipt and let `build` run the separating history. The outcome can warrant construction while other behavior still needs repair. A missing or inapplicable observation leaves its named residual. |
 | A compatible result passed checked obligations | Return the exact selected source, its checked scope and an example invocation. Use the placement receipt to report Git delivery and the independent grade to report held-out acceptance. |
 | A checkpoint or measurement basis has changed | Identify which contract, source, engine or observation changed. Restore against its original authority or start an explicit revision against the new one. |
 

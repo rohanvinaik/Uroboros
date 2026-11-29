@@ -76,3 +76,28 @@ from development trees. Keep their provenance with their outcomes.
   one measured pass. It did so by inverting the availability query while still
   refusing a valid return. The known-versus-unknown state distinction stayed
   unresolved. A higher pass count here does not establish a solved representation.
+
+## Replay an evidence-driven decision
+
+The [return relation](shelf-repair.semantic.json) binds the permission to return a
+kit to its prior loan state. It also states what should be possible after a return.
+The replay uses the first archived reply and withholds all later replies and the
+independent grade. The original frame and a control with a different exact prefix
+both go straight from the same checked reply to ordinary repair. The return frame
+binds the checked `False` to the borrowed kit's return. That eliminates the
+alternatives that accept any absent kit or any registered kit as explanations of
+this source. A separate unknown-kit probe can no longer distinguish the first
+alternative on this source.
+
+The controller checks whether the microphone can be borrowed again after a return
+and whether an unborrowed camera can be returned. Python reports `False` on the
+first and `True` on the second. The confirmed requirements expect the opposite.
+The next writer request scopes the repair to the `put_back` body. The replay
+checks that request and its evidence with the reply withheld. A second acceptance
+case uses an inner rollback to distinguish the committed, outer and inner values.
+It retains the earlier outer rollback check. These replays establish controller
+behavior with archived or supplied source, with no local inference.
+
+```sh
+uv run --no-sync pytest -q tests/test_semantic_repair_replay.py
+```

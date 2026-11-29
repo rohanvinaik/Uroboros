@@ -72,12 +72,17 @@ class Session:
     epoch: dict | None = None
     coverage_start: int = 0
     coverage_histories: tuple = ()
+    active_residual: dict | None = None
 
-    def plan(self):
+    def plan(self, *, repair=False, subject=None):
         from . import semantic_questions
 
+        if subject is None and self.epoch is not None:
+            subject = self.epoch["incumbent"]
+        receiver = (dict(source=subject["source"], observer=subject["observer"], repair=repair)
+                    if subject is not None else None)
         return semantic_questions.plan(
-            self.seated, self.family, self.epoch or {"asked": []}, None
+            self.seated, self.family, self.epoch or {"asked": []}, None, receiver=receiver
         )
 
     def advance(self, kind, **evidence):
@@ -93,18 +98,218 @@ class Session:
         return decision
 
     def checked(self, receipt, semantics, source, observer, behavior_basis):
+        histories = semantics["histories"]
+        if receipt.get("semantic_execution") != execution_receipt(source, observer, behavior_basis, histories):
+            return {"code": "semantic_epoch:public_basis", "action": "inspect_observation",
+                    "epoch": deepcopy(self.epoch), "evidence": {"reason": "unattested_receiver_execution"}}
         snapshot = {
             "source": source,
             "observer": observer,
             "rows": _rows(receipt, semantics, behavior_basis, self.seated["probes"]),
+            "public": {
+                "basis": self.seated["basis"], "behavior_basis": behavior_basis,
+                "points": _public_points(receipt, histories, self.seated["probes"]),
+            },
         }
-        existing = len(semantics["histories"])
-        for number, history in enumerate(self.coverage_histories, self.coverage_start):
+        existing = sum(not _is_probe(h) for h in histories)
+        for number, h in enumerate(self.coverage_histories, self.coverage_start):
             if number >= existing:
-                snapshot["rows"].extend(
-                    _unreached(f"history:{number}", history["steps"])
-                )
-        return self.advance("checked", observation=snapshot)
+                snapshot["rows"].extend(_unreached(f"history:{number}", h["steps"]))
+        decision = self.advance("checked", observation=snapshot)
+        if decision["code"] == "semantic_epoch:ready":
+            residual = self.plan(subject=snapshot).get("behavioral_residual")
+            if residual is not None:
+                before = self.active_residual
+                prior = before["rivals"] if before is not None else {}
+                decision["behavioral"] = residual
+                decision["evidence"]["behavioral_delta"] = {
+                    "incumbent": before["source"] if before is not None else None,
+                    "candidate": source,
+                    "rivals": {key: {"before": prior.get(key, {}).get("standing", "unclassified"),
+                                     "after": row["standing"]}
+                               for key, row in residual["rivals"].items()
+                               if prior.get(key, {}).get("standing", "unclassified") != row["standing"]},
+                }
+                if decision["evidence"]["adopted"] == source:
+                    self.active_residual = residual
+        return decision
+
+    def construction_requirement(self, plan, checked, row_id):
+        """Project admitted source evidence without planning or evaluating again."""
+        from .semantic_contract import _wire
+        from .semantic_questions import execution_keys
+
+        if checked["code"] != "semantic_epoch:ready" or checked["action"] != "repair":
+            return None
+        probe = plan["selected"]
+        reason = plan["receiver_question"]
+        evidence = checked["evidence"]
+        residual = checked.get("behavioral", {})
+        subject = {"source": reason["source"], "observer": reason["observer"],
+                   "basis": self.seated["basis"]}
+        if (
+            plan["basis"] != subject["basis"] or probe["basis"] != subject["basis"]
+            or self.family["basis"] != self.seated["validated"]["basis"]
+            or evidence["previous"] != reason["after"]
+            or evidence["adopted"] != subject["source"]
+            or any(record.get(k) != v for record in (evidence, residual) for k, v in subject.items())
+        ):
+            return None
+
+        pid, execution = probe["id"], probe["execution"]
+        obligation = f"probe:{pid}:{execution['point']}"
+        if obligation not in evidence["obligations"]:
+            return None
+        key = execution_keys(execution["history"], execution["point"])[-1]
+        expected = {"return": probe["expected"]}
+        anchor = next((p for p in evidence["public"]["points"]
+                       if p["key"] == key and p["row"] == row_id and p["standing"] == "contradicted"
+                       and "outcome" in p and _wire(p.get("expected")) == _wire(expected)), None)
+        if anchor is None:
+            return None
+
+        witnesses, exclusions = _exclusion_projection(self.seated, self.family, residual, evidence["digest"])
+        witnesses[pid] = _construction_witness(probe, anchor)
+        return deepcopy({
+            **subject, "obligation": obligation, "history": pid,
+            "observation": anchor["outcome"], "expected": expected,
+            "rule_out": [item["variant"] for item in exclusions],
+            "exclusions": exclusions, "witnesses": witnesses,
+            "relations": _construction_relations(self.seated, witnesses, exclusions),
+            "limits": (
+                "Exclusions refute competing explanations only on this checked source and basis. "
+                "Bindings are authored public roles, not inferred private fields. "
+                "Neither refutation nor consistency changes user intent or proves an implementation."
+            ),
+        })
+
+
+def _construction_witness(probe, point):
+    return {
+        "row": point["row"], "bindings": probe["bind"], "output": probe["output"],
+        "observation": point["outcome"],
+        **({"expected": point["expected"]} if "expected" in point else {}),
+    }
+
+
+def _exclusion_projection(seated, family, residual, transition):
+    from .semantic_contract import _wire
+
+    # Direct matches already join exact prefixes and admitted execution rows to
+    # the current membership predictions. Inferred coverage is not a witness.
+    probes = {probe["id"]: probe for probe in seated["probes"]}
+    matched = {}
+    for item in residual["direct"]:
+        outcome = _wire(item["outcome"])
+        row = max(
+            (p for p in reversed(item["rows"]) if "outcome" in p and _wire(p["outcome"]) == outcome),
+            key=lambda p: (p["transition"] == transition, "expected" in p),
+            default=None,
+        )
+        if row is not None:
+            witness = _construction_witness(probes[item["probe"]], row)
+            if row["transition"] != transition:
+                witness["transition"] = row["transition"]
+            matched[item["probe"]] = witness
+    witnesses, exclusions = {}, []
+    for variant in family["variants"]:
+        identifier = variant["id"]
+        points = [pid for pid in residual["rivals"][identifier]["exclusions"] if pid in matched]
+        if points:
+            witnesses.update((pid, matched[pid]) for pid in points)
+            exclusions.append({"variant": identifier, "witnesses": points,
+                               **{k: variant[k] for k in ("site", "operator", "change")}})
+    return witnesses, exclusions
+
+
+def _construction_relations(seated, witnesses, exclusions):
+    """Carry authored rules about the witnessed outputs and changed occurrences."""
+    from ..semantics.relational_contract import _prepare, _walk
+
+    contract = seated["validated"]["contract"]
+    _, language = _prepare(contract)  # lexical role references, not another prediction pass
+    outputs = {language.names[w["output"]] for w in witnesses.values()}
+    changed = {"obligation": set(), "definition": set()}
+    definitions = contract["definitions"]
+
+    def calls(term):
+        return {name for tag, name in _walk(term) if tag == "call"}
+
+    def ancestry(names):
+        found = set()
+        while names:
+            found.update(names)
+            names = set().union(*(calls(definitions[name]["body"]) for name in names)) - found
+        return found
+
+    needed = set()
+    for item in exclusions:
+        change = item["change"]
+        changed[change["owner"]].add(change["name"])
+        needed.update(calls(change["after"]))
+    rules = []
+    for rule, (_, term) in zip(contract["obligations"], language.obligations, strict=True):
+        dependencies = ancestry(calls(rule["predicate"]))
+        if term.free & outputs or rule["id"] in changed["obligation"] or dependencies & changed["definition"]:
+            rules.append(rule)
+            needed.update(dependencies)
+    needed = ancestry(needed | changed["definition"])
+    roles = {w["output"] for w in witnesses.values()}.union(*(w["bindings"] for w in witnesses.values()))
+    return {"obligations": rules, "definitions": {k: v for k, v in definitions.items() if k in needed},
+            "role_sorts": {k: v["sort"] for k, v in contract["roles"].items() if k in roles}}
+
+
+def execution_receipt(source, observer, behavior_basis, histories):
+    from .semantic_contract import _digest
+
+    return {"source": source, "observer": observer, "behavior_basis": behavior_basis,
+            "histories": _digest(histories)}
+
+
+def _public_points(receipt, histories, probes):
+    from .semantic_questions import execution_keys
+
+    actual = _actual(receipt)
+    if actual is None:
+        return []
+    relevant = {
+        key for probe in probes if probe["mode"] == "receiver"
+        for key in execution_keys(probe["execution"]["history"], probe["execution"]["point"])
+    }
+    points = []
+    for number, h in enumerate(histories):
+        origin = f"history:{number}"
+        init = actual.get(f"{origin}:init")
+        keys = execution_keys(h, len(h["steps"]) - 1)
+        halted = init is not None
+        status = "interrupted" if halted else "unavailable"
+        if not halted and _exact_row(actual.get(f"{origin}:0"), h["steps"][0], 0):
+            status = "passed"
+        if keys[0] in relevant:
+            points.append({"key": keys[0], "row": f"{origin}:init", "standing": status})
+        uncertain = False
+        for index, (key, step) in enumerate(zip(keys[1:], h["steps"], strict=True)):
+            rid = f"{origin}:{index}"
+            row = actual.get(rid)
+            point = {"key": key, "row": rid, "standing": "unreached" if halted else "unavailable"}
+            if not halted and not uncertain:
+                if not _exact_row(row, step, index):
+                    uncertain = True
+                elif row["status"] == "interrupted":
+                    point["standing"] = "interrupted"
+                    halted = True
+                else:
+                    outcome = row.get("observed")
+                    if (type(outcome) is dict and set(outcome) in ({"return"}, {"raises"})
+                            and row["status"] in ("passed", "contradicted", "unjudged")):
+                        point.update(standing=row["status"], outcome=outcome)
+                        if "expect" in step:
+                            point["expected"] = step["expect"]
+                    elif step["method"] == _SET_ITEM or row["status"] not in ("passed", "contradicted", "unjudged"):
+                        uncertain = True
+            if key in relevant:
+                points.append(point)
+    return points
 
 
 def history(plan):
@@ -198,12 +403,16 @@ def repair_scope(decision, receipt, histories, signatures):
     if action not in {"repair", "repair_prerequisite"}:
         return []
     eligible = set(decision["evidence"].get("obligations", ()))
+    asked_obligation = decision.get("construction_requirement", {}).get("obligation")
+    if asked_obligation in eligible:
+        eligible = {asked_obligation}
+    scopes = _history_scopes(histories)
     for row in receipt["rows"]:
         if not row["id"].startswith("history:"):
             continue
         _, number, position = row["id"].split(":")
         history = histories[int(number)]
-        scope_id = _history_id(history, int(number))
+        scope_id = scopes[int(number)]
         if f"{scope_id}:{position}" not in eligible:
             continue
         if position == "init" and action == "repair_prerequisite":
@@ -230,6 +439,13 @@ def repair_scope(decision, receipt, histories, signatures):
     return []
 
 
+def _exact_row(row, step, index):
+    from .semantic_contract import _wire
+
+    return (row is not None and type(row.get("prefix_length")) is int
+            and row["prefix_length"] == index + 1 and _wire(row.get("step")) == _wire(step))
+
+
 def _standing(row, *, expected, halted, handle_action):
     if row is None:
         return "unreached" if halted else "unavailable"
@@ -246,11 +462,38 @@ def _standing(row, *, expected, halted, handle_action):
     return "unavailable"
 
 
-def _history_id(history, number):
-    origin = history["steps"][-1]["source"]
-    if origin.get("kind") == "semantic_probe":
-        return f"probe:{origin['probe']}"
-    return f"history:{number}"
+def _is_probe(history):
+    return history["steps"][-1]["source"].get("kind") == "semantic_probe"
+
+
+def _history_scopes(histories):
+    # Appending a semantic history before ordinary inquiry must not renumber
+    # ordinary obligations in the epoch (raw observer IDs remain physical).
+    scopes = []
+    number = 0
+    for h in histories:
+        if _is_probe(h):
+            scopes.append(f"probe:{h['steps'][-1]['source']['probe']}")
+        else:
+            scopes.append(f"history:{number}")
+            number += 1
+    return scopes
+
+
+def rebase_coverage(plan, semantics, signatures):
+    """Keep the preplanned ordinary checks when a semantic probe was appended first."""
+    if not plan["checks"] or plan["semantics"]["histories"][:len(semantics["histories"])] == semantics["histories"]:
+        return plan
+    methods = {name: state_contract._signature(name, text) for name, text in signatures.items()}
+    extended, checks = semantics, []
+    for check in plan["checks"]:
+        h = check["history"]
+        entry = {"steps": [(receiver_inquiry._plain(s), s["source"]) for s in h["steps"]]}
+        if "construct" in h:
+            entry.update(construct=h["construct"], construct_source=h.get("construct_source"))
+        extended = receiver_inquiry._extend(extended, entry, methods, signatures)
+        checks.append(dict(check, history=extended["histories"][-1]))
+    return dict(plan, semantics=extended, checks=checks)
 
 
 def _unreached(scope, steps):
@@ -275,8 +518,7 @@ def _unreached_probe(probe):
 
 def _history_rows(actual, histories, behavior_basis):
     out = {}
-    for number, item in enumerate(histories):
-        scope = _history_id(item, number)
+    for number, (item, scope) in enumerate(zip(histories, _history_scopes(histories), strict=True)):
         origin = f"history:{number}"
         constructed = actual.get(f"{origin}:init")
         started = f"{origin}:0" in actual
@@ -318,6 +560,17 @@ def _history_rows(actual, histories, behavior_basis):
     return out
 
 
+def _actual(receipt):
+    if receipt["code"] != "interface:observed":
+        return None
+    rows = receipt["rows"]
+    if any(not isinstance(row, dict) or not isinstance(row.get("id"), str)
+           or not isinstance(row.get("status"), str) for row in rows):
+        return None
+    indexed = {row["id"]: row for row in rows}
+    return indexed if len(indexed) == len(rows) else None
+
+
 def _rows(receipt, semantics, behavior_basis, probes):
     if receipt["code"] != "interface:observed":
         return [
@@ -332,21 +585,8 @@ def _rows(receipt, semantics, behavior_basis, probes):
                 },
             }
         ]
-    if any(
-        not isinstance(row, dict)
-        or not isinstance(row.get("id"), str)
-        or not isinstance(row.get("status"), str)
-        for row in receipt["rows"]
-    ):
-        return [
-            {
-                "id": "receiver:observer",
-                "standing": "unavailable",
-                "kind": "prerequisite",
-            }
-        ]
-    actual = {row["id"]: row for row in receipt["rows"]}
-    if len(actual) != len(receipt["rows"]):
+    actual = _actual(receipt)
+    if actual is None:
         return [
             {
                 "id": "receiver:observer",
