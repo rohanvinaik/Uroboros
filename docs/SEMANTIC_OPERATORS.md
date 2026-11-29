@@ -466,12 +466,34 @@ Framed receiver and module input can include an authored semantic frame. On
 a prose brief with a supplied interface, the ordinary reader can compile
 literal public outcomes and identify recognized branch commitments that still
 lack a history. The compiler preserves the source spans, role binding and
-required observation channels. The ordinary proposal carries ground calls,
-observation points, expected values, and source citations. The compiler
-assembles the finite frame and its event-reference alternative. A fresh
-review checks the complete reading against the original intent before it
-acquires authority. A compound observation can assert a call's result and a
-later public state under the same prefix.
+required observation channels. For a two-branch ordered selection with a
+stated effect and projection, the compiler substitutes exact branch members
+in a checked sibling history. It tries the direct substitution first, then
+one same-sort non-role argument at a time, from the checked setup in formal and
+step order. It enumerates declared nullary projections lexically for each
+trial, using the same projection before and after the action. It keeps at most
+eight call sheets per case, eight action choices per seed and twelve steps per
+sheet. The contrast changes the referenced event, not the observed call. A
+substitution does not prove feasibility, observer purity, or mirror semantics.
+
+`receiver.coverage.plan/1` lets the proposer select a compiler sheet and label
+its unlocked points with cited returns, or abstain. A checked expectation is
+carried only at an identical prefix. Equal proposed projection returns do not
+separate; different exact sorts are outside this contrast operator. The existing
+recipe assembles the finite frame and its event-reference alternative. Only a
+fresh, independent confirmation of the legal domain and the action return plus
+following state on that exact history authorizes the added check. The legacy
+literal-case recipe still takes entire proposed histories on its separate route.
+When the planner returns `plan_unavailable` for an otherwise reviewable case,
+`independently_reviewed_source_linked_witness` requests a finite public history
+on the closed `receiver.coverage.witness/1` wire. It preserves the planner's
+basis and exact refusal, and adds no compiler-sheet provenance. The witness
+must still cite the source, preserve earlier histories, join the required
+outcomes on one prefix, and separate a typed contrast. Missing or unsupported
+outcomes and reviewer dissent leave named residuals, not authority. Branch
+completeness is relative to an explicitly enumerated domain; otherwise the
+reader covers only the known pair. Predictions for runtime selection are
+finite witness hypotheses, not settlements of broader intent.
 
 `build --derive-receiver-semantics` explicitly requests a source-linked finite
 frame and fresh local review. A compiler or review refusal leaves its own

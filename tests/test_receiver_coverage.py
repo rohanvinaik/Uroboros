@@ -216,8 +216,8 @@ def test_current_state_guard_without_exact_joint_evidence_remains_language_bound
     result = _prepare(change(STATE_PROSE), STATE_SIGNATURES)
     [guard] = [row for row in result["obligations"] if row["kind"] == "current_state_guard"]
     assert guard["standing"] == "state_guard_language_bound" and guard["witnesses"] == []
-    assert any(l["code"] == NS + "unrepresented_current_state_guard" for l in result["limits"])
-    assert not any(l["code"] == NS + "unsupported_guard" for l in result["limits"])
+    assert any(limit["code"] == NS + "unrepresented_current_state_guard" for limit in result["limits"])
+    assert not any(limit["code"] == NS + "unsupported_guard" for limit in result["limits"])
     assert not _cases(result) and "review_needed" not in result
 
 
@@ -226,7 +226,10 @@ def test_a_present_state_guard_does_not_hide_an_unsupported_argument_guard():
     result = _prepare(prose, STATE_SIGNATURES)
     [guard] = [row for row in result["obligations"] if row["kind"] == "current_state_guard"]
     assert guard["standing"] == "represented"
-    assert any(l["code"] == NS + "unsupported_guard" and "computed" in l["source"]["text"] for l in result["limits"])
+    assert any(
+        limit["code"] == NS + "unsupported_guard" and "computed" in limit["source"]["text"]
+        for limit in result["limits"]
+    )
 
 
 def test_a_typed_state_projection_action_conflict_is_not_a_language_gap():
@@ -413,31 +416,31 @@ def test_public_order_book_brief_seats_a_prospective_fill_and_quote_history():
         ["b1", "s2", 98, 3], ["b1", "s1", 100, 3],
     ]
 
-    fills = [["H", "S", 18, 2], ["L", "S", 17, 1]]
-    witnesses = [{"case": sell["id"], "contrast_point": 2, "required_point": 3, "observed_point": 4, "steps": [
-        _wire_call("add_order", [5, 10], "L", "buy", 17, 4),
-        _wire_call("add_order", [5, 10], "H", "buy", 18, 2),
-        _wire_call("best_bid", [14], expect_return=18),
-        _wire_call("add_order", [5, 8, 9, 10], "S", "sell", 17, 3, expect_return=fills),
-        _wire_call("best_bid", [14], expect_return=17),
-    ]}]
-    reviewed, prompts = _seat(witnesses, prose, signatures, receipt=receipt)
-    no_return = deepcopy(witnesses)
-    del no_return[0]["steps"][3]["expect_return"]
-    refused, requests = _seat(no_return, prose, signatures, receipt=receipt)
-    assert refused["code"] == "receiver_semantic_authoring:coverage_gap" and len(requests) == 1
+    from scripts.replay_corpus_decisions import orderbook_fixture
+
+    script = orderbook_fixture(prose)
+    turns = []
+
+    def chat(_endpoint, payload, _timeout, _api):
+        role, reply, telemetry = script(payload)
+        turns.append(role)
+        return reply, telemetry
+
+    reviewed = authoring.seat(prose, signatures, "qwen3.5-4b", chat=chat, coverage=receipt)
     assert reviewed["code"] == "receiver_semantic_authoring:ready", reviewed.get("detail")
-    assert len(prompts) == 2 and reviewed["authority"]["independence"] == "known"
+    assert turns == ["author", "reviewer"] and reviewed["authority"]["independence"] == "known"
     prepared = receiver_semantic.prepare(reviewed["document"], signatures)
     plan = semantic_questions.plan(prepared["seated"], prepared["family"], None)
-    assert plan["selected"]["expected"] == 17
+    assert plan["selected"]["expected"] == 98
     semantics = state_contract.derive(prose, signatures)
     lowered = receiver_semantic.coverage(plan, semantics, signatures)
     assert lowered["code"] == receiver_semantic.HISTORY
     assert lowered["semantics"]["histories"][:-1] == semantics["histories"]
     steps = lowered["semantics"]["histories"][-1]["steps"]
-    assert [step["args"] for step in steps] == [["L", "buy", 17, 4], ["H", "buy", 18, 2], [], ["S", "sell", 17, 3], []]
-    assert steps[2]["expect"] == {"return": 18}
-    assert steps[-2]["expect"] == {"return": fills} and steps[-1]["expect"] == {"return": 17}
+    assert [step["args"] for step in steps] == [["s1", "buy", 100, 5], ["s2", "buy", 98, 3], [], ["b1", "sell", 98, 6], []]
+    assert steps[2]["expect"] == {"return": 100}
+    assert steps[-2]["expect"] == {"return": [["s1", "b1", 100, 5], ["s2", "b1", 98, 1]]}
+    assert steps[-1]["expect"] == {"return": 98}
     [origin] = reviewed["witness_recipe"]["probes"].values()
     assert origin["contrast"]["origin"] == "proposed_prefix" and origin["contrast"]["point"] == 2
+    assert origin["plan"] in {p["id"] for p in receipt["call_planning"]["plans"]}

@@ -147,7 +147,8 @@ def test_type_refusal_issues_closed_body_cells_and_preserves_declared_header(han
     conversion = report['opening_conversion']
     assert conversion['code'] == 'interface:signature_change'
     wire = read(root, report['next_request']['path'])
-    assert {'required': ['bodies']} in wire['format']['anyOf']
+    assert wire['format']['required'] == ['bodies']
+    assert 'anyOf' not in wire['format']
     headers = read(root, 'run/receiver_contract.json')['interface']['signatures']
     assert opening['wire_construction']['headers'] == headers
     assert conversion['detail'] == headers['solve']
@@ -208,6 +209,33 @@ def test_structured_orderbook_reopens_exact_name_failure_not_quote(handoffs):
     assert stop['wire_construction']['site'] == warrant['slot']
     assert 'Replace only add_order.body' in wire['messages'][0]['content']
     assert not any('/semantic_question_' in p for p in report['native_boards'])
+
+
+def test_orderbook_plan_wire_and_joint_probe_on_the_blinded_cut(handoffs):
+    out, reports = handoffs
+    report = reports['59-recipe']
+    author, reviewer = report['controlled_authoring_turns']
+    assert (author['role'], reviewer['role']) == ('author', 'reviewer')
+    payload = author['request']
+    proposed, abstain = payload['format']['properties']['answer']['anyOf']
+    assert proposed['additionalProperties'] is False and set(proposed['required']) == {'decision', 'selections'}
+    assert set(abstain['required']) == {'decision', 'reason'}
+    prompt = json.loads(payload['messages'][0]['content'])
+    catalog = prompt['coverage']['call_planning']
+    assert catalog['code'] == 'awaiting_values'
+    assert all('expect' not in p['steps'][n]['outcome'] for p in catalog['plans'] for n in p['unlock'])
+    authored = read(out, '59-recipe/run/receiver_semantic_authoring.json')
+    [origin] = authored['witness_recipe']['probes'].values()
+    assert origin['call_sheet'] in catalog['plans']
+    assert authored['authority']['standing'] == 'independent_model_confirmation'
+    checked = read(out, '59-recipe/run/semantic_question_01.json')
+    selected = checked['plan']['selected']
+    asserts = selected['execution']['history']['steps']
+    assert selected['expected'] == 98 and asserts[3]['expect']['return'] == [
+        ['s1', 'b1', 100, 5], ['s2', 'b1', 98, 1],
+    ]
+    assert report['checks']['prior_delivery_now_checks_reviewed_branch']
+    assert report['cut']['reason'] == 'new_semantic_question'
 
 
 def test_dissent_never_seats_the_compiled_recipe(tmp_path):
@@ -271,8 +299,12 @@ def test_native_handoffs_roundtrip_v3_without_opening_the_future(handoffs, tmp_p
             assert answer['receipt'][0]['value']['selected'] is True
             assert 'selected' not in before and 'checked_action' not in before
         elif name == '59-recipe':
-            assert before['grounding']['contrast']['expected'] == 104
-            assert (before['grounding']['required_point'], before['grounding']['observed_point']) == (4, 5)
+            assert before['grounding']['contrast']['expected'] == 100
+            assert (before['grounding']['required_point'], before['grounding']['observed_point']) == (3, 4)
+            assert before['grounding']['plan'].startswith('plan:')
+            assert before['grounding']['outcomes'][3]['answer']['return'] == [
+                ['s1', 'b1', 100, 5], ['s2', 'b1', 98, 1],
+            ]
             assert 'checked_action' in answer and 'coverage' not in before
         else:
             assert before['construction_warrant']['type'] == 'checked_binding_prerequisite'

@@ -10,6 +10,27 @@ gives the operating rule. Each state with a different remedy needs a distinct si
 Read the last native receipt, identify the decision and its basis, then take the move
 licensed on that basis. Keep the exact action and result together when you continue.
 
+## Receiver construction ruling, 2026-11-29
+
+Rohan traced the failure to the writer's construction surface.
+
+> What's with the indent errors? WHY are there indent errors? This is an AST, the small model shouldn't be writing anything to cause such indent errors.
+>
+> Trace all of these issues properly, fully, with the underlying thesis front of mind
+
+He confirmed the requirement in his follow-up.
+
+> Yes, this is a fundamental issue, the AST is the POINT.
+>
+> Work through and address all the findings here with API workers and sub-agents
+
+For a supplied class, the compiler owns the declarations and renders Python.
+The writer fills typed AST slots from the first request. The source and
+observation basis determine which slots can open on a repair. Read grammar,
+compiler and execution refusals at their respective boundaries. The
+[typed receiver evidence](BUILD_HISTORY.md#typed-receiver-construction-and-evidence-2026-11-29)
+records the construction failure and its follow-up.
+
 ## Read the hand-back and act
 
 | What was established | When the next move applies |
@@ -17,15 +38,15 @@ licensed on that basis. Keep the exact action and result together when you conti
 | The framing reviewer found a structural objection to a proposed interface | Reconsider that proposal against the same brief. Preserve the source wording and obtain a new independent review for a changed proposal. |
 | The brief leaves a user-visible choice unanswered | Ask one question about its consequence. Record the answer as new intent and produce a new authority revision. |
 | The reader could not translate stated wording into executable premises | Show the unresolved clause. Supply an authored contract for that meaning or a supported restatement with the same authority. |
-| A declared branch has no applicable observation | Read the source-linked coverage receipt and proposed public history. The compiler supplies the frame for independent review. Check the resulting authority and measured outcomes before reporting coverage of that branch. |
-| The compiler or transport stopped before observation | Keep the reported instrument or reply fault. Inspect that boundary and use its bounded recovery route. |
+| A supplied class reaches its first writer call | Read the fixed declarations and `receiver_ast` schema in the request. The compiler opens the authorized method body slots and checks the assembled class before execution. |
+| A declared branch has no applicable observation | Read `receiver_coverage.json` and its `call_planning` catalog. A supported finite call sheet binds the public calls and the positions to observe. Values remain open until confirmed. When the catalog records `plan_unavailable` and authorizes the witness fallback, a proposed public history is compiled for independent review. In either case, report coverage from the measured outcomes. |
+| The grammar, compiler or transport stopped before observation | Keep the named refusal and read the next actual request. A malformed fill, compiler syntax error and repeated reply have distinct receipts. Use the bounded recovery associated with the reported cause. |
 | A check refuted an implementation | Keep the candidate and exact counterexample. Use a scoped repair when the checked producer and observer evidence warrants one. |
 | A repair gained one obligation and lost another | Keep the previously checked source. Read the opposing observations and the result of any proper-subpatch experiment. A repeated conflict may require changing the representation shared by the operations. |
 | A checked repair leaves a live distinction the observer can test | Read the `semantic_question` receipt and let `build` run the separating history. The outcome can warrant construction while other behavior still needs repair. A missing or inapplicable observation leaves its named residual. |
 | A separating history cannot execute its checked prefix | Read the prerequisite and the current source's observation of it. A repair can reopen the question on revised source. The blocked history still has an open outcome. |
-| The observer and a source-matched diagnostic identify an undefined binding | Follow the checked site into the next construction, then reobserve the call. Later projections still carry their own observations and dependencies. |
-| A proposal changes a fixed method declaration | Read the refusal and the subsequent body-cell schema. The editor supplies the original header. A later body or import refusal carries its own remedy. |
-| A patch repeats a refused construction form | Read the statement site and the next request's schema. A binding moved to an admitted module declaration is still subject to ordinary candidate checks. |
+| The observer and a source-matched diagnostic identify an undefined binding | Follow the checked load into its expression slot and reobserve the same call. A fresh disjoint lookup can extend a checked trial on the same basis. Read the fresh effect and preservation checks before deciding whether the trial can replace the incumbent. |
+| An archived text proposal changes a fixed method declaration or repeats a refused import form | Read the historical refusal and any subsequent body or module-binding request. In a current receiver build, declarations are fixed from the opening request and module bindings have their own admission checks. |
 | A compatible result passed checked obligations | Return the exact selected source, its checked scope and an example invocation. Use the placement receipt to report Git delivery and the independent grade to report held-out acceptance. |
 | A checkpoint or measurement basis has changed | Identify which contract, source, engine or observation changed. Restore against its original authority or start an explicit revision against the new one. |
 

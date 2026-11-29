@@ -1018,7 +1018,10 @@ def _ordinary_coverage(prose, signatures, semantics, inquiry, model_key, chat):
                        })
     # A search limit stays in the coverage receipt. Only a recognized open
     # obligation can withhold delivery after the public histories pass.
-    if block is None and unsupported:
+    planning = coverage.get("call_planning", {})
+    if block is None and prepared is None and planning.get("code") == "plan_unavailable":
+        block = {"code": "receiver_coverage:call_plan_unavailable", "detail": planning["cases"]}
+    elif block is None and unsupported:
         block = {"code": "interface:receiver_coverage_open", "detail": unsupported}
     return coverage, prepared, authored, block
 

@@ -1,6 +1,6 @@
 """Reserve a receiver writer's output against measurements of its own reply form.
 
-AST forms count the actual schema in context cost and have no text calibration.
+AST v2 forms count the actual schema in context cost and have no text calibration.
 They use the profile's uncalibrated allowance, floor, headroom and retry policy.
 
 score() counts original declarations, supplied test AST, editable headers and
@@ -26,9 +26,9 @@ BASIS = "receiver-contract-structure-v1"
 OPEN_CLASS = "receiver:open-class-source-v1"
 SINGLE_BODY = "receiver:single-body-v1"
 GROUP_BODY = "receiver:scoped-method-bodies-v1"
-AST_INITIAL = "receiver:initial-ast-v1"
-AST_BODIES = "receiver:scoped-ast-v1"
-AST_SITE = "receiver:site-expression-ast-v1"
+AST_INITIAL = "receiver:initial-ast-v2"
+AST_BODIES = "receiver:scoped-ast-v2"
+AST_SITE = "receiver:site-expression-ast-v2"
 _HTTP_SECONDS = 420
 
 

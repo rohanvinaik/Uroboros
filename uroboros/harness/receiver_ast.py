@@ -1,9 +1,11 @@
-"""Typed wire for supplied-class construction (receiver AST v1).
+"""Typed wire for supplied-class construction (receiver AST v2).
 
 plan projects a routing decision onto source/basis-bound slots. decode accepts
 only the contract JSON AST grammar, never writer source. The incumbent owns
 method headers, site paths, and all subtrees outside the filled slots. The
 ordinary interface compiler still admits imports, signatures and the whole patch.
+Schema identity preserves member order in v2 because the native grammar uses it.
+The archived v1 schema and digest are used only to verify recorded requests.
 """
 
 import ast
@@ -27,6 +29,24 @@ def _json(value):
 
 
 def schema_sha256(schema):
+    return _sha(json.dumps(schema, ensure_ascii=True, allow_nan=False))
+
+
+def archived_v1_schema(plan):
+    """Reconstruct the original schema for verification of a v1 receipt."""
+    schema = plan["schema"]
+    properties = schema["properties"]
+    if "helpers" not in properties:
+        return schema
+    body = properties["bodies"]
+    legacy_bodies = {"type": body["type"], "minProperties": 1, **body}
+    legacy = {**schema, "properties": {**properties, "bodies": legacy_bodies}}
+    del legacy["required"]
+    legacy["anyOf"] = [{"required": ["bodies"]}, {"required": ["helpers"]}]
+    return legacy
+
+
+def archived_v1_schema_sha256(schema):
     return _sha(_json(schema))
 
 
@@ -118,6 +138,7 @@ def plan(frame, source, routing, basis):
         properties = {required: {"$ref": "#/$defs/expr"}}
         direction = (f"Replace only {scope[0]}.body{_path(site['path'])[1:]} with one expression node. "
                      "The failed lookup does not determine its intended value. All other statements stay fixed.")
+        example = {"replacement": {"_type": "Constant", "value": 0}}
     else:
         required = "bodies"
         properties = {
@@ -125,23 +146,24 @@ def plan(frame, source, routing, basis):
                        "properties": dict.fromkeys(scope, body)},
             "imports": {"type": "array", "items": contract._fill_import_schema()},
         }
-        direction = ("Fill bodies by method name with nonempty statement arrays. Omitted methods stay unchanged. "
+        direction = ("Include bodies and fill it by method name with nonempty statement arrays. "
+                     "Use the fixed-header order for any methods you fill. Omitted methods stay unchanged. "
                      "Coordinate edits in one candidate. Put new imports in the module imports array only. "
                      "Do not put public or existing method declarations inside a body.")
+        example = {"bodies": {scope[0]: [{"_type": "Pass"}]}}
         if helpers:
             properties["helpers"] = {"type": "array", "items": {"$ref": "#/$defs/FunctionDef"}, "minItems": 1}
-            direction += " New class helpers, if needed, go in helpers as FunctionDef nodes."
+            del properties["bodies"]["minProperties"]
+            direction += (" New class helpers, if needed, go in helpers as FunctionDef nodes."
+                          " For a helper-only edit include an empty bodies object.")
     schema = {"type": "object", "required": [required], "properties": properties, "additionalProperties": False,
               "$defs": _reachable(contract.grammar_defs(SITE_EXCLUDE if site is not None else EXCLUDE), properties)}
-    if helpers:
-        del schema["required"]
-        schema["anyOf"] = [{"required": ["bodies"]}, {"required": ["helpers"]}]
     return {
         "source_sha256": digest, "behavior_basis": basis, "scope": scope, "headers": headers,
         "site": site, "warrant": warrant, "schema": schema,
         "instruction": (
             "Return only JSON AST slots conforming to the schema, not Python source. " + direction
-            + " Nodes use _type tags; for example {\"_type\":\"Return\",\"value\":{\"_type\":\"Constant\",\"value\":0}}."
+            + " Reply shape example only: " + json.dumps(example, ensure_ascii=True) + "."
             + " The compiler owns headers and layout. Preserve prior behavior.\nFixed headers:\n"
             + "\n".join(headers.values())
         ),
@@ -265,8 +287,8 @@ def _cells(data, source, plan):
             raise _Refused("missing_site", "Supply the typed replacement expression.")
         return _site_fill(source, plan, data["replacement"]), [], []
     cells = data.get("bodies", {})
-    if ("bodies" in data and cells == {}) or ("bodies" not in data and "helpers" not in data):
-        raise _Refused("missing_body", "Supply at least one nonempty method body slot.")
+    if "bodies" not in data or (cells == {} and "helpers" not in data):
+        raise _Refused("missing_body", "Include bodies and supply at least one method body or class helper.")
     if not isinstance(cells, dict):
         raise _Refused("payload", "Bodies must be an object keyed by method name.", site={"path": "$.bodies"})
     if extra := cells.keys() - set(plan["scope"]):

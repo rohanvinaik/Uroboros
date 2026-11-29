@@ -311,8 +311,60 @@ class _Index:
                 and sealed.get("basis") == plan.get("basis")
                 and any(w.get("probe") == probe for case in review["coverage"]["witnesses"]
                         for w in case.get("witnesses", []))):
+            origin = probes[probe]
+            if isinstance(origin, dict) and "plan" in origin and not self.call_sheet_grounding(scope, selected, origin, recipe):
+                return
             key = probe.replace("~", "~0").replace("/", "~1")
             evidence["grounding"] = [_ref(path, "/witness_recipe/probes/" + key)]
+
+    def call_sheet_grounding(self, scope, selected, origin, recipe):
+        """Project a selected plan only if it joins the catalog and exact executable sheet."""
+        from uroboros.harness import receiver_coverage, semantic_contract
+
+        catalog = (self.object(scope / "receiver_coverage.json") or {}).get("call_planning")
+        sheet = origin.get("call_sheet")
+        if not (isinstance(catalog, dict) and catalog.get("protocol") == "receiver.coverage.plan/1"
+                and isinstance(sheet, dict) and sheet.get("id") == origin["plan"]
+                and sheet.get("basis") == catalog.get("basis") == recipe.get("basis")
+                and any(_same(sheet, candidate) for candidate in catalog.get("plans", []))):
+            return False
+        if sheet["id"] != "plan:" + semantic_contract._digest({k: v for k, v in sheet.items() if k != "id"}):
+            return False
+        try:
+            execution = selected["execution"]
+            history = execution["history"]
+            terminal, contrast = sheet["observed_point"], sheet["contrast_point"]
+            if not (_same(execution["point"], terminal) and _same(origin["observed_point"], terminal)
+                    and _same(origin["required_point"], sheet["required_point"])
+                    and _same(origin["contrast"]["point"], contrast)
+                    and 0 <= contrast < sheet["required_point"] < terminal == len(sheet["steps"]) - 1):
+                return False
+            for index, (call, point, outcome) in enumerate(zip(history["steps"], sheet["steps"], origin["outcomes"], strict=True)):
+                prefix = semantic_contract._digest(receiver_coverage._prefix(history, index))
+                compiler_outcome = point["outcome"]
+                if compiler_outcome["standing"] == "awaiting_authorized_value":
+                    answer = outcome["answer"]
+                    if (outcome["standing"] != "proposed_awaiting_independent_review"
+                            or not _same(index, answer["point"]) or "expect" in outcome):
+                        return False
+                    asserted = {"return": answer["return"]}
+                else:
+                    if (outcome.keys() != compiler_outcome.keys() | {"point", "prefix"}
+                            or any(not _same(outcome[key], value) for key, value in compiler_outcome.items())):
+                        return False
+                    asserted = compiler_outcome.get("expect")
+                expected = {"return": selected["expected"]} if index == terminal else call.get("expect")
+                if not (_same(index, point["point"]) and _same(index, outcome["point"])
+                        and prefix == point["prefix"] == outcome["prefix"]
+                        and _same(expected, asserted)):
+                    return False
+                if index in (terminal, contrast):
+                    record = origin if index == terminal else origin["contrast"]
+                    if record["prefix"] != prefix or not _same({"return": record["expected"]}, asserted):
+                        return False
+        except (KeyError, TypeError, ValueError):
+            return False
+        return True
 
     def receiver_rank(self, scope, events, add_event, build, build_path, source_name):
         """Index the compiler's own pre-observation warrant and checked transition.
@@ -521,7 +573,7 @@ class _Index:
         return None
 
     def typed_request(self, scope, event, row):
-        from uroboros.harness import receiver_ast
+        from uroboros.harness import interface_budget, receiver_ast
 
         wire = row.get("wire_construction")
         if not isinstance(wire, dict) or wire.get("source_sha256") != row.get("baseline"):
@@ -543,9 +595,17 @@ class _Index:
                 return None
             if any(not _same(wire.get(k), plan.get(k)) for k in ("scope", "headers", "site", "source_sha256")):
                 return None
-            expected_form = ("receiver:site-expression-ast-v1" if plan["site"] else
-                             "receiver:scoped-ast-v1" if route else "receiver:initial-ast-v1")
-            if wire.get("form") != expected_form:
+            expected_form = (interface_budget.AST_SITE if plan["site"] else
+                             interface_budget.AST_BODIES if route else interface_budget.AST_INITIAL)
+            if wire.get("form") == expected_form:
+                expected_schema, schema_sha256 = plan["schema"], receiver_ast.schema_sha256
+            elif wire.get("form") == expected_form.removesuffix("-v2") + "-v1":
+                expected_schema = receiver_ast.archived_v1_schema(plan)
+                schema_sha256 = receiver_ast.archived_v1_schema_sha256
+            else:
+                return None
+            expected_digest = schema_sha256(expected_schema)
+            if wire.get("schema_sha256") != expected_digest:
                 return None
             identity = {key: plan[key] for key in ("source_sha256", "behavior_basis", "scope", "site")}
             if self.request_ref(event, "AST construction identity:\n" + json.dumps(identity, ensure_ascii=False)) is None:
@@ -555,7 +615,7 @@ class _Index:
                 response = request.get("response_format")
                 wrapped = response.get("json_schema") if isinstance(response, dict) else None
                 schema = request.get("format") or (wrapped.get("schema") if isinstance(wrapped, dict) else None)
-                if (schema == plan["schema"] and receiver_ast.schema_sha256(schema) == wire.get("schema_sha256")
+                if (schema == expected_schema and schema_sha256(schema) == expected_digest
                         and self.request_ref(event, f"Current editable module:\n{source}\n\n") == ref):
                     return ref, source_path, source, digest
         return None

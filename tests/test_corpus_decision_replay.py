@@ -15,7 +15,6 @@ from scripts.replay_corpus_decisions import (
     _run_cli,
     attempt,
     orderbook_fixture,
-    props,
     replay_case,
     sha,
     user_text,
@@ -142,17 +141,27 @@ def test_orderbook_checks_fills_and_quote_from_one_reviewed_history(run_case):
     assert (a['role'], b['role']) == ('author', 'reviewer')
     propose, abstain = a['request']['format']['properties']['answer']['anyOf']
     assert propose['additionalProperties'] is False
-    assert set(propose['required']) == {'decision', 'witnesses'}
+    assert set(propose['required']) == set(propose['properties']) == {'decision', 'selections'}
     assert abstain['properties']['decision']['enum'] == ['abstain']
-    shape = propose['properties']['witnesses']['items']
+    shape = propose['properties']['selections']['items']
     assert shape['type'] == 'object' and shape['additionalProperties'] is False
-    assert set(shape['required']) == {'case', 'steps', 'required_point', 'observed_point'}
-    assert 'authority' not in shape['properties']
-    assert json.loads(user_text(a['request']))['protocol'] == 'receiver.coverage.witness/1'
+    assert set(shape['required']) == set(shape['properties']) == {'plan', 'results'}
+    point = shape['properties']['results']['items']
+    assert point['additionalProperties'] is False
+    assert set(point['required']) == set(point['properties']) == {'point', 'return', 'source_lines'}
+    prompt = json.loads(user_text(a['request']))
+    assert prompt['protocol'] == 'receiver.coverage.plan/1'
+    catalog = prompt['coverage']['call_planning']
+    assert catalog == authored['call_planning'] and catalog['code'] == 'awaiting_values'
+    assert shape['properties']['plan']['enum'] == [p['id'] for p in catalog['plans']]
     answer = json.loads(a['reply'])['answer']
-    assert set(answer) == {'decision', 'witnesses'}
-    recipe, = answer['witnesses']
-    assert (recipe['contrast_point'], recipe['required_point'], recipe['observed_point']) == (3, 4, 5)
+    assert set(answer) == {'decision', 'selections'} and answer['decision'] == 'propose'
+    selection, = answer['selections']
+    chosen, = [p for p in catalog['plans'] if p['id'] == selection['plan']]
+    assert [p['point'] for p in selection['results']] == chosen['unlock'] == [2, 3, 4]
+    assert (chosen['contrast_point'], chosen['required_point'], chosen['observed_point']) == (2, 3, 4)
+    [origin] = authored['witness_recipe']['probes'].values()
+    assert origin['plan'] == selection['plan'] and origin['call_sheet'] == chosen
     assert all(turn['telemetry']['scripted'] for turn in (a, b))
     assert json.loads(b['reply'])['answer']['decision'] == 'confirm'
     assert authored['code'] == 'receiver_semantic_authoring:ready'
@@ -183,10 +192,10 @@ def test_orderbook_checks_fills_and_quote_from_one_reviewed_history(run_case):
     quote_index = selected['execution']['point']
     fills, quote = rows[quote_index - 1], rows[quote_index]
     assert fills['step']['method'] == 'add_order' and fills['step']['args'][1] == 'sell'
-    assert fills['step']['expect'] == {'return': [['high', 's', 104, 3], ['middle', 's', 102, 1]]}
+    assert fills['step']['expect'] == {'return': [['s1', 'b1', 100, 5], ['s2', 'b1', 98, 1]]}
     assert fills['observed'] == {'raises': 'ValueError'} and fills['status'] == 'contradicted'
-    assert quote['step']['method'] == 'best_bid' and quote['step']['expect'] == {'return': 102}
-    assert quote['observed'] == {'return': 104} and quote['status'] == 'contradicted'
+    assert quote['step']['method'] == 'best_bid' and quote['step']['expect'] == {'return': 98}
+    assert quote['observed'] == {'return': 100} and quote['status'] == 'contradicted'
     assert quote['prefix_length'] == fills['prefix_length'] + 1
     assert _passed(_read(out, attempt(1, 'candidate/observations.json'))) <= _passed(obs)
     next_ = _read(out, attempt(report['cut']['attempt'], 'decision.json'))
@@ -207,12 +216,12 @@ def test_orderbook_checks_fills_and_quote_from_one_reviewed_history(run_case):
     assert not _review_orderbook(wrong_quote, original['prose'])
 
 
-def test_unsupported_probe_control_is_not_a_checked_gap_or_a_grader(tmp_path):
+def test_unknown_plan_control_is_not_a_checked_gap_or_a_grader(tmp_path):
     if detective.sandbox_state() != 'sandboxed':
         pytest.skip('requires the production candidate sandbox')
     case = CASES[59]
-    # An alternate controlled proposal on the *same* authenticated public brief.
-    # Claiming an undeclared observation channel cannot stand in for the quote.
+    # An alternate controlled proposal on the same authenticated public brief
+    # cannot introduce a plan outside the issued immutable catalog.
     prose = PublicCut(DEFAULT_CORPUS, case).json('run/brief.json')['prose']
     scripted = orderbook_fixture(prose)
 
@@ -223,8 +232,8 @@ def test_unsupported_probe_control_is_not_a_checked_gap_or_a_grader(tmp_path):
         role, reply, telemetry = turn
         assert role == 'author', 'unsupported proposal must be refused before review'
         answer = json.loads(reply)['answer']
-        witness, = answer['witnesses']
-        witness['steps'][witness['observed_point']]['method'] = 'private_quote'
+        selection, = answer['selections']
+        selection['plan'] = 'plan:unknown'
         return role, json.dumps({'answer': answer}), telemetry
 
     out = tmp_path / 'unsupported'
@@ -236,7 +245,12 @@ def test_unsupported_probe_control_is_not_a_checked_gap_or_a_grader(tmp_path):
     receipt = _read(out, 'run/build.json')
     assert receipt['outcome'] == 'refused'
     assert all(residual.get('detail') != 'STOP' for residual in receipt['residuals'])
-    assert report['checks']['no_later_reply']
+    assert [turn['role'] for turn in report['controlled_authoring_turns']] == ['author']
+    assert report['checks']['no_later_reply'] and not report['live_model_initiation']
+    assert report['withheld']['independent_evaluation'] == 'not opened or provided'
+    withheld = report['withheld']['reply']
+    assert withheld not in report['exposed_sha256'] and withheld not in report['comparison_only']
+    assert not (out / withheld).exists()
 
 
 def test_archive_allowlist_never_unlocks_held_out_reply():

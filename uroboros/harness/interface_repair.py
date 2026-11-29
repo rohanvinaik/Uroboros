@@ -274,18 +274,21 @@ def binding_check(warrant, measured, digest, histories, basis, observer):
 
 
 def binding_progress(previous, followup, next_route, before, after):
-    """A fresh checked Name at a disjoint path can extend a trial, not select it."""
+    """Extend only a checked trial: disjointness is relative to method ownership."""
     if next_route is None or followup is None:
         return False
     new = next_route["warrant"]
-    if (followup["effect"]["status"] != "contradicted" or new["source_sha256"] != followup["source_sha256"]
+    if (followup["execution"] != "different_lookup_failure"
+            or followup["before_source_sha256"] != previous["source_sha256"]
+            or followup["effect"]["status"] != "contradicted" or new["source_sha256"] != followup["source_sha256"]
             or new["site"] != followup["undefined_load"]
-            or any(new[k] != previous[k] for k in ("class_name", "method", "row", "construct", "prefix",
+            or any(new[k] != previous[k] for k in ("class_name", "row", "construct", "prefix",
                                                    "behavior_basis", "observer_sha256", "protected"))):
         return False
     old_path, new_path = previous["slot"]["path"], new["slot"]["path"]
     common = min(len(old_path), len(new_path))
-    return old_path[:common] != new_path[:common] and receiver_ast.same_outside_slot(
+    disjoint = previous["method"] != new["method"] or old_path[:common] != new_path[:common]
+    return disjoint and receiver_ast.same_outside_slot(
         before, after, previous["method"], previous["slot"],
     )
 

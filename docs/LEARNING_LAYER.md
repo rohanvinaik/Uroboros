@@ -215,8 +215,13 @@ is refused before execution, preserve the refused form and the next legal reques
 These events can teach which question or construction is feasible and carry their
 own labels in the corpus. Behavioral credit requires a checked observation. The v3
 decision index can link coverage and its authority, reviewed witnesses and measured
-checks, and a blocked prefix with its prior observation. The question view exposes
-only the evidence available before its checked action. Follow the outcome's next
+checks, and a blocked prefix with its prior observation. For coverage planning,
+keep the catalog in `receiver_coverage.json` and exact selected sheet and outcome
+origins in `receiver_semantic_authoring.json`. A v3 semantic question's `grounding`
+can expose the selected sheet only when it joins the catalog, reviewed recipe,
+and selected execution's exact prefix and assertions. The outcome still owns
+runtime evidence. The question view exposes only the evidence available before
+its checked action. Follow the outcome's next
 request reference to establish that a decision reached the writer.
 
 Keep a compiled repair's entering source, authorized role alternatives, and

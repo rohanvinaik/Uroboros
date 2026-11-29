@@ -213,12 +213,23 @@ Read `RUN/receiver_contract.json` for the signatures, method observations and th
 
 On the ordinary receiver route, read `RUN/receiver_coverage.json` for the public
 commitments the bounded reader recognized and the histories that cover them.
-A recognized missing branch can request a source-linked public history. The
-compiler builds the frame from the proposed calls and observation points and
-submits it for independent review. Read `RUN/receiver_semantic_authoring.json`
-for the proposal, its compiler result, and any review. A branch
-whose requirement remains unobserved needs its own hand-back even when the supplied
-tests pass. Preserve the original brief and public declarations when continuing.
+For a supported missing ordered branch, `call_planning` contains compiler-owned
+call sheets with addressed action, projection, and same-call contrast points.
+`awaiting_values` is not a behavioral assertion. The proposer can select a
+sheet and cite returns at its unlocked points, or abstain; it cannot edit
+calls or overwrite a checked return. Read `RUN/receiver_semantic_authoring.json`
+for the selection, per-point origins, compiled frame and independent review.
+A type-correct trial still needs review of its domain and all asserted outcomes.
+If the planner records `plan_unavailable`, the receipt keeps the exact reason.
+For a case that already qualifies for source-linked review, the named fallback
+`independently_reviewed_source_linked_witness` uses the closed
+`receiver.coverage.witness/1` form to propose a finite history, not a compiler
+call sheet. It still needs source citations, a separating contrast, and fresh
+independent confirmation on the same basis. A missing outcome, non-separating
+result, or review refusal leaves the branch open even if supplied tests pass.
+The legacy literal-case recipe is unchanged. A finite witness says nothing
+about unexplored inputs; without an enumerated domain, coverage is of the known
+cases only. Preserve the original brief and declarations when continuing.
 
 For requirements that refer to a value from a prior event, supply confirmed bindings with
 `--state-bindings FILE` or embed the object as `interface.state_bindings` in a framed JSON brief.
@@ -267,8 +278,10 @@ repair before the later question is runnable. The later question remains open.
 The first construction request and each repair carry a JSON AST schema. Known
 method headers and Python layout are compiler-owned. The writer may fill a
 subset of the body slots with statement nodes, and a new class helper, where
-allowed, is a typed `FunctionDef`. The starter in the prompt is context, not a
-reply format. A checked lookup failure can narrow the reply to one expression
+allowed, is a typed `FunctionDef`. The v2 opening requires `bodies`, with
+`"bodies": {}` for a helper-only edit. Filled methods follow the schema's
+declared order on the native wire. The compiler checks the submitted edits
+before rendering. A checked lookup failure can narrow the reply to one expression
 at an exact `Name` path. Read `wire_construction`, the `construction` warrant,
 and the actual `request.json`; a `prerequisite_trial` advances that edit only,
 not the selected implementation. If the controller compiles a rank-operand edit,

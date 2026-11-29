@@ -137,6 +137,11 @@ has to retain which declared commitments have no applicable observation and
 what would make them observable. It can compute a teaching cover over a
 declared finite family and expose its bounds. Evidence of missing
 representation stays distinct from uncertainty among represented alternatives.
+A compiler can fix a useful experiment's calls without settling their legality
+or results. Exact prefix identity licenses retention of a known return; a
+changed prefix does not. A fresh authority decision can turn an addressed
+question into a finite check, while the runtime alone can only answer what a
+particular implementation did.
 
 Two histories can agree up to the moment an object leaves and reenters a
 ranked collection. The object has the same identity and priority afterward,

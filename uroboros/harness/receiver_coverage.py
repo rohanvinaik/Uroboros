@@ -10,10 +10,13 @@ candidate. ``derived`` is a legacy inquiry plan and can only give planned standi
 A ``prepared`` result is the normal ``receiver_semantic.prepare`` receipt for a
 Session. Alternatively, ``review_needed`` with code
 ``receiver_coverage:source_linked_review`` names missing, source-linked public
-observations. Pass the *whole result* as ``coverage=`` to request a bounded ground
-witness (see ``receiver_coverage_recipe``) and independent review. The request
-is not authority to seat a proposal. No review is requested
-for general unread prose, conflicts, or a case already represented (or planned).
+observations. Pass the *whole result* as ``coverage=``. ``call_planning`` names
+immutable addressed trials for ordered selection (``receiver_coverage_plan``)
+or the explicit legacy literal-case recipe. A ``plan_unavailable`` catalog stays
+in the receipt with its exact reasons; ``review_needed.fallback`` names the
+closed witness route for that batch, without selecting any call sheet.
+The request is not authority to seat a proposal. No review is requested for
+general unread prose, conflicts, or a case already represented (or planned).
 Explicit frames and state bindings take precedence at the caller.
 
 Partition grammar (not an unrestricted English reader): public method headings
@@ -46,6 +49,7 @@ from . import receiver_semantic, semantic_contract, state_contract
 _NS = "receiver_coverage:"
 READY, OPEN, BOUNDED = (_NS + suffix for suffix in ("ready", "open", "bounded"))
 REVIEW = _NS + "source_linked_review"
+WITNESS_FALLBACK = "independently_reviewed_source_linked_witness"
 _MAX_SOURCE = 48_000
 _MAX_LINES = 400
 _MAX_STEPS = 512
@@ -71,6 +75,7 @@ _OBSERVER = re.compile(rf"Observe the following state with\s+`?({_IDENT})`?(?:\(
 _PROJECTION = re.compile(r"Return (?:the )?(?:highest|lowest|first|last|current|remaining)\s+.+\.")
 _RETAIN = re.compile(r"(?:^|\.\s+)(?:Any|The)\s+(?:un\w+\s+)?remainder\s+(?:rests|remains|is (?:kept|retained|stored))\b")
 _RETURN = re.compile(r"\breturns?\s+", re.IGNORECASE)
+_EFFECT_RETURN = re.compile(r"(?:Remove|Consume|Update|Replace|Store)\b.*\band return\s+")
 _SELECT = re.compile(r"(?:matches|selects|chooses|picks)\s+")
 _ORDER = re.compile(r"\b(?:first|last|FIFO|LIFO|tie[- ]break)\b")
 _LITERAL_RETURN = re.compile(rf"[Rr]eturns?\s+`?({_SCALAR})`?\.?")
@@ -178,6 +183,7 @@ def _partitions(prose, signatures, methods):
     obligations, limits = [], []
     for method, rows in scoped.items():
         domains, branches, incoming, effects, observers = {}, {}, [], [], []
+        explicit_effects = []
         unread_guards = set()
         for text, source in rows:
             if found := _DOMAIN.match(text):
@@ -201,6 +207,8 @@ def _partitions(prose, signatures, methods):
                 incoming.append((_literal(found["value"]), found["law"], source))
             if _RETAIN.search(text) and _RETURN.search(text):
                 effects.append(source)
+            elif _EFFECT_RETURN.match(text):
+                explicit_effects.append(source)
             if found := _OBSERVER.fullmatch(text):
                 observers.append((found[1], source))
 
@@ -253,7 +261,10 @@ def _partitions(prose, signatures, methods):
                     "case": value, "commitment": law, "source": source,
                     "authority": "supplied_prose", "domain_source": [s for _, s in domain],
                     "ordered_selection": order, "observer_methods": list(continuation),
-                    "observer_sources": continuation, "effect_sources": effects,
+                    "observer_sources": continuation, "effect_sources": [*effects, *(explicit_effects if observers else [])],
+                    # Planner admission for an implicit domain covers the known pair only.
+                    "complete_partition": set(members) == keys if domain else len(keys) == 2,
+                    **({} if domain else {"partition_scope": "known_cases_only"}),
                     "channels": ["action_return", "following_state"] if continuation else ["action_return"],
                     "scope": "one_bounded_branch_witness",
                 }
@@ -493,12 +504,20 @@ def prepare(prose, signatures, semantics, *, derived=None):
             out["limits"].append(_limit("conflicting_case_expectation"))
         if len(scalar) > _MAX_POINTS:
             raise _Bound("relational_point_bound")
-        if conflicts or state_conflict or any(l["code"] == _NS + "competing_partition" for l in limits):
+        if conflicts or state_conflict or any(limit["code"] == _NS + "competing_partition" for limit in limits):
             return deepcopy(out)
         if len(missing) > _MAX_REVIEW_CASES:
             raise _Bound("review_case_bound")
         if missing:
+            from . import receiver_coverage_plan
+
+            catalog = receiver_coverage_plan.prepare(cases, missing, histories, methods, signatures, basis)
+            out["call_planning"] = catalog
+            fallback = catalog["code"] == "plan_unavailable"
+            if fallback:
+                out["limits"].append(_limit("call_plan_unavailable", cases=catalog["cases"]))
             out["review_needed"] = {
+                **({"fallback": WITNESS_FALLBACK} if fallback else {}),
                 "code": REVIEW, "basis": basis,
                 "source_sha256": state_contract._digest(prose),
                 "declarations_sha256": semantic_contract._digest(signatures),
@@ -507,7 +526,7 @@ def prepare(prose, signatures, semantics, *, derived=None):
                                           "parameter": case["parameter"], "case": case["case"],
                                           "channels": case["channels"], "observer_methods": case["observer_methods"],
                                           "source": case["source"]} for case in missing],
-                "public_histories": histories, "planned_histories": planned,
+                "public_histories": histories, "planned_histories": planned, "call_planning": catalog,
             }
             return deepcopy(out)
         if scalar:

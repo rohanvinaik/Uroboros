@@ -131,14 +131,27 @@ A runtime lookup fault joined to the exact public prefix and a corroborating
 static reference opens one expression slot. A witnessed failed lookup does
 not identify its intended value. If a checked trial exposes a new lookup at
 a disjoint AST path on the same prefix and preserves the pass set and test
-inventory, the next request may edit that trial at the new slot. The original
-behavioral incumbent is unchanged until a fresh candidate earns selection.
-An exception inside the replacement does not establish prerequisite progress.
+inventory, the next request may edit that trial at the new slot. The new site
+may belong to another checked public method; the preceding AST delta must
+still be confined to the original slot. The behavioral incumbent is unchanged
+until a fresh candidate earns selection. A new lookup inside the replacement,
+or an exception without a checked successor site, supplies no such progress.
 
-For a recognized coverage gap, the compiler asks for a bounded public
-history with cited authority and required observation points. It assembles
-the frame and retains the independent review. A current-state guard can
-be represented by exact projection and action pairs on the same receiver.
+For a supported ordered coverage gap, `receiver_coverage_plan` generates a
+bounded catalog from a checked sibling history and source-linked declarations.
+It fixes the constructor and public calls, including the same observer before
+and after the case action. The proposer selects a plan and cites returns at
+its unlocked addresses. The existing recipe compiles the joined witness;
+a fresh reviewer checks the exact domain, prefix, and outcome assertions
+before any new check runs. A `plan_unavailable` receipt retains its exact
+basis and refusal reason. For otherwise reviewable cases,
+`independently_reviewed_source_linked_witness` uses `receiver.coverage.witness/1`
+to propose a source-linked finite history on that basis, not a call sheet.
+The compiler and fresh independent reviewer must still accept the joined
+outcomes and contrast; otherwise the typed residual stays open. V3 links the
+reviewed witness as such, without call-sheet provenance. The literal-case
+recipe retains its separate history-authoring path. A current-state
+guard can be represented by exact projection and action pairs on the same receiver.
 Existing obligations, open coverage and execution faults each retain a
 receipt. Development acceptance withholds later replies and grades and
 uses separate live reruns of the original briefs. [Receiver handoff evidence](BUILD_HISTORY.md#receiver-handoff-follow-up)
@@ -155,7 +168,16 @@ interface in its owning module's docstring.
 |---|---|
 | Construction (implemented) | `receiver_ast` seats initial, scoped and site requests using the shared codec. The budget counts the issued schema before using an uncalibrated AST profile allowance, not a historical text estimate. |
 | Prerequisite repair (implemented) | Exact source, observation, basis and load path control the next expression slot. A disjoint checked trial can advance the construction without becoming the behavioral incumbent. V3 projects an issued successor only when its receipt and actual schema attest the join. |
-| Coverage inquiry (separate unit) | Derive a bounded public experiment skeleton from declared coverage and authorized histories. Preserve the provenance of expectations, obtain independent review where needed, and check both action return and subsequent state where authorized. Keep unresolved expectations explicit. |
+| Coverage inquiry | For a declared two-branch ordered selection, derive addressed public call sheets from checked sibling histories. A closed reply selects a sheet and labels only unlocked points. Independently review that exact call domain and both channels before use. If the planner cannot support the prefix, keep its refusal and allow the named reviewed witness fallback on the same basis. The legacy literal-case recipe remains explicitly distinct. |
+
+Receiver AST v2 uses a single required `bodies` object on the initial wire.
+The native grammar probe showed that the v1 root union admitted generic JSON
+and that the order of declared methods changes which serializations the
+backend accepts. V2 receipts attest the ordered schema for all three forms.
+Archived v1 verification regenerates the original schema and sorted digest.
+Native admissibility is evidence about decoding. The compiler still checks
+nonempty edits, AST shape, context, imports and source validity before the
+observer can establish any behavioral evidence.
 
 The answer-withheld replay converts a permitted historical opening offline
 only if both compilers produce identical bytes. Order Book then issues an

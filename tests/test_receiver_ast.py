@@ -3,7 +3,9 @@
 import ast
 import hashlib
 import json
+import os
 import shutil
+import subprocess
 from copy import deepcopy
 from pathlib import Path
 
@@ -126,14 +128,18 @@ def _projection_control(tmp_path, raw, label):
         assert after["refusal"][0]["value"]["standing"] == "checked_construction_only"
         assert before["checked_refusals"] == [after["refusal"][0]["value"]]
         assert "candidate_observation" not in after
-    for change in ("wire", "basis"):
+    for change in ("wire", "wire_order", "basis"):
         mutated = tmp_path / f"{label}-raw-{change}"
         shutil.copytree(raw, mutated)
         second = mutated / "run" / "attempt_02"
-        file = second / ("request.json" if change == "wire" else "decision.json")
+        file = second / ("request.json" if change.startswith("wire") else "decision.json")
         data = _read(file)
         if change == "wire":
             data["format"]["additionalProperties"] = True
+        elif change == "wire_order":
+            schema = data["format"]
+            data["format"] = dict(reversed(schema.items()))
+            assert data["format"] == schema
         else:
             data["wire_construction"]["behavior_basis"] = "stale"
             # For a retry, the basis also has to match the predecessor, not just its own receipt.
@@ -185,6 +191,40 @@ def test_binding_trial_uses_only_a_fresh_disjoint_checked_load(tmp_path, monkeyp
         expected = _read(run / "attempt_02" / "candidate" / "observations.json")["rows"]
         assert [r["status"] for r in expected] == ["passed", "passed"]
         _projection_control(tmp_path, run.parent, "trial")
+
+
+@pytest.mark.parametrize("checked_successor", [True, False])
+def test_binding_trial_can_continue_in_a_distinct_public_method(tmp_path, monkeypatch, checked_successor):
+    if not any(shutil.which(tool) for tool in ("ruff", "ty")):
+        pytest.skip("requires binding corroboration")
+    part = "return absent + 0" if checked_successor else "raise ValueError()"
+    source = ("class Meter:\n    def double(self, quantity): return rest + self.part(quantity)\n"
+              f"    def part(self, value): {part}\n    def fixed(self): return 8\n")
+    reply = {"replacement": _name("value")} if checked_successor else _body("double", _return(4))
+    run, result, wires = _cli(tmp_path / "raw", monkeypatch, source, "double(2) returns 4\nfixed() returns 8",
+                              iter([({"replacement": _name("quantity")}, {}), (reply, {})]), 2)
+    first, second = result["attempts"]
+    old = first["construction"]["warrant"]
+    assert old["method"] == "double" and old["protected"] == ["history:0:1"]
+    assert not first["selected"] and first["lost"] == []
+    assert result["outcome"] == "checked_histories", result["residuals"]
+    if not checked_successor:
+        assert first["binding_followup"]["execution"] == "different_exception"
+        assert first["binding_followup"]["after"] == {"raises": "ValueError"}
+        assert "prerequisite_trial" not in first and second["baseline"] == first["baseline"]
+        assert "replacement" not in wires[1]["format"]["properties"]
+        return
+    new = second["construction"]["warrant"]
+    assert old["slot"]["path"] == new["slot"]["path"] == [0, "value", "left"]
+    assert new["site"]["qualname"] == "Meter.part" and new["method"] == "part"
+    assert new["corroboration"] and new["source_sha256"] == second["baseline"] == first["candidate"]
+    for key in ("row", "construct", "prefix", "behavior_basis", "observer_sha256", "protected"):
+        assert old[key] == new[key]
+    assert first["prerequisite_trial"]["standing"] == "checked_trial_only"
+    assert second["behavioral_incumbent"] == first["baseline"]
+    assert set(wires[1]["format"]["properties"]) == {"replacement"}
+    assert second["selected"] and second["gained"] == ["history:0:0"] and not second["lost"]
+    _projection_control(tmp_path, run.parent, "trial")
 
 
 def test_binding_refusal_survives_exact_stream_repetition(tmp_path, monkeypatch):
@@ -249,15 +289,17 @@ def test_schema_import_and_constant_agreement_and_independent_compile():
     assert refused["code"] == "interface:syntax" and refused["site"]["path"] == "$.bodies.value[0]"
 
 
-def test_helper_only_original_alternative_and_lexical_helpers():
+def test_helper_only_and_lexical_helpers():
     frame = {"source": SOURCE, "starter": SOURCE, "module": None}
     plan = receiver_ast.plan(frame, SOURCE, None, "basis")
     local = {"_type": "FunctionDef", "name": "fixed", "args": {}, "body": [_return("lexical")]}
     helper = {"_type": "FunctionDef", "name": "compute", "args": {"args": [{"arg": "self"}]}, "body": [_return(3)]}
-    data = {"helpers": [helper]}
+    data = {"bodies": {}, "helpers": [helper]}
     assert _holds(data, plan["schema"]) == ""
     patch = receiver_ast.decode(frame, SOURCE, json.dumps(data), plan, basis="basis")
     assert patch["outcome"] == "written" and patch["methods"] == ["compute"]
+    for invalid in ({"bodies": {}}, {"helpers": [helper]}):
+        assert receiver_ast.decode(frame, SOURCE, json.dumps(invalid), plan, basis="basis")["code"] == "construction:missing_body"
     scoped = receiver_ast.plan(frame, SOURCE, {"source_sha256": plan["source_sha256"], "scope": ["read"],
                                                "behavior_basis": "basis"}, "basis")
     data = _body("read", local, {"_type": "Return", "value": {"_type": "Call", "func": _name("fixed")}})
@@ -268,10 +310,42 @@ def test_helper_only_original_alternative_and_lexical_helpers():
 def test_helper_only_reply_through_cli(tmp_path, monkeypatch):
     source = "class Meter:\n    def read(self): return self.compute()\n    def fixed(self): return 8\n"
     helper = {"_type": "FunctionDef", "name": "compute", "args": {"args": [{"arg": "self"}]}, "body": [_return("new")]}
-    _, result, wires = _cli(tmp_path / "raw", monkeypatch, source, PROSE, iter([({"helpers": [helper]}, {})]), 1)
-    assert _holds({"helpers": [helper]}, wires[0]["format"]) == ""
+    data = {"bodies": {}, "helpers": [helper]}
+    _, result, wires = _cli(tmp_path / "raw", monkeypatch, source, PROSE, iter([(data, {})]), 1)
+    assert _holds(data, wires[0]["format"]) == ""
     assert result["outcome"] == "checked_histories", result["residuals"]
     assert result["attempts"][0]["methods"] == ["compute"]
+
+
+def test_native_converter_enforces_receiver_envelope_and_method_order():
+    probe = os.environ.get("UROBOROS_NATIVE_GRAMMAR_PROBE")
+    if not probe:
+        pytest.skip("Set UROBOROS_NATIVE_GRAMMAR_PROBE to the native character-grammar probe")
+    frame = {"source": SOURCE, "starter": SOURCE, "module": None}
+    plan = receiver_ast.plan(frame, SOURCE, None, "basis")
+    schema = plan["schema"]
+    helper = {"_type": "FunctionDef", "name": "compute", "args": {"args": [{"arg": "self"}]}, "body": [_return(3)]}
+    read, fixed = _body("read", _return("new"))["bodies"], _body("fixed", _return(8))["bodies"]
+    samples = {
+        "declaration": json.dumps({"_type": "FunctionDef", "name": "read", "args": {}, "body": [_return(2)]}),
+        "duplicate_key": '{"bodies": {}, "bodies": {}}',
+        "python_body": json.dumps({"bodies": {"read": "return 2"}}),
+        "typed_body": json.dumps({"bodies": read}),
+        "helper_only": json.dumps({"bodies": {}, "helpers": [helper]}),
+        "declared_order": json.dumps({"bodies": {**read, **fixed}}),
+        "reversed_order": json.dumps({"bodies": {**fixed, **read}}),
+    }
+    reversed_schema = deepcopy(schema)
+    bodies = reversed_schema["properties"]["bodies"]["properties"]
+    reversed_schema["properties"]["bodies"]["properties"] = dict(reversed(bodies.items()))
+    assert reversed_schema == schema
+    assert receiver_ast.schema_sha256(reversed_schema) != receiver_ast.schema_sha256(schema)
+    assert receiver_ast.archived_v1_schema_sha256(reversed_schema) == receiver_ast.archived_v1_schema_sha256(schema)
+    for form, accepted in ((schema, {"declared_order"}), (reversed_schema, {"reversed_order"})):
+        request = {"schema": form, "samples": [{"id": key, "json": sample} for key, sample in samples.items()]}
+        done = subprocess.run([probe], input=json.dumps(request), capture_output=True, text=True, timeout=30, check=True)
+        measured = {row["id"] for row in json.loads(done.stdout)["samples"] if row["accepted"]}
+        assert measured == accepted | {"typed_body", "helper_only"}, done.stderr
 
 
 def test_compiler_order_and_stale_slot():

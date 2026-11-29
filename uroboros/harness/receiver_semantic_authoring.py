@@ -4,9 +4,11 @@
 ``document`` for ``receiver_semantic.prepare`` or a named refusal without a document.
 Both retain the local ``calls``. The opt-in proposal still uses ``semantic_json``.
 Ordinary builds pass the entire ``receiver_coverage.prepare`` result only when it
-requests source-linked review. The closed witness wire and compiler-owned frame
-assembly are documented in ``receiver_coverage_recipe``. Both routes compile
-and independently review a finite frame against the original requirement. In
+requests source-linked review. A complete call catalog uses addressed outcomes;
+the named planner-refusal fallback uses the closed witness wire without selecting
+any call sheet. The witness wire and compiler-owned frame assembly are documented
+in ``receiver_coverage_recipe``. Each route compiles and independently reviews
+a finite frame against the original requirement. In
 the coverage route each requested case has a separating public execution; a
 compound case asserts both outcomes on the same history. Existing histories are
 protected. The context and a successful compile do not confer authority; only
@@ -23,6 +25,7 @@ from . import (
     contract,
     premises,
     receiver_coverage,
+    receiver_coverage_plan,
     receiver_coverage_recipe,
     receiver_semantic,
     semantic_contract,
@@ -290,9 +293,21 @@ def _review_context(prose, signatures, coverage):
                                          "semantics": {"histories": [*histories, *planned]}}
     rebuilt = receiver_coverage.prepare(prose, signatures, semantics, derived=derived)
     _require("review_needed" in rebuilt
-             and semantic_contract._wire(request) == semantic_contract._wire(rebuilt["review_needed"]),
+             and semantic_contract._wire(request) == semantic_contract._wire(rebuilt["review_needed"])
+             and semantic_contract._wire(coverage.get("call_planning")) == semantic_contract._wire(rebuilt["call_planning"]),
              "coverage_basis", "Coverage request no longer follows from the exact supplied basis")
     return rebuilt["review_needed"]
+
+
+def _check_call_sheet(origin, history):
+    sheet = origin["call_sheet"]
+    _require(len(sheet["steps"]) == len(history["steps"]), "plan_identity", "Compiler changed plan length")
+    for index, (step, point, value) in enumerate(zip(history["steps"], sheet["steps"], origin["outcomes"], strict=True)):
+        expected = {"return": value["answer"]["return"]} if "answer" in value else value.get("expect")
+        prefix = semantic_contract._digest(receiver_coverage._prefix(history, index))
+        _require(index == point["point"] == value["point"] and prefix == point["prefix"] == value["prefix"]
+                 and semantic_contract._wire(step.get("expect")) == semantic_contract._wire(expected),
+                 "plan_identity", "Compiler changed a fixed prefix or its addressed outcome")
 
 
 def _review_witnesses(context, histories, methods, recipe, plan):
@@ -311,6 +326,8 @@ def _review_witnesses(context, histories, methods, recipe, plan):
             if origin["case"] != case["id"] or not separates:
                 continue
             end, action = origin["observed_point"], origin["required_point"]
+            if "call_sheet" in origin:
+                _check_call_sheet(origin, history)
             _require(any(p["action"] == action and p["point"] == end and p["prefix"] == origin["prefix"]
                          for p in points), "coverage_gap", "Compiler did not retain the joined public prefix")
             row = comparisons[pid]
@@ -318,7 +335,8 @@ def _review_witnesses(context, histories, methods, recipe, plan):
                      and any(semantic_contract._wire(row["rivals"][name])
                              == semantic_contract._wire([origin["contrast"]["expected"]]) for name in separates),
                      "insufficient_evidence", "Compiler did not retain the grounded target and rival predictions")
-            witnesses.append({"probe": pid, "separates": separates, "action_point": action, "terminal_point": end})
+            witnesses.append({"probe": pid, "separates": separates, "action_point": action, "terminal_point": end,
+                              **({"plan": origin["plan"]} if "plan" in origin else {})})
         _require(bool(witnesses), "coverage_gap",
                  f"No source-linked separating history asserting {case['channels']} together for line {line}")
         linked.append({"obligation": case["id"], "source": case["source"], "witnesses": witnesses})
@@ -354,16 +372,27 @@ def seat(prose, signatures, model_key, *, chat=None, coverage=None):
         _require(any(not name.startswith("_") for name in methods), "declarations", "No public receiver methods")
         lines = prose.splitlines()
         context = _review_context(prose, signatures, coverage) if coverage is not None else None
-        schema = _PROPOSE if context is None else receiver_coverage_recipe.form(context, signatures, len(lines))
+        catalog = None if context is None else context["call_planning"]
+        planning = (catalog is not None and catalog.get("protocol") == receiver_coverage_plan.PROTOCOL
+                    and catalog.get("code") == "awaiting_values")
+        if context is not None and context.get("fallback") == receiver_coverage.WITNESS_FALLBACK:
+            evidence.update(fallback=context["fallback"], call_planning=catalog)
         prompt = {
-            "instructions": (_INTRO + "Return semantic_json as one strict\nJSON object" + _GRAMMAR
-                             if context is None else receiver_coverage_recipe.INSTRUCTIONS),
             "supplied_lines": [{"line": n, "text": line} for n, line in enumerate(lines, 1)],
             "declared_methods": signatures,
         }
-        if context is not None:
-            prompt["protocol"] = receiver_coverage_recipe.PROTOCOL
-            prompt["coverage"] = context
+        if context is None:
+            schema = _PROPOSE
+            prompt["instructions"] = _INTRO + "Return semantic_json as one strict\nJSON object" + _GRAMMAR
+        elif planning:
+            evidence["call_planning"] = catalog
+            schema = receiver_coverage_plan.form(catalog, len(lines))
+            prompt.update(instructions=receiver_coverage_plan.INSTRUCTIONS, protocol=receiver_coverage_plan.PROTOCOL,
+                          coverage={"obligations": context["obligations"], "call_planning": catalog})
+        else:
+            schema = receiver_coverage_recipe.form(context, signatures, len(lines))
+            prompt.update(instructions=receiver_coverage_recipe.INSTRUCTIONS,
+                          protocol=receiver_coverage_recipe.PROTOCOL, coverage=context)
         author = _call(calls, model_key, "receiver_semantic_propose", prompt, schema, chat)
         authority["author"] = author["identity"]
         answer = author["value"]
@@ -375,7 +404,23 @@ def seat(prose, signatures, model_key, *, chat=None, coverage=None):
         if context is None:
             proposal = state_binding_authoring.load_json(answer["semantic_json"])
         else:
-            proposal, recipe = receiver_coverage_recipe.assemble(answer["witnesses"], context, lines, methods)
+            if planning:
+                rows, origins = receiver_coverage_plan.materialize(answer["selections"], catalog)
+                evidence["plan_selections"] = origins
+                for row in rows:
+                    before = row["steps"][row["contrast_point"]]["expect_return"]
+                    after = row["steps"][row["observed_point"]]["expect_return"]
+                    _require(type(before) is type(after), "contrast_sort", "The plan contrast changes the exact return sort")
+                    _require(semantic_contract._wire(before) != semantic_contract._wire(after),
+                             "non_separating_plan", "The two points have the same proposed result")
+            else:
+                rows, origins = answer["witnesses"], {}
+            proposal, recipe = receiver_coverage_recipe.assemble(rows, context, lines, methods)
+            for origin in recipe["probes"].values():
+                if origin["case"] in origins:
+                    selection = origins[origin["case"]]
+                    sheet = next(p for p in catalog["plans"] if p["id"] == selection["plan"])
+                    origin.update(selection, call_sheet=sheet)
             evidence["witness_recipe"] = recipe
         frame = _draft(proposal, lines)
         citations = proposal["citations"]
@@ -438,6 +483,13 @@ def seat(prose, signatures, model_key, *, chat=None, coverage=None):
                 "A correct terminal projection alone does not establish the coverage obligation. "
                 "Independently verify both event predictions and which prefix supplies each value; "
                 "the rival is a counterfactual substitution, not an alternative intended result."
+            )
+        if planning:
+            sheet["instructions"] += (
+                " The selected call sheet's domain is provisional. Independently authorize every invocation "
+                "after substitution and the use of the same public projection as a read on both prefixes. "
+                "Check each proposed return's own citations, including the earlier contrast. "
+                "Unjudged setup has no expected return; no mirror semantics or original result transfers."
             )
         authority["sheet_sha256"] = hashlib.sha256(json.dumps(sheet, ensure_ascii=False).encode()).hexdigest()
         reviewing = True

@@ -299,22 +299,26 @@ def _bridge_opening(frame, raw, archived_wire, payload):
     if historical["outcome"] != "written":
         return None, {**report, "code": historical["code"], "detail": historical.get("detail")}
     plan = receiver_ast.plan(frame, source, None, "offline_bridge")
-    if payload.get("format") != plan["schema"]:
+    schema = payload.get("format")
+    if not isinstance(schema, dict) or receiver_ast.schema_sha256(schema) != receiver_ast.schema_sha256(plan["schema"]):
         return None, {**report, "code": "bridge:changed_opening_scope"}
     shape = interface_shape._shape(*args, active)
     known = {interface_shape._import_key(node, alias) for node in shape.tree.body
              if isinstance(node, (ast.Import, ast.ImportFrom)) for alias in node.names}
-    data = {"bodies": {}, "imports": []}
+    bodies, imports, helpers = {}, [], []
     for node in interface_shape._patch_nodes(text, shape):
         if isinstance(node, (ast.Import, ast.ImportFrom)):
             node.names = [alias for alias in node.names if interface_shape._import_key(node, alias) not in known]
             if node.names:
-                data["imports"].append(contract.json_from_ast(node)[1])
+                imports.append(contract.json_from_ast(node)[1])
         elif isinstance(node, ast.FunctionDef):
             if node.name in plan["headers"]:
-                data["bodies"][node.name] = contract.json_from_ast(node.body)[1]
+                bodies[node.name] = contract.json_from_ast(node.body)[1]
             else:
-                data.setdefault("helpers", []).append(contract.json_from_ast(node)[1])
+                helpers.append(contract.json_from_ast(node)[1])
+    data = {"bodies": {name: bodies[name] for name in plan["scope"] if name in bodies}, "imports": imports}
+    if helpers:
+        data["helpers"] = helpers
     reply = json.dumps(data, ensure_ascii=True)
     converted = interface_calls.decode(frame, source, reply, plan, basis="offline_bridge")
     if converted["outcome"] != "written" or converted["source"] != historical["source"]:
@@ -324,23 +328,18 @@ def _bridge_opening(frame, raw, archived_wire, payload):
 
 
 def _orderbook_proposal(context):
-    """Literal public calls only; the compiler owns the contrast and semantic frame."""
-    case, = context["obligations"]
-    if (case["method"], case["parameter"], case["case"], case["source"]["line"], case["channels"]) != (
-        "add_order", "side", "sell", 8, ["action_return", "following_state"],
-    ):
-        raise InferenceForbidden("recipe requested for a different public obligation")
-
-    def call(method, args, result, *lines):
-        return {"method": method, "args": args, "expect_return": result, "source_lines": list(lines)}
-
-    return [{"case": case["id"], "required_point": 4, "observed_point": 5, "contrast_point": 3, "steps": [
-        call("add_order", ["low", "buy", 101, 2], [], 5, 7, 10),
-        call("add_order", ["high", "buy", 104, 3], [], 5, 7, 10),
-        call("add_order", ["middle", "buy", 102, 3], [], 5, 7, 10),
-        call("best_bid", [], 104, 14),
-        call("add_order", ["s", "sell", 101, 4], [["high", "s", 104, 3], ["middle", "s", 102, 1]], 5, 8, 9, 10),
-        call("best_bid", [], 102, 14),
+    """Label an existing compiler plan using the public resting-price rule."""
+    candidates = context["call_planning"]["plans"]
+    chosen, = [p for p in candidates if [(s["method"], s["args"]) for s in p["steps"]] == [
+        ("add_order", ["s1", "buy", 100, 5]), ("add_order", ["s2", "buy", 98, 3]),
+        ("best_bid", []), ("add_order", ["b1", "sell", 98, 6]), ("best_bid", []),
+    ]]
+    if chosen["unlock"] != [2, 3, 4] or any("expect" in s["outcome"] for s in chosen["steps"]):
+        raise InferenceForbidden("changed prefixes must await values")
+    return [{"plan": chosen["id"], "results": [
+        {"point": 2, "return": 100, "source_lines": [10, 14]},
+        {"point": 3, "return": [["s1", "b1", 100, 5], ["s2", "b1", 98, 1]], "source_lines": [5, 8, 9, 10]},
+        {"point": 4, "return": 98, "source_lines": [8, 9, 10, 14]},
     ]}]
 
 
@@ -360,22 +359,39 @@ def _review_orderbook(sheet, prose):
         return False
     probe = probes[0]
     steps = probe["execution"]["history"]["steps"]
-    # Read the branch independently: best bid first, trade at the resting price;
-    # 104 is exhausted and the bid at 102 retains two, so the next quote is 102.
-    if [(s["method"], s["args"]) for s in steps] != [
-        ("add_order", ["low", "buy", 101, 2]), ("add_order", ["high", "buy", 104, 3]),
-        ("add_order", ["middle", "buy", 102, 3]), ("best_bid", []),
-        ("add_order", ["s", "sell", 101, 4]), ("best_bid", []),
-    ] or [s.get("expect") for s in steps] != [
-        {"return": []}, {"return": []}, {"return": []}, {"return": 104},
-        {"return": [["high", "s", 104, 3], ["middle", "s", 102, 1]]}, None,
-    ]:
+    # Independently apply the public rule on the exact review sheet: highest
+    # qualifying resting bid first, at the resting price, keep the remainder.
+    if [s["method"] for s in steps] != ["add_order", "add_order", "best_bid", "add_order", "best_bid"]:
         return False
-    return (probe["execution"]["point"] == 5 and any(
-                w["probe"] == probe["id"] and (w["action_point"], w["terminal_point"]) == (4, 5)
+    if any(s.get("kwargs") for s in steps) or steps[2]["args"] or steps[4]["args"]:
+        return False
+    seller, side, limit, remaining = steps[3]["args"]
+    bids = [s["args"] for s in steps[:2]]
+    if side != "sell" or any(side != "buy" for _, side, _, _ in bids):
+        return False
+    if len({seller, *(bid[0] for bid in bids)}) != 3:
+        return False
+    if any(type(n) is not int or n <= 0 for n in [limit, remaining, *(v for bid in bids for v in bid[2:])]):
+        return False
+    before = max(p for _, _, p, _ in bids)
+    fills, residual = [], []
+    for buyer, _, price, quantity in sorted(bids, key=lambda bid: -bid[2]):
+        filled = min(remaining, quantity) if price >= limit else 0
+        if filled:
+            fills.append([buyer, seller, price, filled])
+            remaining -= filled
+        if quantity > filled:
+            residual.append(price)
+    after = max(residual, default=None)
+    origin = sheet["witness_recipe"]["probes"][probe["id"]]
+    return (len(fills) == 2 and type(after) is int and before != after
+            and [s.get("expect") for s in steps] == [None, None, {"return": before}, {"return": fills}, None]
+            and origin["plan"] in {p["id"] for p in sheet["coverage"]["call_planning"]["plans"]}
+            and probe["execution"]["point"] == 4 and any(
+                w["probe"] == probe["id"] and (w["action_point"], w["terminal_point"]) == (3, 4)
                 for case in sheet.get("coverage_witnesses", []) for w in case["witnesses"])
-            and any(row["probe"] == probe["id"] and row["target"] == [102]
-                    and [104] in row["rivals"].values() for row in sheet["grounding"]["comparisons"]))
+            and any(row["probe"] == probe["id"] and row["target"] == [after]
+                    and [before] in row["rivals"].values() for row in sheet["grounding"]["comparisons"]))
 
 
 def orderbook_fixture(prose):
@@ -392,9 +408,9 @@ def orderbook_fixture(prose):
         if not seen and "supplied_lines" in sheet and "coverage" in sheet:
             if [row["text"] for row in sheet["supplied_lines"]] != prose.splitlines():
                 raise InferenceForbidden("author sheet differs from original prose")
-            if sheet.get("protocol") != "receiver.coverage.witness/1":
-                raise InferenceForbidden("expected the bounded recipe protocol")
-            role, answer = "author", {"decision": "propose", "witnesses": _orderbook_proposal(sheet["coverage"])}
+            if sheet.get("protocol") != "receiver.coverage.plan/1":
+                raise InferenceForbidden("expected the bounded call-plan protocol")
+            role, answer = "author", {"decision": "propose", "selections": _orderbook_proposal(sheet["coverage"])}
         elif seen == ["author"] and "grounded_probes" in sheet and "coverage" in sheet:
             role = "reviewer"
             confirmed = _review_orderbook(sheet, prose)

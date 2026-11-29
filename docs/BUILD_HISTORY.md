@@ -12,6 +12,7 @@ to determine today's behavior.
 |---|---|
 | Can checked receiver evidence determine the next question and construction? | [Shelf and nested rollback replay](../experiments/naive-workflows-20261128/README.md#replay-an-evidence-driven-decision). The shelf reuses the first live reply and withholds later replies and the grader. It tests the controller's actual next request under an authored finite frame and an unmatched-history control. |
 | Can ordinary receiver builds change their next move from checked evidence? | [Blinded full-corpus decisions](#blinded-full-corpus-decisions). These four cases retain the original public input and withhold later replies and independent grading at the decision cut. |
+| What did typed receiver construction change, and where did fresh local runs stop? | [Typed receiver construction and evidence](#typed-receiver-construction-and-evidence-2026-11-29). The packet ties the native grammar probe, blinded controller checks and fresh local outcomes to their recorded conditions. |
 | Can the deterministic controller isolate a productive part of a mixed repair? | [Integer Container Level 4 record](../experiments/stateful-build-20261127/results/checked-transition-replay.json). The controller selects a proper subpatch from the archived proposal. An independent grader checks the selected output. |
 | Can a live local writer use a checked repair witness? | [Shelf ownership repair](../experiments/naive-workflows-20261128/README.md#decision-trace) and [postcard repair](../experiments/assisted-print-shop/automatic-repair.json). The first starts from a faulty implementation and an authored frame. The second starts from an independently confirmed contract. |
 | Can a local run take prose to a checked project? | [Stamp-rate delivery and restore](../experiments/project-20261118/results/stamp-rate-prose-delivery.json). This is a bounded public CLI project, with an independent check of the delivered assembly and restored checkpoint. |
@@ -101,6 +102,55 @@ The three fresh bundles and the replay records are in the local archive
 `experiments/corpus-20261128-receiver-handoffs`. The final v3 collector
 verified all 98 earlier bundles and all three fresh bundles. The fresh records
 yielded 19 matching question and outcome views.
+
+## Typed receiver construction and evidence (2026-11-29)
+
+The earlier receiver body cells accepted Python text. In the live Type
+Constraint Infer run that left indentation in the writer's control and
+exhausted recovery before behavioral observation. Commit `f523585` introduced
+typed AST slots at the opening request, with compiler-owned declarations and
+rendering. Its gate passed 5,135 fast tests, 13 scenarios and five installed CLI
+checks, with three optional native tests skipped. The
+[owner's ruling](OPERATING_DECISIONS.md#receiver-construction-ruling-2026-11-29)
+records the requirement.
+
+The local archive is
+`experiments/corpus-20261128-receiver-handoffs/typed-receiver-20261129`.
+The exact native probe in `receipts/receiver-native-grammar-ab.json` found that
+v1 root alternatives lowered to generic JSON. The grammar accepted an
+out-of-scope `FunctionDef`, duplicate keys and a raw body string. The v2 closed
+root rejected those samples and accepted the typed body and helper examples.
+The two-property samples established that member order affects native decoding,
+so the v2 schema identity preserves it. The v1 Scheduler pilot is retained in
+`pilot-v1` with 53 artifacts and seven indexed iterations in its verified bundle.
+Six construction refusals stopped that run. The remaining v1 runs were cancelled
+after the grammar fault was isolated.
+
+The native fixture passed and the blinded replay passed all 39 assertions.
+The Scheduler replay used the converted archived opening and executed the
+archived fixture with the frozen observer to check selection of the rank edit.
+Case 59 localized the checked
+`rest` load to one AST slot. Its separate controlled coverage recipe required
+both fills and quote on the same public history. Case 80 withheld the old
+signature-incompatible reply and asserted only the new typed opening. The
+blinded cuts withheld later replies and held-out grading. Earlier verification
+also rechecked 143 complete historical v3 bundles.
+
+The three fresh runs in `local4b` reused the archived public briefs through the
+installed CLI and Ollama `qwen3.5:4b`. The before and after receipts record the
+same frozen production files. Every captured v3 bundle verified.
+
+| Case | Observed live result |
+|---|---|
+| 45 · Job Scheduler L4 | 65 artifacts and seven indexed iterations. The all-Pass opening candidate gained seven passing history rows relative to the starter, with other obligations still open. Candidate 04 lost four passing rows, so the incumbent was retained. The run ended at `interface:reply_repetition_exhausted`. |
+| 59 · Order Book | 81 artifacts and seven indexed iterations. Coverage authoring abstained. The compiler rejected the first candidate's `Load` in a `Store` target. On `history:0:0` and `history:0:1`, checked local trials replaced the unresolved `buy` with a string literal and reached a fresh `_add_order` lookup at a disjoint slot. The candidate with `0` at that slot reached `TypeError`. The trial was discarded and the run reached its repair ceiling. |
+| 80 · Type Constraint Infer | 37 artifacts and two indexed iterations. Both streams repeated before a complete AST fill. The run reached no Python rendering or indentation failure. |
+
+The grammar constrains construction at the open AST sites. Python's compiler
+still checks the assembled tree, and the supported finite coverage plan measures
+specific public calls and projections. The three live runs ended without a
+selected or independently graded output. These observations establish the named
+construction and repair transitions on this workload.
 
 ## Historical engineering ledger
 
