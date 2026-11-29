@@ -1,6 +1,6 @@
 # Confirming premises independently
 
-A function's premises are its brief, typed: what decides every witness Detective pins. They count only once they are confirmed by a confirmer independent of whoever wrote them (docs/ARCHITECTURE.md, item 6, "Who may confirm"). The owner's rule: an LLM may confirm, but never the same call, with the same model, that is also doing the writing. The harness enforces the identities (`premises:not_independent`, `premises:unattested`). This document fixes the rest, which only process can hold: what the confirmer sees and what it is told.
+A function's premises are the typed commitments that can judge a witness within their scope. An independent confirmer reviews the exact executable restatement. The same local model can serve different roles in separate attributed calls. A call that wrote the premises cannot confirm them. The harness checks the recorded identities and reports outcomes such as `premises:not_independent` and `premises:unattested`. This document specifies the ordinary premise sheet. Prose-project review and the optional receiver-frame review retain their own source, authority and exact review receipts. [Current confirmation paths](ARCHITECTURE.md#from-prose-to-checked-behavior)
 
 ## The rules
 
@@ -9,7 +9,7 @@ A function's premises are its brief, typed: what decides every witness Detective
 3. **The confirmer judges from the sheet alone.** It may evaluate the restatement's expressions on probe inputs it makes up. It reads no form, no premises JSON, no source, docs, tests or history.
 4. **A rejection goes back to the author.** The author revises the premises. A fresh confirmer, a new call, then confirms again from a newly built sheet.
 
-Rule 2 exists because it was once broken (ARCHITECTURE.md, item 6): an integrator that had revised `read_settings`' premises wrote the next confirmer's instructions with a hint that favoured its own reading.
+The neutral sheet protects independent judgment from arguments supplied by the author during review.
 
 ## Building the sheet
 

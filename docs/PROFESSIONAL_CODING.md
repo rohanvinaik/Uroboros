@@ -4,7 +4,7 @@ The owner's [Professional Coding and Performance Engineering](</Users/rohanvinai
 
 ## Pass and ownership
 
-The authorized pass implements the autonomous coding line and the self-directed inquiry described in [THESIS.md](THESIS.md). Work stays on main. Existing shared-tree changes are preserved. Parallel builders own bounded modules; the integrator owns shared entry points and verifies their consumers. Interfaces are frozen in module docstrings before implementation.
+Each pass names the change it makes to the [current architecture](ARCHITECTURE.md). Work stays on main and preserves existing shared-tree changes. When work is parallel, builders own bounded modules and the integrator owns shared entry points and verifies their consumers. Freeze changed interfaces in module docstrings before implementation.
 
 | Layer | Responsibility | Boundary |
 |---|---|---|
@@ -30,7 +30,7 @@ Live-model experiments record model and engine versions, requests, responses, bu
 
 ## Evidence required for each pass
 
-The [architecture's completion pass](ARCHITECTURE.md#completion-pass-measurement-and-autonomous-redesign) owns the current planned work. Before a behavior change, write its pass brief: objective, protected behavior, permitted change, workload, real entry, environment, gate and unknowns. Recompute setup evidence after dependency or entry-point changes. A previously passing receipt describes its recorded tree and environment, not a later tree.
+Record a change's pass brief in its owning specification. Include its objective, protected behavior, permitted change, workload, real entry point, environment, gate and open questions. Recompute setup evidence after dependency or entry-point changes. A passing receipt describes its recorded tree and environment.
 
 Each change carries a code-shape sketch and a traced entry → producer → decision → consumer → output path. Read full definitions and inspect symbolic references, including competing paths, before editing. Mark paths observed, reachable but unobserved, orphaned or ambiguous; do not count an import or a unit test as production consumption. Small coherent decisions and explicit state ownership guide decomposition; line count alone supplies neither a performance finding nor a preservation warrant.
 
@@ -42,4 +42,4 @@ Parallel code work requires explicit file ownership; one integrator owns shared 
 
 ## Completion packet
 
-Each completed stage records setup and runtime; changed production paths; obligations and adversarial checks; the actual gate result; model experiments; behavior and resource dispositions; and exact unresolved scope. A module with no production consumer remains unfinished. A retained hypothesis with no warrant remains a hypothesis. The full thesis remains an empirical target until its representative project-scale acceptance campaign is recorded.
+Each completed pass records the setup and runtime, changed production paths, obligations and adversarial checks, actual gate result, applicable experiments, behavior and resource dispositions, and exact unresolved scope. Trace each decision to its production consumer and each capability claim to the applicable evidence. Keep historical campaign results at their measured revision. [Build history](BUILD_HISTORY.md)

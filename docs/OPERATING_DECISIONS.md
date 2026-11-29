@@ -66,17 +66,15 @@ Further behavior changes need their own contract authority.
 
 ## Work through the examples
 
-The [everyday-workflow record](../experiments/naive-workflows-20261128/README.md)
-includes two plain-prose hand-backs, two drafted-reader refusals and an equipment
-shelf with both a stalled implementation and a successful live maintenance repair.
-In the successful case, editing a handed-out list changed the runtime result.
-The next request opened two methods, and the observed repair preserved seven
-prior obligations. In the stalled case, permitting a legitimate return also
-permitted an unknown kit. The controller held the earlier result and tried to
-separate the edits. The latter distinction concerns the history of the kit,
-which remains relevant even after it has left the visible shelf.
+The [shelf replay](../experiments/naive-workflows-20261128/README.md#replay-an-evidence-driven-decision)
+shows a checked transition changing the next experiment and scoped request.
+The [live shelf repair](../experiments/naive-workflows-20261128/README.md#decision-trace)
+shows how a public observation of a returned list can direct the local writer.
+Use the [evidence index](BUILD_HISTORY.md#evidence-index) to find a run at its
+measured revision and distinguish controller replay from live delivery.
 
-When handing off to another agent, give it the original user request, verified bundle
-and question event. Give it the independent grade after it has chosen its move.
-The [collection protocol](LEARNING_LAYER.md#operator-protocol-for-corpus-collection)
+When handing off to another agent, give it the original user request,
+verified bundle and question event. Give it the independent grade after
+it has chosen its move. The
+[collection protocol](LEARNING_LAYER.md#operator-protocol-for-corpus-collection)
 defines the views and artifact identities.

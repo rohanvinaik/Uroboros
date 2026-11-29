@@ -1,5 +1,8 @@
 # Stage 17: reusable learning integration
 
+> Historical engineering packet. Scope and outcomes refer to the recorded revision.
+> For today's behavior, see the [current architecture](ARCHITECTURE.md).
+
 This packet covers [LEARNING_LAYER.md](LEARNING_LAYER.md), planned before implementation, and extends the [autonomous-build packet](BUILD_2026_11_12.md). The owner's request was:
 
 > Continue. Implement the learning layer: retain resolved distinctions as reusable constraints, propagate them across the project, and use them to choose useful next questions. Keep the theory and design docs updated.

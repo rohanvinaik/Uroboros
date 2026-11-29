@@ -1,127 +1,107 @@
 # The autonomous coding line
 
-Implementation pass authorised 2026-11-12. The owner's objective is a person with a general idea arriving at a complete project through tiny locally hosted models, with coding, repair, and optional design improvement carried by the machine. This extends the third stage in [ARCHITECTURE.md](ARCHITECTURE.md); its current operating map is the authoritative production summary. This document preserves the pass contract and names the implemented interfaces, without upgrading planned or historical measurements to current capability.
+The line realizes one confirmed module contract. The `build` command can derive and
+confirm the contract before running it. The [architecture](ARCHITECTURE.md) lists the
+current public routes. Earlier engineering packets and campaign results are indexed
+in the [build history](BUILD_HISTORY.md#evidence-index).
 
 ## Pass brief
 
-| Field | Contract |
-|---|---|
-| Objective | Connect brief derivation, bounded local choices, independent confirmation, persistent repair, and optional taste improvement through public commands. |
-| Protected behavior | Exact decisions remain relative to confirmed premises. Detective's regime, named residuals, and certificate qualifications survive every adapter. Existing commands and authored contracts remain supported. |
-| Permitted change | Implement missing connections and leaf decisions; retain pre-existing work in the shared tree. Work on main. |
-| Workload | Authored examples, unfamiliar small briefs, repeated wrong fills, changed dependencies, malformed replies, and certified code with actionable taste findings. |
-| Entry | `uroboros build` derives and confirms a supported brief; `uroboros line` starts with a contract. Stage 17 adds `uroboros learn` for an explicit project manifest. Model calls use the existing local wire. |
-| Environment | Started at c639663 with existing repair-render and effects edits. The gate records interpreter, engine revisions, sandbox and source state. |
-| Gate | `scripts/ci_local.sh`, installed command checks, adversarial integration scenarios, then actual local-model campaigns with retained requests and results. |
-| Unknowns | Live convergence, deterministic brief coverage, local confirmation reliability, and taste payoff are measured separately. Scripted models establish routing, never model capability. |
+The input is a brief or a seated module contract with declared interfaces, domain,
+dependencies, authority and open implementation cells. The output is selected code
+and its evidence, or a typed hand-back. On supported briefs, the local system can
+frame, review, construct and repair within the run's bounds. An assisted operator
+can supply framing or an authored contract. The original intent remains the
+authority in either route. [Operating entry points](CODING.md)
 
 ## Completion contract
 
-The engineering target is an unattended run after the initial brief. A complete output carries the declared project files, executable intent obligations, current per-function certificates, and the exact regime and remaining qualifications. An unresolved meaning or invalid measurement never becomes success to keep a run unattended. The local model makes the bounded framing, generation, repair, inquiry and taste decisions. Independent local calls author and confirm within the owner's confirmation policy: the same model may serve both roles through different recorded calls, and a writing call cannot confirm itself. These roles require no human approval step; the person remains the source of intent and may intervene or revise it.
+| Step | Authority and checked output |
+|---|---|
+| Frame | A proposed public declaration follows the brief. A separate review can confirm, dissent or leave a user-visible choice open. |
+| Read | GSE compiles supported clauses to executable premises, retaining their source spans and typed refusals. A proposed restatement is checked against the original wording. |
+| Confirm | An attributed independent review or the person confirms the executable premises. Separate recorded calls can use the same model. |
+| Seat | The compiler validates the interface, scoping, dependency and construction contract, then generates the supported checks and the open cells. |
+| Write | The local model supplies scoped AST or source. The reply schema bounds what it can produce. Ordinary construction validation checks the proposal before execution. |
+| Check | Python and the confirmed premises own observations and intent judgments. Detective and Wesker own distinguishability in the recorded mutation regime. |
+| Continue | A checked result can select a narrower construction, preserve an incumbent, ask a question or reissue a repair. An unresolved intent or measurement retains its separate action. |
+| Deliver | Report the exact selected source, its checks and qualifications. Git delivery requires a placement receipt from the requested target. |
 
-The thesis is tested through the public end-to-end path. A live run records its original brief, models and digests, choices and defaults, intermediate contracts, repair evidence, typed decisions, admitted source, and independent acceptance results. Module existence and a green scripted suite alone do not establish it.
+## Construction and repair
 
-An authored semantic contract can further determine what the line should check. The supplied-class route can derive and choose a receiver experiment and route a repair from its measured consequence. The direct module line lowers supported plans to intent checks and the prose-project controller checks its assembled public callable. Each instrument retains its native standing through delivery and collection. [Semantic operator build](SEMANTIC_OPERATORS.md#completing-the-production-paths) · [Corpus contract](LEARNING_LAYER.md#collect-the-sicp-centered-corpus)
+With a confirmed contract, run `uroboros line CONFIRMED.json --out RUN`. Inspect
+`uroboros request CONFIRMED.json QUALNAME` for the first writer payload and the
+recorded calls for the actual successor payload. Cells can expose values,
+expressions or supported subtrees. Dependency bodies and exact declarations
+belong to their appropriate scope. The model's syntax or source proposal
+acquires behavioral standing through ordinary checks.
 
-## First build wave
+A diagnosed contradiction carries the failing observation, its premises, the
+protected behavior and the current source or construction basis. The line
+retains relevant rejections, can derive a new check from confirmed premises
+and can reopen a scoped writer call. Replay of an exact rejected construction
+can be excluded. When inquiry yields a compatible source construction, the
+compiler can translate it into an eligible cell while preserving the evidence
+that established compatibility. The translated result goes through the same
+behavioral checks as any other candidate. [Construction and learning](LEARNING_LAYER.md)
 
-Root owns integration, CLI behavior, live experiments and the engineering packet. Parallel builders own their assigned new leaf modules and tests. Existing shared files are edited by root after symbolic reference checks. Each new module freezes its interface in its docstring before implementation.
+An observation that only establishes syntax, a failed observer, an unavailable
+reply and a behavioral counterexample all remain distinct. Finite choice
+products can be narrowed by applicable checked constraints. An open AST cell
+may retain a scoped exclusion without a complete enumeration of its choices.
 
-### Persistent repair: `harness/repair.py`
+### Persistent repair and request form
 
-Pure interfaces: `remember(memory, basis, candidate, record) -> dict` and `recall(memory, basis, candidate) -> dict | None`. The caller supplies a basis digest covering the contract and dependency state, excluding only the target's generated cells. A repeated-candidate event cannot overwrite its substantive rejection. This repair memory does not transfer observations to another candidate or basis. The line owns persistence and renders retained evidence while preserving the latest typed event separately. Derived intent tests retain their executable obligations; stage 17 separately retains reusable diagnostic points whose application requires fresh observation and a destination-premise judgment.
+Repair memory names the rejected construction, the deciding observation and
+the basis against which it was checked. The writer request can present the
+necessary evidence in a bounded form. Where the entry point supports
+`--repair-render`, `record` and `compact` are alternative views of the same
+decision. The complete native evidence remains available in the play round.
+Inference context, reply allowance and the remaining semantic distinctions
+have their own budgets or measures. An incomplete reply supplies a transport
+or generation finding and acquires behavioral standing only after a usable
+candidate is observed.
 
-Acceptance: failure A then repeated A preserves A's original diagnosis; B does not acquire A's observed outcome; a changed basis invalidates old observations; unavailable evidence never becomes a pass or contradiction.
+### Scoped inquiry
 
-### Taste decisions: `harness/taste.py`
+In inquiry, the writer can propose an operation or choose among represented
+alternatives. The sandbox checks the admitted operation, input and source.
+A bounded compile or runtime result supports the purpose for which it was
+obtained. Reuse requires a matching basis. A concrete contradiction under
+confirmed premises can narrow the next construction or support a separating
+question. If the authorized observations cannot settle the target, the
+remaining uncertainty is recorded. [Semantic operator policy](SEMANTIC_OPERATORS.md)
 
-Pure interfaces: `regions(record) -> dict | str`, `next_move(read) -> leave | ask | rewrite | report`, `guidance(read) -> str`, and `improvement(before, after, verification, certified, interface_unchanged=True) -> named code`. Retain Detective's rows and distinguish malformed/refused/empty/unread. Use the actual lens detail supplied by the CLI; never reconstruct numerical norms from prose.
+For a supplied class, `build --interface` uses the receiver observer. It
+measures ordered public histories and exact source revisions. An authored
+or independently reviewed receiver frame can relate a checked observation to
+possible behaviors, prune those contradicted by the evidence and choose an
+experiment while another obligation still fails. The experiment's warrant
+and measured consequence reach the next actual scoped request. A
+`checked_histories` result has the scope of the observed receiver and supplied
+tests. [Class route](CODING.md#build-an-implementation-of-a-supplied-class)
 
-The integration runs after a certified version is retained. An independent local call can answer actionable ambiguity as leave/proceed. A rewrite must preserve behavior against its receipt, satisfy original intent, certify its new definition, and discharge its template or strictly reduce objections without adding one. Missing measurements cannot count as improvement. Changed interfaces and added functions or dependencies return to contract authoring. One question and one rewrite per function bound this optional pass; a declined improvement never removes the certified delivery.
+### Optional taste and delivery
 
-### Brief derivation
+Taste can influence the design exposed to the local proposer. The optional
+unit form pass uses Detective's scoped lenses and a checked baseline. A
+tentative rewrite earns selection through behavioral preservation, the
+applicable fresh certification and improvement gate. Rejected rewrites
+retain their evidence and the baseline stays available. An authored
+organizational requirement belongs in the contract; a design preference
+carries its own advisory standing.
 
-The implemented `authoring.draft(spec, author)` takes a framed brief `{path, doc, functions: [{name, prose, inputs}]}` and reads each complete function prose through `semantics.read`. Applied declared functions determine dependencies. `authoring.finalize(confirmed_draft)` derives teaching obligations, signatures and supported scaffold structure, then uses the existing seat, contract verdict and authoring gate. A draft is explicitly non-runnable until independent confirmation and derived obligations make a complete form; it contains no placeholder tests or fabricated confirmation. Unsupported shapes remain named residuals.
+For a project, the [project controller](PROJECT_CONTROLLER.md) uses the unit
+line and checks the assembled public interface separately. For Git placement,
+use the existing admission route. Certificate qualification and exact source
+identity remain visible through placement and checkpoint restore.
 
-The shared authoring gate still uses the legacy rule-only prose cross-check in `premises._reading`, including its skips for legacy-reader refusals and relation-only premises. The build's semantic derivation is implemented; a semantic-platform cross-check for existing authored contracts is remaining integration work. [SEMANTICS.md](SEMANTICS.md#how-a-reading-is-checked) states that boundary explicitly.
+## Acceptance
 
-## Self-directed inquiry and full entry: interface freeze
-
-The owner clarified that K'mon illustrates self-directed learning without a complete external oracle. The implementation therefore investigates the current residual rather than reproducing a fixed curriculum. A compiler and runtime are available sources of grounding. Hypotheses can guide a candidate while remaining explicitly defeasible. In addition to compilation and primitive expression evaluation, inquiry supports bounded self-contained experiment programs: local functions, control flow and assertions with a final `result`. This lets a learner investigate an algorithm through examples it designs itself. Such programs run only through the existing sandbox, with an explicit AST/name policy, step and allocation bounds, and a timeout. A missing result, refused operation or exhausted budget remains named.
-
-`harness/inquiry.py` owns `investigate(contract, qualname, repair, folder, model_key, *, chat=None, budget=2, memory=None, inquiry_render='record', learning_memory=None) -> dict`. It asks bounded local questions using `local_calls.ask`. Each reply selects `compile`, `evaluate`, `execute`, `hypothesize` or `stop`, with a claim and `revision_of` (null or a current hypothesis ID). Execute replies provide `definition` beginning with the fixed function header and a concrete target `call`; the harness appends the result assignment. Other operations provide `source`. Compilation checks syntax without running source. Evaluation admits a bounded expression; execution uses an explicit AST/name policy, the existing sandbox, a timeout and typed result encoding. No arbitrary model command runs. The result contains status, basis, episodes, retained knowledge, residuals, separate construction feedback and fresh learning checks/feedback; `inquiry.json` preserves the transcript. `line.execute_line` invokes this between a substantive rejection and the next generation when inquiry is enabled, and carries its knowledge into that generation. The model never grades the experiment. Compact inquiry rendering is a separate opt-in projection; the matched transfer comparison keeps `record`.
-
-The `uroboros.inquiry/4` record separates facts, proposed hypothetical frames, exact checks, historical frames/checks, and tool constraints. A tool constraint records a static refusal for exact source/operation/policy; restoration recomputes it. The request compiler excludes the exact refused operation/source or definition/call pair from the next decoding form and supplies a plain-language remedy. A post-decode repeat guard remains separate. Constraints remain distinct from behavior rules and returned facts. Runtime faults remain retryable. The executable envelope excludes filenames and missing calls during decoding; Python syntax and the closed observer policy still require their own checks. The model request omits raw truncated AST/wire data while retaining diagnoses, witnesses and rejected candidates; the transcript stores the complete original repair. IDs bind each hypothesis to its source, claim, basis, parent and provenance. A successful compile or return is `compatible_with_this_check`; a failed assertion is a counterexample to that experiment's assertion. Neither decides the prose claim universally. Each new frame retains earlier alternatives. Facts bind exact operation/source to interpreter, environment, sandbox, worker and policy digests. They can transfer across changed contracts only for that same closed experiment and runtime; old contract-dependent hypotheses remain historical and cannot authorize current revisions. Runtime/policy changes invalidate reuse. The line retains inquiry across repairs within a run; durable transcripts can be passed to the inquiry API as `memory`, but automatic cross-run inquiry restoration is not yet a CLI feature. Repair-memory restoration is separately implemented.
-
-Retained evidence is a snapshot, never a shared mutable back-reference to the record that later consumes it. Integration verification must serialize the next actual writer request, not merely inspect a standalone inquiry result.
-
-The additional `construct` selection carries `holes: {name: Python-source-string}`, `claim` and `revision_of`. `inquiry_slots.frame` exposes the existing signature, scaffold preview and hole scopes before the first selection. `render` parses the declared expression or whole-body fragments, composes them through ordinary fill and checks the unchanged observer policy. Whole-body fragments reuse the existing capture-free local-name mapping; expression scaffolds retain exact fixed fields. The decode form guarantees hole keys and bounded strings, not valid Python. Exact failed fragment tuples are pruned as correlated objects and revalidated on restoration. Other experiment operations remain available, with no extra calls or changed budget.
-
-Successful construction source is compiled and recorded in `constructions` with its current basis, raw fragments, source, local mapping, observer representation and compile-fact identity. Candidate selection recomputes that warrant before use. An exact older compile observation may be reused while retaining its original basis; this does not authorize carrying an old behavioral judgment forward. The fresh proposal reaches the same learning session before the next selection. Saved construction warrants are ignored during inquiry restoration, and a later suitable ordinary experiment is not displaced by an earlier construction. Compilation, construction feasibility and destination behavior retain separate records.
-
-The live annotation-only experiment exposed an interface obstacle. Experiment policy `bounded-experiments/3` admits plain builtin type-name annotations and continues to refuse annotation calls, attributes and composites, decorators and type parameters. Execution requires an actual call or computation binding `result`; a definition alone yields `inquiry:no_result`. The next selection receives actionable feedback for these shape/result issues without an invented result. The generic define/call/result example is interface guidance, not an answer to the task. Policy and worker scopes retain the distinction between old and new runs.
-
-[`harness/build.py`](../uroboros/harness/build.py) owns `build(spec, out, model_key, *, chat=None, runner=None, target=None, ceiling=2, inquiry_budget=2, taste=False, learning_memory_file=None, learning_budget=2) -> dict`. A framed brief follows `authoring.draft` → independent local restatement confirmation → `authoring.finalize` → `line.execute_line`. The original brief and all local calls remain recorded. Refused readings, dissent and missing premises stop with named residuals. A free prose brief `{path, prose}` first receives a bounded structural proposal (names, declared input types, verbatim supporting prose); this is independently reviewed against the original before it can become premises. Separate calls have separate identities, never invented human confirmation. The CLI exposes this through `uroboros build INPUT --out DIR`, with `--path MODULE.py` for a text brief; the global `--model` option precedes `build`. Optional taste runs only on a behaviorally admitted baseline and retains its own result.
-
-The public build and line commands accept `--learning-memory FILE` and `--learning-budget N`. Both inquiry and learning budgets are integers from 0 through 8. Build defaults to two inquiry selections per repair and two learning questions per open function in a play; line defaults both budgets to zero for compatibility. Retained learning constraints still apply at a zero question budget. The implementation validates restored learning memory before output creation or model calls. The source interfaces are frozen in [`line.py`](../uroboros/harness/line.py), [`learning.py`](../uroboros/harness/learning.py) and [`learning_questions.py`](../uroboros/harness/learning_questions.py).
-
-The source-to-candidate bridge `inquiry_candidate.select(unit, qualname, report, rejected=())` consumes a successful compile fact or a returned execute fact from the current contract/function/runtime report. It supports a single open whole-body hole, or exact extraction of expression holes from a sole definition matching the fixed scaffold. The matching body is parsed, its signature and closed execution policy are checked, and only whole-body locals outside the existing write scope are renamed injectively into unused permitted names. Ordinary `contract.fill` must admit the result. Explicit construction warrants additionally connect a fresh current proposal to a reusable syntax observation, as described above. The line retains source, operation, observation status, identity and renaming in `inquiry_NN/candidate.json`, then sends the unverified proposal through fresh retained-rule checks and the next ordinary play, junction, Detective and admission. A rejected proposal enters the same repair memory as a writer reply. Compilation supplies neither a runtime observation nor a behavioral rule. No experiment assertion or concrete result becomes an authoritative test; unsupported choices, mixed statement/body holes and incompatible scaffolds retain named residuals.
-
-`inquiry_candidate.feedback(candidate_result)` projects a freshly computed selection into construction-only diagnostics and plain-language remedies. Inquiry recomputes selection against the current contract, validated facts and exact rejected replies on restoration and after observations, exposing the result before the next selection. It never trusts saved feedback as authority. The line retains final diagnostics in `repair.inquiry.construction_feedback`, which all writer render modes already carry. Compiler facts remain unchanged, and no observer constraint, behavioral exclusion or additional call follows from this guidance. Execution-policy diagnostics name the first refusal and remind the model that the remaining closed grammar must also hold; correcting one node does not establish whole-body admissibility.
-
-`inquiry_learning.Session(unit, qualname, memory=None, *, rejected=())` owns fresh retained-rule checks within one inquiry invocation. It validates and copies the ledger, selects current-basis constructions through the existing bridge, and uses `learning.check` to observe their behavior and obtain destination-premise judgments before the next selection. Contradicted replies are excluded locally; checking the same candidate again reuses this invocation's result. Unknown and faulted checks exclude nothing. Full checks, replies, provenance and contract/ledger identities stay in `report.learning`. `learning_feedback` shows at most two rejected sources and eight counterexamples per source, with omission counts, exact inputs, observations and deciding premises. It is separate from construction diagnostics and compiler facts and is not duplicated inside the prompt's prior-episode projection. Restored learning records and feedback have no authority: eligible restored facts receive fresh checks against the current contract and ledger. The line remembers fresh rejections and excludes them from final source selection, then retains its ordinary final learning, play and admission checks. This adds no model selections; if all eligible sources remain rejected at exhaustion, the exact residual survives.
-
-`inquiry.execution_diagnostics(source)` also locates policy failures in the exact proposed source. Its first-code decision and the execution/expression policies share one ordered node-check producer. The construction residual retains the source hash and at most eight distinct sites with AST node kind, one-based lines, zero-based UTF-8 byte columns and exact source snippets of at most 256 characters. Oversized or unavailable snippets are explicitly omitted. Coverage is complete, bounded with an omitted-site count, or preflight-only when whole-source checks prevent node inspection. Each site receives the existing policy remedy in the next request. This is current construction guidance, with no changed grammar, rewritten source, runtime observation or behavioral authority.
-
-When inquiry follows an exhausted AST reply, a usable inquiry proposal resumes ordinary play directly. If fresh checks instead reject actual inquiry implementations, the same reissue now continues to the ordinary writer with their witnesses, retained constraints and exact exclusions. Its repair is `code_wrong` / `learning:contradicts`, while `origin` and the recorded round preserve `reply_budget` / `representation_incomplete`. The candidate record names `writer:learning:contradicts` as its continuation. A partial reply is never remembered as rejected code. No-candidate inquiry still returns `refused:inquiry:no_candidate`, and a zero inquiry budget retains the original reply-budget escalation. The existing round ceiling bounds this writer continuation; no generation or inquiry allowance is enlarged. Scripted tests verify corrected delivery, exact-repeat exclusion and ceilings independently of live model capability.
-
-Stage 17's inquiry bridge, [`learning_inquiry.harvest`](../uroboros/harness/learning_inquiry.py), consumes validated experiment knowledge after investigation. A completed execute experiment ending in a literal target call can supply a diagnostic record; `learning.retain` rejudges it against the current confirmed premises before storing it. An unlocated raise, another inquiry basis, a hypothesis, or an unrelated experiment supplies no transferable intent judgment. Applying the resulting point to another candidate still requires fresh observation and that destination's own premise decision.
-
-`uroboros learn MANIFEST --out DIR [--learning-memory FILE] [--question-budget N]` delegates to [`learning_project`](../uroboros/harness/learning_project.py). Its manifest explicitly maps unit labels to contract files. It shares a ledger across those units under one question budget, then reapplies final constraints to earlier units. Stdout is a compact receipt; `learning.json` stores the ledger and `project.json` stores full question evidence with ledger references. Project scheduling is deterministic by unit/function; measured candidate-pair separation ranks points within each function. [LEARNING_LAYER.md](LEARNING_LAYER.md) records the stage's scope. These consumers are implemented; the stage-17 packet links the final aggregate verification receipt.
-
-Acceptance obligations: compiler diagnostics can revise an inquiry without a teacher; execution facts remain distinct from hypotheses; a failed experiment does not become an observed returned value; changed intent invalidates hypothesis applicability and changed runtime invalidates runtime reuse; unknown evidence does not eliminate candidates; typed candidate identity distinguishes bool/int/float; multi-choice exclusions preserve correlations; a proposal cannot confirm itself; unsupported briefs produce named residuals; public CLI execution reaches every new layer. A live local-model campaign and the repository gate follow integration. Their outcomes, not this plan, establish completion.
-
-`harness/constraints.py` owns the pure `narrow(schema, rejected, limit=4096)` operation used by `contract.call_payload`. For a finite whole reply it subtracts exact rejected assignments and encodes the surviving relation in the decoding schema. Multiple choices retain their correlations. Open AST holes and an enumeration beyond the declared bound return explicit non-enumeration observations, never an invented empty family. An exclusion is warranted by a recorded rejection, not by an exploratory hypothesis. The existing repeat guard enforces whole-reply identity again after decoding.
-
-## Integration sequence
-
-The optional writer factor `--repair-render compact` applies at the wire boundary
-of a substantive repair. Its input is the full repair after retained constraints
-have been applied. The writer receives the decision, checked witnesses and
-rejected source with a digest reference to a complete record in the play round.
-Bounded fields retain whole values and disclose omissions. The original rejection
-set drives schema narrowing and the repeat guard. Initial generation, inquiry,
-learning guidance and admission retain their own inputs. Compare against
-`--repair-render record` on the same repair, model, seed and budgets, counting
-completion, usable replacement and checked delivery separately.
-
-The no-call [archived request regression](../tests/test_writer_repair.py) reconstructs
-construction probe 03's `field_lengths` writer call 0004 from its saved contract
-and evidence. The record render reproduced the complete archived payload. With
-both concrete witnesses and the latest rejected body retained, the compact
-render reduced the full message from 90,589 to 6,086 UTF-8 bytes. The decode
-schema, top-level learning, temperature zero and 2,048-token output allowance
-were identical. Adaptive Ollama window sizing selected 131,072 and 16,384
-tokens respectively. A representation-only live comparison must hold the actual
-window fixed in both arms. Prompt bytes establish no change in model tokens,
-usable revisions or delivery without a live comparison.
-
-1. Record the existing-tree gate. Preserve repair-render and effects work already present.
-2. Integrate repair memory and explicit pytest outcomes in the richer failure report. Expose render selection through the CLI for the planned A/B/B0/C experiment.
-3. Integrate bounded taste through Detective's CLI. Keep the valid baseline and all preservation refusals. A failed rewrite's behavioral counterexample is not automatically a form censor.
-4. Connect deterministic brief derivation and independent local confirmation to the line. Broaden from the supported semantic register through explicit typed residuals.
-5. Run public commands with real local models, retaining exact trees, schemas, requests, results and independent acceptance cases. Choose subsequent work from observed residuals.
-
-The completion packet names implemented consumers, checks, live outcomes, and remaining work. Historical measurements are never restated as current.
-
-The [2026-11-12 integration packet](BUILD_2026_11_12.md) records this stage's implemented paths, live attempts, independent acceptance and verification receipts. The [stage-17 packet](BUILD_LEARNING_2026_11_12.md) records the subsequent learning integration and its aggregate verification receipt.
-
-[Stage 22](INQUIRY_PROGRESS.md) additionally admits direct `raise ValueError(...)` in execute under policy `bounded-experiments/6`. Only the constructor at that exact raise site is available; arguments are bounded before the private worker helper raises the real builtin exception. Bare raises, causes, keyword/starred arguments, arbitrary exception classes, constructor values, rebinding and handlers remain refused. This makes catalogue scan/merge and guard/compute observable while preserving the ordinary candidate/admission path. Worker and policy digests invalidate older experiment reuse.
-
-Stage 23j declares one further execute capability: `receiver.join(iterable)` with exactly one positional argument, an exact builtin string receiver, and an exact list, tuple or string containing exact string items. Static shape and runtime type refusals remain distinct. The worker checks the prospective result against its existing string limit before calling builtin `str.join`, preserving separators, order, Unicode and the inputs. Method extraction, other attributes and expression-mode method calls remain unsupported. This is a versioned policy extension; source-to-candidate translation and fresh behavioral admission still apply.
-
-Stage 23s adds direct `set.add(value)` under `bounded-experiments/8`. Only an exact builtin set receiver is supported. Insertion retains native hashing and equality, including `True`/`1` deduplication and the first stored element's type; the result is `None`. At 128 members an equal member remains admissible, while a new member is refused before growth. Unhashable arguments retain their native exception rather than receiving a duplicate exemption. Method extraction, other attributes and expression-mode methods remain unsupported. Worker and policy identities invalidate older observation reuse.
-
-All direct method capabilities check receiver eligibility before evaluating arguments. For an admitted receiver, arguments still run once in Python order, before append/add capacity checks. An unsupported receiver is a named capability refusal, not an exception observation from an argument that Python would never reach. The changed worker identity prevents reuse of the earlier argument-first append observations.
-
-The gates and earlier live donor/comparison results are recorded in [Architecture 23k–23l](ARCHITECTURE.md#23k-validate-append-receivers-before-arguments-implemented-gate-passed). Compiled inquiry source reached checked deliveries and retained rules rejected other constructions. The observed sampling-policy override and terminal recovery gap have separate gated changes in [23n](ARCHITECTURE.md#23n-explicit-sampling-policy-across-model-seats-implemented-gate-passed) and [23o](ARCHITECTURE.md#23o-counterexamples-inside-the-remaining-inquiry-budget-implemented-gate-passed). Their closed live revision and transfer test is recorded in [23p](ARCHITECTURE.md#23p-live-revision-and-matched-transfer-results-closed): constraint exclusions and later repair exposure were observed, without a checked delivered recovery. All fresh inquiry-session contradictions arrived at the final selection. Implemented routing, measured recovery and the broader autonomous-project completion contract remain separate obligations.
+Exercise the public entry point with faithful inputs, a checked result and
+adversarial cases for every changed decision. A held-out reply replay can
+establish what the deterministic system chose given a fixed observation. A
+fresh local run can establish what the model actually implements with that
+handoff. Independent acceptance and placement each have their own receipt.
+Keep the corpus's input decision state and measured continuation separate.
+[Professional gate](PROFESSIONAL_CODING.md) · [Corpus contract](LEARNING_LAYER.md#operator-protocol-for-corpus-collection)

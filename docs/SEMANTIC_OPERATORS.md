@@ -1,8 +1,8 @@
 # Semantic degrees of freedom and operator policy
 
-A degree of freedom is a difference in what a program is required to do. Two readings can preserve the same interface, types, data shape, and most observed answers. They differ when an allowed observation under the contract distinguishes them. A policy specifies which readings the machine can vary and which observations can bear on that variation. Changing the policy changes what can be claimed complete.
-
-There are two neighborhoods. The intent neighborhood varies the meaning of a source-linked obligation. The implementation neighborhood varies realizations in Python. A program can be pinned under Detective and Wesker while realizing the wrong reading of the brief. An intent rival may encompass many Python programs. Several rewrites can realize the same reading. Each neighborhood keeps its own identities, witnesses, and conclusions. See [Specification Complexity, §§2, 2.3, 2.4 and 3.9](../../../resume/Specification_Complexity_Paper/specification_complexity_paper.md) and [the theory of the case](THEORY_OF_THE_CASE_INTENT_AND_COMMUNICATION.md).
+This is the contract for the semantic computer that Uroboros runs. The
+[architecture](ARCHITECTURE.md) identifies the production paths and
+[build history](BUILD_HISTORY.md) preserves earlier proposals and measurements.
 
 ## The thesis
 
@@ -27,8 +27,7 @@ once. The hard work of identifying the relevant operation, preserving the compat
 design, and deciding what the next attempt must settle can happen in the controller. The writer's
 task is the remaining realization. The program is delivered through its ordinary checking and
 admission path. The strength of the demonstration is that a checked consequence changes the next
-move, even when the writer never proposed that move. The existing withheld Level 4 replay is one
-bounded demonstration. [Uroboros thesis](THESIS.md) · [Checked transition replay](../experiments/stateful-build-20261127/results/checked-transition-replay.json)
+move, even when the writer never proposed that move. [Uroboros thesis](THESIS.md) · [Measured evidence](BUILD_HISTORY.md#evidence-index)
 
 ## SICP and the language of intent
 
@@ -245,12 +244,6 @@ This inventory describes observable obligations and implemented decision channel
 | Project composition | Declared callable and CLI behavior have separate observations. Organization can specify module count, ownership and graph constraints. A public counterexample can scope a dependency revision. | Public disagreement alone leaves the cause inside a helper open. Taste is advisory. |
 | Candidate and revision equivalence | Finite whole-reply exclusion preserves correlations. Inquiry separates predictions. Destination validation reobserves retained points under current premises. Transitions retain checked gains, losses, and unavailable observations. | Text equality, source identity, behavior agreement, meaning, and evidence applicability warrant different decisions. |
 
-The state-reference and returned-view fixtures exercise event binding and independence across a
-later write. LeaseLocker still supplies a useful distinct acceptance case for occurrence identity.
-PlacementSolver supplies a separate acceptance case for feasibility versus ranked selection.
-Keep those tests tied to their own authorized basis and show which exact checked result changes
-the next production decision.
-
 The module line seats source-linked claims as premises and sends its writer the open implementation
 cells. Tests, compiler findings, and Detective's results establish different facts about each reply.
 The receiver line keeps its public declaration, checks ordered experiments, and passes the checked
@@ -270,9 +263,9 @@ In DocStore's worked histories the original expiry is 10 and restoration occurs 
 2 and 7 give restored expiries of 28 and 23 respectively. A read at 25 should see the first document
 and miss the second. Keeping the original expiry makes both miss. Restarting the full lifetime
 makes both live. Each wrong policy can agree with one supplied history, and the pair settles both.
-The retained histories need the reason they separate those policies. A later writer should receive
+The retained histories carry the reason they separate those policies. A successor can receive
 the clock binding and the actual contradiction together, with the originating requirement still
-inspectable. [DocStore brief and histories](../experiments/corpus-20261128-wave11-retest-3dfaf97/runs/05-doc-store-L4/raw/inputs/brief.txt)
+inspectable.
 
 ### Wire contract
 
@@ -285,120 +278,22 @@ The existing `build` receiver path accepts optional `interface.state_bindings`, 
 - The controller records the confirmed contract before writing. It uses selected separating histories as ordinary checks. Every compiled target case remains eligible for checking even if it covers no rival. Append validated histories through the ordinary receiver compiler and observer, preserving prior examples, exact expectation identity, and stable case correspondence. The writer receives a compact relation with the same binding ID that appears in inquiry and repair. Record variant standing, source span, obligation identity, and exact observation basis. An existing literal history with a conflicting target is a contract refusal.
 - Existing receiver inquiry can extend the combined basis and preserves checked obligations. A worked example and a separating history may share one execution when their calls and expectations agree and the record preserves both warrants. A new operator earns a place when two grounded obligations collapse under the current representation and an allowed experiment separates them.
 
-### Acceptance
-
-- Use the same wire terms and operator in DocStore and nested transactions. Vary capture time and scope. Preserve typed equality, reject an out-of-scope or ill-typed alternative, and account for equal predictions.
-- Drive the normal receiver build with an invalid historical-state realization and a corrected reply. Check the first request, the exact contradiction, the next request, and the selected source. Preserve earlier passes. Malformed or foreign evidence and model disagreement fail at their own boundaries.
-- Run the focused receiver tests and repository gate. Record exact source, input and observer identities, checked behavior, gate, and residuals. Scripted or withheld replies establish controller wiring and measured behavior. A live model claim requires its own run.
-
 ## Build specification
 
-**Pass brief.** Given confirmed module, receiver, or project intent in the supported language,
-Uroboros can hold rival readings and constructions, propagate supported consequences, choose a
-separating observation, and make the next scoped construction or repair decision from that
-observation. An operator works on contracts with the same abstract relations even when their
-methods, examples, and Python implementations differ. The public command records what the
-controller computed, what Python observed, and what remains open. The code writer fills the
-resulting task. The evaluator must make the same decision with model access disabled once its
-inputs, implementation hypotheses, and authoritative evidence are supplied.
+| Implemented owner | Responsibility and production consumer |
+|---|---|
+| `semantics/relational_contract.py` and `relational_eval.py` | Validate typed finite contracts and evaluate definitions, predicates and queries with explicit bounds and standing. |
+| `semantics/semantic_operators.py` | Generate typed changes at declared sites and identify unsupported, inapplicable or bounded variants. |
+| `harness/semantic_contract.py` and `semantic_synthesis.py` | Bind authority and public scope, and ground declared action dependencies to legal finite receiver probes. |
+| `harness/receiver_semantic_authoring.py` | For the opt-in prose receiver route, validate source-linked proposals and record independent confirmation or a scoped refusal. |
+| `harness/semantic_questions.py` and `semantic_epoch.py` | Compare permissible outcomes, use attested source observations to reduce the relevant alternatives, and record the warranted next action under the applicable basis. |
+| `harness/receiver_semantic.py` and `interface_build.py` | Lower selected receiver probes to real public histories. Bind each observed point to its exact source and history, apply the checked transition and send the scoped consequence into construction. |
+| `harness/semantic_public.py`, `line.py`, and `module_project.py` | Lower supported checks into the direct module line and observe the assembled project callable. Revalidate the project observation on checkpoint restore. |
+| `scripts/semantic_arc.py` and `record_run.py` | Preserve grounding, planned question, observation and subsequent action in verified version 3 run records. |
 
-The initial ground is the state-reference implementation and its [architecture record](ARCHITECTURE.md#receiver-state-references).
-Its finite forward compiler already creates separating histories from declared alternatives and
-propagates a checked contradiction into the actual writer request. It has no general
-parameterized relation definitions, shared partial-binding evaluator, dynamic semantic witness
-search, or common epoch state across the three controllers. The existing point-level,
-receiver, and project learning paths already supply observations and admissible decisions.
-Their exact checked behavior forms the migration baseline. The work below generalizes those
-producers and consumers through one evaluator and compatible adapters.
-
-### Contract and evidence boundaries
-
-**Canonical contract.** A proposed `semantic.contract/1` value has a contract ID and version,
-scope and imported obligations, declared sorts and domains, roles, named relation definitions,
-committed obligations and provenance, and allowed observation modes. A role has a stable
-binder within its lexical owner. A state projection additionally binds the receiver or region,
-event reference, and before/after phase. Exact data types and role identity are independent.
-Capture time and restore time may have the same time sort while naming different events.
-Durations and timestamps have different roles in the operations that combine them. A versioned
-constructor or compatibility check must encode that distinction before any substitution.
-
-A definition declares its formal parameters and typed body. First bodies use exact typed
-equality, ordered comparisons, supported arithmetic, Boolean composition and guards, explicit
-finite-domain quantification, and transition composition. A transition binds pre-state,
-event/arguments, typed outcome and post-state, including explicitly preserved projections.
-An observation plan refers to public calls and declared channels. It can bind an opaque handle
-returned by an authorized call and use it in a later permitted action. The handle's internal
-representation remains local to the observer. Imports use explicit role mappings and retain
-the qualification of the imported claim. Cites, rendered labels, and display order remain
-available for explanations. Scope-resolved semantic identity and the digest of the exact
-supplied evidence remain available separately.
-
-**Version space.** Each record distinguishes a reading, a proposed design, and a Python
-construction. A reading is an assignment of commitments on one contract basis. A design can
-make additional explicit choices while leaving public intent fixed. A construction is a typed
-AST assignment or source revision with an exact identity. A candidate can be consistent with
-several readings. The controller retains the dependency links between these objects and the
-claims that judge them. Enumeration scope and open cells are recorded. More than one authorized
-outcome under a single contract can leave the implementation a choice even after meaning is
-settled.
-
-**Supports.** An admitted fact identifies its authority and the revision to which it applies.
-A derived fact references its rule, grounded role substitutions, and the exact supporting
-premises. An observation references the source, observer, executable context, and typed outcome.
-A contradiction adds the deciding obligation and relevant dependencies. A cached derivation
-must continue to have a valid support; if one support disappears, independently supported
-consequences survive. Replay re-derives or revalidates affected consequences on changed
-ground. A recorded experiment on a discarded branch remains an experiment on that branch.
-
-**Decisions.** The evaluator can determine an obligation, contradict it, or leave it open.
-The receipt further distinguishes missing or unbound premises, an unsupported direction,
-inconsistent premises, an unavailable observer, an unreached assertion, and a resource bound.
-A complete finite search may also establish that no variant, witness, or satisfying assignment
-exists within its enumerated space. These codes cannot collapse at the action boundary.
-An unreached assertion changes the next step differently from an observed wrong value.
-A sound subset of implications may remain useful when another query stops at a bound.
-
-For a supported finite logical query, the evaluator can check the admitted premises with the
-query and with its explicit negation. Entailment requires a feasible premise basis and a
-decided absence of a countermodel. Refutation requires the corresponding absence on the
-positive side. Feasible models on both sides establish an open distinction. A contradiction
-in the premises or a bound that prevents a decision travels with its own code. Use cheaper
-sound propagation when it settles the same question. The scheduler acts on the named
-result and its warrant. Enumeration is available only under its declared bounds.
-
-### Modules and production handoffs
-
-The paths in the **Proposed owner** column are implementation assignments. Freeze the signatures,
-codes, and dependency direction in module docstrings and executable fixtures before parallel
-work. Existing named owners are the migration seams. Any extraction of an existing canonical
-computation has one owner and preserves all its callers.
-
-| Proposed owner | Frozen responsibility and interface sketch | Existing producers and consumers |
-|---|---|---|
-| **`semantics/relational_contract.py`** | `validate(document) -> ContractResult`, `instantiate(definition, role_map, scope) -> Instantiation`. Immutable typed terms, definitions, scope and phase checks, capture-free role mappings, semantic and exact identities, citation refs. No I/O or mutation-policy code. | Use `semantics/predicates.py` and `claims.py` where their types already express the right distinction. Confirmed input comes through existing module and receiver authoring. Treat unsupported legacy predicates as explicit residuals at the adapter. |
-| **`semantics/relational_eval.py`** | `evaluate(contract, facts, query, limits) -> Determination`. Check typed structural bindings, propagate registered relations, and run the bounded finite solver where required. Return named standing, partial bindings, support DAG, residuals, and consumed bounds. Keep rule modes explicit. A worklist reevaluates affected relations when a binding, fact, or support changes. | The pure layer is shared by all controllers. Keep the applicable confirmed premise deciders in authority. This computes consequences of admitted typed commitments and facts. It does not admit candidate behavior or silently replace `harness/premises.py`. |
-| **`semantics/semantic_operators.py`** | `generate(contract, policy, sites, limits) -> VariantFamily`. Typed registry for applicability and one-site change, canonical variant identity, and explicit enumerated scope. Return a named result for malformed, inapplicable, contradictory, and bounded cases. Each record carries the changed commitment and a declarative separator shape. | Migrate reference substitution from `state_bindings.compile_bindings` behind the existing version-one wire adapter. Preserve its occurrence-level meaning and witness order where promised. A named relation becomes a new explicit site when its dependent uses are wired. |
-| **`harness/semantic_contract.py`** | `seat(confirmed_input, declarations, supplied_policy) -> SeatedContract`. Translate previously confirmed declarations and bindings, retain source authority, and attach candidate-reading records without promoting proposals. Reuse the same identity for construction, checked observations, and resume. | `authoring` and `contract.play` on the module line, `state_binding_authoring` and `interface_build.run` on the receiver line, and the confirmed parent in `module_project`. Existing forms remain usable throughout migration. |
-| **`harness/semantic_questions.py`** | `plan(seated, family, epoch, limits) -> QuestionPlan`. Obtain admissible histories and membership queries from operator obligations. Compute predictions under the same basis, record known separations, and select the next live separator with deterministic ties. Use minimum cover where measured and bounds where needed. Emits executable plans through existing observer adapters or a typed intent hand-back when the missing authority is intent. | Reuse `learning_questions`, `receiver_specification`, and `project_design_learning` separation and cover logic. Use the existing sandbox and `state_contract` validation. Migrate `receiver_inquiry`'s FIFO rule only after parity of warrant and tested history. LeaseLocker-style writes to returned views require a checked receiver observer mode, with explicit handles and action bounds. |
-| **`harness/semantic_epoch.py`** | `advance(epoch, event, seated, limits) -> EpochDecision`. The pure controller applies the support rules, revalidates relevant retained evidence, recomputes the open distinctions, and emits a named next action with cause and scope. Its receipt references the incumbent, each considered alternative, the transition, and the observation/contract basis. It contains no model call, file operation, or delivery side effect. | Compose the evidence already in `revision_evidence`, `interface_transition`, and `project_design_learning`. Use `learning` for retained observations, with destination judgment. Production routing consumes the decision through `line.execute_line`, `interface_build.run`, and `module_project.run`. |
-
-Observer adapters stay with the existing runtime. They execute a public history, invoke allowed
-tools through their ordinary entry points, and return source-bound observations. Each output
-schema must identify who can measure that channel and what an unavailable measurement means.
-The compiler knows syntax and structural obligations. Python knows the observed computation.
-The premises own meaning within their declared scope. Detective and Wesker own the standing
-of their measured implementation certificate. An optional taste receipt can guide compatible
-design choices. Delivery remains with admission. The controller composes those scoped
-decisions without allowing any one instrument to speak for the rest.
-
-The production flow is **seat → instantiate and propagate → select a construction or question →
-observe → judge and compare → advance**. Authoring can involve a proposal and independent
-review. Initial construction carries the settled operation, dependent commitments, and open
-cells. Inquiry runs while its result can still change the next move. If a premise determines
-a safe construction, the existing source-to-candidate bridge can render it and submit it
-through the normal gate. For other work, the writer receives only the permitted scope and
-the evidence needed to fill it. The compact request and the audit record are projections of
-the same checked object. The exact source, basis, and observer remain recoverable.
+The [case specification](THEORY_OF_THE_CASE_INTENT_AND_COMMUNICATION.md#build-specification)
+defines what the initial construction and successor repair must communicate.
+The [engineering contract](PROFESSIONAL_CODING.md) defines change verification.
 
 ### Next-move rules
 
@@ -420,102 +315,7 @@ can exclude an implementation. The current corpus and retained-rule layers can r
 experience. The later structural strategy learner has a separate build and consumes those
 records after this loop can produce them reliably. [Reusable distinctions and run records](LEARNING_LAYER.md)
 
-### Build order, work ownership, and gates
-
-1. **Freeze the baseline and the seams.** Record the repository and compatible Detective/Wesker
-   identities, the installed public commands, and the existing scripted and withheld artifacts.
-   Map the production callers before changing a symbol, including the module, receiver, and
-   project variants. Freeze a tiny canonical contract, the per-layer API and codes, and one
-   exact expected receipt for each decision boundary. Save the replay inputs before changes.
-   The acceptance fixtures must supply their own intent and hide later writer replies and
-   grader answers from the controller.
-2. **Build and pin the pure language.** Implement the canonical contract and evaluator.
-   Use simple typed equality/unification, bounded arithmetic modes, guarded finite-domain
-   reasoning, and ordered transition composition. Test partial binding, fresh scope on
-   repeated rule application, type and clock-role separation, cycles, conflicting premises,
-   repeated evidence, loss of the last support, and a supported consequence with an
-   independent surviving justification. Check entailment and absence under explicit complete
-   finite bounds. Gate the pure change with its documentation.
-3. **Compile and exercise the operator families.** Start with the existing receiver substitution
-   lifted through the adapter. Prove fixture parity at occurrence scope. Add named-relation
-   scope and show a single changed clock propagating to multiple reads. Add each remaining
-   family with separately stated applicability, variant identity, witnessing rule and two-sign
-   tests. Bound composed variants and report unseparated, proven equivalent, unsupported and
-   unmeasured cases. Check legal plural outcomes and the any-feasible versus optimum case.
-   Reuse the cover solver. Where the family is finite and complete, verify the result against
-   independent exhaustive enumeration on small fixtures.
-4. **Make questions and revisions executable on the receiver path.** Feed the same checked
-   operator object into the first request, the question planner, the sandbox and the next
-   actual construction request. Reuse the receiver's existing coverage and transition gates.
-   Replay DocStore and nested transactions with later answers withheld, then add LeaseLocker
-   and a second task with an independent mutable view. Check that an output-handle witness
-   can distinguish shared from independent state. Exercise an initially broken constructor,
-   a mixed repair with a protected earlier obligation, and FIFO retry without a scheduler-specific
-   operator. Record the exact action and its basis, including when no question has a warrant.
-5. **Connect the ordinary module and project controllers.** Drive the postcard operand-role
-   repair through `build` and `line` with the answer withheld. Drive a multi-module brief
-   where an observed public disagreement reopens a helper, preserves placement and public
-   signature, and changes the next action on the retained parent contract. Verify that a
-   supported consequence crosses declared interfaces, stops at unsupported ones, and is
-   revalidated on checkpoint restore with inference disabled. Port legacy producers only
-   after their checked behavior and named refusals agree on the baseline fixtures.
-6. **Check the production claim.** Require the public-entry-point runs, focused lint and type
-   checks, and `scripts/ci_local.sh` on the exact tree for each reviewable change. Verify
-   compatible prior inputs and adversarial cases, including malformed claims, omitted
-   supports, wrong revisions, unknowns, and exhausted bounds. Preserve full receipts
-   for source and observable identities, candidate transitions, classified effects,
-   selected actions, actual writer requests, and any limits. A subsequent live 4B comparison
-   uses independently checked fresh examples and an unchanged control. Its question is
-   whether propagation leads to a useful different move and preserves intended behavior.
-   Record resource cost separately from that behavior verdict.
-
-After interface freeze, the contract/evaluator, operator families, and question planner can
-be built by API workers on their assigned modules with conformance fixtures. The operator
-and question lanes share frozen types; they cannot privately change the common wire format.
-The epoch reducer can be developed against supplied producer receipts. Integrate one
-production path at a time while independent sub-agents check callers, authority invariants,
-and withheld replays. Keep the theory and assessed build boundaries in this record.
-Follow the [professional coding and performance engineering discipline](../../../Projects/rohan-vinaik.github.io/papers/Core%20Documents/LLM_WORKFLOW/PROFESSIONAL_CODING_PERFORMANCE_ENGINEERING.md)
-and the repository's exact-tree gate. Update the architecture's execution status when a stage
-actually passes. A green compiler test, a passing generated program, a scripted replay, and
-an autonomous live build each establish a different claim.
-
-### Completion boundary
-
-A complete operator universe names the contract language version, declared role and
-effect domains, covered generators and composition bounds, and the observation modes.
-For each applicable operator in that scope, the build can generate the governed alternatives,
-test their observable distinction or state the reason it remains open, and feed the result
-into a production decision. Finite exactness is a statement about this declared family.
-Unknown, unexpressible, and unmeasured cases survive as residuals. A new covered distinction
-changes the policy version and invalidates unsupported reuse of older completeness claims.
-
-Completion of the semantic computer also requires the loop to make its next decision about
-an unfamiliar case using those same objects and rules. A replay must show that a changed
-warrant, a fork that loses a prerequisite, or a checked contradiction changes the actual
-next action without a later model answer. The writer can be removed from that experiment
-while the reasoning still runs. A real local writer must separately demonstrate that it
-can realize the resulting tasks to the supported behavior and admission gates.
-
-## Frozen first implementation
-
-This is the first implemented slice of the build spec. The acceptance values for
-[the lifetime experiment](../tests/fixtures/semantic_evaluator.json) and
-[the permission question](../tests/fixtures/semantic_permission.json) are authored
-independently of the evaluator. The first slice uses finite domains, explicit operator sites,
-and explicit observation plans. It grounds predictions and can choose among those plans before
-Python is written. Further automatic synthesis of histories, general proof search, and a
-returned-object mutation observer extend this boundary in later stages.
-
-The receiver uses the shared epoch from its first authorized semantic observation. The
-ordinary module and multi-module project paths translate already checked point evidence into
-that same transition reducer. They retain their existing premises and independent grading.
-The [receiver acceptance](../tests/test_semantic_receiver.py) uses no writer result to decide
-that a repair is needed. The [postcard replay](../tests/test_revision_evidence.py) and
-[project replay](../tests/test_project_checked_transition.py) check the actual next request and
-restore boundary through their established controllers.
-
-### Shared wire and interfaces
+## Shared wire and interfaces
 
 - A `semantic.contract/1` document has exactly `format, id, roles, definitions, obligations`.
   `roles` maps identifiers to `{"sort": STRING, "domain": [TYPED_LITERAL, ...]}`. Sort names
@@ -585,8 +385,9 @@ restore boundary through their established controllers.
 
 `seat(confirmed_input, declarations, supplied_policy) -> dict` takes
 `{"contract": DOCUMENT, "authority": {"kind": "authored", "source": STRING},
-"probes": [PROBE, ...]}`. The first policy accepts this explicit source of authority.
-Legacy independently reviewed inputs keep their existing route and evidence.
+"probes": [PROBE, ...]}`. An authored frame supplies this explicit authority. The opt-in reviewed receiver route
+retains author and reviewer evidence in its authoring receipt and binds the confirmed
+frame through the same seat.
 `declarations` maps allowed callable names to signature text and may be empty for pure intent
 queries. A ready record contains `code: "semantic_seat:ready"`, `validated`, `basis`,
 `authority`, `declarations`, `probes`, `policy`. It binds the exact validated contract,
@@ -609,7 +410,7 @@ decided allowed outcomes. A difference with overlapping allowed outcomes contrib
 explicit intent probe's membership question. It supplies no executable cover. The planner
 preserves the original probe's mode and execution descriptor.
 
-`plan(seated, family, epoch, limits) -> dict` takes the ready seat, the generated family,
+`plan(seated, family, epoch, limits=None, *, receiver=None) -> dict` takes the ready seat, the generated family,
 and an epoch containing at least `asked: [PROBE_ID, ...]`. Limits supply an optional
 `probes` cap (default 32) and evaluator limits. The output has `code, basis, comparisons,
 selected, coverage, residuals`. Codes use `semantic_questions:ready`, `open`, `bounded`,
@@ -619,18 +420,22 @@ or `invalid`. A comparison records `probe`, `target`, `rivals` (by variant ID), 
 (probe IDs). Measure the remaining available plans against known separated variants and keep
 the uncovered or unknown variants in the residual. `selected` is `None` or an original probe descriptor
 augmented by `expected` (the exact singleton when applicable), `separates`, and `basis`.
-Choose the remaining plan with greatest known live variant coverage, preserving declaration
-order for ties. The plan classifies executable observation versus intent question through its
+Without a repair context, choose the probe with greatest known variant coverage,
+with declaration order for ties. With checked receiver context, the plan can also carry
+`behavioral_residual` for the exact source and observer. Repair-time selection ranks
+applicable unmeasured questions by their remaining distinctions and records the warrant
+in `receiver_question`. The plan classifies executable observation versus intent question through its
 mode; a runtime experiment cannot answer an unresolved permission question. Exhaustion,
 insufficient evidence, and an incompatible basis have named dispositions.
 
 `advance(epoch, event, seated, limits) -> dict` returns `{"code", "action", "epoch", "evidence"}`.
 An epoch contains `basis`, `incumbent` (null or a checked observation snapshot),
-`asked` (probe IDs), and `history` (signed transitions). An initial empty epoch can be
+`asked` (probe IDs), and `history` (digest-chained transitions). An initial empty epoch can be
 `None`. An event has exact seat `basis` and either `{"kind":"question", "plan": PLAN, ...}`
 or `{"kind":"checked", "observation": SNAPSHOT, ...}`. A snapshot contains
 `source` (exact source digest), `observer` (frozen measurement identity), and `rows`
-(unique `{"id","standing","kind"}` plus optional `witness`). Standing is
+(unique `{"id","standing","kind"}` plus optional `witness`). A compatible receiver
+snapshot may also carry checked public points on its attested execution basis. Standing is
 `passed`, `contradicted`, `unreached`, or `unavailable`. Kind is `prerequisite` or
 `behavior`. A `witness` is a structured observation and deciding obligation from that
 measurement. Selection consumes only compatible checked observations. Action is one of
@@ -655,13 +460,14 @@ checked evidence through the same reducer without fabricating an authored contra
 It cannot process a question event. Its action remains scoped to the supplied checked
 rows, and gives no independent authority for a release.
 
-## Completing the production paths
+## Production paths
 
-This stage retains the contract and epoch wire. The remaining production connections are
-bounded synthesis of public histories, later actions on returned values, and the public
-module and project consumers. Each uses the existing contract authority, planner, and observer
-or admission instrument. Run focused checks during parallel work and run the single full
-repository gate after integration and review.
+Framed receiver and module input can include an authored semantic frame. On
+a prose brief with a supplied interface, `build --derive-receiver-semantics`
+requests a source-linked finite frame and a fresh local review. A compiler
+or review refusal leaves its own hand-back. Support is bounded by the
+declared roles, term and action languages, and available public observer.
+[Operating syntax](CODING.md#build-an-implementation-of-a-supplied-class)
 
 ### Synthesize receiver histories
 
@@ -678,8 +484,8 @@ observer checks those outcomes along with the terminal result derived by the pla
 Argument terms are exact `literal` or bound `ref` leaves. `construct` is the original
 literal history constructor, if needed.
 
-Compute the dependency closure of the observed call, reject cycles and unknown dependencies,
-and order it topologically with declared-order ties. Ground the arguments on the finite
+The synthesizer computes the dependency closure of the observed call, rejects cycles and
+unknown dependencies, and orders it topologically with declared-order ties. Ground the arguments on the finite
 role assignments. Every guard on that closure must be entailed by the target contract
 under the chosen binding. A refuted guard rules out that history. Open, invalid, or bounded
 answers keep a named residual, and cannot authorize an experiment. Stable probe IDs include
@@ -734,21 +540,6 @@ An arbitrary `replace_relation` still requires explicit alternatives. Every gene
 goes through the same typed site and whole-contract validation, identity, and bound used
 for an authored alternative. Derivation of rivals grants no authority to change intent.
 
-### Acceptance for these connections
-
-- Synthesized histories for DocStore must produce the authored early and late capture
-  contrast without any concrete input histories supplied to semantic inquiry. The
-  same-source control does not have to answer the new demand. Confirm which route the
-  actual controller takes before supplying another writer reply.
-- An independent and a shared returned view should agree on the first read. Measure
-  a write through the captured result and a subsequent public read. The selected
-  observation must distinguish them under the same authority and route repair of the
-  contradicted source. Reject an unbound handle, unsafe action, and foreign provenance.
-- For module and project, show a supported authored probe reaches a real check.
-  Demonstrate a contradiction, a correct candidate, and an unavailable or otherwise
-  unresolved probe. Restore a checked project without inference and refuse a changed
-  semantic frame. Preserve the established routes when the frame is absent.
-
 ### Use checked transitions to reduce the receiver's alternatives
 
 The target contract and the explanation of a candidate's behavior have different
@@ -798,21 +589,19 @@ answer-withheld replay. Apply the same acceptance to another relation, such as w
 state a nested rollback reveals. Keep independent delivery evidence and later
 corpus-driven learning on their existing paths.
 
-### Continue the acceptance plan
+## Acceptance and limits
 
-Use the eleven-run corpus to locate where the current representation or observer leaves a
-distinction open. Keep the operator and its applicability general. Retain an answer-withheld
-replay whenever a newly accepted observation is expected to change the next controller action.
+An exactness claim names the contract version, declared operator family,
+applicable domain and observation modes. Unsupported, unmeasured and
+unseparated cases remain in the residual. An answer-withheld replay can check
+that an applicable observation changes the actual next action before another
+writer responds. A fresh local run tests the writer's application of the
+handoff. Keep those determinations and independent acceptance distinct.
 
-| Remaining acceptance | Separating evidence and next move |
-|---|---|
-| Nested transaction state | Observe a read after rolling back the inner transaction. Give the committed store, outer transaction and inner transaction distinct observable values. The authorized state reference determines which value the read must reveal. Trace the scoped repair and check that outer rollback still works. |
-| Lease occurrence identity | Issue two occurrences with equal public key values. An action warranted by the first must have the stated effect on that occurrence and preserve the second. Keep the occurrence binding across the history and observe the effect through the public API. |
-| Feasibility and ranked choice | Give two feasible placements with different costs and at least one infeasible placement. Observe which values the contract permits when it requires feasibility and which remain when it requires an optimum. Carry the premise and the actual observed placement into the next decision. |
-| Live production use | On a fresh brief, save the original contract, the chosen question, its observed answer, the actual 4B request that consumes it and the checked response. Grade the selected source independently. An offline replay can isolate the controller's effect with later replies withheld. |
-
-Widen the evaluator or observation language only where a case locates the missing distinction.
-Keep measured observer limits separate from type, compiler and writer failures. Use fresh
-destinations to test whether a retained distinction or a proposed strategy changes a useful
-decision. Broader project composition and the corpus-driven structural learner have separate
-acceptance plans. [Reach goals](ARCHITECTURE.md#reach-goals)
+Receiver acceptance covers a checked shelf transition, an inapplicable-history
+control, state-relative nested rollback, and the reviewed-prose entrance.
+The remaining breadth questions concern which public protocols and distinctions
+need further coverage, such as identity of equal-valued occurrences and
+feasibility versus ranked choice in other problem families. Extend the
+language only when a case distinguishes requirements that the current
+representation treats alike. [Evidence index](BUILD_HISTORY.md#evidence-index) · [Reach goals](ARCHITECTURE.md#reach-goals)

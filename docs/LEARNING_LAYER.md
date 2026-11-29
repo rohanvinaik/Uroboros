@@ -1,119 +1,88 @@
 # Reusable distinctions and residual-directed questions
 
-## Recording a project as a learning trajectory
-
-A corpus example begins with a decision the system faced. Keep the confirmed specification, selected source, available observations and admitted alternatives at that instant. Keep the actual successor request and reply, the candidate it produced, the independent observations on that candidate and the decision to keep or undo its changes. The evidence for exposing a distinction is the wire request. The evidence for resolving one is the new observation on the applicable basis. A qualified resemblance between tasks licenses asking a question on the recipient. Its answer still belongs to the recipient's contract.
-
-The collection workflow packages an ordinary run directory as a portable, content-verified JSON record. [Capture, verify and reconstruct a decision](#operator-protocol-for-corpus-collection) The workloads are a multi-module project with nested line rounds, a supplied-class build with retries, and an interrupted run. Preserve all native artifacts, including unsuccessful branches, original inputs, tool faults, unanswered questions, actual budgets, confirmations and external grades. Index each native decision at its own scope. A missing receipt has its own standing. The recorder may operate after a run and must never execute a candidate or use later grades as writer context. Verify relocation, missing bytes, changed bytes, and first-to-next-attempt linkage. The gate is the project's exact-tree local CI.
-
-Stage 17, planned before implementation on 2026-11-12. The owner's request is:
-
-> Continue. Implement the learning layer: retain resolved distinctions as reusable constraints, propagate them across the project, and use them to choose useful next questions. Keep the theory and design docs updated.
-
-The instrument is the SSL thesis and its substrate-grounded Socratic mechanism; the specimen is Uroboros's production learning path. This stage implements a bounded mechanism, not a claim that arbitrary programs have a finite enumerable version space.
-
-| Obligation | Kind and scope | Falsifier / test |
-|---|---|---|
-| Resolved distinctions constrain further implementations | Engineering contract, observable behavior at retained points | An unseen violating implementation survives application of an applicable constraint |
-| Transfer preserves authority | Engineering contract, all declared project units | A source observation eliminates a destination candidate without that destination's confirmed premises contradicting its actual behavior |
-| Questions distinguish live alternatives | Engineering contract, explicitly enumerated families | A repeated or nondiscriminating question outranks an available distinguishing question |
-| Failure can create progress | Engineering interpretation tested at public entry | A retained contradiction affects neither later generation nor candidate admission |
+This layer retains a distinction when Uroboros has grounds to use it.
+The [thesis](THESIS.md) explains the learning trajectory. The
+[architecture](ARCHITECTURE.md) identifies the current production routes.
+Campaign observations and test counts live in the [evidence index](BUILD_HISTORY.md#evidence-index).
 
 ## Authority and representation
 
-The existing premise deciders own intent. The existing inquiry worker owns bounded execution. Typed reply identity remains `repair.candidate_key`; Python equality remains Python equality. No learned JSON equality operation replaces either.
+A retained rule records a typed argument-role frame, a literal input point, source
+contract and function provenance, and the confirmed premise judgment that resolved
+it. Different implementations can fail the same distinction. A Python equality
+relation, a typed reply identity and a contract judgment keep separate identities.
 
-A retained rule has an immutable content identity, a typed argument-role frame, a literal input point, source contract/function provenance and the exact premise judgment that resolved it. The rule applies to the similarity class of implementations observed at that point, not to every input because one example succeeded. Its operational predicate is: a candidate's behavior at the mapped point must not contradict the destination's confirmed premises. A different body producing a different wrong value can therefore be eliminated without having been rejected before.
+When a retained point maps to another unit, use the destination's own declarations,
+domain, dependencies and confirmed premises. Observe the new candidate there.
+A contradiction from those premises can eliminate that candidate. Unknown,
+outside-domain, conflicting and unavailable observations leave it open.
+A changed source, observer, authority or dependency requires a fresh basis.
 
-Argument positions and declared types supply candidate mappings, not semantic authority. Each destination rechecks its own domain and confirmed premises, including its premise dependencies. The source's expected value is never copied as the destination's intended value. Unknown, outside-domain, conflicting, malformed and unobserved cases remove nothing. Persistent memory supplies reusable questions and provenance; it cannot grant itself correctness authority. Changed premises, dependencies or runtime require fresh application, not replay of old eliminations.
+## Production responsibilities
 
-## Frozen production responsibilities
+| Producer or consumer | What it owns |
+|---|---|
+| Module line and inquiry | Retain eligible decided witnesses from the junction, repair and bounded experiments. Recheck applicable retained points on eligible constructions before the next choice. A compatible observed construction can be translated into a normal open cell and checked there. |
+| `uroboros learn` | Read a declared unit manifest, share checked rules, reapply newly retained distinctions to earlier units and return the final ledger and open questions. `--question-budget` bounds the project operation. |
+| Receiver build | Observe exact ordered public histories. Compare candidate and incumbent under matching obligations. Use finite subpatch experiments or an authorized semantic frame to decide what should be observed or repaired next. |
+| Prose project controller | Compare compatible public alternatives while protecting the confirmed parent. Carry justified design exclusions into a next proposal or scoped repair, and revalidate the recorded basis on restore. |
+| Run recorder | Index native inputs, observations, transitions, actual writer requests and delivery. Keep the question view independent of its answer and any external grade. |
 
-- `harness.learning` owns validated persistent memory, resolved-witness retention, literal argument-role mapping, bounded candidate observation through inquiry, and application through `premises.decide_records`.
-- `harness.learning_questions` owns bounded finite-reply enumeration, measured candidate partitions, deterministic next-question selection, and propagation across a declared mapping of project units. Correlated whole assignments stay whole. Unknown observations never become an output bucket that licenses elimination.
-- `contract.play` consumes learning before generation and checks a new fill against retained constraints before Detective. The narrowed reply schema and explicit learned guidance reach the real writer request. A learned contradiction is routed as code repair; unresolved learning never becomes certification.
-- `line.execute_line` owns learning persistence and retains resolved junction distinctions. A restored ledger works across runs and modules. `build` passes the same controls to the line.
-- `harness.inquiry_learning.Session` applies that ledger through the existing source selector and `learning.check` between inquiry selections. Fresh contradictions prune the identified construction and show its source, input, observation and deciding destination premise to the next selection. Checks and exclusions last only for that invocation; restored facts are freshly checked. The line retains these rejections in ordinary repair memory and preserves final learning and admission checks. Unknowns exclude nothing, and the inquiry budget is unchanged.
-- A public project-learning command reads an explicit manifest of contract paths, applies shared constraints across all units, selects bounded questions, and writes the resulting ledger and per-unit evidence. Ordinary `line` consumes that ledger. No undeclared directory crawl silently expands project scope.
-
-The reissue path also retains eligible **base-test observations**. A failing pytest assertion identifies a call to investigate. The line binds the writer's typed assignment to the measured contract, observes the literal call in the bounded runtime, and supplies the observation to the confirmed premise decider. A resolved point records the source contract, candidate, round, test and deciding premise. Its rule becomes available to the next play and can be restored in a later line. A failed import, an unobserved call, a changed basis, an unresolved premise and a repeated reply each have different consequences. None supplies a reusable behavioral exclusion on its own.
-
-On a destination the point selects a question to ask of the new candidate. A fresh execution and the destination's own premises determine whether the answer excludes that candidate. For example, the same input of one can discriminate over-allocation in the postcard problem and a missing multiplication in the packing problem, even though the two required outputs differ. The source rule does not prescribe either a Python edit or the destination's answer. The [serial learning acceptance conditions](THEORY_OF_THE_CASE_INTENT_AND_COMMUNICATION.md#serial-learning-acceptance-for-steps-2-5-and-7) distinguish this point-level mechanism from a derivation covering an entire branch.
-
-The component docstrings freeze exact Python interfaces before their implementation. New code reuses existing AST filling/rendering, premise judgment, sandbox and candidate identity. It does not add a second judge or relax admission, taste, or certificate qualifications.
-
-The inquiry check precedes the next choice because a counterexample delivered only after all selections cannot guide a revision. Full checks remain separate from compiler facts and tool refusals; compact feedback is a projection, never restored authority. [Architecture 23o](ARCHITECTURE.md#23o-counterexamples-inside-the-remaining-inquiry-budget-implemented-gate-passed) owns this later integration and its recorded-source replay. Live productive revision and adaptive next-question benefit remain separate measurements.
-
-The compact `construct` inquiry route addresses the preceding feasibility boundary: source fragments fill the current holes through the compiler-owned scaffold, then the same session checks the resulting proposal immediately. Exact expression-scaffold extraction and whole-body local mapping preserve the construction's constraints. A fresh construction warrant may reference an older unchanged compile fact without inheriting its old contract authority. Pure representation refusals prune only exact fragment tuples and never enter the behavioral ledger. [Architecture 23q](ARCHITECTURE.md#23q-stable-bookkeeping-and-early-checkable-constructions-closed) owns this integration, deterministic replay and subsequent live evidence.
-
-`Session.exclusions(report)` now reselects recorded representations under the current contract and maps them to this invocation's freshly contradicted typed replies. Inquiry merges its exact operation/source pairs and complete construct tuples into the actual next request schema. Changing a claim or revision label cannot reopen that source; different execute calls and unrecorded source variants remain available. Full mappings are recorded separately as `behavior_exclusions`, never as compiler facts or static observer constraints. Inherited repair exclusions still guard candidate selection; they do not acquire fresh behavioral authority from a saved summary. Unknown checks produce no decoding exclusion. [Architecture 23r](ARCHITECTURE.md#23r-exclusions-scaffold-applicability-and-measurement-ownership-closed) owns verification and the subsequent live probe.
+`line`, `build` and `project` can accept a scoped ledger through
+`--learning-memory`. The [coding runbook](CODING.md#reuse-distinctions-across-a-project)
+shows the explicit `learn` manifest and how to read its receipt.
 
 ## Question policy
 
-Candidate hypotheses come from a bounded complete finite reply family, or an explicit supplied alternative set. Potential inputs come from literal intent-test calls and retained diagnostic points. Candidate execution predicts the observable partition; the question asks which behaviors the confirmed premises permit at that input. The next question maximizes separated pairs among currently live, successfully observed candidates, with deterministic ties. After each answer the partition is recomputed over survivors. Coverage is the measured finite partition only, never an estimated universal semantic amplification factor.
-
-Retain completed resolutions, propagate them across the declared project, and apply newly learned constraints to previously visited units before returning. Exhausted bounds, unsupported execution grammar, property silence, and no distinguishing point are named residuals. Open AST spaces still receive retained constraints and check every proposed fill; absence of an enumerable family is not an empty space.
-
-The supplied-interface build can ask a construction question about a rejected mixed edit. Its finite family consists of the proper subsets the existing method checker can reconstruct on the selected baseline. The comparison basis binds the receiver contract, observer and test inventory. The retained result of each measured alternative applies to that exact source on that basis. A successfully observed subset that preserves prior passes and settles an open obligation can become the next incumbent. If a prior pass becomes unobserved, the writer is directed to restore the conditions for checking it. When fresh evidence establishes a regression, the writer receives the behavior-repair instruction. Further questions can reuse these scoped results. Related projects may use the pattern to propose an experiment, with their own execution and premises establishing applicability.
+- **Finite writer alternatives.** Where an executable family is given, group
+  distinct typed outcomes by possible input. The planner can select from the
+  smallest measured separating suite when known. If search is bounded, report the
+  applicable lower and upper bounds. Apply the destination's premise judgment
+  before removing a candidate. Recompute over the survivors. Open AST choices
+  can still be checked against retained points as they are expressed.
+- **Mixed receiver edit.** Compare only like-for-like obligations. An eligible
+  proper subpatch can become the incumbent when observed gain survives and the
+  protected checks still hold. A pending check and a failed check license different
+  next moves.
+- **Semantic receiver frame.** Given exact public observations, compare the live
+  alternative predictions on the observed source. Propagate ruled-out alternatives
+  to other questions they previously supported. Select a relevant fresh public
+  observation by its remaining separating power. The compatible checked result
+  and the authorized witness can reach the next actual writer request while other
+  obligations remain open. [Operator contract](SEMANTIC_OPERATORS.md#use-checked-transitions-to-reduce-the-receivers-alternatives)
 
 ### Questions over project designs
 
-For `project --from-brief`, the first finalized translation supplies the confirmed public authority. The controller compares later independently confirmed translations with the same command and public input declaration before starting their child construction. It includes earlier eligible translations that still survive. Ineligible, unconfirmed and previously excluded proposals remain in the family receipt with their reasons and proposal identities.
+The first confirmed public authority governs compatible alternatives in
+`project --from-brief`. A comparison measures each applicable design's defining
+premises with its declared dependencies at admitted inputs. A changed reachable
+helper can affect an unchanged caller. Compare the actual public outcomes before
+drawing an exclusion. Use the compatible retained point where available, or spend
+one `--learning-budget` question to separate observed live designs. The sealed
+`design-learning.json` records the before and after family, measured points,
+judgments, budget and scope. Restore verifies that chain on the original basis.
+The assembled candidate still faces the ordinary project checks.
+[Project controller](PROJECT_CONTROLLER.md)
 
-`harness.project_design_learning.compare` uses the existing teaching sandbox to observe each alternative's defining premises, including its own helper dependencies, at up to 16 distinct public input points per comparison. Inputs come first from the mapped ledger, then from literal calls in the finalized intent tests. These observations cover the definitions only. Caller changes are reported separately from question ranking. The report marks an unchanged caller as impacted if a changed reachable helper appears in either design's dependency graph.
+## Recording a project as a learning trajectory
 
-At a retained point the controller rechecks the live family without charging a question. At a new point it ranks the measured pairs with distinct typed outcomes, using stable input order for ties. It ranks again after each exclusion. The first confirmed public premises judge the candidate's fresh outcome. A contradiction names the alternative and the observed call; unknown outcomes and calls outside the confirmed domain leave the alternative eligible. One resolved point becomes an ordinary retained rule, with its origin tied to the observed alternative's contract digest. A later ready alternative can then be checked at that point even when the project has no question allowance left.
+Keep what was available at the time of a decision, including the contract,
+alternatives, model options and existing evidence. Keep the next actual request,
+the reply and candidate, the observations made on that candidate, and the reason
+the controller selected or retained a source. Separate instrument faults from
+behavioral findings. A portable record verifies those artifacts and scopes.
+A version 3 semantic episode can distinguish the planned experiment, its
+measured result and the consequence sent into the next construction.
 
-The project spends the `--learning-budget` allowance across all design questions in a run. The inner line keeps its existing per-function allowance. Comparison adds no model call. The sealed `design-learning.json` records the family before and after, tested counts, available and measured points, judgments, and any exclusions. A newly retained rule travels to child construction and later proposals through the ordinary ledger. On resume the controller reconstructs the family and recomputes the comparison under its original budget and input ledger before trusting an exclusion. Ordinary construction, integration checks and certificate qualifications still govern delivery.
-
-A comparison can rule out an older alternative while the current design survives. The next proposal or scoped choice receives up to three complete historical witnesses within a 3,072-byte projection. Each names the confirmed parent, the excluded design and its contract digest, the mapped rule, the literal call, the observed outcomes and the exact judgment. The parent digest, compatible ledger point and recorded observation must agree. Missing or unresolved observations carry no exclusion. Full families and point inventories remain in the sealed comparison, and new designs still receive fresh checks.
-
-The public controller fixture changes only a helper and observes the unchanged public caller before excluding the revision. A subsequent compatible relocation sees the witness in its proposal request, consumes the retained point with the question budget spent and reaches the ordinary assembly and integration checks. A second fixture retains a point under an earlier design's own premises, then rejudges that point under the parent at zero question budget. That exclusion reaches a later proposal even though its contemporary design survived. Both fixtures restore with no additional model or writer calls. The fixtures script model replies and the child line's admission receipt, so they establish controller wiring and exact premise observations without measuring live adaptive benefit.
-
-## Acceptance and completion packet
-
-Required checks: a witness eliminates an unseen body; a renamed compatible function in another module receives a useful constraint; an unrelated or changed specification does not inherit an invalid exclusion; a useful next question replaces a redundant one; correlated choices stay correlated; bool/int distinctions survive serialization; malformed/stale memory and unavailable observations fail without manufactured evidence; unknown is not false. Verify both public project and production-line entry paths, ordinary pytest, installed entry points and `scripts/ci_local.sh`. Record scripted wiring separately from live model capability.
-
-The bounded mechanism is implemented in the production consumers above. [The stage-17 packet](BUILD_LEARNING_2026_11_12.md) records the public project experiment, the restored-ledger 4B run, independent output checks and the final aggregate verification receipt. The project experiment selected one distinguishing point, reduced each of two three-choice families to one candidate, and asked no new question in the second unit. Its new wrong bodies were excluded by fresh destination judgments. The live run consumed that ledger through the actual writer schema and reached checked admission.
-
-Deterministic experiments establish the finite-family mechanism; a live consumption run establishes that the local-model path uses it. Neither measures improved success rates over a no-learning control, transfer across unrelated tasks, or arbitrary-program exact learning. Open AST spaces remain unenumerated, project scheduling remains ordered, and unavailable or unsupported observations remain residuals. Taste's optional workflow and the autonomous model roles are preserved.
-
-## Later live evidence
-
-### Unseeded postcard repair and transfer on November 27
-
-The [paired run record](../experiments/assisted-print-shop/reissue-transfer.json) identifies the paths, contract, engine versions, wire requests, replies and deciding rules. Both local 4B postcard runs used the archived confirmed contract, an empty ledger, ordinary AST fill and two reissues. The control ran the preceding gated revision. The initial requests were identical. On both retries the only changed writer-context field was `learning`. The writer returned the same reply bytes on all three calls in both arms. It first divided 17 by the order size, then guarded zero, then repeated the original assignment. The repeated assignment was refused before execution. Neither run delivered a unit.
-
-With retention, the line saved two reissue rules: the exception on `sheets(0)` contradicted the obligation to return, and the 17 returned by `sheets(1)` contradicted minimality. The next writer requests contained first the zero point, then both points. This pair establishes retention, exposure and a compatible zero recheck on the guarded candidate. It showed no change in the repair the 4B chose.
-
-For transfer, two ordinary local `play` invocations used the same independently confirmed packing contract and the same three operator-supplied choices for its helper: `cartons * 6`, `cartons`, or `cartons + 6`. The sole treatment was restoring the postcard ledger with zero question budget. Fresh destination checks used the packing obligation that each carton contains six bottles. At zero, addition returned six; at one, identity returned one. Without the ledger, all three labels appeared in the actual Ollama reply schema. With the ledger, only multiplication appeared. The 4B selected multiplication in both runs and both plays completed. The retained distinctions changed what the decoder permitted. The measured choice of implementation and the outcome were equal.
-
-The [paired replay](../experiments/assisted-print-shop/transfer_probe.py) also checks the archived open-AST packing reply against the original packing contract with and without the reissue rules. Its multiplication remained eligible under both conditions. The finite family is a controlled test of elimination.
-
-In the later unseeded postcard run, the first three AST replies again matched the control. With a fourth call available, the line changed the representation of the open cell and presented both checked witnesses. The 4B supplied the correct expression and the committed unit passed 4,109 independent orders. Restoring that run’s ledger again narrowed the packing schema to multiplication. Both packing runs emitted identical source. [Automatic repair and recipient comparison](../experiments/assisted-print-shop/automatic-repair.json)
-
-An early learning rejection can end a play before Detective measures the callers of the rejected function. If that function reaches its retry ceiling, the line follows the contract's declared dependencies and records which callers it blocks, including indirect callers. Those callers receive a dependency disposition without spending a repair round. The unchanged real-engine ISBN scenario exercises this case through the digit, checksum and validator functions.
-
-[The 2026-11-13 packet](BUILD_2026_11_13.md) adds a frozen same-task comparison using constraints retained by a local model's own inquiry and junction observations. The ledger reached generation and fresh checking of an admitted candidate. It did not demonstrate a productive elimination or efficiency gain. A reconstructed scaffold exposed an observer refusal on compiler-generated private names; that is a distinct integration obligation. Bridge-candidate checks are recorded separately from older round-level counters. This measurement does not change the destination-authority rule or establish cross-problem transfer.
-
-
-[Stage 22](INQUIRY_PROGRESS.md) corrects compiler-owned local spelling at the producer. Regenerated designs use public, collision-free names. Fold and scan_merge now reach real observation; the separately implemented direct ValueError capability covers both valid and invalid branches of catalogue guards. Neither a name refusal nor an unsupported statement supplies a behavioral elimination.
-
-Inquiry additionally retains exact static tool refusals as `knowledge.constraints`. These guide selection and suppress repeated unsupported experiments; they never enter `learning.retain`, form output buckets, or eliminate a program. Candidate extraction and learning harvest both validate the record and consume only facts. A ledger claiming both a returned fact and a refusal for one exact experiment is invalid.
-
-The closed [stage-22 diagnostic](INQUIRY_PROGRESS.md) restores the three-rule RLE ledger, checks the inquiry-derived body at all three destination points, and reaches checked admission with 1,601 independent cases passing. The six-rule final ledger contains no productive candidate elimination in that live run. Separately, a deterministic replay of the original failed scan_merge reply changes only compiler bindings: all three private-name refusals become observed TypeErrors contradicted by the existing return premise. The replay demonstrates restored exclusion; the live run demonstrates consumption and recovery, not a causal retention advantage. Active question selection was disabled in this diagnostic and remains separately unmeasured.
-
-[Architecture 23p](ARCHITECTURE.md#23p-live-revision-and-matched-transfer-results-closed) closes the later eighteen-cell transfer comparison and audits the actual revision chains. Fresh rules excluded seven distinct recipient candidates across relevant and sham arms, without a delivered replacement in those cells. All three inquiry-session rejections arrived at the final selection; separate writer rejections reached later repair requests but did not yield checked recovery. The record separates exclusion, exact feedback exposure, source/reply change, fresh checking and delivery. At stage 23p, those cells left within-inquiry correction and the benefit of adaptive questioning open. The trace located an obstacle in checking the current construction before the budget expired.
-
-The subsequent [three-case construction probe](ARCHITECTURE.md#23q-stable-bookkeeping-and-early-checkable-constructions-closed) closes that timing gap in live execution: all three initial inquiries produced checkable first-choice constructions, and three inquiry-session contradictions were verified in actual subsequent requests. Each immediate next reply repeated the rejected source. Five distinct candidates were excluded across the attempts, with no delivered replacement. Candidate-selection exclusion therefore must not be described as exclusion from source-request decoding: the latter still permitted these repetitions. This located the decoding gap addressed in stage 23r. Broader scaffold eliminations require their own applicability warrant; a point rejection alone does not prove an entire design impossible. The probe measured the timing and content of feedback. The later Level 4 replay tested the controller’s choice of experiment on a mixed repair. [Decision and consequences](../experiments/stateful-build-20261127/results/checked-transition-replay.json)
-
-The closed [23r probe](ARCHITECTURE.md#23r-exclusions-scaffold-applicability-and-measurement-ownership-closed) distinguishes exact implementation changes from new execute inputs. Two inquiry counterexamples reached subsequent wire requests: one prompted a changed construction refused by the observer; the other prompted a new input on the unchanged rejected function. Both execution facts in the latter inquiry received fresh contradictory judgments and were retained, leaving five rules over four points from an initial three over three. This is retained knowledge without delivered recovery. Its next implementation must still be expressible, independently observed and admitted; a new question alone does not discharge that obligation.
+The current engine learns scoped distinctions and uses explicit question rules.
+A future learner that acquires new problem-solving procedures needs contrasts
+across independently checked families. Establish transfer with destination
+evidence. Use matched comparisons to measure its effect on actual decisions
+and outcomes. [Strategy learning reach goal](ARCHITECTURE.md#learn-reusable-coding-strategies-from-checked-runs)
 
 ### Operator protocol for corpus collection
 
 A useful example for a future learner is a *decision with alternatives*. Freeze what the solver could know at that decision. Keep what the writer proposed, what Python observed, which premise judged the observation, what the controller then chose and what happened to the surviving implementation. A second task can supply evidence about the reach of a distinction. A single run supplies an example of reasoning and its consequence.
-
-In the Integer Container replay, the baseline satisfied 68 obligations. The proposal gained five and lost two. At this instant the two edits had only been tested **together**. Assigning blame to deletion was still a hypothesis. Running each proper subset produced new information. Keeping the restore body preserved the old delete behavior and satisfied the five outstanding obligations. For a learning exercise the input ends at the mixed observation. The two probe outcomes and the independent check belong on the answer side. The evidence supports the strategy *separate simultaneous changes when their observed consequences conflict*. Whether that strategy helps a different problem is a recipient experiment. [Worked case](../experiments/stateful-build-20261127/results/checked-transition-replay.json)
 
 
 Assign a unique run ID and a stable project and family ID before seeing the outcome. Put related variants, levels of one task and restored checkpoints in the same evaluation split. Record donor and recipient identities and the condition (empty, relevant, or sham memory) in a public experiment manifest when comparing transfer. Preserve the original brief, exact interface and tests visible to the writer, confirmed contract or source-linked premises, and any seed or scaffold. Keep the independent checker and its answers outside the public input directory. Save its exact version, executed cases, selected-source digest and result after the build.
@@ -217,13 +186,6 @@ uv run python scripts/check_learning_claim.py \
 
 ### Collect the SICP-centered corpus
 
-The [everyday-workflow archive](../experiments/naive-workflows-20261128/README.md)
-adds plain-prose refusals, a repeated receiver trade-off and a live scoped repair.
-On newer runs, the outcome of a design call can link a `framing_decision` or
-`reading_decision` receipt by call identity. Read its disposition before
-interpreting what the following request did. The blinded view still exposes
-the request that was available to the acting call.
-
 For a reviewed receiver frame, the grounding evidence includes the authoring receipt
 and its independent review, including a refusal before the first candidate. In a
 checked repair episode, the question plan can contain the entering source's observed
@@ -233,10 +195,10 @@ request. A partially correct candidate can leave useful observations even when t
 controller rolls back or the run stops. Each finding remains scoped to the measured
 source and public history. Reusing it on a new source needs an applicable check.
 
-The eleven-run pass collects episodes of how code gets worked out. A case can teach something even when the final program is unresolved. Keep the decision state before a next move, the checked changes afterward, and the evidence that carried forward to the actual next move. Freeze the case list before calling the model. Use the same unchanged case identifiers as the preceding campaign when repeating a task, and give the new run an independent run ID and condition. Mark reused development families as development. Put truly held-out families together in their designated split.
+A stress campaign collects episodes of how code gets worked out. A case can teach something even when the final program is unresolved. Keep the decision state before a next move, the checked changes afterward, and the evidence that carried forward to the actual next move. Freeze the case list before calling the model. Use the same unchanged case identifiers as the preceding campaign when repeating a task, and give the new run an independent run ID and condition. Mark reused development families as development. Put truly held-out families together in their designated split.
 
 1. **Register the question each task can expose.** Name the public primitives, allowed compositions, declared abstractions and state relationships the task exercises. Capture the original brief and any exact interface, organization, semantic attachment, tests and starter code supplied to the runner. Record who authored each attachment. Predeclare the model, revision, options and experiment condition in the case's study and capture receipts. For example, a study can use `comparison_axes: ["controller_design"]` and `conditions: {"controller_design":"sicp_semantic_operators"}`. A frame's presence is a condition only when the file was actually supplied.
 2. **Collect every launch.** Run the ordinary installed command through capture, using a fresh output for each case. Keep exact wire inputs and responses, finite search bounds and resource limits, failed requests, retries and refusals. Preserve the original run, any replay and any paired restore as separate invocations. Record a different resource condition when it occurred. Preserve the old bundles unchanged.
 3. **Trace at least one decision when present.** Find the scope and event in `record.json`. For a `semantic_question`, preserve the authority and variant site, the plan's available distinguishing histories, the selected public inputs, and the entering source and observation basis. Then read the runtime result and checked action from the outcome. For an actual writer handoff, match the available evidence, exact request and candidate the model produced. Report a recommendation with no witnessed consumption as such. A run that never reaches a question still has a boundary worth recording.
 4. **Keep changes by obligation.** Preserve the compared parent and candidate under the same instrument and authority. Report which obligations were gained, preserved, lost, unavailable or unreached, along with the actual selection or rollback. Track domain size, knowledge bounds and measured complexity on their own bases. Treat prompts, output tokens, transport events and elapsed time as resource data. Use actual lint, type and taste receipts where present. Guidance reaching a prompt and a measured improvement are separate events.
-5. **Grade outside generation and verify.** Keep the independent grader and reference away from the solver. Attach the verdict to the exact selected bytes in a new bundle. Verify the bundle. Test a question view with successor responses and grader withheld. Report the eleven dispositions by case and the decision classes actually measured. This batch prepares the corpus for later comparisons. Structural learning and strategy transfer require more families and separate destination evidence.
+5. **Grade outside generation and verify.** Keep the independent grader and reference away from the solver. Attach the verdict to the exact selected bytes in a new bundle. Verify the bundle. Test a question view with successor responses and grader withheld. Report the disposition of each case and the decision classes actually measured. This batch prepares the corpus for later comparisons. Structural learning and strategy transfer require more families and separate destination evidence.

@@ -1,30 +1,128 @@
 # Bounded construction and durable revision
 
-The project controller is the first consumer of construction hand-backs outside the coding line. It implements a bounded part of the TrialLedger homology: retain a fixed authority, hold an alternative design as a proposal, check its consequences, and continue from the resulting evidence. A successful example or model preference does not change the authority.
+Uroboros has a controller for construction under a fixed module contract and
+a controller for a bounded assembled project. Both preserve the confirmed
+authority, hold proposals as alternatives, and check the consequences of a
+revision. They keep design, behavioral checks and delivery at their own scope.
+[Current architecture](ARCHITECTURE.md) · [Project experiment archive](../experiments/project-20261118/README.md)
 
-`project.run(source, out, model_key, ...)` owns the durable state. `design.propose(contract, function, evidence, model_key, ...)` asks one finite construction question; `design.apply` preserves the exact signature, premises and confirmation, domain, effects, authored and derived tests, imports, objects and dependencies. Only the target construction and open code cells change. A fresh whole-unit line and admission check the proposed implementation.
+## One module under a fixed contract
 
-The finite catalogue currently admits scan/merge, fold, filter/map, guard/compute, first-match search and mapping collection. Arguments come from the fixed interface; local names are allocated by the harness as collision-free public bindings, with allocation policy included in design identity. Historical contracts are not rewritten. Literal labels preserve type distinctions such as False versus zero. Unsupported catalogue parameters remain explicit exclusions. The model can abstain. The entire choice relation is bounded to 256 assignments and enforced during decoding. Advisory design guidance exposes explicit state, effects and interfaces without adding a correctness gate or claiming a measured benefit.
+```sh
+uv run uroboros --model qwen3.5-4b project CONFIRMED.json --out RUN
+```
 
-`project.next_action` distinguishes checked delivery, actionable decomposition or a freshly established fixed-scaffold contradiction, and terminal residuals. Measurement refusals remain instrument-owned terminal residuals when Detective supplies no executable remedy; they preserve the candidate and spend no design call. A contract error, unresolved meaning or machine fault is not permission to weaken intent. The line retains its own bounded repair, inquiry, learning, Detective and optional taste workflows. Construction identities ignore filled code, so an A → B → A cycle cannot masquerade as a new design.
+The controller wraps the ordinary local line and admission. It can reopen a
+supported construction after a registered decomposition hand-back or a checked
+fixed-scaffold contradiction. Its catalogue includes scan/merge, fold, filter/map,
+guard/compute, first-match search and mapping collection. Supported role
+assignments are bounded and enforced during decoding. A proposed construction
+preserves the confirmed signature, domain, premises, effects, tests, dependency
+declarations and authority. A fresh line checks the whole module, including
+callers of a changed function. Unsupported scaffold or scope decisions retain a
+named residual.
 
-The `uroboros.construction/1` checkpoint records original source bytes, initial learning bytes, the model profile, implementation identity, options, each attempt, each charged design call, construction snapshots and evidence hashes. An exclusive lease prevents simultaneous writers. Atomic checkpoints preserve interrupted attempt numbers. A completed proposal saved before interruption is consumed without another model call. Restoring a completed result reports historical completion; it performs no new measurement. Changed source, options or artifacts refuse restoration.
+A fixed path can refute a whole construction when the contradicted behavior
+follows before any open cell can affect it. The applicability reader has
+bounded fixed-unpack and empty-path cases. It requires admitted inputs, a
+fresh premise contradiction and the relevant execution warrant. Unknown
+calls, possible delayed execution and reached holes can leave applicability
+undetermined. One failed fill supplies evidence about that fill.
 
-Admission belongs to the selected attempt. A taste-selected delivery must remain within that attempt, retain admission and preserve parent authority. Every construction reruns all functions in the module, including callers of a changed function. Learned points pass to the next attempt, but their application still requires fresh observation and the destination premises.
-
-The public command is `uroboros project CONTRACT --out RUN [--resume]`. The installed `build` command uses it after finalization by default, with `--design-budget 2`; zero selects the earlier direct-line path. The Python build API retains a zero default. Inquiry, learning and design budgets remain distinct. No human approval step is introduced.
-
-The contract-input mode handles one module with declared function dependencies. Nonempty generated imports/objects are deliverable, but reconstruction around them is currently a named unsupported state. Checkpoint hashes detect changes relative to the receipt. Actual model weights and external engine versions are bound separately by campaigns.
-
-Verification uses public adapters and adversarial checkpoint states, with scripted model and engine responses clearly identified. Installed CLI refusals exercise the real command. Local 4B results, independent acceptance, and cost evidence belong to their frozen campaign records. Passing these implementation tests alone establishes no general coding competence.
-
-The [operating map](ARCHITECTURE.md#architecture) describes the installed routes. The [run evidence](THESIS.md#what-the-runs-establish) distinguishes live writer decisions, destination checks and answer-withheld replay. This document specifies the controller interface and its limits.
-
-A bounded applicability reader filters the finite proposal family and checks directly authored templates. Only a freshly contradicted structural witness excludes a choice. It handles a fixed first loop unpacking characters of a confirmed string input, and fixed paths over an empty list parameter. The empty-path reader follows known assignments, direct or unshadowed-builtin-sorted empty loops without else suites, and known returns; it never executes a candidate or substitutes a hole. Both branches require exact domain admission, a fresh premise contradiction and eager entry. Potential generators, reached holes, unknown calls and unsupported binding scopes remain unresolved. The exact choice, policy, contract and warrant stay recorded; an individual failed fill never rules out every fill. `scaffold:fixed_unpack_contradiction` and `scaffold:fixed_empty_path_contradiction` are the only scaffold codes that authorize controller redesign, and their warrants are recomputed before proposal or restoration.
-
-A scaffold contradiction found before generation has no played round. For this case alone, `_preflight_contract` reloads the attempt's hash-checked saved input, requires no rounds and the exact preflight result path, recomputes all findings and checks them against the recorded escalations and frozen parent authority. Proposal, saved-proposal application and checkpoint restoration share this path. It is not a fallback for missing runtime snapshots. Design may inspect an incompatible parent's authority to propose a replacement, but checks the replacement normally. No premise, signature or intent revision is authorized by this route.
+The installed `build` uses this controller after finalizing a supported module
+brief by default with two design calls. `--design-budget 0` uses the direct
+line. Inquiry, learning, repair and design budgets have distinct scopes.
+The `uroboros.construction/1` checkpoint binds the source, options, attempts,
+selected construction and evidence. A completed proposal saved before interruption
+can be consumed on resume without another model call. Changed inputs, options or
+artifacts receive their own refusal. Restoring this checkpoint verifies the
+recorded completion and does not measure fresh candidate behavior.
 
 ## Building a project from a prose file
+
+```sh
+uv run uroboros --model qwen3.5-4b project --from-brief brief.txt --out RUN
+```
+
+The supported route proposes two or three flat reachable Python modules and
+a command with one string input. Name the public module and callable, a
+single string parameter and its result type, and the required command output
+and exit behavior. The original brief, complete declaration and command adapter
+go to independent project review. Each callable's premises then receive their
+own confirmation against its approved declaration and dependencies. The public
+command's streams and exit status belong to that interface. A direct callable
+keeps its own return, refusal and effect obligations.
+
+The controller runs the selected unit through construction and admission. The
+assembler emits named owners and validates call and import edges against the
+selected source and layout. Integration observes the assembled callable and
+command, runs the relevant tests with imports bound to the delivered owners,
+and checks the required argument handling and supported success and refusal
+cases. The checked delivery directory and design reports are linked from
+`RUN/project.json`.
+
+### Stated organization and design guidance
+
+Use `--organization ORG.json` to supply any of the following organizational
+commitments in addition to the prose brief.
+
+```json
+{
+  "module_count": 3,
+  "owners": {
+    "parse_span": "parsing",
+    "render": "formatting",
+    "run": "cli"
+  },
+  "requires_edges": [["cli", "parsing"], ["cli", "formatting"]],
+  "forbids_edges": [["parsing", "formatting"], ["formatting", "parsing"]],
+  "guidance": ["Keep effects in the command adapter."]
+}
+```
+
+Edges are importer first, imported second. Module names are flat stems without
+`.py`. Ownership and module count are checked at binding. Edges are checked
+after executable drafting. The file's guidance informs open design choices.
+Organization stated in prose belongs to independent review and to the
+applicable executable checks for the represented fields.
+
+The canonical authority is pinned at `RUN/organization.json` and bound to the
+checkpoint and design reports. A confirmed organization can be restored from
+that copy. `--project-guidance on` or `off` controls exposure to design criteria.
+If omitted it inherits `--taste`, which separately enables the optional
+behavior-preserving unit form pass.
+
+### Authored relations on the assembled public callable
+
+Use `project --from-brief BRIEF --semantic-contract FILE --out RUN` to attach a finite, authored relation frame. The controller binds it to the confirmed public declaration. It plans executable probes under that authority and observes the actual assembled callable in the existing sandbox after the normal public integration checks. The result binds the probe basis and delivered file inventory. Its typed return or refusal stays distinct from the contract's prediction.
+
+The frame is pinned byte for byte as `RUN/semantic-contract.json`. The design's `semantic.json` and sealed report retain the public observations and planner evidence. Resume can use the pinned frame without the flag. It reobserves without model inference and refuses changed or unavailable evidence. A semantic contradiction here returns its scoped residual. The checked parent-to-design revision path below handles a separate channel and can reopen a helper when its own evidence warrants that action. [Running an attachment](CODING.md#attach-an-authored-semantic-contract)
+
+### Checked change across design attempts
+
+Only an applicable refusal or a checked consequence can authorize a scoped
+revision. A revalidated module binding or callable issue can reopen the
+affected design while preserving the prior confirmations where applicable.
+A project reviewer can supply a specific objection with the named surface
+and original wording. The controller validates what its declarations and
+receipts can decide, and retains the reviewer's attributed judgment. A
+revised design faces the relevant review and assembly checks again.
+
+For compatible finalized designs, the first confirmed public authority
+governs comparison. Use an existing retained point or select a separating
+defined outcome from the represented family. A fresh observation can rule
+out a design under the confirmed premises. Retain the checked witness and
+its dependency scope for the next design or scoped repair. Earlier supported
+proposals remain inspectable after rejection. The `design-learning.json`
+receipt records the evidence and remaining budget.
+[Project question policy](LEARNING_LAYER.md#questions-over-project-designs)
+
+The controller can offer bounded inquiry during a supported scoped design
+repair. It can compare an authorized definition and a runtime experiment
+before the model chooses its realization. Each experiment and answer keeps
+its own basis. A checked helper can inform a later proposal where its
+dependencies and declarations still apply. The new assembled candidate
+still owes parent behavior and fresh integration.
 
 ### Revise a delivered command diagnostic
 
@@ -44,235 +142,36 @@ Use the fresh `delivery/` when `revision.json` reports
 `project:diagnostic_revised`. This receipt names a checked revision, and the
 ordinary project checkpoint remains the parent for future invocations.
 
-### Authored relations on the assembled public callable
-
-Use `project --from-brief BRIEF --semantic-contract FILE --out RUN` to attach a finite, authored relation frame. The controller binds it to the confirmed public declaration. It plans executable probes under that authority and observes the actual assembled callable in the existing sandbox after the normal public integration checks. The result binds the probe basis and delivered file inventory. Its typed return or refusal stays distinct from the contract's prediction.
-
-The frame is pinned byte for byte as `RUN/semantic-contract.json`. The design's `semantic.json` and sealed report retain the public observations and planner evidence. Resume can use the pinned frame without the flag. It reobserves without model inference and refuses changed or unavailable evidence. A semantic contradiction here returns its scoped residual. The checked parent-to-design revision path below handles a separate channel and can reopen a helper when its own evidence warrants that action. [Running an attachment](CODING.md#attach-an-authored-semantic-contract)
-
-### Checked change across design attempts
-
-**Pass brief.** A public call refutes one revised helper under the confirmed parent contract. The controller carries the observed before and after outcomes and their authority into the next design decision. If the checked dependency walk leaves a single changed helper with a fixed declaration, ask for that helper's behavior while carrying the other choices forward. A different state, including a missing measurement, keeps its own route. The replacement receives ordinary fresh review and checks. Verify this with a distinct two-module brief and restore the outcome with inference disabled.
-
-The comparison can determine that a candidate's public behavior contradicts the confirmed parent at a particular input. A fresh review of the destination and a retained rule mapped to that input supply the question's standing. For a direct typed proposal whose dependency comparison names one changed helper and the affected public callable, the controller opens that helper's behavior form. The prompt carries the previous behavior, both public outcomes and the deciding premise. The wire gives the writer a choice over the helper behavior, redesign, or abstention. The renderer preserves the other declarations and module ownership. The revised project goes through ordinary review, authoring, comparison and integration. The checked caller identifies which choice to revisit in this bounded comparison. Broader causal attribution needs further inquiry.
-
-In the fresh folio-fee run, the first design's construction handed back a decomposition request. The next proposal moved the helper and doubled the length it returned. The public premise comparison refuted that behavior before construction. The next request opened just the length helper, and the selected revision kept the new module placement. The retained point was checked again on the revised design. Independent CLI acceptance covered empty and Unicode text and both wrong-arity cases. A fresh process restored the unchanged checkpoint with model transport disabled. The full controller run used scripted replies and a scripted unit writer. A separate Anthropic call given only the captured scoped request and schema produced the same repair answer. [Run record](../experiments/project-20261118/results/folio-fee-design-transition.json) · [Verified corpus bundle](../experiments/project-20261118/results/folio-fee-design-transition-corpus-v1.tar.gz)
-
-Restore recomputes checked comparisons. When macOS refuses the nested sandbox needed for that observation, the controller reports `project:design_restore_observer_unavailable` and leaves the checkpoint intact. A disagreement between the stored comparison and its report can still establish changed evidence. Both the successful model-disabled restore and the nested-sandbox refusal are recorded in the corpus.
-
-The live window-ticks brief first declared `ascii_decimal` more than once, then `to_integer` more than once. Its last proposal used distinct names but still put all declarations in one module. A replay of those exact admitted replies reproduced all three refusals. With one additional design seat, the controller derived a scoped ownership question from the last proposal and presented its fixed command and callable declarations. The replay ended at a scripted abstention. Live use of that question and delivery were unobserved. [Run and replay](../experiments/project-20261118/results/window-ticks-01.json)
-
 ### Composed project placement
 
-**Pass brief.** Keep the checked delivery and its checkpoint available through any placement refusal. A target request starts from the selected emitted modules, their verified owner mapping and the executable intent tests projected onto those modules. Require fresh Detective evidence over each emitted owner before placing files or certificates. A monolith's certificate remains evidence about that monolith. Target placement uses the existing clean-main transaction and rolls its own writes back after a failed target gate. Record the fresh receipt, landed source digests and commit. Restore must verify the prior placement and the checked project without inference.
-
-The placement stage owns a pytest configuration for the emitted modules. Before measuring each owner, it saves Detective's `doctor --green --red` and `regime` receipts. This records the setup and prior process state before the next measurement changes the native ledger. A setup fault or an import regime that resolves the wrong file prevents certification. The process guidance retains its own standing. A valid mutation result is checked against its owner and fresh native certificate. Stage configuration and the native process history stay with that run. The Git transaction places the exact sources, tests, and certificates that the receipt names, and a later restore verifies the committed bytes and certificate store.
-
-A controlled composed placement used a three-module organization contract with named owners and both required and forbidden edges. The fresh native setup receipts and both owner certificates were present. On the success path, removing the original organization file still allowed the saved checkpoint to verify the placement with zero new model calls. On the refusal path, the target gate returned exit 7, rolled back the transaction, and left the checked delivery available. [Placement regression](../tests/test_project_target_placement.py)
-
-### Stated organization and design guidance
-
-The original brief can state organization as part of the project it asks for. An author who needs a fixed organization before Python is generated can also supply it as an organization contract through `project --from-brief BRIEF --organization ORG.json`; the brief alone remains a complete input. The project review binds module ownership, dependency edges, signatures and the command interface before source generation. The layout and integration checks enforce the represented organization and observe the assembled interfaces. The engine's supported project shape is two or three flat, reachable Python modules. A concrete organization requirement outside the checked fields can still reach independent review, with its remaining verification limitation recorded.
-
-SICP-style direction can guide the first proposal. For example, separate the command's effects from reusable logic and give each helper a checkable responsibility. The design guidance and optional Detective taste pass advise on choices left open by the brief. A specified interface, owner, dependency or effect has the standing of a contract obligation where the project can check it. A taste finding has advisory standing and may suggest a revision under the same obligations.
-
-The organization file needs at least one of the fields shown here.
-
-```json
-{
-  "module_count": 3,
-  "owners": {
-    "parse_span": "parsing",
-    "render": "formatting",
-    "run": "cli"
-  },
-  "requires_edges": [["cli", "parsing"], ["cli", "formatting"]],
-  "forbids_edges": [["parsing", "formatting"], ["formatting", "parsing"]],
-  "guidance": ["Keep effects in the command adapter."]
-}
-```
-
-Each edge pair is importer first, imported second. Module names are flat stems without `.py`. `owners` maps a function name to its module stem. `module_count` and `owners` are enforced after the ordinary binding check. A `requires_edges` or `forbids_edges` pair is enforced after executable drafting. The `guidance` list carries SICP-style advice for choices the brief leaves open. Free-form prose about organization remains within the scope of independent review.
-
-The controller saves the canonical authority as `RUN/organization.json` and binds it to the checkpoint and every design report. Whole-project proposals, scoped ownership decisions and independent review receive the same authority. A binding failure carries the expected and observed values into the next design attempt. Before delivery, the controller checks the selected graph. On inference-free restore it recomputes the graph and checks the delivered bytes against the selected source and ownership. Resume can omit `--organization` and use the saved copy. Any re-supplied authority must agree with that copy.
-
-**Verification.** The CLI regression rejects a three-module proposal under a two-module contract, sends the residual into the next proposal, checks the resulting two-module delivery, and restores it without another model call. It also exercises a forbidden import and rejects missing or changed checkpoint authority. The controlled replies establish the controller's use of the contract. Live model use and any effect of advisory guidance remain unmeasured.
-
-On `project --from-brief`, `--project-guidance on` exposes design criteria about effects at the CLI boundary, helper responsibilities and change across interfaces in each proposal. The separate `--taste` flag enables the unit-level taste pass on admitted code. Omitting the guidance flag inherits the value of `--taste`. A matched study can set guidance to `on` and `off` while keeping the post-admission workflow fixed. The checkpoint binds the effective exposure, and the saved proposal requests show what the model received.
-
-`uroboros --model qwen3.5-4b project --from-brief BRIEF --out RUN` starts with the original text. The bounded interface is a flat project with two or three modules and a unary command. The local proposer names functions, module owners, parameters and types, describes helper obligations and selects the public command's error behavior. A separate local call reviews the entire translation against the original text, including the CLI. GSE derives the callable premises. Each receives a separate restatement review against its approved declaration.
-
-The callable confirmation sheet now carries the approved declaration, the declared dependency signatures and obligations, the restatement, and its glossary. A SHA-256 identity binds the sheet to the full approved project authority retained on disk. Direct-call refusals and declared stream or input effects remain visible in the callable declaration. Whole-project review receives and retains the original prompt and command adapter, and assembled integration observes direct-call streams and command behavior separately. The sealed control-09 and control-10 confirmations dissented on command arity and output obligations visible in their old sheets. Offline replay verifies those fields are absent from the new callable sheet. The replay establishes the scope change without supplying a new confirmation.
-
-The selected translation can change after a recorded semantic residual, evidenced design hand-back, or review dissent. Each new proposal sees the earlier design and its actual residual. The project design budget counts revisions above the initial proposal. The inner construction controller runs with a zero design budget, leaving project design decisions with one owner. Each new design rechecks the complete unit, including its callers. An available learning ledger follows the ordinary destination checks. An unavailable instrument ends the attempt at the owning layer.
-
-After unit admission, the assembler compares the source with the selected contract's rendered AST. It validates every function owner, call edge and import dependency, preserves the function bodies and emits the command adapter. The integration check runs the admitted intent tests with imports bound to the assembled files. It observes the wrong-arity response and tests both public interfaces on up to three decided successes and two decided refusals from the entry function's own premises. It records which cases it could derive. When a confirmed parent design already exists, the revised public interface must match and its assembled files must pass the retained parent's public tests and examples. Certificates identify the selected function unit. The frozen campaign separately checks behavior across the held-out inputs.
-
-`--resume` uses the same brief, options, output path and implementation. The `uroboros.module-project/1` checkpoint binds the source bytes, optional initial memory, model profile and attempt inventory. Each new translation spends its slot before the first local call. Interrupted attempts keep their evidence. Completed decisions restore from verified bytes, including unresolved results. Fresh external acceptance runs on the restored delivery path when one exists.
-
-A one-module refusal can constrain the next translation at decode time. The controller recomputes the recorded binding check and gives one function a distinct module owner in the next proposal. The public function can carry a `separate_module` even when there are zero helpers. Alternatively, `separate_first_helper: true` gives the first existing helper that role and requires a nonempty `helpers` array. The first helper's `implementation_module` supplies the suggested stem. Each helper has one declaration in that array. If the suggested stem collides with the command name, the harness allocates a fresh module name and shows the resulting placement to the separate reviewer. The original choice, warrant and resolved layout remain in the attempt. Interface, reachability, graph and behavior checks still apply.
-
-The two sealed hard-08 redesigns each contained `parse_span` in both the legacy `separate_helper` object and the ordinary helper array. Their legacy resolution still produces two declarations and the original `project:duplicate_binding` refusal. The new decode form omits that second declaration position. Distinct declarations that duplicate a name in the helper array still receive the ordinary refusal. The new form's offline replay establishes the representation change and leaves the live design outcome open.
-
-A project reviewer can confirm, abstain, or dissent with a named public surface, an exact quote from the brief, and a concrete discrepancy. A behavioral objection cites proposed behavior and a typed call or argv. Structural objections can cite fixed interface facts or a declared dependency. The gate checks facts it can determine, including input type, actual import, fixed command result, and represented helper calls. Attribution of the cited requirement to the example remains a local model judgment. If an objection contradicts an observable fact, its evidence remains on disk and a fresh independent call gets one opportunity to reconsider. An unresolved objection cannot confer confirmation. A supported dissent and its witness reach the next translation through the ordinary controller.
-
-A structural review can quote the entire configured error stream, including its final newline. For Ollama, both stream fields use the bounded canonical JSON string grammar. It counts a Unicode character or an escaped newline once and enforces the 2,001-character limit during decoding.
-
-A revalidated one-module refusal can open one scoped ownership question during a project revision. The harness binds the question to the saved proposal after verifying the brief, proposal identity, author, layout refusal and interface. The reply chooses a module and a boolean for each existing function, explicitly requests a redesign, or abstains. The move's decode branches require at least one true choice and admit each subset once. Only an explicit redesign opens the guarded whole-design question. Abstention, incomplete transport and refusal retain their call records and end that attempt. An older refusal without a verifiable saved proposal still uses the guarded whole-design form.
-
-When the same layout warrant reaches a later scoped question, the request carries the earlier measured scoped choices and their resulting refusal codes. A recorded choice must agree with its admitted call, original author and checked warrant. When two redraws fail after the same typed choice, both refusals and both proposal identities remain visible. The scoped form still permits redesign, including a repeated reason followed by a different proposal. The ordinary repetition guard compares the resulting whole proposal. The public historical resume summary keeps its original shape and performs no new calls.
-
-A proposal can settle the two-or-three-module binding requirement before semantic drafting or independent review succeeds. The controller rechecks the recorded raw choice, admitted call, proposal identity, and resulting bindings before retaining that progress. A later whole-design request shows the most recent resolved layout and keeps the guarded separation form. It may preserve those owners or propose a fresh topology, without reopening the stale ownership question. A scoped behavior replacement still takes its existing route. Both sealed hard-09 and hard-10 reached two-module bindings on design 01 and then received typed behavior refusals. Their next behavior redesign reopened the original one-module proposal. Offline replay of both saved behavior redesign replies now goes directly to the guarded whole-design form. Module graph, behavior, review, and admission remain separate checks.
-
-A scoped behavior author can request a whole redesign. The following proposal then receives the target callable, the earlier design identity, the author's recorded request and reason, and the compiler or reader findings on that callable. The request identifies the reason as a model judgment and the findings as checks on the earlier proposal. A confirmed module count remains an independent constraint. The new whole proposal still requires fresh review.
-
-The move changes only the selected module owners. Moving all functions leaves the command adapter in its original module. Whole-project review sees the checked refusal, identities of both contributors, and resulting proposal. The review must be independent of both calls. The moved design then goes through fresh premise confirmation and ordinary graph checks. A split that creates a module cycle still fails. If the behavior compiler refuses the moved draft before review, the next scoped behavior question reconstructs that unconfirmed draft and retains both contributors for the next independent review.
-
-Zero-model replay of hard-05, hard-06 and hard-07 rejects each saved whole redesign in the scoped reply form. The guarded whole-design form at that checkpoint admitted those replies and its downstream checks retained their original authority. A scoped move of all four saved declarations in each case yields valid bindings for two modules and preserves every prior behavior declaration. Semantic readiness, selection by a live model and delivery remain open in these replays.
-
-The bounded retry checks quote attribution and the cited surface independently. A reply can receive both findings, such as an absent quotation and an import the proposal already declares. The next review gets the original brief and proposal plus the verifier findings. The full failed reply and its identity remain in the recorded attempt. An exact excerpt may span adjacent clauses, so the same citation can support a requirement assembled across sentences.
-
-A scripted replay of both saved hard-04 reviews reproduced the unsupported-objection stop and reported both defects on each reply. The rendered retry prompt fell from 6,532 to 5,856 UTF-8 bytes. The replay used the recorded model replies and made no live inference, so it establishes the feedback change without establishing a new live review outcome.
-
-After independent whole-project confirmation and draft graph checks, each callable gets its own premise review. The comparison uses the declaration covered by that project review, including its input and result types, formula, refusals, required effects and declared dependencies. The complete original brief is preserved with the project review. The callable sheet carries its approved target, dependencies and authority digest. The command adapter owns argument count, command stdout and stderr, and exit behavior. Assembled integration checks the public binding and observes both command behavior and direct Python calls. Each other callable keeps its own review. Standalone build confirmation keeps its original sheet.
-
-Control-09's original callable sheet made the entire command brief its comparison authority, and the callable reviewer dissented over missing command behavior. The scripted replay of the exact draft sends both callable-specific sheets through the normal local request recorder. The replay verifies that a scope-correct confirmation can reach finalization, and that a real wrong formula, a missing callable refusal, or a reused review identity can still block it.
-
-An explicit scoped redesign can carry earlier local answers into the full proposal as hypotheses. The harness checks each earlier answer through the same compiler and GSE reader using the signature and dependencies present when it was selected. The complete check record keeps the selected reply, originating call, frame, reading and any refusal. A failed check or a dependency frame changed during the scoped pass stays in the record without entering the proposal context. The `behavior_redesign` request carries up to three readable hypotheses in at most 3,072 bytes. The full proposer can change the declarations and call graph, and its proposal still goes through fresh whole-project review and authoring.
-
-The frozen control-08 replay recorded a readable `charge_impl` answer before the public callable requested a redraw. Its next full proposal received no prefix evidence. The new handoff carries the checked helper rendering and its original frame without spending a new proposal call. The replay establishes what was omitted and what the new request exposes. A live recovery from the evidence remains unmeasured.
-
-Control-11's callable reviewer said that the approved `charge` declaration explicitly listed `ValueError`. The complete request contained no occurrence of that name. Callable dissent now names a source and quotes an excerpt. The verifier looks in the cited declaration, dependency or restatement. A missing quote allows one fresh review of the same sheet. Each answer retains its identity, and only an independent confirmation can finalize the premises. A quoted disagreement, abstention, repeated unsupported quotation or reused reviewer identity leaves the callable unconfirmed. An excerpt establishes which words appeared there. The model remains responsible for what they mean. [Control-11 archive](../experiments/project-20261118/results/local4b-control-11/manifest.json)
-
-The hard-08 repeated-layout regression reads the three sealed design reports from the versioned campaign archive and checks their digests against its manifest. This lets an exported tree reproduce both distinct refutations. The earlier test depended on a machine-local campaign directory and skipped in a clean checkout. [Hard-08 manifest](../experiments/project-20261118/results/local4b-hard-08/manifest.json)
-
-### Matched measurement of a checked helper in a full redesign
-
-Among the first 23 archived project runs, three of ten scoped redesign requests followed a replacement in the same repair pass. Control-06 design 01 and control-08 design 01 each asked about `charge` after repairing its helper. The current reader already understands the public formula, so those exact inputs no longer trigger the second question. Control-08 design 02 still reaches its original two decisions. The 4B proposed `charge_impl(text)` as three times `length(text)`, then requested a redesign while considering `length`. Control-11 had one scoped replacement and proceeded to independent review. [Control-08 archive](../experiments/project-20261118/results/local4b-control-08/manifest.json)
-
-The preregistered pair uses that single control-08 design 02 decision. Scripted replay of the unmodified brief, sealed predecessors and saved answers recreates the production request with the original helper and redraw call identities. The first arm removes the `earlier_hypotheses` field. The second sends the complete request, including the checked helper, its dependency frame and its reading. The test verifies that removing the field exactly restores the first wire request. Both arms use the local model digest from the archive, temperature zero, 16,384 context tokens, a 2,048-token output limit and one proposal call each.
-
-The primary comparison records whether each proposal reaches a readable draft with checked module edges, the concrete compiler or GSE findings, and whether the helper's declaration, dependency signatures and checked predicates survive. Separately recorded outcomes include an omitted helper, a changed helper, an unreadable helper, abstention, malformed output and transport failure. Token counts come from each returned server envelope. A retained local predicate can still depend on an unresolved helper. The pair supplies neither independent project review nor executable acceptance. One ordered pair measures this decision on this brief. [Measurement instrument](../experiments/project-20261118/probe_helper_handoff.py)
-
-Replaying the helper measurement checks that each historical reply still answers the declaration the current controller asks about. On the original measured revision the instrument reproduces both request digests. With the character-count reader in place, the same `charge_impl` answer leads directly to whole-project review. The old second question concerned `length`. When that question is absent, the instrument records the new request and reports `not_applicable` with zero live calls. The historical comparison and its authors remain available in the sealed record. [Helper measurement](../experiments/project-20261118/probe_helper_handoff.py)
-
-### Scoped repair after whole review of a composed project
-
-A composed project can reach whole-project confirmation before the draft reader refuses an individual clause. In control-14 the model assigned four typed declarations to modules and supplied their behaviors as prose. The independent reviewer confirmed the design after an unsupported objection. The GSE reader could interpret `charge` and `charge_impl`. It refused “the number” in `length` and “by right” in `multiply`. The next live author received a full design question. [Control-14 archive](../experiments/project-20261118/results/local4b-control-14/manifest.json)
-
-The controller can now retain that reviewed declaration frame. It compares the sealed model-call recording with the attempt report, checks the admitted answers, recomputes the rendering, and reconstructs the whole-project question and any retry after an unsupported objection. The reviewing call must have a distinct origin. A fresh draft must reproduce the findings on the same brief, types and function bodies. Only the affected functions receive a replacement question. Each retains its argument and result types. The revised whole project requires another independent review and callable confirmation. A scripted CLI replay of control-14 changed only the two unread helper behaviors and reached that fresh confirmation step.
-
-### Executable feasibility of the hard span brief
-
-The hard-13 model proposed eight functions and ended before it produced a usable draft. A manual replay kept its public `measure(text: str) -> int`, its `parse_span(text: str) -> int` helper, their module owners and the command interface. The public function delegates both the result and the declared `ValueError`. A single guarded helper checks field count, ASCII digits, length and endpoint order before subtracting the endpoints. This choice fits the full redesign form actually offered in hard-13. The replay scripts the design and the review decisions, then fills the result expression from the compiled definition.
-
-The normal assembler wrote two modules, integration checked them and the separate acceptance instrument passed all 40 API calls and 43 command invocations on those same source files. Autonomous selection, mutation admission and checkpoint restoration remain unmeasured by this experiment. Run `.venv/bin/python experiments/project-20261118/replay_hard_span.py --out NEW_DIRECTORY` to reproduce the checked sources, raw calls and acceptance observations. [Scripted feasibility receipt](../experiments/project-20261118/results/hard-13-scripted-feasibility/replay.json)
-
-The compact-source inquiry observer refused the exact helper definition before execution. Its first finding identifies the compiler's bare `raise ValueError`. The observer permits a direct `raise ValueError(...)` call. Its diagnostics also locate calls to `split`, `isascii` and `isdecimal` outside its supported method set. The ordinary writer accepted the result AST, and independent execution checked the input behavior. These findings identify which instrument could observe this program. [Observer diagnostics](../experiments/project-20261118/results/hard-13-scripted-feasibility/observer.json)
-
-### The reviewed frame in the live stamp control
-
-Control-15 at stage 117 reproduced control-14’s four-function proposal exactly. Both first reviewers objected to an import the proposal already declared, and a fresh whole reviewer confirmed each design. Control-14 next requested a full redesign. Control-15 retained the frame and asked the 4B about `length(text: str) -> int` and `multiply(left: int, right: int) -> int` in that order. Each question included the target’s prose, its own reader finding, and the other functions’ signatures. Each offered replacement by a tree, prose, a postfix expression, a guarded expression, or delegation. The model could also request a redesign or abstain. [Control-14 archive](../experiments/project-20261118/results/local4b-control-14/manifest.json) · [Control-15 archive](../experiments/project-20261118/results/local4b-control-15/manifest.json)
-
-For `length`, the model chose a tree calling `charge_impl(text)`. Offline replay compiles that choice and GSE reads the call. On `"x"` the callee’s declared formula gives 3, whereas the declared character count is 1. For `multiply`, the model abstained. Its reason said a guarded program required error cases. The actual form admitted an unguarded product of `left` and `right`, and selecting it manually compiled to `Return (left times right).` Abstention ended the live revision before the controller compiled a combined replacement or reached a writer. Network-denied restore reproduced the same unresolved checkpoint byte for byte. The campaign recorded five model calls and left independent acceptance unmeasured. [Campaign report](../experiments/project-20261118/results/local4b-control-15/report.json)
-
-Offline replay used the same initial proposal and the same two recorded review replies against three exact revisions. Stage 117 (`dcf7299`) reproduced the two scoped calls and their original terminal decision. Stage 118 (`48566b7`) read the product and requested only `length`. Replaying the recorded helper call then reached fresh whole-project review, where the replay stopped with a scripted abstention. Stage 119 (`cd2061d`) read all four original declarations, passed the module-edge check and requested the first callable confirmation for `charge`. A scripted abstention stopped that replay at confirmation.
-
-Two live unit runs started at the same confirmed stamp contract. The first writer requests and replies matched for both functions. Passing the 4B's selected repair straight to construction removed a duplicate selection for each function. The second run admitted identical source in six calls, down from eight, using 47,167 input and 462 output tokens. Both functions retained a survivor classified as candidate-equivalent by probing. The admitted unit assembled with its recorded module placement and passed all 25 independent public checks. These runs began after contract confirmation and yielded zero reusable rules. [Matched unit receipts](../experiments/project-20261118/results/local4b-confirmed-unit-02/summary.json)
-
-### Python inquiry during a scoped design repair
-
-On the local Ollama path, a positive `--inquiry-budget` offers an optional experiment across the declarations in a scoped repair. With zero the model gets the original design choices directly. At two or more, it can also revise one experiment whose calls were all refused before execution. The 4B supplies a complete function under the current header and one or two literal calls. The bounded Python observer checks each call independently and executes admitted calls in isolation. A value, an exception, a syntax error and a capability refusal carry distinct outcomes. The saved record includes the author, declaration, source, calls, interpreter and observation policy.
-
-The follow-up presents those outcomes at the same declaration. The model chooses its replacement, redesign or abstention. A replacement goes through the existing behavior compiler, project review and callable confirmation. The sealed attempt includes the experiment and both decisions for inference-disabled restore. The first live test starts at `parse_span(text: str) -> int` in the archived hard parser decision. A fresh build from the original brief measures the additional work through assembly, independent acceptance and restore. [Original parser decision](../experiments/project-20261118/results/local4b-hard-13/manifest.json)
-
-The matched local 4B run on `c3d7a2b` began with the same declaration, findings, final design choices and model options in both arms. Both chose `redesign`. The arm with the Python option made zero experiments. Its new prose design reached a separate whole-project reviewer, which confirmed it, then stopped with 17 semantic reading findings. The decision-only arm proposed a typed redesign and stopped with six helper-call arity findings before review. Neither reached a finalized contract. Across the two arms five model calls completed without a transport fault. The different downstream paths establish no effect of Python observations because neither arm obtained one. [Matched results and costs](../experiments/project-20261118/results/local4b-parser-inquiry-01/manifest.json) · [Replay of both parser decisions](../experiments/project-20261118/results/local4b-parser-inquiry-01/scored-parser.json)
-
-With inquiry enabled, the public controller can revisit an actual redesign or abstention once if the shared experiment opportunity is still available. It preserves the initial decision and returns its exact reason, author, and source digest alongside the helper and command bindings of this proposal. The model may uphold the objection, reconsider it from the bindings, or run its own bounded Python experiment. Reconsideration and execution each lead back to the ordinary scoped design decision. With eight open declarations, the public cap is thirteen local calls across the scoped repair. This allows eight design decisions, one objection review, two experiment selections one construction following a post-experiment redesign, and one formula if the reader refuses that construction’s prose. A failed model call retains its transport or decoding outcome. Independent whole-project review still owns the revised design.
-
-In the whole-project follow-ups, hard-14 on `c3d7a2b` and control-16 on `cd2061d` each timed out before the first proposal returned. Neither supplied a parser decision, source or token counters. Both restored the unresolved checkpoint byte-for-byte with network access denied. The archived process receipts distinguish an elapsed client timeout from a choice by the model. A fresh retry has its own run identity. [Hard run](../experiments/project-20261118/results/local4b-hard-14/manifest.json) · [Control run](../experiments/project-20261118/results/local4b-control-16/manifest.json)
-
-When the 4B received its original hard-13 objection on `ad7396b`, it chose an experiment. It wrote `parse_span`, selected `'1:3'` and `'3:1'`, and used a `try` statement for integer conversion. The closed observer returned `inquiry:syntax_not_allowed:Try` on both. The author then chose redesign and the new proposal declared `measure` twice. No contract was ready. An independent sandboxed replay subsequently ran the same definition on the model's two inputs. It returned the integer 2 on the first and raised `ValueError` on the second. This demonstrates that the model's question would have distinguished the two exits. In the live run it saw neither outcome. The independent diagnostic also found that the experimental body accepts the out-of-domain four-digit endpoint in `'1:1000'`. A useful language experiment can therefore be a poor parser implementation. [Objection and subsequent choices](../experiments/project-20261118/results/local4b-parser-objection-01/report.json) · [Independent Python replay](../experiments/project-20261118/results/local4b-parser-objection-01/independent-python.json)
-
-The controller reproduces each static refusal before offering a revision. A refusal intrinsic to the exact function body excludes that definition from the retry. A refusal specific to its calls leaves the same definition available with different calls. The model sees its original uncertainty, the source and inputs it chose, the observer's diagnostic sites, and the remaining design choices. A revised experiment gets a separate execution record linked to the first. An exception, an observed return, a mixed outcome or an execution fault proceeds directly to the design decision.
-
-The live retry starts with the archived refused experiment. The pass condition for a Python distinction is a fresh model-selected function and concrete calls that the normal observer executes, with both observed exits returned to the live design decision. A replacement and successful assembly each require their own evidence.
-
-The whole-project baseline on `ad7396b` reproduced the focused probe's parser definition from the original brief. The model independently chose `'1:3'` and `'01:03'`. Both inputs met the same static refusal on `try`. The model requested a redesign and its new prose proposal reached whole-project confirmation. Semantic drafting then returned 19 findings. This run made seven calls and restored the unresolved checkpoint with inference denied. Independent acceptance remained unmeasured. [Whole-project baseline](../experiments/project-20261118/results/local4b-hard-15/manifest.json)
-
-On the first refused-experiment retry the primary request still asked the model to replace the function's behavior. A nested instruction offered an experiment that could isolate one question. The 4B identified the restrictions on `try/except` and `.split()`, suggested indexing and loops, and selected redesign. That choice used 3,070 input and 133 output tokens. The ensuing project proposal timed out at 180 seconds, with no returned reply or token counters. The scoped decision was observed. The run produced no new Python observation and no completed project proposal. [Native requests, replies and refusals](../experiments/project-20261118/results/local4b-parser-refusal-retry-01/manifest.json)
-
-To test whether the primary instruction influences that choice, repeat the same archived refusal with just the primary task changed. It will describe both available actions and the scope of a small experiment. The source, inputs, predicted outcomes and choice belong to the model. Before inference, compare the native requests for equality outside that text, including decoding form, sampling, context and reply allowance. Record the new selection, any results actually returned to a subsequent decision, and the terminal translation. This is one paired decision on this parser. A fresh whole-project run measures progress from the brief.
-
-When a refusal has a verified retry, the primary instruction now asks whether a minimal example could settle one open claim. The model can simplify the application for the experiment or make a scoped design decision on the current evidence. In the frozen parser case, restoring the former primary task reproduces the entire previously transmitted request. The change adds eight prompt bytes and keeps the 16,384-token context and 2,048-token reply allowance.
-
-The whole-project run on `0e24e24` independently chose the same parser body and the valid and reversed inputs used in the focused comparison. After the two static refusals, the 4B abstained. It said that parsing needed splitting and exception handling. All five calls returned. No unit reached implementation. The unresolved checkpoint restored byte-for-byte with inference disabled. [Whole-project retry and restore](../experiments/project-20261118/results/local4b-hard-16/report.json)
-
-If the matched instruction comparison yields no decision exposed to both Python exits, a conditional diagnostic tests use of evidence separately. Execute only the archived model-selected definition and its two original calls in sandboxed CPython. Add the independently measured results, their source identity and their scope to the same decision request, preserving the ordinary observer's refusals. Verify the native decoding and sampling settings and every other message field. The resulting choice measures what the 4B does when those two facts reach it. Autonomous selection of a new experiment and execution through the normal controller retain their separate pass conditions.
-
-On `339f5da` the 4B chose a second experiment. It introduced two local variable bindings, kept both original inputs and retained both refused constructs. The interpreter reached neither call. The next scoped selection requested redesign, and the ensuing proposal declared `validate_format` twice. All three model calls returned. [Matched instruction result](../experiments/project-20261118/results/local4b-parser-refusal-task-01/report.json)
-
-Starting from the original brief on that same revision, the 4B independently chose a second experiment of the same shape. Its chosen inputs were `'1:3'` and `'01:03'`, both valid spans. All four attempted executions encountered the static `try` refusal. It then proposed a new composed project. Drafting returned eight semantic findings before any writer ran. All seven model calls returned, and restore reproduced the unresolved checkpoint with networking denied. [Public entry point and restore](../experiments/project-20261118/results/local4b-hard-17/report.json)
-
-In the conditional diagnostic, sandboxed CPython returned integer 2 on `'1:3'` and raised `ValueError` on `'3:1'`. The model received both results and chose to rerun the prior body with one trailing newline. Its parsed Python tree and both inputs were identical. The ordinary observer again refused `try`. The subsequent scoped design call saw the two ordinary refusals. The diagnostic had added the independent results to the first choice only. The model requested redesign and reached whole-project review, where two dissents failed to establish a supported objection. Five model calls returned and no contract was finalized. [Paired observations and model choices](../experiments/project-20261118/results/local4b-parser-paired-python-01/manifest.json)
-
-Two specific checks follow. First, replay the same chronology through the final scoped design choice, keeping the independent results available there. Compare against the actual previously sent design request with every other field fixed. Second, for the production retry decoder, reproduce the static refusal on a complete function and its AST-preserving terminal-whitespace variants. Exclude that verified suffix family while keeping substantively changed bodies and call-specific alternatives available. Check the actual newline-only reply against the native grammar.
-
-The final-choice diagnostic binds the original redesign, the first experiment and its newline-only revision to their archived model identities and native replies. It reproduces the ordinary refusals for both submissions and freshly measures the two original calls in sandboxed CPython. The first new model request is the existing design-only choice. Removing its one added evidence field reproduces the earlier native request, with the same reply form and model options.
-
-The production retry now uses the writer's existing check for a complete function with an unchanged AST after stripping terminal ASCII whitespace. It extends a verified call-independent static refusal across that suffix family only when the stripped definition reproduces the refusal and the grammar fits its size limit. Native decoder replay rejected the recorded newline-only answer, mixed terminal whitespace and the same refused body with a changed input. It accepted a changed body, redesign and abstention. The registered historical comparisons still bind their original grammar and stop before inference on the changed production policy. [Native replay of the actual 4B reply](../experiments/project-20261118/results/local4b-parser-paired-python-01/terminal-whitespace-replay.json)
-
-At the final scoped choice on `dee3b3c`, the 4B explicitly cited the integer return on valid input and the raised `ValueError` on a reversed span. It proposed validating format and order before conversion and raising directly. The choice remained `redesign`, as it had without the independent facts at this decision. Its reason called the outcomes required. The two executions establish what the function did on those two inputs. The original brief supplies the obligation. [Final scoped reply and two-call continuation](../experiments/project-20261118/results/local4b-parser-final-decision-01/report.json)
-
-The subsequent local proposal declared seven helpers under three distinct names. Each repeated declaration matched its earlier record in every field. The live controller stopped at `project:duplicate_binding` on `validate_format` before review or implementation. In a separate zero-call diagnostic, retaining the first occurrence of each identical helper passed the binding check. The ordinary behavior compiler then found a call arity error in `measure`, unknown helper calls in `validate_format` and `parse_span`, and a missing operand in `check_order`. This locates the remaining construction problem at the link between declared helpers and their executable expressions. [Exact proposal and diagnostic replay](../experiments/project-20261118/results/local4b-parser-final-decision-01/identical-declarations-replay.json)
-
-The parser reports identify the source revision that made each live request. Before landing, the gate required import formatting in a test at stage 107 and lint fixes in the stage 110 probe and its test. The [source manifest](../experiments/project-20261118/results/measured-parser-history.json) pairs all 45 measured revisions and trees with their landing revisions and trees. At the final revision only the test import differs. To recover the measured source from a checkout containing the shared ancestor, run these commands from the repository root.
-
-```sh
-git bundle verify experiments/project-20261118/results/measured-parser-history.bundle
-git fetch experiments/project-20261118/results/measured-parser-history.bundle refs/uroboros/measurements/parser-final-20261119:refs/uroboros/measurements/parser-final-20261119
-```
-
-When a scoped author asks to redesign after an experiment, the controller offers one more choice on that declaration. The question carries the author's exact reason, its origin and reply digest, the declaration, and the observations or refusals it saw. The earlier request retains the exhausted experiment's retry instructions. The construction question carries forward every recorded observation and drops the instruction to run another experiment. It can express a refusal condition and a successful result directly in GSE's existing two-line notation. The new call uses the ordinary replacement form. Its selection can proceed to compilation, uphold the redesign, or stop. An abstention ends the decision. The translation receipt records both authors, and the changed design still requires independent review and confirmation. The parser report scores the last scoped reply, including a renewed redesign, an abstention or a transport failure at construction.
-
-The focused parser test starts from the archived final decision, which includes the two separately measured CPython observations. A new reply counts as an executable repair only when the selected behavior drafts and its compiled reference can be called. Matching the parser brief requires independently checking the function's values and exceptions, including inputs absent from the prompt. Project delivery requires its own public API, command, admission and restore checks.
-
-In the focused run on `589e9c6`, the 4B changed its choice to replace `parse_span`. It described a one-colon check, rejection of reversed endpoints and the difference of the endpoints. GSE refused three spans in the proposed prose. No executable premises reached the 40 function checks. The one call used 2,958 prompt tokens and 108 generated tokens. [Model proposal and reader findings](../experiments/project-20261118/results/local4b-parser-construction-01/report.json)
-
-The public run on the same revision reached the parser from the original brief. The 4B chose the valid and reversed calls, revised the source and retained `try/except`. The observer refused all four calls before execution. The model then abstained, so the controller never offered construction. All six calls returned. With networking disabled, restore reproduced the unresolved checkpoint byte for byte. [Public build and restore](../experiments/project-20261118/results/local4b-hard-18/report.json)
-
-If the construction author chooses prose and GSE cannot read it in the original declaration, one further call can encode the same proposal as formulas. The question includes the verbatim proposal, its author and raw reply digest, the exact unread spans, the original brief and any Python observations from the decision. The model supplies the refusal conditions in their execution order and a successful result, or chooses redesign or abstention. The harness joins the conditions by short-circuit disjunction and lowers the result into the existing typed register. GSE checks expression syntax, types and the preconditions for partial operations. The controller records the raw selection and immediately checks the lowered behavior in its declaration, so a later function's abstention preserves this reading. The model's earlier stated return type is retained when the original helper had none.
-
-After a static refusal on an unsupported Python construct anywhere in the function body, the single existing retry can also take the form of a branch experiment. The model chooses a declared parameter and a comparable literal, the comparison operator, the exit from each arm, and the calls to run. Each arm can return a literal of the declared type or raise `ValueError`. The complete rendered function runs through the ordinary observer. The receipt keeps the model's choices, the renderer digest, the definition and the observations together. The option is available only on a compatible, rechecked declaration. It occupies the same retry as a new source submission. A subsequent design decision can still abstain.
-
-On `14e4a9a`, the focused 4B received its refused parser prose and the two previously observed Python exits. It returned two refusal conditions and a result. GSE reported `semantics:typed_literal` on a guard containing a string comparison and `semantics:typed_operand` on the subtraction. The model had used the Boolean predicate `ascii_decimal` as a number. None of the 40 held-out calls could run. The corrective question and native reply form changed together in this probe. On the same revision, the six-call build from the brief took the source retry, kept `try`, received four static refusals and abstained before construction. [Focused formula and compiler findings](../experiments/project-20261118/results/local4b-parser-formula-01/report.json) · [Hard-19 and network-denied restore](../experiments/project-20261118/results/local4b-hard-19/report.json)
-
-On `bed2cff`, the focused retry offered a branch experiment on the same refused declaration. The 4B chose to write Python and retained `try`. Both requested calls were refused again. Across four fresh calls it selected a new experiment, redesign, a prose replacement and then a formula. Its guard compared two strings as integers, and its result called `ascii_decimal` without a digit bound. The reader returned `semantics:typed_operand` and `semantics:typed_call`. This run generated no runtime observation or executable parser. [Model choices, source and reader results](../experiments/project-20261118/results/local4b-parser-branch-retry-01/report.json)
-
-Hard-20 reached the same formula decision from the original brief. After four static refusals and a prose replacement, the 4B chose redesign. Its reason treated `max_digits` as an input's exact length. A subsequent project proposal reached independent review. The first objection cited an import the proposal already declared, and the second reported an implementation value that differed from the rendered interface. The controller stopped at `project:project_translation_review:unsupported_objection` after eleven completed calls. The checkpoint restored byte for byte with networking denied. Independent acceptance was unmeasured. [Hard-20 report](../experiments/project-20261118/results/local4b-hard-20/report.json) · [Full design, selections and objections](../experiments/project-20261118/results/local4b-hard-20/manifest.json)
-
-A formula with a reproduced operand, literal, call, condition or result type error can open one corrective call on the same declaration. The request includes the exact failed formula, its author, raw reply digest and reader findings. Its decoder admits operations at their declared types and arities. An ordered guard can test a Boolean, negate a test or compare two integer terms. A successful result can select a string term, an integer term, or a difference or product of two integer terms, according to the declared result type. The model chooses input names, operations, literals, bounds and order. It can also choose redesign or abstention. GSE rechecks the selection under the same declaration, including the warrants for component access and conversion. A warrant failure alone has no type-repair call. With eight target declarations and both experiment opportunities, the scoped call limit is fourteen. The original and corrective selections retain separate identities for later review.
-
-The first focused operand repair on `bc47f70` chose redesign. Its reason described explicit validation before conversion with an immediate `ValueError`. It supplied no formula. A matched retry adds two sentences stating that the existing express fields implement this control flow. The model still chooses every guard and operand and can request redesign. Compare the two native requests before inference and retain both dispositions. [First operand decision](../experiments/project-20261118/results/local4b-parser-operands-01/report.json)
-
-The 4B again chose redesign on `0802b33`. Both replies described checking input and raising before conversion. Neither supplied an executable guard or result, so all 40 independent cases remain unmeasured. Replacing just the two added sentences recovered the first native request byte for byte. The calls used 3,420 and 3,451 input tokens respectively, and returned 125 and 136 output tokens. These are two answers at one recorded design decision. [Matched native requests](../experiments/project-20261118/results/local4b-parser-operands-guidance-01/native-request-comparison.json) · [Second decision](../experiments/project-20261118/results/local4b-parser-operands-guidance-01/report.json)
-
-Hard-21 made eleven calls from the original brief on `bc47f70`. The two Python experiments retained `try`, and all four calls were refused before execution. After a prose replacement, the model requested a redesign at the first formula question. The operand question requires an actual ill-typed formula and was never reached. The new whole-project proposal passed its second review, then GSE reported six findings on `measure` and four on `parse_span`. The build delivered no module. Network-denied restore reproduced the unresolved checkpoint exactly. [Hard-21 campaign and acceptance standing](../experiments/project-20261118/results/local4b-hard-21/report.json)
-
-After the operand author selects redesign, one new call now reviews its exact reason alongside the current name, ordered parameter names and types, and successful return type. It may keep the signature, supply a different signature for whole-project consideration, or abstain. The controller checks that a requested change uses legal names and differs from the current signature. A repeated signature receives `project:unchanged_signature`. A changed signature and its author travel with the next project design request. The proposed change takes effect only through ordinary design, review and confirmation.
-
-Keeping the signature opens one construction call on the original typed guard and result fields. It receives the author's scope decision and may still abstain. The scope decision and the subsequent selection each have an independent call identity and raw-reply digest. GSE checks a submitted formula immediately in the original declaration. The scoped call limit with eight targets and both experiments is now sixteen. Earlier redesigns and abstentions retain their original routes.
-
-In the focused trial on `212ed3e`, the 4B selected `change_interface` and supplied `parse_span(text: str) -> int` unchanged. The controller returned `project:unchanged_signature`. The single call used 3,775 input and 198 output tokens. No construction call was authorized and all 40 cases remained unmeasured. Replay with inference disabled reproduced the result. [Scope decision and signature](../experiments/project-20261118/results/local4b-parser-retain-signature-01/report.json) · [Replay](../experiments/project-20261118/results/local4b-parser-retain-signature-01/replay.json)
-
-Hard-22 made six calls from the brief. The two proposed Python experiments retained `try`. The observer refused all four attempted evaluations and the parser author abstained before the scope question. No module reached admission. The network-denied restore reproduced the unresolved checkpoint byte for byte. [Public build](../experiments/project-20261118/results/local4b-hard-22/report.json)
-
-When the proposed and current signatures compare equal, the controller records both and the exact reply that proposed the change. This opens one corrective choice within the existing final-call allowance. The model can submit guard and result expressions under that signature, request a concrete binding change, or abstain. The change form can alter a name or type, replace the parameter list with one of different length, or swap two parameters. Unchanged field values and self-swaps fall outside the decoding grammar. The controller applies an edit to a copy and checks the complete proposed signature before sending it to whole-project design. An invalid Python name or duplicate parameter still produces an explicit refusal. Equality never adopts an implementation or supplies a guard.
-
-The focused 4B on `e639537` selected `express`, keeping the parser signature. It converted the second and first colon-separated fields to integers and subtracted the first from the second. It tested both fields for ASCII digits before checking that either field existed, then also refused a valid first field. Its guard list contained no comparison of endpoint order. GSE returned `typed_unchecked_component` and `typed_unchecked_integer`. The single call used 4,153 input and 87 output tokens. There was no executable reference for the 40 cases. Inference-disabled replay reproduced both findings. [Submitted formula](../experiments/project-20261118/results/local4b-parser-unchanged-signature-01/report.json) · [Replay](../experiments/project-20261118/results/local4b-parser-unchanged-signature-01/replay.json)
-
-A construction submitted under a retained signature can now revise only its guards once when the ordinary compiler reproduces missing component or integer-conversion preconditions. The native form fixes the author's exact result string and preserves the typed guard vocabulary. The request includes the prior author and raw digest, the actual findings, and pairs of refusal conditions that parse as a predicate and its negation. The model chooses the guard expressions and their evaluation order or abstains. A changed guard list receives a fresh compiler check, review and confirmation. A repeated warrant failure ends the attempt. This increases the maximum scoped call count to seventeen.
-
-The 4B received both findings and the indices of the complementary tests on `66114e1`. Its fresh `express` reply parsed to the identical three guards in the identical order. The raw reply differed from the preceding one, while the selected formula and GSE findings were equal. The call used 4,646 input and 84 output tokens. The reference and all 40 cases remained unmeasured. [Guard revision](../experiments/project-20261118/results/local4b-parser-guard-warrants-01/report.json) · [Independent replay](../experiments/project-20261118/results/local4b-parser-guard-warrants-01/replay.json)
-
-A repeated formula with reproduced findings can now open one structural choice. It applies when the selected integer result uses numeric fields from a single split, and the model has already supplied a negative digit-validation guard for every field it converts. The construction retains those guards and the original result. It identifies any positive copies that would also refuse valid fields. The model chooses an exact field count sufficient for its highest accessed index and may add comparisons between its own numeric operands. It may abstain. The harness places the arity check first, renders the chosen behavior and passes it to ordinary GSE. It records the native selection and the resulting formula separately. Other prior guard shapes remain outside this construction. With all prerequisites present, the absolute scoped call limit is eighteen.
+Use `--target REPO` when the requested delivery includes Git placement.
+The project keeps its checked assembly available on a placement refusal.
+Placement measures the emitted module owners with their projected intent
+tests. It records fresh Detective setup, regime and certificate evidence
+on those owners. A previously checked monolith has its own scope.
+The clean-main transaction places only the measured source, tests and
+certificates, with rollback on target gate failure. Report the commit
+only when the selected placement receipt names it.
+[Target gate and receipt](CODING.md#read-the-result-and-admit-it)
+
+### Restore
+
+For the prose project, repeat the command with `--resume`, the same brief,
+effective options and exact output path. The `uroboros.module-project/1`
+checkpoint binds the source bytes, model profile, authority, relevant
+options, attempt inventory and selected delivery. Pinned organization and
+semantic files can supply their original inputs. Restore revalidates the
+assembled layout, checks relevant observed semantics and verifies any recorded
+placement before reporting it. Use a new output directory for revisions with
+changed authorities. The native restore path can verify a completed, unchanged
+checkpoint without inference.
+
+## Current boundary
+
+This controller coordinates a supported command and its callable owners.
+An authorized diagnostic revision changes the specified error text and exit
+behavior of a checked parent. More general module-by-module change
+propagation across a larger dependency graph belongs to the
+[composition reach goal](ARCHITECTURE.md#compose-and-revise-a-project-module-by-module).
+Check the [evidence index](BUILD_HISTORY.md#evidence-index) for the actual
+scope of live delivery, restoration and unresolved designs.
