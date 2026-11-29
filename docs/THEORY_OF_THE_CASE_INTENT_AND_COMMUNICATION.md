@@ -164,6 +164,62 @@ storage representation is chosen. A public history can test the effect using
 observations under the same role and event bindings.
 [State-relative binding specification](SEMANTIC_OPERATORS.md#state-relative-bindings)
 
+### General reasoning loop, 2026-11-29
+
+On each checked transition the controller takes the declared obligations and
+their authority, the retained source and exact observation basis, checked
+candidate evidence, and a finite set of typed alternatives. Each instrument
+reports standing on its own subject. The controller keeps the supported and
+protected obligations, derives consequences in supported directions, and
+recomputes the alternatives that remain eligible. Record direct findings and
+derived exclusions with their supporting identities. A rejected candidate's
+findings keep their original source, observer, authority and public history.
+Carry a derived constraint into a successor only where it has been revalidated
+for that successor's scope. Recompute affected conclusions when a support no
+longer applies. An unavailable observation, open prediction or unrecognized
+source shape leaves a named residual. This is SSL's finite separation and
+structural amplification with SICP's supported propagation and branch search.
+[Operator basis](SEMANTIC_OPERATORS.md#sicp-and-the-language-of-intent) · [SSL and residuals](SEMANTIC_OPERATORS.md#specification-complexity-ssl-and-trialledger)
+
+The first pass must consume two kinds of checked information on the ordinary
+supplied-class path. First, join same-owner histories where a producer is
+checked to be an exact no-op on the state comparable for a declared observer,
+yet the authorized obligations require distinct observer outcomes. The join
+must bind the exact comparable state, receiver, observer inputs and authority.
+It excludes constructions that leave the required distinction unrepresented.
+An unchanged AST or an equal result on one row alone supplies no state
+equality warrant. Record the no-op equality at its measured boundary and the
+resulting change of construction scope as separate determinations.
+
+Second, a checked execution dependency can block or narrow construction. Bind
+the fault to the exact source, executed call or site and public case, then
+require independent source corroboration of the dependency. A directly resolved
+unconditional self-call or a missing receiver member in a supported binding
+shape can identify a prerequisite under those conditions. An exception class,
+exception wording or identifier spelling supplies no such proof. Either kind
+of information can settle the eligibility of a construction without settling
+the intended private design.
+
+The controller must issue an action whose wire form carries the consequence.
+The action may change the applicable typed obligation, change the permitted
+AST construction, compile a candidate, or select a public experiment. Where
+the applicable evidence leaves the choice open, record the named question and
+its blocker. Preserve protected obligations through the action and recheck
+them before selecting a changed source. Record the checked basis and actual
+issued action in the ordinary receipts. This pass is exact only for the finite
+representations, observer cases and source proofs it supports.
+[Checked transition path](ARCHITECTURE.md#checked-transitions-on-ordinary-builds)
+
+Accept the pass through blinded, model-free replays on the installed entry
+point or the equivalent ordinary path with a recorded writer injected. Use
+distinct problem families and exercise both evidence kinds. On each positive
+case, show the changed next issued schema or compiled operation and its
+checked warrant. Cover consistent renames and stale, ambiguous and different-case
+evidence controls. Keep the successor reply and independent grade out of the
+question view until the decision is recorded. Compare the action and outcome
+from the verified receipts and associate any independent grade with the exact
+source evaluated. [Replay and receipt protocol](LEARNING_LAYER.md#operator-protocol-for-corpus-collection)
+
 ### Build order and acceptance
 
 1. Compile the authorized intent at the appropriate public entry point. Verify

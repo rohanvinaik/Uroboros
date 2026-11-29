@@ -5,6 +5,9 @@ and selection. A checked_histories receipt covers the exact recorded histories
 and supplied tests. It carries neither mutation standing nor Git placement.
 Routing plans may be absent; production requests always have a receiver AST
 wire plan. run_archived is an explicit offline entry for historical text traces.
+After a checked production edit, receiver_reasoning can constrain the next
+typed construction on the source selected by the ordinary observer and epoch
+rules. Receipts link only to a request issued on the same source and basis.
 """
 
 from __future__ import annotations
@@ -33,6 +36,7 @@ from . import (
     receiver_inquiry,
     receiver_operation_repair,
     receiver_output,
+    receiver_reasoning,
     receiver_repair_move,
     receiver_semantic,
     receiver_specification,
@@ -1291,6 +1295,7 @@ def _run(folder, result, model_key, chat, attempts, python, *, archival):
     tried_scopes = set()
     tried_bindings = set()
     tried_operations = set()
+    issued_reasoning = set()
     evidence = {}
 
     def route(plan):
@@ -1394,7 +1399,9 @@ def _run(folder, result, model_key, chat, attempts, python, *, archival):
         prerequisite = deferred_prerequisite_row = None
         remaining = None
         construction_pending = construction and (
-            "fixed_headers" in construction or construction.get("warrant", {}).get("type") == receiver_operation_repair.TYPE
+            "fixed_headers" in construction or construction.get("warrant", {}).get("type") in {
+                receiver_operation_repair.TYPE, receiver_reasoning.TYPE,
+            }
         )
         binding_move = None if ready or construction_pending else checked_binding()
         while (not binding_move and not construction_pending and not semantic_done
@@ -1598,6 +1605,12 @@ def _run(folder, result, model_key, chat, attempts, python, *, archival):
                 "the binding obstruction; the contract supplies the required behavior.\n"
                 + json.dumps(warrant, ensure_ascii=False)
             )
+        elif warrant.get("type") == receiver_reasoning.TYPE:
+            additional += (
+                "\nUse the required method bodies to resolve these checked findings on the retained source. "
+                "Preserve all protected outcomes. The contract determines the public behavior.\n"
+                + json.dumps(warrant["findings"], ensure_ascii=False)
+            )
         prior_refusals = [receipt for key, receipt in refused_fills.items() if key[:2] == (frozen, digest)]
         if prior_refusals:
             additional += ("\nChecked construction refusals (no behavioral observation); do not repeat these fills:\n"
@@ -1636,6 +1649,8 @@ def _run(folder, result, model_key, chat, attempts, python, *, archival):
             }
             entry["wire_construction"]["form"] = sizing["write_budget"]["form"]
             entry["wire_construction"]["schema_sha256"] = receiver_ast.schema_sha256(wire_plan["schema"])
+            if wire_plan.get("required_bodies"):
+                entry["wire_construction"]["required_bodies"] = wire_plan["required_bodies"]
             if prior_refusals:
                 entry["checked_refusals"] = prior_refusals[-3:]
             if binding_trial is not None:
@@ -1656,6 +1671,8 @@ def _run(folder, result, model_key, chat, attempts, python, *, archival):
                 tried_bindings.add(interface_repair.binding_key(warrant))
             elif warrant.get("type") == receiver_operation_repair.TYPE:
                 tried_operations.add(receiver_operation_repair.key(warrant))
+            elif warrant.get("type") == receiver_reasoning.TYPE:
+                issued_reasoning.add(receiver_reasoning.issued_key(warrant))
             elif "fixed_headers" not in construction:
                 tried_scopes.add((digest, tuple(scope)))
             if (wire_plan is not None and warrant) or warrant.get("type") in {"checked_receiver_relation", "checked_construction_form",
@@ -1693,7 +1710,9 @@ def _run(folder, result, model_key, chat, attempts, python, *, archival):
             previous_limit = previous_telemetry = None
             pending_key = None
             room = incomplete <= attempts and i < wire_limit
-            fixed_retry = construction and "fixed_headers" in construction
+            fixed_retry = construction and (
+                "fixed_headers" in construction or warrant.get("type") == receiver_reasoning.TYPE
+            )
             moved = (
                 (construction if fixed_retry else
                  _after_repetition(start, shape, current_measurement, construction, tried_scopes, digest))
@@ -1776,7 +1795,10 @@ def _run(folder, result, model_key, chat, attempts, python, *, archival):
             entry.update(code=patch["code"], detail=patch.get("detail"), construction_refusal=refusal,
                          behavioral_observation=None, next_action="revise_typed_fill")
             room = completed < attempts and i < wire_limit
-            if room and (previous or patch["code"] == "construction:no_op") and wire_plan["site"] is None:
+            if (room and not previous and warrant.get("type") == receiver_reasoning.TYPE):
+                entry["next_action"] = "reissue_checked_required_bodies"
+            elif (room and warrant.get("type") != receiver_reasoning.TYPE
+                  and (previous or patch["code"] == "construction:no_op") and wire_plan["site"] is None):
                 # A no-op does not earn a measurement. Reuse the already checked
                 # incumbent to choose another experiment (including compiled rank).
                 if construction is None:
@@ -1920,6 +1942,7 @@ def _run(folder, result, model_key, chat, attempts, python, *, archival):
                     }
                     entry["inventory_change"] = witness
             prior_source = start
+            prior_measurement, prior_path = current_measurement, selected
             keep = _keeps_obligations(measured, inventory, passed)
             typed_binding = not archival and warrant.get("type") == "checked_binding_prerequisite"
             if typed_binding and not new - passed:
@@ -2087,6 +2110,32 @@ def _run(folder, result, model_key, chat, attempts, python, *, archival):
             if decision in {"interface:observer_unavailable", "interface:observation_error"}:
                 _save(directory / "decision.json", entry)
                 return _failure(result, decision, measured.get("detail"))
+            if not archival and not ready and not typed_binding and decision == "interface:observed":
+                reasoning, move = receiver_reasoning.plan(
+                    prior_source, source, prior_measurement, measured, transition,
+                    shape=shape, histories=histories, basis=frozen, observer=result["observer_sha256"],
+                    incumbent_path=prior_path, candidate_path=candidate_dir / spec["path"], issued=issued_reasoning,
+                    adopted=keep,
+                )
+                entry["receiver_reasoning"] = reasoning
+                if move is None and reasoning.get("findings"):
+                    entry["next_action"] = "stop_for_reasoning_residual"
+                    _save(directory / "decision.json", entry)
+                    return _failure(result, "interface:receiver_reasoning_open", {
+                        "last_baseline": str(selected), "source_sha256": _hash(start), "behavior_basis": frozen,
+                        "remaining": reasoning["residuals"],
+                    })
+                if move is not None and completed < attempts and i < wire_limit:
+                    construction = move
+                    _scoped_repair(entry, construction, frozen, whole["basis_sha256"])
+                    behavioral_feedback = (
+                        "Checked results on the selected source:\n"
+                        + json.dumps(_feedback(current_measurement, histories, basis=whole,
+                                               source_sha256=_hash(start)), ensure_ascii=False)
+                    )
+                    feedback = behavioral_feedback
+                    _save(directory / "decision.json", entry)
+                    continue
             behavioral_feedback = (
                 (
                     "Changes retained."

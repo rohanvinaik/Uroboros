@@ -13,6 +13,7 @@ to determine today's behavior.
 | Can checked receiver evidence determine the next question and construction? | [Shelf and nested rollback replay](../experiments/naive-workflows-20261128/README.md#replay-an-evidence-driven-decision). The shelf reuses the first live reply and withholds later replies and the grader. It tests the controller's actual next request under an authored finite frame and an unmatched-history control. |
 | Can ordinary receiver builds change their next move from checked evidence? | [Blinded full-corpus decisions](#blinded-full-corpus-decisions). These four cases retain the original public input and withhold later replies and independent grading at the decision cut. |
 | What did typed receiver construction change, and where did fresh local runs stop? | [Typed receiver construction and evidence](#typed-receiver-construction-and-evidence-2026-11-29). The packet ties the native grammar probe, blinded controller checks and fresh local outcomes to their recorded conditions. |
+| Can a checked receiver edit change which bodies the next request requires? | [General reasoning loop replays](#general-reasoning-loop-replays-2026-11-29). The model-free boards exercise state and execution evidence on the ordinary build path. |
 | Can the deterministic controller isolate a productive part of a mixed repair? | [Integer Container Level 4 record](../experiments/stateful-build-20261127/results/checked-transition-replay.json). The controller selects a proper subpatch from the archived proposal. An independent grader checks the selected output. |
 | Can a live local writer use a checked repair witness? | [Shelf ownership repair](../experiments/naive-workflows-20261128/README.md#decision-trace) and [postcard repair](../experiments/assisted-print-shop/automatic-repair.json). The first starts from a faulty implementation and an authored frame. The second starts from an independently confirmed contract. |
 | Can a local run take prose to a checked project? | [Stamp-rate delivery and restore](../experiments/project-20261118/results/stamp-rate-prose-delivery.json). This is a bounded public CLI project, with an independent check of the delivered assembly and restored checkpoint. |
@@ -151,6 +152,28 @@ still checks the assembled tree, and the supported finite coverage plan measures
 specific public calls and projections. The three live runs ended without a
 selected or independently graded output. These observations establish the named
 construction and repair transitions on this workload.
+
+## General reasoning loop replays (2026-11-29)
+
+The model-free replay boards use the ordinary CLI with an injected writer.
+The draft archive and renamed register expose equal scalar observations where
+the public contract requires
+different outcomes across an inserted no-op. A scroll cursor repeats the join
+on a partially adopted source while retaining its new passing obligation. A
+packet header exposes a missing receiver member on a rejected candidate and
+requires a changed owning body on the retained source. The blinded cuts inspect
+the actual required bodies before the next reply. The archive and packet
+follow-through replays use a supplied reply and check preservation on the
+selected bytes. [Replay boards](../tests/test_receiver_reasoning_replay.py)
+
+Controls cover different or unsupported state, competing producers, exceptions
+without a corroborating receiver site and stale source, history or observer
+identity. The v3 record round trip binds the findings to exact checked rows and
+the issued AST schema. Adding a successor reply and grade fixture keeps the
+same blinded question and makes those additions available in outcome views.
+Removing the transmitted findings breaks the request link while preserving the
+checked decision. The focused replay and record suite passed 107 tests.
+[Current operator scope](SEMANTIC_OPERATORS.md#use-receiver-evidence-to-constrain-the-next-ast-request)
 
 ## Historical engineering ledger
 

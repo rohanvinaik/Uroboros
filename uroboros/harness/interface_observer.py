@@ -10,6 +10,10 @@ observation. ``undefined_load`` is a NameError at a name-lookup instruction.
 ``failed_call`` is a TypeError whose innermost frame is at a CALL-family
 instruction: ``{exception, opname, path, qualname, frames, line, column,
 end_line, end_column}`` (PEP 657 byte columns). It is an occurrence, not a cause.
+``missing_receiver_member`` attests that an AttributeError at LOAD_ATTR or
+LOAD_METHOD concerned the exact observed receiver and had no static member.
+``scalar_state`` records before/after tagged digests for complete native
+scalar storage on a plain instance. No values or hidden state are projected.
 """
 
 from __future__ import annotations
@@ -24,6 +28,7 @@ import json
 import math
 import sys
 import traceback
+import types
 import unittest
 from collections import Counter
 from copy import deepcopy
@@ -59,12 +64,29 @@ def _snapshot(receiver):
         return None
 
 
-def _receiver_change(before, receiver):
-    after = _snapshot(receiver)
+def _receiver_change(before, after):
     try:
         return _receiver_changes.difference(before, after)
     except Exception:  # noqa: BLE001 - Keep the return observation when a diagnostic fails.
         return {"code": "receiver:diagnostic_unavailable"}
+
+
+def _plain_state(cls, receiver, snapshot):
+    """Attest scalar storage under ordinary object attribute lookup."""
+    if type(receiver) is not cls or type(cls) is not type or cls.__bases__ != (object,):
+        return None
+    state = _receiver_changes.scalar_state(snapshot)
+    names = vars(cls)
+    if state is None or {"__getattr__", "__getattribute__"} & names.keys() or names.keys() & state.keys():
+        return None
+    return state
+
+
+def _method_position(method, receiver):
+    if type(method) is not types.MethodType or method.__self__ is not receiver:
+        return None
+    code = method.__func__.__code__
+    return {"qualname": code.co_qualname, "path": code.co_filename, "line": code.co_firstlineno}
 
 
 def _value(value, depth=None):
@@ -190,6 +212,31 @@ def _failed_call(exc):
             "end_line": span.end_lineno, "end_column": span.end_col_offset}
 
 
+def _missing_receiver_member(exc, receiver):
+    """Locate an exact absent receiver lookup using runtime object and bytecode identities."""
+    if type(exc) is not AttributeError or exc.obj is not receiver or type(exc.name) is not str:
+        return None
+    name, absent = exc.name, object()
+    if inspect.getattr_static(receiver, name, absent) is not absent:
+        return None
+    tb = exc.__traceback__
+    if tb is None:
+        return None
+    while tb.tb_next is not None:
+        tb = tb.tb_next
+    code = tb.tb_frame.f_code
+    instruction = next((item for item in dis.get_instructions(code) if item.offset == tb.tb_lasti), None)
+    if (instruction is None or instruction.opname not in {"LOAD_ATTR", "LOAD_METHOD"}
+            or instruction.argval != name):
+        return None
+    span = instruction.positions
+    if span is None or any(type(n) is not int for n in span):
+        return None
+    return {"name": name, "path": code.co_filename, "qualname": code.co_qualname,
+            "opname": instruction.opname, "line": span.lineno, "column": span.col_offset,
+            "end_line": span.end_lineno, "end_column": span.end_col_offset}
+
+
 def _history(cls, number, history):
     steps = history["steps"]
     constructor = deepcopy(history.get("construct", {}))
@@ -209,9 +256,14 @@ def _history(cls, number, history):
             continue
         expected = step.get("expect")
         before = _snapshot(receiver)
+        before_state = _plain_state(cls, receiver, before)
         try:
             args, kwargs = deepcopy((step["args"], step.get("kwargs", {})))
-            value = getattr(receiver, step["method"])(*args, **kwargs)
+            method = getattr(receiver, step["method"])
+            if before_state is not None:
+                if position := _method_position(method, receiver):
+                    row["method_position"] = position
+            value = method(*args, **kwargs)
         except Exception as exc:  # noqa: BLE001 - The candidate's exception type is a possible expected result.
             observed = {"raises": type(exc).__name__}
             try:
@@ -226,6 +278,12 @@ def _history(cls, number, history):
                 call = None
             if call is not None:
                 row["failed_call"] = call
+            try:
+                member = _missing_receiver_member(exc, receiver)
+            except (AttributeError, IndexError, TypeError, ValueError):
+                member = None
+            if member is not None:
+                row["missing_receiver_member"] = member
         else:
             if "capture" in step:
                 handles.setdefault(step["capture"], value)
@@ -237,7 +295,10 @@ def _history(cls, number, history):
             status = "unjudged" if "raises" not in observed else "interrupted"
         else:
             status = "passed" if _same(observed, expected) else "contradicted"
-        rows.append({**row, "observed": observed, "status": status, "receiver_change": _receiver_change(before, receiver)})
+        after = _snapshot(receiver)
+        if before_state is not None:
+            row["scalar_state"] = {"before": before_state, "after": _plain_state(cls, receiver, after)}
+        rows.append({**row, "observed": observed, "status": status, "receiver_change": _receiver_change(before, after)})
         if status == "interrupted":
             break
     return rows

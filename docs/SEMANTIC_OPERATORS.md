@@ -666,6 +666,35 @@ answer-withheld replay. Apply the same acceptance to another relation, such as w
 state a nested rollback reveals. Keep independent delivery evidence and later
 corpus-driven learning on their existing paths.
 
+### Use receiver evidence to constrain the next AST request
+
+The ordinary supplied-class build can reduce a finite set of constructions
+after a checked candidate transition. A state collision requires two authorized
+histories on the retained source with one inserted producer call. The observer
+must read a scalar directly from that receiver's plain instance storage. Both
+histories reach the observer with the same comparable state and call arguments.
+The inserted call must resolve to an attested direct producer with a no-effect
+AST and preserve the measured state. Equal scalar values alone leave alias and
+external effects open. The contract requires different observer returns. The
+resulting constraint excludes an observer-only edit in the represented
+alternatives. The wire requires a changed producer body and also allows the
+observer body to change.
+
+A rejected candidate can expose a missing member at an executed direct receiver
+load. A source check must corroborate the exact operation and its owning method
+on the rejected bytes. The retained source is the basis for the successor's
+required body. The exact rejected AST remains excluded. The writer chooses the
+implementation, and the observer rechecks protected outcomes before selection.
+Source, public history, observer, behavior basis and candidate adoption each
+retain their own receipt. Ambiguous producers, unsupported state projections
+and uncorroborated execution faults leave named residuals.
+
+The v3 record links the checked rows and successor schema when the exact source,
+issued findings and required bodies all match. The successor's question view
+includes the prior warrant and actual AST request before the reply. Cases with
+other state or execution shapes remain open under this operator.
+[Build contract](THEORY_OF_THE_CASE_INTENT_AND_COMMUNICATION.md#general-reasoning-loop-2026-11-29)
+
 ## Acceptance and limits
 
 An exactness claim names the contract version, declared operator family,

@@ -31,6 +31,15 @@ compiler and execution refusals at their respective boundaries. The
 [typed receiver evidence](BUILD_HISTORY.md#typed-receiver-construction-and-evidence-2026-11-29)
 records the construction failure and its follow-up.
 
+## General reasoning loop ruling, 2026-11-29
+
+> I don't give a shit about the order book. It's literally a useless test example whose only POINT is to instantiate the thesis.
+>
+> Good. Then do it. Record the formal build contract in the existing spec, have the workers implement the general reasoning loop, and verify it with blinded replays across different problem families. Gate the finished tree.
+
+Check whether a replay shows a warranted change to the next construction or
+experiment. [General reasoning loop contract](THEORY_OF_THE_CASE_INTENT_AND_COMMUNICATION.md#general-reasoning-loop-2026-11-29)
+
 ## Read the hand-back and act
 
 | What was established | When the next move applies |

@@ -6,6 +6,8 @@ difference(before, after) reports names only. Equal means the two inspected
 built-in value projections match. Computed attributes, external state, object
 identity, alias relationships and concurrent mutation are outside that claim.
 No part of this observation judges whether a change satisfies a specification.
+scalar_state attests a complete projection of native scalar storage. Mutable
+values, aliases and computed state carry no equality warrant.
 """
 
 from __future__ import annotations
@@ -38,6 +40,7 @@ class _Unknown(Exception):
 class _Snapshot(NamedTuple):
     values: dict
     gaps: tuple
+    scalar: bool
 
 
 def _fingerprint(tag, parts):
@@ -163,7 +166,7 @@ def snapshot(receiver):
     try:
         attributes, gaps = _attributes(receiver)
     except (AttributeError, RuntimeError, TypeError, ValueError, OSError):
-        return _Snapshot({}, ("storage_unavailable",))
+        return _Snapshot({}, ("storage_unavailable",), False)
     values = {}
     remaining = [MAX_NODES]
     for name in sorted(attributes):
@@ -177,7 +180,17 @@ def snapshot(receiver):
             except (RuntimeError, ValueError, OverflowError, RecursionError):
                 reason = "value_unavailable"
         values[name] = (digest, reason)
-    return _Snapshot(values, gaps)
+    scalar = all(any(type(value) is kind for kind in (type(None), bool, int, float, str, bytes))
+                 for value, _ in attributes.values())
+    return _Snapshot(values, gaps, scalar)
+
+
+def scalar_state(value):
+    if type(value) is not _Snapshot or not value.scalar or value.gaps:
+        return None
+    if any(digest is None or reason for digest, reason in value.values.values()):
+        return None
+    return {name: digest.hex() for name, (digest, _) in value.values.items()}
 
 
 def difference(before, after):

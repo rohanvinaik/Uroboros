@@ -503,9 +503,9 @@ def question(bundle, record, event_id):
         warrant = None
         if "construction_warrant" in evidence:
             warrant = _read(raw, evidence["construction_warrant"][0], cache)
-        # The obstruction warrant belongs to the issued repair request. A
+        # These warrants belong to the issued repair request. A
         # later mixed proposal does not move this cut past its measurement.
-        if not warrant or warrant.get("type") != "checked_call_obstruction":
+        if not warrant or warrant.get("type") not in {"checked_call_obstruction", "checked_receiver_reasoning"}:
             extra = _mixed(raw, record, evidence, row, cache) or {}
         if warrant is not None:
             extra["construction_warrant"] = warrant

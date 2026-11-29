@@ -895,6 +895,159 @@ class _Index:
             evidence["next_request"] = [issued[0]]
             following["evidence"]["construction_warrant"] = [_ref(child_path, child_base + "/construction/warrant")]
 
+    def reasoning_measurement(self, scope, evidence, role, leaf, native_root, source, observation):
+        sources = evidence.get(role + "_source", [])
+        measurements = evidence.get(role + "_observation", [])
+        if len(sources) != 1 or len(measurements) != 1:
+            return None
+        selected, measured = (Path(refs[0]["artifact"]) for refs in (sources, measurements))
+        if (not selected.is_relative_to(scope) or selected.name != leaf
+                or measured != selected.with_name("observations.json") or not self.matches(selected, source)):
+            return None
+        runtime = self.object(measured)
+        if runtime is not None and _digest(runtime) == observation:
+            return selected, measured, runtime, (native_root / selected.relative_to(scope)).as_posix()
+        return None
+
+    def reasoning_points(self, findings, active, trial, histories):
+        from uroboros.harness import interface_repair, interface_shape, receiver_reasoning
+
+        refs = []
+        for finding in findings:
+            observers, member_site = (), None
+            match finding:
+                case {"kind": "state_collision", "producer_no_op": producer, "obligations": [left, right]}:
+                    source, points, observers = active, (producer, left, right), (left, right)
+                case {"kind": "missing_receiver_member", "case": point, "site": site} if active != trial:
+                    if site.get("path") != trial[3]:
+                        return []
+                    source, points, member_site = trial, (point,), site
+                case _:
+                    return []
+            selected, measurement, runtime, native_source = source
+            indexed = {point["id"]: n for n, point in enumerate(runtime["rows"])}
+            measured = []
+            for point in points:
+                joined = interface_repair._prefix_row(runtime, point["row"], histories)
+                if joined is None:
+                    return []
+                observed, construct, prefix = joined
+                if not _same(point, {"row": observed["id"], "observation_sha256": _digest(observed),
+                                     "construct": construct, "prefix": prefix, "observed": observed["observed"],
+                                     "expected": prefix[-1].get("expect")}):
+                    return []
+                if point in observers and observed.get("method_position", {}).get("path") != native_source:
+                    return []
+                if member_site is not None and not _same(observed.get("missing_receiver_member"), member_site):
+                    return []
+                measured.append(observed)
+                refs.append(_ref(measurement, f"/rows/{indexed[observed['id']]}"))
+            if observers:
+                producer, before, after = measured
+                state = finding["projection"]["digests"]
+                if (not _same(producer.get("scalar_state"), {"before": state, "after": state})
+                        or any(not _same(row.get("scalar_state", {}).get("before"), state) for row in (before, after))):
+                    return []
+                try:
+                    _, cls = interface_shape._module((self.raw / selected).read_text())
+                    method = interface_shape._members(cls, interface=False).get(finding["producer"])
+                except (OSError, interface_shape._Refusal):
+                    return []
+                if (method is None or producer["step"]["method"] != method.name
+                        or (proof := receiver_reasoning.producer_proof(
+                            method, cls.name, native_source, producer.get("method_position"),
+                        )) is None or not _same(proof, finding.get("producer_proof"))):
+                    return []
+        return refs
+
+    def reasoning_basis(self, scope, event, row, warrant):
+        from uroboros.harness import (
+            interface_repair,
+            interface_transition,
+            receiver_ast,
+        )
+
+        build = self.object(scope / "build.json") or {}
+        leaf = build.get("original", {}).get("path")
+        native = _native_path(row.get("directory"))
+        transition = row.get("transition", {})
+        evidence = event["evidence"]
+        if not (_leaf(leaf) and native is not None and native.name == f"attempt_{event['ordinal']:02d}"
+                and warrant.get("candidate_adopted") is row.get("selected")
+                and type(row.get("selected")) is bool and warrant.get("behavior_basis") == transition.get("basis")):
+            return None
+        if not _same(warrant["transition"], {key: transition[key] for key in (
+            "baseline", "candidate", "basis", "baseline_observation", "candidate_observation", "gained", "lost", "code",
+        )}):
+            return None
+        baseline, candidate = (self.reasoning_measurement(scope, evidence, role, leaf, native.parent,
+                              row[role], transition[role + "_observation"]) for role in ("baseline", "candidate"))
+        if baseline is None or candidate is None or candidate[0] != scope / native.name / "candidate" / leaf:
+            return None
+        active = candidate if row["selected"] else baseline
+        rejected_ast = None if row["selected"] else receiver_ast.source_ast_sha256((self.raw / candidate[0]).read_text())
+        role = "candidate" if row["selected"] else "baseline"
+        if (evidence.get("selected_source") != [_ref(active[0])] or warrant["source_sha256"] != row[role]
+                or warrant["observation_sha256"] != transition[role + "_observation"]
+                or warrant["rejected_ast_sha256"] != rejected_ast
+                or warrant["protected"] != sorted(r["id"] for r in active[2]["rows"] if r["status"] == "passed")):
+            return None
+        proof = {}
+        self.receiver_observer(proof, scope, build)
+        observer, basis = warrant["observer_sha256"], warrant["behavior_basis"]
+        contract = self.object(scope / "receiver_contract.json") or {}
+        histories = contract.get("semantics", {}).get("histories")
+        if not (proof and observer == build.get("observer_sha256") and isinstance(histories, list)
+                and interface_repair._exact_execution(baseline[2], row["baseline"], histories, observer)
+                and interface_repair._exact_execution(candidate[2], row["candidate"], histories, observer)
+                and _same(transition, interface_transition.compare(
+                    baseline[2], candidate[2], baseline=row["baseline"], candidate=row["candidate"],
+                    basis=basis, candidate_basis=basis, scope=transition["scope"],
+                ))):
+            return None
+        points = self.reasoning_points(warrant["findings"], active, candidate, histories)
+        return (active[0], points, proof["observer"]) if points else None
+
+    def checked_reasoning(self, scope, event, events, path, base, row):
+        warrant = row.get("receiver_reasoning")
+        move = row.get("repair_move")
+        if not (row.get("next_action") == "construct_scoped_repair" and isinstance(warrant, dict)
+                and warrant.get("type") == "checked_receiver_reasoning"
+                and warrant.get("code") == "receiver_reasoning:construct" and isinstance(move, dict)
+                and _same(warrant, move.get("warrant"))):
+            return
+        try:
+            selected = warrant["selected"]
+            if (warrant["decision_sha256"] != _digest({k: v for k, v in warrant.items() if k != "decision_sha256"})
+                    or selected["standing"] != "eligible" or selected["scope"] != move["scope"]
+                    or warrant["source_sha256"] != move["source_sha256"] or warrant["behavior_basis"] != move["basis"]):
+                return
+            checked = self.reasoning_basis(scope, event, row, warrant)
+        except (AttributeError, IndexError, KeyError, TypeError, ValueError, SyntaxError):
+            return
+        if checked is None:
+            return
+        retained, points, observer = checked
+        evidence = event["evidence"]
+        evidence.update(receiver_reasoning=[_ref(path, base + "/receiver_reasoning")], reasoning_observation=points,
+                        observer=observer)
+        following = events.get((scope.as_posix(), "receiver_attempt", event["ordinal"] + 1))
+        if following is None:
+            return
+        sent = "Preserve all protected outcomes. The contract determines the public behavior.\n" + json.dumps(
+            warrant["findings"], ensure_ascii=False,
+        )
+        for child_path, child_base, child in self.attempt_receipts(following):
+            construction, wire = child.get("construction", {}), child.get("wire_construction", {})
+            if (isinstance(construction, dict) and isinstance(wire, dict)
+                    and _same(construction.get("warrant"), warrant) and child.get("baseline") == move["source_sha256"]
+                    and wire.get("scope") == move["scope"] and wire.get("behavior_basis") == move["basis"]
+                    and wire.get("site") is None and wire.get("required_bodies") == selected["required_bodies"]
+                    and (issued := self.typed_request(scope, following, child, allowed_sources={retained}))
+                    and self.request_ref(following, sent) == issued[0]):
+                evidence["next_request"] = [issued[0]]
+                following["evidence"]["construction_warrant"] = [_ref(child_path, child_base + "/construction/warrant")]
+
     def fixed_signature_form(self, scope, event, events, path, base, row):
         move = row.get("construction_move")
         if not (row.get("code") == "interface:signature_change"
@@ -921,6 +1074,7 @@ class _Index:
         for path, base, row in self.attempt_receipts(event):
             self.construction_form(scope, event, events, path, base, row)
             self.fixed_signature_form(scope, event, events, path, base, row)
+            self.checked_reasoning(scope, event, events, path, base, row)
             construction = row.get("construction")
             warrant = construction.get("warrant") if isinstance(construction, dict) else None
             issued = self.typed_request(scope, event, row)
