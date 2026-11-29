@@ -17,7 +17,7 @@ grants authority; no extra selection or behavioral oracle is introduced.
 
 After a recorded failure, a single confirmed, unconditional definition may supply
 a finite ``try_definition`` choice alongside ordinary ``construct``. Its exact
-typed frame and checked failed/replacement string witness come from inquiry_definition.
+typed frame and checked distinguishing input come from inquiry_definition.
 The model selects the hypothesis. The line still owns play, measurement and admission.
 
 Compile calls Python's compiler in exec mode without executing source. Evaluate
@@ -113,6 +113,11 @@ Canonical JSON wire patterns have their explicitly named encoding semantics,
 not the ordinary decoded-value meaning of a JSON-Schema pattern. The exact form,
 raw selection, assembled source and observation representation remain recorded.
 Compiler-local representation and schema identity are part of the runtime scope.
+The report names its ``transcript``; new execute facts carry ``execution_origin``
+(the raw admitted envelope and an integrity digest over it and the fact). This
+keeps the original construction and observation linked across same-basis cache
+reuse. The digest is an integrity check, not an independent attestation. The
+candidate bridge still re-renders and validates the envelope and observer binding.
 ``inquiry_render='compact'`` is a separate opt-in prompt projection; record keeps
 the baseline repair projection. Full repair is retained in either case.
 The request carries semantic repair diagnostics, not raw truncated AST/wire records.
@@ -790,6 +795,12 @@ def _experiment_key(basis: str, operation: str, source: str) -> str:
     return _digest({"basis": basis, "operation": operation, "source": source})
 
 
+def _execute_origin(fact: dict, selection: dict) -> dict:
+    """Bind the exact envelope to the observed fact for same-basis cache reuse."""
+    payload = {key: value for key, value in fact.items() if key != "execution_origin"}
+    return {"selection": copy.deepcopy(selection), "digest": _digest({"fact": payload, "selection": selection})}
+
+
 def _hypothesis_id(hypothesis: dict) -> str:
     """An immutable identity binds the hypothetical frame and its harness provenance."""
     return "hypothesis:" + _digest({key: value for key, value in hypothesis.items() if key != "id"})
@@ -912,6 +923,11 @@ def _knowledge(memory: object, basis: str, runtime: dict, *, unit=None, qualname
             return "inquiry:memory_invalid"
         if fact.get("experiment") != _experiment_key(scope, operation, source):
             return "inquiry:memory_invalid"
+        if "execution_origin" in fact:
+            origin = fact["execution_origin"]
+            if (operation != "execute" or not isinstance(origin, dict) or not isinstance(origin.get("selection"), dict)
+                    or identities.candidate_key(origin) != identities.candidate_key(_execute_origin(fact, origin["selection"]))):
+                return "inquiry:memory_invalid"
         if not _references(fact.get("assumption_refs"), proposals, operation, source, fact.get("basis")):
             return "inquiry:memory_invalid"
         if fact.get("basis") == basis and unit is not None and "representation" in fact:
@@ -1023,6 +1039,7 @@ def investigate(contract, qualname, repair, folder, model_key, *, chat=None, bud
         "construction_feedback": None, "constructions": [],
     }
     transcript = folder / "inquiry.json"
+    result["transcript"] = str(transcript)
     if transcript.exists():
         result["residuals"].append({"code": "inquiry:out_exists"})
         return result
@@ -1079,7 +1096,7 @@ def investigate(contract, qualname, repair, folder, model_key, *, chat=None, bud
     result["knowledge"] = knowledge
     from . import inquiry_candidate, inquiry_definition
 
-    definition = inquiry_definition.offer(contract, qualname, repair) if budget else None
+    definition = inquiry_definition.offer(contract, qualname, repair, learning_memory=learning_session.ledger) if budget else None
     if definition is not None and definition.get("code") != "inquiry_definition:no_failed_candidate":
         result["definition_offer"] = definition
 
@@ -1294,6 +1311,8 @@ def investigate(contract, qualname, repair, folder, model_key, *, chat=None, bud
                 }
                 if representation is not None:
                     fact["representation"] = copy.deepcopy(representation)
+                if operation == "execute":
+                    fact["execution_origin"] = _execute_origin(fact, value)
                 facts[key] = fact
                 knowledge["facts"].append(fact)
             else:

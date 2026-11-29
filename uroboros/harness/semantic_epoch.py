@@ -207,6 +207,8 @@ def _question(state, plan, probes, seated):
             "stale_receiver_question", "A scoped question requires the current checked source",
         )
         evidence["receiver_question"] = reason
+    if selected is None and "receiver_prerequisite" in plan:
+        return _prerequisite_question(state, plan["receiver_prerequisite"], probes, seated, evidence)
     if selected is None:
         action = (
             "construct"
@@ -263,11 +265,57 @@ def _question(state, plan, probes, seated):
     evidence["probe"] = selected
     if probe_id in state["asked"]:
         return _result(state, "open", dict(evidence, reason="already_asked"))
+    if original["mode"] == "receiver" and has_expected and state["incumbent"] is not None:
+        _, blocked = _checked_prefix(state, original, seated)
+        if blocked:
+            raise _Refusal("blocked_receiver_question", "The checked prefix does not continue under this probe",
+                           action="inspect_observation", evidence={**evidence, "blocker": blocked[0]})
     state["asked"].append(probe_id)
     action = (
         "observe" if original["mode"] != "intent" and has_expected else "ask_intent"
     )
     return _result(state, action, dict(evidence, reason="selected_probe"))
+
+
+def _checked_prefix(state, probe, seated):
+    from .semantic_questions import _reachability, execution_keys
+
+    current = state["incumbent"]
+    execution = probe["execution"]
+    keys = execution_keys(execution["history"], execution["point"])
+    points = {}
+    for row in checked_public(state, seated, current["source"], current["observer"]):
+        points.setdefault(row["key"], []).append(row)
+    _, blocked, _ = _reachability(execution, keys, points)
+    return keys, blocked
+
+
+def _prerequisite_question(state, reason, probes, seated, evidence):
+    """A blocked question does not enter asked or supply a behavioral answer."""
+    current = state["incumbent"]
+    _require(
+        type(reason) is dict and current is not None and bool(state["history"])
+        and reason.get("source") == current["source"]
+        and reason.get("observer") == current["observer"]
+        and reason.get("after") == state["history"][-1]["digest"],
+        "stale_receiver_question", "A prerequisite requires the current checked source",
+    )
+    probe = probes.get(reason.get("probe"))
+    _require(probe is not None and probe["mode"] == "receiver" and probe["id"] not in state["asked"],
+             "plan", "Expected a remaining receiver question")
+    keys, blocked = _checked_prefix(state, probe, seated)
+    _require(bool(blocked) and all(_wire(reason.get(k)) == _wire(v) for k, v in blocked[0].items()),
+             "plan", "Prerequisite must match the checked execution prefix")
+    block = blocked[0]
+    witness = next((row for row in block["rows"] if row["standing"] == "contradicted"
+                    and "expected" in row and "outcome" in row
+                    and _wire(row["expected"]) != _wire(row["outcome"])), None)
+    if witness is None and block["key"] == keys[0]:
+        witness = next((row for row in block["rows"] if row["standing"] == "interrupted"), None)
+    return _result(state, "repair_prerequisite" if witness else "inspect_observation", {
+        **evidence, "reason": "blocked_receiver_prerequisite", "receiver_prerequisite": reason,
+        "witness": witness,
+    })
 
 
 def _observation_digest(snapshot):

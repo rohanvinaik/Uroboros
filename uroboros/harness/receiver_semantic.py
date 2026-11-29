@@ -5,7 +5,10 @@ returns the variant family and, when requested, the exact synthesis receipt.
 ``Session.plan()`` and ``Session.checked(...)`` use the same
 shared epoch before and after observing a probe. ``history(plan)`` accepts
 only a receiver singleton. ``coverage(plan, semantics, signatures)`` appends
-that public prefix through the existing receiver contract validator.
+that public prefix through the existing receiver contract validator. For a
+compound observation, an earlier action's reviewed literal expectation and
+the derived terminal return are separate obligations on this *same* history.
+A matching terminal point never discharges the earlier judgment.
 """
 
 from __future__ import annotations
@@ -397,10 +400,20 @@ def coverage(plan, semantics, signatures):
     }
 
 
-def repair_scope(decision, receipt, histories, signatures):
-    """Project the checked public prefix to eligible methods without asserting cause."""
+def prerequisite_eligible(decision, *, candidate_observed):
+    """A blocked prefix alone does not establish a realization to repair."""
+    return candidate_observed or any(
+        row["kind"] == "behavior" and row["standing"] == "passed"
+        for row in decision["evidence"].get("rows", ())
+    )
+
+
+def repair_scope(decision, receipt, histories, signatures, *, candidate_observed=False, deferred_prerequisite_row=None):
+    """Project checked faults to eligible methods without asserting cause."""
     action = decision["action"]
     if action not in {"repair", "repair_prerequisite"}:
+        return []
+    if action == "repair_prerequisite" and not prerequisite_eligible(decision, candidate_observed=candidate_observed):
         return []
     eligible = set(decision["evidence"].get("obligations", ()))
     asked_obligation = decision.get("construction_requirement", {}).get("obligation")
@@ -408,7 +421,7 @@ def repair_scope(decision, receipt, histories, signatures):
         eligible = {asked_obligation}
     scopes = _history_scopes(histories)
     for row in receipt["rows"]:
-        if not row["id"].startswith("history:"):
+        if row["id"] == deferred_prerequisite_row or not row["id"].startswith("history:"):
             continue
         _, number, position = row["id"].split(":")
         history = histories[int(number)]

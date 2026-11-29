@@ -301,6 +301,21 @@ def _patch_nodes(raw, shape):
             yield node
 
 
+def body_declaration_site(statements, method):
+    """A structural diagnostic, not permission to relocate a statement."""
+    import_types = (ast.Import, ast.ImportFrom)
+    for index, statement in enumerate(statements):
+        for node in ast.walk(statement):
+            if isinstance(node, (*import_types, ast.ClassDef)):
+                site = {"method": method, "statement": index, "category": type(node).__name__,
+                        "line": node.lineno, "column": node.col_offset,
+                        "direct": node is statement}
+                if isinstance(node, import_types):
+                    site["import"] = ast.unparse(node)
+                return site
+    return None
+
+
 def _render_method(node, shape, proposal_bindings):
     _instance_method(node, interface=False)
     name = node.name
@@ -318,10 +333,14 @@ def _render_method(node, shape, proposal_bindings):
         if any(isinstance(n, (ast.Call, ast.NamedExpr, ast.Lambda)) for root in signature for n in ast.walk(root)):
             raise _Refusal("helper_signature", name)
     verdict, encoded = contract.json_from_ast(node.body)
+    if verdict == "ok":
+        verdict, body = contract.ast_from_json(encoded, "stmt", "*", contract.BODY_EXCLUDES)
     if verdict != "ok":
-        raise _Refusal("body_ast", f"{name}: {verdict}")
-    verdict, body = contract.ast_from_json(encoded, "stmt", "*", contract.BODY_EXCLUDES)
-    if verdict != "ok":
+        site = body_declaration_site(node.body, name)
+        failure = re.match(r"bad:\$\[(\d+)\]", verdict)
+        if site and failure and int(failure[1]) == site["statement"]:
+            site["path"] = verdict.removeprefix("bad:")
+            raise _Refusal("body_ast", f"{name}: {verdict}", site=site)
         raise _Refusal("body_ast", f"{name}: {verdict}")
     if breaches := contract._policy_breaches([body] if fixed else [body, node.args, node.returns]):
         raise _Refusal("body_policy", f"{name}: {breaches[0]}")
@@ -464,7 +483,12 @@ def _write_patch(raw, shape):
         bindings = {name: exports.get(origin, origin) for name, origin in bindings.items()}
     # Class-local functions can shadow module imports in annotation scopes.
     bindings.update(dict.fromkeys(shape.current.keys() | methods.keys(), "<class-member>"))
-    methods = {name: _render_method(fn, shape, bindings) for name, fn in methods.items()}
+    try:
+        methods = {name: _render_method(fn, shape, bindings) for name, fn in methods.items()}
+    except _Refusal as exc:
+        if "site" in exc.result:
+            exc.result["proposal_methods"] = list(methods)
+        raise
     index = shape.tree.body.index(shape.target)
     shape.tree.body[index:index] = additions
     for name, fn in methods.items():

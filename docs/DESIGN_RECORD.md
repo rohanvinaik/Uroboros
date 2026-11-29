@@ -47,6 +47,12 @@ have different meanings. An exact checked observation can refute a source's
 counterfactual behavior and change the next permitted experiment or repair.
 The [semantic operator contract](SEMANTIC_OPERATORS.md) owns those decisions.
 
+The same discipline applies to decisions about what can be observed or written.
+A branch named by the brief can lack a public witness. A previously checked
+result can identify a prerequisite for reaching the next observation. A rejected
+construction can restrict the legal form of a later request. Each check carries
+the basis on which it can change the next operation.
+
 The corpus preserves each usable decision, its available evidence, the actual
 successor move, and the independent outcome where available. A recorded
 failure or unresolved question can teach a future procedure. The owner's

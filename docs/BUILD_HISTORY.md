@@ -11,6 +11,7 @@ to determine today's behavior.
 | Question | Evidence and its scope |
 |---|---|
 | Can checked receiver evidence determine the next question and construction? | [Shelf and nested rollback replay](../experiments/naive-workflows-20261128/README.md#replay-an-evidence-driven-decision). The shelf reuses the first live reply and withholds later replies and the grader. It tests the controller's actual next request under an authored finite frame and an unmatched-history control. |
+| Can ordinary receiver builds change their next move from checked evidence? | [Blinded full-corpus decisions](#blinded-full-corpus-decisions). These four cases retain the original public input and withhold later replies and independent grading at the decision cut. |
 | Can the deterministic controller isolate a productive part of a mixed repair? | [Integer Container Level 4 record](../experiments/stateful-build-20261127/results/checked-transition-replay.json). The controller selects a proper subpatch from the archived proposal. An independent grader checks the selected output. |
 | Can a live local writer use a checked repair witness? | [Shelf ownership repair](../experiments/naive-workflows-20261128/README.md#decision-trace) and [postcard repair](../experiments/assisted-print-shop/automatic-repair.json). The first starts from a faulty implementation and an authored frame. The second starts from an independently confirmed contract. |
 | Can a local run take prose to a checked project? | [Stamp-rate delivery and restore](../experiments/project-20261118/results/stamp-rate-prose-delivery.json). This is a bounded public CLI project, with an independent check of the delivered assembly and restored checkpoint. |
@@ -22,6 +23,53 @@ Earlier [build](BUILD_2026_11_12.md), [learning](BUILD_LEARNING_2026_11_12.md),
 [inquiry](INQUIRY_PROGRESS.md) packets keep their recorded bases. The earlier forms
 of the current prose documents are also available in Git at `d0973f5`, for example
 with `git show d0973f5:docs/THESIS.md`.
+
+## Blinded full-corpus decisions
+
+Run `uv run python scripts/replay_corpus_decisions.py --corpus CORPUS --out NEW`
+with the original `corpus-20261128-full-v3-d0973f5` archive. The replay pins
+the archived manifest and records the original command, exposed artifact hashes,
+withheld reply, and actual successor decision. It uses the real `build` path
+with inference disabled. A prospective Order Book proposal and independent
+review are scripted from the public brief. They are recorded as two controlled
+turns and receive neither a later writer reply nor an independent grade.
+
+| Case | Checked change before the next reply |
+|---|---|
+| Job Scheduler L4 | The same first proposal is observed. The FIFO retry history exposes the wrong next job, and the successor request scopes the repair to the relevant methods with the existing obligations preserved. |
+| Order Book | The same first proposal reaches all prior public results. On the reviewed incoming-sell history, it raises `ValueError` where it should return fills, and quotes `104` where it should quote `102`. The checked result warrants reopening `add_order`. |
+| Sweep Line | The same second proposal is measured. Its unchanged public results leave the prior source selected. |
+| Type Constraint Infer | The repeated forbidden body import warrants a checked module-level binding and a scoped body request with its signature fixed. No behavioral result is assigned to the refused edits. |
+
+A cut records what the controller chose and sent. Its output does not grade
+the withheld repair or establish the system's transfer performance.
+
+The [module bridge acceptance](../tests/test_inquiry_bridge_corpus.py) replays
+the recorded Tier Pricing donor definition and execution point against its
+contract. It withholds later replies. The standalone definition reaches
+ordinary checked admission. A constant with the same observed value also
+reaches candidate checking, where it receives a hand-back. A separate bounded
+integer fixture exercises the premise-derived construction offer.
+
+### Local 4B follow-up
+
+The follow-up reused the original public inputs and CLI commands with
+`qwen3.5:4b`. It preserved eight verified v3 bundles under the local
+`experiments/corpus-20261128-semantic-closure` archive. The updated collector
+also verified all 90 bundles from the earlier full-corpus campaign.
+
+| Case | Live result |
+|---|---|
+| Sweep Line | The first candidate satisfied the checked histories and passed all four independent checks on its selected bytes. |
+| Tier Pricing donor | A checked inquiry definition became a proposed fill and reached checked admission. |
+| Tier Pricing recipient with retained memory | At `units=1`, the rejected fill returned `1571` against the confirmed result `11`. The controller tested the compiled definition at the same point, observed `11`, offered `try_definition`, and checked the resulting fill through admission. The earlier run lacked an applicable floor-division construction and stopped. |
+| Job Scheduler L4 | The new FIFO history observed `high` where `low` was required. The writer received that exact witness and the scoped repair stalled. |
+| Type Constraint Infer | Six replies changed the fixed signature. Each was refused before behavioral observation. The live run never reached the body-import branch verified by replay. |
+| Order Book | The original wire refused malformed embedded JSON. The structured wire refused a duplicate key in the proposed frame before review. The live run stopped with behavior still unresolved. |
+
+These development cases show specific transitions across the checked line.
+The receiver replay and live runs have separate evidence for authoring,
+repair selection, and final delivery.
 
 ## Historical engineering ledger
 

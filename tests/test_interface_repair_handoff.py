@@ -314,3 +314,39 @@ def test_import_refusal_gives_the_next_writer_the_applicable_correction(tmp_path
     assert result["outcome"] == "checked_histories", result
     assert result["attempts"][0]["code"] == "interface:import"
     assert correction in payloads[1]["messages"][-1]["content"]
+
+
+@pytest.mark.parametrize("module", ["itertools", "pathlib"])
+def test_repeated_body_import_uses_only_a_policy_admitted_module_form(tmp_path, module):
+    calls = []
+    member = "product" if module == "itertools" else "Path"
+    refused = f"def post(self, label):\n    from {module} import {member}\n    return len(label)"
+
+    def writer(_endpoint, payload, _timeout, _api):
+        calls.append(payload)
+        if len(calls) <= 2:
+            assert "format" not in payload
+            return refused, {}
+        assert module == "itertools" and len(calls) == 3
+        assert list(payload["format"]["properties"]) == ["body"]
+        assert "The editor supplies this binding at module scope: from itertools import product." in payload["messages"][0]["content"]
+        return json.dumps({"body": "self.outbox.extend(item[0] for item in product([label]))\nreturn len(label)"}), {}
+
+    dest = tmp_path / "run"
+    result = run_spec(dest, writer, attempts=3)
+    first, second = result["attempts"][:2]
+    assert first["next_action"] == "correct_statement_placement"
+    refused_site = second["construction_refusal"]["site"]
+    assert refused_site["method"] == "post" and refused_site["category"] == "ImportFrom"
+    assert refused_site["statement"] == 0 and refused_site["path"] == "$[0]"
+    assert second["construction_refusal"]["prior_attempt"] == 1
+    for row in (first, second):
+        assert row["behavioral_observation"] is None and "candidate" not in row
+    if module == "pathlib":
+        assert len(calls) == 2 and result["residuals"][-1]["code"] == "interface:construction_refusal_exhausted"
+        assert second["next_action"] == "stop_for_construction_refusal"
+    else:
+        assert second["next_action"] == "construct_module_binding"
+        assert result["outcome"] == "checked_histories", result["residuals"]
+        assert result["attempts"][2]["lost"] == []
+        assert (dest / "attempt_03" / "candidate" / "board.py").read_text().startswith("from itertools import product\n")

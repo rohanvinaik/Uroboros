@@ -237,3 +237,34 @@ def test_attested_legacy_compiler_names_keep_original_source_and_exact_slot_repl
     assert extracted["status"] == "proposed" and extracted["reply"] == result["reply"]
     assert inquiry_slots.extract(unit, "f", result["representation"]["rendered_source"])["status"] == "unavailable"
     assert unit == before
+
+
+def test_execute_envelope_projects_original_slots_not_observer_local_names(tmp_path):
+    from tests.detective_replay import FakeChat
+    from tests.test_observer_bindings import experiment, scan_reply
+    from uroboros.harness import inquiry_candidate, inquiry_schema
+
+    unit = legacy_scan()
+    call = "f([(1, 3), (2, 4)])"
+    source = experiment(unit, call=call)
+    definition = source.removesuffix(inquiry_schema.SEPARATOR + call)
+    choice = {"operation": "execute", "definition": definition, "call": call, "claim": "", "revision_of": None}
+    report = inquiry.investigate(unit, "f", {}, tmp_path / "first", contract.DEFAULT_MODEL, budget=1,
+                                 chat=FakeChat(json.dumps({"answer": choice})))
+    [fact] = report["knowledge"]["facts"]
+    assert fact["source"] != source and "observer_local_0" in fact["source"]
+    assert fact["representation"]["source"] == source
+    found = inquiry_candidate.select(unit, "f", report)
+    assert found["status"] == "proposed" and found["reply"] == scan_reply()
+    assert found["provenance"]["definition"] == definition
+    assert inquiry_candidate.select(unit, "f", report, rejected=[found["reply"]])["status"] == "unavailable"
+
+    # Cache reuse keeps the original fact; neither current selection order nor
+    # another rendering can change the original experiment's construction basis.
+    restored = inquiry.investigate(unit, "f", {}, tmp_path / "restored", contract.DEFAULT_MODEL,
+                                   budget=0, memory=report)
+    assert not restored["episodes"] and restored["knowledge"]["facts"] == [fact]
+    assert inquiry_candidate.select(unit, "f", restored) == found
+    stored = restored["knowledge"]["facts"][0]
+    stored["provenance"]["transcript"] = "/foreign/inquiry.json"
+    assert inquiry_candidate.select(unit, "f", restored)["status"] == "unavailable"

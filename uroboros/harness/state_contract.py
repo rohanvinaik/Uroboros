@@ -521,7 +521,7 @@ def _evidence(histories, methods, signatures):
                 expectation = _json(step["expect"])
                 if prefix in seen and seen[prefix] != expectation:
                     raise _Refused(
-                        "conflicting_history", f"Different outcomes for the identical call history at {origin}"
+                        "conflicting_history", f"Different outcomes for the identical call history at {origin}", origin
                     )
                 seen[prefix] = expectation
                 point = {"history": i, "step": j}

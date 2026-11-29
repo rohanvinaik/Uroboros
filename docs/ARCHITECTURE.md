@@ -84,6 +84,26 @@ its own standing. [Current readout and evidence index](BUILD_HISTORY.md#evidence
 - Receiver histories, a qualified unit certificate and assembled project acceptance
   answer distinct questions. Report the evidence the command actually produced.
 
+## Checked transitions on ordinary builds
+
+The supplied-class route connects admitted public commitments to the same
+semantic evaluator as an explicitly authored frame. The coverage reader keeps
+the original obligations and names recognized cases that lack an observation.
+Source-linked proposals to cover those cases go through independent review.
+An observed result and a following effect can share a public history while
+retaining their own checks.
+
+Compare observations on the exact source and public prefix. A reachable
+separating observation can resolve remaining alternatives. A checked obstruction
+can warrant a prerequisite repair. A construction refusal can change the legal
+reply form without supplying a behavioral finding. Preserve the protected
+checks and each instrument's scope through the actual successor action.
+
+Development acceptance replays the real entry point on recorded public inputs
+and withholds later replies and independent grades until after the controller's
+decision. Fresh local runs measure application of the new handoff separately.
+[Semantic operators](SEMANTIC_OPERATORS.md) · [Learning](LEARNING_LAYER.md)
+
 ## Reach goals
 
 ### Learn reusable coding strategies from checked runs

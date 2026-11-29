@@ -170,13 +170,30 @@ def _protocol(experiment, language):
         "Observe must name a public call",
     )
     _require("expect" not in actions[names[observe]], "The observed output comes from the contract")
+    domains = [language.domains[language.names[role]] for role in roles]
+    return _observed_closure(actions, names, captures, observe), domains
+
+
+def _observed_closure(actions, names, captures, observe):
     order = _ordered_actions(actions, names, captures)
     closure = {names[observe]}
     for index in reversed(order):
         if index in closure:
             closure.update(names[name] for name in actions[index]["requires"])
-    domains = [language.domains[language.names[role]] for role in roles]
-    return [actions[index] for index in order if index in closure], domains
+    return [actions[index] for index in order if index in closure]
+
+
+def observed_actions(experiment):
+    """Map grounded step positions to actions in an already validated experiment.
+
+    Authoring uses this same dependency closure for source links. A compound
+    public observation uses an earlier call's literal expect and the derived
+    final result; the expect does not introduce a new terminal output channel.
+    """
+    actions = experiment["actions"]
+    names = {action["id"]: i for i, action in enumerate(actions)}
+    captures = {action["capture"]: i for i, action in enumerate(actions) if "capture" in action}
+    return _observed_closure(actions, names, captures, experiment["observe"])
 
 
 def _raw_action(action):

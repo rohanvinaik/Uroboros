@@ -12,7 +12,7 @@ import ast
 import hashlib
 import json
 
-from . import interface_transition, method_construction
+from . import interface_shape, interface_transition, method_construction, receiver_specification
 
 MAX_SCOPE = 6
 STANDING = "advisory"
@@ -507,6 +507,150 @@ def prepare_patch_reissue(source, shape, code):
         return prepare_scope(
             source, shape, scope, warrant=warrant, use_declaration=True
         )
+    except (KeyError, TypeError, AttributeError, SyntaxError, ValueError, RecursionError):
+        return None
+
+
+def prepare_checked(source, shape, measured, tried_scopes, *, histories, basis, measurement,
+                    checks=(), prerequisite=None, prior_scope=()):
+    """Reopen a witnessed obligation, not an unobserved method or hypothesized cause."""
+    from .semantic_contract import _wire
+    from .semantic_questions import execution_keys
+
+    digest = interface_transition.source_sha256(source)
+    if (measured["code"] != "interface:observed" or not basis
+            or not receiver_specification.attests(measurement, histories, digest)):
+        return None
+    rows = {row["id"]: row for row in measured["rows"]}
+    if len(rows) != len(measured["rows"]):
+        return None
+    active = shape["signatures"]
+    exhausted = {frozenset(scope) for sha, scope in tried_scopes if sha == digest}
+    for row in measured["rows"]:
+        position = _parse_id(row["id"])
+        if (position is None or row["status"] != "contradicted"
+                or prerequisite is not None and row["id"] != prerequisite["row"]):
+            continue
+        h, s = position
+        if not 0 <= h < len(histories) or not 0 <= s < len(histories[h]["steps"]):
+            continue
+        history = histories[h]
+        prefix = history["steps"][:s + 1]
+        final = prefix[-1]
+        observed = row.get("observed")
+        if (final["method"] not in active or "expect" not in final or not _result(observed)
+                or _wire(observed) == _wire(final["expect"])):
+            continue
+        if any(
+            (p := rows.get(f"history:{h}:{i}")) is None or not _result(p.get("observed"))
+            or type(p.get("prefix_length")) is not int or p["prefix_length"] != i + 1
+            or _wire(step) != _wire(p.get("step")) or p["status"] not in {"passed", "contradicted", "unjudged"}
+            or i < s and "raises" in p["observed"] and "expect" not in step
+            for i, step in enumerate(prefix)
+        ):
+            continue
+        key = execution_keys(history, s)[-1]
+        if prerequisite is not None and (
+            prerequisite["key"] != key or prerequisite.get("behavior_basis") != basis
+            or _wire(prerequisite.get("outcome")) != _wire(observed)
+            or _wire(prerequisite.get("expected")) != _wire(final["expect"])
+        ):
+            continue
+        inquiry = next((c["warrant"] for c in checks if _wire(c["history"]) == _wire(history)), None)
+        if not (inquiry or prior_scope or prerequisite or final["source"].get("kind") == "semantic_probe"):
+            continue
+        scope = list(dict.fromkeys(step["method"] for step in prefix if step["method"] in active))
+        candidates = [(scope, "witnessed_effect_prefix")]
+        if frozenset(scope) in exhausted or len(scope) > MAX_SCOPE:
+            # A different construction can realize the checked output while
+            # holding the prefix fixed. It is not a claim about its cause.
+            candidates.append(([final["method"]], "witnessed_public_outcome_with_prefix_fixed"))
+        for names, reason in candidates:
+            if not names or len(names) > MAX_SCOPE or frozenset(names) in exhausted:
+                continue
+            warrant = {
+                "type": "checked_receiver_relation", "source_sha256": digest, "behavior_basis": basis,
+                "witness_basis": measurement["basis_sha256"], "key": key, "row": row["id"],
+                "construct": history.get("construct", {"args": [], "kwargs": {}}), "prefix": prefix,
+                "observed": observed, "expected": final["expect"], "relation": inquiry or final["source"],
+                "protected": sorted(r["id"] for r in rows.values() if r["status"] == "passed"),
+                "scope_reason": reason, "prior_scope": list(prior_scope),
+                "standing": "checked_expectation_not_causal_attribution",
+            }
+            if prerequisite is not None:
+                warrant["blocked_question_prerequisite"] = prerequisite
+            plan = prepare_scope(source, shape, names, warrant=warrant, use_declaration=True)
+            if plan is not None:
+                return plan
+    return None
+
+
+def construction_refusal(patch, source, basis, construction):
+    """Identify a refused statement site in the construction actually attempted."""
+    site = patch.get("site")
+    if not isinstance(site, dict) or patch["code"] not in {"interface:body_ast", "construction:declaration"}:
+        return None
+    return {"code": patch["code"], "source_sha256": interface_transition.source_sha256(source),
+            "basis": basis, "site": site,
+            "scope": (construction.get("scope") or [construction["method"]]) if construction else patch.get("proposal_methods"),
+            "form": "fixed_module_import" if construction and construction.get("fixed_module_import")
+            else "scoped_body" if construction else "open_class"}
+
+
+def same_construction_refusal(first, second):
+    if first is None or second is None:
+        return False
+    return all(first[key] == second[key] for key in ("source_sha256", "basis", "scope", "form")) and all(
+        first["site"].get(key) == second["site"].get(key)
+        for key in ("method", "statement", "category", "direct", "import")
+    )
+
+
+def prepare_module_import(source, shape, frame, refusal, *, basis):
+    """Admit a module binding via the ordinary patch checker, never the body grammar."""
+    try:
+        if (refusal["basis"] != basis or not basis
+                or refusal["source_sha256"] != interface_transition.source_sha256(source)
+                or refusal["form"] == "fixed_module_import"):
+            return None
+        site = refusal["site"]
+        method = site["method"]
+        scope = refusal["scope"] or [method]
+        if method not in scope or method not in shape["signatures"] or not site["direct"]:
+            return None
+        nodes = ast.parse(site["import"]).body
+        if (len(nodes) != 1 or not isinstance(nodes[0], (ast.Import, ast.ImportFrom))
+                or type(nodes[0]).__name__ != site["category"]):
+            return None
+        imports = ast.unparse(nodes[0])
+        # Preflight only the declaration and module plan; these pass statements
+        # are never observed and are not a behavioral candidate.
+        if interface_shape.apply_patch(
+            frame["source"], source, frame["module"],
+            imports + "\n" + shape["signatures"][method] + "\n    pass", frame.get("methods"),
+        )["outcome"] != "written":
+            return None
+        tree, _ = interface_shape._module(source)
+        known = {interface_shape._import_key(n, a) for n in tree.body
+                 if isinstance(n, (ast.Import, ast.ImportFrom)) for a in n.names}
+        already_bound = all(interface_shape._import_key(nodes[0], a) in known for a in nodes[0].names)
+        binding = {"statement": imports, "standing": "existing" if already_bound else "module_only"}
+        warrant = {"type": "checked_construction_form", "refusal": refusal, "binding": binding,
+                   "behavior_authority": False}
+        plan = prepare_scope(source, shape, scope, warrant=warrant, use_declaration=True)
+        if plan is None:
+            return None
+        plan["fixed_module_import"] = binding
+        parts = plan.get("part_plans", {method: plan})
+        for part in parts.values():
+            part["fixed_module_import"] = binding
+        plan["instruction"] = (
+            "The editor supplies this binding at module scope: " + imports + ". "
+            "Use its bound names directly. Do not put imports or class declarations in method bodies. "
+            + ("Return a JSON object keyed by only the scoped methods you change, with their bodies as strings."
+               if "part_plans" in plan else "Return a JSON object with one string field named body, containing only the replacement statements.")
+        )
+        return plan
     except (KeyError, TypeError, AttributeError, SyntaxError, ValueError, RecursionError):
         return None
 

@@ -172,6 +172,11 @@ specify owners and dependency edges separately. [Project controller](PROJECT_CON
 `build --interface` preserves a supplied class signature and checks ordered
 public histories on fresh receivers. A specified return, a named exception,
 an unjudged step and an unavailable observation have distinct standings.
+The ordinary receiver reader tracks which declared branches the supplied
+histories exercise. Where the reader identifies a source-linked missing
+branch, a proposed separating history can be checked and independently
+reviewed against the original brief. Existing public expectations remain
+in force. The receipt scopes both the admitted fragment and the gaps.
 State-relative bindings can reference a value at a named event. An authored
 frame or `--derive-receiver-semantics` can add finite relations and an admitted
 public experiment protocol. The resulting scope and authority apply to
@@ -186,7 +191,9 @@ Apply confirmed premises before eliminating a candidate. For receiver inquiry,
 bind exact observed points to the compatible public prefix and source. An
 excluded explanation can remove an otherwise pending question, and an
 independent executable observation can narrow a residual before the next
-writer call. A finite authored frame, a minimum cover over available inputs
+writer call. A failed prefix can instead warrant repairing a prerequisite.
+An admitted exception expectation can permit execution to continue under
+the public observer's rules. A finite authored frame, a minimum cover over available inputs
 and the set of all Python implementations have different scopes.
 [Question policy](LEARNING_LAYER.md#question-policy) · [Receiver operator contract](SEMANTIC_OPERATORS.md#use-checked-transitions-to-reduce-the-receivers-alternatives)
 

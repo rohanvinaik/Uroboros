@@ -64,7 +64,8 @@ def _mapped_choice(unit, qualname, view, rejected):
 
 def _invalid_mapping(residuals):
     return any(row["code"] in {"inquiry_candidate:construction_invalid", "inquiry_candidate:construction_unobserved",
-                               "inquiry_candidate:input_invalid", "inquiry_candidate:basis_changed", "inquiry:memory_invalid"}
+                               "inquiry_candidate:execution_origin_invalid", "inquiry_candidate:input_invalid",
+                               "inquiry_candidate:basis_changed", "inquiry:memory_invalid"}
                for row in residuals)
 
 

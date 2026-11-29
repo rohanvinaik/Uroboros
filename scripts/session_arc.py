@@ -9,9 +9,10 @@ decision: the native wire payload of the request that decision received, plus
 the contract, grant and earlier round for a line round. Requests are recorded as
 a bare chat payload (writer, receiver) or as a call plan around one (design,
 inquiry); both reduce to the payload. A v3 semantic question has a native
-pre-observation plan, not a model request. Gaps are never filled, and answers
-are available only through the separate outcome view. The view uses only
-verified iterations, including on older bundles.
+pre-observation plan, not a model request. A blocked plan can also name its
+already seated probe; its checked disposition and any ensuing wire are answers.
+Gaps are never filled. Outcome alone exposes independent evaluation, and only
+for subject artifacts named by the decision. Both views use verified records.
 """
 
 import hashlib
@@ -482,7 +483,9 @@ def question(bundle, record, event_id):
             "cut": "before_observation",
             "requests": [],
             "request_basis": [],
-            "plan": row["plan"],
+            "plan": _read(raw, evidence["plan"][0], cache),
+            **({"admitted_probe": _read(raw, evidence["admitted_probe"][0], cache)}
+               if "admitted_probe" in evidence else {}),
             **{
                 key: row[key]
                 for key in ("source_sha256", "behavior_basis")
@@ -551,4 +554,21 @@ def outcome(bundle, record, event_id):
     if event["kind"] == "project_design":
         scopes = {Path(r["artifact"]).parent.as_posix() for r in event["evidence"].get("calls", [])}
         out["design_calls"] = [e["id"] for e in events.values() if e["kind"] == "design_call" and e["scope"] in scopes]
+    grade = record["case"].get("evaluation")
+    if grade and record["format"] == "uroboros-run-record-v3":
+        # The packer verifies the grade's case declaration, including subject
+        # bytes. Never attach a grade by adjacency or by equal contents at
+        # another path. An entering source does not make this a grade of the act.
+        subjects = {
+            ref["artifact"]: grade["subjects"][ref["artifact"]]
+            for role in ("candidate_source", "selected_source", "entering_source")
+            for ref in event["evidence"].get(role, [])
+            if ref["artifact"] in grade["subjects"]
+        }
+        if subjects:
+            receipt = {"artifact": grade["receipt"]}
+            out["independent_evaluation"] = {
+                "ref": receipt, "value": _read(raw, receipt, cache),
+                "checker": {"artifact": grade["checker"]}, "matched_subjects": subjects,
+            }
     return out

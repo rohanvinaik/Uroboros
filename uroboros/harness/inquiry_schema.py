@@ -14,8 +14,9 @@ individual fragment in other combinations. Compile,
 evaluate, hypothesize and stop retain their source/claim representation.
 
 ``render(frame, value) -> dict`` preserves compact source exactly, concatenating
-definition + newline + ``result = `` + call. It never executes source, supplies
-an expected answer or invents a missing call. ``migrate(unit, qualname, source)``
+definition + newline + ``result = `` + call. A parseable envelope must contain
+one standalone definition and only the exact appended literal call assignment.
+It never executes source, supplies an expected answer or invents a missing call. ``migrate(unit, qualname, source)``
 is the replay boundary: an existing sole definition and concrete result call
 may acquire the fixed header while their body/call text is retained. Only inert
 builtin names and bounded generic type syntax may be normalized. Effectful or
@@ -453,15 +454,23 @@ def render(current, value):
             call_status = _concrete_call(call, current["target"])
             if call_status != "ready":
                 return _refused(call_status)
-            source = definition + "\nresult = " + call
+            source = definition + SEPARATOR + call
+            if len(definition) > MAX_DEFINITION or len(call) > MAX_CALL:
+                return _refused("inquiry_schema:source_limit")
             try:
                 tree = ast.parse(source)
             except SyntaxError:
                 tree = None  # the real compiler retains its own diagnostic path
             if tree is not None:
-                if (len(tree.body) != 2 or not isinstance(tree.body[0], ast.FunctionDef)
+                try:
+                    submitted = ast.parse(definition)
+                except SyntaxError:
+                    return _refused("inquiry_schema:definition_shape")
+                if (len(submitted.body) != 1 or not isinstance(submitted.body[0], ast.FunctionDef)
+                        or len(tree.body) != 2 or ast.dump(tree.body[0]) != ast.dump(submitted.body[0])
                         or not isinstance(tree.body[1], ast.Assign) or len(tree.body[1].targets) != 1
-                        or not isinstance(tree.body[1].targets[0], ast.Name) or tree.body[1].targets[0].id != "result"):
+                        or not isinstance(tree.body[1].targets[0], ast.Name) or tree.body[1].targets[0].id != "result"
+                        or ast.dump(tree.body[1].value) != ast.dump(ast.parse(call, mode="eval").body)):
                     return _refused("inquiry_schema:definition_shape")
                 actual = tree.body[0]
                 expected = ast.parse(current["header"] + "\n    pass").body[0]

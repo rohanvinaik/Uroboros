@@ -1,10 +1,16 @@
-"""Opt-in prose proposal and independent review for finite receiver semantics.
+"""Source-linked proposal and independent review for finite receiver semantics.
 
-``seat(prose, signatures, model_key, *, chat=None)`` returns a ready ``document``
-for ``receiver_semantic.prepare`` or a named refusal without a document. Both
-retain the local ``calls``. Citations are authoring evidence, not extensions to
-the closed semantic wire. The existing compilers, not either model, decide
-validity, grounding and finite predictions. No implementation is consulted.
+``seat(prose, signatures, model_key, *, chat=None, coverage=None)`` returns a ready
+``document`` for ``receiver_semantic.prepare`` or a named refusal without a document.
+Both retain the local ``calls``. The opt-in proposal still uses ``semantic_json``.
+Ordinary builds pass the entire ``receiver_coverage.prepare`` result only when it
+requests source-linked review, and use a structured ``semantic`` proposal on the
+wire. Both compile and independently review the same frame. In the coverage
+route each requested case must have a grounded,
+separating public execution; a compound case asserts the returned effect, then
+observes the derived following state in the SAME history. Existing histories are
+protected. The context and a successful compile do not confer authority; only
+independent review can confirm the new frame. No implementation is consulted.
 """
 
 from __future__ import annotations
@@ -16,27 +22,56 @@ from copy import deepcopy
 from . import (
     contract,
     premises,
+    receiver_coverage,
     receiver_semantic,
     semantic_contract,
     semantic_questions,
+    semantic_synthesis,
     state_binding_authoring,
     state_contract,
     state_proposal,
 )
 
 _NS = "receiver_semantic_authoring:"
+_ABSTAIN = state_proposal._object({"decision": {"enum": ["abstain"]}, "reason": state_proposal._TEXT})
 _PROPOSE = {
     "anyOf": [
         state_proposal._object({
             "decision": {"enum": ["propose"]},
             "semantic_json": {"type": "string", "minLength": 1, "maxLength": 16000},
         }),
-        state_proposal._object({"decision": {"enum": ["abstain"]}, "reason": state_proposal._TEXT}),
+        _ABSTAIN,
     ],
 }
-_GRAMMAR = """Propose a scoped relation linking the supplied receiver's public calls, state roles at
-named events, allowed effects and their observations. Return semantic_json as one strict
-JSON object (no duplicate keys or code fences), with contract, policy, probes, citations,
+
+# Constrain the wire envelopes, not the term language. The compiler and citation
+# checks still own the contents of open catalogs and ordered records.
+_MAP = {"type": "object", "additionalProperties": True}
+_ROWS = {"type": "array", "items": _MAP}
+_COVERAGE_FRAME = {
+    "type": "object",
+    "required": ["contract", "policy", "probes", "citations"],
+    "additionalProperties": False,
+    "properties": {
+        "contract": state_proposal._object({
+            "format": {"enum": ["semantic.contract/1"]}, "id": {"type": "string"},
+            "roles": _MAP, "definitions": _MAP, "obligations": _ROWS,
+        }),
+        "policy": state_proposal._object({"format": {"enum": ["semantic.policy/1"]}, "sites": _ROWS}),
+        "probes": _ROWS,
+        "citations": state_proposal._object({"obligations": _MAP, "definitions": _MAP, "probes": _MAP, "experiments": _MAP}),
+        "experiments": _ROWS,
+    },
+}
+_COVERAGE_PROPOSE = {"anyOf": [
+    state_proposal._object({"decision": {"enum": ["propose"]}, "semantic": _COVERAGE_FRAME}),
+    _ABSTAIN,
+]}
+_INTRO = (
+    "Propose a scoped relation linking the supplied receiver's public calls, state roles at\n"
+    "named events, allowed effects and their observations. "
+)
+_GRAMMAR = """ (no duplicate keys or code fences), with contract, policy, probes, citations,
 and optional experiments. Do not supply authority. Abstain if the prose does not support a
 finite relation, legal observations, and grounded alternatives in this language. Do not
 infer a private representation or use Python to compute predictions.
@@ -106,10 +141,10 @@ def _call(calls, model_key, operation, prompt, schema, chat):
     # this authority boundary a duplicate decision or answer is not a verdict.
     try:
         reply = state_binding_authoring.load_json(call["records"]["records"][-1]["content"])
-    except (ValueError, KeyError, TypeError, IndexError) as error:
+        exact = _object(reply, {"answer"}) and semantic_contract._wire(reply["answer"]) == semantic_contract._wire(call["value"])
+    except (ValueError, KeyError, TypeError, IndexError, RecursionError) as error:
         raise _Refusal("invalid_reply", f"{operation}: {error}") from error
-    _require(_object(reply, {"answer"}) and reply["answer"] == call["value"],
-             "invalid_reply", f"{operation}: expected one exact JSON answer")
+    _require(exact, "invalid_reply", f"{operation}: expected one exact JSON answer")
     return call
 
 
@@ -231,28 +266,106 @@ def _grounded(frame, compiled):
     return probes
 
 
-def _check_predictions(prose, signatures, probes, plan, basis):
+def _check_predictions(prose, signatures, probes, plan, basis, context):
     _require(plan["code"] in {"semantic_questions:ready", "semantic_questions:open"}
              and not any(r["code"] == "semantic_questions:insufficient_evidence" for r in plan["residuals"])
              and any(row["differs"] for row in plan["comparisons"]),
              "insufficient_evidence", "No adequately grounded finite contrast, or query bounds were reached")
-    targets = {row["probe"]: row["target"] for row in plan["comparisons"]}
+    comparisons = {row["probe"]: row for row in plan["comparisons"]}
     histories = []
     for probe in probes:
-        target = targets[probe["id"]]
+        row = comparisons[probe["id"]]
+        target = row["target"]
         if probe["mode"] == "receiver" and target is not None and len(target) == 1:
             lowered = receiver_semantic.history({"selected": {
-                **probe, "expected": target[0], "basis": basis, "separates": [],
+                **probe, "expected": target[0], "basis": basis, "separates": row["separates"],
             }})
             _require(lowered["code"] == receiver_semantic.HISTORY, "public_operation", str(lowered))
-            histories.append(lowered["prefix"])
-    # Check exact expected values against other scoped histories and recognized
-    # source examples/declarations. A plural output is never turned into a test.
-    checked = state_contract.derive(prose, signatures, histories)
+            histories.append((probe, lowered["prefix"], row["separates"]))
+    # Protect structured and planned histories too, not just examples readable
+    # from prose. Keep a prior step's expectation as a separate judgment.
+    prior = [] if context is None else [*context["public_histories"], *context["planned_histories"]]
+    plain = [receiver_coverage._plain(h) for h in prior]
+    checked = state_contract.derive(prose, signatures, [*plain, *(h for _, h, _ in histories)])
     acceptable = {"state_contract:ready"}
     if not histories:
         acceptable |= {"state_contract:no_evidence", "state_contract:no_cross_call_observation"}
-    return None if checked["code"] in acceptable else checked
+    if checked["code"] not in acceptable:
+        return checked, []
+    normalized = checked["histories"][-len(histories):] if histories else []
+    return None, [(probe, h, separates) for (probe, _, separates), h in zip(histories, normalized, strict=True)]
+
+
+def _review_context(prose, signatures, coverage):
+    request = coverage.get("review_needed") if type(coverage) is dict else None
+    _require(type(request) is dict and coverage.get("code") == receiver_coverage.OPEN
+             and request.get("code") == receiver_coverage.REVIEW
+             and request.get("source_sha256") == state_contract._digest(prose)
+             and request.get("declarations_sha256") == semantic_contract._digest(signatures)
+             and type(request.get("public_histories")) is list
+             and type(request.get("planned_histories")) is list,
+             "coverage_basis", "Expected applicable source-linked coverage from the ordinary receiver")
+    histories, planned = request["public_histories"], request["planned_histories"]
+    semantics = {"code": "state_contract:ready", "histories": histories,
+                 "methods": {name: {"signature": signature} for name, signature in signatures.items()}}
+    derived = None if not planned else {"code": "receiver_inquiry:ready",
+                                         "checks": [{"history": h} for h in planned],
+                                         "semantics": {"histories": [*histories, *planned]}}
+    rebuilt = receiver_coverage.prepare(prose, signatures, semantics, derived=derived)
+    _require("review_needed" in rebuilt
+             and semantic_contract._wire(request) == semantic_contract._wire(rebuilt["review_needed"]),
+             "coverage_basis", "Coverage request no longer follows from the exact supplied basis")
+    return rebuilt["review_needed"]
+
+
+def _review_witnesses(context, histories, methods, frame, citations, validated):
+    """Require each uncovered case to be observable and cited before calling review."""
+    from ..semantics.relational_contract import _prepare
+
+    _, language = _prepare(validated["contract"])
+    linked = []
+    for case in context["obligations"]:
+        line = case["source"]["line"]
+        witnesses = []
+        for probe, history, separates in histories:
+            points, conflicts = receiver_coverage._case_points(case, [history], methods)
+            _require(not conflicts, "history_conflict", f"Proposal contradicts the stated return at line {line}")
+            if not separates:
+                continue
+            if not any(language.names[probe["output"]] in term.free
+                       and any(ref["line"] == line for ref in citations["obligations"][name])
+                       for name, term in language.obligations):
+                continue
+            for point in points:
+                end = point["point"]
+                if end != probe["execution"]["point"]:
+                    continue
+                if line not in _cited_lines(frame, citations, probe, point["action"]):
+                    continue
+                if "following_state" in case["channels"]:
+                    observer = history["steps"][end]["method"]
+                    observer_lines = {s["line"] for s in case["observer_sources"][observer]}
+                    if not observer_lines & _cited_lines(frame, citations, probe, end):
+                        continue
+                witnesses.append({"probe": probe["id"], "separates": separates,
+                                  "action_point": point["action"], "terminal_point": end})
+        _require(bool(witnesses), "coverage_gap",
+                 f"No source-linked separating history asserting {case['channels']} together for line {line}")
+        linked.append({"obligation": case["id"], "source": case["source"], "witnesses": witnesses})
+    return linked
+
+
+def _cited_lines(frame, citations, probe, point):
+    refs = citations["probes"].get(probe["id"])
+    if refs is None:
+        experiment_id = probe["id"].rsplit(":", 1)[0]
+        refs = citations["experiments"][experiment_id]["actions"]
+        # Match the action occurrence in the checked topological closure, not
+        # any other action in the graph that happens to cite this case.
+        experiment = next(item for item in frame["experiments"] if item["id"] == experiment_id)
+        ordered = semantic_synthesis.observed_actions(experiment)
+        refs = refs[ordered[point]["id"]]
+    return {ref["line"] for ref in refs}
 
 
 def _compiler_code(code):
@@ -263,7 +376,7 @@ def _compiler_code(code):
     return "compiler_refused"
 
 
-def seat(prose, signatures, model_key, *, chat=None):
+def seat(prose, signatures, model_key, *, chat=None, coverage=None):
     """Return a checked frame only after a fresh, independently identified confirmation."""
     calls = []
     authority = {"standing": "no_confirmed_proposal"}
@@ -283,17 +396,34 @@ def seat(prose, signatures, model_key, *, chat=None):
         methods = {name: state_contract._signature(name, text) for name, text in signatures.items()}
         _require(any(not name.startswith("_") for name in methods), "declarations", "No public receiver methods")
         lines = prose.splitlines()
-        author = _call(calls, model_key, "receiver_semantic_propose", {
-            "instructions": _GRAMMAR,
+        context = _review_context(prose, signatures, coverage) if coverage is not None else None
+        schema, form = (
+            (_PROPOSE, "Return semantic_json as one strict\nJSON object") if context is None
+            else (_COVERAGE_PROPOSE, "Return the frame in semantic as a JSON object, not a string")
+        )
+        prompt = {
+            "instructions": _INTRO + form + _GRAMMAR,
             "supplied_lines": [{"line": n, "text": line} for n, line in enumerate(lines, 1)],
             "declared_methods": signatures,
-        }, _PROPOSE, chat)
+        }
+        if context is not None:
+            prompt["instructions"] += (
+                "\nAddress each requested uncovered case; do not repeat a covered case instead. "
+                "Cite the case on the corresponding action and the relation predicting the output. "
+                "For a compound observation, the case action has an exact prior return expectation "
+                "and the following state call depends on that action, immediately after it. "
+                "Use one history, not independent probes for the two outcomes. The grounded terminal "
+                "outcome must separate an alternative. Protect all supplied history specifications."
+            )
+            prompt["coverage"] = context
+        author = _call(calls, model_key, "receiver_semantic_propose", prompt, schema, chat)
         authority["author"] = author["identity"]
-        if author["value"]["decision"] == "abstain":
+        answer = author["value"]
+        if answer["decision"] == "abstain":
             authority["standing"] = "author_abstained"
-            return refused("author_abstained", author["value"]["reason"])
+            return refused("author_abstained", answer["reason"])
         authority["standing"] = "unconfirmed_model_proposal"
-        proposal = state_binding_authoring.load_json(author["value"]["semantic_json"])
+        proposal = state_binding_authoring.load_json(answer["semantic_json"]) if context is None else answer["semantic"]
         frame = _draft(proposal, lines)
         citations = proposal["citations"]
         evidence["source"] = {"sha256": hashlib.sha256(prose.encode()).hexdigest(), "citations": citations}
@@ -313,10 +443,16 @@ def seat(prose, signatures, model_key, *, chat=None):
         seated = compiled["seated"]
         plan = semantic_questions.plan(seated, compiled["family"], None)
         evidence["grounding"] = {key: plan[key] for key in ("code", "comparisons", "residuals")}
-        if problem := _check_predictions(prose, signatures, probes, plan, seated["basis"]):
+        problem, predictions = _check_predictions(prose, signatures, probes, plan, seated["basis"], context)
+        if problem is not None:
             evidence["compiler"] = problem
             return refused("history_conflict" if problem["code"] == "state_contract:conflicting_history"
                            else "history_refused", problem["detail"])
+        if context is not None:
+            evidence["coverage"] = {
+                "basis": context["basis"],
+                "witnesses": _review_witnesses(context, predictions, methods, frame, citations, seated["validated"]),
+            }
         sheet = {
             "instructions": (
                 "Independently check the exact frame against the original prose and declarations. "
@@ -339,6 +475,14 @@ def seat(prose, signatures, model_key, *, chat=None):
             ],
             "grounding": evidence["grounding"],
         }
+        if context is not None:
+            sheet["coverage"] = context
+            sheet["coverage_witnesses"] = evidence["coverage"]["witnesses"]
+            sheet["instructions"] += (
+                " Independently check that each uncovered case is actually exercised, and that the same "
+                "case action's returned effect and the following state are both correct on that prefix. "
+                "A correct terminal projection alone does not establish the coverage obligation."
+            )
         authority["sheet_sha256"] = hashlib.sha256(json.dumps(sheet, ensure_ascii=False).encode()).hexdigest()
         reviewing = True
         reviewer = _call(calls, model_key, "receiver_semantic_review", sheet, state_proposal._REVIEW, chat)

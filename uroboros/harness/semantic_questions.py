@@ -278,6 +278,45 @@ def _observation(rows):
     return "unmatched_execution", None
 
 
+def _reachability(execution, keys, points):
+    """Assess the lowered prefix, not whether another history judged it correct.
+
+    The observer continues past any judged call, even on a wrong return or
+    a raised exception. Without a judgment it stops on a raise. Handle and
+    constructor interruptions stop independently of expectations.
+    """
+    reached, blocked, unknown = [], [], []
+    steps = execution["history"]["steps"][:execution["point"]]
+    for key, step in zip(keys[:-1], [None, *steps], strict=True):
+        rows = points.get(key, [])
+        standing, outcome = _observation(rows)
+        if step is None and any(row["standing"] == "passed" for row in rows):
+            standing = "ambiguous" if standing == "interrupted" else "observed"
+        if standing == "observed":
+            if outcome is not None and "raises" in outcome and "expect" not in step:
+                blocked.append({"key": key, "reason": "raise_without_expectation",
+                                "rows": rows})
+                break
+            reached.append(key)
+        elif standing == "interrupted":
+            # An unjudged call may stop on a raise even if the selected probe
+            # judges that call. With a judgment it will continue; the old
+            # interruption alone cannot tell us what checked result to reuse.
+            if step is not None and "method" in step and step["method"] != state_contract.HANDLE_ACTION and "expect" in step:
+                unknown.append({"key": key, "reason": "judgment_changed", "rows": rows})
+            else:
+                blocked.append({"key": key, "reason": "interrupted", "rows": rows})
+                break
+        else:
+            unknown.append({"key": key, "reason": standing, "rows": rows})
+    return reached, blocked, unknown
+
+
+def _blocked_question(probe, block, source, observer, epoch, distinctions):
+    return {"probe": probe["id"], **block, "source": source, "observer": observer,
+            "after": epoch["history"][-1]["digest"], "distinctions": distinctions}
+
+
 def _receiver_residual(seated, variants, probes, comparisons, points, source, observer):
     roles = seated["validated"]["contract"]["roles"]
     standings = {v["id"]: {"supports": [], "exclusions": []} for v in variants}
@@ -295,16 +334,14 @@ def _receiver_residual(seated, variants, probes, comparisons, points, source, ob
             if row["standing"] == "contradicted" and "outcome" in row
             and _observation(points[key])[0] == "observed"
         ]
-        blocked = [
-            row for key in keys[:-1] for row in points.get(key, [])
-            if row["standing"] == "interrupted"
-        ]
-        reached = [key for key in keys[:-1] if any(
-            row["standing"] in ("passed", "contradicted", "unjudged") for row in points.get(key, [])
-        )]
+        reached, blocked, unknown = _reachability(execution, keys, points)
+        reachability = {"reached": reached, "blocked": blocked, "unknown": unknown}
         grounds[pid] = {"key": keys[-1], "prefix_faults": prefix_faults,
-                        "blocked": blocked, "reached": reached, "keys": keys}
-        support = {"probe": pid, "key": keys[-1], "rows": rows}
+                        "reachability": reachability, "keys": keys}
+        support = {"probe": pid, "key": keys[-1], "rows": rows,
+                   "execution_prerequisites": reachability}
+        if blocked:
+            standing = "blocked_prerequisite"
         if standing == "observed" and "return" not in outcome:
             standing = "unsupported_outcome_channel"
         if standing == "observed" and not _in_domain(outcome["return"], roles[probe["output"]]):
@@ -378,16 +415,16 @@ def _marginal(probe, prediction, residual, grounds):
         return None
     pid = probe["id"]
     context = grounds[pid]
-    if context["blocked"] or any(row["key"] == context["key"] for row in residual["direct"]):
+    if any(row["key"] == context["key"] for row in residual["direct"]):
         return None
-    if any(row["probe"] == pid and row["reason"] != "unmatched_execution"
+    if any(row["probe"] == pid and row["reason"] not in {"unmatched_execution", "blocked_prerequisite"}
            for row in residual["blockers"]):
         return None
     live = set(residual["live"])
     linked = [row for row in residual["direct"] if None in row["refuted"] and any(
         identity in live and identity in prediction["differs"] for identity in row["consistent"]
     )]
-    if not (context["prefix_faults"] or linked):
+    if not (context["prefix_faults"] or linked or context["reachability"]["blocked"]):
         return None
     separates = [key for key in prediction["separates"] if key in live]
     forecasts = {key: {_wire(value) for value in forecast}
@@ -400,9 +437,11 @@ def _marginal(probe, prediction, residual, grounds):
     return {"by": context["prefix_faults"], "linked": [row["probe"] for row in linked],
             "distinctions": separated, "rival_pairs": pairs, "against_target": separates,
             "score": len(separates) + len(pairs),
-            "execution_prerequisites": {"reached": context["reached"], "unknown": [
-                key for key in context["keys"][:-1] if key not in context["reached"]
-            ]},
+            "execution_prerequisites": {
+                **context["reachability"],
+                "unknown": [row["key"] for row in context["reachability"]["unknown"]],
+                "unknown_details": context["reachability"]["unknown"],
+            },
             "normative_outcomes": _normative_steps(probe, prediction["target"][0])}
 
 
@@ -460,9 +499,11 @@ def plan(seated, family, epoch, limits=None, *, receiver=None):
         )
         result["behavioral_residual"] = residual
         if receiver.get("repair"):
-            choices = [(probe, _marginal(probe, predictions[probe["id"]], residual, grounds))
-                       for probe in available]
-            choices = [(probe, reason) for probe, reason in choices if reason is not None]
+            relevant = [(probe, _marginal(probe, predictions[probe["id"]], residual, grounds))
+                        for probe in available]
+            relevant = [(probe, reason) for probe, reason in relevant if reason is not None]
+            choices = [(probe, reason) for probe, reason in relevant
+                       if not reason["execution_prerequisites"]["blocked"]]
             if choices:
                 probe, reason = max(choices, key=lambda choice: choice[1]["score"])
                 row = dict(predictions[probe["id"]], separates=reason["distinctions"])
@@ -471,11 +512,34 @@ def plan(seated, family, epoch, limits=None, *, receiver=None):
                     **reason, "source": source, "observer": observer,
                     "after": epoch["history"][-1]["digest"],
                 }
+            elif relevant:
+                probe, reason = max(relevant, key=lambda choice: choice[1]["score"])
+                block = reason["execution_prerequisites"]["blocked"][0]
+                result["receiver_prerequisite"] = _blocked_question(
+                    probe, block, source, observer, epoch, reason["distinctions"],
+                )
+                residuals.append(_finding("blocked_prerequisite", probe=probe["id"], key=block["key"]))
             else:
                 residuals.append(_finding("no_relevant_live_separator"))
             result["coverage"]["scope"] = "marginal_source_distinctions"
             result["code"] = "semantic_questions:" + ("bounded" if bounded else "ready" if choices else "open")
             return result
+        blocked_probes = [p for p in available if p["mode"] == "receiver"
+                          and grounds[p["id"]]["reachability"]["blocked"]
+                          and predictions[p["id"]]["separates"]]
+        if blocked_probes:
+            for probe in blocked_probes:
+                block = grounds[probe["id"]]["reachability"]["blocked"][0]
+                residuals.append(_finding("blocked_prerequisite", probe=probe["id"], key=block["key"]))
+            blocked_ids = {probe["id"] for probe in blocked_probes}
+            available = [p for p in available if p["id"] not in blocked_ids]
+            comparisons[:] = [row for row in comparisons if row["probe"] not in blocked_ids]
+            if not any(row["separates"] for row in comparisons):
+                probe = blocked_probes[0]
+                block = grounds[probe["id"]]["reachability"]["blocked"][0]
+                result["receiver_prerequisite"] = _blocked_question(
+                    probe, block, source, observer, epoch, predictions[probe["id"]]["separates"],
+                )
         # A previously judged exact history can serve both warrants. Merely
         # observing the expected value at an unjudged point does not enroll it.
         reused = {probe["id"] for probe in available if _already_checked(
@@ -510,7 +574,7 @@ def plan(seated, family, epoch, limits=None, *, receiver=None):
         result["selected"] = _selected(
             available[best], comparisons[best], result["basis"]
         )
-    elif not available or not (bounded or insufficient):
+    elif "receiver_prerequisite" not in result and (not available or not (bounded or insufficient)):
         residuals.append(_finding("exhausted"))
     result["code"] = "semantic_questions:" + (
         "bounded" if bounded else "ready" if known else "open"

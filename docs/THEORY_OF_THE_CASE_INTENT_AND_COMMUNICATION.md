@@ -137,6 +137,14 @@ obligations pass. Preserve the subject of the inference. An observed
 candidate behavior can eliminate a proposed explanation on that source.
 A different interpretation of the brief needs its own confirmation.
 
+The repair problem can change when a new stated commitment becomes observable.
+A role-bound case with no observation has open coverage. A checked prerequisite
+can explain why a specific experiment cannot yet run. A construction refusal can
+eliminate a way of expressing an edit before any candidate exists. These facts
+change the feasible next moves on their own bases. Keep the earlier checked
+obligations when a new observation is admitted, and grade the new construction on
+the resulting basis.
+
 The full receipt and the message to the local writer serve different purposes.
 The receipt holds source, observer, authority, dependencies, transition and
 derivation. The successor request states the checked requirement, scope, usable

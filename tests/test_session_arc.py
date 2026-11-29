@@ -190,6 +190,15 @@ def test_grade_bound_to_grader_receipt_and_actual_subject(tmp_path):
     assert rec["trajectory"]["channels"]["independent_evaluation"] == [
         {"artifact": "grading/result.json"}
     ]
+    bundle = tmp_path / "bundle"
+    first = "run:receiver_attempt:1"
+    assert "grading" not in json.dumps(question(bundle, rec, first))
+    grade = outcome(bundle, rec, first)["independent_evaluation"]
+    assert grade == {"ref": {"artifact": "grading/result.json"},
+                     "value": {"source_sha256": H["probe"], "passed": 0},
+                     "checker": {"artifact": "grading/check.py"},
+                     "matched_subjects": {"run/attempt_1/probe_01/probe.py": H["probe"]}}
+    assert "independent_evaluation" not in outcome(bundle, rec, "run:receiver_attempt:2")
     w(raw / "grading/result.json", {"source_sha256": H["writer"]})
     with pytest.raises(ValueError, match="different source"):
         pack(raw, case_path, tmp_path / "invalid")
@@ -350,6 +359,126 @@ def test_inquiry_question_is_the_selection_request_without_its_observation(tmp_p
     assert "LEAK" not in json.dumps(first)
     second = view(tmp_path, "run/inquiry_01:inquiry_episode:1")
     assert second["missing"] == [{"evidence": "inquiry_selection_request", "reason": "not_recorded"}]
+
+
+def test_native_receiver_construction_refusal_links_only_the_issued_legal_form(tmp_path):
+    from uroboros.harness import build as native
+
+    raw, case = make_case(tmp_path)
+    source = "class Meter:\n    def reset(self):\n        pass\n\n    def read(self):\n        return 0\n"
+    requests = []
+
+    def script(_endpoint, request, _timeout, _api):
+        requests.append(request)
+        if len(requests) <= 2:
+            return "```python\ndef read(self):\n    import math\n    return math.floor(1.5)\n```", {}
+        raise TimeoutError("withheld successor reply")
+
+    spec = {"path": "meter.py", "prose": "Report the current reading.", "interface": {
+        "source": source, "starter": source, "module": None,
+        "histories": [{"steps": [
+            {"method": "reset", "args": []}, {"method": "read", "args": [], "expect": {"return": 1}},
+        ]}],
+    }}
+    result = native.build(spec, str(raw / "run"), "qwen3.5-4b", chat=script, interface_attempts=3)
+    assert len(requests) == 3, result.get("residuals")
+    first, refused, retry = result["attempts"]
+    assert first["next_action"] == "correct_statement_placement"
+    assert refused["next_action"] == "construct_module_binding"
+    assert retry["construction"]["warrant"] == refused["construction_move"]
+    # A stray file cannot turn the grammar refusal into a Python judgment.
+    w(raw / "run/attempt_02/candidate/observations.json", {"rows": [{"observed": "stray"}]})
+    bundle = tmp_path / "bundle"
+    rec = pack(raw, case, bundle)
+    assert verify(bundle) == rec
+    initial = outcome(bundle, rec, "run:receiver_attempt:1")["answers"]
+    assert initial["next_request"][0]["value"] == requests[1]
+    assert "construction_move" not in initial
+    event = "run:receiver_attempt:2"
+    before = question(bundle, rec, event)
+    assert before["requests"] == [requests[1]] and "next_request" not in before
+    answers = outcome(bundle, rec, event)["answers"]
+    assert answers["refusal"][0]["value"] == refused["construction_refusal"]
+    assert answers["construction_move"][0]["value"]["behavior_authority"] is False
+    assert answers["next_request"][0]["value"] == requests[2]
+    assert not {"observation", "candidate_observation", "candidate_source"} & answers.keys()
+    assert question(bundle, rec, "run:receiver_attempt:3")["requests"] == [requests[2]]
+
+    # Keep the recommendation and adjacency but remove binding from the wire.
+    w(raw / "run/attempt_03/request.json", chat("unrelated request"))
+    other = tmp_path / "other"
+    changed = pack(raw, case, other)
+    assert question(other, changed, event) == before
+    assert "next_request" not in outcome(other, changed, event)["answers"]
+
+
+def test_native_blocked_probe_keeps_its_prefix_separate_from_the_later_result(tmp_path):
+    from uroboros.harness import build as native
+
+    raw, case = make_case(tmp_path)
+    source = ("class Meter:\n    def reset(self):\n        raise ValueError('not ready')\n"
+              "\n    def read(self):\n        return 0\n\n    def other(self):\n        return 0\n")
+    reset = {"method": "reset", "args": []}
+
+    def equal(value):
+        return {"op": "eq", "args": [{"ref": "result"}, {"literal": value}]}
+
+    semantic = {
+        "authority": {"kind": "authored", "source": "task"},
+        "contract": {"format": "semantic.contract/1", "id": "meter", "definitions": {},
+                     "roles": {"result": {"sort": "int", "domain": [0, 1]}},
+                     "obligations": [{"id": "read-after-reset", "predicate": equal(1), "source": "task"}]},
+        "policy": {"format": "semantic.policy/1", "sites": [{"id": "wrong-reading",
+                    "operator": "replace_relation", "owner": "obligation", "name": "read-after-reset",
+                    "path": [], "alternatives": [equal(0)]}]},
+        "probes": [{"id": "read-after-reset", "mode": "receiver", "bind": {}, "output": "result",
+                    "execution": {"history": {"steps": [reset, {"method": "read", "args": []}]}, "point": 1}}],
+    }
+    spec = {"path": "meter.py", "prose": "After resetting, read returns 1.", "interface": {
+        "source": source, "starter": source, "module": None, "semantic": semantic,
+        "histories": [{"steps": [{**reset, "expect": {"return": None}},
+                                  {"method": "other", "args": [], "expect": {"return": 0}}]}],
+    }}
+    requests = []
+
+    def script(_endpoint, request, _timeout, _api):
+        requests.append(request)
+        if len(requests) == 1:
+            return json.dumps({"body": "return None"}), {}
+        raise TimeoutError("withheld post-observation reply")
+
+    result = native.build(spec, str(raw / "run"), "qwen3.5-4b", chat=script, interface_attempts=2)
+    assert len(requests) == 2, result.get("residuals")
+    bundle = tmp_path / "bundle"
+    rec = pack(raw, case, bundle)
+    assert verify(bundle) == rec
+    blocked = "run/baseline:semantic_question:0"
+    entering = question(bundle, rec, blocked)
+    assert entering["admitted_probe"]["id"] == "read-after-reset"
+    assert entering["plan"]["selected"] is None and entering["requests"] == []
+    assert {"question", "checked", "next_request", "prior_observation"}.isdisjoint(entering)
+    answers = outcome(bundle, rec, blocked)["answers"]
+    assert answers["question_action"][0]["value"]["action"] == "repair_prerequisite"
+    assert answers["blocked_prefix"][0]["value"]["reason"] == "raise_without_expectation"
+    assert answers["next_request"][0]["value"] == requests[0]
+    assert len(answers["observer"]) == 2 and "observation" not in answers
+    assert answers["prior_observation"][0]["ref"]["artifact"] == "run/baseline/observations.json"
+    measured = "run:semantic_question:1"
+    assert question(bundle, rec, measured)["plan"]["selected"]["id"] == "read-after-reset"
+    later = outcome(bundle, rec, measured)["answers"]
+    assert later["checked_action"][0]["value"]["action"] == "repair"
+    assert later["observation"][0]["value"]["semantic_execution"]["source"] != entering["source_sha256"]
+
+    # Same source with foreign observer metadata cannot support the new causal link.
+    path = raw / "run/baseline/observations.json"
+    runtime = json.loads(path.read_bytes())
+    runtime["semantic_execution"]["observer"] = "0" * 64
+    w(path, runtime)
+    other = tmp_path / "other"
+    changed = pack(raw, case, other)
+    assert question(other, changed, blocked) == entering
+    stale = outcome(other, changed, blocked)["answers"]
+    assert {"prior_observation", "next_request"}.isdisjoint(stale)
 
 
 def test_receiver_request_file_is_the_payload_and_replies_stay_out(tmp_path):

@@ -115,8 +115,8 @@ def _fields(pairs):
     return result
 
 
-def _refusal(code, detail):
-    return {"outcome": "refused", "code": "construction:" + code, "detail": detail}
+def _refusal(code, detail, **evidence):
+    return {"outcome": "refused", "code": "construction:" + code, "detail": detail, **evidence}
 
 
 def _fixed_wrapper(node, plan):
@@ -177,15 +177,14 @@ def render(reply, plan):
         imports, statements = top[:-1], wrapper.body
     # Local functions keep their lexical bindings. The ordinary patch checker
     # checks the rendered method and any proposed module import together.
-    if any(
-        isinstance(n, (ast.ClassDef, ast.Import, ast.ImportFrom))
-        for stmt in statements
-        for n in ast.walk(stmt)
-    ):
+    if site := interface_shape.body_declaration_site(statements, plan["method"]):
         return _refusal(
             "declaration",
             "Supply statements for the named method without nested classes or imports.",
+            site=site,
         )
+    if plan.get("fixed_module_import") and imports:
+        return _refusal("wrapper", "The module binding is fixed by the plan. Do not supply imports.")
     if breaches := contract._policy_breaches(statements):
         return _refusal("body_policy", breaches[0])
     try:

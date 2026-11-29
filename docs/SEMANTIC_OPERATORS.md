@@ -463,10 +463,19 @@ rows, and gives no independent authority for a release.
 ## Production paths
 
 Framed receiver and module input can include an authored semantic frame. On
-a prose brief with a supplied interface, `build --derive-receiver-semantics`
-requests a source-linked finite frame and a fresh local review. A compiler
-or review refusal leaves its own hand-back. Support is bounded by the
-declared roles, term and action languages, and available public observer.
+a prose brief with a supplied interface, the ordinary reader can compile
+literal public outcomes and identify recognized branch commitments that still
+lack a history. The compiler preserves the source spans, role binding and
+required observation channels. The ordinary proposal is one structured JSON
+object on the authoring wire. The frame compiler checks that proposal, and a
+fresh review checks its reading against the original intent. A compound
+observation can assert a call's result and a later public state under the
+same prefix.
+
+`build --derive-receiver-semantics` explicitly requests a source-linked finite
+frame and fresh local review. A compiler or review refusal leaves its own
+hand-back. Support is bounded by the declared roles, term and action languages,
+and available public observer.
 [Operating syntax](CODING.md#build-an-implementation-of-a-supplied-class)
 
 ### Synthesize receiver histories
@@ -568,6 +577,14 @@ failed candidate's checked evidence even when the construction branch is discard
 This is the coding instance of Structural Amplification. Its marginal significance
 is the still-open distinctions a fact can settle through the declared structure.
 Test pass counts and writer token allowances use different units.
+
+Coverage, reachability and construction each put a different restriction on the
+next computation. A represented requirement needs a source-linked observation
+that exercises it. A selected history also needs an executable prefix under the
+observer's rules. A refused patch supplies a fact about the construction language
+and the proposed edit site. An exact construction refusal can constrain the next
+reply form even when the behavioral alternatives have received no new evidence.
+For each restriction, record its basis and the operation that can resolve it.
 
 The question is the next operation of the semantic evaluator. A reachable observer
 action can be useful while an earlier required result is contradicted. Separate

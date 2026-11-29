@@ -19,9 +19,13 @@ proposed until the ordinary line and admission checks pass.
 The newest suitable current proposal wins, including later ordinary selections
 that reuse a cached fact. Current observed/reused episodes order proposals without
 changing the underlying observation's basis, provenance or stored position.
-Its exact source is parsed, never executed here.
-It must contain one top-level target definition with identical parameter names,
-kinds and defaults. The original exact signature supplies annotations and returns.
+Exact source is parsed, never executed here. A compact execute fact supplies
+its original definition only through a linked, re-rendered envelope and validated
+observer representation. Provenance retains the definition, literal call,
+representation and actual observation separately from the executed ``source``.
+The envelope requires the exact fixed signature, including annotations. Legacy
+raw observations keep their previous checks; the whole-body route takes the
+fixed annotations and return declaration from the contract.
 Nested definitions, classes, lambdas, decorators, imports and global/nonlocal are
 unsupported. Current inquiry execution policy and ordinary fill remain mandatory.
 
@@ -54,7 +58,7 @@ import ast
 import copy
 
 from uroboros.harness import contract as contracts
-from uroboros.harness import inquiry, inquiry_slots, observer_bindings, repair
+from uroboros.harness import inquiry, inquiry_schema, inquiry_slots, observer_bindings, repair
 
 
 def _unavailable(code, residuals=(), **details):
@@ -149,8 +153,8 @@ def _rename(body, frame):
     return "ready", [Rename().visit(copy.deepcopy(statement)) for statement in body], mapping
 
 
-def _candidate(unit, qualname, fact, frame):
-    code, body = _body(fact["source"], qualname.rsplit(".", 1)[-1], frame)
+def _candidate(unit, qualname, source, frame):
+    code, body = _body(source, qualname.rsplit(".", 1)[-1], frame)
     if code != "ready":
         return code, None
     code, body, mapping = _rename(body, frame)
@@ -205,6 +209,71 @@ def _constructed(unit, qualname, report, knowledge, exclusions):
     return None
 
 
+def _execution_definition(unit, qualname, report, fact):
+    """Recover the original envelope, not a guessed slice of the observer program."""
+    invalid = "inquiry_candidate:execution_origin_invalid"
+    if fact["operation"] != "execute":
+        return None
+    origin = fact.get("provenance")
+    receipt = fact.get("execution_origin")
+    linked = [row for row in report.get("episodes", []) if isinstance(row, dict)
+              and row.get("experiment") == fact["experiment"] and row.get("status") == "observed"]
+    if ("execution_origin" not in fact and not linked
+            and not (isinstance(origin, dict) and set(origin) == {"transcript", "episode"})):
+        return None  # legacy raw experiment; never peel off a wrapper here
+    if (not isinstance(origin, dict) or set(origin) != {"transcript", "episode"}
+            or type(origin["transcript"]) is not str or not origin["transcript"]
+            or type(origin["episode"]) is not int or not 0 <= origin["episode"] < inquiry.MAX_BUDGET):
+        return invalid
+    current = report.get("transcript")
+    if current is not None and (type(current) is not str or not current):
+        return invalid
+    episode = None
+    if linked or current == origin["transcript"]:
+        if (len(linked) != 1 or type(linked[0].get("index")) is not int or linked[0]["index"] != origin["episode"]
+                or current is not None and current != origin["transcript"]):
+            return invalid
+        episode = linked[0]
+    if receipt is not None:
+        value = receipt["selection"]  # _knowledge already checked the receipt digest
+    elif episode is not None and current is None:
+        # Older transcripts carry the origin through a check, not a fact receipt.
+        checks = report["knowledge"]["checks"]
+        if not any(check.get("reused") is False and check.get("provenance") == origin
+                   and all(repair.candidate_key(check.get(key)) == repair.candidate_key(fact[key])
+                           for key in ("experiment", "basis", "scope", "operation", "source", "observation", "assumption_refs"))
+                   for check in checks):
+            return invalid
+        value = (episode.get("selection") or {}).get("value")
+    else:
+        return invalid
+    if (not isinstance(value, dict) or set(value) != {"operation", "definition", "call", "claim", "revision_of"}
+            or value["operation"] != "execute" or type(value["claim"]) is not str
+            or value["revision_of"] is not None and type(value["revision_of"]) is not str):
+        return invalid
+    frame = inquiry_schema.frame(unit, qualname)
+    rendered = inquiry_schema.render(frame, value)
+    if rendered["status"] != "rendered":
+        return invalid
+    try:
+        represented = observer_bindings.validate(unit, qualname, fact.get("representation"))
+    except ValueError:
+        return invalid
+    if (rendered["source"] != represented["source"] or represented["rendered_source"] != fact["source"]
+            or inquiry.execution_policy(fact["source"]) != "admitted"):
+        return invalid
+    if episode is not None:
+        selection, request = episode.get("selection"), episode.get("request_representation")
+        if (not isinstance(selection, dict) or selection.get("outcome") != "admitted"
+                or not isinstance(request, dict) or repair.candidate_key(request.get("frame")) != repair.candidate_key(frame)
+                or repair.candidate_key(selection.get("value")) != repair.candidate_key(value)
+                or episode.get("source_rendering") != rendered or episode.get("representation") != represented
+                or repair.candidate_key(episode.get("observation")) != repair.candidate_key(fact["observation"])):
+            return invalid
+    return {"definition": value["definition"], "call": value["call"], "representation": represented,
+            "observation": copy.deepcopy(fact["observation"])}
+
+
 def _selection_order(report, facts):
     """Order known facts by fresh observed/reused selections, then stored order."""
     episodes = report.get("episodes", [])
@@ -219,8 +288,12 @@ def _selection_order(report, facts):
         if type(index) is not int or not 0 <= index < inquiry.MAX_BUDGET or type(key) is not str:
             continue
         fact = known.get(key)
-        if fact is not None and repair.candidate_key(episode.get("observation")) == repair.candidate_key(fact["observation"]):
-            selected[key] = max(index, selected.get(key, -1))
+        if fact is None or repair.candidate_key(episode.get("observation")) != repair.candidate_key(fact["observation"]):
+            continue
+        if ("execution_origin" in fact and episode["status"] == "reused"
+                and repair.candidate_key(episode.get("origin")) != repair.candidate_key(fact["provenance"])):
+            continue  # an unlinked cache hit cannot change the order of valid proposals
+        selected[key] = max(index, selected.get(key, -1))
     ordered = sorted(enumerate(facts), key=lambda row: (selected.get(row[1]["experiment"], -1), row[0]), reverse=True)
     return [(fact, selected.get(fact["experiment"], -1)) for _, fact in ordered]
 
@@ -266,14 +339,17 @@ def select(unit, qualname, report, *, rejected=()):
                 code = "not_compiled" if operation == "compile" else "not_returned_execute"
                 residuals.append({"code": "inquiry_candidate:" + code, **evidence})
                 continue
+            execution = _execution_definition(unit, qualname, report, fact)
+            if isinstance(execution, str):
+                return _unavailable(execution, residuals, **evidence)
+            source = execution["definition"] if execution is not None else fact["source"]
             if frame.get("slots"):
-                source = fact["source"]
-                if "representation" in fact:
+                if execution is None and "representation" in fact:
                     source = observer_bindings.validate(unit, qualname, fact["representation"])["source"]
                 candidate = inquiry_slots.extract(unit, qualname, source)
                 code = "proposed" if candidate["status"] == "proposed" else candidate["code"]
             else:
-                code, candidate = _candidate(unit, qualname, fact, frame)
+                code, candidate = _candidate(unit, qualname, source, frame)
             if code != "proposed":
                 if code.startswith("inquiry_candidate:execution_policy:"):
                     evidence["diagnostics"] = inquiry.execution_diagnostics(fact["source"])
@@ -286,7 +362,7 @@ def select(unit, qualname, report, *, rejected=()):
                     "provenance": {"kind": "inquiry_body", "standing": "proposed", "function": qualname,
                                    "operation": operation, "observation_status": status,
                                    "basis": basis, "scope": report["scope"], "runtime": copy.deepcopy(runtime),
-                                   **evidence, "source": fact["source"], "origin": copy.deepcopy(fact.get("provenance")),
+                                   **evidence, **(execution or {}), "source": fact["source"], "origin": copy.deepcopy(fact.get("provenance")),
                                    "assumption_refs": copy.deepcopy(fact["assumption_refs"]),
                                    "local_names": candidate["local_names"]}, "residuals": residuals}
         return {**constructed, "residuals": residuals} if constructed is not None else _unavailable("inquiry_candidate:no_candidate", residuals)
@@ -319,6 +395,7 @@ def _construction_reason(code):
         "already_filled": "The target is already filled; this bridge only proposes into an open body.",
         "basis_changed": "The report does not match the current contract and function; it cannot authorize a current construction.",
         "fact_basis_changed": "This fact belongs to another contract basis and cannot supply the current function's body.",
+        "execution_origin_invalid": "The execute definition is not linked to this exact observer program and return. Use an attested current experiment; do not copy an unrelated return or supply source outside the definition.",
         "no_candidate": "No retained source currently supplies an available body proposal. Revise the source using the specific construction diagnostics above.",
         "feedback_invalid": "Construction feedback could not be read; no feasibility or behavior conclusion is available.",
     }

@@ -211,6 +211,13 @@ An existing implementation can serve as the starter for a revision. Repeat `--me
 
 Read `RUN/receiver_contract.json` for the signatures, method observations and their source, and `RUN/build.json` for the selected implementation. A bare behavioral brief with no literal examples can take a local proposal and independent review before the first candidate. An unresolved reading stops at contract authoring. The observer executes the selected class in a sandbox. `checked_histories` identifies the finite obligations and supplied tests it satisfied. `--interface-attempts` sets a limit from 1 to 16 (default 8). Each attempt retains its request, reply, observations and selection decision.
 
+On the ordinary receiver route, read `RUN/receiver_coverage.json` for the public
+commitments the bounded reader recognized and the histories that cover them.
+A recognized missing branch can request a source-linked proposal and independent
+review. Read `RUN/receiver_semantic_authoring.json` when that review ran. A branch
+whose requirement remains unobserved needs its own hand-back even when the supplied
+tests pass. Preserve the original brief and public declarations when continuing.
+
 For requirements that refer to a value from a prior event, supply confirmed bindings with
 `--state-bindings FILE` or embed the object as `interface.state_bindings` in a framed JSON brief.
 Use `--derive-state-bindings` with a prose brief to request a typed draft and an independent intent
@@ -251,6 +258,10 @@ Read which predictions survived on the observed source before interpreting the
 repair scope. A passing return value and its required preceding effect have their
 own judgments.
 
+If the exact public prefix cannot run, read `semantic_remaining.json` beside the
+selected source. A known contradiction at a prerequisite can warrant a scoped
+repair before the later question is runnable. The later question remains open.
+
 On a failed build, inspect the last attempt's `decision.json` alongside its `candidate/observations.json`, if a candidate was produced. A row can show a correct return and a later row the first contradiction on that receiver. The bounded attribute comparison can help trace where the implementation kept or lost information. An unobserved attribute has no bearing on a public test result. A changed test inventory has its own refusal with the missing and added IDs. The build records the observer hashes alongside the selection.
 
 A mixed edit can improve one public history and undo another. Use the selected path and digest in `build.json` for the handoff. The last writer reply, its candidate, and the source Uroboros selected can all differ. In the Integer Container replay the retained file came from `attempt_05/probe_02/`; `attempt_05/candidate/` contains the rejected two-method change. The decision names both experiments and the obligations each gained or lost. [Worked repair](../README.md#a-repair-the-model-never-proposed)
@@ -262,6 +273,12 @@ The writer may add ordinary imports for copying (`copy`), numeric and binary val
 For mixed-purpose modules, use named imports. Examples include `from json import loads, dumps`, `from datetime import timedelta`, `from operator import itemgetter`, `from string import ascii_lowercase`, `from enum import IntEnum` and `from typing import Optional, Union`. Aliases are supported. The decoder and post-generation checker use the same tables in [the contract module](../uroboros/harness/contract.py). The supplied class keeps its declared header when the writer uses an equivalent spelling of a union in a proposed method.
 
 In a receiver patch, put new imports before the method definitions. The patch checker reuses identical imports from the current module, including when a reply groups the names differently. New names still go through the import policy. If an import is refused, the next request names what to remove or which existing binding to preserve.
+
+When a repeated statement-site refusal warrants a fixed module import, the
+controller checks the declaration through the normal import policy and includes
+it in the scoped construction. The writer supplies the method body with the
+binding already available at module scope. Read the attempt's decision and the
+successor request together for the refusal site, binding and source basis.
 
 Named in-memory operations also include `csv.reader`, `writer`, `DictReader` and `DictWriter` with `io.StringIO` or `BytesIO`; `base64.b64encode`, `b64decode` and their URL-safe variants; `hashlib.sha256` and `blake2b`; and `urllib.parse.urlsplit`, `parse_qs`, `quote` and `urlencode`. Use `from … import …` for these members.
 

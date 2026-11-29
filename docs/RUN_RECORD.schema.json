@@ -336,12 +336,14 @@
         "evidence": {
           "type": "object",
           "minProperties": 1,
-          "description": "Named native evidence. A shared scope is not a causal link, and each receipt keeps its own standing.",
+          "description": "Named native evidence. Receiver coverage points to the source-linked coverage report; authority and reviewed_witnesses refer to the corresponding review, not to Python results. reviewed_checks retains the producer's checked or unobserved standings on the checked scope. A blocked plan's admitted_probe comes from the seated contract; blocked_prefix and prior_observation concern its prerequisite, not a result of the dependent probe. next_request points to the exact wire carrying the matched warrant, when recorded. A shared scope is not a causal link, and each receipt keeps its own standing.",
           "propertyNames": {
             "enum": [
               "receipt", "contract", "grounding", "plan", "variant_family", "planned_actions",
               "lowering", "observation", "coverage", "question_action", "checked_action", "subsequent_action",
-              "refusal", "entering_source", "candidate_source", "test_source"
+              "refusal", "entering_source", "candidate_source", "test_source",
+              "authority", "reviewed_witnesses", "reviewed_checks", "observer",
+              "admitted_probe", "blocked_prefix", "prior_observation", "next_request"
             ]
           },
           "additionalProperties": {
@@ -388,7 +390,7 @@
         },
         "evidence": {
           "type": "object",
-          "description": "Native evidence references, grouped by the producer's role in this decision. Missing references have no vote. A recorded empty result retains a reference to its empty value.",
+          "description": "Native evidence references grouped by role. In v3, a blocked semantic_remaining.json plan uses a semantic_question iteration numbered 0 in its measurement directory, without implying the dependent probe ran. A receiver construction refusal and construction_move supply form evidence only; a next_request reference denotes an issued wire, not a recommended but unissued action. Missing references have no vote. A recorded empty result retains a reference to its empty value.",
           "additionalProperties": {
             "type": "array",
             "items": {

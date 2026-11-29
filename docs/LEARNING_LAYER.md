@@ -12,6 +12,19 @@ contract and function provenance, and the confirmed premise judgment that resolv
 it. Different implementations can fail the same distinction. A Python equality
 relation, a typed reply identity and a contract judgment keep separate identities.
 
+An inquiry that executes a proposed definition keeps the definition, execution
+program and observed result as separate artifacts. Promotion to an open
+implementation cell requires exact compatibility with the originating contract
+and observation. The ordinary checks decide whether to select the resulting
+candidate.
+
+For a confirmed, executable return relation in the bounded expression subset,
+the definition offer can test a construction on a legal retained or derived
+input. An integer quotient is admitted when the literal divisor establishes
+nonzeroness. A divisor without that warrant leaves the construction open on
+this route. The offer compares both source revisions on the same input before
+giving the writer a usable construction.
+
 When a retained point maps to another unit, use the destination's own declarations,
 domain, dependencies and confirmed premises. Observe the new candidate there.
 A contradiction from those premises can eliminate that candidate. Unknown,
@@ -24,7 +37,7 @@ A changed source, observer, authority or dependency requires a fresh basis.
 |---|---|
 | Module line and inquiry | Retain eligible decided witnesses from the junction, repair and bounded experiments. Recheck applicable retained points on eligible constructions before the next choice. A compatible observed construction can be translated into a normal open cell and checked there. |
 | `uroboros learn` | Read a declared unit manifest, share checked rules, reapply newly retained distinctions to earlier units and return the final ledger and open questions. `--question-budget` bounds the project operation. |
-| Receiver build | Observe exact ordered public histories. Compare candidate and incumbent under matching obligations. Use finite subpatch experiments or an authorized semantic frame to decide what should be observed or repaired next. |
+| Receiver build | Observe exact ordered public histories. Compare candidate and incumbent under matching obligations. Use the applicable semantic frame, execution prerequisites, and finite subpatch experiments to decide what should be observed or repaired next. |
 | Prose project controller | Compare compatible public alternatives while protecting the confirmed parent. Carry justified design exclusions into a next proposal or scoped repair, and revalidate the recorded basis on restore. |
 | Run recorder | Index native inputs, observations, transitions, actual writer requests and delivery. Keep the question view independent of its answer and any external grade. |
 
@@ -195,6 +208,17 @@ request. A partially correct candidate can leave useful observations even when t
 controller rolls back or the run stops. Each finding remains scoped to the measured
 source and public history. Reusing it on a new source needs an applicable check.
 
+Record which public commitments were represented at the start and which required a
+further read. When a selected history depends on an interrupted prefix, preserve the
+checked prerequisite and the history that could follow a repair. When a construction
+is refused before execution, preserve the refused form and the next legal request.
+These events can teach which question or construction is feasible and carry their
+own labels in the corpus. Behavioral credit requires a checked observation. The v3
+decision index can link coverage and its authority, reviewed witnesses and measured
+checks, and a blocked prefix with its prior observation. The question view exposes
+only the evidence available before its checked action. Follow the outcome's next
+request reference to establish that a decision reached the writer.
+
 A stress campaign collects episodes of how code gets worked out. A case can teach something even when the final program is unresolved. Keep the decision state before a next move, the checked changes afterward, and the evidence that carried forward to the actual next move. Freeze the case list before calling the model. Use the same unchanged case identifiers as the preceding campaign when repeating a task, and give the new run an independent run ID and condition. Mark reused development families as development. Put truly held-out families together in their designated split.
 
 1. **Register the question each task can expose.** Name the public primitives, allowed compositions, declared abstractions and state relationships the task exercises. Capture the original brief and any exact interface, organization, semantic attachment, tests and starter code supplied to the runner. Record who authored each attachment. Predeclare the model, revision, options and experiment condition in the case's study and capture receipts. For example, a study can use `comparison_axes: ["controller_design"]` and `conditions: {"controller_design":"sicp_semantic_operators"}`. A frame's presence is a condition only when the file was actually supplied.
@@ -202,3 +226,10 @@ A stress campaign collects episodes of how code gets worked out. A case can teac
 3. **Trace at least one decision when present.** Find the scope and event in `record.json`. For a `semantic_question`, preserve the authority and variant site, the plan's available distinguishing histories, the selected public inputs, and the entering source and observation basis. Then read the runtime result and checked action from the outcome. For an actual writer handoff, match the available evidence, exact request and candidate the model produced. Report a recommendation with no witnessed consumption as such. A run that never reaches a question still has a boundary worth recording.
 4. **Keep changes by obligation.** Preserve the compared parent and candidate under the same instrument and authority. Report which obligations were gained, preserved, lost, unavailable or unreached, along with the actual selection or rollback. Track domain size, knowledge bounds and measured complexity on their own bases. Treat prompts, output tokens, transport events and elapsed time as resource data. Use actual lint, type and taste receipts where present. Guidance reaching a prompt and a measured improvement are separate events.
 5. **Grade outside generation and verify.** Keep the independent grader and reference away from the solver. Attach the verdict to the exact selected bytes in a new bundle. Verify the bundle. Test a question view with successor responses and grader withheld. Report the disposition of each case and the decision classes actually measured. This batch prepares the corpus for later comparisons. Structural learning and strategy transfer require more families and separate destination evidence.
+
+Use `scripts/replay_corpus_decisions.py` with the matching corpus and a fresh
+output directory to check where a recorder-backed build takes a changed
+next action. It stages the original public inputs and makes later replies
+unavailable at the cut. Read its summary together with the native build
+records. A controlled authoring turn and a stock live call are separate
+experimental conditions.

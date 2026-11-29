@@ -254,8 +254,10 @@ def test_executed_inquiry_point_reaches_the_next_writer(tmp_path, retained, monk
     assert contract.contract_verdict(opened) == "ok"
     frame = inquiry_schema.frame(opened, FUNCTION)
     assert frame["status"] == "ready"
+    # This body can be observed, but it cannot fill the single return-expression cell.
     question = {
-        "operation": "execute", "definition": frame["prefix"] + "return 'positive' if clause_sign > 0 else 'negative'",
+        "operation": "execute",
+        "definition": frame["prefix"] + "if clause_sign > 0:\n        return 'positive'\n    return 'negative'",
         "call": "polarity(-1, 'none')",
         "claim": "Negative signs return negative.", "revision_of": None,
     }
@@ -268,12 +270,20 @@ def test_executed_inquiry_point_reaches_the_next_writer(tmp_path, retained, monk
                                chat=chat, runner=_runner([]), inquiry_budget=1,
                                learning_memory_file=_write(tmp_path / "memory.json", memory))
     assert result["outcome"] == "done" and chat.calls == 3
+    candidate = json.loads((out / "inquiry_01/candidate.json").read_text())
+    assert candidate["status"] == "unavailable"
+    assert any(row["code"] == "inquiry_slots:scaffold_mismatch" for row in candidate["residuals"])
     assert any(event["status"] == "retained" for event in result["learning_events"])
     saved = learning.validate(json.loads((out / "learning-memory.json").read_text()))
-    assert len(saved["rules"]) == 2
+    assert len(saved["rules"]) == 2 and memory["rules"][0] in saved["rules"]
+    [learned] = [rule for rule in saved["rules"] if rule not in memory["rules"]]
+    assert learned["record"]["call"] == question["call"]
+    assert learned["record"]["observed"] == {"returns": "'negative'"}
+    assert learned["judgment"]["verdict"] == "entailed"
     logged = json.loads((out / "round_01/calls.jsonl").read_text())
+    assert logged["request"] == chat.payloads[2]
     context = json.JSONDecoder().raw_decode(logged["request"]["messages"][0]["content"])[0]
-    assert any("-1" in row["call"] for row in context["learning"]["constraints"])
+    assert {row["call"] for row in context["learning"]["constraints"]} == {"polarity(1, 'none')", question["call"]}
     assert logged["learning"]["status"] == "compatible"
 
 

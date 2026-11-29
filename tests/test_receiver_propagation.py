@@ -119,8 +119,8 @@ def test_undecided_coverage_keeps_the_observer_disagreement_in_contrast():
 def _selected_file(monkeypatch, rewrite):
     measure = interface_build._measure
 
-    def drifting(directory, spec, *args):
-        receipt = measure(directory, spec, *args)
+    def drifting(directory, spec, *args, **kwargs):
+        receipt = measure(directory, spec, *args, **kwargs)
         rewrite(directory / spec["path"])
         return receipt
 

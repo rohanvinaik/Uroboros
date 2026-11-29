@@ -10,6 +10,8 @@ _QUESTION = re.compile(r"semantic_question_([0-9]+)\.json")
 _RUNTIME = re.compile(r"semantic_observations_[0-9]+")
 _ROUND = re.compile(r"round_([0-9]+)")
 _DESIGN = re.compile(r"design_([0-9]+)")
+_ATTEMPT = re.compile(r"attempt_[0-9]+")
+_PROBE = re.compile(r"probe_[0-9]+")
 _PREPARATION = {
     "grounding": "seated",
     "plan": "plans",
@@ -28,6 +30,25 @@ def _native_path(value):
     if path.as_posix() != value or ".." in path.parts or not path.name:
         return None
     return path
+
+
+def _same(left, right):
+    # Wire equality preserves typed literals and argument-map order.
+    return json.dumps(left, ensure_ascii=False) == json.dumps(right, ensure_ascii=False)
+
+
+def _observed_point(point, rows):
+    """Identify the prior observer row, not the dependent probe's result."""
+    matched = [row for row in rows if isinstance(row, dict) and row.get("id") == point.get("row")]
+    if len(matched) != 1 or point.get("standing") not in {"interrupted", "contradicted", "passed", "unjudged"}:
+        return False
+    row = matched[0]
+    step = row.get("step")
+    return (
+        row.get("status") == point["standing"]
+        and ("outcome" not in point or _same(point["outcome"], row.get("observed")))
+        and ("expected" not in point or isinstance(step, dict) and _same(point["expected"], step.get("expect")))
+    )
 
 
 def _leaf(value):
@@ -92,6 +113,80 @@ class _Index:
             evidence["entering_source"] = [_ref(sources[0])]
         return True
 
+    def receiver_folder(self, scope, folder):
+        parts = folder.relative_to(scope).parts
+        return (
+            len(parts) == 1 and (parts[0] in {"baseline", "coverage"} or _RUNTIME.fullmatch(parts[0]))
+            or len(parts) == 2 and _ATTEMPT.fullmatch(parts[0])
+            and (parts[1] == "candidate" or _PROBE.fullmatch(parts[1]))
+        )
+
+    def receiver_observer(self, evidence, scope, build):
+        hashes = build.get("observer_sha256")
+        names = ("interface_observer.py", "receiver_changes.py")
+        if isinstance(hashes, dict) and all(
+            self.matches(scope / "observer" / name, hashes.get(name)) for name in names
+        ):
+            evidence["observer"] = [_ref(scope / "observer" / name) for name in names]
+
+    def receiver_coverage(self, scope, build, build_path, source_name):
+        path = scope / "receiver_coverage.json"
+        coverage = self.object(path)
+        if coverage is None:
+            return
+        evidence = {"coverage": [_ref(path)]}
+        review_path = scope / "receiver_semantic_authoring.json"
+        review = self.object(review_path) or {}
+        needed, reviewed = coverage.get("review_needed"), review.get("coverage")
+        cited = review.get("source")
+        if (isinstance(needed, dict) and isinstance(reviewed, dict) and isinstance(cited, dict)
+                and isinstance(needed.get("basis"), str) and needed["basis"] == reviewed.get("basis")
+                and isinstance(cited.get("sha256"), str) and cited["sha256"] == needed.get("source_sha256")):
+            # This links the review, including dissent, not a claim of confirmation.
+            _fields(evidence, review_path, review, {"authority": "authority"})
+            authority = review.get("authority")
+            if (isinstance(reviewed.get("witnesses"), list)
+                    and review.get("code") == "receiver_semantic_authoring:ready"
+                    and isinstance(authority, dict) and authority.get("independence") == "known"
+                    and authority.get("standing") == "independent_model_confirmation"):
+                evidence["reviewed_witnesses"] = [_ref(review_path, "/coverage/witnesses")]
+        self.episode("receiver", scope, evidence)
+
+        checked_path = scope / "receiver_coverage_checked.json"
+        checked = self.object(checked_path)
+        if checked is None:
+            return
+        evidence = {"checked_action": [_ref(checked_path)]}
+        _fields(evidence, checked_path, checked, {"reviewed_checks": "reviewed_checks"})
+        subject = checked.get("checked_scope")
+        if isinstance(subject, dict):
+            named = _native_path(subject.get("path"))
+            # Translate only a path belonging to this native build. Never open
+            # the original absolute path and never search by source hash alone.
+            anchor = build_path.parent if build_path and build_path.name == "build.json" else scope
+            if named and named.is_relative_to(anchor):
+                source = scope / named.relative_to(anchor)
+                if (source.name == source_name and self.receiver_folder(scope, source.parent)
+                        and self.matches(source, subject.get("source_sha256"))):
+                    evidence["candidate_source"] = [_ref(source)]
+                    obs = source.parent / "observations.json"
+                    runtime = self.object(obs) or {}
+                    rows = runtime.get("rows")
+                    if runtime.get("code") == "interface:observed" and isinstance(rows, list):
+                        passed = sorted(row["id"] for row in rows if isinstance(row, dict)
+                                        and isinstance(row.get("id"), str) and row.get("status") == "passed")
+                        execution = runtime.get("semantic_execution")
+                        if passed == subject.get("passed_ids") and (
+                            execution is None and scope / "receiver_semantic.json" not in self.files
+                            or isinstance(execution, dict) and all(
+                                execution.get(key) == subject.get(field)
+                                for key, field in (("source", "source_sha256"), ("behavior_basis", "behavior_basis"))
+                            )
+                        ):
+                            evidence["observation"] = [_ref(obs)]
+                            self.receiver_observer(evidence, scope, build)
+        self.episode("receiver", scope, evidence)
+
     def receiver(self, scope, events, add_event):
         grounding = []
         for leaf in (
@@ -106,7 +201,7 @@ class _Index:
         runtimes = self.receiver_runtimes[scope]
         if not (questions or grounding or runtimes or any(
             scope / leaf in self.files
-            for leaf in ("semantic_baseline.json", "semantic_coverage.json")
+            for leaf in ("semantic_baseline.json", "semantic_coverage.json", "receiver_coverage.json")
         )):
             return
         metadata = {"grounding": grounding} if grounding else {}
@@ -129,6 +224,8 @@ class _Index:
         source_name = original.get("path") if isinstance(original, dict) else None
         if not _leaf(source_name):
             source_name = None
+        self.receiver_coverage(scope, build, build_path, source_name)
+        self.receiver_prerequisites(scope, events, add_event, build, source_name)
         for leaf, folder, digest in (
             ("semantic_baseline.json", scope / "baseline", starter_hash),
             ("semantic_coverage.json", scope / "coverage", None),
@@ -198,14 +295,146 @@ class _Index:
                 rows[ordinal] = (path, self.object(path))
         return [(n, *rows[n]) for n in sorted(rows)]
 
-    def receiver_attempt(self, scope, event):
+    def attempt_receipts(self, event):
         ev = event["evidence"]
         for ref in ev.get("decision") or ev.get("build_decision", []):
             path = Path(ref["artifact"])
             row = self.object(path)
             base = ref.get("pointer", "")
-            if base:
-                row = row["attempts"][int(base.rsplit("/", 1)[1])]
+            yield path, base, row["attempts"][int(base.rsplit("/", 1)[1])] if base else row
+
+    def request_ref(self, event, text):
+        for ref in event["evidence"].get("request", []):
+            request = self.object(Path(ref["artifact"])) or {}
+            messages = request.get("messages")
+            if isinstance(messages, list) and any(
+                isinstance(msg, dict) and isinstance(msg.get("content"), str)
+                and text in msg["content"] for msg in messages
+            ):
+                return ref
+        return None
+
+    def prerequisite_request(self, scope, events, block, witness, basis):
+        for (name, kind, _), event in sorted(events.items()):
+            if name != scope.as_posix() or kind != "receiver_attempt":
+                continue
+            for _, _, row in self.attempt_receipts(event):
+                construction = row.get("construction")
+                move = construction.get("warrant") if isinstance(construction, dict) else None
+                if (isinstance(move, dict) and move.get("type") == "checked_receiver_relation"
+                        and row.get("baseline") == move.get("source_sha256") == block["source"]
+                        and move.get("behavior_basis") == basis and move.get("key") == block["key"]
+                        and _same(move.get("blocked_question_prerequisite"), witness)):
+                    if ref := self.request_ref(event, json.dumps(move, ensure_ascii=False)):
+                        return ref
+        return None
+
+    def receiver_prerequisites(self, scope, events, add_event, build, source_name):
+        seat_path = scope / "receiver_semantic.json"
+        seated = (self.object(seat_path) or {}).get("seated")
+        if not isinstance(seated, dict) or not isinstance(seated.get("probes"), list):
+            return
+        for path in sorted(self.files):
+            folder = path.parent
+            if (path.name != "semantic_remaining.json" or not folder.is_relative_to(scope)
+                    or not self.receiver_folder(scope, folder)):
+                continue
+            row = self.object(path)
+            plan = row.get("plan")
+            block = plan.get("receiver_prerequisite") if isinstance(plan, dict) else None
+            if not (isinstance(block, dict) and plan.get("selected") is None
+                    and isinstance(block.get("probe"), str) and plan.get("basis") == seated.get("basis")
+                    and isinstance(plan.get("basis"), str)):
+                continue
+            admitted = [i for i, probe in enumerate(seated["probes"]) if isinstance(probe, dict)
+                        and probe.get("id") == block["probe"] and probe.get("mode") == "receiver"]
+            if len(admitted) != 1:
+                continue
+            evidence = {"receipt": [_ref(path)], "plan": [_ref(path, "/plan")],
+                        "admitted_probe": [_ref(seat_path, f"/seated/probes/{admitted[0]}")]}
+            _fields(evidence, path, row, {"question_action": "question"})
+            self.blocked_prefix(evidence, path, row, block, scope, build, source_name, events)
+            # This is a local planner receipt, not another executed or numbered probe.
+            add_event(folder, "semantic_question", 0).update(evidence)
+            self.episode("receiver", scope, evidence, events[folder.as_posix(), "semantic_question", 0])
+
+    def blocked_prefix(self, evidence, path, row, block, scope, build, source_name, events):
+        decision = row.get("question")
+        proof = decision.get("evidence") if isinstance(decision, dict) else None
+        if not (isinstance(proof, dict) and decision.get("code") == "semantic_epoch:ready"
+                and proof.get("reason") == "blocked_receiver_prerequisite"
+                and proof.get("basis") == row["plan"]["basis"]
+                and _same(proof.get("receiver_prerequisite"), block)):
+            return
+        evidence["blocked_prefix"] = [_ref(path, "/question/evidence/receiver_prerequisite")]
+        source = path.parent / source_name if source_name is not None else None
+        obs = path.parent / "observations.json"
+        digest, basis = row.get("source_sha256"), row.get("behavior_basis")
+        if source is None or not self.matches(source, digest) or digest != block.get("source"):
+            return
+        evidence["entering_source"] = [_ref(source)]
+        runtime = self.object(obs) or {}
+        execution = runtime.get("semantic_execution")
+        if not (runtime.get("code") == "interface:observed" and isinstance(execution, dict)
+                and isinstance(basis, str) and execution.get("source") == digest
+                and isinstance(block.get("observer"), str) and execution.get("observer") == block["observer"]
+                and execution.get("behavior_basis") == basis):
+            return
+        points, rows = block.get("rows"), runtime.get("rows")
+        if not isinstance(points, list) or not isinstance(rows, list):
+            return
+        supported = [p for p in points if isinstance(p, dict) and p.get("key") == block.get("key")
+                     and p.get("behavior_basis") == basis and _observed_point(p, rows)]
+        if not supported:
+            return
+        evidence["prior_observation"] = [_ref(obs)]
+        self.receiver_observer(evidence, scope, build)
+        witness = proof.get("witness")
+        if (decision.get("action") == "repair_prerequisite" and isinstance(witness, dict)
+                and any(_same(witness, p) for p in supported)
+                and (ref := self.prerequisite_request(scope, events, block, witness, basis))):
+            evidence["next_request"] = [ref]
+
+    def construction_form(self, scope, event, events, path, base, row):
+        refusal = row.get("construction_refusal")
+        if not (isinstance(refusal, dict) and "behavioral_observation" in row
+                and row["behavioral_observation"] is None):
+            return
+        evidence = event["evidence"]
+        _fields(evidence, path, row, {"refusal": "construction_refusal", "construction_move": "construction_move"}, base)
+        following = events.get((scope.as_posix(), "receiver_attempt", event["ordinal"] + 1))
+        source = refusal.get("source_sha256")
+        if not following or not isinstance(source, str) or source != row.get("baseline"):
+            return
+        for _, _, next_row in self.attempt_receipts(following):
+            if next_row.get("baseline") == source:
+                ref = self.construction_request(following, row, next_row, refusal)
+                if ref:
+                    evidence["next_request"] = [ref]
+
+    def construction_request(self, event, row, next_row, refusal):
+        action = row.get("next_action")
+        if action in {"correct_statement_placement", "reissue_scoped_cell"}:
+            site = refusal.get("site")
+            if (isinstance(site, dict) and self.request_ref(event, repr(site))):
+                return self.request_ref(event, "The statement is not admitted inside a method.")
+        elif action == "construct_module_binding":
+            move, construction = row.get("construction_move"), next_row.get("construction")
+            if not (isinstance(move, dict) and move.get("type") == "checked_construction_form"
+                    and move.get("behavior_authority") is False and _same(move.get("refusal"), refusal)
+                    and isinstance(construction, dict) and _same(construction.get("warrant"), move)
+                    and construction.get("source_sha256") == refusal["source_sha256"]):
+                return None
+            binding = move.get("binding")
+            statement = binding.get("statement") if isinstance(binding, dict) else None
+            if isinstance(statement, str) and statement:
+                return self.request_ref(event, f"The editor supplies this binding at module scope: {statement}.")
+        return None
+
+    def receiver_attempt(self, scope, event, events):
+        ev = event["evidence"]
+        for path, base, row in self.attempt_receipts(event):
+            self.construction_form(scope, event, events, path, base, row)
             evidence = {}
             _fields(evidence, path, row, {"subsequent_action": "semantic_request"}, base)
             # The attempt says what it used, but does not name the question
@@ -354,7 +583,7 @@ def project(raw, files, roots, excluded, producer, events, add_event, load):
     for (name, kind, _), event in sorted(events.items()):
         scope = Path(name)
         if kind == "receiver_attempt":
-            index.receiver_attempt(scope, event)
+            index.receiver_attempt(scope, event, events)
         elif kind == "line_round":
             line_scopes.add(scope)
         elif kind == "project_design":

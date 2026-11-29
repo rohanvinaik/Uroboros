@@ -630,6 +630,13 @@ def _iterations(raw, files, directories, case, *, legacy=False, semantic=None):
                 ev, "baseline", prior, baseline,
                 observation_id=observation_id, strict=strict_baseline,
             )
+            if (semantic is not None and isinstance(entry.get("construction_refusal"), dict)
+                    and "behavioral_observation" in entry and entry["behavioral_observation"] is None):
+                # A form refusal never produced a candidate. Stale files in a
+                # candidate directory stay raw, not evidence of this attempt.
+                if any(k in entry for k in ("candidate", "transition", "experiment", "selected")):
+                    raise ValueError(f"construction refusal claims a candidate: {decision}")
+                continue
             candidate = entry.get("candidate")
             measured = bound_measurement(
                 ev, "candidate", folder / "candidate", candidate

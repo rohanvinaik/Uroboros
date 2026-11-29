@@ -167,3 +167,30 @@ def test_render_group_and_schema_refusal():
     assert dup["outcome"] == "refused"
     notjson = move.render("nope", plan)
     assert notjson["outcome"] == "refused"
+
+
+def test_module_binding_uses_compatible_refusal_and_rejects_foreign_decode_basis():
+    from uroboros.harness import interface_calls, interface_shape
+
+    source = "from itertools import product\n\n" + SRC
+    frame = {"source": source, "module": None}
+    shape = interface_shape.inspect_interface(source, source, None)
+    basis = "a" * 64
+
+    def refusal(text):
+        patch = interface_calls.decode(frame, source, text, None)
+        return move.construction_refusal(patch, source, basis, None)
+
+    first = refusal("def put_zz(self, x):\n    from itertools import product\n    return x")
+    incompatible = refusal("def put_zz(self, x):\n    from itertools import product as cartesian\n    return x")
+    assert not move.same_construction_refusal(first, incompatible)
+    unknown = refusal("def invented(self):\n    from itertools import product\n    return 1")
+    assert move.prepare_module_import(source, shape, frame, unknown, basis=basis) is None
+    assert move.prepare_module_import(source, shape, frame, first, basis="f" * 64) is None
+    plan = move.prepare_module_import(source, shape, frame, first, basis=basis)
+    assert plan["fixed_module_import"]["standing"] == "existing"
+    reply = json.dumps({"body": "return next(product([x]))[0]"})
+    assert interface_calls.decode(frame, source, reply, plan, basis="f" * 64)["code"] == "construction:basis"
+    accepted = interface_calls.decode(frame, source, reply, plan, basis=basis)
+    assert accepted["source"].count("from itertools import product") == 1
+    assert accepted["methods"] == ["put_zz"]

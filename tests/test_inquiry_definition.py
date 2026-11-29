@@ -77,6 +77,36 @@ def test_unrepresented_or_wrongly_typed_expressions_have_no_choice(recorded, bad
     assert inquiry_definition._operand(unit, "charge", compiled)["code"] == "inquiry_definition:expression"
 
 
+@pytest.mark.parametrize("divisor", ["2", "+2", "-2", "1024", "-1024"])
+def test_floor_division_admits_bounded_nonzero_integer_literals(recorded, divisor):
+    _, unit, _, _, _ = recorded
+    compiled = premises.compile_premises(unit, "charge")
+    expression = f"len(text) // {divisor} * 3 + 1"
+    compiled["relations"][0]["defines"] = expression
+    assert inquiry_definition._operand(unit, "charge", compiled) == {
+        "status": "eligible", "relation": "r1", "holes": {"result": expression},
+    }
+
+
+@pytest.mark.parametrize("expression", [
+    "len(text) // 0", "len(text) // -0", "len(text) // +0",
+    "len(text) // True", "len(text) // -True", "len(text) // 2.0", "True // 2",
+    "len(text) // len(text)", "len(text) // (2 - 2)", "len(text) // (1 + 1)",
+    "len(text) // 1025", "len(text) // -1025", "len(text) // 2" + " + 1" * 9,
+    "len(text) % 2", "len(text) ** 2",
+])
+def test_floor_division_keeps_the_typed_expression_bounds(recorded, expression):
+    _, unit, _, _, _ = recorded
+    compiled = premises.compile_premises(unit, "charge")
+    compiled["relations"][0]["defines"] = expression
+    assert inquiry_definition._operand(unit, "charge", compiled)["code"] == "inquiry_definition:expression"
+
+
+def test_floor_division_does_not_infer_nonzero_from_an_int_input():
+    expression = ast.parse("count // divisor", mode="eval").body
+    assert not inquiry_definition._integer_expression(expression, {"count": "int", "divisor": "int"})
+
+
 @pytest.mark.parametrize("field,value", [("when", [["text", "==", ""]]), ("open", "len(text) == 0"),
                                           ("effect", True), ("refusal", {"exception": "ValueError"})])
 def test_partial_conditions_exceptions_and_effects_have_no_choice(recorded, field, value):
@@ -100,9 +130,13 @@ def test_basis_and_confirmed_single_obligation_required(recorded):
     assert inquiry_definition._operand(unit, "charge", compiled)["code"] == "inquiry_definition:competing_obligations"
     status, compatible = contract.json_from_ast(ast.parse("3", mode="eval").body)
     assert status == "ok"
-    # This different prior is compatible on the probe input, so no freshly checked failure licenses a finite offer.
+    # Agreement at a former probe input cannot hide a different legal point.
     prior = {"holes": {"result": compatible}}
-    assert inquiry_definition.offer(unit, "charge", {**repair, "rejected": [prior]})["code"] == "inquiry_definition:failure_unobserved"
+    found = inquiry_definition.offer(unit, "charge", {**repair, "rejected": [prior]})
+    assert found["status"] == "offered"
+    assert found["point_origin"]["kind"] == "teaching_point"
+    assert found["previous"]["record"]["observed"] == {"returns": "3"}
+    assert found["proposed"]["record"]["observed"] != {"returns": "3"}
 
 
 def test_extra_dependency_domain_shadow_and_other_signatures_are_ineligible(recorded):

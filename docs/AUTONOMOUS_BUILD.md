@@ -50,6 +50,12 @@ reply and a behavioral counterexample all remain distinct. Finite choice
 products can be narrowed by applicable checked constraints. An open AST cell
 may retain a scoped exclusion without a complete enumeration of its choices.
 
+The next request can change in several ways. A behavioral observation can
+identify a remaining obligation. A blocked execution can make its prerequisite
+the next obligation to repair. A construction refusal can narrow where a statement
+may be written. The same run retains all three kinds of evidence with the source,
+declarations and observer that gave each one standing.
+
 ### Persistent repair and request form
 
 Repair memory names the rejected construction, the deciding observation and

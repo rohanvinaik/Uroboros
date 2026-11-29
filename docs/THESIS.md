@@ -115,6 +115,23 @@ can reopen a distinction. Mapping a useful question to another task requires
 fresh destination evidence before its conclusion can be reused.
 [Learning and evidence boundaries](LEARNING_LAYER.md)
 
+The set of still-live alternatives is relative to a particular authority and
+observation basis. Within that basis, a separating observation consumes a
+distinction when its result excludes an applicable prediction. Its value also
+includes the other open distinctions that the same conclusion settles through
+the represented dependencies. A witnessed prerequisite can change which
+questions are executable. A compiler refusal can change which constructions
+are expressible. Keep those consequences in their own channels. Their effects
+on the next decision are part of the learning trajectory even when no new
+behavioral observation was possible.
+
+A passing observation can establish exactly what its contract asks of it.
+Coverage of one role binding can leave a different binding open. The system
+has to retain which declared commitments have no applicable observation and
+what would make them observable. It can compute a teaching cover over a
+declared finite family and expose its bounds. Evidence of missing
+representation stays distinct from uncertainty among represented alternatives.
+
 ## Four relations that must stay explicit
 
 | Relation | What it answers |

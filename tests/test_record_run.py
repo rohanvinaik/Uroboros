@@ -548,6 +548,72 @@ def test_v3_semantic_empty_and_required(inputs):
             record_run.verify(bundle)
 
 
+def test_native_ordinary_coverage_links_checked_scope_and_observer(inputs):
+    from uroboros.harness import build as native
+
+    raw, case, bundle = inputs
+    _case_roots(case, "run", entrypoint="build")
+    source = "class Meter:\n    def reset(self):\n        pass\n\n    def read(self):\n        return 1\n"
+    spec = {"path": "meter.py", "prose": "Report the current reading.", "interface": {
+        "source": source, "starter": source, "module": None,
+        "histories": [{"steps": [
+            {"method": "reset", "args": []}, {"method": "read", "args": [], "expect": {"return": 1}},
+        ]}],
+    }}
+
+    def no_writer(*_args):
+        pytest.fail("the supplied source already satisfies the receiver contract")
+
+    result = native.build(spec, str(raw / "run"), "qwen3.5-4b", chat=no_writer, interface_attempts=1)
+    assert result["outcome"] == "checked_histories", result.get("residuals")
+    rec = record_run.pack(raw, case, bundle)
+    assert record_run.verify(bundle) == rec
+    episodes = _episodes(bundle, rec)
+    assert any(e["evidence"].get("coverage") == [_ref("run/receiver_coverage.json")] for e in episodes)
+    checked = next(e["evidence"] for e in episodes if "reviewed_checks" in e["evidence"])
+    assert checked["reviewed_checks"] == [_ref("run/receiver_coverage_checked.json", "/reviewed_checks")]
+    assert checked["candidate_source"] == [_ref("run/baseline/meter.py")]
+    assert checked["observation"] == [_ref("run/baseline/observations.json")]
+    assert {rec["artifacts"][r["artifact"]]["sha256"] for r in checked["observer"]} == set(
+        result["observer_sha256"].values()
+    )
+    assert rec["iterations"] == []
+    checked["observation"] = [_ref("run/receiver_coverage_checked.json")]
+    put(bundle, "record.json", rec)
+    with pytest.raises(ValueError, match="projection"):
+        record_run.verify(bundle)
+
+
+@pytest.mark.parametrize("mismatch", [None, "basis", "source"])
+def test_coverage_review_is_linked_only_to_its_own_request(inputs, mismatch):
+    raw, case, bundle = inputs
+    _case_roots(case, "run")
+    coverage = "run/receiver_coverage.json"
+    review = "run/receiver_semantic_authoring.json"
+    source = {"line": 3, "text": "Return the removed value, then read the new state."}
+    witness = {"obligation": "remove-present", "source": source, "witnesses": [
+        {"probe": "remove-and-read", "separates": ["wrong_removal"], "action_point": 1, "terminal_point": 2},
+    ]}
+    digest = hashlib.sha256(source["text"].encode()).hexdigest()
+    put(raw, coverage, {"basis": "coverage", "review_needed": {"basis": "requested", "source_sha256": digest},
+                        "obligations": [{"id": "remove-present", "source": source}]})
+    put(raw, review, {"code": "receiver_semantic_authoring:ready", "coverage": {
+        "basis": "other request" if mismatch == "basis" else "requested", "witnesses": [witness],
+    }, "source": {"sha256": "0" * 64 if mismatch == "source" else digest},
+        "authority": {"standing": "independent_model_confirmation", "independence": "known"}})
+    record = record_run.pack(raw, case, bundle)
+    assert record_run.verify(bundle) == record
+    grounding, linked = _episodes(bundle, record)
+    assert grounding["evidence"]["grounding"] == [_ref(review)]
+    assert linked["evidence"]["coverage"] == [_ref(coverage)]
+    if mismatch is None:
+        assert linked["evidence"]["authority"] == [_ref(review, "/authority")]
+        assert linked["evidence"]["reviewed_witnesses"] == [_ref(review, "/coverage/witnesses")]
+    else:
+        assert set(linked["evidence"]) == {"coverage"}
+    assert "observation" not in linked["evidence"]
+
+
 def test_refused_receiver_authoring_is_grounding_without_a_question(inputs):
     raw, case, bundle = inputs
     actual = "run/receiver_semantic_authoring.json"

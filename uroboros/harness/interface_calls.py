@@ -146,7 +146,7 @@ def prepare(
     )
 
 
-def decode(frame, baseline, raw, construction):
+def decode(frame, baseline, raw, construction, *, basis=None):
     from . import interface_shape
 
     if construction:
@@ -160,12 +160,20 @@ def decode(frame, baseline, raw, construction):
                 "code": "construction:source",
                 "detail": "The construction plan does not match the baseline source.",
             }
+        binding = construction.get("fixed_module_import")
+        if binding is not None and (
+            basis is None or construction.get("warrant", {}).get("refusal", {}).get("basis") != basis
+        ):
+            return {"outcome": "refused", "code": "construction:basis",
+                    "detail": "The fixed module binding does not match the construction basis."}
         if "part_plans" in construction:
             raw = receiver_repair_move.render(raw, construction)
         else:
             raw = method_construction.render(raw, construction)
         if isinstance(raw, dict):
             return raw
+        if binding is not None:
+            raw = binding["statement"] + "\n" + raw
     return interface_shape.apply_patch(
         frame["source"], baseline, frame["module"], raw, frame.get("methods")
     )

@@ -200,6 +200,10 @@ def test_build_uses_reviewed_receiver_frame_to_request_a_checked_repair(tmp_path
     def chat(endpoint, payload, timeout, api):
         if len(author_requests) < 2:
             assert not (out / "baseline").exists()
+            if not author_requests:
+                proposal_fields = payload["format"]["properties"]["answer"]["anyOf"][0]["properties"]
+                assert set(proposal_fields) == {"decision", "semantic_json"}
+                assert proposal_fields["semantic_json"]["type"] == "string"
             return author_chat(endpoint, payload, timeout, api)
         assert not writer_requests, "unexpected second writer request"
         writer_requests.append(payload)
@@ -366,7 +370,7 @@ def test_reader_abstention_never_falls_back_to_grant_an_obligation():
     assert "document" not in result
 
 
-@pytest.mark.parametrize("wire", ['{"contract": {}, "contract": {}}', '{"contract": NaN}'])
+@pytest.mark.parametrize("wire", ['{"contract": {}, "contract": {}}', '{"contract": NaN}', '{"contract": {} "policy": {}}'])
 def test_non_strict_model_json_is_refused(wire):
     requests, chat = _script({"decision": "propose", "semantic_json": wire})
     result = _seat(chat)

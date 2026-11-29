@@ -33,8 +33,9 @@ returns ``{status: proposed, reply, contract, local_names: {}}`` or
 defaults, bindings and scaffold statements must match; only declared expression
 markers capture source. Repeated slots must agree. Ordinary fill, exact emitted
 AST comparison, binding attestation and execution policy remain mandatory.
-Extraction uses ORIGINAL source; the caller validates any stored representation
-before calling it. Whole-body extraction belongs to inquiry_candidate, including
+Extraction uses the original, standalone definition, never the execute observation
+program. For a compact execute fact the bridge validates the envelope and observer
+representation before passing that definition here. Whole-body extraction belongs to inquiry_candidate, including
 its existing bounded local renaming, and is not duplicated here.
 
 These functions parse, compose and check representation only. They execute no

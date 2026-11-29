@@ -162,7 +162,7 @@ measured reason to prefer it. [Operating the optional form pass](docs/AUTONOMOUS
 |---|---|
 | A supported prose or framed brief for one module | `build` derives and confirms a contract, then runs the local writer and checks. |
 | A seated, confirmed contract | `line` runs construction, inquiry, repair and optional taste. |
-| Behavior across calls to a supplied Python class | `build --interface` checks histories and supplied tests. An authored or independently reviewed semantic frame can turn checked transitions into new experiments and scoped repairs. |
+| Behavior across calls to a supplied Python class | `build --interface` checks histories and supplied tests, tracks uncovered declared branches, and can use reviewed experiments to decide what to repair next. |
 | A bounded command with two or three module owners | `project --from-brief` checks the composed public interface and supports checkpoint restore and optional Git placement. |
 | Reuse of concrete distinctions across declared units | `learn` revalidates scoped constraints and chooses bounded questions. |
 
@@ -188,7 +188,8 @@ uv run uroboros --model qwen3.5-4b build examples/packing.brief.json --out "$run
 
 Read `build.json` and follow its selected source or hand-back. For free text,
 supply a module path. For a supplied class, add `--interface` and optionally
-`--starter`. Use `--derive-receiver-semantics` on that route to request a
+`--starter`. Read `receiver_coverage.json` for the recognized commitments and
+their observations. Use `--derive-receiver-semantics` to explicitly request a
 source-linked relational frame and independent review.
 
 ```sh
