@@ -4,7 +4,7 @@ import json
 
 import pytest
 
-from tests.test_receiver_coverage import PROSE, _fresh_draft
+from tests.test_receiver_coverage import PROSE, STATE_PROSE, _fresh_witnesses
 from tests.test_receiver_inquiry import PROSE as FIFO_PROSE
 from uroboros.harness import build, detective
 
@@ -37,7 +37,7 @@ def test_ordinary_build_reviews_the_missing_compound_case_then_checks_it(tmp_pat
             assert "coverage" in prompt
             assert "Current editable module" not in str(prompt)
             assert prompt["coverage"]["missing_observations"][0]["case"] is True
-            answer = ({"decision": "propose", "semantic": _fresh_draft()}
+            answer = ({"decision": "propose", "witnesses": _fresh_witnesses()}
                       if len(seen) == 1 else {"decision": review, "reason": "Scripted independent review."})
             return json.dumps({"answer": answer}), {"scripted": True}
         assert review == "confirm"
@@ -64,31 +64,34 @@ def test_ordinary_build_reviews_the_missing_compound_case_then_checks_it(tmp_pat
 
 @pytest.mark.parametrize(("fault", "code"), [
     ("malformed_json", "call:failed"),
-    ("duplicate_role", "invalid_reply"),
+    ("duplicate_step_field", "invalid_reply"),
     ("legacy_wire", "call:schema_violation"),
-    ("string_frame", "call:schema_violation"),
+    ("former_structured_wire", "call:schema_violation"),
+    ("string_witness", "call:schema_violation"),
     ("foreign_authority", "call:schema_violation"),
-    ("foreign_citation", "source"),
+    ("foreign_citation", "call:schema_violation"),
     ("author_abstains", "author_abstained"),
 ])
 def test_ordinary_coverage_refusal_cannot_seat_or_request_review(tmp_path, fault, code):
-    draft = _fresh_draft()
-    answer = {"decision": "propose", "semantic": draft}
+    witnesses = _fresh_witnesses()
+    answer = {"decision": "propose", "witnesses": witnesses}
     if fault == "legacy_wire":
-        answer = {"decision": "propose", "semantic_json": json.dumps(draft)}
-    elif fault == "string_frame":
-        answer["semantic"] = json.dumps(draft)
+        answer = {"decision": "propose", "semantic_json": "{}"}
+    elif fault == "former_structured_wire":
+        answer = {"decision": "propose", "semantic": {}}
+    elif fault == "string_witness":
+        answer["witnesses"] = json.dumps(witnesses)
     elif fault == "foreign_authority":
-        draft["authority"] = {"kind": "authored", "source": "model claim"}
+        witnesses[0]["authority"] = {"kind": "authored", "source": "model claim"}
     elif fault == "foreign_citation":
-        draft["citations"]["obligations"]["projection"][0]["text"] = "Not a supplied line."
+        witnesses[0]["steps"][0]["source_lines"] = [1000]
     elif fault == "author_abstains":
         answer = {"decision": "abstain", "reason": "No supported contrast."}
     raw = json.dumps({"answer": answer})
     if fault == "malformed_json":
-        raw = raw.replace('"probes": [], "experiments"', '"probes": [] "experiments"', 1)
-    elif fault == "duplicate_role":
-        raw = raw.replace('"before": {', r'"b\u0065fore": {}, "before": {', 1)
+        raw = raw.replace('"args": [true], "source_lines"', '"args": [true] "source_lines"', 1)
+    elif fault == "duplicate_step_field":
+        raw = raw.replace('"args": [true]', r'"\u0061rgs": [1], "args": [true]', 1)
     seen = []
 
     def chat(_endpoint, payload, _timeout, _api):
@@ -119,6 +122,44 @@ def test_unsupported_read_preserves_checked_scope_without_authoring(tmp_path):
     checked = json.loads((tmp_path / "run" / "receiver_coverage_checked.json").read_text())
     assert checked["residual"]["code"] == "interface:receiver_coverage_open"
     assert checked["checked_scope"]["passed_ids"] == ["history:0:0", "history:0:1"]
+
+
+@pytest.mark.parametrize(("projection", "extra_guard", "outcome", "standing"), [
+    ("Return the token's current state.", "", "checked_histories", "represented"),
+    ("Return the token's display label.", "", "checked_histories", "state_guard_language_bound"),
+    ("Return the token's current state.", "  If token is computed, return False.\n", "refused", "represented"),
+])
+def test_stock_build_distinguishes_open_state_scope_from_a_blocking_input_guard(
+    tmp_path, projection, extra_guard, outcome, standing,
+):
+    source = '''class Receiver:
+    def __init__(self):
+        self.active = True
+    def close(self, token) -> bool:
+        was_active = self.active
+        self.active = False
+        return was_active
+    def read(self, token) -> str:
+        return "active" if self.active else "closed"
+'''
+    prose = STATE_PROSE.replace("Return the token's current state.", projection).replace("- read(", extra_guard + "- read(")
+
+    def no_call(*_):
+        pytest.fail("Original exact histories already passed; no author or writer warranted")
+
+    result = _build(tmp_path, source, prose, no_call)
+    assert result["outcome"] == outcome, result["residuals"]
+    out = tmp_path / "run"
+    receipt = json.loads((out / "receiver_coverage.json").read_text())
+    [guard] = [row for row in receipt["obligations"] if row["kind"] == "current_state_guard"]
+    assert guard["standing"] == standing
+    checked = json.loads((out / "receiver_coverage_checked.json").read_text())
+    assert checked["checked_scope"]["passed_ids"] == [f"history:0:{i}" for i in range(4)]
+    assert not result["attempts"]
+    if extra_guard:
+        assert checked["residual"]["code"] == "interface:receiver_coverage_open"
+    else:
+        assert checked["residual"] is None
 
 
 FIFO = '''class Queue:

@@ -290,25 +290,29 @@ def _measure(directory, spec, shape, semantics, source, python, observer, *, sem
     for name, body in frame.get("tests", {}).items():
         (tests / name).write_text(body)
     histories = semantics["histories"]
-    if semantic_context is not None:
-        def identities():
-            return (
-                hashlib.sha256((directory / spec["path"]).read_bytes()).hexdigest(),
-                {name: hashlib.sha256((observer / name).read_bytes()).hexdigest()
-                 for name in ("interface_observer.py", "receiver_changes.py")},
-            )
+    def identities():
+        return (
+            hashlib.sha256((directory / spec["path"]).read_bytes()).hexdigest(),
+            {name: hashlib.sha256((observer / name).read_bytes()).hexdigest()
+             for name in ("interface_observer.py", "receiver_changes.py")},
+        )
 
-        source_digest, observer_hashes = identities()
+    source_digest, observer_hashes = identities()
     result = _observe(directory, spec, shape["class_name"], histories, python, observer)
-    if semantic_context is not None:
-        if identities() == (source_digest, observer_hashes):
+    if identities() != (source_digest, observer_hashes):
+        result = {"code": "interface:observation_error", "rows": [],
+                  "detail": "Source or frozen observer changed during measurement."}
+    else:
+        if result["code"] == "interface:observed":
+            result["receiver_execution"] = {
+                "source_sha256": source_digest, "observer_sha256": observer_hashes,
+                "histories_sha256": interface_repair.histories_sha256(histories),
+            }
+        if semantic_context is not None:
             result["semantic_execution"] = receiver_semantic.execution_receipt(
                 source_digest, semantic_context([], observer_hashes=observer_hashes),
                 semantic_context(histories, observer_hashes=observer_hashes), histories,
             )
-        else:
-            result = {"code": "interface:observation_error", "rows": [],
-                      "detail": "Source or frozen observer changed during measurement."}
     _save(directory / "observations.json", result)
     return result
 
@@ -1191,6 +1195,14 @@ def run(folder, result, model_key, chat, attempts, python):
     stalled = None
     tried_methods = set()
     tried_scopes = set()
+    tried_bindings = set()
+    evidence = {}
+
+    def checked_binding():
+        return interface_repair.binding_prerequisite(
+            evidence, start, evidence.get("source_path", selected), spec, shape, current_measurement,
+            histories, frozen, result["observer_sha256"], tried_bindings,
+        )
     previous_limit = previous_telemetry = None
     pending_key = None
     floors = {}
@@ -1279,7 +1291,8 @@ def run(folder, result, model_key, chat, attempts, python):
                     feedback = behavioral_feedback
         prerequisite = deferred_prerequisite_row = None
         remaining = None
-        while not semantic_done and (
+        binding_move = None if ready or (construction and "fixed_headers" in construction) else checked_binding()
+        while not binding_move and not (construction and "fixed_headers" in construction) and not semantic_done and (
             ready and not ordinary_instrument
             or not ready and semantic_decision["action"] in {"repair", "repair_prerequisite"}
         ):
@@ -1343,7 +1356,81 @@ def run(folder, result, model_key, chat, attempts, python):
         if ready:
             break
         digest = _hash(start)
+        if not (construction and "fixed_headers" in construction):
+            binding_move = binding_move or checked_binding()
+            if binding_move is not None:
+                construction = binding_move
+                if stalled:
+                    _scoped_repair(stalled, construction, frozen, whole["basis_sha256"])
+                    _save(Path(stalled["directory"]) / "decision.json", stalled)
+                    stalled = None
+                feedback = (
+                    "Checked public observations on the retained source:\n"
+                    + json.dumps(_feedback(current_measurement, histories, basis=whole, source_sha256=digest),
+                                 ensure_ascii=False)
+                )
         if construction is None and (stalled or prerequisite or coverage_checked and inquiry["checks"]):
+            ranked = None
+            if (prerequisite is None and seated is None and (semantic is None or ordinary_session)
+                    and (coverage_checked or i <= wire_limit)):
+                ranked = receiver_repair_move.prepare_ranked(
+                    start, shape, current_measurement, prose=prose, histories=histories,
+                    basis=frozen, measurement=whole, frame=frame, seen=seen,
+                )
+            if ranked is not None:
+                patch, warrant = ranked["compiled_patch"], ranked["warrant"]
+                source = patch["source"]
+                candidate = _hash(source)
+                seen.add(candidate)
+                directory = folder / f"ranked_repair_{i:02d}"
+                measured = _measure_with_context(
+                    directory, spec, shape, semantics, source, python, observer,
+                    semantic_context=semantic_context,
+                )
+                transition = interface_transition.compare(
+                    current_measurement, measured, baseline=digest, candidate=candidate,
+                    basis=frozen, candidate_basis=frozen, scope=patch["methods"],
+                )
+                keep = warrant["row"] in transition["gained"] and _keeps_obligations(measured, inventory, passed)
+                candidate_decision = None
+                if keep and semantic is not None:
+                    candidate_decision = semantic.checked(measured, semantics, candidate, semantic_observer, frozen)
+                    shared = (candidate_decision["epoch"] or {}).get("incumbent")
+                    keep = (candidate_decision["code"] == "semantic_epoch:ready"
+                            and shared is not None and shared["source"] == candidate)
+                decision = {"action": "observe_compiled_rank_operand", "warrant": warrant,
+                            "transition": transition, "selected": keep, "observed": measured["code"],
+                            "directory": str(directory)}
+                if candidate_decision is not None:
+                    decision["semantic_decision"] = candidate_decision
+                result.setdefault("compiled_repairs", []).append(decision)
+                _save(directory / "decision.json", decision)
+                if keep:
+                    candidate_observed = True
+                    prior_source = start
+                    start, current_measurement, selected = source, measured, directory / spec["path"]
+                    passed, ready = _disposition(measured)
+                    if candidate_decision is not None:
+                        semantic_decision = candidate_decision
+                    if stalled:
+                        stalled.update(next_action="observe_compiled_rank_operand", compiled_repair=str(directory))
+                        _save(Path(stalled["directory"]) / "decision.json", stalled)
+                        stalled = None
+                    whole = receiver_specification.measure(histories, measured, source_sha256=candidate)
+                    _save(directory / "specification_complexity.json", whole)
+                    if not ready:
+                        evidence = interface_repair.assess(
+                            selected, spec, shape, semantics, measured, candidate, focus=True,
+                            prior_source=prior_source, basis=whole,
+                        )
+                        _save(directory / "repair_guidance.json", evidence)
+                        behavioral_feedback = (
+                            "The measured tie-operand candidate was retained.\n"
+                            + json.dumps(_feedback(measured, histories, basis=whole, source_sha256=candidate), ensure_ascii=False)
+                            + interface_repair.render(evidence)
+                        )
+                        feedback = behavioral_feedback
+                    continue
             construction = receiver_repair_move.prepare_checked(
                 start, shape, current_measurement, tried_scopes, histories=histories, basis=frozen,
                 measurement=whole, checks=inquiry["checks"] if coverage_checked else (),
@@ -1392,6 +1479,12 @@ def run(folder, result, model_key, chat, attempts, python):
         warrant = construction.get("warrant", {}) if construction else {}
         if warrant.get("type") == "checked_receiver_relation":
             additional += "\nRepair this checked relation and preserve the protected obligations:\n" + json.dumps(warrant, ensure_ascii=False)
+        elif warrant.get("type") == "checked_binding_prerequisite":
+            additional += (
+                "\nFirst repair this checked lookup prerequisite. Later observations remain recorded; "
+                "they do not select the scope of this binding edit. A fresh public check decides what changed.\n"
+                + json.dumps(warrant, ensure_ascii=False)
+            )
         messages = _message(
             spec,
             shape,
@@ -1428,8 +1521,12 @@ def run(folder, result, model_key, chat, attempts, python):
             if "method" in construction:
                 entry["construction"]["method"] = construction["method"]
                 tried_methods.add((digest, construction["method"]))
-            tried_scopes.add((digest, tuple(scope)))
-            if warrant.get("type") in {"checked_receiver_relation", "checked_construction_form"}:
+            if warrant.get("type") == "checked_binding_prerequisite":
+                tried_bindings.add(interface_repair.binding_key(warrant))
+            elif "fixed_headers" not in construction:
+                tried_scopes.add((digest, tuple(scope)))
+            if warrant.get("type") in {"checked_receiver_relation", "checked_construction_form",
+                                        "fixed_signature_cells", "checked_binding_prerequisite"}:
                 entry["construction"]["warrant"] = warrant
         result["attempts"].append(entry)
         try:
@@ -1462,8 +1559,10 @@ def run(folder, result, model_key, chat, attempts, python):
             previous_limit = previous_telemetry = None
             pending_key = None
             room = incomplete <= attempts and i < wire_limit
+            fixed_retry = construction and "fixed_headers" in construction
             moved = (
-                _after_repetition(start, shape, current_measurement, construction, tried_scopes, digest)
+                (construction if fixed_retry else
+                 _after_repetition(start, shape, current_measurement, construction, tried_scopes, digest))
                 if room else None
             )
             if moved is None:
@@ -1540,7 +1639,43 @@ def run(folder, result, model_key, chat, attempts, python):
                     feedback += f"\nRemove the new import of {name}. Use an available import or Python built-ins."
                 elif cause == "bound":
                     feedback += f"\nKeep the existing binding of {name}. For a different import, choose a fresh alias."
+            room = completed < attempts and i < wire_limit
+            if patch["code"] == "interface:signature_change":
+                moved = interface_repair.signature_construction(frame, start, shape, patch, frozen) if room else None
+                entry.update(behavioral_observation=None, signature_refusal={
+                    "source_sha256": digest, "basis": frozen, "method": patch.get("method"),
+                    "expected": patch.get("detail"), "offered": patch.get("offered"),
+                })
+                if moved is None:
+                    entry["next_action"] = "stop_for_construction_refusal"
+                    _save(directory / "decision.json", entry)
+                    return _failure(result, "interface:construction_refusal_exhausted", {
+                        "refusal": entry["signature_refusal"], "reason": "no_admitted_alternative" if room else "reply_budget",
+                    })
+                construction = moved
+                entry.update(next_action="construct_fixed_signatures", construction_move=moved["warrant"])
+                _save(directory / "decision.json", entry)
+                continue
             refused = receiver_repair_move.construction_refusal(patch, start, frozen, construction)
+            if construction and "fixed_headers" in construction:
+                entry.update(behavioral_observation=None, next_action="reissue_fixed_cells")
+                if refused is not None:
+                    entry["construction_refusal"] = refused
+                    moved = (interface_repair.fixed_import_construction(frame, start, construction, refused)
+                             if room and warrant["type"] != "checked_binding_prerequisite" else None)
+                    if moved is not None:
+                        construction = moved
+                        entry.update(next_action="construct_module_binding", construction_move=moved["warrant"])
+                    else:
+                        feedback += "\nUse a legal body without that declaration. Module imports belong in the imports cell."
+                if not room:
+                    entry["next_action"] = "stop_for_construction_refusal"
+                _save(directory / "decision.json", entry)
+                if not room:
+                    return _failure(result, "interface:construction_refusal_exhausted", {
+                        "refusal": refused or patch, "reason": "reply_budget",
+                    })
+                continue
             if refused is not None:
                 entry.update(construction_refusal=refused, behavioral_observation=None)
                 previous = next((item["number"] for item in reversed(result["attempts"][:-1])
@@ -1636,6 +1771,13 @@ def run(folder, result, model_key, chat, attempts, python):
                 basis=frozen, candidate_basis=frozen, scope=patch["methods"],
             )
             entry["transition"] = transition
+            followup = None
+            if warrant.get("type") == "checked_binding_prerequisite" and decision == "interface:observed":
+                followup = interface_repair.binding_check(
+                    warrant, measured, digest, histories, frozen, result["observer_sha256"],
+                )
+                if followup is not None:
+                    entry["binding_followup"] = followup
             probe_selection = None
             probe_bindings = []
             if not keep and transition["code"] == "interface:probe_mixed":
@@ -1740,6 +1882,10 @@ def run(folder, result, model_key, chat, attempts, python):
                 + ("" if keep else _binding_feedback(candidate_bindings, current=False))
                 + ("" if keep else _semantic_feedback(semantic_candidate))
             )
+            if followup is not None:
+                behavioral_feedback += "\nFresh check of the same lookup prerequisite and its public effect:\n" + json.dumps(
+                    followup, ensure_ascii=False
+                )
             feedback = behavioral_feedback
             was_construction = bool(entry.get("construction"))
             construction = None

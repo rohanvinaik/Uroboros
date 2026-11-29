@@ -1,8 +1,10 @@
 """Answer-withheld replay of selected public decisions in the original full v3 corpus.
 
 Use ``uv run python scripts/replay_corpus_decisions.py --out /tmp/NEW``. By default
-this uses the indexed repository archive; --corpus can point to the same original
-bundle in a workbench. All generated boards are native build files under --out.
+this uses the indexed original full-v3 archive. Use ``--receiver-handoffs`` for
+semantic-closure 45, structured 59, and 80, plus the full-v3 Order Book recipe
+trace. ``--corpus`` can point to the corresponding pinned archive in a workbench.
+All generated boards are native build files under --out.
 Only the original CLI's input and output locations are relocated. The callback
 replays public writer proposals, not the old controller's findings or a grader.
 A timeout at the first unavailable reply is an intentional cut, not a live
@@ -47,6 +49,22 @@ CASES = {
              ("run/receiver_inquiry.json",)),
     )
 }
+DEFAULT_CLOSURE = DEFAULT_CORPUS.with_name("corpus-20261128-semantic-closure")
+
+
+@dataclass(frozen=True)
+class ClosureCase(Case):
+    lane: str = "local4b"
+
+
+CLOSURE_CASES = {
+    case.number: case for case in (
+        ClosureCase(45, CASES[45].slug, "34c83e75a5adbc6424af91d55c3aee3c99abe8da2857cc806625f006f4db85c7", 1),
+        ClosureCase(59, CASES[59].slug, "c90dde53afddbaf53b684d2e6074547c94ad3fd30a6a0062d7ae12aea5796985", 1,
+                    lane="structured-4b"),
+        ClosureCase(80, CASES[80].slug, "5495fbed10821dc30fbec03b3e8cbf83f18d08cca9880507c6eb6cdc75c8cc2e", 1),
+    )
+}
 _DISK_OPEN = io.open
 
 
@@ -80,11 +98,13 @@ class PublicCut:
 
     def __init__(self, corpus, case):
         self.case = case
-        self.root = Path(corpus).resolve() / "runs" / case.slug
+        closure = isinstance(case, ClosureCase)
+        self.root = Path(corpus).resolve() / (case.lane if closure else "runs") / case.slug
+        run_id = f"semantic-closure-{case.lane}-{case.slug}" if closure else f"{CORPUS_NAME}:{case.slug}"
         self.record = _pinned(self.root / "record.json", case.record_sha)
         meta = self.record["case"]
         if (self.record["format"], meta["mode"], meta["entrypoint"], meta["run_id"]) != (
-            "uroboros-run-record-v3", "live", "build", f"{CORPUS_NAME}:{case.slug}"
+            "uroboros-run-record-v3", "live", "build", run_id
         ):
             raise ValueError("expected original live v3 build")
         self.inputs = tuple(meta["inputs"])
@@ -127,6 +147,17 @@ class PublicCut:
     def stage(self, cwd, dest, cli):
         """Stage only exact public inputs; check the original invocation when present."""
         original = self.json("run/brief.json")
+        try:
+            provenance = self.json("invocation.json")
+        except FileNotFoundError:
+            if cli is None:
+                raise
+            provenance = None
+        if provenance is not None:
+            recorded = provenance["argv"]
+            if recorded[-2] != "--out" or (cli is not None and recorded[1:-2] != cli):
+                raise ValueError("original invocation differs from pinned build command")
+            cli = recorded[1:-2]
         # In a public export the CLI inputs can be embedded in the indexed frame.
         # Never accept a re-encoding unless it is exactly the original input bytes.
         frame = original["interface"]
@@ -143,12 +174,6 @@ class PublicCut:
             except FileNotFoundError:
                 data = self._verified(name, embedded[filename].encode("utf-8"), self.reads)
             (cwd / filename).write_bytes(data)
-        try:
-            provenance = self.json("invocation.json")
-        except FileNotFoundError:
-            provenance = None
-        if provenance is not None and provenance["argv"][1:-2] != cli:
-            raise ValueError("original invocation differs from pinned manifest")
         # --path is a logical output module, even when its spelling equals
         # --starter. Only the positional brief and file-reading flags move.
         read_positions = {3} | {i + 1 for i, flag in enumerate(cli)
@@ -203,7 +228,13 @@ class Prefix:
             self.stop(n, payload, "prefix_exhausted")
         if n > 1:
             previous = json.loads((self.run / f"attempt_{n-1:02d}/decision.json").read_bytes())
-            if not _compatible_predecessor(previous, self.used[-1]["archived_decision"]):
+            archived = self.used[-1]
+            checked = previous.get("transition")
+            historic = archived["archived_observation_basis"]
+            if (not _compatible_predecessor(previous, archived["archived_decision"])
+                    or (checked is None) != (historic is None)
+                    or (checked is not None and any(checked.get(key) != historic.get(key)
+                        for key in ("code", "gained", "lost", "scope")))):
                 self.stop(n, payload, "changed_predecessor")
         archived_wire = self.cut.json(attempt(n, "request.json"))
         # The archived writer reply does not answer a changed scoped request.
@@ -237,50 +268,25 @@ def _compatible_predecessor(new, old):
             and new.get("code") == "interface:body_ast" and new.get("detail") == old.get("detail"))
 
 
-def _orderbook_proposal(prose):
-    """A bounded sell-side contrast derived from requirements 5–10 and 14."""
-    lines = prose.splitlines()
+def _orderbook_proposal(context):
+    """Literal public calls only; the compiler owns the contrast and semantic frame."""
+    case, = context["obligations"]
+    if (case["method"], case["parameter"], case["case"], case["source"]["line"], case["channels"]) != (
+        "add_order", "side", "sell", 8, ["action_return", "following_state"],
+    ):
+        raise InferenceForbidden("recipe requested for a different public obligation")
 
-    def cite(*numbers):
-        return [{"line": n, "text": lines[n - 1]} for n in numbers]
+    def call(method, args, result, *lines):
+        return {"method": method, "args": args, "expect_return": result, "source_lines": list(lines)}
 
-    def call(name, prior, method, args, result=None):
-        return {"id": name, "requires": [prior] if prior else [], "method": method,
-                "args": [{"literal": value} for value in args],
-                **({"expect": {"return": result}} if result is not None else {})}
-
-    experiment = "sell_across_bids"
-    actions = [
-        call("low", None, "add_order", ["low", "buy", 101, 2], []),
-        call("high", "low", "add_order", ["high", "buy", 104, 3], []),
-        call("middle", "high", "add_order", ["middle", "buy", 102, 3], []),
-        call("sell", "middle", "add_order", ["s", "sell", 101, 4],
-             [["high", "s", 104, 3], ["middle", "s", 102, 1]]),
-        call("quote", "sell", "best_bid", []),
-    ]
-    relation = "quote_uses_remaining_bid"
-
-    def eq(ref):
-        return {"op": "eq", "args": [{"ref": "quote"}, {"ref": ref}]}
-
-    return {
-        "contract": {"format": "semantic.contract/1", "id": experiment,
-                     "roles": {name: {"sort": "int", "domain": domain} for name, domain in
-                               [("remaining_bid", [102]), ("exhausted_bid", [104]), ("quote", [102, 104])]},
-                     "definitions": {}, "obligations": [{"id": relation, "predicate": eq("remaining_bid")}]},
-        "policy": {"format": "semantic.policy/1", "sites": [
-            {"id": "keep_exhausted_bid", "operator": "replace_relation", "owner": "obligation",
-             "name": relation, "path": [], "alternatives": [eq("exhausted_bid")]},
-        ]},
-        "probes": [],
-        "experiments": [{"id": experiment, "roles": ["remaining_bid", "exhausted_bid"],
-                         "output": "quote", "actions": actions, "observe": "quote"}],
-        "citations": {"obligations": {relation: cite(8, 9, 10, 14)}, "definitions": {}, "probes": {},
-                      "experiments": {experiment: {"actions": {
-                          **{name: cite(5, 7, 10) for name in ("low", "high", "middle")},
-                          "sell": cite(5, 8, 9, 10), "quote": cite(14),
-                      }}}},
-    }
+    return [{"case": case["id"], "required_point": 4, "observed_point": 5, "contrast_point": 3, "steps": [
+        call("add_order", ["low", "buy", 101, 2], [], 5, 7, 10),
+        call("add_order", ["high", "buy", 104, 3], [], 5, 7, 10),
+        call("add_order", ["middle", "buy", 102, 3], [], 5, 7, 10),
+        call("best_bid", [], 104, 14),
+        call("add_order", ["s", "sell", 101, 4], [["high", "s", 104, 3], ["middle", "s", 102, 1]], 5, 8, 9, 10),
+        call("best_bid", [], 102, 14),
+    ]}]
 
 
 def _review_orderbook(sheet, prose):
@@ -303,13 +309,16 @@ def _review_orderbook(sheet, prose):
     # 104 is exhausted and the bid at 102 retains two, so the next quote is 102.
     if [(s["method"], s["args"]) for s in steps] != [
         ("add_order", ["low", "buy", 101, 2]), ("add_order", ["high", "buy", 104, 3]),
-        ("add_order", ["middle", "buy", 102, 3]), ("add_order", ["s", "sell", 101, 4]), ("best_bid", []),
+        ("add_order", ["middle", "buy", 102, 3]), ("best_bid", []),
+        ("add_order", ["s", "sell", 101, 4]), ("best_bid", []),
     ] or [s.get("expect") for s in steps] != [
-        {"return": []}, {"return": []}, {"return": []},
+        {"return": []}, {"return": []}, {"return": []}, {"return": 104},
         {"return": [["high", "s", 104, 3], ["middle", "s", 102, 1]]}, None,
     ]:
         return False
-    return (probe["execution"]["point"] == 4 and bool(sheet.get("coverage_witnesses"))
+    return (probe["execution"]["point"] == 5 and any(
+                w["probe"] == probe["id"] and (w["action_point"], w["terminal_point"]) == (4, 5)
+                for case in sheet.get("coverage_witnesses", []) for w in case["witnesses"])
             and any(row["probe"] == probe["id"] and row["target"] == [102]
                     and [104] in row["rivals"].values() for row in sheet["grounding"]["comparisons"]))
 
@@ -328,7 +337,9 @@ def orderbook_fixture(prose):
         if not seen and "supplied_lines" in sheet and "coverage" in sheet:
             if [row["text"] for row in sheet["supplied_lines"]] != prose.splitlines():
                 raise InferenceForbidden("author sheet differs from original prose")
-            role, answer = "author", {"decision": "propose", "semantic": _orderbook_proposal(prose)}
+            if sheet.get("protocol") != "receiver.coverage.witness/1":
+                raise InferenceForbidden("expected the bounded recipe protocol")
+            role, answer = "author", {"decision": "propose", "witnesses": _orderbook_proposal(sheet["coverage"])}
         elif seen == ["author"] and "grounded_probes" in sheet and "coverage" in sheet:
             role = "reviewer"
             confirmed = _review_orderbook(sheet, prose)
@@ -361,7 +372,8 @@ def _run_cli(argv, callback, archive_root):
     def guarded_open(file, *args, **kwargs):
         if not isinstance(file, int):
             path = Path(file).resolve()
-            if path.is_relative_to(archive_root) or path.name == "orderbook-sweep.semantic.json":
+            if (any(path.is_relative_to(root) for root in (archive_root, DEFAULT_CORPUS, DEFAULT_CLOSURE))
+                    or path.name == "orderbook-sweep.semantic.json"):
                 raise InferenceForbidden(f"controller attempted to read a non-staged replay input: {path}")
         return _DISK_OPEN(file, *args, **kwargs)
 
@@ -379,19 +391,70 @@ def _try_json(path):
     return json.loads(path.read_bytes()) if path.is_file() else None
 
 
+def _rank_checks(run, receipt, opening, archived):
+    repairs = receipt.get("compiled_repairs", [])
+    if len(repairs) != 1:
+        return {"single_compiled_rank_repair": False}
+    repair, = repairs
+    folder = run / Path(repair["directory"]).name
+    warrant, transition = repair["warrant"], repair["transition"]
+    source_name = receipt["original"]["path"]
+    checked = _try_json(folder / "observations.json") or {}
+    before = _try_json(run / "coverage" / "observations.json") or {}
+    execution = checked.get("receiver_execution", {})
+    prior = before.get("receiver_execution", {})
+    old_rows = {row["id"]: row for row in before.get("rows", [])}
+    rows = {row["id"]: row for row in checked.get("rows", [])}
+    row = warrant["row"]
+    frozen = {name: sha((run / "observer" / name).read_bytes()) for name in receipt["observer_sha256"]}
+    return {
+        "single_compiled_rank_repair": _try_json(folder / "decision.json") == repair,
+        "archived_source_to_frozen_observer": bool(
+            opening.get("selected") and archived.get("selected")
+            and archived["candidate"] == opening["candidate"] == warrant["source_sha256"]
+            == transition["baseline"] == prior.get("source_sha256")
+            == sha((run / "coverage" / source_name).read_bytes())
+            and execution.get("observer_sha256") == prior.get("observer_sha256") == frozen
+            == receipt["observer_sha256"]
+            and execution.get("histories_sha256") == prior.get("histories_sha256")
+            and transition["basis"] == transition["candidate_basis"] == warrant["behavior_basis"]),
+        "current_entry_wins_checked_contrast": bool(
+            warrant["type"] == "checked_event_relative_rank_binding"
+            and warrant["selected_role"] == "current_entry"
+            and warrant["alternatives"]["original_entry"]["boundaries"] == [0, 1]
+            and warrant["alternatives"]["current_entry"]["boundaries"] == [3, 1]
+            and {"return": warrant["alternatives"]["original_entry"]["return"]}
+            == warrant["observed"] == old_rows[row]["observed"] == {"return": "high"}
+            and {"return": warrant["alternatives"]["current_entry"]["return"]}
+            == warrant["expected"] == rows[row]["observed"] == {"return": "low"}),
+        "smallest_candidate_checked_and_retained": bool(
+            repair["action"] == "observe_compiled_rank_operand" and repair["selected"] is True
+            and transition["scope"] == [warrant["edit"]["method"]] == ["start_next"]
+            and warrant["edit"]["operand"] == 1 and row in transition["gained"] and not transition["lost"]
+            and set(warrant["protected"]) == {k for k, r in old_rows.items() if r["status"] == "passed"}
+            <= {k for k, r in rows.items() if r["status"] == "passed"}
+            and execution.get("source_sha256") == transition["candidate"] == warrant["candidate_sha256"]
+            == sha((folder / source_name).read_bytes()) != prior.get("source_sha256")),
+    }
+
+
 def replay_case(case, corpus, out, *, fixture=None):
     """Run the unmodified CLI route; return a companion receipt for its native boards."""
     corpus, out = Path(corpus).resolve(), Path(out).resolve()
     if out.is_relative_to(corpus) or corpus.is_relative_to(out):
         raise ValueError("replay output must be separate from the original archive")
-    manifest = _pinned(corpus / "manifest.json", MANIFEST_SHA)
-    manifest_row, = (row for row in manifest["cases"] if row["index"] == case.number and row["slug"] == case.slug)
+    closure = isinstance(case, ClosureCase)
+    cli = None
+    if not closure:
+        manifest = _pinned(corpus / "manifest.json", MANIFEST_SHA)
+        manifest_row, = (row for row in manifest["cases"] if row["index"] == case.number and row["slug"] == case.slug)
+        cli = manifest_row["cli_args"]
     cut = PublicCut(corpus, case)
     dest = out / "run"
     cwd = out / "inputs"
     out.mkdir(parents=True)
     cwd.mkdir()
-    old_brief, old_argv, argv = cut.stage(cwd, dest, manifest_row["cli_args"])
+    old_brief, old_argv, argv = cut.stage(cwd, dest, cli)
     if case.number == 59 and fixture is None:
         fixture = orderbook_fixture((cwd / "brief.txt").read_text(encoding="utf-8"))
     callback = Prefix(cut, dest, fixture=fixture)
@@ -451,25 +514,42 @@ def replay_case(case, corpus, out, *, fixture=None):
     old_before_cut = callback.used[-1]["archived_decision"] if seen else {}
     successor = new_attempts[seen] if len(new_attempts) > seen else {}
     warrant = successor.get("construction", {}).get("warrant", {})
+    if closure:
+        checks["first_archived_proposal_only"] = seen == 1
+        checks["historical_candidate_recreated"] = before_cut.get("candidate") == old_before_cut.get("candidate")
     if case.number == 45:
-        historic = old_boards.get("run/receiver_inquiry.json", {})
-        checks["selected_source_gets_checked_relation_form"] = bool(
-            old_before_cut.get("selected") and next_form_changed
-            and warrant.get("type") == "checked_receiver_relation"
-            and historic.get("source_sha256") == old_before_cut.get("candidate")
-            == before_cut.get("candidate") == successor.get("baseline") == warrant.get("source_sha256"))
+        # No successor writer is needed when the controller itself checks the
+        # operand edit. The first archived reply is still the only proposal.
+        checks.pop("intentional_cut")
+        checks["no_unneeded_writer_after_compiled_probe"] = not stopped and len(new_attempts) == 1
+        checks.update(_rank_checks(dest, receipt, before_cut, old_before_cut))
+    elif case.number == 80:
+        bodies = (new_next or {}).get("format", {}).get("properties", {}).get("bodies", {})
+        signatures = (new_contract or {}).get("interface", {}).get("signatures", {})
+        refusal = warrant.get("refusal", {})
+        checks["fixed_headers_before_reply"] = bool(
+            next_form_changed and before_cut.get("code") == old_before_cut.get("code") == "interface:signature_change"
+            and before_cut.get("next_action") == "construct_fixed_signatures"
+            and "candidate" not in before_cut and before_cut.get("behavioral_observation", False) is None
+            and warrant.get("type") == "fixed_signature_cells" and warrant.get("behavior_authority") is False
+            and refusal.get("expected") == signatures.get("solve") == old_before_cut.get("detail")
+            and refusal.get("offered") != refusal["expected"]
+            and props(new_next) == {"bodies", "imports"} and bodies.get("additionalProperties") is False
+            and set(bodies.get("properties", {})) == set(signatures) == set(successor["construction"]["scope"])
+            and all(sig in user_text(new_next) for sig in signatures.values())
+            and before_cut["baseline"] == successor["baseline"])
+    elif closure and case.number == 59:
+        checks["binding_prerequisite_reopens_only_producer"] = bool(
+            next_form_changed and warrant.get("type") == "checked_binding_prerequisite"
+            and warrant.get("site", {}).get("name") == "rest" and warrant.get("observed") == {"raises": "NameError"}
+            and warrant.get("corroboration") and successor["construction"]["scope"] == ["add_order"]
+            and warrant["source_sha256"] == successor["baseline"] == before_cut["candidate"])
     elif case.number == 65:
         evidence = before_cut.get("semantic_decision", {}).get("evidence", {})
         checks["unchanged_behavior_does_not_replace_protected_incumbent"] = bool(
             old_before_cut.get("selected") and before_cut.get("selected") is False
             and evidence.get("reason") == "no_checked_improvement" and evidence.get("protected")
             and evidence.get("adopted") == successor.get("baseline") != old_before_cut.get("candidate"))
-    elif case.number == 80:
-        checks["same_refusal_changes_legal_form_not_behavior"] = bool(
-            next_form_changed and old_before_cut.get("code") == before_cut.get("code") == "interface:body_ast"
-            and old_before_cut.get("detail") == before_cut.get("detail")
-            and before_cut.get("next_action") == "construct_module_binding"
-            and warrant.get("type") == "checked_construction_form" and warrant.get("behavior_authority") is False)
     elif case.number == 59:
         checks["prior_delivery_now_checks_reviewed_branch"] = bool(
             old_before_cut.get("next_action") == "deliver" and before_cut.get("next_action") == "check_open_coverage"
@@ -479,8 +559,9 @@ def replay_case(case, corpus, out, *, fixture=None):
     report = {
         "mode": "answer_withheld_replay", "live_model_initiation": False, "case": case.number,
         "original": {"run_id": cut.record["case"]["run_id"], "record_sha256": case.record_sha,
-                     "original_argv": old_argv, "manifest_cli_args": manifest_row["cli_args"],
-                     "input_sources": list(cut.inputs), "manifest_sha256": MANIFEST_SHA},
+                     "original_argv": old_argv, "original_cli_args": old_argv[1:-2] if closure else cli,
+                     "input_sources": list(cut.inputs),
+                     **({} if closure else {"manifest_cli_args": cli, "manifest_sha256": MANIFEST_SHA})},
         "replay_argv": argv, "exposed_sha256": cut.reads, "comparison_only": cut.comparison_reads,
         "available_prefix_max": case.max_prefix, "proposal_prefix": callback.used,
         "controlled_authoring_turns": callback.authored,
@@ -500,17 +581,23 @@ def replay_case(case, corpus, out, *, fixture=None):
 
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--corpus", type=Path, default=DEFAULT_CORPUS)
+    parser.add_argument("--receiver-handoffs", action="store_true", help="replay the ordinary construction fixes")
+    parser.add_argument("--corpus", type=Path)
     parser.add_argument("--out", type=Path, required=True, help="fresh output directory, outside the corpus")
     parser.add_argument("--case", type=int, choices=sorted(CASES), action="append")
     args = parser.parse_args(argv)
     out = args.out.resolve()
-    corpus = args.corpus.resolve()
+    cases, default = (CLOSURE_CASES, DEFAULT_CLOSURE) if args.receiver_handoffs else (CASES, DEFAULT_CORPUS)
+    corpus = (args.corpus or default).resolve()
     if out.is_relative_to(corpus) or corpus.is_relative_to(out):
         parser.error("--out must be separate from --corpus")
+    ids = dict.fromkeys(args.case or sorted(cases))
+    if ids.keys() - cases.keys():
+        parser.error("case does not belong to this replay suite")
     out.mkdir(parents=True)
-    ids = dict.fromkeys(args.case or sorted(CASES))
-    reports = {n: replay_case(CASES[n], corpus, out / str(n)) for n in ids}
+    reports = {str(n): replay_case(cases[n], corpus, out / str(n)) for n in ids}
+    if args.receiver_handoffs and 59 in ids:
+        reports["59-recipe"] = replay_case(CASES[59], DEFAULT_CORPUS, out / "59-recipe")
     write_json(out / "replay_summary.json", {"cases": reports})
     print(json.dumps({n: row["checks"] for n, row in reports.items()}, sort_keys=True))
     return int(not all(all(row["checks"].values()) for row in reports.values()))

@@ -276,6 +276,8 @@ def test_source_findings_reach_subsequent_writer_and_never_replace_behavior(tmp_
 
     def writer(endpoint, payload, timeout, api):
         prompts.append(payload["messages"][-1]["content"])
+        if "format" in payload:
+            return json.dumps({"bodies": {"read": "return self.display"}}), {}
         return "def read(self): return self.display", {}
 
     dest = tmp_path / "findings"

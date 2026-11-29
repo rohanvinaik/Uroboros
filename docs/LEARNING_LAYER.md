@@ -219,6 +219,12 @@ checks, and a blocked prefix with its prior observation. The question view expos
 only the evidence available before its checked action. Follow the outcome's next
 request reference to establish that a decision reached the writer.
 
+Keep a compiled repair's entering source, authorized role alternatives, and
+protected observations separate from its new source and selection. For fixed
+headers and source-bound lookup failures, keep the refusing or corroborating
+receipt and the actual successor schema. A newly executable call can expose a
+different contradiction while leaving the original contract's checks unchanged.
+
 A stress campaign collects episodes of how code gets worked out. A case can teach something even when the final program is unresolved. Keep the decision state before a next move, the checked changes afterward, and the evidence that carried forward to the actual next move. Freeze the case list before calling the model. Use the same unchanged case identifiers as the preceding campaign when repeating a task, and give the new run an independent run ID and condition. Mark reused development families as development. Put truly held-out families together in their designated split.
 
 1. **Register the question each task can expose.** Name the public primitives, allowed compositions, declared abstractions and state relationships the task exercises. Capture the original brief and any exact interface, organization, semantic attachment, tests and starter code supplied to the runner. Record who authored each attachment. Predeclare the model, revision, options and experiment condition in the case's study and capture receipts. For example, a study can use `comparison_axes: ["controller_design"]` and `conditions: {"controller_design":"sicp_semantic_operators"}`. A frame's presence is a condition only when the file was actually supplied.

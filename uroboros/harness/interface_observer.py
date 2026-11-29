@@ -9,6 +9,7 @@ and dependencies belonging to the supplied tests.
 from __future__ import annotations
 
 import contextlib
+import dis
 import importlib
 import importlib.util
 import inspect
@@ -131,6 +132,30 @@ def _same(actual, expected):
     return actual == expected
 
 
+def _undefined_load(exc):
+    """Report the actual throwing frame of a Python name lookup, not exception text."""
+    if type(exc) is not NameError or type(exc.name) is not str or not exc.name.isidentifier():
+        return None
+    tb = exc.__traceback__
+    if tb is None:
+        return None
+    while tb.tb_next is not None:
+        tb = tb.tb_next
+    code = tb.tb_frame.f_code
+    # Do not mistake an explicitly raised NameError for a failed lookup.
+    instruction = next((i for i in dis.get_instructions(code) if i.offset == tb.tb_lasti), None)
+    if (instruction is None or instruction.opname not in {"LOAD_GLOBAL", "LOAD_NAME", "LOAD_DEREF"}
+            or instruction.argval != exc.name):
+        return None
+    span = instruction.positions
+    if span is None or any(type(n) is not int for n in span):
+        return None
+    # Byte columns match the AST; analyzers use their own one-based coordinates.
+    return {"name": exc.name, "path": code.co_filename, "qualname": code.co_qualname,
+            "line": span.lineno, "column": span.col_offset,
+            "end_line": span.end_lineno, "end_column": span.end_col_offset}
+
+
 def _history(cls, number, history):
     steps = history["steps"]
     constructor = deepcopy(history.get("construct", {}))
@@ -155,6 +180,12 @@ def _history(cls, number, history):
             value = getattr(receiver, step["method"])(*args, **kwargs)
         except Exception as exc:  # noqa: BLE001 - The candidate's exception type is a possible expected result.
             observed = {"raises": type(exc).__name__}
+            try:
+                site = _undefined_load(exc)
+            except (AttributeError, IndexError, TypeError, ValueError):
+                site = None  # Optional diagnostics must not change the public observation.
+            if site is not None:
+                row["undefined_load"] = site
         else:
             if "capture" in step:
                 handles.setdefault(step["capture"], value)

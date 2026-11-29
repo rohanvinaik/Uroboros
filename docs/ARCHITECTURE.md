@@ -10,7 +10,7 @@ For the claim this architecture implements, read [the thesis](THESIS.md). The
 |---|---|---|
 | `build` with a prose or framed module brief | Frames and independently reviews a public declaration when needed. Reads supported clauses into a contract, confirms attributed premises, and runs the local line. A framed module with an authored semantic attachment uses the direct line with `--design-budget 0`. | A checked module, a scoped hand-back, or Git placement when requested and admitted. |
 | `line` with a seated, confirmed module contract | Fills scoped AST or source cells. Checks intent, runs the configured Detective and Wesker regime, reopens contradicted cells and optionally applies a verified taste pass. | Selected Python, tests and qualified verification records. Git placement has its own receipt. |
-| `build --interface` with a supplied Python class | Preserves the interface, works over ordered fresh-receiver histories, compares exact source transitions and checks supplied tests. An authored or opt-in reviewed semantic frame can license experiments and scope repair from their consequences. | `checked_histories` on the exact selected source, or a named residual. Its finite receiver evidence has its own standing. |
+| `build --interface` with a supplied Python class | Preserves the interface, works over ordered fresh-receiver histories, compares exact source transitions and checks supplied tests. The controller uses applicable reviewed or authored commitments to choose experiments and repairs. | `checked_histories` on the exact selected source, or a named residual. Its finite receiver evidence has its own standing. |
 | `project` with a fixed module contract | Holds alternative constructions under the fixed intent and checks the selected construction through the line. | A checked or admitted construction, a resumable checkpoint, or a named refusal. |
 | `project --from-brief` | Proposes and reviews a bounded two- or three-module command exposing a single-string public callable. Confirms the callable, checks the assembled behavior and can run an authored semantic check on that callable. | A checked delivery directory and checkpoint. Optional Git placement has a distinct receipt. An authored command diagnostic may be revised from a checked parent. |
 | `learn` | Maps retained distinctions to declared related units, revalidates against destination premises and selects bounded questions over represented live alternatives. | A scoped learning ledger and remaining questions. |
@@ -103,6 +103,29 @@ Development acceptance replays the real entry point on recorded public inputs
 and withholds later replies and independent grades until after the controller's
 decision. Fresh local runs measure application of the new handoff separately.
 [Semantic operators](SEMANTIC_OPERATORS.md) · [Learning](LEARNING_LAYER.md)
+
+### Carry receiver distinctions into construction
+
+The adapter compares original-entry and current-entry rank against the same
+checked public history. It can compile a one-operand candidate when the
+ranking site and list effects are identifiable. The ordinary observer checks
+that candidate and preserves the incumbent's prior passes. Unrecognized
+source shapes retain their ordinary construction choices.
+
+A fixed-header refusal moves the controller to a construction where it owns
+the exact headers and the writer supplies bodies. Construction refusals
+carry no behavioral standing. A source-bound execution fault corroborated
+by the relevant static finding can reopen its producer as a prerequisite to
+interpreting dependent outcomes. An independent observation can still run
+under its own stated prerequisites.
+
+For a recognized coverage gap, the compiler asks for a bounded public
+history with cited authority and required observation points. It assembles
+the frame and retains the independent review. A current-state guard can
+be represented by exact projection and action pairs on the same receiver.
+Existing obligations, open coverage and execution faults each retain a
+receipt. Development acceptance withholds later replies and grades and
+uses separate live reruns of the original briefs. [Receiver handoff evidence](BUILD_HISTORY.md#receiver-handoff-follow-up)
 
 ## Reach goals
 

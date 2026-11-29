@@ -134,6 +134,23 @@ def _premises(prose, signatures):
     return (cm, rm), [cs, rs], None
 
 
+def ranked_premises(prose, signatures):
+    """Read the same source-linked rank and reentry clauses as plan(), or abstain.
+
+    No history, implementation name, or observed outcome grants this authority.
+    """
+    if not isinstance(prose, str) or len(prose) > 48_000 or not isinstance(signatures, dict):
+        return None
+    try:
+        roles, clauses, code = _premises(prose, signatures)
+        if code is None:
+            return {"chooser": roles[0], "reentry": roles[1], "clauses": clauses,
+                    "rule": "priority_fifo_retry_requeue"}
+    except (ValueError, TypeError, KeyError, SyntaxError, RecursionError):
+        pass
+    return None
+
+
 # ---------------------------------------------------------------- typed binding
 
 

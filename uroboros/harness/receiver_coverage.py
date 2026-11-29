@@ -10,8 +10,9 @@ candidate. ``derived`` is a legacy inquiry plan and can only give planned standi
 A ``prepared`` result is the normal ``receiver_semantic.prepare`` receipt for a
 Session. Alternatively, ``review_needed`` with code
 ``receiver_coverage:source_linked_review`` names missing, source-linked public
-observations. Pass the *whole result* as ``coverage=`` to the existing independent
-review route; do not use it as authority to seat a proposal. No review is requested
+observations. Pass the *whole result* as ``coverage=`` to request a bounded ground
+witness (see ``receiver_coverage_recipe``) and independent review. The request
+is not authority to seat a proposal. No review is requested
 for general unread prose, conflicts, or a case already represented (or planned).
 Explicit frames and state bindings take precedence at the caller.
 
@@ -27,6 +28,11 @@ For an ordered selection, an empty collection does not witness the selection.
 This reader never derives fill contents, tie outcomes, or other policy from words
 it does not compile. A branch witness is one bounded example, not branch-wide
 entailment. A compound witness must assert both outcomes on one public prefix.
+``If PARAM is currently LITERAL, ...`` under a declared action names receiver
+state, not a partition of PARAM's argument domain. Exact adjacent public read
+and action specifications can represent the two return channels under a stated
+state projection. Otherwise this state reading stays language-bound and never
+requests a new argument-case witness.
 """
 
 from __future__ import annotations
@@ -44,12 +50,21 @@ _MAX_SOURCE = 48_000
 _MAX_LINES = 400
 _MAX_STEPS = 512
 _MAX_POINTS = 32  # shared planner's default catalog bound
+_MAX_REVIEW_CASES = 4  # one bounded probe and variant per case
 
 _IDENT = r"[^\W\d]\w*"
 # Lexically complete quoted literal (including escaped quotes), or simple scalar.
 _SCALAR = r'''(?:"(?:[^"\\]|\\.)*"|'(?:[^'\\]|\\.)*'|True|False|None|[+-]?\d+)'''
 _GUARD = re.compile(rf"(?:If|When)\s+`?(?P<role>{_IDENT})`?\s+(?:is|==)\s+`?(?P<value>{_SCALAR})`?,\s+(?P<law>.+)")
 _GUARD_HEAD = re.compile(rf"(?:If|When)\s+`?({_IDENT})`?\s+(?:is\b|==)")
+_STATE_GUARD = re.compile(rf"(?:If|When)\s+`?(?P<role>{_IDENT})`?\s+is currently\s+`?(?P<value>{_SCALAR})`?,\s+(?P<law>.+)")
+_STATE_RETURNS = re.compile(rf"(?:.+\s+and\s+)?[Rr]eturn\s+`?({_SCALAR})`?;\s+else return\s+`?({_SCALAR})`?\.")
+_STATE_PROJECTION = re.compile(
+    r"Returns?\s+(?:the\s+)?(?:[\w]+(?:'s|’s)\s+)?(?:current\s+(?:[\w]+\s+)?)?(?:state|status)\b.*\."
+)
+_STATE_VALUES = re.compile(
+    rf"Returns?\s+(?:one of\s+)?(?P<states>`?{_SCALAR}`?(?:,\s*`?{_SCALAR}`?)*,?\s+or\s+`?{_SCALAR}`?)(?=\s|\.)"
+)
 _INCOMING = re.compile(rf"Incoming\s+`?(?P<value>{_SCALAR})`?\s+(?P<law>(?:matches|selects|chooses|picks)\s+.+)")
 _DOMAIN = re.compile(rf"Validate\s+`?(?P<role>{_IDENT})`?\s+in\s+(?P<values>\(\s*{_SCALAR}(?:\s*,\s*{_SCALAR})+\s*,?\s*\))(?=\s|[.;]|$)")
 _OBSERVER = re.compile(rf"Observe the following state with\s+`?({_IDENT})`?(?:\(\))?\.")
@@ -90,6 +105,68 @@ def _formal(methods, method, role):
     return any(p.name == role and p.kind.name not in {"VAR_POSITIONAL", "VAR_KEYWORD"} for p in found)
 
 
+def _state_guard(method, guard, source, scoped, methods):
+    role, value = guard["role"], _literal(guard["value"])
+    encoded = semantic_contract._wire(value)
+    observers = {}
+    for name, clauses in scoped.items():
+        params = list(methods[name].parameters.values())[1:]
+        if name == method or len(params) != 1 or not _formal(methods, name, role):
+            continue
+        for text, projection in clauses:
+            states = _STATE_VALUES.match(text)
+            if (_STATE_PROJECTION.fullmatch(text)
+                    or states and any(semantic_contract._wire(_literal(member)) == encoded
+                                      for member in re.findall(_SCALAR, states["states"]))):
+                observers.setdefault(name, []).append(projection)
+    guard_entry = {
+        "id": "state_guard:" + semantic_contract._digest([method, role, value, source]),
+        "kind": "current_state_guard", "method": method, "parameter": role, "state": value,
+        "source": source, "commitment": guard["law"], "observer_sources": observers,
+        "authority": "supplied_prose", "scope": "finite_projection_and_action_returns_only",
+    }
+    if returns := _STATE_RETURNS.fullmatch(guard["law"]):
+        yes, no = map(_literal, returns.groups())
+        if semantic_contract._wire(yes) != semantic_contract._wire(no):
+            guard_entry["branch_returns"] = {"positive": yes, "negative": no}
+    return guard_entry
+
+
+def _state_points(guard, histories, methods):
+    """Use original exact adjacent projections only; never plan a state transition."""
+    observers = guard["observer_sources"]
+    if len(observers) != 1 or "branch_returns" not in guard:
+        return [], []
+    observer = next(iter(observers))
+    method, role, value = guard["method"], guard["parameter"], guard["state"]
+    state_key = semantic_contract._wire(value)
+    paired, conflicts = {}, []
+    for number, history in enumerate(histories):
+        steps = history["steps"]
+        for point, (read, act) in enumerate(zip(steps, steps[1:])):
+            if read["method"] != observer or act["method"] != method:
+                continue
+            before, after = read.get("expect", {}), act.get("expect", {})
+            if "return" not in before or type(before["return"]) is not type(value) or "return" not in after:
+                continue
+            key, target = (methods[s["method"]].bind(object(), *s["args"], **s["kwargs"]).arguments.get(role, ...)
+                           for s in (read, act))
+            if type(key) not in _SCALAR_SORTS or type(target) not in _SCALAR_SORTS:
+                continue
+            key_wire = semantic_contract._wire(key)
+            if key_wire != semantic_contract._wire(target):
+                continue
+            branch = "positive" if semantic_contract._wire(before["return"]) == state_key else "negative"
+            witness = {"history": number, "projection": point, "action": point + 1, "branch": branch,
+                       "prefix": semantic_contract._digest(_prefix(history, point + 1))}
+            if semantic_contract._wire(after["return"]) != semantic_contract._wire(guard["branch_returns"][branch]):
+                conflicts.append(witness)
+            else:
+                paired.setdefault((number, key_wire), []).append(witness)
+    return [point for points in paired.values() if {p["branch"] for p in points} == {"positive", "negative"}
+            for point in points], conflicts
+
+
 def _partitions(prose, signatures, methods):
     scoped, projections = {}, {}
     for method, text, source in _source_rows(prose, signatures):
@@ -105,7 +182,9 @@ def _partitions(prose, signatures, methods):
         for text, source in rows:
             if found := _DOMAIN.match(text):
                 domains.setdefault(found["role"], []).append((_literal(found["values"]), source))
-            if found := _GUARD.fullmatch(text):
+            if (state := _STATE_GUARD.fullmatch(text)) and _formal(methods, method, state["role"]):
+                obligations.append(_state_guard(method, state, source, scoped, methods))
+            elif found := _GUARD.fullmatch(text):
                 try:
                     value = _literal(found["value"])
                 except (SyntaxError, ValueError):
@@ -371,10 +450,23 @@ def prepare(prose, signatures, semantics, *, derived=None):
         planned = _planned(derived, semantics, histories, methods, signatures)
         basis = semantic_contract._digest([prose, signatures, histories, planned])
         out["basis"] = basis
-        cases, limits = _partitions(prose, signatures, methods)
+        commitments, limits = _partitions(prose, signatures, methods)
         out["limits"].extend(limits)
         points = _literal_points(histories)
-        out["obligations"] = [*cases, *points]
+        out["obligations"] = [*commitments, *points]
+        cases = [case for case in commitments if case["kind"] == "partition_case"]
+        state_conflict = False
+        for guard in (c for c in commitments if c["kind"] == "current_state_guard"):
+            witnesses, problem = _state_points(guard, histories, methods)
+            if problem:
+                state_conflict = True
+                guard.update(standing="conflict", conflicts=problem)
+                out["limits"].append(_limit("conflicting_state_guard_expectation", source=guard["source"]))
+            elif witnesses:
+                guard.update(standing="represented", witnesses=witnesses)
+            else:
+                guard.update(standing="state_guard_language_bound", witnesses=[])
+                out["limits"].append(_limit("unrepresented_current_state_guard", standing="open", source=guard["source"]))
         scalar = []
         for point in points:
             if "return" in point["expect"] and type(point["expect"]["return"]) in _SCALAR_SORTS:
@@ -401,8 +493,10 @@ def prepare(prose, signatures, semantics, *, derived=None):
             out["limits"].append(_limit("conflicting_case_expectation"))
         if len(scalar) > _MAX_POINTS:
             raise _Bound("relational_point_bound")
-        if conflicts or any(l["code"] == _NS + "competing_partition" for l in limits):
+        if conflicts or state_conflict or any(l["code"] == _NS + "competing_partition" for l in limits):
             return deepcopy(out)
+        if len(missing) > _MAX_REVIEW_CASES:
+            raise _Bound("review_case_bound")
         if missing:
             out["review_needed"] = {
                 "code": REVIEW, "basis": basis,

@@ -356,6 +356,65 @@ def test_unlisted_module_import_is_refused_by_patch_gate(tmp_path):
     assert result["outcome"] != "checked_histories"
 
 
+def test_first_signature_refusal_opens_exact_headers_and_composes_with_typed_import(tmp_path):
+    _need_sandbox()
+    base = (
+        "class Base:\n"
+        "    def post(self, label: str, /, *, enabled=True) -> list[str]: ...\n"
+        "    def read(self) -> dict[str, str] | None: ...\n"
+        "    def inactive(self): ...\n"
+    )
+    starter = (
+        "from board_api import Base\nfrom typing import List as Names\n"
+        "class Board(Base):\n"
+        "    def __init__(self): self.value = None\n"
+        "    def _pack(self, label: str) -> Names[str]: return [label]\n"
+    )
+    spec = {
+        "path": "board.py", "prose": 'post("lime") returns ["lime"]\nread() returns {"value": "lime"}',
+        "interface": {"module": "board_api", "source": base, "starter": starter, "methods": ["post", "read"]},
+    }
+    payloads = []
+    bodies = {"post": "self.value = label\nreturn list(chain(self._pack(label)))",
+              "read": 'return {"value": self.value}', "_pack": "return [label]"}
+
+    def writer(endpoint, payload, timeout, api):
+        payloads.append(payload)
+        if len(payloads) == 1:
+            assert "format" not in payload
+            return ("from typing import Optional, Dict\n"
+                    "def post(self, label: str, /, *, enabled=True) -> Names[str]:\n"
+                    "    from itertools import chain\n"
+                    "    self.value = label\n    return list(chain(self._pack(label)))\n"
+                    "def read(self) -> Optional[Dict[str, str]]: return {'value': self.value}"), {}
+        wire = payload["format"]["properties"]
+        assert set(wire) == {"bodies", "imports"}
+        assert set(wire["bodies"]["properties"]) == {"__init__", "post", "read", "_pack"}
+        if len(payloads) == 2:
+            return json.dumps({"bodies": {**bodies, "post": "from itertools import chain\n" + bodies["post"]}}), {}
+        assert "editor supplies this binding at module scope: from itertools import chain" in payload["messages"][0]["content"]
+        return json.dumps({"bodies": bodies, "imports": "from typing import List as Names"}), {}
+
+    dest = tmp_path / "fixed"
+    result = build.build(spec, dest, "qwen3.5-4b", chat=writer, interface_attempts=3)
+    assert result["outcome"] == "checked_histories", result["residuals"]
+    first, second, last = result["attempts"]
+    assert first["code"] == "interface:signature_change"
+    assert first["next_action"] == "construct_fixed_signatures"
+    assert first["signature_refusal"]["offered"].endswith("-> Names[str]:")
+    assert second["code"] == "interface:body_ast"
+    assert second["next_action"] == "construct_module_binding"
+    assert second["construction_refusal"]["site"]["category"] == "ImportFrom"
+    for attempt in (first, second):
+        assert attempt["behavioral_observation"] is None and "candidate" not in attempt
+    assert first["baseline"] == second["baseline"] == last["baseline"]
+    source = (dest / "attempt_03" / "candidate" / "board.py").read_text()
+    assert "def post(self, label: str, /, *, enabled=True) -> list[str]:" in source
+    assert "def read(self) -> dict[str, str] | None:" in source
+    assert source.count("from typing import List as Names") == 1
+    assert "from itertools import chain" in source
+
+
 def test_local_import_inside_method_still_fails_construction(tmp_path):
     _need_sandbox()
     local_import = (

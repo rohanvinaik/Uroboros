@@ -4,6 +4,9 @@ prepare builds a single or group plan from an observed contradiction.
 prepare_rejected adds a checked contrast on a repeated rejection, when available.
 prepare_scope is the shared construction for a declared scope of existing methods.
 prepare_patch_reissue asks again for form-only patch failures.
+prepare_ranked returns one source-bound compiled_patch and its warrant, or
+None. The caller observes it under the same frozen behavior basis and keeps it
+only on a witnessed gain with protected passes and unchanged test inventory.
 render validates a model reply and reuses method_construction.render.
 Scope proof is advisory only; no cause is asserted.
 """
@@ -582,6 +585,143 @@ def prepare_checked(source, shape, measured, tried_scopes, *, histories, basis, 
             plan = prepare_scope(source, shape, names, warrant=warrant, use_declaration=True)
             if plan is not None:
                 return plan
+    return None
+
+
+def _rank_witness(history, rows, h, authority, methods, annotations, binding):
+    """Compare the two event coordinates on a fresh, exactly replayed prefix."""
+    from .semantic_contract import _wire
+
+    steps = history["steps"]
+    if not 5 <= len(steps) <= 64 or (
+        _typed_json(history.get("construct", {"args": [], "kwargs": {}}))
+        != _typed_json({"args": [], "kwargs": {}})
+    ):
+        return None
+    prefix = steps[:5]
+    entry, choose, reentry = prefix[0]["method"], authority["chooser"], authority["reentry"]
+    if [s["method"] for s in prefix] != [entry, entry, choose, reentry, choose]:
+        return None
+    if any(not {"method", "args", "kwargs", "source"} <= set(s) <=
+           {"method", "args", "kwargs", "source", "expect"} for s in prefix):
+        return None
+    calls = [methods[s["method"]].bind(object(), *s["args"], **s["kwargs"]).arguments for s in prefix]
+    identity, rank = binding["identity"], binding["rank"]
+    first, second = (c[identity] for c in calls[:2])
+    ranks = [c[rank] for c in calls[:2]]
+    for s, bound in zip(prefix, calls, strict=True):
+        names = list(methods[s["method"]].parameters)[1:]
+        declared = annotations[s["method"]]
+        if set(names) != declared.keys() or any(
+            (kind := {"str": str, "int": int}.get(declared[n])) is None or type(bound.get(n)) is not kind
+            for n in names
+        ):
+            return None
+    if (not first or not second or first == second or ranks[0] != ranks[1]
+            or calls[3][binding["reentry_identity"]] != first):
+        return None
+    before = {"return": first}
+    after = {"return": second}
+    expected = [{"return": None}, {"return": None}, before, {"return": True}, after]
+    observed = [*expected[:-1], before]
+    order_fields = {binding["current_entry"], binding["original_entry"]}
+    effects = []
+    for i, (step, want, actual) in enumerate(zip(prefix, expected, observed, strict=True)):
+        row = rows.get(f"history:{h}:{i}", {})
+        if (type(row.get("prefix_length")) is not int or row["prefix_length"] != i + 1
+                or _wire(row.get("step")) != _wire(step)
+                or _wire(row.get("observed")) != _wire(actual)):
+            return None
+        if "expect" in step:
+            if _wire(step["expect"]) != _wire(want) or row.get("status") != (
+                "passed" if i < 4 else "contradicted"
+            ):
+                return None
+        elif i > 1 or row.get("status") != "unjudged":
+            return None
+        change = row.get("receiver_change", {})
+        fields = order_fields | {binding["nominal"]} if i < 2 else order_fields
+        changed = fields if i < 2 else {binding["current_entry"]}
+        equal = fields - changed
+        if (change.get("code") != "receiver:compared"
+                or fields & set(change.get("changed", ())) != changed
+                or fields & set(change.get("equal", ())) != equal
+                or fields & (set(change.get("created", ())) | set(change.get("removed", ())))):
+            return None
+        effects.append({"row": row["id"], "changed": sorted(changed), "equal": sorted(equal)})
+    # Coordinates are event indices, not private values read out of a snapshot.
+    roles = {"original_entry": [0, 1], "current_entry": [3, 1]}
+    alternatives = {name: {"boundaries": edges, "return": min(zip(edges, (first, second)))[1],
+                           "source_field": binding[name]} for name, edges in roles.items()}
+    return {"row": f"history:{h}:4", "construct": history.get("construct", {"args": [], "kwargs": {}}),
+            "prefix": prefix, "observed": before, "expected": after, "alternatives": alternatives,
+            "observed_field_effects": effects}
+
+
+def prepare_ranked(source, shape, measured, *, prose, histories, basis, measurement, frame, seen=()):
+    """Propose a compiler patch, not a selection: only the two attested tie roles.
+
+    The exact incumbent observation and behavior basis are supplied by the
+    build. A changed digest is required even when the method set is exhausted.
+    Unsupported source or evidence leaves the ordinary repair path untouched.
+    """
+    from . import receiver_inquiry, receiver_rank_binding, state_contract
+
+    try:
+        digest = interface_transition.source_sha256(source)
+        signatures = shape["signatures"]
+        authority = receiver_inquiry.ranked_premises(prose, signatures)
+        if (authority is None or not isinstance(basis, str) or not basis
+                or measured.get("code") != "interface:observed" or not 0 < len(histories) <= 64
+                or not receiver_specification.attests(measurement, histories, digest)
+                or _typed_json(measurement) != _typed_json(receiver_specification.measure(
+                    histories, measured, source_sha256=digest))):
+            return None
+        rows = {row["id"]: row for row in measured["rows"]}
+        if len(rows) != len(measured["rows"]) or len(rows) > 4096:
+            return None
+        choose, reentry = authority["chooser"], authority["reentry"]
+        methods = {n: state_contract._signature(n, header) for n, header in signatures.items()}
+        for h, history in enumerate(histories):
+            if (rows.get(f"history:{h}:4", {}).get("status") != "contradicted"
+                    or len(history["steps"]) < 5 or history["steps"][4]["method"] != choose):
+                continue
+            entry = history["steps"][0]["method"]
+            if entry not in methods:
+                continue
+            binding = receiver_rank_binding.bind(source, shape["class_name"], entry, choose, reentry)
+            if binding is None:
+                continue
+            annotations = {name: dict(receiver_inquiry._params(name, signatures[name]))
+                           for name in (entry, choose, reentry)}
+            witness = _rank_witness(history, rows, h, authority, methods, annotations, binding)
+            if witness is None:
+                continue
+            changed = binding["source"]
+            candidate = interface_transition.source_sha256(changed)
+            if candidate == digest or candidate in seen:
+                continue
+            member = _members(changed, shape["class_name"], {choose})[choose]
+            admitted = interface_shape.apply_patch(frame["source"], source, frame["module"],
+                                                  ast.unparse(member), frame.get("methods"))
+            if (admitted.get("outcome") != "written" or admitted["methods"] != [choose]
+                    or ast.dump(ast.parse(admitted["source"])) != ast.dump(ast.parse(changed))):
+                continue
+            # Use the original text with just the operand spliced. The ordinary
+            # editor admitted the same complete AST without importing anything.
+            patch = {**admitted, "source": changed}
+            warrant = {
+                "type": "checked_event_relative_rank_binding", "source_sha256": digest,
+                "behavior_basis": basis, "witness_basis": measurement["basis_sha256"],
+                "premises": authority, **witness, "protected": sorted(
+                    r["id"] for r in rows.values() if r["status"] == "passed"),
+                "selected_role": "current_entry", "candidate_sha256": candidate,
+                "edit": {"method": choose, "operand": 1, "ast_span": binding["site"]},
+                "standing": "one_exact_fresh_two_item_prefix_not_a_correctness_verdict",
+            }
+            return {"scope": [choose], "source_sha256": digest, "warrant": warrant, "compiled_patch": patch}
+    except (state_contract._Refused, KeyError, TypeError, ValueError, AttributeError, SyntaxError, RecursionError):
+        pass
     return None
 
 

@@ -1,9 +1,9 @@
-"""Render one source-bound body proposal for the ordinary interface patch checker.
+"""Render source-bound proposals for the ordinary interface patch checker.
 
-prepare reads the measured class without importing it. Its schema is passed to
-model.request_payload. render returns a Python definition or a typed refusal.
-The caller still applies that definition to the same baseline via
-interface_shape.apply_patch and measures the candidate before selecting it.
+prepare/render implement the legacy single-method wire. fixed_plan/fixed_cells
+use a declaration-free wire: only statement cells and explicit module imports.
+A checked binding plan also restricts the statement edit to the witnessed load or
+its binding. The caller still compiles and freshly checks the whole candidate.
 """
 
 import ast
@@ -117,6 +117,127 @@ def _fields(pairs):
 
 def _refusal(code, detail, **evidence):
     return {"outcome": "refused", "code": "construction:" + code, "detail": detail, **evidence}
+
+
+def fixed_plan(source, class_name, headers, warrant, *, binding=None):
+    """Use only compiler-owned declarations, with a separate module-import cell."""
+    if not headers:
+        return None
+    instruction = (
+        "The editor owns all method declarations. Return a JSON object with a bodies object keyed by "
+        "the named methods you change. Each value contains Python statements only, not a wrapper or "
+        "header. A subset is allowed. Local helper functions remain lexical. Put any proposed module "
+        "imports in the optional imports string, never in a body; ordinary import policy applies."
+    )
+    if binding:
+        instruction += " The editor supplies this binding at module scope: " + binding["statement"] + "."
+    if warrant.get("type") == "checked_binding_prerequisite":
+        instruction += (
+            " Repair only the witnessed undefined name: replace that load with the intended expression, "
+            "add a concrete assignment to that name, or propose a permitted import binding that name. "
+            "Leave the remaining statements and public checks unchanged."
+        )
+    return {
+        "fixed_headers": headers, "scope": list(headers), "class_name": class_name,
+        "source_sha256": hashlib.sha256(source.encode()).hexdigest(), "warrant": warrant,
+        "instruction": instruction + "\nFixed declarations:\n" + "\n".join(headers.values()),
+        "schema": {
+            "type": "object", "required": ["bodies"], "additionalProperties": False,
+            "properties": {
+                "bodies": {"type": "object", "minProperties": 1, "additionalProperties": False,
+                           "properties": {n: {"type": "string", "minLength": 1} for n in headers}},
+                "imports": {"type": "string"},
+            },
+        },
+        **({"fixed_module_import": binding} if binding else {}),
+    }
+
+
+def fixed_cells(reply, plan):
+    """Decode statement cells without accepting any writer-provided method header."""
+    try:
+        data = json.loads(_unfence(reply.strip(), {"", "json"}), object_pairs_hook=_fields)
+        if not isinstance(data, dict) or set(data) - {"bodies", "imports"}:
+            return _refusal("reply", "Supply bodies and optionally an imports string.")
+        values = data.get("bodies")
+        if not isinstance(values, dict) or not values:
+            return _refusal("reply", "Supply a nonempty bodies object.")
+        if unknown := values.keys() - plan["fixed_headers"].keys():
+            return _refusal("scope", "Unscoped method names: " + ", ".join(sorted(unknown)))
+        imports = ast.parse(data.get("imports", ""), type_comments=True)
+        if imports.type_ignores or any(not isinstance(node, (ast.Import, ast.ImportFrom)) for node in imports.body):
+            return _refusal("imports", "The imports cell accepts only module import statements.")
+        fixed = plan.get("fixed_module_import")
+        nodes = [*ast.parse(fixed["statement"]).body, *imports.body] if fixed else imports.body
+        bodies = {}
+        for name, value in values.items():
+            body = textwrap.dedent(value.strip("\r\n"))
+            tree = ast.parse(textwrap.dedent(_unfence(body, {"", "py", "python"})), type_comments=True)
+            if not tree.body or tree.type_ignores:
+                return _refusal("body", "The body needs executable Python statements.", method=name)
+            if any(isinstance(n, (ast.FunctionDef, ast.AsyncFunctionDef)) and n.name == name for n in tree.body):
+                return _refusal("wrapper", "Do not submit a method declaration in a body cell.", method=name)
+            bodies[name] = tree.body
+        return bodies, nodes
+    except (AttributeError, TypeError, ValueError, SyntaxError, RecursionError) as error:
+        return _refusal("reply", str(error))
+
+
+def _site(node):
+    return (node.lineno, node.col_offset, node.end_lineno, node.end_col_offset)
+
+
+def binding_edit_allowed(source, plan, bodies, imports):
+    """Hold the method fixed except for the witnessed load or a producer of its binding."""
+    warrant = plan["warrant"]
+    method, name = warrant["method"], warrant["site"]["name"]
+    if set(bodies) != {method}:
+        return False
+    _, cls = interface_shape._module(source)
+    before = interface_shape._members(cls, interface=False)[method].body
+    after = bodies[method]
+
+    def fingerprint(body):
+        return ast.dump(ast.Module(body=body, type_ignores=[]))
+
+    if imports:
+        return (len(imports) == 1 and len(imports[0].names) == 1
+                and (alias := imports[0].names[0]).name != "*"
+                and (alias.asname or alias.name.split(".")[0]) == name
+                and fingerprint(before) == fingerprint(after))
+
+    site = warrant["site"]
+    position = (site["line"], site["column"], site["end_line"], site["end_column"])
+    replaced = False
+
+    def same_except_load(left, right):
+        nonlocal replaced
+        if isinstance(left, ast.Name) and left.id == name and isinstance(left.ctx, ast.Load) and _site(left) == position:
+            replaced = isinstance(right, ast.expr) and ast.dump(left) != ast.dump(right)
+            return replaced
+        if type(left) is not type(right):
+            return False
+        if isinstance(left, list):
+            return len(left) == len(right) and all(same_except_load(a, b) for a, b in zip(left, right))
+        if isinstance(left, ast.AST):
+            return all(same_except_load(v, getattr(right, k)) for k, v in ast.iter_fields(left))
+        return left == right
+
+    if same_except_load(before, after) and replaced:
+        return True
+
+    class StripBinding(ast.NodeTransformer):
+        def visit_Assign(self, node):
+            if len(node.targets) == 1 and isinstance(node.targets[0], ast.Name) and node.targets[0].id == name:
+                return None
+            return self.generic_visit(node)
+
+    proposed = ast.Module(body=after, type_ignores=[])
+    original = fingerprint(before)
+    # Transform a copy: the statements still pass the ordinary patch policy below.
+    from copy import deepcopy
+
+    return original != fingerprint(after) and original == ast.dump(StripBinding().visit(deepcopy(proposed)))
 
 
 def _fixed_wrapper(node, plan):

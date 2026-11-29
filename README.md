@@ -162,7 +162,7 @@ measured reason to prefer it. [Operating the optional form pass](docs/AUTONOMOUS
 |---|---|
 | A supported prose or framed brief for one module | `build` derives and confirms a contract, then runs the local writer and checks. |
 | A seated, confirmed contract | `line` runs construction, inquiry, repair and optional taste. |
-| Behavior across calls to a supplied Python class | `build --interface` checks histories and supplied tests, tracks uncovered declared branches, and can use reviewed experiments to decide what to repair next. |
+| Behavior across calls to a supplied Python class | `build --interface` preserves declarations, checks public histories, and uses checked distinctions to choose experiments, scoped requests, or a compiler-generated repair. |
 | A bounded command with two or three module owners | `project --from-brief` checks the composed public interface and supports checkpoint restore and optional Git placement. |
 | Reuse of concrete distinctions across declared units | `learn` revalidates scoped constraints and chooses bounded questions. |
 

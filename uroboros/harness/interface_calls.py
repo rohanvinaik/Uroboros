@@ -57,7 +57,8 @@ def prepare(
     *,
     minimum_reply=None,
 ):
-    group = bool(construction) and "part_plans" in construction
+    fixed = construction.get("fixed_headers") if construction else None
+    group = bool(construction) and (fixed is not None or "part_plans" in construction)
     method = construction["method"] if construction and not group else None
     measure = (
         whole
@@ -112,7 +113,7 @@ def prepare(
         model_key,
         profile,
         spec,
-        shape,
+        {**shape, "signatures": fixed} if fixed is not None else shape,
         semantics,
         messages,
         thinking=thinking,
@@ -166,6 +167,23 @@ def decode(frame, baseline, raw, construction, *, basis=None):
         ):
             return {"outcome": "refused", "code": "construction:basis",
                     "detail": "The fixed module binding does not match the construction basis."}
+        if "fixed_headers" in construction:
+            warrant = construction["warrant"]
+            expected_basis = warrant.get("behavior_basis") or warrant.get("refusal", {}).get("basis")
+            if not basis or basis != expected_basis:
+                return {"outcome": "refused", "code": "construction:basis",
+                        "detail": "The body cells do not match the construction basis."}
+            cells = method_construction.fixed_cells(raw, construction)
+            if isinstance(cells, dict):
+                return cells
+            bodies, imports = cells
+            if (warrant["type"] == "checked_binding_prerequisite"
+                    and not method_construction.binding_edit_allowed(baseline, construction, bodies, imports)):
+                return {"outcome": "refused", "code": "construction:binding_edit",
+                        "detail": "Change only the witnessed load or supply its concrete binding."}
+            return interface_shape.apply_bodies(
+                frame["source"], baseline, frame["module"], bodies, imports, frame.get("methods"),
+            )
         if "part_plans" in construction:
             raw = receiver_repair_move.render(raw, construction)
         else:

@@ -486,6 +486,8 @@ def question(bundle, record, event_id):
             "plan": _read(raw, evidence["plan"][0], cache),
             **({"admitted_probe": _read(raw, evidence["admitted_probe"][0], cache)}
                if "admitted_probe" in evidence else {}),
+            **({"grounding": _read(raw, evidence["grounding"][0], cache)}
+               if "grounding" in evidence else {}),
             **{
                 key: row[key]
                 for key in ("source_sha256", "behavior_basis")
@@ -499,6 +501,8 @@ def question(bundle, record, event_id):
         decision = evidence.get("decision") or evidence.get("build_decision", [])
         row = _read(raw, decision[0], cache) if decision else {}
         extra = _mixed(raw, record, evidence, row, cache) or {}
+        if "construction_warrant" in evidence:
+            extra["construction_warrant"] = _read(raw, evidence["construction_warrant"][0], cache)
     elif kind == "project_design":
         refs = _opening(events, evidence)
     elif kind == "line_round":

@@ -1,6 +1,5 @@
 """Focused offline acceptance on the indexed original v3 public cut."""
 
-import ast
 from copy import deepcopy
 import json
 import socket
@@ -58,26 +57,28 @@ def run_case(tmp_path):
             assert sha((out / path).read_bytes()) == row['reply_sha256'] == report['exposed_sha256'][path]['sha256']
             assert _read(out, attempt(row['attempt'], 'decision.json'))['telemetry'] == row['archived_telemetry']
         successor = report['next_request']
-        assert sha((out / successor['path']).read_bytes()) == successor['sha256']
+        if successor:
+            assert sha((out / successor['path']).read_bytes()) == successor['sha256']
+        else:
+            assert number == 45 and report['cut'] is None
         return out, report
 
     return run
 
 
-def test_job_scheduler_same_selected_source_gets_scoped_fifo_warrant(run_case):
+def test_job_scheduler_same_selected_source_gets_checked_fifo_operand(run_case):
     out, report = run_case(45)
     historic = report['historical_comparison']['boards']
     old = historic['run/receiver_inquiry.json']
     old_attempt = report['proposal_prefix'][-1]['archived_decision']
     assert old_attempt['selected'] and old_attempt['candidate'] == old['source_sha256']
     new = _read(out, 'run/receiver_inquiry.json')
-    n = report['cut']['attempt']
-    construction = _read(out, attempt(n, 'decision.json'))['construction']
-    warrant = construction['warrant']
-    assert warrant['relation']['rule'] == 'priority_fifo_retry_requeue'
+    repair, = _read(out, 'run/build.json')['compiled_repairs']
+    warrant = repair['warrant']
+    assert new['checks'][0]['warrant']['rule'] == 'priority_fifo_retry_requeue'
     assert warrant['source_sha256'] == new['source_sha256'] == old['source_sha256']
     assert warrant['behavior_basis'] == new['behavior_basis']['active']
-    assert warrant['standing'] == 'checked_expectation_not_causal_attribution'
+    assert warrant['standing'] == 'one_exact_fresh_two_item_prefix_not_a_correctness_verdict'
     new_rows = _read(out, 'run/coverage/observations.json')
     old_rows = historic['run/coverage/observations.json']
     row = next(row for row in new_rows['rows'] if row['id'] == warrant['row'])
@@ -86,11 +87,9 @@ def test_job_scheduler_same_selected_source_gets_scoped_fifo_warrant(run_case):
     assert row['observed'] == warrant['observed'] == {'return': 'high'}
     assert row['step']['expect'] == warrant['expected'] == {'return': 'low'}
     assert _passed(old_rows) <= set(warrant['protected']) <= _passed(new_rows)
-    request = _read(out, report['next_request']['path'])
-    assert props(request) == set(construction['scope'])
-    text = user_text(request)
-    assert warrant['key'] in text and warrant['relation']['rule'] in text
-    assert report['historical_comparison']['next_writer_form_changed']
+    assert repair['transition']['scope'] == ['start_next']
+    assert report['next_request'] is None  # the native compiler move needs no writer
+    assert report['withheld']['archived_reply_exists']
 
 
 def test_sweep_line_keeps_prior_passes_and_does_not_adopt_no_gain_edit(run_case):
@@ -120,37 +119,19 @@ def test_sweep_line_keeps_prior_passes_and_does_not_adopt_no_gain_edit(run_case)
     assert report['withheld']['archived_reply_exists']
 
 
-def test_type_solver_keeps_signatures_and_moves_ast_refusal_to_legal_form(run_case):
+def test_type_solver_historical_prefix_stops_before_the_now_inapplicable_ast_reply(run_case):
     out, report = run_case(80)
-    archived = {row['attempt']: row['archived_decision'] for row in report['proposal_prefix']}
-    signature = next(row for row in archived.values() if row['code'] == 'interface:signature_change')
-    assert any(row['code'] == signature['code'] and row['detail'] == signature['detail']
-               for row in report['native_attempts'])
-    n = report['cut']['attempt']
-    last = _read(out, attempt(n - 1, 'decision.json'))
-    refusal = last['construction_refusal']
-    prev = _read(out, attempt(refusal['prior_attempt'], 'decision.json'))['construction_refusal']
-    assert prev['source_sha256'] == refusal['source_sha256'] and prev['basis'] == refusal['basis']
-    # Absolute source coordinates may differ in separate proposal renderings.
-    keys = ('method', 'category', 'path', 'direct', 'import')
-    assert all(prev['site'][key] == refusal['site'][key] for key in keys)
-    assert refusal['site']['method'] == 'surviving_domain'
-    assert refusal['site']['category'] == 'ImportFrom'
-    assert last['detail'] == archived[n - 1]['detail'] and last['behavioral_observation'] is None
-    successor = _read(out, attempt(n, 'decision.json'))
-    construction = successor['construction']
-    warrant = construction['warrant']
-    assert warrant['refusal'] == refusal and not warrant['behavior_authority']
-    assert successor['baseline'] == construction['source_sha256'] == refusal['source_sha256']
-    statement = warrant['binding']['statement']
-    assert isinstance(ast.parse(statement).body[0], ast.ImportFrom)
-    assert warrant['binding']['standing'] == 'module_only'
-    wire = _read(out, report['next_request']['path'])
-    assert props(wire) == set(construction['scope'])
-    instruction = '\n'.join(m['content'] for m in wire['messages'] if m['role'] == 'system')
-    assert statement in instruction and 'module scope' in instruction
-    signatures = _read(out, 'run/receiver_contract.json')['interface']['signatures']
-    assert signatures['solve'] in user_text(wire)
+    archived, = report['proposal_prefix']
+    signature = archived['archived_decision']
+    assert signature['code'] == 'interface:signature_change'
+    refused = _read(out, attempt(1, 'decision.json'))
+    assert refused['detail'] == signature['detail'] and refused['behavioral_observation'] is None
+    # Previously the next proposal could reach the statement-placement path.
+    # The earlier refusal now changes predecessor AND form, so that proposal
+    # must not be opened, not even to see whether it contains the old import.
+    assert report['cut']['reason'] == 'changed_predecessor'
+    assert report['withheld']['archived_reply_exists']
+    assert attempt(2, 'reply.txt') not in report['exposed_sha256']
     assert report['historical_comparison']['next_writer_form_changed']
 
 
@@ -161,15 +142,18 @@ def test_orderbook_checks_fills_and_quote_from_one_reviewed_history(run_case):
     assert (a['role'], b['role']) == ('author', 'reviewer')
     propose, abstain = a['request']['format']['properties']['answer']['anyOf']
     assert propose['additionalProperties'] is False
-    assert set(propose['required']) == {'decision', 'semantic'}
+    assert set(propose['required']) == {'decision', 'witnesses'}
     assert abstain['properties']['decision']['enum'] == ['abstain']
-    shape = propose['properties']['semantic']
+    shape = propose['properties']['witnesses']['items']
     assert shape['type'] == 'object' and shape['additionalProperties'] is False
-    assert set(shape['required']) == {'contract', 'policy', 'probes', 'citations'}
-    assert shape['properties']['experiments']['type'] == 'array'
-    assert 'semantic_json' not in json.loads(user_text(a['request']))['instructions']
+    assert set(shape['required']) == {'case', 'steps', 'required_point', 'observed_point'}
+    assert 'authority' not in shape['properties']
+    assert json.loads(user_text(a['request']))['protocol'] == 'receiver.coverage.witness/1'
     answer = json.loads(a['reply'])['answer']
-    assert set(answer) == {'decision', 'semantic'} and type(answer['semantic']) is dict
+    assert set(answer) == {'decision', 'witnesses'}
+    recipe, = answer['witnesses']
+    assert (recipe['contrast_point'], recipe['required_point'], recipe['observed_point']) == (3, 4, 5)
+    assert all(turn['telemetry']['scripted'] for turn in (a, b))
     assert json.loads(b['reply'])['answer']['decision'] == 'confirm'
     assert authored['code'] == 'receiver_semantic_authoring:ready'
     assert authored['authority']['independence'] == 'known'
@@ -183,7 +167,7 @@ def test_orderbook_checks_fills_and_quote_from_one_reviewed_history(run_case):
         if '/semantic_question_' in path:
             question = _read(out, path)
             selected = question['plan']['selected']
-            if selected and selected['id'].startswith('sell_across_bids:'):
+            if selected and selected['id'] in authored['witness_recipe']['probes']:
                 break
     else:
         pytest.fail('the reviewed sell branch was not selected in the native board')
@@ -239,14 +223,14 @@ def test_unsupported_probe_control_is_not_a_checked_gap_or_a_grader(tmp_path):
         role, reply, telemetry = turn
         assert role == 'author', 'unsupported proposal must be refused before review'
         answer = json.loads(reply)['answer']
-        graph = answer['semantic']['experiments'][0]
-        next(action for action in graph['actions'] if action['id'] == graph['observe'])['method'] = 'private_quote'
+        witness, = answer['witnesses']
+        witness['steps'][witness['observed_point']]['method'] = 'private_quote'
         return role, json.dumps({'answer': answer}), telemetry
 
     out = tmp_path / 'unsupported'
     report = replay_case(case, DEFAULT_CORPUS, out, fixture=alternate)
     authored = _read(out, 'run/receiver_semantic_authoring.json')
-    assert authored['code'] == 'receiver_semantic_authoring:public_operation'
+    assert authored['code'] == 'receiver_semantic_authoring:call:schema_violation'
     assert 'document' not in authored and not any('/semantic_question_' in p for p in report['native_boards'])
     assert not report['checks']['prior_delivery_now_checks_reviewed_branch']
     receipt = _read(out, 'run/build.json')

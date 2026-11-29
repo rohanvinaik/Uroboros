@@ -466,11 +466,12 @@ Framed receiver and module input can include an authored semantic frame. On
 a prose brief with a supplied interface, the ordinary reader can compile
 literal public outcomes and identify recognized branch commitments that still
 lack a history. The compiler preserves the source spans, role binding and
-required observation channels. The ordinary proposal is one structured JSON
-object on the authoring wire. The frame compiler checks that proposal, and a
-fresh review checks its reading against the original intent. A compound
-observation can assert a call's result and a later public state under the
-same prefix.
+required observation channels. The ordinary proposal carries ground calls,
+observation points, expected values, and source citations. The compiler
+assembles the finite frame and its event-reference alternative. A fresh
+review checks the complete reading against the original intent before it
+acquires authority. A compound observation can assert a call's result and a
+later public state under the same prefix.
 
 `build --derive-receiver-semantics` explicitly requests a source-linked finite
 frame and fresh local review. A compiler or review refusal leaves its own
@@ -585,6 +586,13 @@ observer's rules. A refused patch supplies a fact about the construction languag
 and the proposed edit site. An exact construction refusal can constrain the next
 reply form even when the behavioral alternatives have received no new evidence.
 For each restriction, record its basis and the operation that can resolve it.
+
+An event-relative rank can use the first entry or the current entry of the
+same object. An equal-priority history with a successful reentry separates
+these roles. The public contract settles the desired binding. The source
+projection licenses a candidate edit when the ranking operand and collection
+effects can be located. Recheck the edit against the exact history and the
+protected obligations before selecting it.
 
 The question is the next operation of the semantic evaluator. A reachable observer
 action can be useful while an earlier required result is contradicted. Separate

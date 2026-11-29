@@ -213,8 +213,10 @@ Read `RUN/receiver_contract.json` for the signatures, method observations and th
 
 On the ordinary receiver route, read `RUN/receiver_coverage.json` for the public
 commitments the bounded reader recognized and the histories that cover them.
-A recognized missing branch can request a source-linked proposal and independent
-review. Read `RUN/receiver_semantic_authoring.json` when that review ran. A branch
+A recognized missing branch can request a source-linked public history. The
+compiler builds the frame from the proposed calls and observation points and
+submits it for independent review. Read `RUN/receiver_semantic_authoring.json`
+for the proposal, its compiler result, and any review. A branch
 whose requirement remains unobserved needs its own hand-back even when the supplied
 tests pass. Preserve the original brief and public declarations when continuing.
 
@@ -261,6 +263,14 @@ own judgments.
 If the exact public prefix cannot run, read `semantic_remaining.json` beside the
 selected source. A known contradiction at a prerequisite can warrant a scoped
 repair before the later question is runnable. The later question remains open.
+
+A fixed declaration refusal can issue method-body cells with a separate import
+cell. A checked lookup failure can narrow those cells to the method and binding
+that prevented execution. Follow the `construction` warrant and actual wire
+schema in the attempt records. If the controller compiles a rank-operand edit,
+read `compiled_repairs` in `build.json` for the witness, candidate observation,
+and selection. The next writer reply can be unnecessary when the new source
+passes the frozen histories and all other checked obligations.
 
 On a failed build, inspect the last attempt's `decision.json` alongside its `candidate/observations.json`, if a candidate was produced. A row can show a correct return and a later row the first contradiction on that receiver. The bounded attribute comparison can help trace where the implementation kept or lost information. An unobserved attribute has no bearing on a public test result. A changed test inventory has its own refusal with the missing and added IDs. The build records the observer hashes alongside the selection.
 

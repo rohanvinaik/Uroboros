@@ -71,6 +71,37 @@ These development cases show specific transitions across the checked line.
 The receiver replay and live runs have separate evidence for authoring,
 repair selection, and final delivery.
 
+## Receiver handoff follow-up
+
+`uv run python scripts/replay_corpus_decisions.py --receiver-handoffs --out NEW`
+stages the original public inputs and the available writer prefix. It withholds
+later replies and the independent grades. The scheduler selects a compiler
+edit that switches rank from first entry to current entry. The type solver's
+refused header advances to fixed declaration and body cells. The Order Book
+lookup fault advances to a construction scoped to the failed binding. A separate
+Order Book replay scripts only the proposal and review of a new coverage history.
+That history records the fills and quote independently on one prefix.
+
+The live `qwen3.5:4b` scheduler run asked for one writer proposal. The controller
+compiled the rank-operand edit after observing `high` where `low` was required.
+The selected source preserved the prior passes and closed the remaining FIFO
+check. Its exact selected bytes passed all nine independent checks.
+
+The live type solver advanced from a signature refusal to body cells and then
+to a checked module-binding reissue. Repeated indentation failures in the body
+cells exhausted construction recovery before any behavioral candidate ran.
+
+The live Order Book author abstained on proposing a sell-side witness. The
+public buy-side run corroborated the undefined `rest` lookup in `add_order`
+and routed subsequent requests to that binding. The supplied edits failed
+the scope constraint and construction recovery exhausted. The authoring
+question and execution fault both stayed open.
+
+The three fresh bundles and the replay records are in the local archive
+`experiments/corpus-20261128-receiver-handoffs`. The final v3 collector
+verified all 98 earlier bundles and all three fresh bundles. The fresh records
+yielded 19 matching question and outcome views.
+
 ## Historical engineering ledger
 
 **Operating map, November 27, 2026.** The table follows the installed commands from intent to checked code. The thesis indexes the evidence for live revision, transfer, and a controller-selected repair with the later answer withheld. The completion sequence and numbered stages below record the plans and results at the revisions they name. [What the runs establish](#evidence-index) · [Completion sequence](#completion-sequence-after-the-first-project-campaigns) · [Transfer comparison](#23p-live-revision-and-matched-transfer-results-closed) · [Set-repair probe](#23s-usable-set-repairs-and-fixed-path-scaffold-constraints-closed)

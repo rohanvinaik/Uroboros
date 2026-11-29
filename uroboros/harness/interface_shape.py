@@ -4,10 +4,11 @@ inspect_interface reads one base-class module and its one-class implementation w
 importing either. With interface_module=None the supplied class is implemented in place.
 Its signatures are bound instance-method declarations, including
 the receiver in each displayed header. Unsupported binding forms yield a refusal.
-apply_patch accepts ordinary definitions or one implementation-class wrapper. It
-preserves the module, replaces only requested definitions, checks additions against
-the stock writer's import and body policies, and compiles the result. Neither
-operation executes code or establishes a behavioral or mutation judgment.
+apply_patch accepts ordinary definitions or one implementation-class wrapper.
+fixed_headers and apply_bodies expose compiler-owned declarations and accept only
+parsed statement cells and module imports. Both patch paths preserve the module,
+check additions against the stock import and body policies, and compile the result.
+Neither executes code or establishes a behavioral or mutation judgment.
 """
 
 from __future__ import annotations
@@ -189,7 +190,7 @@ def _check_signature(offered: ast.FunctionDef, given: ast.FunctionDef, *, patch:
             a.annotation = _patch_annotation(a.annotation, b.annotation, namespaces)
     returns = _patch_annotation(offered.returns, given.returns, namespaces) if patch else offered.returns
     if ast.dump(args) != ast.dump(given.args) or _dump(returns) != _dump(given.returns):
-        raise _Refusal("signature_change", _signature(given))
+        raise _Refusal("signature_change", _signature(given), method=given.name, offered=_signature(offered))
 
 
 def _dump(node):
@@ -442,14 +443,14 @@ def _import_key(node, alias):
     return None, None, alias.name, alias.asname
 
 
-def _write_patch(raw, shape):
+def _write_patch(nodes, shape):
     existing_imports = [n for n in shape.tree.body if isinstance(n, (ast.Import, ast.ImportFrom))]
     known = {_import_key(n, a) for n in existing_imports for a in n.names}
     bound = {a.asname or a.name.split(".")[0] for n in existing_imports for a in n.names}
     bound.update({shape.target.name, *vars(builtins)})
     additions = []
     methods = {}
-    for node in _patch_nodes(raw, shape):
+    for node in nodes:
         if _doc(node):
             continue
         if isinstance(node, (ast.Import, ast.ImportFrom)):
@@ -503,10 +504,42 @@ def _write_patch(raw, shape):
     return {"outcome": "written", "code": "interface:written", "methods": list(methods), "source": source}
 
 
+def fixed_headers(interface_source, selected_source, interface_module, active=None):
+    """Enumerate compiler-owned cells, including helpers already in the implementation."""
+    shape = _shape(interface_source, selected_source, interface_module, active)
+    return {name: _signature(node) for name, node in _fixed_methods(shape).items()}
+
+
+def _fixed_methods(shape):
+    return {**{n: f for n, f in shape.public.items() if n in shape.active},
+            **{n: f for n, f in shape.current.items() if n not in shape.public}}
+
+
+def apply_bodies(interface_source, selected_source, interface_module, bodies, imports, active=None):
+    """Fill trusted header cells from parsed statements; use the ordinary atomic patch gate."""
+    try:
+        shape = _shape(interface_source, selected_source, interface_module, active)
+        fixed = _fixed_methods(shape)
+        methods = []
+        for name, statements in bodies.items():
+            if name not in fixed:
+                raise _Refusal("inactive_method", name)
+            method = copy.copy(fixed[name])
+            method.decorator_list = []
+            method.body = statements
+            methods.append(method)
+        return _write_patch([*imports, *methods], shape)
+    except _Refusal as failure:
+        return failure.result
+    except (SyntaxError, ValueError, RecursionError, UnicodeError) as error:
+        return {"outcome": "refused", "code": "interface:syntax", "detail": str(error)}
+
+
 def apply_patch(interface_source, selected_source, interface_module, raw, active=None) -> dict:
     """Compile a complete candidate atomically from code proposals and fixed public declarations."""
     try:
-        return _write_patch(raw, _shape(interface_source, selected_source, interface_module, active))
+        shape = _shape(interface_source, selected_source, interface_module, active)
+        return _write_patch(_patch_nodes(raw, shape), shape)
     except _Refusal as failure:
         return failure.result
     except (SyntaxError, ValueError, RecursionError, UnicodeError) as error:

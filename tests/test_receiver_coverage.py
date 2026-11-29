@@ -178,47 +178,71 @@ def test_real_catalog_bound_and_malformed_history_never_produce_a_partial_seat()
     assert "prepared" not in refused and "review_needed" not in refused
 
 
-def _term(name):
-    return {"ref": name}
+STATE_PROSE = '''- close(self, token) -> bool:
+  If token is currently "active", mark it "closed" and return True; else return False.
+- read(self, token) -> str:
+  Return the token's current state.
+
+read(1) returns "active"
+close(1) returns True
+read(1) returns "closed"
+close(1) returns False
+'''
+STATE_SIGNATURES = {"close": "def close(self, token) -> bool:", "read": "def read(self, token) -> str:"}
 
 
-def _lit(value):
-    return {"literal": value}
+@pytest.mark.parametrize("projection", ["Return the token's current state.",
+                                        'Return "active", "closed", or None for an unknown token.'])
+def test_current_state_guard_is_represented_only_as_exact_projection_action_pairs(projection):
+    prose = STATE_PROSE.replace("Return the token's current state.", projection)
+    result = _prepare(prose, STATE_SIGNATURES)
+    [guard] = [row for row in result["obligations"] if row["kind"] == "current_state_guard"]
+    assert guard["standing"] == "represented" and guard["scope"] == "finite_projection_and_action_returns_only"
+    assert guard["observer_sources"]["read"][0]["text"].strip() == projection
+    assert [(w["projection"], w["action"], w["branch"]) for w in guard["witnesses"]] == [
+        (0, 1, "positive"), (2, 3, "negative"),
+    ]
+    assert not _cases(result) and "review_needed" not in result
+    assert len(result["prepared"]["seated"]["probes"]) == 4
 
 
-def _action(id_, method, requires, *args, **fields):
-    return {"id": id_, "method": method, "requires": requires, "args": list(args), **fields}
+@pytest.mark.parametrize("change", [
+    lambda p: p.replace('read(1) returns "closed"', 'read(True) returns "closed"'),
+    lambda p: p.removesuffix('close(1) returns False\n'),
+    lambda p: p.replace("Return the token's current state.", "Return the token's display label."),
+    lambda p: p.replace('read(1) returns "closed"', 'read(1) returns None'),
+])
+def test_current_state_guard_without_exact_joint_evidence_remains_language_bound(change):
+    result = _prepare(change(STATE_PROSE), STATE_SIGNATURES)
+    [guard] = [row for row in result["obligations"] if row["kind"] == "current_state_guard"]
+    assert guard["standing"] == "state_guard_language_bound" and guard["witnesses"] == []
+    assert any(l["code"] == NS + "unrepresented_current_state_guard" for l in result["limits"])
+    assert not any(l["code"] == NS + "unsupported_guard" for l in result["limits"])
+    assert not _cases(result) and "review_needed" not in result
 
 
-def _draft(prose, *, roles, earlier, later, output, actions, law_lines, action_lines):
-    def refs(nums):
-        return [{"line": n, "text": prose.splitlines()[n - 1]} for n in nums]
-
-    return {
-        "contract": {
-            "format": "semantic.contract/1", "id": "following_state", "roles": roles,
-            "definitions": {"remaining": {"parameters": [earlier, later], "body": _term(later)}},
-            "obligations": [{"id": "projection", "predicate": {"op": "eq", "args": [
-                _term(output), {"call": "remaining", "args": [_term(earlier), _term(later)]},
-            ]}}],
-        },
-        "policy": {"format": "semantic.policy/1", "sites": [{
-            "id": "before_instead_of_after", "owner": "definition", "name": "remaining", "path": [],
-            "operator": "substitute_reference", "alternatives": [_term(earlier)],
-        }]},
-        "probes": [],
-        "experiments": [{"id": "joint_observation", "roles": [role for role in roles if role != output],
-                         "output": output, "actions": actions, "observe": "inspect"}],
-        "citations": {"obligations": {"projection": refs(law_lines)}, "definitions": {"remaining": refs(law_lines)},
-                      "probes": {}, "experiments": {"joint_observation": {
-                          "actions": {action: refs(lines) for action, lines in action_lines.items()},
-                      }}},
-    }
+def test_a_present_state_guard_does_not_hide_an_unsupported_argument_guard():
+    prose = STATE_PROSE.replace('- read(', '  If token is computed, return False.\n- read(')
+    result = _prepare(prose, STATE_SIGNATURES)
+    [guard] = [row for row in result["obligations"] if row["kind"] == "current_state_guard"]
+    assert guard["standing"] == "represented"
+    assert any(l["code"] == NS + "unsupported_guard" and "computed" in l["source"]["text"] for l in result["limits"])
 
 
-def _script(draft, decision="confirm"):
+def test_a_typed_state_projection_action_conflict_is_not_a_language_gap():
+    result = _prepare(STATE_PROSE.replace("close(1) returns False", "close(1) returns 0"), STATE_SIGNATURES)
+    [guard] = [row for row in result["obligations"] if row["kind"] == "current_state_guard"]
+    assert guard["standing"] == "conflict" and guard["conflicts"][0]["branch"] == "negative"
+    assert "review_needed" not in result and "prepared" not in result
+
+
+def _wire_call(method, source_lines, *args, **fields):
+    return {"method": method, "args": list(args), "source_lines": source_lines, **fields}
+
+
+def _script(witnesses, decision="confirm"):
     prompts = []
-    replies = iter([{"decision": "propose", "semantic": draft},
+    replies = iter([{"decision": "propose", "witnesses": witnesses},
                     {"decision": decision, "reason": "Scripted review of only the original brief and projection."}])
 
     def chat(_endpoint, payload, _timeout, _api):
@@ -228,53 +252,82 @@ def _script(draft, decision="confirm"):
     return prompts, chat
 
 
-def _seat(draft, prose=PROSE, signatures=SIGNATURES, *, receipt=None, decision="confirm"):
-    prompts, chat = _script(draft, decision)
+def _seat(witnesses, prose=PROSE, signatures=SIGNATURES, *, receipt=None, decision="confirm"):
+    prompts, chat = _script(witnesses, decision)
     result = authoring.seat(prose, signatures, "qwen3.5-4b", chat=chat,
                             coverage=_prepare(prose, signatures) if receipt is None else receipt)
     return result, prompts
 
 
-def _fresh_draft():
-    roles = {"before": {"sort": "int", "domain": [0]}, "after": {"sort": "int", "domain": [1]},
-             "seen": {"sort": "int", "domain": [0, 1]}, "route": {"sort": "bool", "domain": [True]}}
-    actions = [_action("inspect", "count", ["run"]),
-               _action("run", "actuate", [], _term("route"), expect={"return": True})]
-    return _draft(PROSE, roles=roles, earlier="before", later="after", output="seen", actions=actions,
-                  law_lines=[3, 4, 6], action_lines={"run": [3, 6], "inspect": [4, 6]})
+def _fresh_witnesses():
+    case = _prepare()["review_needed"]["obligations"][0]
+    return [{"case": case["id"], "required_point": 0, "observed_point": 1, "steps": [
+        _wire_call("actuate", [3, 6], True),  # literal action return is compiler-owned
+        _wire_call("count", [4, 6], expect_return=1),
+    ]}]
 
 
 def test_a_fresh_partition_can_be_seated_only_after_independent_review():
-    result, prompts = _seat(_fresh_draft())
+    result, prompts = _seat(_fresh_witnesses())
     assert result["code"] == "receiver_semantic_authoring:ready", result.get("detail")
     assert len(prompts) == 2 and result["authority"]["independence"] == "known"
-    [witness] = prompts[1]["coverage_witnesses"]
+    assert prompts[0]["protocol"] == "receiver.coverage.witness/1"
+    sheet = prompts[1]
+    assert sheet["supplied_intent"] == PROSE
+    assert sheet["frame"]["contract"]["definitions"] == {} and "authority" not in sheet["frame"]
+    [witness] = sheet["coverage_witnesses"]
     assert witness["source"]["line"] == 3
     assert witness["witnesses"][0]["terminal_point"] == 1
-    declined, prompts = _seat(_fresh_draft(), decision="dissent")
+    [origin] = sheet["witness_recipe"]["probes"].values()
+    assert sheet["witness_recipe"]["basis"] == sheet["coverage"]["basis"]
+    assert origin["contrast"]["origin"] == "public_histories" and origin["contrast"]["expected"] == 0
+    [variant] = sheet["counterfactuals"]
+    assert variant["operator"] == "substitute_reference"
+    declined, prompts = _seat(_fresh_witnesses(), decision="dissent")
     assert declined["code"] == "receiver_semantic_authoring:review_dissent"
     assert len(prompts) == 2 and "document" not in declined
 
 
-@pytest.mark.parametrize("fault", ["terminal_only", "independent_actions", "wrong_case", "wrong_citation"])
-def test_review_refuses_an_unjoined_or_uncited_case_before_second_call(fault):
-    draft = _fresh_draft()
-    inspect, run = draft["experiments"][0]["actions"]
-    if fault == "terminal_only":
-        run.pop("expect")
-    elif fault == "independent_actions":
-        inspect["requires"] = []
+@pytest.mark.parametrize(("fault", "code"), [
+    ("missing_terminal", "coverage_gap"), ("missing_join", "coverage_gap"), ("wrong_case", "coverage_gap"),
+    ("wrong_case_citation", "coverage_gap"), ("wrong_projection_citation", "coverage_gap"),
+    ("same_prediction", "no_grounded_alternative"), ("wrong_rival_sort", "no_grounded_alternative"),
+    ("unasserted_contrast", "no_grounded_alternative"), ("conflicting_literal", "history_conflict"),
+    ("non_scalar", "unsupported_terminal"), ("duplicate_keyword", "duplicate_keyword"),
+    ("ill_bound", "public_operation"),
+])
+def test_without_a_grounded_typed_join_no_reviewer_can_seat_the_case(fault, code):
+    witnesses = _fresh_witnesses()
+    [witness] = witnesses
+    run, inspect = witness["steps"]
+    if fault == "missing_terminal":
+        del inspect["expect_return"]
+    elif fault == "missing_join":
+        witness["steps"].insert(1, _wire_call("count", [4, 6]))
+        witness["observed_point"] = 2
     elif fault == "wrong_case":
-        run["args"] = [_lit(1)]
-        run["expect"] = {"return": False}
-        draft["contract"]["definitions"]["remaining"]["body"] = _term("before")
-        draft["policy"]["sites"][0]["alternatives"] = [_term("after")]
-    else:
-        draft["citations"]["experiments"]["joint_observation"]["actions"]["run"][0] = {
-            "line": 2, "text": PROSE.splitlines()[1],
-        }
-    result, prompts = _seat(draft)
-    assert result["code"] == "receiver_semantic_authoring:coverage_gap", result.get("detail")
+        run.update(args=[1], expect_return=False)
+    elif fault == "wrong_case_citation":
+        run["source_lines"] = [2]
+    elif fault == "wrong_projection_citation":
+        inspect["source_lines"] = [2]
+    elif fault == "same_prediction":
+        inspect["expect_return"] = 0
+    elif fault == "wrong_rival_sort":
+        inspect["expect_return"] = True
+    elif fault == "unasserted_contrast":
+        witness.update(contrast_point=0, required_point=1, observed_point=2)
+        witness["steps"].insert(0, _wire_call("count", [4, 6]))
+    elif fault == "conflicting_literal":
+        run["expect_return"] = 1
+    elif fault == "non_scalar":
+        inspect["expect_return"] = [1]
+    elif fault == "duplicate_keyword":
+        run["kwargs"] = [{"name": "route", "value": True}, {"name": "route", "value": 1}]
+    elif fault == "ill_bound":
+        run.update(args=[], kwargs=[{"name": "route", "value": True}])
+    result, prompts = _seat(witnesses)
+    assert result["code"] == "receiver_semantic_authoring:" + code, result.get("detail")
     assert len(prompts) == 1 and "document" not in result
 
 
@@ -282,13 +335,13 @@ def test_context_cannot_fabricate_a_case_or_ignore_a_structured_literal():
     receipt = _prepare()
     altered = deepcopy(receipt)
     altered["review_needed"]["obligations"][0]["case"] = 1
-    result, prompts = _seat(_fresh_draft(), receipt=altered)
+    result, prompts = _seat(_fresh_witnesses(), receipt=altered)
     assert result["code"] == "receiver_semantic_authoring:coverage_basis" and not prompts
 
     quote_only = {"steps": [_call("actuate", True), _call("count", expected=5)]}
     receipt = _prepare(histories=[quote_only])
     assert receipt["review_needed"]["obligations"][0]["case"] is True
-    result, prompts = _seat(_fresh_draft(), receipt=receipt)
+    result, prompts = _seat(_fresh_witnesses(), receipt=receipt)
     assert result["code"] == "receiver_semantic_authoring:history_conflict" and len(prompts) == 1
 
 
@@ -312,7 +365,7 @@ def test_ordinary_build_checks_both_reviewed_outcomes_without_an_opt_in_flag(tmp
         return self.total
 """)
     out = tmp_path / "run"
-    prompts, author_chat = _script(_fresh_draft())
+    prompts, author_chat = _script(_fresh_witnesses())
     writer = []
 
     def chat(endpoint, payload, timeout, api):
@@ -360,19 +413,19 @@ def test_public_order_book_brief_seats_a_prospective_fill_and_quote_history():
         ["b1", "s2", 98, 3], ["b1", "s1", 100, 3],
     ]
 
-    roles = {"top": {"sort": "int", "domain": [18]}, "next": {"sort": "int", "domain": [17]},
-             "quote": {"sort": "int", "domain": [17, 18]}, "incoming": {"sort": "side", "domain": ["sell"]}}
-    fills = {"return": [["H", "S", 18, 2], ["L", "S", 17, 1]]}
-    actions = [
-        _action("inspect", "best_bid", ["sweep"]),
-        _action("sweep", "add_order", ["higher"], _lit("S"), _term("incoming"), _term("next"), _lit(3), expect=fills),
-        _action("higher", "add_order", ["lower"], _lit("H"), _lit("buy"), _term("top"), _lit(2)),
-        _action("lower", "add_order", [], _lit("L"), _lit("buy"), _term("next"), _lit(4)),
-    ]
-    draft = _draft(prose, roles=roles, earlier="top", later="next", output="quote", actions=actions,
-                   law_lines=[8, 9, 10, 14], action_lines={"lower": [5, 10], "higher": [5, 10],
-                                                           "sweep": [5, 8, 9, 10], "inspect": [14]})
-    reviewed, prompts = _seat(draft, prose, signatures, receipt=receipt)
+    fills = [["H", "S", 18, 2], ["L", "S", 17, 1]]
+    witnesses = [{"case": sell["id"], "contrast_point": 2, "required_point": 3, "observed_point": 4, "steps": [
+        _wire_call("add_order", [5, 10], "L", "buy", 17, 4),
+        _wire_call("add_order", [5, 10], "H", "buy", 18, 2),
+        _wire_call("best_bid", [14], expect_return=18),
+        _wire_call("add_order", [5, 8, 9, 10], "S", "sell", 17, 3, expect_return=fills),
+        _wire_call("best_bid", [14], expect_return=17),
+    ]}]
+    reviewed, prompts = _seat(witnesses, prose, signatures, receipt=receipt)
+    no_return = deepcopy(witnesses)
+    del no_return[0]["steps"][3]["expect_return"]
+    refused, requests = _seat(no_return, prose, signatures, receipt=receipt)
+    assert refused["code"] == "receiver_semantic_authoring:coverage_gap" and len(requests) == 1
     assert reviewed["code"] == "receiver_semantic_authoring:ready", reviewed.get("detail")
     assert len(prompts) == 2 and reviewed["authority"]["independence"] == "known"
     prepared = receiver_semantic.prepare(reviewed["document"], signatures)
@@ -383,5 +436,8 @@ def test_public_order_book_brief_seats_a_prospective_fill_and_quote_history():
     assert lowered["code"] == receiver_semantic.HISTORY
     assert lowered["semantics"]["histories"][:-1] == semantics["histories"]
     steps = lowered["semantics"]["histories"][-1]["steps"]
-    assert [step["args"] for step in steps] == [["L", "buy", 17, 4], ["H", "buy", 18, 2], ["S", "sell", 17, 3], []]
-    assert steps[-2]["expect"] == fills and steps[-1]["expect"] == {"return": 17}
+    assert [step["args"] for step in steps] == [["L", "buy", 17, 4], ["H", "buy", 18, 2], [], ["S", "sell", 17, 3], []]
+    assert steps[2]["expect"] == {"return": 18}
+    assert steps[-2]["expect"] == {"return": fills} and steps[-1]["expect"] == {"return": 17}
+    [origin] = reviewed["witness_recipe"]["probes"].values()
+    assert origin["contrast"]["origin"] == "proposed_prefix" and origin["contrast"]["point"] == 2

@@ -131,6 +131,34 @@ def _run(name, flags, target, scratch):
         return _empty("incomplete", "tool_io")
 
 
+def undefined_reference(receipt, source, filename, site, *, support):
+    """Match only an analyzer's actual undefined-reference report at the runtime token."""
+    if (receipt.get("source_sha256") != hashlib.sha256(source.encode()).hexdigest()
+            or receipt.get("support_sha256") != support):
+        return []
+    try:
+        line = site["line"]
+        if line < 1 or site["end_line"] != line:
+            return []
+        text = source.splitlines()[line - 1].encode()
+        start = {"line": line, "column": len(text[:site["column"]].decode()) + 1}
+        end = {"line": line, "column": len(text[:site["end_column"]].decode()) + 1}
+        if text[site["column"]:site["end_column"]].decode() != site["name"]:
+            return []
+    except (IndexError, KeyError, TypeError, UnicodeError):
+        return []
+    matches = []
+    for tool, code in (("ruff", "F821"), ("ty", "unresolved-reference")):
+        report = receipt.get("tools", {}).get(tool, {})
+        if report.get("standing") != "findings" or not report.get("version"):
+            continue
+        for finding in report["findings"]:
+            if (finding["code"] == code and finding["path"] == filename
+                    and finding["start"] == start and finding["end"] == end):
+                matches.append({"tool": tool, "version": report["version"], **finding})
+    return matches
+
+
 def observe(path, *, support_paths=()):
     """Return per-instrument findings for one source under the recorded basic rules."""
     version = f"{sys.version_info.major}.{sys.version_info.minor}"

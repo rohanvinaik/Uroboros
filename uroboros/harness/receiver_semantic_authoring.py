@@ -4,11 +4,11 @@
 ``document`` for ``receiver_semantic.prepare`` or a named refusal without a document.
 Both retain the local ``calls``. The opt-in proposal still uses ``semantic_json``.
 Ordinary builds pass the entire ``receiver_coverage.prepare`` result only when it
-requests source-linked review, and use a structured ``semantic`` proposal on the
-wire. Both compile and independently review the same frame. In the coverage
-route each requested case must have a grounded,
-separating public execution; a compound case asserts the returned effect, then
-observes the derived following state in the SAME history. Existing histories are
+requests source-linked review. The closed witness wire and compiler-owned frame
+assembly are documented in ``receiver_coverage_recipe``. Both routes compile
+and independently review a finite frame against the original requirement. In
+the coverage route each requested case has a separating public execution; a
+compound case asserts both outcomes on the same history. Existing histories are
 protected. The context and a successful compile do not confer authority; only
 independent review can confirm the new frame. No implementation is consulted.
 """
@@ -23,10 +23,10 @@ from . import (
     contract,
     premises,
     receiver_coverage,
+    receiver_coverage_recipe,
     receiver_semantic,
     semantic_contract,
     semantic_questions,
-    semantic_synthesis,
     state_binding_authoring,
     state_contract,
     state_proposal,
@@ -44,29 +44,6 @@ _PROPOSE = {
     ],
 }
 
-# Constrain the wire envelopes, not the term language. The compiler and citation
-# checks still own the contents of open catalogs and ordered records.
-_MAP = {"type": "object", "additionalProperties": True}
-_ROWS = {"type": "array", "items": _MAP}
-_COVERAGE_FRAME = {
-    "type": "object",
-    "required": ["contract", "policy", "probes", "citations"],
-    "additionalProperties": False,
-    "properties": {
-        "contract": state_proposal._object({
-            "format": {"enum": ["semantic.contract/1"]}, "id": {"type": "string"},
-            "roles": _MAP, "definitions": _MAP, "obligations": _ROWS,
-        }),
-        "policy": state_proposal._object({"format": {"enum": ["semantic.policy/1"]}, "sites": _ROWS}),
-        "probes": _ROWS,
-        "citations": state_proposal._object({"obligations": _MAP, "definitions": _MAP, "probes": _MAP, "experiments": _MAP}),
-        "experiments": _ROWS,
-    },
-}
-_COVERAGE_PROPOSE = {"anyOf": [
-    state_proposal._object({"decision": {"enum": ["propose"]}, "semantic": _COVERAGE_FRAME}),
-    _ABSTAIN,
-]}
 _INTRO = (
     "Propose a scoped relation linking the supplied receiver's public calls, state roles at\n"
     "named events, allowed effects and their observations. "
@@ -318,11 +295,10 @@ def _review_context(prose, signatures, coverage):
     return rebuilt["review_needed"]
 
 
-def _review_witnesses(context, histories, methods, frame, citations, validated):
-    """Require each uncovered case to be observable and cited before calling review."""
-    from ..semantics.relational_contract import _prepare
-
-    _, language = _prepare(validated["contract"])
+def _review_witnesses(context, histories, methods, recipe, plan):
+    """Join compiler-lowered judgments back to the exact cited recipe occurrences."""
+    origins = recipe["probes"]
+    comparisons = {row["probe"]: row for row in plan["comparisons"]}
     linked = []
     for case in context["obligations"]:
         line = case["source"]["line"]
@@ -330,42 +306,23 @@ def _review_witnesses(context, histories, methods, frame, citations, validated):
         for probe, history, separates in histories:
             points, conflicts = receiver_coverage._case_points(case, [history], methods)
             _require(not conflicts, "history_conflict", f"Proposal contradicts the stated return at line {line}")
-            if not separates:
+            pid = probe["id"]
+            origin = origins[pid]
+            if origin["case"] != case["id"] or not separates:
                 continue
-            if not any(language.names[probe["output"]] in term.free
-                       and any(ref["line"] == line for ref in citations["obligations"][name])
-                       for name, term in language.obligations):
-                continue
-            for point in points:
-                end = point["point"]
-                if end != probe["execution"]["point"]:
-                    continue
-                if line not in _cited_lines(frame, citations, probe, point["action"]):
-                    continue
-                if "following_state" in case["channels"]:
-                    observer = history["steps"][end]["method"]
-                    observer_lines = {s["line"] for s in case["observer_sources"][observer]}
-                    if not observer_lines & _cited_lines(frame, citations, probe, end):
-                        continue
-                witnesses.append({"probe": probe["id"], "separates": separates,
-                                  "action_point": point["action"], "terminal_point": end})
+            end, action = origin["observed_point"], origin["required_point"]
+            _require(any(p["action"] == action and p["point"] == end and p["prefix"] == origin["prefix"]
+                         for p in points), "coverage_gap", "Compiler did not retain the joined public prefix")
+            row = comparisons[pid]
+            _require(semantic_contract._wire(row["target"]) == semantic_contract._wire([origin["expected"]])
+                     and any(semantic_contract._wire(row["rivals"][name])
+                             == semantic_contract._wire([origin["contrast"]["expected"]]) for name in separates),
+                     "insufficient_evidence", "Compiler did not retain the grounded target and rival predictions")
+            witnesses.append({"probe": pid, "separates": separates, "action_point": action, "terminal_point": end})
         _require(bool(witnesses), "coverage_gap",
                  f"No source-linked separating history asserting {case['channels']} together for line {line}")
         linked.append({"obligation": case["id"], "source": case["source"], "witnesses": witnesses})
     return linked
-
-
-def _cited_lines(frame, citations, probe, point):
-    refs = citations["probes"].get(probe["id"])
-    if refs is None:
-        experiment_id = probe["id"].rsplit(":", 1)[0]
-        refs = citations["experiments"][experiment_id]["actions"]
-        # Match the action occurrence in the checked topological closure, not
-        # any other action in the graph that happens to cite this case.
-        experiment = next(item for item in frame["experiments"] if item["id"] == experiment_id)
-        ordered = semantic_synthesis.observed_actions(experiment)
-        refs = refs[ordered[point]["id"]]
-    return {ref["line"] for ref in refs}
 
 
 def _compiler_code(code):
@@ -397,24 +354,15 @@ def seat(prose, signatures, model_key, *, chat=None, coverage=None):
         _require(any(not name.startswith("_") for name in methods), "declarations", "No public receiver methods")
         lines = prose.splitlines()
         context = _review_context(prose, signatures, coverage) if coverage is not None else None
-        schema, form = (
-            (_PROPOSE, "Return semantic_json as one strict\nJSON object") if context is None
-            else (_COVERAGE_PROPOSE, "Return the frame in semantic as a JSON object, not a string")
-        )
+        schema = _PROPOSE if context is None else receiver_coverage_recipe.form(context, signatures, len(lines))
         prompt = {
-            "instructions": _INTRO + form + _GRAMMAR,
+            "instructions": (_INTRO + "Return semantic_json as one strict\nJSON object" + _GRAMMAR
+                             if context is None else receiver_coverage_recipe.INSTRUCTIONS),
             "supplied_lines": [{"line": n, "text": line} for n, line in enumerate(lines, 1)],
             "declared_methods": signatures,
         }
         if context is not None:
-            prompt["instructions"] += (
-                "\nAddress each requested uncovered case; do not repeat a covered case instead. "
-                "Cite the case on the corresponding action and the relation predicting the output. "
-                "For a compound observation, the case action has an exact prior return expectation "
-                "and the following state call depends on that action, immediately after it. "
-                "Use one history, not independent probes for the two outcomes. The grounded terminal "
-                "outcome must separate an alternative. Protect all supplied history specifications."
-            )
+            prompt["protocol"] = receiver_coverage_recipe.PROTOCOL
             prompt["coverage"] = context
         author = _call(calls, model_key, "receiver_semantic_propose", prompt, schema, chat)
         authority["author"] = author["identity"]
@@ -423,7 +371,12 @@ def seat(prose, signatures, model_key, *, chat=None, coverage=None):
             authority["standing"] = "author_abstained"
             return refused("author_abstained", answer["reason"])
         authority["standing"] = "unconfirmed_model_proposal"
-        proposal = state_binding_authoring.load_json(answer["semantic_json"]) if context is None else answer["semantic"]
+        recipe = None
+        if context is None:
+            proposal = state_binding_authoring.load_json(answer["semantic_json"])
+        else:
+            proposal, recipe = receiver_coverage_recipe.assemble(answer["witnesses"], context, lines, methods)
+            evidence["witness_recipe"] = recipe
         frame = _draft(proposal, lines)
         citations = proposal["citations"]
         evidence["source"] = {"sha256": hashlib.sha256(prose.encode()).hexdigest(), "citations": citations}
@@ -451,7 +404,7 @@ def seat(prose, signatures, model_key, *, chat=None, coverage=None):
         if context is not None:
             evidence["coverage"] = {
                 "basis": context["basis"],
-                "witnesses": _review_witnesses(context, predictions, methods, frame, citations, seated["validated"]),
+                "witnesses": _review_witnesses(context, predictions, methods, recipe, plan),
             }
         sheet = {
             "instructions": (
@@ -478,10 +431,13 @@ def seat(prose, signatures, model_key, *, chat=None, coverage=None):
         if context is not None:
             sheet["coverage"] = context
             sheet["coverage_witnesses"] = evidence["coverage"]["witnesses"]
+            sheet["witness_recipe"] = recipe
             sheet["instructions"] += (
                 " Independently check that each uncovered case is actually exercised, and that the same "
                 "case action's returned effect and the following state are both correct on that prefix. "
-                "A correct terminal projection alone does not establish the coverage obligation."
+                "A correct terminal projection alone does not establish the coverage obligation. "
+                "Independently verify both event predictions and which prefix supplies each value; "
+                "the rival is a counterfactual substitution, not an alternative intended result."
             )
         authority["sheet_sha256"] = hashlib.sha256(json.dumps(sheet, ensure_ascii=False).encode()).hexdigest()
         reviewing = True
@@ -503,7 +459,7 @@ def seat(prose, signatures, model_key, *, chat=None, coverage=None):
     except state_proposal._CallFailed as error:
         code, detail = error.args
         return refused(("review_" if reviewing else "author_") + code if code == "identity" else code, detail)
-    except _Refusal as error:
+    except (_Refusal, receiver_coverage_recipe.Refusal) as error:
         return refused(error.code, str(error))
     except state_contract._Refused as error:
         evidence["cause"] = error.code

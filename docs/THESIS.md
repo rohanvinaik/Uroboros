@@ -132,6 +132,14 @@ what would make them observable. It can compute a teaching cover over a
 declared finite family and expose its bounds. Evidence of missing
 representation stays distinct from uncertainty among represented alternatives.
 
+Two histories can agree up to the moment an object leaves and reenters a
+ranked collection. The object has the same identity and priority afterward,
+and its current entry can occupy a different position. A public choice at
+that point separates rank based on first entry from rank based on reentry.
+The contract can settle which event supplies the rank without choosing a
+data structure. A source-bound construction still needs evidence that its
+proposed edit realizes that role and preserves the other obligations.
+
 ## Four relations that must stay explicit
 
 | Relation | What it answers |
