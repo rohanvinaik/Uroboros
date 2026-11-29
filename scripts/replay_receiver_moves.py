@@ -100,7 +100,9 @@ def _relocate_request(payload, run):
 
 
 def replay_case(case, corpus, out):
-    from uroboros.harness import build
+    from unittest.mock import patch
+
+    from uroboros.harness import build, interface_build
 
     root = Path(corpus) / case["run"]
     cutoff = case["cutoff"]
@@ -127,7 +129,9 @@ def replay_case(case, corpus, out):
         raise TimeoutError(STOP)
 
     dest = Path(out) / case["id"]
-    returned = build.build(spec, str(dest), "qwen3.5-4b", chat=chat, interface_attempts=cutoff + 1)
+    # These archived text replies are bound to the historical protocol.
+    with patch.object(interface_build, "run", interface_build.run_archived):
+        returned = build.build(spec, str(dest), "qwen3.5-4b", chat=chat, interface_attempts=cutoff + 1)
     new_req = captured.get("payload")
     receipt = returned if isinstance(returned, dict) else {}
     residuals = [r for r in receipt.get("residuals") or [] if isinstance(r, dict)]

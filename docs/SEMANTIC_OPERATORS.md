@@ -269,7 +269,7 @@ inspectable.
 
 ### Wire contract
 
-The existing `build` receiver path accepts optional `interface.state_bindings`, format `uroboros.state-bindings/1`. Prose builds can explicitly request a typed proposal and independent review in the same format. Framed input can supply attributed authored bindings. Existing builds without either input keep their established behavior and request format.
+The existing `build` receiver path accepts optional `interface.state_bindings`, format `uroboros.state-bindings/1`. Prose builds can explicitly request a typed proposal and independent review in the same format. Framed input can supply attributed authored bindings. With or without bindings, receiver construction uses typed AST slots. A checked runtime/static lookup join may restrict the slot to a single expression, without authorizing a particular semantic value. A new lookup can extend an exact checked trial; this does not record a discharged behavioral obligation.
 
 - The object has `format` and `histories`. Each history has `id`, optional literal `construct`, `cases` (a nonempty list of maps from variable identifiers to typed JSON values), and ordered `steps`. A step has `id`, declared public `method`, argument terms in `args` and `kwargs`, 1-based `source_lines`, optional `bindings`, and optional `expect` (`{"return": TERM}` or `{"raises": NAME}`).
 - A binding is `{"id": NAME, "subject": TEXT, "phase": "before" | "after", "value": TERM, "source_lines": [...]}`. Its enclosing step is the event. Arguments and expected returns can refer to previous events and the step's before bindings. After bindings are available to later steps. A binding's subject identifies its semantic role for evidence and rendering.

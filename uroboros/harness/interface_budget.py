@@ -1,5 +1,8 @@
 """Reserve a receiver writer's output against measurements of its own reply form.
 
+AST forms count the actual schema in context cost and have no text calibration.
+They use the profile's uncalibrated allowance, floor, headroom and retry policy.
+
 score() counts original declarations, supplied test AST, editable headers and
 grounded calls before code generation. It excludes candidate bodies and repair
 feedback. plan() sizes the assembled prompt separately. Finite receiver point-fault
@@ -23,6 +26,9 @@ BASIS = "receiver-contract-structure-v1"
 OPEN_CLASS = "receiver:open-class-source-v1"
 SINGLE_BODY = "receiver:single-body-v1"
 GROUP_BODY = "receiver:scoped-method-bodies-v1"
+AST_INITIAL = "receiver:initial-ast-v1"
+AST_BODIES = "receiver:scoped-ast-v1"
+AST_SITE = "receiver:site-expression-ast-v1"
 _HTTP_SECONDS = 420
 
 
@@ -163,11 +169,14 @@ def plan(
             "why": "receiver_histories:no_admissible_program_reference",
         },
     }
+    typed = form in (AST_INITIAL, AST_BODIES, AST_SITE)
+    scoped = form in (GROUP_BODY, AST_INITIAL, AST_BODIES, AST_SITE)
     if (
-        form not in (OPEN_CLASS, SINGLE_BODY, GROUP_BODY)
+        form not in (OPEN_CLASS, SINGLE_BODY, GROUP_BODY, AST_INITIAL, AST_BODIES, AST_SITE)
         or (form == OPEN_CLASS and schema is not None)
+        or (typed and (schema is None or not scope))
         or (form == GROUP_BODY and (method is not None or not scope))
-        or (form != GROUP_BODY and scope is not None)
+        or (not scoped and scope is not None)
         or type(thinking) is not bool
         or (
             minimum_reply is not None
@@ -181,8 +190,9 @@ def plan(
         return {**report, "code": "interface:budget_score", "detail": str(error)}
     api = model.resolve_api(profile.get("api", ""))
     sized_messages = list(messages)
+    schema_text = json.dumps(schema, ensure_ascii=True) if schema is not None else ""
     if schema is not None:
-        sized_messages.append({"content": json.dumps(schema, ensure_ascii=True)})
+        sized_messages.append({"content": schema_text})
     prompt_chars = sum(len(m["content"]) for m in sized_messages)
     prompt_bytes = sum(
         len(m["content"].encode("utf-8", errors="surrogatepass"))
@@ -195,7 +205,7 @@ def plan(
         if DATA["basis"] == BASIS and DATA["api"] == api
         else {}
     )
-    rows = group.get(form, [])
+    rows = [] if typed else group.get(form, [])
     measured = (
         receiver_sigma
         if receiver_sigma is not None
@@ -277,6 +287,10 @@ def plan(
     )
     if scope is not None:
         report["write_budget"]["scope_methods"] = list(scope)
+    if typed:
+        report["write_budget"].update(
+            schema=schema, schema_bytes=len(schema_text), standing="uncalibrated_ast_profile",
+        )
     if routing["move"] == "decompose":
         return {**report, "outcome": "decompose", "code": "interface:decompose"}
     reservation = report["write_budget"]
@@ -386,6 +400,7 @@ def plan(
     if context and not isinstance(context["num_ctx"], int):
         return {
             **report,
+            **({"outcome": "decompose"} if form == AST_INITIAL else {}),
             "code": "interface:context_budget",
             "detail": context["num_ctx"],
         }
@@ -396,6 +411,7 @@ def plan(
     ):
         return {
             **report,
+            **({"outcome": "decompose"} if form == AST_INITIAL else {}),
             "code": "interface:context_budget",
             "detail": "context_over_capacity",
         }

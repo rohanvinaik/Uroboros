@@ -6,7 +6,7 @@ Its signatures are bound instance-method declarations, including
 the receiver in each displayed header. Unsupported binding forms yield a refusal.
 apply_patch accepts ordinary definitions or one implementation-class wrapper.
 fixed_headers and apply_bodies expose compiler-owned declarations and accept only
-parsed statement cells and module imports. Both patch paths preserve the module,
+AST statement cells, module imports and optional new typed class helpers. Both patch paths preserve the module,
 check additions against the stock import and body policies, and compile the result.
 Neither executes code or establishes a behavioral or mutation judgment.
 """
@@ -443,7 +443,35 @@ def _import_key(node, alias):
     return None, None, alias.name, alias.asname
 
 
-def _write_patch(nodes, shape):
+def _compile_with_sites(tree, methods, cells):
+    """Compile before rendering; temporary locations identify syntax faults in fresh body nodes."""
+    first = 1 + max((getattr(node, "end_lineno", 0) or 0 for node in ast.walk(tree)), default=0)
+    sites = {}
+
+    def visit(value, path, method, cell):
+        if isinstance(value, list):
+            for index, child in enumerate(value):
+                visit(child, f"{path}[{index}]", method, cell)
+        elif isinstance(value, ast.AST):
+            if "lineno" in value._attributes and not hasattr(value, "lineno"):
+                line = first + len(sites)
+                value.lineno = value.end_lineno = line
+                value.col_offset, value.end_col_offset = 0, 1
+                sites[line] = {"method": method, "cell": cell, "path": path, "category": type(value).__name__}
+            for field, child in ast.iter_fields(value):
+                visit(child, f"{path}.{field}", method, cell)
+
+    for method, cell in cells.items():
+        visit(methods[method].body, cell, method, cell)
+    try:
+        compile(ast.fix_missing_locations(tree), "<candidate>", "exec", dont_inherit=True)
+    except SyntaxError as error:
+        if site := sites.get(error.lineno):
+            raise _Refusal("syntax", error.msg, site=site) from None
+        raise
+
+
+def _write_patch(nodes, shape, *, cells=None):
     existing_imports = [n for n in shape.tree.body if isinstance(n, (ast.Import, ast.ImportFrom))]
     known = {_import_key(n, a) for n in existing_imports for a in n.names}
     bound = {a.asname or a.name.split(".")[0] for n in existing_imports for a in n.names}
@@ -497,8 +525,11 @@ def _write_patch(nodes, shape):
             shape.target.body[shape.target.body.index(shape.current[name])] = fn
         else:
             shape.target.body.append(fn)
-    tree = ast.fix_missing_locations(shape.tree)
-    compile(tree, "<candidate>", "exec", dont_inherit=True)
+    tree = shape.tree
+    if cells:
+        _compile_with_sites(tree, methods, cells)
+    else:
+        compile(ast.fix_missing_locations(tree), "<candidate>", "exec", dont_inherit=True)
     source = ast.unparse(tree) + "\n"
     compile(source, "<candidate>", "exec", dont_inherit=True)
     return {"outcome": "written", "code": "interface:written", "methods": list(methods), "source": source}
@@ -515,8 +546,9 @@ def _fixed_methods(shape):
             **{n: f for n, f in shape.current.items() if n not in shape.public}}
 
 
-def apply_bodies(interface_source, selected_source, interface_module, bodies, imports, active=None):
-    """Fill trusted header cells from parsed statements; use the ordinary atomic patch gate."""
+def apply_bodies(interface_source, selected_source, interface_module, bodies, imports, active=None, *, helpers=(),
+                 diagnostic_cells=False):
+    """Fill trusted headers from ASTs; optional new typed helpers share the atomic gate."""
     try:
         shape = _shape(interface_source, selected_source, interface_module, active)
         fixed = _fixed_methods(shape)
@@ -528,10 +560,15 @@ def apply_bodies(interface_source, selected_source, interface_module, bodies, im
             method.decorator_list = []
             method.body = statements
             methods.append(method)
-        return _write_patch([*imports, *methods], shape)
+        for helper in helpers:
+            if not isinstance(helper, ast.FunctionDef) or helper.name in shape.public or helper.name in shape.current:
+                raise _Refusal("helper_name", getattr(helper, "name", type(helper).__name__))
+        cells = ({**{name: f"$.bodies.{name}" for name in bodies},
+                  **{fn.name: f"$.helpers[{i}].body" for i, fn in enumerate(helpers)}} if diagnostic_cells else None)
+        return _write_patch([*imports, *methods, *helpers], shape, cells=cells)
     except _Refusal as failure:
         return failure.result
-    except (SyntaxError, ValueError, RecursionError, UnicodeError) as error:
+    except (SyntaxError, TypeError, ValueError, RecursionError, UnicodeError) as error:
         return {"outcome": "refused", "code": "interface:syntax", "detail": str(error)}
 
 

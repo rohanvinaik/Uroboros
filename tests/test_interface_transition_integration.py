@@ -67,7 +67,7 @@ UNOBSERVED = """
 """
 
 
-def _run(out, *edits, extra_tests="", extra_methods=""):
+def _run(out, encode, *edits, extra_tests="", extra_methods=""):
     if detective.sandbox_state() != "sandboxed":
         pytest.skip("requires the candidate sandbox")
     starter = STARTER + extra_methods
@@ -90,7 +90,8 @@ def _run(out, *edits, extra_tests="", extra_methods=""):
 
     def writer(endpoint, payload, timeout, api):
         calls.append(payload)
-        return edits[len(calls) - 1], {}
+        assert "bodies" in payload["format"]["properties"]
+        return encode(edits[len(calls) - 1])
 
     result = build.build(
         spec, out, "qwen3.5-4b", chat=writer, interface_attempts=len(edits)
@@ -120,9 +121,9 @@ def _assert_kept_starter(result, out):
     )
 
 
-def test_checked_proper_subset_preserves_label_and_accumulates_messages(tmp_path):
+def test_checked_proper_subset_preserves_label_and_accumulates_messages(tmp_path, typed_receiver_reply):
     out = tmp_path / "run"
-    result, _ = _run(out, MIXED_EDIT)
+    result, _ = _run(out, typed_receiver_reply, MIXED_EDIT)
     baseline = _observe(out / "baseline")
     attempted = _observe(out / "attempt_01" / "candidate")
     assert _passed(attempted) - _passed(baseline)
@@ -145,10 +146,10 @@ def test_checked_proper_subset_preserves_label_and_accumulates_messages(tmp_path
     assert "return self.waiting" in source
 
 
-def test_regression_without_any_gain_keeps_the_starter(tmp_path):
+def test_regression_without_any_gain_keeps_the_starter(tmp_path, typed_receiver_reply):
     out = tmp_path / "run"
     result, _ = _run(
-        out,
+        out, typed_receiver_reply,
         'def label(self): return "broken"\ndef enqueue(self, message): return None',
     )
     original = _passed(_observe(out / "baseline"))
@@ -157,18 +158,18 @@ def test_regression_without_any_gain_keeps_the_starter(tmp_path):
     _assert_kept_starter(result, out)
 
 
-def test_changed_inventory_cannot_seed_subset_selection(tmp_path):
+def test_changed_inventory_cannot_seed_subset_selection(tmp_path, typed_receiver_reply):
     out = tmp_path / "run"
-    result, _ = _run(out, MIXED_EDIT, extra_tests=INVENTORY_CHANGE)
+    result, _ = _run(out, typed_receiver_reply, MIXED_EDIT, extra_tests=INVENTORY_CHANGE)
     baseline = _observe(out / "baseline")
     attempted = _observe(out / "attempt_01" / "candidate")
     assert set(attempted["test_inventory"]) < set(baseline["test_inventory"])
     _assert_kept_starter(result, out)
 
 
-def test_unobserved_test_cannot_be_learned_as_a_behavioral_loss(tmp_path):
+def test_unobserved_test_cannot_be_learned_as_a_behavioral_loss(tmp_path, typed_receiver_reply):
     out = tmp_path / "run"
-    result, _ = _run(out, MIXED_EDIT, extra_tests=UNOBSERVED)
+    result, _ = _run(out, typed_receiver_reply, MIXED_EDIT, extra_tests=UNOBSERVED)
     baseline = _observe(out / "baseline")
     attempted = _observe(out / "attempt_01" / "candidate")
     assert attempted["test_inventory"] == baseline["test_inventory"]
@@ -187,7 +188,7 @@ def test_unobserved_test_cannot_be_learned_as_a_behavioral_loss(tmp_path):
     assert unknown not in {change["id"] for change in transition["changes"]}
 
 
-def test_next_writer_starts_from_the_checked_subset(tmp_path):
+def test_next_writer_starts_from_the_checked_subset(tmp_path, typed_receiver_reply):
     extra_methods = """
     def next_message(self):
         return ""
@@ -207,7 +208,7 @@ def next_message(self):
 """
     out = tmp_path / "run"
     result, calls = _run(
-        out, MIXED_EDIT, finish, extra_tests=extra_tests, extra_methods=extra_methods
+        out, typed_receiver_reply, MIXED_EDIT, finish, extra_tests=extra_tests, extra_methods=extra_methods
     )
 
     assert result["outcome"] == "checked_histories", result
@@ -229,7 +230,7 @@ def next_message(self):
     )
 
 
-def test_repeated_inquiry_reuses_exact_probes_on_same_incumbent(tmp_path):
+def test_repeated_inquiry_reuses_exact_probes_on_same_incumbent(tmp_path, typed_receiver_reply):
     mixed = """def enqueue(self, message):
     self.waiting += 1
 
@@ -237,7 +238,7 @@ def pending(self):
     return self.waiting if self.waiting else -1
 """
     out = tmp_path / "run"
-    result, _ = _run(out, mixed, mixed)
+    result, _ = _run(out, typed_receiver_reply, mixed, mixed)
 
     assert result["outcome"] == "refused", result
     assert "selected" not in result
@@ -261,7 +262,7 @@ def pending(self):
     }
 
 
-def test_skipped_previously_passing_test_routes_to_measurement(tmp_path):
+def test_skipped_previously_passing_test_routes_to_measurement(tmp_path, typed_receiver_reply):
     extra_tests = """
 
 class ExtraTests(unittest.TestCase):
@@ -279,7 +280,7 @@ def pending(self):
     return self.waiting
 """
     out = tmp_path / "out"
-    result, calls = _run(out, edit, edit, extra_tests=extra_tests)
+    result, calls = _run(out, typed_receiver_reply, edit, edit, extra_tests=extra_tests)
 
     assert result["outcome"] == "refused"
     assert "selected" not in result

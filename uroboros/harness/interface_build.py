@@ -3,6 +3,8 @@
 run owns the pre-code contract, baseline, bounded writer requests, fresh checks
 and selection. A checked_histories receipt covers the exact recorded histories
 and supplied tests. It carries neither mutation standing nor Git placement.
+Routing plans may be absent; production requests always have a receiver AST
+wire plan. run_archived is an explicit offline entry for historical text traces.
 """
 
 from __future__ import annotations
@@ -25,6 +27,7 @@ from . import (
     interface_shape,
     interface_transition,
     model,
+    receiver_ast,
     receiver_inquiry,
     receiver_output,
     receiver_repair_move,
@@ -580,7 +583,7 @@ def _binding_projection(binding):
     )
 
 
-def _message(spec, shape, semantics, source, feedback):
+def _message(spec, shape, semantics, source, feedback, *, archival=False):
     sig = "\n".join(shape["signatures"].values())
     obligations = []
     for history in semantics["histories"]:
@@ -609,7 +612,7 @@ def _message(spec, shape, semantics, source, feedback):
                 "including __init__ if needed. You may define helper methods. Keep the declared parameter names and signatures. "
                 "Choose the representation yourself. Implement the general requirements for arbitrary valid inputs. "
                 "Preserve earlier behavior. Do not repeat the interface, its docstrings, or tests."
-            ),
+            ) if archival else "Fill the compiler's typed AST slots.",
         },
         {
             "role": "user",
@@ -951,14 +954,17 @@ def _after_repetition(start, shape, measured, construction, tried_scopes, digest
     return proposed
 
 
-def _allowance_key(frozen, digest, construction):
+def _allowance_key(frozen, digest, construction, wire_plan=None):
+    if wire_plan is not None:
+        return (frozen, digest, tuple(wire_plan["scope"]), bool(construction),
+                json.dumps(wire_plan["site"], sort_keys=True), receiver_ast.schema_sha256(wire_plan["schema"]))
     scope = tuple(construction.get("scope") or [construction["method"]]) if construction else ()
     binding = construction.get("fixed_module_import", {}).get("statement") if construction else None
     return (frozen, digest, scope, binding)
 
 
-def _prepare_writer(prepare, construction, basis, digest, retry, floors):
-    key = _allowance_key(basis, digest, construction)
+def _prepare_writer(prepare, construction, basis, digest, retry, floors, *, wire_plan=None):
+    key = _allowance_key(basis, digest, construction, wire_plan)
     prior_key, limit, telemetry = retry
     immediate = prior_key == key
     return prepare(
@@ -967,6 +973,18 @@ def _prepare_writer(prepare, construction, basis, digest, retry, floors):
         construction=construction,
         minimum_reply=floors.get(key),
     )
+
+
+def _prepare_route(args, frame, start, move, basis, digest, whole, retry, floors, *, archival):
+    try:
+        typed = None if archival else receiver_ast.plan(frame, start, move, basis)
+    except receiver_ast._Refused as error:
+        return None, error.receipt, None
+    prepare = partial(
+        interface_calls.prepare_archive if archival else interface_calls.prepare,
+        *args, whole=whole, **({"wire_plan": typed} if not archival else {}),
+    )
+    return typed, *_prepare_writer(prepare, move, basis, digest, retry, floors, wire_plan=typed)
 
 
 def _ordinary_coverage(prose, signatures, semantics, inquiry, model_key, chat):
@@ -1030,6 +1048,17 @@ def _reviewed_checks(authored, session, semantics, passed):
 
 
 def run(folder, result, model_key, chat, attempts, python):
+    return _run(folder, result, model_key, chat, attempts, python, archival=False)
+
+
+def run_archived(folder, result, model_key, chat, attempts, python):
+    """Reproduce the historical text protocol only with an injected offline transport."""
+    if not callable(chat):
+        raise TypeError("archived receiver replay requires an offline transport")
+    return _run(folder, result, model_key, chat, attempts, python, archival=True)
+
+
+def _run(folder, result, model_key, chat, attempts, python, *, archival):
     from .build import _write
 
     spec = result["original"]
@@ -1198,14 +1227,21 @@ def run(folder, result, model_key, chat, attempts, python):
     tried_bindings = set()
     evidence = {}
 
+    def route(plan):
+        if plan is None or archival or "behavior_basis" in plan:
+            return plan
+        return {**plan, "behavior_basis": frozen}
+
     def checked_binding():
-        return interface_repair.binding_prerequisite(
+        return route(interface_repair.binding_prerequisite(
             evidence, start, evidence.get("source_path", selected), spec, shape, current_measurement,
-            histories, frozen, result["observer_sha256"], tried_bindings,
-        )
+            histories, frozen, result["observer_sha256"], tried_bindings, archival=archival,
+        ))
     previous_limit = previous_telemetry = None
     pending_key = None
     floors = {}
+    refused_fills = {}
+    binding_trial = None
     behavioral_feedback = ""
     if not ready:
         evidence = interface_repair.assess(selected, spec, shape, semantics, baseline, _hash(start), focus=True, basis=whole)
@@ -1292,7 +1328,8 @@ def run(folder, result, model_key, chat, attempts, python):
         prerequisite = deferred_prerequisite_row = None
         remaining = None
         binding_move = None if ready or (construction and "fixed_headers" in construction) else checked_binding()
-        while not binding_move and not (construction and "fixed_headers" in construction) and not semantic_done and (
+        while (not binding_move and not (construction and "fixed_headers" in construction) and not semantic_done
+               and semantic is not None and semantic_decision is not None) and (
             ready and not ordinary_instrument
             or not ready and semantic_decision["action"] in {"repair", "repair_prerequisite"}
         ):
@@ -1431,12 +1468,12 @@ def run(folder, result, model_key, chat, attempts, python):
                         )
                         feedback = behavioral_feedback
                     continue
-            construction = receiver_repair_move.prepare_checked(
+            construction = route(receiver_repair_move.prepare_checked(
                 start, shape, current_measurement, tried_scopes, histories=histories, basis=frozen,
                 measurement=whole, checks=inquiry["checks"] if coverage_checked else (),
                 prerequisite=prerequisite,
                 prior_scope=stalled.get("construction", {}).get("scope", ()) if stalled else (),
-            )
+            ))
             if construction and stalled:
                 _scoped_repair(stalled, construction, frozen, whole["basis_sha256"])
                 feedback = behavioral_feedback
@@ -1466,11 +1503,11 @@ def run(folder, result, model_key, chat, attempts, python):
                 candidate_observed=candidate_observed, deferred_prerequisite_row=deferred_prerequisite_row,
             )
             if scope and (digest, tuple(scope)) not in tried_scopes:
-                construction = receiver_repair_move.prepare_scope(
+                construction = route(receiver_repair_move.prepare_scope(
                     start, shape, scope, use_declaration=True,
                     warrant={"type": "semantic_epoch", "behavior_basis": frozen,
                              "decision": semantic_decision["action"], "source_sha256": digest},
-                )
+                ))
         constraints = [item for item in learning.constraints(digest) if item.get("basis") == frozen]
         additional = (
             "\nChecked consequences from exact probe sources: "
@@ -1485,30 +1522,48 @@ def run(folder, result, model_key, chat, attempts, python):
                 "they do not select the scope of this binding edit. A fresh public check decides what changed.\n"
                 + json.dumps(warrant, ensure_ascii=False)
             )
+        prior_refusals = [receipt for key, receipt in refused_fills.items() if key[:2] == (frozen, digest)]
+        if prior_refusals:
+            additional += ("\nChecked construction refusals (no behavioral observation); do not repeat these fills:\n"
+                           + json.dumps(prior_refusals[-3:], ensure_ascii=False))
         messages = _message(
             spec,
             shape,
             semantics,
             start,
             feedback + _binding_feedback(active_bindings) + additional + _semantic_feedback(semantic_decision),
-        )
-        prepare = partial(
-            interface_calls.prepare, model_key, profile, spec, shape, semantics, messages,
-            current_measurement, digest, thinking, whole=whole,
+            archival=archival,
         )
         retry = (pending_key, previous_limit, previous_telemetry)
-        sizing, wire = _prepare_writer(prepare, construction, frozen, digest, retry, floors)
+
+        args = (model_key, profile, spec, shape, semantics, messages, current_measurement, digest, thinking)
+        wire_plan, sizing, wire = _prepare_route(
+            args, frame, start, construction, frozen, digest, whole, retry, floors, archival=archival,
+        )
         if sizing["outcome"] == "decompose" and construction is None:
             _save(directory / "decomposition.json", sizing)
-            construction = interface_repair.next_construction(evidence, start, shape, tried_methods)
+            construction = route(interface_repair.next_construction(evidence, start, shape, tried_methods))
             if construction is not None:
-                sizing, wire = _prepare_writer(prepare, construction, frozen, digest, retry, floors)
+                wire_plan, sizing, wire = _prepare_route(
+                    args, frame, start, construction, frozen, digest, whole, retry, floors, archival=archival,
+                )
         _save(directory / "budget.json", sizing)
         if wire is None:
             return _failure(result, sizing["code"], {"budget": str(directory / "budget.json")})
+        warrant = construction.get("warrant", {}) if construction else {}
         api, endpoint, payload = wire
         _save(directory / "request.json", payload)
-        entry = {"number": i, "baseline": digest, "directory": str(directory), "model": payload["model"]}
+        entry: dict = {"number": i, "baseline": digest, "directory": str(directory), "model": payload["model"]}
+        if wire_plan is not None:
+            entry["wire_construction"] = {
+                k: wire_plan[k] for k in ("scope", "source_sha256", "behavior_basis", "headers", "site")
+            }
+            entry["wire_construction"]["form"] = sizing["write_budget"]["form"]
+            entry["wire_construction"]["schema_sha256"] = receiver_ast.schema_sha256(wire_plan["schema"])
+            if prior_refusals:
+                entry["checked_refusals"] = prior_refusals[-3:]
+            if binding_trial is not None:
+                entry["behavioral_incumbent"] = _hash(binding_trial[0])
         if semantic_decision is not None:
             entry["semantic_request"] = {
                 key: semantic_decision[key]
@@ -1525,12 +1580,13 @@ def run(folder, result, model_key, chat, attempts, python):
                 tried_bindings.add(interface_repair.binding_key(warrant))
             elif "fixed_headers" not in construction:
                 tried_scopes.add((digest, tuple(scope)))
-            if warrant.get("type") in {"checked_receiver_relation", "checked_construction_form",
+            if (wire_plan is not None and warrant) or warrant.get("type") in {"checked_receiver_relation", "checked_construction_form",
                                         "fixed_signature_cells", "checked_binding_prerequisite"}:
                 entry["construction"]["warrant"] = warrant
         result["attempts"].append(entry)
         try:
-            raw, telemetry = (chat or model.chat)(endpoint, payload, sizing["timeout_seconds"], api)
+            transport = chat if chat is not None else model.chat
+            raw, telemetry = transport(endpoint, payload, sizing["timeout_seconds"], api)
         except (model.TransportError, TimeoutError, OSError) as exc:
             entry.update(
                 code="interface:transport_unavailable",
@@ -1541,7 +1597,7 @@ def run(folder, result, model_key, chat, attempts, python):
             return _failure(result, entry["code"], entry["detail"])
         (directory / "reply.txt").write_text(raw)
         entry["telemetry"] = telemetry
-        used_key = _allowance_key(frozen, digest, construction)
+        used_key = _allowance_key(frozen, digest, construction, wire_plan)
         used_limit = sizing["write_budget"]["num_predict"]
         repetition, repetition_basis = _repetition_evidence(raw, telemetry)
         if repetition is not None:
@@ -1574,7 +1630,7 @@ def run(folder, result, model_key, chat, attempts, python):
                     result, "interface:reply_repetition_exhausted",
                     {"incumbent": digest, "observations_passed": len(passed), **counters, "why": why},
                 )
-            construction = moved
+            construction = route(moved)
             entry["next_action"] = "reissue_scoped_after_repetition"
             entry["repetition_reissue"] = {
                 "scope": list(moved["scope"]),
@@ -1624,7 +1680,44 @@ def run(folder, result, model_key, chat, attempts, python):
             "incomplete_replies": incomplete,
             "completed_replies": completed,
         }
-        patch = interface_calls.decode(frame, start, raw, construction, basis=frozen)
+        patch = (interface_calls.decode_archive(frame, start, raw, construction, basis=frozen) if archival else
+                 interface_calls.decode(frame, start, raw, wire_plan, basis=frozen))
+        if wire_plan is not None and patch["outcome"] != "written":
+            schema_digest = receiver_ast.schema_sha256(wire_plan["schema"])
+            refusal = {k: v for k, v in patch.items() if k not in {"outcome", "source"}}
+            refusal.update(behavior_basis=frozen, source_sha256=digest, scope=wire_plan["scope"],
+                           slot=wire_plan["site"], schema_sha256=schema_digest,
+                           standing="checked_construction_only", attempt=i)
+            key = (frozen, digest, tuple(wire_plan["scope"]), bool(construction),
+                   json.dumps(wire_plan["site"], sort_keys=True), schema_digest,
+                   patch.get("proposal_sha256"), patch["code"])
+            previous = refused_fills.get(key)
+            if previous is not None:
+                refusal["prior_attempt"] = previous["attempt"]
+            refused_fills[key] = refusal
+            entry.update(code=patch["code"], detail=patch.get("detail"), construction_refusal=refusal,
+                         behavioral_observation=None, next_action="revise_typed_fill")
+            room = completed < attempts and i < wire_limit
+            if room and (previous or patch["code"] == "construction:no_op") and wire_plan["site"] is None:
+                # A no-op does not earn a measurement. Reuse the already checked
+                # incumbent to choose another experiment (including compiled rank).
+                if construction is None:
+                    construction = route(receiver_repair_move.prepare(start, shape, current_measurement, tried_scopes))
+                    if construction:
+                        _scoped_repair(entry, construction, frozen, whole["basis_sha256"])
+                else:
+                    construction = None
+                if construction is None:
+                    entry["next_action"] = "check_remaining_repair"
+                    stalled = entry
+            elif previous or not room:
+                entry["next_action"] = "stop_for_construction_refusal"
+                _save(directory / "decision.json", entry)
+                return _failure(result, "interface:construction_refusal_exhausted", {
+                    "refusal": refusal, "reason": "repeated_fill" if previous else "reply_budget",
+                })
+            _save(directory / "decision.json", entry)
+            continue
         if patch["outcome"] != "written":
             entry.update(code=patch["code"], detail=patch.get("detail"))
             if "reason" in patch:
@@ -1750,8 +1843,11 @@ def run(folder, result, model_key, chat, attempts, python):
                     entry["inventory_change"] = witness
             prior_source = start
             keep = _keeps_obligations(measured, inventory, passed)
+            typed_binding = not archival and warrant.get("type") == "checked_binding_prerequisite"
+            if typed_binding and not new - passed:
+                keep = False
             semantic_candidate = None
-            if semantic is not None and decision == "interface:observed":
+            if semantic is not None and decision == "interface:observed" and (not typed_binding or keep):
                 semantic_candidate = semantic.checked(
                     measured, semantics, digest, semantic_observer, frozen
                 )
@@ -1778,9 +1874,42 @@ def run(folder, result, model_key, chat, attempts, python):
                 )
                 if followup is not None:
                     entry["binding_followup"] = followup
+            if typed_binding and not keep:
+                if (followup and followup.get("undefined_load") and new == passed
+                        and _keeps_obligations(measured, inventory, passed) and completed < attempts and i < wire_limit):
+                    candidate_path = candidate_dir / spec["path"]
+                    next_evidence = interface_repair.assess(
+                        candidate_path, spec, shape, semantics, measured, digest, focus=True, basis=candidate_basis,
+                    )
+                    _save(candidate_dir / "repair_guidance.json", next_evidence)
+                    move = interface_repair.binding_prerequisite(
+                        next_evidence, source, candidate_path, spec, shape, measured, histories, frozen,
+                        result["observer_sha256"], tried_bindings, row_id=warrant["row"],
+                    )
+                    if interface_repair.binding_progress(warrant, followup, move, start, source):
+                        if binding_trial is None:
+                            binding_trial = (start, current_measurement, whole, evidence)
+                        proof = {"standing": "checked_trial_only", "behavioral_incumbent": _hash(binding_trial[0]),
+                                 "before": entry["baseline"], "after": digest, "behavior_basis": frozen,
+                                 "old_slot": warrant["slot"], "next_slot": move["warrant"]["slot"],
+                                 "protected": sorted(passed), "observation_sha256": move["warrant"]["observation_sha256"]}
+                        entry.update(next_action="continue_binding_trial", prerequisite_trial=proof)
+                        move["warrant"]["trial"] = proof
+                        construction = route(move)
+                        start, current_measurement, whole, evidence = source, measured, candidate_basis, next_evidence
+                        feedback = ("Trial source, not behavioral incumbent. Fresh check of the lookup and its public effect:\n"
+                                    + json.dumps(followup, ensure_ascii=False))
+                        _save(directory / "decision.json", entry)
+                        continue
+                if binding_trial is not None:
+                    start, current_measurement, whole, evidence = binding_trial
+                    entry["discarded_binding_trial"] = {"behavioral_incumbent": _hash(start), "last_trial": entry["baseline"]}
+                    binding_trial = None
+            elif typed_binding and keep:
+                binding_trial = None
             probe_selection = None
             probe_bindings = []
-            if not keep and transition["code"] == "interface:probe_mixed":
+            if not keep and not typed_binding and transition["code"] == "interface:probe_mixed":
                 measure_probe = partial(
                     _measure_probe,
                     directory,
@@ -1906,7 +2035,7 @@ def run(folder, result, model_key, chat, attempts, python):
                         and any(r.get("status") == "contradicted" for r in current_measurement["rows"])
                     )
                     if repeated_contradiction:
-                        construction = receiver_repair_move.prepare(start, shape, measured, tried_scopes)
+                        construction = route(receiver_repair_move.prepare(start, shape, measured, tried_scopes))
                         if construction:
                             behavioral_feedback += _scoped_repair(entry, construction, frozen, whole["basis_sha256"])
                             feedback = behavioral_feedback
@@ -1916,22 +2045,22 @@ def run(folder, result, model_key, chat, attempts, python):
                             entry["next_action"] = "check_remaining_repair"
                             stalled = entry
                         else:
-                            construction = interface_repair.next_construction(evidence, start, shape, tried_methods)
+                            construction = route(interface_repair.next_construction(evidence, start, shape, tried_methods))
                     elif not entry["gained"]:
-                        construction = interface_repair.next_construction(evidence, start, shape, tried_methods)
+                        construction = route(interface_repair.next_construction(evidence, start, shape, tried_methods))
                 else:
                     if (ordinary_session and transition["code"] == "interface:probe_no_change"
                             and _keeps_obligations(measured, inventory, passed)):
                         # The epoch kept the original source. Keep legacy
                         # construction guidance on that source, not on the draft.
-                        construction = interface_repair.next_construction(evidence, start, shape, tried_methods)
+                        construction = route(interface_repair.next_construction(evidence, start, shape, tried_methods))
                     rejected_attempt = _repeated_rejection(entry, result["attempts"][:-1])
                     if construction is None and rejected_attempt is not None:
-                        construction = receiver_repair_move.prepare_rejected(
+                        construction = route(receiver_repair_move.prepare_rejected(
                             start, shape, current_measurement, tried_scopes,
                             histories=histories, basis=frozen, transition=transition,
                             candidate_source=source, candidate_measurement=measured,
-                        )
+                        ))
                         if construction:
                             scope_feedback = _scoped_repair(
                                 entry, construction, frozen, whole["basis_sha256"],

@@ -6,15 +6,17 @@ inverted the availability query without restoring a valid loan. None of those
 is an answer to the new request, and no historical green count is a verdict.
 """
 
-from copy import deepcopy
 import hashlib
 import json
-from pathlib import Path
 import tarfile
+from copy import deepcopy
+from pathlib import Path
 
 import pytest
 
 from uroboros.harness import build, detective, model, semantic_epoch, semantic_questions
+
+pytestmark = pytest.mark.usefixtures("archived_receiver_wire")
 
 
 EXPERIMENT = Path(__file__).parents[1] / "experiments" / "naive-workflows-20261128"

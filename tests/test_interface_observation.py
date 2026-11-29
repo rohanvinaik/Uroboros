@@ -15,14 +15,18 @@ def _run(spec, directory, **kw):
     return build.build(spec, directory, "qwen3.5-4b", **kw)
 
 
-def _solution(*unused):
-    return (
-        "def __init__(self): self.on = False\ndef press(self): self.on = not self.on\ndef read(self): return self.on"
-    ), {}
+@pytest.fixture
+def solution(typed_receiver_reply):
+    def reply(*unused):
+        return typed_receiver_reply(
+            "def __init__(self): self.on = False\ndef press(self): self.on = not self.on\ndef read(self): return self.on"
+        )
+
+    return reply
 
 
 @pytest.mark.parametrize("legacy_passed", [False, True])
-def test_vanishing_discovered_test_blocks_selection_even_when_every_remaining_row_passed(tmp_path, legacy_passed):
+def test_vanishing_discovered_test_blocks_selection_even_when_every_remaining_row_passed(tmp_path, legacy_passed, solution):
     spec = _spec()
     spec["interface"]["tests"] = {
         "catalog.py": f"""import unittest
@@ -37,7 +41,7 @@ def load_tests(loader, tests, pattern):
     return unittest.TestSuite(Public(name) for name in names)
 """
     }
-    result = _run(spec, tmp_path / "build", chat=_solution, interface_attempts=1)
+    result = _run(spec, tmp_path / "build", chat=solution, interface_attempts=1)
     assert result["outcome"] == "refused" and "selected" not in result
     [(decision)] = result["attempts"]
     assert decision["code"] == "interface:test_inventory_changed"
@@ -47,7 +51,7 @@ def load_tests(loader, tests, pattern):
     assert result["residuals"][0]["detail"]["last_baseline"].endswith("baseline/lamp_impl.py")
 
 
-def test_full_public_suite_can_repair_then_select(tmp_path):
+def test_full_public_suite_can_repair_then_select(tmp_path, solution):
     spec = _spec()
     spec["interface"]["tests"] = {
         "inventory.py": """import unittest
@@ -59,7 +63,7 @@ def load_tests(loader, tests, pattern):
 """
     }
     out = tmp_path / "build"
-    result = _run(spec, out, chat=_solution, interface_attempts=1)
+    result = _run(spec, out, chat=solution, interface_attempts=1)
     assert result["outcome"] == "checked_histories"
     selected = json.loads((out / "attempt_01/candidate/observations.json").read_text())
     assert selected["test_inventory"] == json.loads((out / "baseline/observations.json").read_text())["test_inventory"]
@@ -68,7 +72,7 @@ def load_tests(loader, tests, pattern):
     assert result["selected"].endswith("attempt_01/candidate/lamp_impl.py")
 
 
-def test_discovered_test_without_an_outcome_stays_open(tmp_path):
+def test_discovered_test_without_an_outcome_stays_open(tmp_path, solution):
     spec = _spec()
     spec["interface"]["tests"] = {
         "silent.py": """import unittest
@@ -77,7 +81,7 @@ class Public(unittest.TestCase):
     def test_conserve(self): pass
 """
     }
-    result = _run(spec, tmp_path / "build", chat=_solution, interface_attempts=1)
+    result = _run(spec, tmp_path / "build", chat=solution, interface_attempts=1)
     assert result["outcome"] == "refused"
     info = json.loads((tmp_path / "build/attempt_01/candidate/observations.json").read_text())
     assert any(row["status"] == "unobserved" and row["id"].endswith("Public.test_conserve") for row in info["rows"])
@@ -147,11 +151,11 @@ def test_supplied_test_load_fault_preserves_detail_without_writer(tmp_path, sour
     assert fault["code"] == "interface:test_load" and detail in fault["detail"] and "external.py" in fault["detail"]
 
 
-def test_isolated_worker_observes_receiver_even_when_candidate_module_shares_diagnostic_name(tmp_path):
+def test_isolated_worker_observes_receiver_even_when_candidate_module_shares_diagnostic_name(tmp_path, solution):
     spec = _spec()
     spec["path"] = "receiver_changes.py"
     out = tmp_path / "checked"
-    result = _run(spec, out, chat=_solution, interface_attempts=1)
+    result = _run(spec, out, chat=solution, interface_attempts=1)
     assert result["outcome"] == "checked_histories"
     rows = json.loads((out / "attempt_01/candidate/observations.json").read_text())["rows"]
     assert rows[0]["receiver_change"]["equal"] == ["on"]

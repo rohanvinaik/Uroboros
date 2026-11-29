@@ -22,7 +22,7 @@ def _spec():
     }
 
 
-def test_stateful_repair_uses_receiver_history(tmp_path):
+def test_stateful_repair_uses_receiver_history(tmp_path, typed_receiver_reply):
     if detective.sandbox_state() != "sandboxed":
         pytest.skip("requires the candidate sandbox")
     replies = iter(
@@ -35,7 +35,8 @@ def test_stateful_repair_uses_receiver_history(tmp_path):
 
     def writer(endpoint, payload, timeout, api):
         requests.append(payload)
-        return next(replies), {}
+        assert payload["format"]["properties"]["bodies"]["properties"]["press"]["type"] == "array"
+        return typed_receiver_reply(next(replies))
 
     out = tmp_path / "run"
     r = build.build(_spec(), out, "qwen3.5-4b", chat=writer, interface_attempts=2)

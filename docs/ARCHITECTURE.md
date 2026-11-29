@@ -112,12 +112,28 @@ ranking site and list effects are identifiable. The ordinary observer checks
 that candidate and preserves the incumbent's prior passes. Unrecognized
 source shapes retain their ordinary construction choices.
 
-A fixed-header refusal moves the controller to a construction where it owns
-the exact headers and the writer supplies bodies. Construction refusals
-carry no behavioral standing. A source-bound execution fault corroborated
-by the relevant static finding can reopen its producer as a prerequisite to
-interpreting dependent outcomes. An independent observation can still run
-under its own stated prerequisites.
+The controller owns the exact headers from the first request. The writer
+fills named statement arrays in the shared contract AST grammar; on the open
+route it can also supply a typed new helper. Imports have their own module
+slot. A scoped route changes the available slots, not the wire language or
+the AST outside those slots. The interface compiler applies policy and
+compiles before rendering. Indentation is not a model responsibility: the
+old text-body cells could parse valid outer JSON as sibling methods nested
+inside `__init__`; that failure preceded AST rendering.
+
+Construction refusals carry no behavioral standing. An absent body, an
+unchanged AST, and an illegal node or declaration call for different actions.
+Refusals are keyed by source, basis, construction and normalized proposal
+when available. Incomplete output does not consume that evidence. Repeating
+a refused fill can narrow the request or stop the build without measuring it.
+
+A runtime lookup fault joined to the exact public prefix and a corroborating
+static reference opens one expression slot. A witnessed failed lookup does
+not identify its intended value. If a checked trial exposes a new lookup at
+a disjoint AST path on the same prefix and preserves the pass set and test
+inventory, the next request may edit that trial at the new slot. The original
+behavioral incumbent is unchanged until a fresh candidate earns selection.
+An exception inside the replacement does not establish prerequisite progress.
 
 For a recognized coverage gap, the compiler asks for a bounded public
 history with cited authority and required observation points. It assembles
@@ -126,6 +142,29 @@ be represented by exact projection and action pairs on the same receiver.
 Existing obligations, open coverage and execution faults each retain a
 receipt. Development acceptance withholds later replies and grades and
 uses separate live reruns of the original briefs. [Receiver handoff evidence](BUILD_HISTORY.md#receiver-handoff-follow-up)
+
+### Typed receiver construction and inquiry pass
+
+The pass covers the installed `build --interface` route with the supplied
+class, starter and behavior tests. Preserve exact public declarations, the
+checked incumbent and its protected observations, the atomic gate, the
+`line` AST route and verification of archived records. Freeze each changed
+interface in its owning module's docstring.
+
+| Scope | Required behavior |
+|---|---|
+| Construction (implemented) | `receiver_ast` seats initial, scoped and site requests using the shared codec. The budget counts the issued schema before using an uncalibrated AST profile allowance, not a historical text estimate. |
+| Prerequisite repair (implemented) | Exact source, observation, basis and load path control the next expression slot. A disjoint checked trial can advance the construction without becoming the behavioral incumbent. V3 projects an issued successor only when its receipt and actual schema attest the join. |
+| Coverage inquiry (separate unit) | Derive a bounded public experiment skeleton from declared coverage and authorized histories. Preserve the provenance of expectations, obtain independent review where needed, and check both action return and subsequent state where authorized. Keep unresolved expectations explicit. |
+
+The answer-withheld replay converts a permitted historical opening offline
+only if both compilers produce identical bytes. Order Book then issues an
+exact Name-slot request, and JobScheduler retains the measured compiler rank
+repair without another reply. Type Constraint Infer cannot bridge its illegal
+opening header; the replay attests the initial wire only. Old formatter and
+text-answer replays are explicit offline controls, not typed writer responses.
+Fresh 4B trials, independent grading, and the exact-tree gate are separate
+acceptance checks.
 
 ## Reach goals
 

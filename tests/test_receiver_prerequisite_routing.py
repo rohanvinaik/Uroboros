@@ -57,18 +57,15 @@ class Public(TestCase):
     def writer(endpoint, payload, timeout, api):
         attempts.append(payload)
         if len(attempts) == 1:
-            assert set(payload["format"]["properties"]["bodies"]["properties"]) == {"fill"}
+            assert set(payload["format"]["properties"]) == {"replacement"}
             # Not merely a prompt instruction: an unrelated body rewrite is refused.
             return json.dumps({"bodies": {"fill": "return 2"}}), {}
-        return json.dumps({"bodies": {"fill": (
-            "offer = self.asks[0]\nrest = offer\nfilled = min(qty, rest[1])\n"
-            "self.asks.remove(tuple(offer))\nreturn filled"
-        )}}), {}
+        return json.dumps({"replacement": {"_type": "Name", "id": "offer", "ctx": "Load"}}), {}
 
     dest = tmp_path / "book"
     result = build.build(spec, dest, "qwen3.5-4b", chat=writer, interface_attempts=2)
     first, repaired = result["attempts"]
-    assert first["code"] == "construction:binding_edit"
+    assert first["code"] == "construction:scope"
     assert "candidate" not in first
     assert repaired["code"] == "interface:observed", repaired
     # The ordinary selector may retain the incumbent (the suite still errors).
@@ -78,6 +75,9 @@ class Public(TestCase):
     assert warrant["type"] == "checked_binding_prerequisite"
     assert warrant["method"] == "fill" and warrant["site"]["name"] == "rest"
     assert warrant["site"]["qualname"] == "Book.fill"
+    assert warrant["slot"]["incumbent"] == {"_type": "Name", "id": "rest", "ctx": "Load"}
+    assert repaired["wire_construction"]["site"] == warrant["slot"]
+    assert repaired["checked_refusals"] == [first["construction_refusal"]]
     assert warrant["source_sha256"] == repaired["baseline"]
     assert warrant["observer_sha256"] == result["observer_sha256"]
     assert [step["method"] for step in warrant["prefix"]] == ["quote", "fill"]
@@ -101,7 +101,7 @@ class Public(TestCase):
 
 
 @pytest.mark.parametrize("case", ["value", "explicit_name", "unbound_local", "foreign_source", "wrong_site", "static_only"])
-def test_noncorroborated_observations_stay_on_ordinary_wire(tmp_path, monkeypatch, case):
+def test_noncorroborated_observations_stay_on_ordinary_wire(tmp_path, monkeypatch, case, typed_receiver_reply):
     _tools()
     body = {
         "value": "if False: return rest\n        raise ValueError('rest')",
@@ -133,8 +133,8 @@ def test_noncorroborated_observations_stay_on_ordinary_wire(tmp_path, monkeypatc
         monkeypatch.setattr(source_diagnostics, "observe", omit_throwing_site)
 
     def writer(endpoint, payload, timeout, api):
-        assert "format" not in payload
-        return "def get(self): return 1", {}
+        assert "bodies" in payload["format"]["properties"]
+        return typed_receiver_reply("def get(self): return 1")
 
     result = build.build(spec, tmp_path / "control", "qwen3.5-4b", chat=writer, interface_attempts=1)
     assert result["outcome"] == "checked_histories", result["residuals"]

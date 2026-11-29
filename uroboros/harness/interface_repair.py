@@ -1,7 +1,9 @@
 """Project independent observations into the next supplied-class writer request.
 
 assess measures the exact attempted source. render quotes advisory findings.
-Signature refusals open fixed declaration cells without behavioral authority.
+The production caller keeps declarations fixed from the first call; signature
+refusal recovery below is for archived text. A checked lookup carries its
+incumbent node and structural path into the production expression slot.
 Only an exact history/runtime/static join opens a checked binding prerequisite;
 binding_check reports the fresh outcome separately from the expected effect.
 """
@@ -15,6 +17,7 @@ from . import (
     history_contrast,
     interface_shape,
     method_construction,
+    receiver_ast,
     source_diagnostics,
     state_repair_guidance,
     test_repair_evidence,
@@ -183,7 +186,8 @@ def binding_key(warrant):
             site["line"], site["column"], site["name"])
 
 
-def binding_prerequisite(evidence, source, path, spec, shape, measured, histories, basis, observer, tried):
+def binding_prerequisite(evidence, source, path, spec, shape, measured, histories, basis, observer, tried, *, archival=False,
+                         row_id=None):
     """A checked failed lookup plus a source-bound static reference opens its owning method."""
     digest = hashlib.sha256(source.encode()).hexdigest()
     if (not basis or evidence.get("source_sha256") != digest
@@ -196,6 +200,8 @@ def binding_prerequisite(evidence, source, path, spec, shape, measured, historie
     members = interface_shape._members(cls, interface=False)
     active = shape["signatures"]
     for row in measured["rows"]:
+        if row_id is not None and row["id"] != row_id:
+            continue
         site = row.get("undefined_load")
         if (row["status"] != "contradicted" or row.get("observed") != {"raises": "NameError"}
                 or not isinstance(site, dict) or site.get("path") != str(Path(path).resolve())):
@@ -212,9 +218,8 @@ def binding_prerequisite(evidence, source, path, spec, shape, measured, historie
         method = owner.removeprefix(cls.name + ".")
         if owner != f"{cls.name}.{method}" or method not in active or method not in members:
             continue
-        if not any(isinstance(n, ast.Name) and isinstance(n.ctx, ast.Load) and n.id == site.get("name")
-                   and method_construction._site(n) == tuple(site.get(k) for k in ("line", "column", "end_line", "end_column"))
-                   for stmt in members[method].body for n in ast.walk(stmt)):
+        slot = receiver_ast.binding_slot(members[method].body, site)
+        if slot is None:
             continue
         findings = source_diagnostics.undefined_reference(evidence["static"], source, Path(path).name, site, support=support)
         if not findings:
@@ -222,13 +227,17 @@ def binding_prerequisite(evidence, source, path, spec, shape, measured, historie
         warrant = {
             "type": "checked_binding_prerequisite", "standing": "checked_lookup_failure_not_effect_cause",
             "source_sha256": digest, "behavior_basis": basis, "observer_sha256": observer,
-            "method": method, "class_name": cls.name, "site": site, "corroboration": findings,
+            "method": method, "class_name": cls.name, "site": site, "slot": slot, "corroboration": findings,
             "row": row["id"], "construct": construct, "prefix": prefix, "observed": row["observed"],
+            "observation_sha256": hashlib.sha256(_wire(row).encode()).hexdigest(),
             "expected": final["expect"], "receiver_change": row.get("receiver_change"),
             "protected": sorted(r["id"] for r in measured["rows"] if r["status"] == "passed"),
         }
         if binding_key(warrant) not in tried:
-            return method_construction.fixed_plan(source, cls.name, {method: active[method]}, warrant)
+            headers = {method: active[method]}
+            if archival:
+                return method_construction.fixed_plan(source, cls.name, headers, warrant)
+            return {"scope": [method], "source_sha256": digest, "fixed_headers": headers, "warrant": warrant}
     return None
 
 
@@ -249,13 +258,36 @@ def binding_check(warrant, measured, digest, histories, basis, observer):
         execution = "returned"
     elif "raises" in observed and observed != warrant["observed"]:
         execution = "different_exception"
-    elif (site := row.get("undefined_load")) and site["name"] != warrant["site"]["name"]:
-        execution = "different_lookup_failure"
+    elif site := row.get("undefined_load"):
+        # A fresh NameError has its own site; even a same-spelled load need
+        # not be the same lexical reference. Do not infer a behavioral gain.
+        execution = "lookup_not_discharged" if all(
+            site.get(k) == warrant["site"].get(k)
+            for k in ("name", "qualname", "line", "column", "end_line", "end_column")
+        ) else "different_lookup_failure"
     return {"type": "checked_binding_followup", "row": row["id"], "behavior_basis": basis,
             "observer_sha256": observer, "before_source_sha256": warrant["source_sha256"], "source_sha256": digest,
-            "execution": execution, "before": warrant["observed"], "after": observed,
+             "execution": execution, "before": warrant["observed"], "after": observed,
+             "undefined_load": row.get("undefined_load"),
             "effect": {"status": row["status"], "expected": warrant["expected"],
                        "receiver_change": row.get("receiver_change")}}
+
+
+def binding_progress(previous, followup, next_route, before, after):
+    """A fresh checked Name at a disjoint path can extend a trial, not select it."""
+    if next_route is None or followup is None:
+        return False
+    new = next_route["warrant"]
+    if (followup["effect"]["status"] != "contradicted" or new["source_sha256"] != followup["source_sha256"]
+            or new["site"] != followup["undefined_load"]
+            or any(new[k] != previous[k] for k in ("class_name", "method", "row", "construct", "prefix",
+                                                   "behavior_basis", "observer_sha256", "protected"))):
+        return False
+    old_path, new_path = previous["slot"]["path"], new["slot"]["path"]
+    common = min(len(old_path), len(new_path))
+    return old_path[:common] != new_path[:common] and receiver_ast.same_outside_slot(
+        before, after, previous["method"], previous["slot"],
+    )
 
 
 def next_construction(evidence, source, shape, tried):

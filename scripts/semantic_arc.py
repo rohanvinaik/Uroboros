@@ -323,7 +323,7 @@ class _Index:
         """
         repairs = build.get("compiled_repairs", [])
         if not isinstance(repairs, list):
-            raise ValueError("expected compiled receiver repair receipts")
+            raise ValueError("expected compiled receiver repair receipts")  # noqa: TRY004 - malformed record
         anchor = build_path.parent if build_path and build_path.name == "build.json" else scope
         seen = set()
         for row in repairs:
@@ -402,9 +402,9 @@ class _Index:
                 if (isinstance(move, dict) and move.get("type") == "checked_receiver_relation"
                         and row.get("baseline") == move.get("source_sha256") == block["source"]
                         and move.get("behavior_basis") == basis and move.get("key") == block["key"]
-                        and _same(move.get("blocked_question_prerequisite"), witness)):
-                    if ref := self.request_ref(event, json.dumps(move, ensure_ascii=False)):
-                        return ref
+                        and _same(move.get("blocked_question_prerequisite"), witness)
+                        and (ref := self.request_ref(event, json.dumps(move, ensure_ascii=False)))):
+                    return ref
         return None
 
     def receiver_prerequisites(self, scope, events, add_event, build, source_name):
@@ -480,18 +480,29 @@ class _Index:
             return
         evidence = event["evidence"]
         _fields(evidence, path, row, {"refusal": "construction_refusal", "construction_move": "construction_move"}, base)
+        if refusal.get("standing") == "checked_construction_only" and not self.typed_request(scope, event, row):
+            return
         following = events.get((scope.as_posix(), "receiver_attempt", event["ordinal"] + 1))
         source = refusal.get("source_sha256")
         if not following or not isinstance(source, str) or source != row.get("baseline"):
             return
-        for _, _, next_row in self.attempt_receipts(following):
+        for next_path, next_base, next_row in self.attempt_receipts(following):
             if next_row.get("baseline") == source:
-                ref = self.construction_request(following, row, next_row, refusal)
+                ref = self.construction_request(scope, following, row, next_row, refusal)
                 if ref:
                     evidence["next_request"] = [ref]
+                    if refusal.get("standing") == "checked_construction_only":
+                        constraints = following["evidence"].setdefault("checked_refusals", [])
+                        for index, applied in enumerate(next_row.get("checked_refusals", [])):
+                            if _same(refusal, applied):
+                                constraint = _ref(next_path, next_base + f"/checked_refusals/{index}")
+                                if constraint not in constraints:
+                                    constraints.append(constraint)
 
-    def construction_request(self, event, row, next_row, refusal):
+    def construction_request(self, scope, event, row, next_row, refusal):
         action = row.get("next_action")
+        if refusal.get("standing") == "checked_construction_only":
+            return self.typed_refusal_successor(scope, event, row, next_row, refusal)
         if action in {"correct_statement_placement", "reissue_scoped_cell"}:
             site = refusal.get("site")
             if (isinstance(site, dict) and self.request_ref(event, repr(site))):
@@ -508,6 +519,132 @@ class _Index:
             if isinstance(statement, str) and statement:
                 return self.request_ref(event, f"The editor supplies this binding at module scope: {statement}.")
         return None
+
+    def typed_request(self, scope, event, row):
+        from uroboros.harness import receiver_ast
+
+        wire = row.get("wire_construction")
+        if not isinstance(wire, dict) or wire.get("source_sha256") != row.get("baseline"):
+            return None
+        build = self.object(scope / "build.json") or {}
+        original = build.get("original", {})
+        frame, leaf = original.get("interface"), original.get("path")
+        if not isinstance(frame, dict) or not _leaf(leaf):
+            return None
+        for source_path, digest in self.typed_sources(scope, leaf, wire["source_sha256"]):
+            source = (self.raw / source_path).read_text(encoding="utf-8")
+            route = row.get("construction")
+            basis = wire.get("behavior_basis")
+            if not isinstance(basis, str) or not basis:
+                return None
+            try:
+                plan = receiver_ast.plan(frame, source, {**route, "behavior_basis": basis} if route else None, basis)
+            except (KeyError, TypeError, ValueError, SyntaxError):
+                return None
+            if any(not _same(wire.get(k), plan.get(k)) for k in ("scope", "headers", "site", "source_sha256")):
+                return None
+            expected_form = ("receiver:site-expression-ast-v1" if plan["site"] else
+                             "receiver:scoped-ast-v1" if route else "receiver:initial-ast-v1")
+            if wire.get("form") != expected_form:
+                return None
+            identity = {key: plan[key] for key in ("source_sha256", "behavior_basis", "scope", "site")}
+            if self.request_ref(event, "AST construction identity:\n" + json.dumps(identity, ensure_ascii=False)) is None:
+                return None
+            for ref in event["evidence"].get("request", []):
+                request = self.object(Path(ref["artifact"])) or {}
+                response = request.get("response_format")
+                wrapped = response.get("json_schema") if isinstance(response, dict) else None
+                schema = request.get("format") or (wrapped.get("schema") if isinstance(wrapped, dict) else None)
+                if (schema == plan["schema"] and receiver_ast.schema_sha256(schema) == wire.get("schema_sha256")
+                        and self.request_ref(event, f"Current editable module:\n{source}\n\n") == ref):
+                    return ref, source_path, source, digest
+        return None
+
+    def typed_sources(self, scope, leaf, digest):
+        for path in self.files:
+            if (path.name == leaf and path.is_relative_to(scope) and self.receiver_folder(scope, path.parent)
+                    and self.matches(path, digest)):
+                yield path, digest
+
+    def typed_refusal_successor(self, scope, event, row, child, refusal):
+        prior, wire = row.get("wire_construction"), child.get("wire_construction")
+        if not isinstance(prior, dict) or not isinstance(wire, dict):
+            return None
+        if (refusal.get("attempt") != row.get("number") or refusal.get("code") != row.get("code")
+                or any(not _same(refusal.get(a), prior.get(b)) for a, b in (
+                    ("source_sha256", "source_sha256"), ("behavior_basis", "behavior_basis"),
+                    ("scope", "scope"), ("slot", "site"), ("schema_sha256", "schema_sha256"),
+                )) or wire.get("behavior_basis") != prior.get("behavior_basis")):
+            return None
+        move = row.get("repair_move", {})
+        action = row.get("next_action")
+        if action == "revise_typed_fill":
+            if prior != wire:
+                return None
+        elif action == "construct_scoped_repair":
+            if (move.get("scope") != wire.get("scope") or move.get("basis") != wire.get("behavior_basis")
+                    or move.get("source_sha256") != wire.get("source_sha256")
+                    or move.get("warrant") != child.get("construction", {}).get("warrant")):
+                return None
+        else:
+            return None
+        if (not any(_same(refusal, item) for item in child.get("checked_refusals", []))
+                or not (issued := self.typed_request(scope, event, child))):
+            return None
+        return issued[0] if self.request_ref(event, json.dumps(refusal, ensure_ascii=False)) == issued[0] else None
+
+    def typed_binding(self, scope, event, row, warrant, issued):
+        from uroboros.harness import interface_shape, receiver_ast
+
+        wire = row["wire_construction"]
+        if (warrant.get("type") != "checked_binding_prerequisite" or warrant.get("source_sha256") != issued[3]
+                or warrant.get("behavior_basis") != wire.get("behavior_basis")
+                or warrant.get("slot") != wire.get("site") or wire.get("scope") != [warrant.get("method")]):
+            return False
+        for source_path, _ in self.typed_sources(scope, issued[1].name, issued[3]):
+            observed = self.object(source_path.parent / "observations.json") or {}
+            execution = observed.get("receiver_execution", {})
+            if (execution.get("source_sha256") != issued[3]
+                    or execution.get("observer_sha256") != warrant.get("observer_sha256")):
+                continue
+            for point in observed.get("rows", []):
+                if (point.get("id") != warrant.get("row") or point.get("status") != "contradicted"
+                        or point.get("undefined_load") != warrant.get("site") or point.get("observed") != {"raises": "NameError"}
+                        or hashlib.sha256(json.dumps(point, ensure_ascii=False, sort_keys=True).encode()).hexdigest()
+                        != warrant.get("observation_sha256")):
+                    continue
+                try:
+                    _, cls = interface_shape._module(issued[2])
+                    fn = interface_shape._members(cls, interface=False)[warrant["method"]]
+                    actual = receiver_ast.binding_slot(fn.body, warrant["site"])
+                except (KeyError, ValueError, SyntaxError, interface_shape._Refusal):
+                    continue
+                if actual and actual == wire["site"]:
+                    return self.request_ref(event, json.dumps(warrant, ensure_ascii=False)) == issued[0]
+        return False
+
+    def typed_trial(self, scope, event, events, path, base, row):
+        trial = row.get("prerequisite_trial")
+        if (not isinstance(trial, dict) or trial.get("standing") != "checked_trial_only"
+                or row.get("next_action") != "continue_binding_trial" or row.get("selected") is not False
+                or row.get("gained") != [] or row.get("lost") != []
+                or trial.get("before") != row.get("baseline") or trial.get("after") != row.get("candidate")):
+            return
+        following = events.get((scope.as_posix(), "receiver_attempt", event["ordinal"] + 1))
+        if following is None:
+            return
+        for _, _, child in self.attempt_receipts(following):
+            warrant = child.get("construction", {}).get("warrant", {})
+            if (child.get("behavioral_incumbent") != trial.get("behavioral_incumbent")
+                    or child.get("baseline") != trial.get("after") or warrant.get("trial") != trial
+                    or trial.get("next_slot") != warrant.get("slot") or trial.get("protected") != warrant.get("protected")
+                    or trial.get("observation_sha256") != warrant.get("observation_sha256")
+                    or trial.get("behavior_basis") != warrant.get("behavior_basis")
+                    or not (issued := self.typed_request(scope, following, child))
+                    or not self.typed_binding(scope, following, child, warrant, issued)):
+                continue
+            event["evidence"]["prerequisite_trial"] = [_ref(path, base + "/prerequisite_trial")]
+            event["evidence"]["next_request"] = [issued[0]]
 
     def fixed_signature_form(self, scope, event, events, path, base, row):
         move = row.get("construction_move")
@@ -537,6 +674,12 @@ class _Index:
             self.fixed_signature_form(scope, event, events, path, base, row)
             construction = row.get("construction")
             warrant = construction.get("warrant") if isinstance(construction, dict) else None
+            issued = self.typed_request(scope, event, row)
+            if issued:
+                ev["wire_construction"] = [_ref(path, base + "/wire_construction")]
+                if isinstance(warrant, dict) and self.typed_binding(scope, event, row, warrant, issued):
+                    ev["construction_warrant"] = [_ref(path, base + "/construction/warrant")]
+                    self.typed_trial(scope, event, events, path, base, row)
             if (isinstance(warrant, dict)
                     and warrant.get("type") in {"fixed_signature_cells", "checked_binding_prerequisite"}
                     and row.get("baseline") == construction.get("source_sha256")

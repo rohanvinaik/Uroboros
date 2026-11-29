@@ -10,6 +10,8 @@ import pytest
 
 from uroboros.harness import build, detective
 
+pytestmark = pytest.mark.usefixtures("archived_receiver_wire")
+
 BOARD = """class DispatchBoard:
     def __init__(self):
         self.display = \"\"

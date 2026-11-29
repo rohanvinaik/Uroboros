@@ -1,9 +1,9 @@
 """Render source-bound proposals for the ordinary interface patch checker.
 
-prepare/render implement the legacy single-method wire. fixed_plan/fixed_cells
-use a declaration-free wire: only statement cells and explicit module imports.
-A checked binding plan also restricts the statement edit to the witnessed load or
-its binding. The caller still compiles and freshly checks the whole candidate.
+prepare and prepare_declared locate source-bound method routes. Their text schema,
+render, and fixed_plan/fixed_cells belong to the offline historical protocol.
+Production projects routes onto receiver_ast's typed slots before preparing a call.
+Both paths still compile and freshly check any admitted candidate.
 """
 
 import ast

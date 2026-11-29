@@ -172,6 +172,10 @@ specify owners and dependency edges separately. [Project controller](PROJECT_CON
 `build --interface` preserves a supplied class signature and checks ordered
 public histories on fresh receivers. A specified return, a named exception,
 an unjudged step and an unavailable observation have distinct standings.
+Typed writer slots and syntax refusals are not public observations. A checked
+lookup may open the expression at one structural path without settling the
+intended value. A disjoint lookup found on a checked trial is a separate
+prerequisite at its own path, not a behavioral pass.
 The ordinary receiver reader tracks which declared branches the supplied
 histories exercise. Where the reader identifies a source-linked missing
 branch, a proposed separating history can be checked and independently

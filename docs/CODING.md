@@ -264,10 +264,14 @@ If the exact public prefix cannot run, read `semantic_remaining.json` beside the
 selected source. A known contradiction at a prerequisite can warrant a scoped
 repair before the later question is runnable. The later question remains open.
 
-A fixed declaration refusal can issue method-body cells with a separate import
-cell. A checked lookup failure can narrow those cells to the method and binding
-that prevented execution. Follow the `construction` warrant and actual wire
-schema in the attempt records. If the controller compiles a rank-operand edit,
+The first construction request and each repair carry a JSON AST schema. Known
+method headers and Python layout are compiler-owned. The writer may fill a
+subset of the body slots with statement nodes, and a new class helper, where
+allowed, is a typed `FunctionDef`. The starter in the prompt is context, not a
+reply format. A checked lookup failure can narrow the reply to one expression
+at an exact `Name` path. Read `wire_construction`, the `construction` warrant,
+and the actual `request.json`; a `prerequisite_trial` advances that edit only,
+not the selected implementation. If the controller compiles a rank-operand edit,
 read `compiled_repairs` in `build.json` for the witness, candidate observation,
 and selection. The next writer reply can be unnecessary when the new source
 passes the frozen histories and all other checked obligations.
@@ -280,15 +284,12 @@ A mixed edit can improve one public history and undo another. Use the selected p
 
 The writer may add ordinary imports for copying (`copy`), numeric and binary values (`array`, `binascii`, `cmath`, `colorsys`, `decimal`, `fractions`, `math`, `numbers`, `statistics`, `struct`), data structures and algorithms (`bisect`, `collections`, `functools`, `graphlib`, `heapq`, `ipaddress`, `itertools`) and text (`difflib`, `fnmatch`, `re`, `textwrap`, `unicodedata`). The same vocabulary covers a module fill and a supplied class. For example, a writer can choose `from copy import deepcopy` to isolate nested mutable data across calls. The behavioral contract establishes whether the resulting copy has the required semantics. Imports supplied by the contract author retain their original authority.
 
-For mixed-purpose modules, use named imports. Examples include `from json import loads, dumps`, `from datetime import timedelta`, `from operator import itemgetter`, `from string import ascii_lowercase`, `from enum import IntEnum` and `from typing import Optional, Union`. Aliases are supported. The decoder and post-generation checker use the same tables in [the contract module](../uroboros/harness/contract.py). The supplied class keeps its declared header when the writer uses an equivalent spelling of a union in a proposed method.
+For mixed-purpose modules, use named imports. Examples include `from json import loads, dumps`, `from datetime import timedelta`, `from operator import itemgetter`, `from string import ascii_lowercase`, `from enum import IntEnum` and `from typing import Optional, Union`. Aliases are supported. The decoder and post-generation checker use the same tables in [the contract module](../uroboros/harness/contract.py). The receiver writer does not propose alternate spellings of known annotations; it fills under their supplied declarations.
 
-In a receiver patch, put new imports before the method definitions. The patch checker reuses identical imports from the current module, including when a reply groups the names differently. New names still go through the import policy. If an import is refused, the next request names what to remove or which existing binding to preserve.
-
-When a repeated statement-site refusal warrants a fixed module import, the
-controller checks the declaration through the normal import policy and includes
-it in the scoped construction. The writer supplies the method body with the
-binding already available at module scope. Read the attempt's decision and the
-successor request together for the refusal site, binding and source basis.
+New receiver imports go in the typed `imports` array, never inside a method
+body. The compiler admits them under the existing policy and places them at
+module scope. It reuses identical permitted imports. Existing imports from the
+human interface are not new writer declarations and need not be sent back.
 
 Named in-memory operations also include `csv.reader`, `writer`, `DictReader` and `DictWriter` with `io.StringIO` or `BytesIO`; `base64.b64encode`, `b64decode` and their URL-safe variants; `hashlib.sha256` and `blake2b`; and `urllib.parse.urlsplit`, `parse_qs`, `quote` and `urlencode`. Use `from … import …` for these members.
 
@@ -296,6 +297,6 @@ Named in-memory operations also include `csv.reader`, `writer`, `DictReader` and
 
 On a supplied-class build, open `RUN/specification_complexity.json` to see the finite contract that existed before writing began. Its policy changes one explicitly required outcome at one public call prefix. Each declared history is an available test. `full` gives the minimum number of those tests needed to distinguish the stated outcomes, or bounds with their search limit. `chosen_histories` names the witnesses. Supplemental Python tests keep their own results.
 
-Each `attempt_*/budget.json` records the model, reply form, measured complexity, calibration basis, output allowance, context window and HTTP deadline. `--interface-attempts` bounds completed replies. Incomplete replies use a separate bounded wire allowance, and a length stop can change the next reply allowance. A scoped single-method construction gets the complexity for the histories that exercise that method and its downstream effects. A new reply form may still require the profile's uncalibrated allowance.
+Each `attempt_*/budget.json` records the model, reply form, actual schema and its cost, measured complexity, output allowance, context window and HTTP deadline. The AST form uses the profile's uncalibrated allowance, with its configured floor and headroom, rather than estimates from text replies. `--interface-attempts` bounds completed replies. Incomplete replies use a separate bounded wire allowance, and a length stop can raise the allowance for the same construction. A scoped single-method construction gets the complexity for the histories that exercise that method and its downstream effects.
 
-On an executed failure, the source directory's `repair_guidance.json` records type, lint and receiver evidence used in repair. `ty` and Ruff each report whether they found a problem, completed cleanly, or could not measure the source. A type finding suggests a place to look. The public trace decides whether a proposed correction restores behavior. A repeat can reopen one method with its header fixed and its body supplied by the writer. Consult the actual `request.json` and `reply.txt` to see what changed on that call.
+On an executed failure, the source directory's `repair_guidance.json` records type, lint and receiver evidence used in repair. `ty` and Ruff each report whether they found a problem, completed cleanly, or could not measure the source. The public trace decides whether a proposed correction restores behavior. A malformed fill or AST no-op produces no observation; its checked refusal can change or narrow the next request and survives transport-only retries. Consult `decision.json`, `request.json` and `reply.txt` to see what changed on that call.

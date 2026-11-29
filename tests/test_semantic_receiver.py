@@ -151,7 +151,7 @@ def test_checked_semantic_probe_changes_delivery_to_repair_before_writer_reply(
     assert attempt["code"] == "interface:transport_unavailable"
     assert attempt["semantic_request"]["action"] == "repair"
     assert attempt["construction"]["scope"] == ["put", "save", "restore", "visible_at"]
-    assert set(requested[0]["format"]["properties"]) == set(
+    assert set(requested[0]["format"]["properties"]["bodies"]["properties"]) == set(
         attempt["construction"]["scope"]
     )
     assert attempt["counters"]["completed_replies"] == 0
@@ -300,7 +300,7 @@ def _return_frame():
 
 
 @pytest.mark.parametrize("semantic", [False, True], ids=["ordinary", "semantic"])
-def test_mixed_reply_and_false_projection_change_the_next_request(tmp_path, semantic):
+def test_mixed_reply_and_false_projection_change_the_next_request(tmp_path, semantic, typed_receiver_reply):
     if detective.sandbox_state() != "sandboxed":
         pytest.skip("requires the candidate sandbox")
     out = tmp_path / "mixed"
@@ -314,7 +314,7 @@ def test_mixed_reply_and_false_projection_change_the_next_request(tmp_path, sema
         calls.append(payload)
         if len(calls) == 1:
             assert not list(out.glob("semantic_question_*.json"))
-            return MIXED_RETURN, {}
+            return typed_receiver_reply(MIXED_RETURN)
         assert len(calls) == 2
         first = _read(out / "attempt_01" / "decision.json")
         assert first["transition"]["gained"] and first["transition"]["lost"]
@@ -371,12 +371,13 @@ def test_mixed_reply_and_false_projection_change_the_next_request(tmp_path, sema
         assert wire["evidence"]["basis"] == effect["basis"] == subset["basis"]
         assert effect["obligation"] == "probe:check_effect:2"
         assert "rows" not in wire["evidence"] and "behavioral" not in wire
-        assert set(payload["format"]["properties"]) == {"withdraw", "restore", "contains"}
+        assert set(payload["format"]["properties"]["bodies"]["properties"]) == {"withdraw", "restore", "contains"}
         # Execute an actual completion on the normal gate, but only after
         # demonstrating the changed task without a supplied repair answer.
-        return json.dumps({
-            "restore": "if item != 'known' or item in self.free:\n    return False\nself.free.add(item)\nreturn True",
-        }), {}
+        return typed_receiver_reply(
+            "def restore(self, item):\n    if item != 'known' or item in self.free:\n        return False\n"
+            "    self.free.add(item)\n    return True"
+        )
 
     result = build.build(spec, out, "qwen3.5-4b", chat=scripted, interface_attempts=2)
     assert len(calls) == 2

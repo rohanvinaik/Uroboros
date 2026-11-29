@@ -51,7 +51,7 @@ def test_unknown_constructor_and_interrupted_handle_are_not_failed_expectations(
     assert [(row["key"], row["reason"]) for row in blocked] == [(keys[2], "interrupted")]
 
 
-def test_stock_build_repairs_blocked_checked_prerequisite_before_observing(tmp_path):
+def test_stock_build_repairs_blocked_checked_prerequisite_before_observing(tmp_path, typed_receiver_reply):
     if detective.sandbox_state() != "sandboxed":
         pytest.skip("requires candidate isolation")
     dest = tmp_path / "run"
@@ -73,8 +73,11 @@ def test_stock_build_repairs_blocked_checked_prerequisite_before_observing(tmp_p
         assert witness["outcome"] == {"raises": "ValueError"}
         prompt = payload["messages"][-1]["content"]
         assert 'blocked_question_prerequisite' in prompt and witness["key"] in prompt
-        assert set(payload["format"]["properties"]) == {"withdraw", "restore"}
-        return json.dumps({"restore": "if item != 'known' or item in self.free:\n    return False\nself.free.add(item)\nreturn True"}), {}
+        assert set(payload["format"]["properties"]["bodies"]["properties"]) == {"withdraw", "restore"}
+        return typed_receiver_reply(
+            "def restore(self, item):\n    if item != 'known' or item in self.free:\n        return False\n"
+            "    self.free.add(item)\n    return True"
+        )
 
     result = build.build(spec, dest, "qwen3.5-4b", chat=writer, interface_attempts=2)
     assert result["outcome"] == "checked_histories", result["residuals"]

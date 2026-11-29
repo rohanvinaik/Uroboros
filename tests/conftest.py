@@ -1,6 +1,40 @@
 """Shared fixtures."""
 
+import ast
+import json
+
 import pytest
+
+
+@pytest.fixture
+def archived_receiver_wire(monkeypatch):
+    """Opt-in for pre-AST transcript fixtures; production tests never use this."""
+    from uroboros.harness import interface_build
+
+    monkeypatch.setattr(interface_build, "run", interface_build.run_archived)
+
+
+@pytest.fixture
+def typed_receiver_reply():
+    """Encode trusted fixture definitions before handing them to production transport."""
+    from uroboros.harness import contract
+
+    def encode(definitions):
+        nodes = ast.parse(definitions).body if isinstance(definitions, str) else definitions
+        bodies, imports = {}, []
+        for node in nodes:
+            if isinstance(node, ast.FunctionDef):
+                status, body = contract.json_from_ast(node.body)
+                assert status == "ok"
+                bodies[node.name] = body
+            else:
+                assert isinstance(node, (ast.Import, ast.ImportFrom))
+                status, value = contract.json_from_ast(node)
+                assert status == "ok"
+                imports.append(value)
+        return json.dumps({"bodies": bodies, "imports": imports}), {}
+
+    return encode
 
 from uroboros.harness import contract
 

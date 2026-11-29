@@ -1,9 +1,10 @@
-"""Prepare one measured, budgeted class-writer call and decode its construction.
+"""Prepare a measured class-writer call with an explicit receiver AST wire plan.
 
 The call receives the same receiver contract as the observer. A narrowed method
 uses its own teaching-set measurement and reply form. A group of methods uses the
 whole measured histories and its own scoped reply form. Each returned budget
-describes the exact messages and wire options it sized.
+describes the exact messages and wire options it sized. prepare_archive and
+decode_archive are the historical text wire, not a production fallback.
 """
 
 import hashlib
@@ -13,6 +14,7 @@ from . import (
     interface_budget,
     method_construction,
     model,
+    receiver_ast,
     receiver_repair_move,
     receiver_specification,
 )
@@ -40,7 +42,17 @@ def _basis_text(receipt):
     return text
 
 
-def prepare(
+def prepare(*args, wire_plan, **kwargs):
+    if not isinstance(wire_plan, dict) or wire_plan.get("schema") is None:
+        raise TypeError("production receiver requests require an AST wire plan")
+    return _prepare(*args, wire_plan=wire_plan, **kwargs)
+
+
+def prepare_archive(*args, **kwargs):
+    return _prepare(*args, wire_plan=None, **kwargs)
+
+
+def _prepare(
     model_key,
     profile,
     spec,
@@ -55,6 +67,7 @@ def prepare(
     construction,
     whole,
     *,
+    wire_plan,
     minimum_reply=None,
 ):
     fixed = construction.get("fixed_headers") if construction else None
@@ -74,7 +87,12 @@ def prepare(
     # The preserved user message ends with the class-specific submission direction.
     instruction = f"Submit methods for {shape['class_name']}."
     content = messages[-1]["content"].removesuffix(instruction)
-    if construction:
+    if wire_plan is not None:
+        messages[0]["content"] = wire_plan["instruction"]
+        instruction = "Submit the typed slots for " + shape["class_name"] + "."
+        identity = {key: wire_plan[key] for key in ("source_sha256", "behavior_basis", "scope", "site")}
+        content += "\nAST construction identity:\n" + json.dumps(identity, ensure_ascii=False)
+    elif construction:
         messages[0]["content"] = (
             (
                 "Implement the specified Python methods of the current class. Use the contract and "
@@ -102,10 +120,17 @@ def prepare(
         else:
             instruction = f"Submit the body for {shape['class_name']}.{method}."
     messages[-1]["content"] = content + _basis_text(measure) + "\n" + instruction
-    schema = construction["schema"] if construction else None
-    if group:
+    schema = None
+    if wire_plan is not None:
+        schema = wire_plan["schema"]
+        fixed = wire_plan["headers"]
+        form = (interface_budget.AST_SITE if wire_plan["site"] else
+                interface_budget.AST_BODIES if construction else interface_budget.AST_INITIAL)
+    elif group:
+        schema = construction["schema"]
         form = interface_budget.GROUP_BODY
     elif construction:
+        schema = construction["schema"]
         form = interface_budget.SINGLE_BODY
     else:
         form = interface_budget.OPEN_CLASS
@@ -124,7 +149,7 @@ def prepare(
         method=method,
         previous_telemetry=previous_telemetry,
         minimum_reply=minimum_reply,
-        scope=list(construction["scope"]) if group else None,
+        scope=wire_plan["scope"] if wire_plan is not None else list(construction["scope"]) if group else None,
     )
     if sizing["outcome"] != "ready":
         return sizing, None
@@ -147,7 +172,11 @@ def prepare(
     )
 
 
-def decode(frame, baseline, raw, construction, *, basis=None):
+def decode(frame, baseline, raw, wire_plan, *, basis):
+    return receiver_ast.decode(frame, baseline, raw, wire_plan, basis=basis)
+
+
+def decode_archive(frame, baseline, raw, construction, *, basis=None):
     from . import interface_shape
 
     if construction:

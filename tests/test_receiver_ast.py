@@ -1,0 +1,301 @@
+"""Production CLI and pure AST controls; no historical wire adapter or live backend."""
+
+import ast
+import hashlib
+import json
+import shutil
+from copy import deepcopy
+from pathlib import Path
+
+import pytest
+
+from scripts import record_run, session_arc
+from tests.test_harness import _holds
+from uroboros.harness import build, contract, detective, model, receiver_ast
+
+
+def _name(name):
+    return {"_type": "Name", "id": name, "ctx": "Load"}
+
+
+def _constant(value):
+    return {"_type": "Constant", "value": value}
+
+
+def _return(value):
+    return {"_type": "Return", "value": _constant(value)}
+
+
+def _body(method, *nodes):
+    return {"bodies": {method: list(nodes)}}
+
+
+def _read(path):
+    return json.loads(path.read_text())
+
+
+def _cli(root, monkeypatch, source, prose, replies, attempts):
+    if detective.sandbox_state() != "sandboxed":
+        pytest.skip("requires stock candidate sandbox")
+    root.mkdir()
+    interface, brief = root / "meter.py", root / "brief.txt"
+    interface.write_text(source)
+    brief.write_text(prose)
+    run = root / "run"
+    native = build.build
+    wires = []
+
+    def chat(_endpoint, payload, _timeout, _api):
+        assert "format" in payload, "no raw-source fallback"
+        wires.append(payload)
+        data, telemetry = next(replies)
+        if not isinstance(data, str):
+            data = json.dumps(data)
+        return data, telemetry
+
+    def inject(*args, **kwargs):
+        return native(*args, **kwargs, chat=chat)
+
+    monkeypatch.setattr(build, "build", inject)
+    monkeypatch.setattr(model, "chat", lambda *a, **k: pytest.fail("live inference"))
+    contract.main(["--model", "qwen3.5-4b", "build", str(brief), "--interface", str(interface),
+                   "--path", "meter.py", "--out", str(run), "--interface-attempts", str(attempts)])
+    return run, _read(run / "build.json"), wires
+
+
+SOURCE = "class Meter:\n    def read(self) -> str: return 'old'\n    def fixed(self): return 8\n"
+PROSE = "read() returns 'new'\nfixed() returns 8"
+
+
+def test_refusal_changes_next_typed_wire_and_survives_incomplete_stream(tmp_path, monkeypatch):
+    sibling = {"_type": "FunctionDef", "name": "fixed", "args": {"args": [{"arg": "self"}]},
+               "body": [_return(8)]}
+    bad = _body("read", {"_type": "If", "test": _constant(True), "body": [sibling]})
+    repeated = deepcopy(bad)
+    repeated["bodies"]["read"][0]["orelse"] = []
+    repeated_json = json.dumps(repeated, indent=2, sort_keys=True)
+    run, result, wires = _cli(tmp_path / "raw", monkeypatch, SOURCE, PROSE, iter([
+        (bad, {}), ("{", {"done_reason": "length"}), (repeated_json, {}), (_body("read", _return("new")), {}),
+    ]), 4)
+    first, interrupted, repeated, last = result["attempts"]
+    assert result["outcome"] == "checked_histories", result["residuals"]
+    assert first["wire_construction"]["headers"]["read"] == "def read(self) -> str:"
+    assert first["construction_refusal"]["site"]["path"] == "$.bodies.read[0].body[0]"
+    assert first["code"] == "construction:declaration"
+    assert interrupted["code"] == "interface:reply_incomplete" and interrupted["behavioral_observation"] is None
+    assert interrupted["checked_refusals"] == [first["construction_refusal"]]
+    assert repeated["checked_refusals"] == [first["construction_refusal"]]
+    assert repeated["construction_refusal"]["prior_attempt"] == 1
+    assert not any((run / f"attempt_{n:02d}" / "candidate").exists() for n in (1, 2, 3))
+    assert last["wire_construction"]["scope"] == ["read"] and last["selected"] and not last["lost"]
+    assert [set(w["format"]["properties"]["bodies"]["properties"]) for w in wires] == [
+        {"read", "fixed", "__init__"}, {"read", "fixed", "__init__"}, {"read", "fixed", "__init__"}, {"read"},
+    ]
+    budget = _read(run / "attempt_01" / "budget.json")["write_budget"]
+    assert budget["schema"] == wires[0]["format"] and budget["schema_bytes"] > 0
+    assert budget["standing"] == "uncalibrated_ast_profile" and budget["same_form_successes"] == 0
+    assert _holds(_body("read", _return("new")), wires[-1]["format"]) == ""
+    assert ast.dump(ast.parse(SOURCE).body[0].body[1]) == ast.dump(ast.parse(Path(result["selected"]).read_text()).body[0].body[1])
+
+    _projection_control(tmp_path, run.parent, "refusal")
+
+
+def _projection_control(tmp_path, raw, label):
+    """Repack mutations; an artifact of a recorded attempt is not a causal link by itself."""
+    case = tmp_path / f"{label}.json"
+    case.write_text(json.dumps({"run_id": f"typed:{label}", "project_id": "Uroboros", "family_id": "typed",
+                                "split": "development", "mode": "replay", "entrypoint": "build",
+                                "execution_roots": ["run"], "inputs": ["meter.py", "brief.txt"],
+                                "provenance": "run/brief.json"}))
+
+    def pack(root, suffix):
+        bundle = tmp_path / f"{label}-{suffix}"
+        record = record_run.pack(root, case, bundle)
+        assert record_run.verify(bundle) == record
+        before = session_arc.question(bundle, record, "run:receiver_attempt:2")
+        after = session_arc.outcome(bundle, record, "run:receiver_attempt:1")["answers"]
+        return before, after
+
+    before, after = pack(raw, "valid")
+    assert after["next_request"][0]["value"] == before["requests"][0]
+    assert "wire_construction" in before
+    assert ("construction_warrant" in before) == (label == "trial")
+    if label == "trial":
+        assert after["prerequisite_trial"][0]["value"]["standing"] == "checked_trial_only"
+    else:
+        assert after["refusal"][0]["value"]["standing"] == "checked_construction_only"
+        assert before["checked_refusals"] == [after["refusal"][0]["value"]]
+        assert "candidate_observation" not in after
+    for change in ("wire", "basis"):
+        mutated = tmp_path / f"{label}-raw-{change}"
+        shutil.copytree(raw, mutated)
+        second = mutated / "run" / "attempt_02"
+        file = second / ("request.json" if change == "wire" else "decision.json")
+        data = _read(file)
+        if change == "wire":
+            data["format"]["additionalProperties"] = True
+        else:
+            data["wire_construction"]["behavior_basis"] = "stale"
+            # For a retry, the basis also has to match the predecessor, not just its own receipt.
+        file.write_text(json.dumps(data))
+        before, after = pack(mutated, change)
+        assert "next_request" not in after and "construction_warrant" not in before and "checked_refusals" not in before
+
+
+TRIAL = "class Meter:\n    def double(self, quantity): return rest + rest\n    def fixed(self): return 8\n"
+
+
+@pytest.mark.parametrize("introduced_lookup", [False, True])
+def test_binding_trial_uses_only_a_fresh_disjoint_checked_load(tmp_path, monkeypatch, introduced_lookup):
+    if not any(shutil.which(tool) for tool in ("ruff", "ty")):
+        pytest.skip("requires binding corroboration")
+    prose = "double(2) returns 4\nfixed() returns 8"
+    # The adversarial edit throws at a new Name *inside* the old slot.
+    edit = {"_type": "BinOp", "left": _name("other"), "op": "Add", "right": _constant(0)} if introduced_lookup else _name("quantity")
+    fallback = _body("double", _return(4))
+
+    def replies():
+        yield {"replacement": edit}, {}
+        if introduced_lookup:
+            yield fallback, {}
+        else:
+            yield {"replacement": _name("quantity")}, {}
+
+    run, result, wires = _cli(tmp_path / "raw", monkeypatch, TRIAL, prose, replies(), 2)
+    first, second = result["attempts"]
+    assert result["outcome"] == "checked_histories", result["residuals"]
+    assert first["selected"] is False and first["gained"] == first["lost"] == []
+    assert first["construction"]["warrant"]["protected"] == ["history:0:1"]
+    assert set(wires[0]["format"]["properties"]) == {"replacement"}
+    assert first["binding_followup"]["after"] == {"raises": "NameError"}
+    if introduced_lookup:
+        assert "prerequisite_trial" not in first
+        assert second["baseline"] == first["baseline"]
+        assert "replacement" not in wires[1]["format"]["properties"]
+    else:
+        assert second["baseline"] == first["candidate"]
+        assert first["semantic_request"]["action"] == second["semantic_request"]["action"] == "repair"
+        assert "semantic_decision" not in first  # The lexical trial did not promote a behavioral epoch.
+        assert second["behavioral_incumbent"] == first["baseline"]
+        assert set(wires[1]["format"]["properties"]) == {"replacement"}
+        a, b = [entry["wire_construction"]["site"]["path"] for entry in (first, second)]
+        assert a == [0, "value", "left"] and b == [0, "value", "right"]
+        assert second["selected"] and second["gained"] == ["history:0:0"] and not second["lost"]
+        assert "quantity + quantity" in Path(result["selected"]).read_text()
+        expected = _read(run / "attempt_02" / "candidate" / "observations.json")["rows"]
+        assert [r["status"] for r in expected] == ["passed", "passed"]
+        _projection_control(tmp_path, run.parent, "trial")
+
+
+def test_binding_refusal_survives_exact_stream_repetition(tmp_path, monkeypatch):
+    if not any(shutil.which(tool) for tool in ("ruff", "ty")):
+        pytest.skip("requires binding corroboration")
+    source = TRIAL.replace("rest + rest", "rest * 2")
+    prose = "double(2) returns 4\nfixed() returns 8"
+    repetition = {"receiver_output": {"code": "receiver:exact_output_repetition", "channel": "content"}}
+    _, result, wires = _cli(tmp_path / "raw", monkeypatch, source, prose, iter([
+        ({"replacement": _name("rest")}, {}), ("{", repetition), ({"replacement": _name("quantity")}, {}),
+    ]), 3)
+    assert result["outcome"] == "checked_histories", result["residuals"]
+    first, interrupted, last = result["attempts"]
+    assert first["code"] == "construction:no_op" and "candidate" not in first
+    assert interrupted["code"] == "interface:reply_repetition" and interrupted["behavioral_observation"] is None
+    assert first["wire_construction"] == interrupted["wire_construction"] == last["wire_construction"]
+    assert interrupted["checked_refusals"] == last["checked_refusals"] == [first["construction_refusal"]]
+    assert all(set(wire["format"]["properties"]) == {"replacement"} for wire in wires)
+    assert last["selected"] and not last["lost"]
+
+
+def test_no_op_missing_raw_and_scope_are_distinct():
+    frame = {"source": SOURCE, "starter": SOURCE, "module": None}
+    digest = hashlib.sha256(SOURCE.encode()).hexdigest()
+    route = {"source_sha256": digest, "behavior_basis": "basis", "scope": ["read"]}
+    plan = receiver_ast.plan(frame, SOURCE, route, "basis")
+    for data, code in [({}, "missing_body"), ({"bodies": {"read": []}}, "missing_body"),
+                       ("    def read(self):\n  pass", "payload"), ({"bodies": {"read": "return 'new'"}}, "payload"),
+                       (_body("read", _return("old")), "no_op"), (_body("fixed", _return(0)), "scope"),
+                       (_body("read", {"_type": "Impossible"}), "illegal_node")]:
+        raw = data if isinstance(data, str) else json.dumps(data)
+        assert receiver_ast.decode(frame, SOURCE, raw, plan, basis="basis")["code"] == "construction:" + code
+    with pytest.raises(receiver_ast._Refused, match="different source or observation basis"):
+        receiver_ast.plan(frame, SOURCE, route, "fresh")
+    with pytest.raises(receiver_ast._Refused, match="different source or observation basis"):
+        receiver_ast.plan(frame, SOURCE + "\n", route, "basis")
+
+
+def test_schema_import_and_constant_agreement_and_independent_compile():
+    source = "from math import floor\nclass C:\n    def value(self): pass\n"
+    frame = {"source": source, "starter": source, "module": None}
+    plan = receiver_ast.plan(frame, source, None, "basis")
+    for level in ({}, {"level": None}, {"level": 0}):
+        for name in ("floor", "ceil"):
+            data = {**_body("value", _return({"ellipsis": True})),
+                    "imports": [{"_type": "ImportFrom", "module": "math", "names": [{"name": name}], **level}]}
+            assert _holds(data, plan["schema"]) == ""
+            patch = receiver_ast.decode(frame, source, json.dumps(data), plan, basis="basis")
+            assert patch["outcome"] == "written", patch
+            tree = ast.parse(patch["source"])
+            assert len([n for n in tree.body if isinstance(n, ast.ImportFrom)]) == (1 if name == "floor" else 2)
+            assert tree.body[-1].body[0].body[0].value.value is Ellipsis
+    wrong = [_body("value", _return({"ellipsis": 1})),
+             {**_body("value", _return(0)), "imports": [{"_type": "Import", "names": []}]},
+             {**_body("value", _return(0)), "imports": [{"_type": "ImportFrom", "module": "pathlib", "names": [{"name": "Path"}]}]}]
+    for data in wrong:
+        assert _holds(data, plan["schema"]) != ""
+        assert receiver_ast.decode(frame, source, json.dumps(data), plan, basis="basis")["outcome"] != "written"
+    data = _body("value", {"_type": "Break"})
+    assert _holds(data, plan["schema"]) == ""
+    refused = receiver_ast.decode(frame, source, json.dumps(data), plan, basis="basis")
+    assert refused["code"] == "interface:syntax" and refused["site"]["path"] == "$.bodies.value[0]"
+
+
+def test_helper_only_original_alternative_and_lexical_helpers():
+    frame = {"source": SOURCE, "starter": SOURCE, "module": None}
+    plan = receiver_ast.plan(frame, SOURCE, None, "basis")
+    local = {"_type": "FunctionDef", "name": "fixed", "args": {}, "body": [_return("lexical")]}
+    helper = {"_type": "FunctionDef", "name": "compute", "args": {"args": [{"arg": "self"}]}, "body": [_return(3)]}
+    data = {"helpers": [helper]}
+    assert _holds(data, plan["schema"]) == ""
+    patch = receiver_ast.decode(frame, SOURCE, json.dumps(data), plan, basis="basis")
+    assert patch["outcome"] == "written" and patch["methods"] == ["compute"]
+    scoped = receiver_ast.plan(frame, SOURCE, {"source_sha256": plan["source_sha256"], "scope": ["read"],
+                                               "behavior_basis": "basis"}, "basis")
+    data = _body("read", local, {"_type": "Return", "value": {"_type": "Call", "func": _name("fixed")}})
+    assert _holds(data, scoped["schema"]) == ""
+    assert receiver_ast.decode(frame, SOURCE, json.dumps(data), scoped, basis="basis")["outcome"] == "written"
+
+
+def test_helper_only_reply_through_cli(tmp_path, monkeypatch):
+    source = "class Meter:\n    def read(self): return self.compute()\n    def fixed(self): return 8\n"
+    helper = {"_type": "FunctionDef", "name": "compute", "args": {"args": [{"arg": "self"}]}, "body": [_return("new")]}
+    _, result, wires = _cli(tmp_path / "raw", monkeypatch, source, PROSE, iter([({"helpers": [helper]}, {})]), 1)
+    assert _holds({"helpers": [helper]}, wires[0]["format"]) == ""
+    assert result["outcome"] == "checked_histories", result["residuals"]
+    assert result["attempts"][0]["methods"] == ["compute"]
+
+
+def test_compiler_order_and_stale_slot():
+    frame = {"source": SOURCE, "starter": "from base import Meter\nclass Impl(Meter): pass\n", "module": "base"}
+    plan = receiver_ast.plan(frame, frame["starter"], None, "basis")
+    first, second = _body("read", _return("new"))["bodies"], _body("fixed", _return(8))["bodies"]
+    patches = [receiver_ast.decode(frame, frame["starter"], json.dumps({"bodies": cells}), plan, basis="basis")
+               for cells in ({**first, **second}, {**second, **first})]
+    assert patches[0] == patches[1] and patches[0]["outcome"] == "written"
+
+    frame = {"source": TRIAL, "starter": TRIAL, "module": None}
+    expr = ast.parse(TRIAL).body[0].body[0].body[0].value.left
+    site = {"name": "rest", "line": expr.lineno, "column": expr.col_offset,
+            "end_line": expr.end_lineno, "end_column": expr.end_col_offset}
+    digest = hashlib.sha256(TRIAL.encode()).hexdigest()
+    warrant = {"type": "checked_binding_prerequisite", "site": site,
+               "slot": {"path": [0, "value", "left"], "incumbent": _name("rest")},
+               "source_sha256": digest, "behavior_basis": "basis", "method": "double",
+               "observation_sha256": "row", "observer_sha256": {"observer": "digest"}}
+    plan = receiver_ast.plan(frame, TRIAL, {"scope": ["double"], "source_sha256": digest,
+                                          "behavior_basis": "basis", "warrant": warrant}, "basis")
+    raw = json.dumps({"replacement": _name("quantity")})
+    assert receiver_ast.decode(frame, TRIAL, raw, plan, basis="different")["code"] == "construction:basis"
+    bad = deepcopy(plan)
+    bad["site"]["path"][-1] = "right"
+    bad["warrant"]["slot"] = bad["site"]
+    assert receiver_ast.decode(frame, TRIAL, raw, bad, basis="basis")["code"] == "construction:site"

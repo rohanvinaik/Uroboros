@@ -36,6 +36,12 @@ fill a typed Python cell. The compiler and observers constrain what those
 proposals are allowed to establish. A contradiction can reopen a specific
 semantic decision while the valid parts of the candidate remain available.
 
+In the supplied-class build, this distinction reaches the first writer request:
+the model fills AST nodes under known declarations and the compiler owns layout.
+A refused construction can change the legal slots without changing a public
+judgment. A failed name lookup can reopen a single expression without asking
+the writer to recreate surrounding statements or guessing the missing value.
+
 ## Specification complexity and semantic degrees of freedom
 
 Specification Complexity starts with a declared universe of alternatives and

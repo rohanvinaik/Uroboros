@@ -27,7 +27,7 @@ def _build(tmp_path, source, prose, chat, *, attempts=3):
 
 
 @pytest.mark.parametrize("review", ["confirm", "dissent", "abstain"])
-def test_ordinary_build_reviews_the_missing_compound_case_then_checks_it(tmp_path, review):
+def test_ordinary_build_reviews_the_missing_compound_case_then_checks_it(tmp_path, review, typed_receiver_reply):
     seen = []
 
     def chat(_endpoint, payload, _timeout, _api):
@@ -43,8 +43,9 @@ def test_ordinary_build_reviews_the_missing_compound_case_then_checks_it(tmp_pat
         assert review == "confirm"
         assert len(seen) == 3
         assert "semantic probe result" in payload["messages"][-1]["content"]
-        assert set(payload["format"]["properties"]) == {"body"}
-        return json.dumps({"body": "if route is True:\n    self.total += 1\n    return True\nreturn False"}), {}
+        [method] = payload["format"]["properties"]["bodies"]["properties"]
+        return typed_receiver_reply(f"def {method}(self, route):\n    if route is True:\n        self.total += 1\n"
+                                    "        return True\n    return False")
 
     result = _build(tmp_path, PARTITION, PROSE, chat)
     assert (tmp_path / "run" / "receiver_coverage_checked.json").exists(), result["residuals"]
@@ -186,16 +187,17 @@ FIFO = '''class Queue:
 '''
 
 
-def test_checked_fifo_coverage_scopes_the_effect_before_writing(tmp_path):
+def test_checked_fifo_coverage_scopes_the_effect_before_writing(tmp_path, typed_receiver_reply):
     seen = []
 
     def writer(_endpoint, payload, _timeout, _api):
         seen.append(payload)
         assert len(seen) == 1
-        assert set(payload["format"]["properties"]) == {"submit_priority", "start_next", "fail"}
+        assert set(payload["format"]["properties"]["bodies"]["properties"]) == {"submit_priority", "start_next", "fail"}
         prompt = payload["messages"][-1]["content"]
         assert 'priority_fifo_retry_requeue' in prompt
-        return json.dumps({"fail": "self.states[job_id] = 'queued'\nself.order.remove(job_id)\nself.order.append(job_id)\nreturn True"}), {}
+        return typed_receiver_reply("def fail(self, job_id):\n    self.states[job_id] = 'queued'\n"
+                                    "    self.order.remove(job_id)\n    self.order.append(job_id)\n    return True")
 
     result = _build(tmp_path, FIFO, FIFO_PROSE, writer)
     assert result["outcome"] == "checked_histories", result["residuals"]
@@ -209,7 +211,7 @@ def test_checked_fifo_coverage_scopes_the_effect_before_writing(tmp_path):
     assert "history:0:5" in warrant["protected"] and attempt["lost"] == []
 
 
-def test_repeated_scope_reopens_the_settled_boundary_not_the_same_prompt(tmp_path):
+def test_repeated_scope_reopens_the_settled_boundary_not_the_same_prompt(tmp_path, typed_receiver_reply):
     import ast
 
     source = ast.unparse(ast.parse('''class Intervals:
@@ -227,19 +229,21 @@ def test_repeated_scope_reopens_the_settled_boundary_not_the_same_prompt(tmp_pat
     def writer(_endpoint, payload, _timeout, _api):
         calls.append(payload)
         if len(calls) == 1:
-            assert "format" not in payload
-            return "def active(self, point):\n    " + unchanged, {}
+            assert "helpers" in payload["format"]["properties"]
+            return typed_receiver_reply("def active(self, point):\n    " + unchanged)
         if len(calls) == 2:
-            assert set(payload["format"]["properties"]) == {"add", "active"}
-            return json.dumps({"active": unchanged}), {}
-        assert len(calls) == 3 and list(payload["format"]["properties"]) == ["body"]
+            assert set(payload["format"]["properties"]["bodies"]["properties"]) == {"add", "active"}
+            return typed_receiver_reply("def active(self, point):\n    " + unchanged)
+        assert len(calls) == 3 and list(payload["format"]["properties"]["bodies"]["properties"]) == ["active"]
         assert "witnessed_public_outcome_with_prefix_fixed" in payload["messages"][-1]["content"]
-        return json.dumps({"body": unchanged.replace("point <= end", "point < end")}), {}
+        return typed_receiver_reply("def active(self, point):\n    " + unchanged.replace("point <= end", "point < end"))
 
     result = _build(tmp_path, source, prose, writer)
     assert result["outcome"] == "checked_histories", result["residuals"]
     first, repeated, final = result["attempts"]
-    assert first["candidate"] == repeated["candidate"] == final["baseline"]
+    assert first["code"] == repeated["code"] == "construction:no_op"
+    assert first["baseline"] == repeated["baseline"] == final["baseline"]
+    assert "candidate" not in first and "candidate" not in repeated
     assert repeated["next_action"] == "construct_scoped_repair"
     assert repeated["semantic_remaining"]["plan"]["selected"] is None
     warrant = repeated["repair_move"]["warrant"]

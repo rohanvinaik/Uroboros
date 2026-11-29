@@ -75,7 +75,7 @@ def test_generated_imports_survive_both_writers(module):
 
 
 @pytest.mark.parametrize("module", LIBRARY_EXAMPLES)
-def test_stock_build_executes_each_library_against_witnessed_values(module, tmp_path):
+def test_stock_build_executes_each_library_against_witnessed_values(module, tmp_path, typed_receiver_reply):
     if detective.sandbox_state() != "sandboxed":
         pytest.skip("requires the candidate sandbox")
     expression, examples = LIBRARY_EXAMPLES[module]
@@ -86,7 +86,7 @@ def test_stock_build_executes_each_library_against_witnessed_values(module, tmp_
         "interface": {"module": None, "source": declaration, "starter": declaration},
     }
     edit = f"import {module} as library\ndef apply(self, value): return {expression}"
-    result = build.build(spec, tmp_path / "run", "qwen3.5-4b", interface_attempts=1, chat=lambda *args: (edit, {}))
+    result = build.build(spec, tmp_path / "run", "qwen3.5-4b", interface_attempts=1, chat=lambda *args: typed_receiver_reply(edit))
     assert result["outcome"] == "checked_histories", result
     assert result["attempts"][0]["selected"] and result["observations_passed"] == len(examples)
 
@@ -116,7 +116,7 @@ def test_filesystem_imports_still_refused_at_each_boundary(statement):
          [("q=hello+world", {"q": ["hello world"]}), ("q=%E2%98%83", {"q": ["☃"]})]),
     ],
 )
-def test_named_in_memory_imports_reach_both_writers(imports, expression, examples, tmp_path):
+def test_named_in_memory_imports_reach_both_writers(imports, expression, examples, tmp_path, typed_receiver_reply):
     opened, reply = _open_contract()
     additions = [statement_node(statement) for statement in imports.splitlines()]
     assert _holds(additions, import_schema(opened)) == ""
@@ -131,7 +131,7 @@ def test_named_in_memory_imports_reach_both_writers(imports, expression, example
         "interface": {"module": None, "source": declaration, "starter": declaration},
     }
     edit = f"{imports}\ndef apply(self, value): return {expression}"
-    result = build.build(spec, tmp_path / "run", "qwen3.5-4b", interface_attempts=1, chat=lambda *args: (edit, {}))
+    result = build.build(spec, tmp_path / "run", "qwen3.5-4b", interface_attempts=1, chat=lambda *args: typed_receiver_reply(edit))
     assert result["outcome"] == "checked_histories", result
     assert result["observations_passed"] == len(examples)
 
@@ -167,7 +167,7 @@ def test_used_deepcopy_alias_survives_generation_and_classic_render():
     assert "from copy import deepcopy as detach" in source and "return detach(prefix_code)" in source
 
 
-def test_build_observes_a_detached_nested_snapshot(tmp_path):
+def test_build_observes_a_detached_nested_snapshot(tmp_path, typed_receiver_reply):
     if detective.sandbox_state() != "sandboxed":
         pytest.skip("requires the candidate sandbox")
     declaration = """class Archive:
@@ -189,7 +189,7 @@ saved() returns [['first']]""",
 def save(self): self.snapshot = detach(self.pages)
 def saved(self): return self.snapshot"""
     result = build.build(
-        spec, tmp_path / "run", "qwen3.5-4b", interface_attempts=1, chat=lambda *args: (method_edit, {})
+        spec, tmp_path / "run", "qwen3.5-4b", interface_attempts=1, chat=lambda *args: typed_receiver_reply(method_edit)
     )
     assert result["outcome"] == "checked_histories", result
     assert result["attempts"][0]["selected"] and result["observations_passed"] == 4

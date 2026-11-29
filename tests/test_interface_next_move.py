@@ -24,7 +24,7 @@ BOARD = """class DispatchBoard:
         return self.display
 """
 
-# The patch emits ast.unparse form, so an unchanged post() must hash like the starter.
+# An unchanged post() should be a no-op even if the source is rendered differently.
 STARTER = ast.unparse(ast.parse(BOARD)) + "\n"
 
 BOARD_PROSE = 'read() returns ""\n\npost("lime") returns 4\nread() returns "lime"'
@@ -70,17 +70,16 @@ def _read(path):
     return json.loads(Path(path).read_text())
 
 
-def test_failing_ordered_history_reaches_group_schema(tmp_path):
+def test_failing_ordered_history_reaches_group_schema(tmp_path, typed_receiver_reply):
     _need_sandbox()
     payloads = []
     post_def = "def post(self, label: str) -> int:\n    self.display = label.upper()\n    return len(label)\n"
 
     def writer(endpoint, payload, timeout, api):
         payloads.append(payload)
-        if "format" in payload:
-            return json.dumps({"post": "self.display = label\nreturn len(label)"}), {}
-        # First (free-form) reply returns the existing post definition unchanged.
-        return post_def, {}
+        if len(payloads) == 2:
+            return typed_receiver_reply("def post(self, label):\n    self.display = label\n    return len(label)")
+        return typed_receiver_reply(post_def)
 
     spec = {
         "path": "board.py",
@@ -91,16 +90,15 @@ def test_failing_ordered_history_reaches_group_schema(tmp_path):
     result = build.build(spec, out, "qwen3.5-4b", chat=writer, interface_attempts=2)
 
     assert len(payloads) == 2, result
-    assert "format" not in payloads[0]
-    wire = payloads[1]["format"]
+    assert "helpers" in payloads[0]["format"]["properties"]
+    wire = payloads[1]["format"]["properties"]["bodies"]
     assert set(wire["properties"]) == {"post", "read"}
     assert wire["additionalProperties"] is False
 
     first, second = result["attempts"]
-    # The no-op edit is exact: identical digest, nothing gained or lost, retained.
-    assert first["candidate"] == first["baseline"]
-    assert first["selected"] is True
-    assert first["gained"] == [] and first["lost"] == []
+    # The no-op edit is checked structurally without a redundant observation.
+    assert first["code"] == "construction:no_op"
+    assert "candidate" not in first and first["behavioral_observation"] is None
     assert first["next_action"] == "construct_scoped_repair"
     # The recorded move, the receipt scope and the request program agree.
     move = first["repair_move"]
@@ -118,7 +116,7 @@ def test_failing_ordered_history_reaches_group_schema(tmp_path):
     assert Path(result["selected"]).exists()
 
 
-def test_original_pass_with_checked_inquiry_contradiction_gets_one_repair(tmp_path):
+def test_original_pass_with_checked_inquiry_contradiction_gets_one_repair(tmp_path, typed_receiver_reply):
     _need_sandbox()
     payloads = []
 
@@ -133,17 +131,9 @@ def test_original_pass_with_checked_inquiry_contradiction_gets_one_repair(tmp_pa
         "    self.items.append([1, 0, label, 0])\n"
         "    return True\n"
     )
-    fixed_body = "self.counter += 1\nself.items.append([priority, self.counter, label, 1])"
-
     def writer(endpoint, payload, timeout, api):
         payloads.append(payload)
-        if "format" in payload:
-            props = payload["format"].get("properties", {})
-            if "body" in props:
-                return json.dumps({"body": fixed_body}), {}
-            name = min(props)
-            return json.dumps({name: fixed_body}), {}
-        return stale, {}
+        return typed_receiver_reply(stale)
 
     spec = {
         "path": "jobs.py",
@@ -155,7 +145,7 @@ def test_original_pass_with_checked_inquiry_contradiction_gets_one_repair(tmp_pa
 
     # Exactly one writer call: the budget is respected, no second callback.
     assert len(payloads) == 1, result
-    assert "format" not in payloads[0]
+    assert "helpers" in payloads[0]["format"]["properties"]
     assert len(result["attempts"]) == 1
     assert "independent_grader" not in json.dumps(result)
     first = result["attempts"][0]

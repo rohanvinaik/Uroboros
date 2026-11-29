@@ -918,7 +918,7 @@ def _constant(value: object, path: str) -> object:
     if value is None or isinstance(value, str | bool | int | float):
         return value
     if isinstance(value, dict):
-        if value == {"ellipsis": True}:
+        if set(value) == {"ellipsis"} and value["ellipsis"] is True:
             return ...
         if set(value) == {"bytes"} and isinstance(value["bytes"], str):
             try:

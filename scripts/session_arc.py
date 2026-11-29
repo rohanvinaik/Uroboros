@@ -503,6 +503,10 @@ def question(bundle, record, event_id):
         extra = _mixed(raw, record, evidence, row, cache) or {}
         if "construction_warrant" in evidence:
             extra["construction_warrant"] = _read(raw, evidence["construction_warrant"][0], cache)
+        if "wire_construction" in evidence:
+            extra["wire_construction"] = _read(raw, evidence["wire_construction"][0], cache)
+        if "checked_refusals" in evidence:
+            extra["checked_refusals"] = [_read(raw, ref, cache) for ref in evidence["checked_refusals"]]
     elif kind == "project_design":
         refs = _opening(events, evidence)
     elif kind == "line_round":

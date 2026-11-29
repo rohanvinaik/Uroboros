@@ -12,18 +12,18 @@ transport fault. No held-out delivery claim is made.
 """
 
 import argparse
-from copy import deepcopy
-from dataclasses import dataclass
 import hashlib
 import io
 import json
+from copy import deepcopy
+from dataclasses import dataclass
 from pathlib import Path
 from unittest.mock import patch
 
 if __package__:
-    from .replay_receiver_moves import STOP, props, user_text, _relocate_request
+    from .replay_receiver_moves import STOP, _relocate_request, props, user_text
 else:
-    from replay_receiver_moves import STOP, props, user_text, _relocate_request
+    from replay_receiver_moves import STOP, _relocate_request, props, user_text
 
 CORPUS_NAME = "corpus-20261128-full-v3-d0973f5"
 DEFAULT_CORPUS = Path(__file__).resolve().parents[1] / "experiments" / CORPUS_NAME
@@ -196,10 +196,12 @@ def _projection(row):
 class Prefix:
     """Transport of recorded proposals; read the next proposal only if still applicable."""
 
-    def __init__(self, cut, run, *, fixture=None):
+    def __init__(self, cut, run, *, fixture=None, bridge_frame=None):
         self.cut, self.run, self.fixture = cut, run, fixture
         self.used, self.authored = [], []
         self.stopped = self.withheld_wire = None
+        self.bridge_frame = bridge_frame
+        self.bridge = None
 
     def stop(self, n, payload, reason):
         self.withheld_wire = deepcopy(payload)
@@ -239,14 +241,21 @@ class Prefix:
         archived_wire = self.cut.json(attempt(n, "request.json"))
         # The archived writer reply does not answer a changed scoped request.
         # QoS changes and additive diagnostics do not change the legal form.
-        if _form(payload) != _form(archived_wire):
+        if _form(payload) != _form(archived_wire) and self.bridge_frame is None:
             self.stop(n, payload, "changed_reply_form")
-        old = self.cut.json(attempt(n, "decision.json"))
         raw = self.cut.read(attempt(n, "reply.txt"))
+        converted = None
+        if self.bridge_frame is not None:
+            if n != 1:
+                self.stop(n, payload, "bridge_first_only")
+            converted, self.bridge = _bridge_opening(self.bridge_frame, raw, archived_wire, payload)
+            if converted is None:
+                self.stop(n, payload, "archived_opening_not_convertible")
+        old = self.cut.json(attempt(n, "decision.json"))
         self.used.append({"attempt": n, "reply_sha256": sha(raw), "archived_telemetry": old["telemetry"],
                           "wire": self._compare_wire(payload, archived_wire, old), "archived_decision": _projection(old),
                           "archived_observation_basis": old.get("transition"), "archived_gain": old.get("gained", [])})
-        return raw.decode("utf-8"), deepcopy(old["telemetry"])
+        return (converted, {}) if converted is not None else (raw.decode("utf-8"), deepcopy(old["telemetry"]))
 
     def _compare_wire(self, payload, archived, decision):
         prior = Path(decision["directory"]).parent
@@ -266,6 +275,52 @@ def _compatible_predecessor(new, old):
     # A binding or a differently scoped construction, in contrast, ends the cut.
     return (new.get("next_action") == "correct_statement_placement" and old.get("next_action") is None
             and new.get("code") == "interface:body_ast" and new.get("detail") == old.get("detail"))
+
+
+def _bridge_opening(frame, raw, archived_wire, payload):
+    """Translate a legal historical opening, retaining headers only by exact attestation."""
+    import ast
+
+    from uroboros.harness import (
+        contract,
+        interface_calls,
+        interface_shape,
+        receiver_ast,
+    )
+
+    report = {"source_reply_sha256": sha(raw), "standing": "offline_conversion_not_typed_inference"}
+    if archived_wire.get("format") is not None or payload.get("model") != archived_wire.get("model"):
+        return None, {**report, "code": "bridge:form"}
+    source = frame["starter"]
+    args = (frame["source"], source, frame["module"])
+    active = frame.get("methods")
+    text = raw.decode("utf-8")
+    historical = interface_shape.apply_patch(*args, text, active)
+    if historical["outcome"] != "written":
+        return None, {**report, "code": historical["code"], "detail": historical.get("detail")}
+    plan = receiver_ast.plan(frame, source, None, "offline_bridge")
+    if payload.get("format") != plan["schema"]:
+        return None, {**report, "code": "bridge:changed_opening_scope"}
+    shape = interface_shape._shape(*args, active)
+    known = {interface_shape._import_key(node, alias) for node in shape.tree.body
+             if isinstance(node, (ast.Import, ast.ImportFrom)) for alias in node.names}
+    data = {"bodies": {}, "imports": []}
+    for node in interface_shape._patch_nodes(text, shape):
+        if isinstance(node, (ast.Import, ast.ImportFrom)):
+            node.names = [alias for alias in node.names if interface_shape._import_key(node, alias) not in known]
+            if node.names:
+                data["imports"].append(contract.json_from_ast(node)[1])
+        elif isinstance(node, ast.FunctionDef):
+            if node.name in plan["headers"]:
+                data["bodies"][node.name] = contract.json_from_ast(node.body)[1]
+            else:
+                data.setdefault("helpers", []).append(contract.json_from_ast(node)[1])
+    reply = json.dumps(data, ensure_ascii=True)
+    converted = interface_calls.decode(frame, source, reply, plan, basis="offline_bridge")
+    if converted["outcome"] != "written" or converted["source"] != historical["source"]:
+        return None, {**report, "code": "bridge:nonidentical_compile", "detail": converted.get("code")}
+    return reply, {**report, "code": "bridge:exact_compile", "typed_reply_sha256": sha(reply.encode()),
+                   "candidate_sha256": sha(converted["source"].encode())}
 
 
 def _orderbook_proposal(context):
@@ -361,8 +416,8 @@ def _forbid(*args, **kwargs):
     raise InferenceForbidden("uncontrolled inference transport in replay")
 
 
-def _run_cli(argv, callback, archive_root):
-    from uroboros.harness import build, contract, model
+def _run_cli(argv, callback, archive_root, *, archival=False):
+    from uroboros.harness import build, contract, interface_build, model
 
     native = build.build
 
@@ -380,6 +435,7 @@ def _run_cli(argv, callback, archive_root):
     # These are in-process guards around the trusted controller. Public Python
     # proposals still run only through the ordinary build's candidate sandbox.
     with (patch.object(build, "build", injected), patch.object(model, "chat", _forbid),
+          patch.object(interface_build, "run", interface_build.run_archived if archival else interface_build.run),
           patch.object(model, "_post", _forbid), patch.object(model, "_post_stream", _forbid),
           patch("socket.create_connection", _forbid), patch("socket.socket.connect", _forbid),
           patch("socket.socket.connect_ex", _forbid), patch("socket.socket.sendto", _forbid),
@@ -457,14 +513,14 @@ def replay_case(case, corpus, out, *, fixture=None):
     old_brief, old_argv, argv = cut.stage(cwd, dest, cli)
     if case.number == 59 and fixture is None:
         fixture = orderbook_fixture((cwd / "brief.txt").read_text(encoding="utf-8"))
-    callback = Prefix(cut, dest, fixture=fixture)
-    exit_code = _run_cli(argv, callback, corpus)
+    callback = Prefix(cut, dest, fixture=fixture, bridge_frame=old_brief["interface"] if closure else None)
+    exit_code = _run_cli(argv, callback, corpus, archival=not closure)
     cut.retired = True
     receipt = _try_json(dest / "build.json") or {}
     seen = len(callback.used)
     stopped = callback.stopped
     next_path = attempt(seen + 1, "request.json") if stopped else None
-    later_name = attempt(seen + 1, "reply.txt")
+    later_name = attempt(max(seen, 1 if callback.bridge else 0) + 1, "reply.txt")
     old_contract_path = cut.root / "raw/run/receiver_contract.json"
     # Comparison only. Do not seat this contract in the new build.
     if old_contract_path.is_file():
@@ -499,9 +555,11 @@ def replay_case(case, corpus, out, *, fixture=None):
             old_contract["interface"]["signatures"] == new_contract["interface"]["signatures"],
         "original_histories_preserved": bool(old_histories) and
             {history_key(h) for h in old_histories} <= {history_key(h) for h in new_histories},
-        "original_opening_reply_form": bool(callback.used and callback.used[0]["wire"]["same_reply_form"]),
+        "opening_protocol_attested": (bool(callback.bridge and callback.bridge.get("code") ==
+                                      ("interface:signature_change" if case.number == 80 else "bridge:exact_compile")) if closure else
+                                      bool(callback.used and callback.used[0]["wire"]["same_reply_form"])),
         "no_later_reply": {name for name in cut.reads if name.endswith("/reply.txt")} ==
-            {attempt(n, "reply.txt") for n in range(1, seen + 1)} and
+             {attempt(n, "reply.txt") for n in range(1, (1 if closure and callback.bridge else seen) + 1)} and
             {p.relative_to(out).as_posix() for p in dest.glob("attempt_*/reply.txt")} ==
             {attempt(n, "reply.txt") for n in range(1, seen + 1)},
         "intentional_cut": bool(stopped and new_next == callback.withheld_wire and
@@ -514,7 +572,7 @@ def replay_case(case, corpus, out, *, fixture=None):
     old_before_cut = callback.used[-1]["archived_decision"] if seen else {}
     successor = new_attempts[seen] if len(new_attempts) > seen else {}
     warrant = successor.get("construction", {}).get("warrant", {})
-    if closure:
+    if closure and case.number != 80:
         checks["first_archived_proposal_only"] = seen == 1
         checks["historical_candidate_recreated"] = before_cut.get("candidate") == old_before_cut.get("candidate")
     if case.number == 45:
@@ -523,6 +581,14 @@ def replay_case(case, corpus, out, *, fixture=None):
         checks.pop("intentional_cut")
         checks["no_unneeded_writer_after_compiled_probe"] = not stopped and len(new_attempts) == 1
         checks.update(_rank_checks(dest, receipt, before_cut, old_before_cut))
+    elif closure and case.number == 80:
+        bodies = (new_next or {}).get("format", {}).get("properties", {}).get("bodies", {})
+        signatures = (new_contract or {}).get("interface", {}).get("signatures", {})
+        checks["fixed_headers_before_reply"] = bool(
+            not seen and callback.bridge and callback.bridge["code"] == "interface:signature_change"
+            and next_form_changed and successor.get("wire_construction", {}).get("headers") == signatures
+            and all(cell.get("type") == "array" for cell in bodies.get("properties", {}).values())
+            and set(bodies.get("properties", {})) == set(signatures))
     elif case.number == 80:
         bodies = (new_next or {}).get("format", {}).get("properties", {}).get("bodies", {})
         signatures = (new_contract or {}).get("interface", {}).get("signatures", {})
@@ -543,6 +609,7 @@ def replay_case(case, corpus, out, *, fixture=None):
             next_form_changed and warrant.get("type") == "checked_binding_prerequisite"
             and warrant.get("site", {}).get("name") == "rest" and warrant.get("observed") == {"raises": "NameError"}
             and warrant.get("corroboration") and successor["construction"]["scope"] == ["add_order"]
+            and props(new_next) == {"replacement"} and warrant.get("slot")
             and warrant["source_sha256"] == successor["baseline"] == before_cut["candidate"])
     elif case.number == 65:
         evidence = before_cut.get("semantic_decision", {}).get("evidence", {})
@@ -564,6 +631,7 @@ def replay_case(case, corpus, out, *, fixture=None):
                      **({} if closure else {"manifest_cli_args": cli, "manifest_sha256": MANIFEST_SHA})},
         "replay_argv": argv, "exposed_sha256": cut.reads, "comparison_only": cut.comparison_reads,
         "available_prefix_max": case.max_prefix, "proposal_prefix": callback.used,
+        "opening_conversion": callback.bridge,
         "controlled_authoring_turns": callback.authored,
         "withheld": {"reply": later_name, "archived_reply_exists": later_name in cut.record["artifacts"],
                      "independent_evaluation": "not opened or provided"},

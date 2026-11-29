@@ -2,19 +2,32 @@
 
 import ast
 import json
-from pathlib import Path
 import shutil
+from pathlib import Path
 
 import pytest
 
 from scripts import record_run, session_arc
 from scripts.replay_corpus_decisions import (
-    CASES, DEFAULT_CORPUS, PublicCut, attempt,
-    main, orderbook_fixture, props, replay_case, sha, user_text,
+    CASES,
+    DEFAULT_CORPUS,
+    PublicCut,
+    attempt,
+    main,
+    orderbook_fixture,
+    props,
+    replay_case,
+    sha,
 )
+from tests.test_harness import _holds
 from uroboros.harness import (
-    detective, interface_build, interface_calls, interface_shape, method_construction,
-    receiver_repair_move, receiver_specification,
+    detective,
+    interface_build,
+    interface_calls,
+    interface_shape,
+    receiver_ast,
+    receiver_repair_move,
+    receiver_specification,
 )
 
 
@@ -32,16 +45,25 @@ def handoffs(tmp_path_factory):
     assert status == 0, {k: v['checks'] for k, v in reports.items()}
     for name, report in reports.items():
         assert not report['live_model_initiation']
-        expected = {
-            *report['original']['input_sources'], 'run/brief.json',
-            *(attempt(1, file) for file in ('decision.json', 'request.json', 'reply.txt')),
-        }
+        expected = {*report['original']['input_sources'], 'run/brief.json',
+                    attempt(1, 'request.json'), attempt(1, 'reply.txt')}
+        if name != '80':
+            expected.add(attempt(1, 'decision.json'))
         if name != '59-recipe' or report['original']['original_argv'] is not None:
             expected.add('invocation.json')
         assert set(report['exposed_sha256']) == expected
         assert not set(report['comparison_only']) & {attempt(2, 'reply.txt'), 'grade.json', 'grader.py'}
-        [opening] = report['proposal_prefix']
-        assert opening['reply_sha256'] == sha((out / name / attempt(1, 'reply.txt')).read_bytes())
+        if name == '80':
+            assert report['proposal_prefix'] == []
+            assert not (out / name / attempt(1, 'reply.txt')).exists()
+        else:
+            [opening] = report['proposal_prefix']
+            converted = report['opening_conversion']
+            digest = converted['typed_reply_sha256'] if converted else opening['reply_sha256']
+            assert digest == sha((out / name / attempt(1, 'reply.txt')).read_bytes())
+            if converted:
+                raw = read(out / name, attempt(1, 'reply.txt'))
+                assert _holds(raw, read(out / name, attempt(1, 'request.json'))['format']) == ''
         assert not (out / name / report['withheld']['reply']).exists()
         assert report['withheld']['independent_evaluation'] == 'not opened or provided'
     return out, reports
@@ -119,37 +141,33 @@ def test_type_refusal_issues_closed_body_cells_and_preserves_declared_header(han
     out, reports = handoffs
     root = out / '80'
     report = reports['80']
-    refusal = read(root, attempt(1, 'decision.json'))
-    successor = read(root, attempt(2, 'decision.json'))
-    assert refusal['next_action'] == 'construct_fixed_signatures'
-    assert refusal['construction_move'] == successor['construction']['warrant']
-    assert refusal['behavioral_observation'] is None and not (root / 'run/attempt_01/candidate').exists()
-    construction = successor['construction']
-    warrant = construction['warrant']
+    opening = read(root, attempt(1, 'decision.json'))
+    assert opening['code'] == 'interface:transport_unavailable'
+    assert not (root / 'run/attempt_01/candidate').exists()
+    conversion = report['opening_conversion']
+    assert conversion['code'] == 'interface:signature_change'
     wire = read(root, report['next_request']['path'])
-    assert wire['format']['required'] == ['bodies']
+    assert {'required': ['bodies']} in wire['format']['anyOf']
     headers = read(root, 'run/receiver_contract.json')['interface']['signatures']
-    assert warrant['refusal'] == {
-        'code': 'interface:signature_change', 'method': 'solve', 'expected': headers['solve'],
-        'offered': 'def solve(self) -> Optional[Dict[str, str]]:',
-    }
+    assert opening['wire_construction']['headers'] == headers
+    assert conversion['detail'] == headers['solve']
     assert headers['solve'] == 'def solve(self) -> dict[str, str] | None:'
-    assert 'editor owns all method declarations' in wire['messages'][0]['content']
+    assert 'compiler owns headers and layout' in wire['messages'][0]['content']
 
     # Separate parser/build-editor controls, not replies in the replay. No code is run.
     spec = read(root, 'run/brief.json')
     frame = spec['interface']
     baseline = frame['starter']
-    plan = method_construction.fixed_plan(baseline, 'TypeSolver', headers, warrant)
+    basis = opening['wire_construction']['behavior_basis']
+    plan = receiver_ast.plan(frame, baseline, None, basis)
     assert plan['schema'] == wire['format']
 
     def decode(body):
         return interface_calls.decode(frame, baseline, json.dumps({'bodies': {'solve': body}}),
-                                      plan, basis=warrant['behavior_basis'])
+                                      plan, basis=basis)
 
-    assert decode(warrant['refusal']['offered'] + '\n    pass')['code'] == 'construction:wrapper'
-    assert decode(headers['solve'] + '\n    pass')['code'] == 'construction:wrapper'
-    rendered = decode('pass')
+    assert decode(headers['solve'] + '\n    pass')['code'] == 'construction:payload'
+    rendered = decode([{'_type': 'Return', 'value': {'_type': 'Constant', 'value': None}}])
     assert rendered['outcome'] == 'written' and rendered['methods'] == ['solve']
     members = next(n for n in ast.parse(rendered['source']).body if isinstance(n, ast.ClassDef)).body
     solve, = [n for n in members if isinstance(n, ast.FunctionDef) and n.name == 'solve']
@@ -186,9 +204,9 @@ def test_structured_orderbook_reopens_exact_name_failure_not_quote(handoffs):
     assert source.read_text().splitlines()[site['line'] - 1][site['column']:site['end_column']] == 'rest'
     assert any(r['code'] == 'F821' and 'rest' in r['message'] for r in warrant['corroboration'])
     wire = read(root, report['next_request']['path'])
-    assert props(wire) == {'bodies', 'imports'}
-    assert set(wire['format']['properties']['bodies']['properties']) == {'add_order'}
-    assert 'Repair only the witnessed undefined name' in wire['messages'][0]['content']
+    assert props(wire) == {'replacement'}
+    assert stop['wire_construction']['site'] == warrant['slot']
+    assert 'Replace only add_order.body' in wire['messages'][0]['content']
     assert not any('/semantic_question_' in p for p in report['native_boards'])
 
 
@@ -223,7 +241,6 @@ def test_native_handoffs_roundtrip_v3_without_opening_the_future(handoffs, tmp_p
     examples = {
         '45': ('semantic_question', 'plan', 'observation'),
         '59': ('receiver_attempt', 'construction_warrant', 'construction_warrant'),
-        '80': ('receiver_attempt', 'construction_warrant', 'construction_warrant'),
         '59-recipe': ('semantic_question', 'grounding', 'observation'),
     }
     for name, (kind, before_key, after_key) in examples.items():
@@ -257,11 +274,6 @@ def test_native_handoffs_roundtrip_v3_without_opening_the_future(handoffs, tmp_p
             assert before['grounding']['contrast']['expected'] == 104
             assert (before['grounding']['required_point'], before['grounding']['observed_point']) == (4, 5)
             assert 'checked_action' in answer and 'coverage' not in before
-        elif name == '80':
-            first = session_arc.outcome(bundle, record, 'run:receiver_attempt:1')['answers']
-            assert first['refusal'][0]['value'] == before['construction_warrant']['refusal']
-            assert first['next_request'][0]['value'] == before['requests'][0]
-            assert 'candidate_observation' not in first and 'candidate_source' not in first
         else:
             assert before['construction_warrant']['type'] == 'checked_binding_prerequisite'
 

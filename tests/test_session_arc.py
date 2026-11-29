@@ -361,6 +361,7 @@ def test_inquiry_question_is_the_selection_request_without_its_observation(tmp_p
     assert second["missing"] == [{"evidence": "inquiry_selection_request", "reason": "not_recorded"}]
 
 
+@pytest.mark.usefixtures("archived_receiver_wire")
 def test_native_receiver_construction_refusal_links_only_the_issued_legal_form(tmp_path):
     from uroboros.harness import build as native
 
@@ -412,6 +413,7 @@ def test_native_receiver_construction_refusal_links_only_the_issued_legal_form(t
     assert "next_request" not in outcome(other, changed, event)["answers"]
 
 
+@pytest.mark.usefixtures("archived_receiver_wire")
 def test_native_blocked_probe_keeps_its_prefix_separate_from_the_later_result(tmp_path):
     from uroboros.harness import build as native
 

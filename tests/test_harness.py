@@ -1163,25 +1163,31 @@ def _holds(value, sch, root=None, path="$"):
     root = root or sch
     if "$ref" in sch:
         return _holds(value, root["$defs"][sch["$ref"].rpartition("/")[2]], root, path)
-    if "anyOf" in sch:
-        return "" if any(_holds(value, s, root, path) == "" for s in sch["anyOf"]) else path
-    if ("const" in sch and value != sch["const"]) or ("enum" in sch and value not in sch["enum"]):
+    def same(a, b):
+        return a == b and isinstance(a, bool) == isinstance(b, bool)
+
+    if "anyOf" in sch and not any(_holds(value, s, root, path) == "" for s in sch["anyOf"]):
         return path
-    kinds = {"object": dict, "array": list, "string": str, "null": type(None)}
-    if "type" in sch and not isinstance(value, kinds[sch["type"]]):
+    if ("const" in sch and not same(value, sch["const"])) or ("enum" in sch and not any(same(value, v) for v in sch["enum"])):
+        return path
+    kinds = {"object": dict, "array": list, "string": str, "null": type(None), "boolean": bool,
+             "integer": int, "number": (int, float)}
+    kind = sch.get("type")
+    if kind and (not isinstance(value, kinds[kind]) or kind in {"integer", "number"} and isinstance(value, bool)):
         return path
     if isinstance(value, str) and (len(value) < sch.get("minLength", 0) or ("pattern" in sch and not re.search(sch["pattern"], value))):
         return path
     if isinstance(value, dict):
         props = sch.get("properties", {})
-        if any(k not in value for k in sch.get("required", [])) or (sch.get("additionalProperties") is False and any(k not in props for k in value)):
+        if (len(value) < sch.get("minProperties", 0) or any(k not in value for k in sch.get("required", []))
+                or sch.get("additionalProperties") is False and any(k not in props for k in value)):
             return path
         for key, item in value.items():
             bad = _holds(item, props.get(key, {}), root, f"{path}.{key}")
             if bad:
                 return bad
     if isinstance(value, list):
-        if len(value) < sch.get("minItems", 0):
+        if not sch.get("minItems", 0) <= len(value) <= sch.get("maxItems", len(value)):
             return path
         for i, item in enumerate(value):
             bad = _holds(item, sch.get("items", {}), root, f"{path}[{i}]")

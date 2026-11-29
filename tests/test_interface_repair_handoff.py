@@ -35,6 +35,7 @@ def run_spec(tmp_path, chat, *, starter=STARTER, prose=None, attempts=3):
     )
 
 
+@pytest.mark.usefixtures("archived_receiver_wire")
 def test_repeat_can_reopen_a_single_construction_with_its_own_budget(tmp_path):
     payloads = []
 
@@ -60,6 +61,7 @@ def test_repeat_can_reopen_a_single_construction_with_its_own_budget(tmp_path):
         assert saved["sigma"]["sigma"] is not None
 
 
+@pytest.mark.usefixtures("archived_receiver_wire")
 def test_rejected_source_repeat_scopes_repair_to_the_retained_measurement(tmp_path):
     payloads = []
     starter = STARTER.replace("return len(label)", "self.outbox.append(label)\n        return len(label)")
@@ -119,7 +121,7 @@ ONE_SIDED_RETURN = (
 
 
 @pytest.mark.parametrize("linked_initializer", [True, False], ids=["linked", "unrelated"])
-def test_repeated_mixed_return_opens_only_a_linked_initializer(tmp_path, linked_initializer):
+def test_repeated_mixed_return_opens_only_a_linked_initializer(tmp_path, linked_initializer, typed_receiver_reply):
     if detective.sandbox_state() != "sandboxed":
         pytest.skip("requires candidate isolation")
     shelf = SHELF
@@ -148,15 +150,12 @@ def test_repeated_mixed_return_opens_only_a_linked_initializer(tmp_path, linked_
     def writer(_endpoint, payload, _timeout, _api):
         payloads.append(payload)
         if len(payloads) <= 2:
-            assert "format" not in payload
-            return one_sided, {}
+            assert "helpers" in payload["format"]["properties"]
+            return typed_receiver_reply(one_sided)
         assert len(payloads) == 3
-        assert payload["format"] == {
-            "type": "object",
-            "properties": {name: {"type": "string", "minLength": 1} for name in scope},
-            "additionalProperties": False,
-            "minProperties": 1,
-        }
+        slots = payload["format"]["properties"]["bodies"]
+        assert set(slots["properties"]) == set(scope)
+        assert all(cell["type"] == "array" for cell in slots["properties"].values())
         prompt = payload["messages"][-1]["content"]
         assert shelf in prompt  # The editable module is not the rolled-back draft.
         assert "Retained source gave {'return': False}. Rejected edit gave {'return': True}." in prompt
@@ -164,21 +163,18 @@ def test_repeated_mixed_return_opens_only_a_linked_initializer(tmp_path, linked_
         assert "put_back('alien') requires {'return': False}" in prompt
         assert "Rolled back. Observations below concern this attempted edit" not in prompt
         if not linked_initializer:
-            return json.dumps({"put_back": (
-                "if kit != 'camera' or not hasattr(self, 'kits') or kit in self.kits:\n"
-                "    return False\n"
-                "self.kits.add(kit)\n"
-                "return True"
-            )}), {}
-        return json.dumps({
-            "__init__": "self.kits = {'camera'}\nself.catalog = frozenset(self.kits)",
-            "put_back": (
-                "if kit not in self.catalog or kit in self.kits:\n"
-                "    return False\n"
-                "self.kits.add(kit)\n"
-                "return True"
-            ),
-        }), {}
+            return typed_receiver_reply(
+                "def put_back(self, kit):\n"
+                "    if kit != 'camera' or not hasattr(self, 'kits') or kit in self.kits:\n"
+                "        return False\n"
+                "    self.kits.add(kit)\n"
+                "    return True"
+            )
+        return typed_receiver_reply(
+            "def __init__(self):\n    self.kits = {'camera'}\n    self.catalog = frozenset(self.kits)\n"
+            "def put_back(self, kit):\n    if kit not in self.catalog or kit in self.kits:\n"
+            "        return False\n    self.kits.add(kit)\n    return True"
+        )
 
     dest = tmp_path / "shelf_run"
     result = build.build(spec, dest, "qwen3.5-4b", chat=writer, interface_attempts=3)
@@ -240,6 +236,7 @@ def test_repeated_mixed_return_opens_only_a_linked_initializer(tmp_path, linked_
     }
 
 
+@pytest.mark.usefixtures("archived_receiver_wire")
 def test_mixed_repeat_without_same_method_conflict_keeps_original_scope(tmp_path):
     if detective.sandbox_state() != "sandboxed":
         pytest.skip("requires candidate isolation")
@@ -271,6 +268,7 @@ def test_mixed_repeat_without_same_method_conflict_keeps_original_scope(tmp_path
     assert resolved["selected"] and not resolved["lost"]
 
 
+@pytest.mark.usefixtures("archived_receiver_wire")
 def test_source_findings_reach_subsequent_writer_and_never_replace_behavior(tmp_path):
     prompts = []
 
@@ -304,6 +302,7 @@ def test_source_findings_reach_subsequent_writer_and_never_replace_behavior(tmp_
         ("import re as len", "Keep the existing binding of len."),
     ],
 )
+@pytest.mark.usefixtures("archived_receiver_wire")
 def test_import_refusal_gives_the_next_writer_the_applicable_correction(tmp_path, statement, correction):
     payloads = []
 
@@ -319,6 +318,7 @@ def test_import_refusal_gives_the_next_writer_the_applicable_correction(tmp_path
 
 
 @pytest.mark.parametrize("module", ["itertools", "pathlib"])
+@pytest.mark.usefixtures("archived_receiver_wire")
 def test_repeated_body_import_uses_only_a_policy_admitted_module_form(tmp_path, module):
     calls = []
     member = "product" if module == "itertools" else "Path"
