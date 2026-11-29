@@ -7,6 +7,7 @@ trace. ``--corpus`` can point to the corresponding pinned archive in a workbench
 All generated boards are native build files under --out.
 Only the original CLI's input and output locations are relocated. The callback
 replays public writer proposals, not the old controller's findings or a grader.
+A compiler-led opening withholds the entire historical writer exchange.
 A timeout at the first unavailable reply is an intentional cut, not a live
 transport fault. No held-out delivery claim is made.
 """
@@ -62,7 +63,7 @@ CLOSURE_CASES = {
         ClosureCase(45, CASES[45].slug, "34c83e75a5adbc6424af91d55c3aee3c99abe8da2857cc806625f006f4db85c7", 1),
         ClosureCase(59, CASES[59].slug, "c90dde53afddbaf53b684d2e6074547c94ad3fd30a6a0062d7ae12aea5796985", 1,
                     lane="structured-4b"),
-        ClosureCase(80, CASES[80].slug, "5495fbed10821dc30fbec03b3e8cbf83f18d08cca9880507c6eb6cdc75c8cc2e", 1),
+        ClosureCase(80, CASES[80].slug, "5495fbed10821dc30fbec03b3e8cbf83f18d08cca9880507c6eb6cdc75c8cc2e", 0),
     )
 }
 _DISK_OPEN = io.open
@@ -516,6 +517,7 @@ def replay_case(case, corpus, out, *, fixture=None):
     if out.is_relative_to(corpus) or corpus.is_relative_to(out):
         raise ValueError("replay output must be separate from the original archive")
     closure = isinstance(case, ClosureCase)
+    compiled_opening = closure and case.number == 80
     cli = None
     if not closure:
         manifest = _pinned(corpus / "manifest.json", MANIFEST_SHA)
@@ -530,7 +532,7 @@ def replay_case(case, corpus, out, *, fixture=None):
     if case.number == 59 and fixture is None:
         fixture = orderbook_fixture((cwd / "brief.txt").read_text(encoding="utf-8"))
     callback = Prefix(cut, dest, fixture=fixture, bridge_frame=old_brief["interface"] if closure else None)
-    exit_code = _run_cli(argv, callback, corpus, archival=not closure)
+    exit_code = _run_cli(argv, _forbid if compiled_opening else callback, corpus, archival=not closure)
     cut.retired = True
     receipt = _try_json(dest / "build.json") or {}
     seen = len(callback.used)
@@ -571,9 +573,11 @@ def replay_case(case, corpus, out, *, fixture=None):
             old_contract["interface"]["signatures"] == new_contract["interface"]["signatures"],
         "original_histories_preserved": bool(old_histories) and
             {history_key(h) for h in old_histories} <= {history_key(h) for h in new_histories},
-        "opening_protocol_attested": (bool(callback.bridge and callback.bridge.get("code") ==
-                                      ("interface:signature_change" if case.number == 80 else "bridge:exact_compile")) if closure else
-                                      bool(callback.used and callback.used[0]["wire"]["same_reply_form"])),
+        "opening_protocol_attested": (
+            receipt.get("compiled_opening", {}).get("action") == "observe_compiled_receiver_opening"
+            if compiled_opening else bool(callback.bridge and callback.bridge.get("code") == "bridge:exact_compile")
+            if closure else bool(callback.used and callback.used[0]["wire"]["same_reply_form"])
+        ),
         "no_later_reply": {name for name in cut.reads if name.endswith("/reply.txt")} ==
              {attempt(n, "reply.txt") for n in range(1, (1 if closure and callback.bridge else seen) + 1)} and
             {p.relative_to(out).as_posix() for p in dest.glob("attempt_*/reply.txt")} ==
@@ -597,14 +601,28 @@ def replay_case(case, corpus, out, *, fixture=None):
         checks.pop("intentional_cut")
         checks["no_unneeded_writer_after_compiled_probe"] = not stopped and len(new_attempts) == 1
         checks.update(_rank_checks(dest, receipt, before_cut, old_before_cut))
-    elif closure and case.number == 80:
-        bodies = (new_next or {}).get("format", {}).get("properties", {}).get("bodies", {})
-        signatures = (new_contract or {}).get("interface", {}).get("signatures", {})
-        checks["fixed_headers_before_reply"] = bool(
-            not seen and callback.bridge and callback.bridge["code"] == "interface:signature_change"
-            and next_form_changed and successor.get("wire_construction", {}).get("headers") == signatures
-            and all(cell.get("type") == "array" for cell in bodies.get("properties", {}).values())
-            and set(bodies.get("properties", {})) == set(signatures))
+    elif compiled_opening:
+        checks.pop("intentional_cut")
+        opening = receipt.get("compiled_opening", {})
+        transition = opening.get("transition", {})
+        warrant = opening.get("warrant", {})
+        epoch = opening.get("semantic_decision", {}).get("epoch", {})
+        candidate = dest / "compiled_opening" / old_brief["path"]
+        checks["no_opening_reply_or_request"] = not (seen or stopped or callback.bridge or new_attempts)
+        checks["source_authority_reaches_compiler"] = (
+            warrant.get("prose_sha256") == sha(old_brief["prose"].encode())
+            and warrant.get("interface_sha256") == sha(old_brief["interface"]["source"].encode())
+            and warrant.get("source_sha256") == sha(old_brief["interface"]["starter"].encode())
+            and warrant.get("open_cells") == []
+        )
+        checks["shared_transition_selects_compiled_source"] = bool(
+            opening == _try_json(dest / "compiled_opening/decision.json") and opening.get("selected")
+            and transition.get("gained") and not transition.get("lost")
+            and transition.get("basis") == transition.get("candidate_basis") == warrant.get("behavior_basis")
+            and candidate.is_file() and receipt.get("outcome") == "checked_histories"
+            and sha(candidate.read_bytes()) == transition.get("candidate") == warrant.get("candidate_sha256")
+            == receipt.get("selected_sha256") == epoch.get("incumbent", {}).get("source")
+        )
     elif case.number == 80:
         bodies = (new_next or {}).get("format", {}).get("properties", {}).get("bodies", {})
         signatures = (new_contract or {}).get("interface", {}).get("signatures", {})

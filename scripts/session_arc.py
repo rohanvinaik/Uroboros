@@ -500,9 +500,15 @@ def question(bundle, record, event_id):
     if kind == "receiver_attempt":
         decision = evidence.get("decision") or evidence.get("build_decision", [])
         row = _read(raw, decision[0], cache) if decision else {}
-        extra = _mixed(raw, record, evidence, row, cache) or {}
+        warrant = None
         if "construction_warrant" in evidence:
-            extra["construction_warrant"] = _read(raw, evidence["construction_warrant"][0], cache)
+            warrant = _read(raw, evidence["construction_warrant"][0], cache)
+        # The obstruction warrant belongs to the issued repair request. A
+        # later mixed proposal does not move this cut past its measurement.
+        if not warrant or warrant.get("type") != "checked_call_obstruction":
+            extra = _mixed(raw, record, evidence, row, cache) or {}
+        if warrant is not None:
+            extra["construction_warrant"] = warrant
         if "wire_construction" in evidence:
             extra["wire_construction"] = _read(raw, evidence["wire_construction"][0], cache)
         if "checked_refusals" in evidence:

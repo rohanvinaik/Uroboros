@@ -6,6 +6,9 @@ method headers, site paths, and all subtrees outside the filled slots. The
 ordinary interface compiler still admits imports, signatures and the whole patch.
 Schema identity preserves member order in v2 because the native grammar uses it.
 The archived v1 schema and digest are used only to verify recorded requests.
+call_slot and node_at locate one exact Call occurrence by span and path. A
+checked_call_obstruction warrant opens its owning method's bodies as routing
+evidence only; decode adds no syntax refusal, so every changed body is measured.
 """
 
 import ast
@@ -80,6 +83,23 @@ def binding_slot(body, site):
     return matches[0] if len(matches) == 1 else None
 
 
+def call_slot(body, site):
+    """Identify precisely one Call by its exact PEP 657 span, never by callee spelling."""
+    location = tuple(site.get(k) for k in ("line", "column", "end_line", "end_column"))
+    matches = [
+        {"path": list(path), "incumbent": contract.json_from_ast(node)[1]}
+        for path, node in _paths(body)
+        if isinstance(node, ast.Call) and _location(node) == location
+    ]
+    return matches[0] if len(matches) == 1 else None
+
+
+def node_at(body, path):
+    """Return the node at a structural path, or None when the path is absent."""
+    wanted = tuple(path)
+    return next((node for found, node in _paths(body) if found == wanted), None)
+
+
 def _reachable(defs, properties):
     """Send one reachable grammar, not a copy per method or unreachable constructors."""
     found = {}
@@ -131,6 +151,15 @@ def plan(frame, source, routing, basis):
                 or not site or binding_slot(incumbent.body, warrant.get("site", {})) != site
                 or not warrant.get("observation_sha256") or not warrant.get("observer_sha256")):
             raise _Refused("site", "The route does not attest a current exact Name load and observation.")
+    if warrant.get("type") == "checked_call_obstruction":
+        blocked = warrant.get("blocked_call", {})
+        incumbent = shape.current.get(scope[0])
+        call = node_at(incumbent.body, blocked.get("path", ())) if incumbent else None
+        if (len(scope) != 1 or warrant.get("method") != scope[0] or not isinstance(call, ast.Call)
+                or contract.json_from_ast(call)[1] != warrant.get("incumbent_call")
+                or warrant.get("proof", {}).get("support_sha256") != _sha(frame["source"])
+                or not warrant.get("observer_sha256")):
+            raise _Refused("scope", "The checked call obstruction does not match the current method and support.")
     helpers = routing is None
     body = {"type": "array", "items": {"$ref": "#/$defs/stmt"}, "minItems": 1}
     if site is not None:

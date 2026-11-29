@@ -501,6 +501,36 @@ hand-back. Support is bounded by the declared roles, term and action languages,
 and available public observer.
 [Operating syntax](CODING.md#build-an-implementation-of-a-supplied-class)
 
+### Lower a finite-domain receiver
+
+The ordinary supplied-class build recognizes a complete `Requirements:`
+register of five method headers and their laws. The registry introduces a
+string variable with a finite allowed string set and intersects its set on
+repeat registration. Two methods require equality and disequality between
+registered variables. The projection returns sorted values that occur in
+at least one globally valid assignment. The least-assignment method returns
+the lexicographic minimum by sorted assignment items, or `None` for an
+infeasible relation. The exact register is exercised by the
+[renamed fixture](../tests/test_receiver_construction.py). Signature and
+method order can vary. One quantity role must connect all five laws.
+
+The two readouts lower to one assignment enumerator. The relation accepts the
+empty assignment on an empty registry, since the conjunction over its variables
+is vacuous. A registered variable with an empty domain makes the relation
+infeasible. Projection then returns an empty list. The generated histories
+exercise these boundaries, repeated intersection, a relational contradiction,
+and projection of values beyond the winning assignment. They use the shared
+finite evaluator to ground expected outcomes. The laws, grounded expectations,
+exact source identities, AST cells and observed candidate are available in the
+opening receipts.
+
+All public laws in the fragment must be present and compatible with the fixed
+declarations. Extra clauses, unknown-variable behavior and stated performance
+requirements can leave construction open. The opening accepts compatible
+stubs and preserves inert private constructor state. The executable trial uses
+enumeration and earns finite receiver-history standing through the ordinary
+observer, supplied tests and semantic epoch.
+
 ### Synthesize receiver histories
 
 An authored `interface.semantic` may add `experiments` alongside explicit `probes`.

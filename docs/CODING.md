@@ -211,6 +211,13 @@ An existing implementation can serve as the starter for a revision. Repeat `--me
 
 Read `RUN/receiver_contract.json` for the signatures, method observations and their source, and `RUN/build.json` for the selected implementation. A bare behavioral brief with no literal examples can take a local proposal and independent review before the first candidate. An unresolved reading stops at contract authoring. The observer executes the selected class in a sandbox. `checked_histories` identifies the finite obligations and supplied tests it satisfied. `--interface-attempts` sets a limit from 1 to 16 (default 8). Each attempt retains its request, reply, observations and selection decision.
 
+The ordinary route can compile a complete [finite-domain receiver](SEMANTIC_OPERATORS.md#lower-a-finite-domain-receiver)
+without a writer request. Read `RUN/receiver_construction.json` for the exact
+clauses, public operands and generated check histories. The compiler trial and
+its raw observation are under `RUN/compiled_opening/`. The decision pairs the
+trial with the starter observation and gives the selected source digest when
+the shared checks accept it.
+
 On the ordinary receiver route, read `RUN/receiver_coverage.json` for the public
 commitments the bounded reader recognized and the histories that cover them.
 For a supported missing ordered branch, `call_planning` contains compiler-owned

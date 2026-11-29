@@ -4,6 +4,12 @@ The parent sends a JSON plan on stdin. Each history starts with a new instance.
 Only explicit expectations are judged. Each result has a stable obligation ID.
 This file uses only the standard library so the caller can choose the interpreter
 and dependencies belonging to the supplied tests.
+
+A history row whose call raised carries optional diagnostics beside the public
+observation. ``undefined_load`` is a NameError at a name-lookup instruction.
+``failed_call`` is a TypeError whose innermost frame is at a CALL-family
+instruction: ``{exception, opname, path, qualname, frames, line, column,
+end_line, end_column}`` (PEP 657 byte columns). It is an occurrence, not a cause.
 """
 
 from __future__ import annotations
@@ -156,6 +162,34 @@ def _undefined_load(exc):
             "end_line": span.end_lineno, "end_column": span.end_col_offset}
 
 
+def _failed_call(exc):
+    """Report the throwing frame's call instruction (PEP 657 span) for a TypeError.
+
+    Only a TypeError whose innermost traceback frame is executing a CALL family
+    instruction is reported. An error raised deeper, or by an explicit raise, has
+    a different innermost instruction or frame and yields no site. The report
+    names the occurrence, not a cause; callers must prove the failure themselves."""
+    if type(exc) is not TypeError:
+        return None
+    tb = exc.__traceback__
+    if tb is None:
+        return None
+    frames = 1
+    while tb.tb_next is not None:
+        tb = tb.tb_next
+        frames += 1
+    code = tb.tb_frame.f_code
+    instruction = next((i for i in dis.get_instructions(code) if i.offset == tb.tb_lasti), None)
+    if instruction is None or not instruction.opname.startswith("CALL"):
+        return None
+    span = instruction.positions
+    if span is None or any(type(n) is not int for n in span):
+        return None
+    return {"exception": "TypeError", "opname": instruction.opname, "path": code.co_filename,
+            "qualname": code.co_qualname, "frames": frames, "line": span.lineno, "column": span.col_offset,
+            "end_line": span.end_lineno, "end_column": span.end_col_offset}
+
+
 def _history(cls, number, history):
     steps = history["steps"]
     constructor = deepcopy(history.get("construct", {}))
@@ -186,6 +220,12 @@ def _history(cls, number, history):
                 site = None  # Optional diagnostics must not change the public observation.
             if site is not None:
                 row["undefined_load"] = site
+            try:
+                call = _failed_call(exc)
+            except (AttributeError, IndexError, TypeError, ValueError):
+                call = None
+            if call is not None:
+                row["failed_call"] = call
         else:
             if "capture" in step:
                 handles.setdefault(step["capture"], value)

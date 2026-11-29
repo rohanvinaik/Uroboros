@@ -45,10 +45,9 @@ def handoffs(tmp_path_factory):
     assert status == 0, {k: v['checks'] for k, v in reports.items()}
     for name, report in reports.items():
         assert not report['live_model_initiation']
-        expected = {*report['original']['input_sources'], 'run/brief.json',
-                    attempt(1, 'request.json'), attempt(1, 'reply.txt')}
+        expected = {*report['original']['input_sources'], 'run/brief.json'}
         if name != '80':
-            expected.add(attempt(1, 'decision.json'))
+            expected.update(attempt(1, part) for part in ('request.json', 'reply.txt', 'decision.json'))
         if name != '59-recipe' or report['original']['original_argv'] is not None:
             expected.add('invocation.json')
         assert set(report['exposed_sha256']) == expected
@@ -137,42 +136,51 @@ def test_rank_controls_do_not_admit_no_reentry_or_foreign_measurement(handoffs, 
     assert prepare(fresh, no_reentry, sigma, no_reentry_basis) is None
 
 
-def test_type_refusal_issues_closed_body_cells_and_preserves_declared_header(handoffs):
+def test_type_contract_compiles_without_exposing_archived_replies(handoffs):
     out, reports = handoffs
     root = out / '80'
     report = reports['80']
-    opening = read(root, attempt(1, 'decision.json'))
-    assert opening['code'] == 'interface:transport_unavailable'
-    assert not (root / 'run/attempt_01/candidate').exists()
-    conversion = report['opening_conversion']
-    assert conversion['code'] == 'interface:signature_change'
-    wire = read(root, report['next_request']['path'])
-    assert wire['format']['required'] == ['bodies']
-    assert 'anyOf' not in wire['format']
+    receipt = read(root, 'run/build.json')
+    opening = read(root, 'run/compiled_opening/decision.json')
+    assert opening == receipt['compiled_opening']
+    assert opening['selected'] and not opening['transition']['lost']
+    assert report['opening_conversion'] is report['next_request'] is report['cut'] is None
+    assert report['withheld']['reply'] == attempt(1, 'reply.txt')
+    assert not (root / 'run/attempt_01').exists()
     headers = read(root, 'run/receiver_contract.json')['interface']['signatures']
-    assert opening['wire_construction']['headers'] == headers
-    assert conversion['detail'] == headers['solve']
     assert headers['solve'] == 'def solve(self) -> dict[str, str] | None:'
-    assert 'compiler owns headers and layout' in wire['messages'][0]['content']
+    source = Path(receipt['selected']).read_bytes()
+    assert sha(source) == opening['warrant']['candidate_sha256'] == receipt['selected_sha256']
+    members = next(n for n in ast.parse(source).body if isinstance(n, ast.ClassDef)).body
+    assert {n.name: interface_shape._signature(n) for n in members if isinstance(n, ast.FunctionDef)
+            and n.name in headers} == headers
+    assert set(opening['warrant']['lowered_cells']['bodies']) == set(headers)
+    assert all(row['status'] == 'passed'
+               for row in read(root, 'run/compiled_opening/observations.json')['rows'])
 
-    # Separate parser/build-editor controls, not replies in the replay. No code is run.
+
+def test_typed_body_control_keeps_fixed_headers(handoffs):
+    out, _ = handoffs
+    root = out / '80'
     spec = read(root, 'run/brief.json')
     frame = spec['interface']
     baseline = frame['starter']
-    basis = opening['wire_construction']['behavior_basis']
+    header = 'def solve(self) -> dict[str, str] | None:'
+    basis = 'b' * 64
     plan = receiver_ast.plan(frame, baseline, None, basis)
-    assert plan['schema'] == wire['format']
+    assert plan['schema']['required'] == ['bodies']
+    assert plan['headers']['solve'] == header
 
     def decode(body):
         return interface_calls.decode(frame, baseline, json.dumps({'bodies': {'solve': body}}),
                                       plan, basis=basis)
 
-    assert decode(headers['solve'] + '\n    pass')['code'] == 'construction:payload'
+    assert decode(header + '\n    pass')['code'] == 'construction:payload'
     rendered = decode([{'_type': 'Return', 'value': {'_type': 'Constant', 'value': None}}])
     assert rendered['outcome'] == 'written' and rendered['methods'] == ['solve']
     members = next(n for n in ast.parse(rendered['source']).body if isinstance(n, ast.ClassDef)).body
     solve, = [n for n in members if isinstance(n, ast.FunctionDef) and n.name == 'solve']
-    assert interface_shape._signature(solve) == headers['solve']
+    assert interface_shape._signature(solve) == header
 
 
 def test_structured_orderbook_reopens_exact_name_failure_not_quote(handoffs):

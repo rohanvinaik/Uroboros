@@ -137,6 +137,65 @@ still be confined to the original slot. The behavioral incumbent is unchanged
 until a fresh candidate earns selection. A new lookup inside the replacement,
 or an exception without a checked successor site, supplies no such progress.
 
+#### Contract AST and checked call obstruction
+
+A complete reading of the finite string-domain fragment binds explicit laws to
+the supplied headers. The compiler lowers intersection, equality, disequality
+and both query operations into the AST. Both queries operate on the same
+relation of globally valid assignments. The shared evaluator grounds bounded
+public checks before lowering. The observer checks the starter and candidate
+on that same basis. Selection requires checked gain, preservation and adoption
+by the semantic epoch, then proceeds through the ordinary inquiry and delivery
+checks. An incomplete reading or existing live starter behavior keeps the
+construction open. [Finite-domain opening](SEMANTIC_OPERATORS.md#lower-a-finite-domain-receiver)
+
+A lookup repair measures execution at the selected site. When the trial's repaired load sits in the
+positional arguments of a call and the same public row then raises a
+`TypeError`, `interface_observer` reports `failed_call`: the PEP 657 span of the
+innermost frame's CALL instruction, never the exception text. `receiver_operation_repair`
+routes only on the exact matched row (checked-contradicted, same source, basis,
+observer and executed prefix, with the protected checked outcomes kept) and
+only when independent static proof shows the instantiation cannot bind that many
+positional arguments: the callee is a never-rebound import of a class from the
+supplied support module whose ancestry is `object` or stdlib `abc.ABC` with no
+metaclass, `__new__` or decorator, and Python argument binding rejects the
+call. The route abstains for competing sites, internal or non-call `TypeError`,
+unknown binding, a call that would bind, and stale identity. The controller restores
+the retained source. The obstruction persists as routing evidence (trial, source, observer,
+basis, row, old slot, exact blocked call and proof) and issues the owning method
+through `prepare_scope`, because operand-only editing cannot discharge it. The
+writer's candidate goes through the ordinary compiler and observer. An identical call
+can succeed after rebinding or under a different public prefix.
+
+In the answer-withheld OrderBook replay, the fifth reply exposed the constructor
+obstruction. The sixth request was issued on the retained source with a statement
+array for `add_order` in place of an expression replacement. The replay withheld
+that request's reply and the grader.
+
+The v3 run record projects the authorized compiled opening as a
+`semantic_question` with its AST plan and grounding. A verified runtime adds
+the candidate and checked transition to the outcome. For a failed binding
+trial, the record links the exact contradicted row to its repair move. It
+links the next request once the submitted wire matches the warrant and the
+typed schema for the retained source. The question view of that request
+ends before its reply or measurement.
+
+**Engineering verification, 2026-11-29.** The installed receiver build used
+the original supplied briefs and interfaces. All three run bundles verified as
+v3 under `experiments/corpus-20261128-receiver-handoffs/semantic-construction-20261129/`.
+
+| Run | Checked result |
+|---|---|
+| Type Constraint Infer | The compiled opening used zero writer attempts, gained 33 observations and lost none. The semantic epoch adopted the exact source that passed all three independent grading cases. The result covers the recognized finite string-domain laws. |
+| Order Book, fresh local 4B | The retained source gained one observation. Repeated and no-op constructions exhausted the attempt budget. This run produced no checked call-obstruction route. |
+| JobScheduler L4, fresh local 4B | The retained source gained seven return observations. Later candidates lost four or seven previously checked rows and were rejected. The run stopped with `interface:repair_stalled`. |
+
+The five blinded replays passed 53 assertions. The deeper Order Book replay
+issued the scoped `add_order` request on the retained source with its reply
+and independent grade withheld. The focused suite passed 144 tests with one
+optional skip. Run `scripts/ci_local.sh` on the exact finished tree and retain
+its receipt for the final gate.
+
 For a supported ordered coverage gap, `receiver_coverage_plan` generates a
 bounded catalog from a checked sibling history and source-linked declarations.
 It fixes the constructor and public calls, including the same observer before
