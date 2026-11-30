@@ -262,6 +262,14 @@ identifies the entering state, approved source, scope, measured gain and
 protected outcomes. An unsupported representation leaves ordinary typed
 construction available when the public contract is grounded.
 
+For a draft state program, `receiver_roles.json` records the given histories,
+typed replay findings and bounded alternatives. If the build asks a further
+source question, read its public prefix, distinguishing call and candidate
+results, or the single proposed revision it asks the reader to cite. A fresh
+review still checks any choice against the source. When an open role reading
+coexists with usable worked histories, the build can continue their separate
+checks and repairs. The unresolved role remains a delivery residual.
+
 The ordinary route can compile a complete finite-domain receiver or settle
 part of a directed graph receiver before the first writer request. Read
 `RUN/receiver_construction.json` for the exact clauses, public operands,

@@ -13,6 +13,7 @@ import json
 from . import (
     local_calls,
     premises,
+    receiver_intake,
     receiver_keyed,
     receiver_program,
     receiver_semantic_authoring,
@@ -39,7 +40,7 @@ _EFFECT_FIELDS = {
 _DUPLICATE = {"replace", "preserve", "refuse"}
 
 
-def _schema(catalog, signatures):
+def _schema(catalog, signatures, intake=None):
     lines = {"type": "integer", "enum": [row["line"] for row in catalog["clauses"]]}
     names = {"type": "string", "maxLength": 80}
     arguments = {n for method, signature in signatures.items()
@@ -73,7 +74,7 @@ def _schema(catalog, signatures):
                 "line": lines, "reason": state_proposal._TEXT,
             })},
         }),
-        receiver_program.form(catalog, signatures),
+        receiver_program.form(catalog, signatures, intake),
         state_proposal._object({"decision": {"enum": ["abstain"]}, "reason": state_proposal._TEXT}),
     ]}
 
@@ -199,7 +200,7 @@ def _ground(prose, signatures, catalog, proposal, authority, semantics):
     return _compile(prose, signatures, _laws(catalog, signatures, proposal), authority, semantics)
 
 
-def _sheet(prose, signatures, catalog, proposal, semantics):
+def _sheet(prose, signatures, catalog, proposal, semantics, intake=None):
     if proposal["decision"] == "program":
         state = proposal["state"]
         initial = repr(state["initial"]) if state["kind"] == "scalar" else "empty"
@@ -210,7 +211,7 @@ def _sheet(prose, signatures, catalog, proposal, semantics):
             for branch in branches:
                 reading.append({"scope": signatures[name], "when": branch["when"], "effect": branch["effect"],
                                 "outcome": branch["outcome"], "clauses": [lines[n - 1] for n in branch["lines"]]})
-        return {
+        sheet = {
             "instructions": (
                 "Decide if the proposed sequential transition laws follow from the given prose. Where an operation "
                 "has no stated rejection rule, assume its arguments already have their declared types. An int "
@@ -222,6 +223,12 @@ def _sheet(prose, signatures, catalog, proposal, semantics):
             "supplied_intent": prose, "reading": reading, "dispositions": {k: proposal[k] for k in ("open", "non_normative")},
             "proposal_sha256": semantic_contract._digest(proposal), "specified_histories": semantics["histories"],
         }
+        if intake is not None:
+            sheet["instructions"] += (
+                " If dissent turns on a worked example, identify its row and the claimed expected outcome."
+            )
+            sheet["compiled_intake"] = intake
+        return sheet
     return {
         "instructions": (
             "Independently check the exact binding against the unchanged intent and declarations. "
@@ -239,6 +246,86 @@ def _digest_sheet(sheet):
     return hashlib.sha256(json.dumps(sheet, ensure_ascii=False).encode()).hexdigest()
 
 
+def _source_question(prose, catalog, intake):
+    """Render a finite contrast or one local choice, without exposing candidate code."""
+    candidates = intake.get("candidates", {})
+    if question := intake.get("question"):
+        public = {"prefix": question["prefix"], "call": question["call"],
+                  "choices": {key: item["expected"] for key, item in question["choices"].items()}}
+        choices = {key: item["members"] for key, item in question["choices"].items()}
+        instruction = "Which outcome does the original brief require after this public sequence?"
+    elif len(candidates) == 1:
+        token, item = next(iter(candidates.items()))
+        if not item["site"]:
+            return None
+        site = item["site"]
+        if site[0] == "state":
+            value = item["proposal"]["state"]
+        elif site[2] == "remove_shadowed_branch":
+            value = {"action": "remove unreachable branch"}
+        else:
+            branch = item["proposal"]["operations"][site[0]][site[1]]
+            value = {"guard": branch["when"], "lines": branch["lines"], "value": branch[site[2]]}
+        public = {"choice": "reading:1", "site": site, "local_reading": value}
+        choices = {"reading:1": [token]}
+        instruction = "Does the original brief support this local change to the reading?"
+    else:
+        return None
+    sheet = {
+        "instructions": instruction + " Cite original clause lines. Answer open if the source leaves this undecided.",
+        "supplied_intent": prose, "public_question": public,
+        "worked_example_findings": intake["draft"],
+    }
+    schema = {"anyOf": [
+        state_proposal._object({"decision": {"enum": ["choose"]}, "choice": {"enum": list(choices)},
+                                "lines": {"type": "array", "minItems": 1, "maxItems": 8, "items": {
+                                    "type": "integer", "enum": [row["line"] for row in catalog["clauses"]],
+                                }}}),
+        state_proposal._object({"decision": {"enum": ["open"]}, "reason": state_proposal._TEXT}),
+    ]}
+    return sheet, schema, choices
+
+
+def _pick(intake, choices, value):
+    if value["decision"] != "choose" or len(set(value["lines"])) != len(value["lines"]):
+        return None
+    members = choices[value["choice"]]
+    return intake["candidates"][members[0]]["proposal"] if len(members) == 1 else None
+
+
+def _review_form(semantics):
+    rows = [f"history:{n}:{i}" for n, history in enumerate(semantics["histories"])
+            for i, step in enumerate(history["steps"]) if "expect" in step]
+    if not rows:
+        return state_proposal._REVIEW
+    scalar = {"anyOf": [{"type": kind} for kind in ("null", "boolean", "integer", "string")]}
+    return {"anyOf": [state_proposal._REVIEW, state_proposal._object({
+        "decision": {"enum": ["dissent"]}, "reason": state_proposal._TEXT,
+        "example": state_proposal._object({"row": {"enum": rows}, "expected": {"anyOf": [
+            state_proposal._object({"return": scalar}),
+            state_proposal._object({"raises": {"type": "string", "minLength": 1, "maxLength": 80}}),
+        ]}}),
+    })]}
+
+
+def _counterexample(value, audit):
+    example = value.get("example")
+    if example is None:
+        return None
+    row = next((item for item in audit if item.get("row") == example["row"]), None)
+    if not row or semantic_contract._wire(row.get("expected")) != semantic_contract._wire(example["expected"]):
+        return {"standing": "unattested", "claim": example, "given": row}
+    return {"standing": "attested" if row["standing"] == "contradicted" else "agrees_with_program",
+            "claim": example, "given": row}
+
+
+def _literal_recheck(sheet, counterexample, prior):
+    return {**sheet, "instructions": (
+        sheet["instructions"] + " A prior review claimed a discrepancy about a worked example. "
+        "Recheck the original wording and documented expectation; that record remains the given evidence."
+    ), "previous_review": {"identity": prior, "counterexample": counterexample}}
+
+
 def _record_attests(call, operation, identity, value):
     answer = state_binding_authoring.load_json(call["records"]["records"][-1]["content"])
     return (
@@ -252,19 +339,62 @@ def reconstruct(prose, signatures, catalog, semantics, receipt):
     """Recompile a reviewed binder on its exact source, independent of Python results."""
     try:
         authority, proposal = receipt["authority"], receipt["proposal"]
-        author_call, review_call = receipt["calls"]
-        sheet = _sheet(prose, signatures, catalog, proposal, semantics)
+        author_call, *intermediate, review_call = receipt["calls"]
+        original = author_call["value"]
+        intake = receipt.get("intake")
+        first_review = intermediate.pop() if intermediate and intermediate[-1]["operation"] == "receiver_roles_review" else None
+        if intake is not None:
+            checked = receiver_intake.analyze(original, catalog, signatures, semantics["histories"])
+            if semantic_contract._wire(checked) != semantic_contract._wire(intake):
+                return None
+            if intermediate:
+                choice_call, = intermediate
+                posed = _source_question(prose, catalog, checked)
+                if posed is None:
+                    return None
+                question, form, choices = posed
+                value = choice_call["value"]
+                if (not local_calls.matches(value, form)
+                        or not _record_attests(choice_call, "receiver_roles_source_choice", choice_call["identity"], value)
+                        or not _request_contains(choice_call, question)
+                        or premises.independence(choice_call["identity"], authority["confirmer"]) != "known"
+                        or semantic_contract._wire(_pick(checked, choices, value)) != semantic_contract._wire(proposal)):
+                    return None
+            elif semantic_contract._wire(original) != semantic_contract._wire(proposal):
+                return None
+        elif intermediate or semantic_contract._wire(original) != semantic_contract._wire(proposal):
+            return None
+        audit = receipt.get("example_check")
+        if intake is not None:
+            program, _ = receiver_program._normalize(proposal, catalog, signatures)
+            if semantic_contract._wire(receiver_intake.replay(program, signatures, semantics["histories"])) != semantic_contract._wire(audit):
+                return None
+        sheet = _sheet(prose, signatures, catalog, proposal, semantics, audit)
+        if first_review is not None:
+            value = first_review["value"]
+            counterexample = _counterexample(value, audit or [])
+            if (value["decision"] != "dissent" or not counterexample or counterexample["standing"] == "attested"
+                    or semantic_contract._wire(counterexample) != semantic_contract._wire(receipt.get("review_counterexample"))
+                    or not _record_attests(first_review, "receiver_roles_review", first_review["identity"], value)
+                    or not _request_contains(first_review, sheet)
+                    or premises.independence(first_review["identity"], authority["confirmer"]) != "known"):
+                return None
+            sheet = _literal_recheck(sheet, counterexample, first_review["identity"])
         if (receipt["code"] != _NS + "ready" or proposal["open"] or authority["decision"] != "confirm"
                 or premises.independence(authority["author"], authority["confirmer"]) != "known"
                 or authority["sheet_sha256"] != _digest_sheet(sheet)
-                or not _record_attests(author_call, "receiver_roles_propose", authority["author"], proposal)
+                or not _record_attests(author_call, "receiver_roles_propose", authority["author"], original)
                 or not _record_attests(review_call, "receiver_roles_review", authority["confirmer"],
                                        {k: authority[k] for k in ("decision", "reason")})
-                or json.dumps(sheet, ensure_ascii=False) not in review_call["request"]["payload"]["messages"][-1]["content"]):
+                or not _request_contains(review_call, sheet)):
             return None
         return _ground(prose, signatures, catalog, proposal, authority, semantics)
     except (IndexError, KeyError, TypeError, ValueError, state_contract._Refused):
         return None
+
+
+def _request_contains(call, sheet):
+    return json.dumps(sheet, ensure_ascii=False) in call["request"]["payload"]["messages"][-1]["content"]
 
 
 def seat(prose, signatures, catalog, semantics, model_key, *, chat=None):
@@ -274,6 +404,7 @@ def seat(prose, signatures, catalog, semantics, model_key, *, chat=None):
     unbound = [row for row in catalog["clauses"] if "unbound_argument" in row]
     if unbound:
         return {**receipt, "code": _NS + "unbound_argument", "detail": unbound}
+    evidence = receiver_intake.evidence(signatures, semantics["histories"])
     try:
         author = receiver_semantic_authoring._call(calls, model_key, "receiver_roles_propose", {
             "instructions": (
@@ -297,25 +428,65 @@ def seat(prose, signatures, catalog, semantics, model_key, *, chat=None):
             ),
             "declarations": signatures,
             "catalog": catalog,
-        }, _schema(catalog, signatures), chat)
+            "literal_histories": semantics["histories"],
+            "prospective_evidence": evidence,
+        }, _schema(catalog, signatures, evidence), chat)
         proposal = author["value"]
         receipt["proposal"] = proposal
         if proposal["decision"] == "abstain":
             return {**receipt, "code": _NS + "author_abstained", "detail": proposal["reason"]}
         if proposal["decision"] == "program":
-            if not local_calls.matches(proposal, receiver_program.form(catalog, signatures)):
+            if not local_calls.matches(proposal, receiver_program.form(catalog, signatures, evidence)):
                 return {**receipt, "code": _NS + "refused", "detail": "Invalid factored program role sheet."}
         else:
             _laws(catalog, signatures, proposal)
         if proposal["open"]:
             return {**receipt, "code": _NS + "unrepresented", "detail": proposal["open"]}
-        sheet = _sheet(prose, signatures, catalog, proposal, semantics)
-        reviewer = receiver_semantic_authoring._call(calls, model_key, "receiver_roles_review", sheet, state_proposal._REVIEW, chat)
+        chooser = None
+        audit = None
+        if proposal["decision"] == "program":
+            intake = receiver_intake.analyze(proposal, catalog, signatures, semantics["histories"])
+            receipt["intake"] = intake
+            inconsistent = any(row["standing"] in {"contradicted", "inadmissible"} for row in intake["draft"])
+            if (posed := _source_question(prose, catalog, intake)) is not None:
+                question, schema, choices = posed
+                chooser = receiver_semantic_authoring._call(
+                    calls, model_key, "receiver_roles_source_choice", question, schema, chat,
+                )
+                revised = _pick(intake, choices, chooser["value"])
+                if revised is None:
+                    return {**receipt, "code": _NS + "intake_open", "detail": chooser["value"]}
+                proposal = revised
+                receipt["proposal"] = revised
+            elif inconsistent or len(intake.get("candidates", {})) > 1:
+                return {**receipt, "code": _NS + "intake_open", "detail": intake}
+            program, _ = receiver_program._normalize(proposal, catalog, signatures)
+            audit = receiver_intake.replay(program, signatures, semantics["histories"])
+            receipt["example_check"] = audit
+            if any(row["standing"] != "consistent" for row in audit):
+                return {**receipt, "code": _NS + "example_open", "detail": audit}
+            preview = _ground(prose, signatures, catalog, proposal, "unconfirmed", semantics)
+            if preview["code"] != "receiver_keyed:ready":
+                return {**receipt, "code": _NS + "grounding_open", "detail": preview}
+        sheet = _sheet(prose, signatures, catalog, proposal, semantics, audit)
+        review_form = _review_form(semantics) if audit is not None else state_proposal._REVIEW
+        reviewer = receiver_semantic_authoring._call(calls, model_key, "receiver_roles_review", sheet, review_form, chat)
+        if counterexample := _counterexample(reviewer["value"], audit or []):
+            receipt["review_counterexample"] = counterexample
+            if reviewer["value"]["decision"] == "dissent" and counterexample["standing"] != "attested":
+                prior = reviewer["identity"]
+                sheet = _literal_recheck(sheet, counterexample, prior)
+                reviewer = receiver_semantic_authoring._call(
+                    calls, model_key, "receiver_roles_review", sheet, review_form, chat,
+                )
+                if premises.independence(prior, reviewer["identity"]) != "known":
+                    return {**receipt, "code": _NS + "review_open", "detail": "The recheck lacks an independent identity."}
         independence = premises.independence(author["identity"], reviewer["identity"])
         authority = {"author": author["identity"], "confirmer": reviewer["identity"],
                      "independence": independence, "sheet_sha256": _digest_sheet(sheet), **reviewer["value"]}
         receipt["authority"] = authority
-        if independence != "known" or authority["decision"] != "confirm":
+        if (independence != "known" or authority["decision"] != "confirm"
+                or chooser is not None and premises.independence(chooser["identity"], reviewer["identity"]) != "known"):
             return {**receipt, "code": _NS + "review_open", "detail": authority}
         plan = _ground(prose, signatures, catalog, proposal, authority, semantics)
         if plan["code"] != "receiver_keyed:ready":

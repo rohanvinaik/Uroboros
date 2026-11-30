@@ -45,11 +45,13 @@ def _choice(operations, fields):
                      for name, args in operations.items()]}
 
 
-def form(catalog, signatures):
+def form(catalog, signatures, intake=None):
     lines = {"type": "integer", "enum": [row["line"] for row in catalog["clauses"]]}
     citations = {"type": "array", "minItems": 1, "maxItems": 8, "items": lines}
     methods = [method for method in signatures if not method.startswith("_")]
     sorts = {"enum": list(_TYPES)}
+
+    distinct = {row["method"] for row in (intake or {}).get("different_arguments", ())}
 
     def branch_form(method, kind):
         parameters, _ = receiver_keyed._signature(signatures, method)
@@ -69,10 +71,19 @@ def form(catalog, signatures):
         when = _choice(guards, {"arg": arg, "value": _SCALAR, "limit": {"type": "integer"}})
         allowed_effects = {"identity", "assign"} if kind == "scalar" else ({"identity", "store", "erase"} if parameters else {"identity"})
         effects = _choice({name: roles for name, roles in _EFFECTS.items() if name in allowed_effects}, {"key": arg, "value": term})
-        outcome = _choice(_OUTCOMES, {"value": term, "exception": {"type": "string", "maxLength": 80}})
-        return {"type": "array", "minItems": 1, "maxItems": 6, "items": _object({
-            "when": when, "effect": effects, "outcome": outcome, "lines": citations,
-        })}
+        def branches(low, high, admissible_terms):
+            outcome = _choice(_OUTCOMES, {
+                "value": _choice(admissible_terms, {"arg": arg, "value": _SCALAR}),
+                "exception": {"type": "string", "maxLength": 80},
+            })
+            return {"type": "array", "minItems": low, "maxItems": high, "items": _object({
+                "when": when, "effect": effects, "outcome": outcome, "lines": citations,
+            })}
+
+        if method in distinct:
+            varying = {name: roles for name, roles in terms.items() if name != "literal"}
+            return {"anyOf": [branches(1, 1, varying), branches(2, 6, terms)]}
+        return branches(1, 6, terms)
 
     shapes = []
     for kind, fields in (("scalar", {"initial": _SCALAR}), ("keyed", {"key_sort": {"enum": ["int", "str"]}})):
@@ -127,6 +138,18 @@ def _citations(lines, rows, method):
     return {"scope": method, "clauses": cited}
 
 
+def shadowed(prior, later):
+    """Recognize deletion candidates only when the earlier guard entails priority."""
+    if state_contract._json(prior) == state_contract._json(later):
+        return True
+    if prior.get("arg") != later.get("arg") or "limit" not in prior:
+        return False
+    if later["op"] == "equal" and type(later["value"]) is int:
+        return later["value"] < prior["limit"]
+    return ("limit" in later and prior["limit"] >= later["limit"]
+            and (prior["op"] == later["op"] or prior["op"] == "invalid_exact_int"))
+
+
 def _normalize(proposal, catalog, signatures):
     rows = {row["line"]: row for row in catalog["clauses"]}
     state = proposal["state"]
@@ -171,6 +194,8 @@ def _normalize(proposal, catalog, signatures):
         cited.update(branch["lines"])
         operations = methods.setdefault(method, {"parameters": params, "return_sort": returned, "branches": []})["branches"]
         _require(not operations or operations[-1]["when"]["op"] != "always", "A clause follows an unconditional branch.")
+        _require(not any(shadowed(item["when"], guard) for item in operations),
+                 "A proposed branch can never execute after an earlier guard.")
         operations.append({"id": label, "when": guard, "effect": effect, "outcome": outcome})
     non_normative = set(proposal["non_normative"])
     _require(not proposal["open"] and not cited & non_normative and cited | non_normative == rows.keys()

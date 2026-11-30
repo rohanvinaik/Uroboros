@@ -382,6 +382,19 @@ a refused source mapping, a partial guard, and a stale observation control.
 The exact-tree gate and the 51-case sanity check follow the blinded variation.
 Cost and coverage outside the declared finite observation bounds remain open.
 
+### Narrow receiver readings with worked histories, 2026-11-30
+
+Replay each worked public call against a draft state program before semantic
+review. Bind inputs by their declarations and compare the typed observation at
+the reached event. A contradiction at that event rules out the reading. A
+blocked or unsupported observation leaves it open. Vary nearby typed guards,
+effects, outcomes and state shapes within the search budget. Keep alternatives
+that agree on the given histories. When they predict different results on a
+legal public continuation, ask which result the original prose supports, or
+record why the choice stays open. Independent review checks the selected
+reading against the full source. Check any claimed worked counterexample
+against its exact given row before asking for another review.
+
 ### Recover an equivalent inline statement, 2026-11-30
 
 On the ordinary current v5 construction path, a checked statement-role

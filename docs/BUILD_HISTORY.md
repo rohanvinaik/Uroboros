@@ -70,6 +70,21 @@ recomputed the compiler's hypothesis and rejected a coordinated substitution
 of its scope field in both native receipts. These tests covered finite public
 histories, authoring and construction on the sandboxed entry point.
 
+## Worked histories narrow receiver readings, 2026-11-30
+
+The installed ordinary CLI used fresh `qwen3.5-4b` calls to propose and
+independently review a marker with a public relocation and read. Typed replay
+matched all four given observations before semantic review. The checked
+construction passed ten public observations in two model calls.
+
+Scripted runs exercised a contradicted draft, a compiler-selected source
+question distinguishing a scalar register from keyed membership, and a
+reported counterexample with a different result from the exact worked row.
+The v3 verifier rejected an altered source question. An archived rank repair
+still selected a measured edit with its passed observations protected when a
+separate role reading remained open. The search covers nearby typed programs
+and bounded public continuations. Unavailable predictions stay open.
+
 ## Source-linked receiver role intake, 2026-11-30
 
 The ordinary receiver command now separates exact public formal references
