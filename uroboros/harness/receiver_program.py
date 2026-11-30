@@ -7,8 +7,10 @@ consulted. Unsupported sorts or operations leave a scoped residual.
 
 from __future__ import annotations
 
+import ast
 import itertools
 import keyword
+import re
 from collections import deque
 
 from . import receiver_keyed, receiver_specification, semantic_contract, state_contract
@@ -45,7 +47,23 @@ def _choice(operations, fields):
                      for name, args in operations.items()]}
 
 
-def form(catalog, signatures, intake=None):
+_STRING_TOKEN = re.compile(r"'[^'\n]*'|\"[^\"\n]*\"")
+
+
+def _quoted_literals(rows, method):
+    literals = []
+    for row in rows:
+        if row["method"] != method:
+            continue
+        for token in _STRING_TOKEN.findall(row["text"]):
+            try:
+                literals.append(ast.literal_eval(token))
+            except (SyntaxError, ValueError):
+                continue
+    return list(dict.fromkeys(literals))
+
+
+def form(catalog, signatures, intake=None, *, sourced_guards=False):
     lines = {"type": "integer", "enum": [row["line"] for row in catalog["clauses"]]}
     citations = {"type": "array", "minItems": 1, "maxItems": 8, "items": lines}
     methods = [method for method in signatures if not method.startswith("_")]
@@ -68,7 +86,17 @@ def form(catalog, signatures, intake=None):
         if "int" not in parameters.values():
             legal -= {"invalid_int", "invalid_exact_int"}
         guards = {name: roles for name, roles in _GUARDS.items() if name in legal}
-        when = _choice(guards, {"arg": arg, "value": _SCALAR, "limit": {"type": "integer"}})
+        if not sourced_guards:
+            when = _choice(guards, {"arg": arg, "value": _SCALAR, "limit": {"type": "integer"}})
+        else:
+            guards.pop("equal", None)
+            when = _choice(guards, {"arg": arg, "limit": {"type": "integer"}})
+            literals = _quoted_literals(catalog["clauses"], method)
+            for name, sort in parameters.items():
+                if sort == "str" and not literals:
+                    continue
+                value = {"enum": literals} if sort == "str" else {"type": {"bool": "boolean", "int": "integer"}.get(sort, sort)}
+                when["anyOf"].append(_object({"op": {"enum": ["equal"]}, "arg": {"enum": [name]}, "value": value}))
         allowed_effects = {"identity", "assign"} if kind == "scalar" else ({"identity", "store", "erase"} if parameters else {"identity"})
         effects = _choice({name: roles for name, roles in _EFFECTS.items() if name in allowed_effects}, {"key": arg, "value": term})
         def branches(low, high, admissible_terms):

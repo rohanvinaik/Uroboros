@@ -70,6 +70,24 @@ recomputed the compiler's hypothesis and rejected a coordinated substitution
 of its scope field in both native receipts. These tests covered finite public
 histories, authoring and construction on the sandboxed entry point.
 
+## Declarations and examples seed receiver choices, 2026-11-30
+
+On an unrelated tally brief, the installed ordinary CLI searched the
+declarations and five worked results before the first 4B call. The reader
+chose a cited public behavior. A fresh reviewer confirmed it, and the selected
+Python passed eleven observations with zero writer attempts. Earlier source
+questions described reading an unchanged value in a way the model understood
+as a constant. The successful prompt described the value left by preceding
+calls and specified that the read itself performs no update.
+
+Scripted controls kept scalar and keyed alternatives live under a one-key
+example and found a public call on another key that distinguished them. An
+independent search found the state program despite a draft with multiple
+invalid sites. A source initializer absent from the search vocabulary reached
+ordinary role authoring through an `outside` answer. V3 replay rebuilt the
+independent basis and refused a modified one. The search bounds the supported
+types, generated guards, typed choices and public reachability work.
+
 ## Worked histories narrow receiver readings, 2026-11-30
 
 The installed ordinary CLI used fresh `qwen3.5-4b` calls to propose and

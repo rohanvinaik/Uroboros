@@ -270,6 +270,15 @@ review still checks any choice against the source. When an open role reading
 coexists with usable worked histories, the build can continue their separate
 checks and repairs. The unresolved role remains a delivery residual.
 
+For supported worked histories, `receiver_roles.json` can begin with a
+`basis_intake` record instead of a draft. The compiler searched typed
+transitions against the given results. Read the actual `receiver_basis_choice`
+calls for a separating public question or the remaining behavior choices.
+An `outside` answer says the source settles a behavior beyond the listed
+choices and sends the brief to ordinary role authoring. An `open` answer
+leaves the source choice unsettled. The selected law still needs fresh
+independent review before the compiler can try it as Python.
+
 The ordinary route can compile a complete finite-domain receiver or settle
 part of a directed graph receiver before the first writer request. Read
 `RUN/receiver_construction.json` for the exact clauses, public operands,

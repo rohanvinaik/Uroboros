@@ -13,6 +13,7 @@ import json
 from . import (
     local_calls,
     premises,
+    receiver_basis,
     receiver_intake,
     receiver_keyed,
     receiver_program,
@@ -40,7 +41,7 @@ _EFFECT_FIELDS = {
 _DUPLICATE = {"replace", "preserve", "refuse"}
 
 
-def _schema(catalog, signatures, intake=None):
+def _schema(catalog, signatures, intake=None, *, sourced_guards=False):
     lines = {"type": "integer", "enum": [row["line"] for row in catalog["clauses"]]}
     names = {"type": "string", "maxLength": 80}
     arguments = {n for method, signature in signatures.items()
@@ -74,7 +75,7 @@ def _schema(catalog, signatures, intake=None):
                 "line": lines, "reason": state_proposal._TEXT,
             })},
         }),
-        receiver_program.form(catalog, signatures, intake),
+        receiver_program.form(catalog, signatures, intake, sourced_guards=sourced_guards),
         state_proposal._object({"decision": {"enum": ["abstain"]}, "reason": state_proposal._TEXT}),
     ]}
 
@@ -293,6 +294,113 @@ def _pick(intake, choices, value):
     return intake["candidates"][members[0]]["proposal"] if len(members) == 1 else None
 
 
+def _basis_form(choices, lines):
+    return {"anyOf": [state_proposal._object({
+        "decision": {"enum": ["choose"]}, "choice": {"enum": list(choices)},
+        "lines": {"type": "array", "minItems": 1, "maxItems": 8,
+                  "items": {"type": "integer", "enum": sorted(lines)}},
+    }), state_proposal._object({"decision": {"enum": ["open", "outside"]}, "reason": state_proposal._TEXT})]}
+
+
+def _term_text(term):
+    op, arg = term["op"], term.get("arg")
+    if op == "literal":
+        return repr(term["value"])
+    return {"arg": f"argument {arg}", "previous": "the value before this call",
+            "current": "the value after this call", "item": f"the prior entry for {arg}",
+            "new_item": f"the resulting entry for {arg}", "member": f"whether {arg} already has an entry",
+            "size": "the resulting number of entries", "add": f"the prior value plus {arg}",
+            "subtract": f"the prior value minus {arg}"}[op]
+
+
+def _public_reading(proposal):
+    state, operations = proposal["state"], proposal["operations"]
+    opening = f"The starting value is {state['initial']!r}." if state["kind"] == "scalar" else "There are initially no entries."
+    entry_values = any(branch[field].get("value", {}).get("op") in {"item", "new_item"}
+                       for branches in operations.values() for branch in branches for field in ("effect", "outcome"))
+    readings = {}
+    for method, branches in operations.items():
+        readings[method] = []
+        for branch in branches:
+            guard, effect, result = (branch[key] for key in ("when", "effect", "outcome"))
+            op, arg = guard["op"], guard.get("arg")
+            when = {"always": "Otherwise" if len(branches) > 1 else "On each call", "present": f"When {arg} already has an entry",
+                    "missing": f"When {arg} has no entry"}.get(op)
+            if when is None:
+                sort = "exact integer" if op == "invalid_exact_int" else "integer"
+                when = f"When {arg} is outside the {sort} domain or below {guard['limit']}"
+            edit = {"identity": "leaves the existing values unchanged", "erase": f"removes the entry for {effect.get('key')}"}.get(effect["op"])
+            if effect["op"] == "store" and not entry_values:
+                edit = f"records an entry for {effect['key']}"
+            if edit is None:
+                target = "the value" if effect["op"] == "assign" else f"the entry for {effect['key']}"
+                value = effect["value"]
+                if effect["op"] == "assign" and value["op"] in {"add", "subtract"}:
+                    edit = (f"adds {value['arg']} to the running value" if value["op"] == "add" else
+                            f"subtracts {value['arg']} from the running value")
+                else:
+                    edit = f"sets {target} to {_term_text(value)}"
+            returned = result.get("value", {})
+            if returned.get("op") in {"current", "previous"} and effect["op"] == "identity":
+                readings[method].append(f"{when}, returns the accumulated value left by the preceding calls and performs no update itself.")
+                continue
+            elif returned:
+                returned = _term_text(returned)
+            outcome = (f"raises {result['exception']}" if result["op"] == "raise"
+                       else f"returns {returned}")
+            readings[method].append(f"{when}, {edit} and {outcome}.")
+    return {"starting_behavior": opening, "methods": readings}
+
+
+def _basis_pick(prose, signatures, catalog, intake, ask):
+    """Use one public distinction, then read an exact remaining realization."""
+    candidates = intake["candidates"]
+    remaining = list(candidates)
+    if question := intake.get("question"):
+        choices = question["choices"]
+        example = candidates[remaining[0]]["proposal"]
+        scopes = {step["method"] for step in [*question["prefix"], question["call"]]}
+        citations = {line for name in scopes for branch in example["operations"][name] for line in branch["lines"]}
+        sheet = {"instructions": (
+            "Which result does the original brief require on this exact public sequence? "
+            "Choose its ID and cite a supporting source line. Answer open if the result is unsettled. "
+            "Answer outside if the source gives a definite result missing from these choices."
+        ), "supplied_intent": prose, "public_question": {
+            "prefix": question["prefix"], "call": question["call"],
+            "choices": {name: item["expected"] for name, item in choices.items()},
+        }, "source_sites": sorted(citations)}
+        answer = ask(sheet, _basis_form(choices, citations))
+        if answer["decision"] != "choose":
+            return None
+        remaining = choices[answer["choice"]]["members"]
+        if len(remaining) == 1:
+            return candidates[remaining[0]]["proposal"]
+    choices = {f"program:{i}": candidates[token]["proposal"] for i, token in enumerate(remaining, 1)}
+    readings = {}
+    distinct = set()
+    for key, proposal in choices.items():
+        reading = _public_reading(proposal)
+        token = semantic_contract._digest(reading)
+        if token not in distinct:
+            readings[key] = reading
+            distinct.add(token)
+    choices = {key: choices[key] for key in readings}
+    sites = [{"line": row["line"], "method": row["method"], "text": row["text"]} for row in catalog["clauses"]]
+    sheet = {"instructions": (
+        "Which reading states what a caller can expect? Match the starting behavior and each method against the "
+        "original prose. A reading describes what later calls can observe. A choice never specifies Python storage. "
+        "When a method performs no update, this refers to that call only. It still reads the result of earlier updates. "
+        "The checker already confirmed agreement with each exact worked example. "
+        "Choose its ID and cite the supporting lines. Answer open if the prose leaves the behavior unsettled, "
+        "or outside if it states a different behavior from every listed choice."
+    ), "supplied_intent": prose, "declarations": signatures, "source_sites": sites,
+        "program_choices": readings, "bounded_search": intake["capped"]}
+    answer = ask(sheet, _basis_form(choices, {row["line"] for row in sites}))
+    if answer["decision"] != "choose" or len(set(answer["lines"])) != len(answer["lines"]):
+        return None
+    return choices[answer["choice"]]
+
+
 def _review_form(semantics):
     rows = [f"history:{n}:{i}" for n, history in enumerate(semantics["histories"])
             for i, step in enumerate(history["steps"]) if "expect" in step]
@@ -335,15 +443,60 @@ def _record_attests(call, operation, identity, value):
     )
 
 
+def _reconstruct_basis(prose, signatures, catalog, histories, receipt, calls, authority):
+    basis = receiver_basis.reconsider(catalog, signatures, histories)
+    if semantic_contract._wire(basis) != semantic_contract._wire(receipt["basis_intake"]) or not calls:
+        raise ValueError("Unattested receiver basis.")
+    remaining = iter(calls)
+
+    def ask(sheet, form):
+        call = next(remaining)
+        value = call["value"]
+        if (not local_calls.matches(value, form)
+                or not _record_attests(call, "receiver_basis_choice", call["identity"], value)
+                or not _request_contains(call, sheet)
+                or premises.independence(call["identity"], authority["confirmer"]) != "known"):
+            raise ValueError("Unattested receiver basis choice.")
+        return value
+
+    chosen = _basis_pick(prose, signatures, catalog, basis, ask)
+    if next(remaining, None) is not None:
+        raise ValueError("Unexpected receiver basis calls.")
+    return chosen, calls[-1]["value"]["decision"]
+
+
 def reconstruct(prose, signatures, catalog, semantics, receipt):
     """Recompile a reviewed binder on its exact source, independent of Python results."""
     try:
         authority, proposal = receipt["authority"], receipt["proposal"]
-        author_call, *intermediate, review_call = receipt["calls"]
+        calls = iter(receipt["calls"])
+        basis_calls = []
+        author_call = next(calls)
+        while author_call["operation"] == "receiver_basis_choice":
+            basis_calls.append(author_call)
+            author_call = next(calls)
+        tail = list(calls)
+        if author_call["operation"] == "receiver_roles_review":
+            tail.insert(0, author_call)
+            author_call = basis_calls[0]
+        *intermediate, review_call = tail
         original = author_call["value"]
         intake = receipt.get("intake")
+        basis = receipt.get("basis_intake")
         first_review = intermediate.pop() if intermediate and intermediate[-1]["operation"] == "receiver_roles_review" else None
-        if intake is not None:
+        admitted_basis = False
+        if basis is not None:
+            checked, disposition = _reconstruct_basis(prose, signatures, catalog, semantics["histories"],
+                                                       receipt, basis_calls, authority)
+            admitted_basis = disposition == "choose"
+            if admitted_basis and (intermediate or semantic_contract._wire(checked) != semantic_contract._wire(proposal)
+                                   or semantic_contract._wire(author_call["identity"]) != semantic_contract._wire(authority["author"])):
+                return None
+            if not admitted_basis and disposition != "outside":
+                return None
+        elif basis_calls:
+            return None
+        if not admitted_basis and intake is not None:
             checked = receiver_intake.analyze(original, catalog, signatures, semantics["histories"])
             if semantic_contract._wire(checked) != semantic_contract._wire(intake):
                 return None
@@ -362,10 +515,10 @@ def reconstruct(prose, signatures, catalog, semantics, receipt):
                     return None
             elif semantic_contract._wire(original) != semantic_contract._wire(proposal):
                 return None
-        elif intermediate or semantic_contract._wire(original) != semantic_contract._wire(proposal):
+        elif not admitted_basis and (intermediate or semantic_contract._wire(original) != semantic_contract._wire(proposal)):
             return None
         audit = receipt.get("example_check")
-        if intake is not None:
+        if intake is not None or admitted_basis:
             program, _ = receiver_program._normalize(proposal, catalog, signatures)
             if semantic_contract._wire(receiver_intake.replay(program, signatures, semantics["histories"])) != semantic_contract._wire(audit):
                 return None
@@ -383,18 +536,69 @@ def reconstruct(prose, signatures, catalog, semantics, receipt):
         if (receipt["code"] != _NS + "ready" or proposal["open"] or authority["decision"] != "confirm"
                 or premises.independence(authority["author"], authority["confirmer"]) != "known"
                 or authority["sheet_sha256"] != _digest_sheet(sheet)
-                or not _record_attests(author_call, "receiver_roles_propose", authority["author"], original)
+                or not admitted_basis and not _record_attests(author_call, "receiver_roles_propose", authority["author"], original)
                 or not _record_attests(review_call, "receiver_roles_review", authority["confirmer"],
                                        {k: authority[k] for k in ("decision", "reason")})
                 or not _request_contains(review_call, sheet)):
             return None
         return _ground(prose, signatures, catalog, proposal, authority, semantics)
-    except (IndexError, KeyError, TypeError, ValueError, state_contract._Refused):
+    except (IndexError, KeyError, StopIteration, TypeError, ValueError, state_contract._Refused):
         return None
 
 
 def _request_contains(call, sheet):
     return json.dumps(sheet, ensure_ascii=False) in call["request"]["payload"]["messages"][-1]["content"]
+
+
+def _review_and_ground(prose, signatures, catalog, proposal, semantics, audit, receipt, model_key, chat, author, choosers):
+    calls = receipt["calls"]
+    sheet = _sheet(prose, signatures, catalog, proposal, semantics, audit)
+    review_form = _review_form(semantics) if audit is not None else state_proposal._REVIEW
+    reviewer = receiver_semantic_authoring._call(calls, model_key, "receiver_roles_review", sheet, review_form, chat)
+    if counterexample := _counterexample(reviewer["value"], audit or []):
+        receipt["review_counterexample"] = counterexample
+        if reviewer["value"]["decision"] == "dissent" and counterexample["standing"] != "attested":
+            prior = reviewer["identity"]
+            sheet = _literal_recheck(sheet, counterexample, prior)
+            reviewer = receiver_semantic_authoring._call(
+                calls, model_key, "receiver_roles_review", sheet, review_form, chat,
+            )
+            if premises.independence(prior, reviewer["identity"]) != "known":
+                return {**receipt, "code": _NS + "review_open", "detail": "The recheck lacks an independent identity."}
+    independence = premises.independence(author["identity"], reviewer["identity"])
+    authority = {"author": author["identity"], "confirmer": reviewer["identity"],
+                 "independence": independence, "sheet_sha256": _digest_sheet(sheet), **reviewer["value"]}
+    receipt["authority"] = authority
+    if (independence != "known" or authority["decision"] != "confirm"
+            or any(premises.independence(call["identity"], reviewer["identity"]) != "known" for call in choosers)):
+        return {**receipt, "code": _NS + "review_open", "detail": authority}
+    plan = _ground(prose, signatures, catalog, proposal, authority, semantics)
+    if plan["code"] != "receiver_keyed:ready":
+        return {**receipt, "code": _NS + "grounding_open", "detail": plan}
+    return {**receipt, "code": _NS + "ready", "plan": plan}
+
+
+def _seat_basis(prose, signatures, catalog, semantics, model_key, chat, receipt, basis):
+    calls = receipt["calls"]
+    receipt["basis_intake"] = basis
+
+    def ask(sheet, schema):
+        return receiver_semantic_authoring._call(calls, model_key, "receiver_basis_choice", sheet, schema, chat)["value"]
+
+    proposal = _basis_pick(prose, signatures, catalog, basis, ask)
+    if proposal is None:
+        if calls[-1]["value"]["decision"] == "outside":
+            return None
+        return {**receipt, "code": _NS + "intake_open", "detail": calls[-1]["value"]}
+    receipt["proposal"] = proposal
+    _, audit = receiver_intake._opened(proposal, catalog, signatures, semantics["histories"])
+    receipt["example_check"] = audit
+    preview = _ground(prose, signatures, catalog, proposal, "unconfirmed", semantics)
+    if preview["code"] != "receiver_keyed:ready":
+        return {**receipt, "code": _NS + "grounding_open", "detail": preview}
+    author, *others = calls
+    return _review_and_ground(prose, signatures, catalog, proposal, semantics, audit, receipt,
+                              model_key, chat, author, others)
 
 
 def seat(prose, signatures, catalog, semantics, model_key, *, chat=None):
@@ -406,6 +610,12 @@ def seat(prose, signatures, catalog, semantics, model_key, *, chat=None):
         return {**receipt, "code": _NS + "unbound_argument", "detail": unbound}
     evidence = receiver_intake.evidence(signatures, semantics["histories"])
     try:
+        basis = receiver_basis.reconsider(catalog, signatures, semantics["histories"])
+        if basis["standing"] == "choices":
+            result = _seat_basis(prose, signatures, catalog, semantics, model_key, chat, receipt, basis)
+            if result is not None:
+                return result
+        basis_calls = list(calls)
         author = receiver_semantic_authoring._call(calls, model_key, "receiver_roles_propose", {
             "instructions": (
                 "Bind the stated roles to methods and source line numbers. Prefer decision=program for a complete state program. "
@@ -430,13 +640,13 @@ def seat(prose, signatures, catalog, semantics, model_key, *, chat=None):
             "catalog": catalog,
             "literal_histories": semantics["histories"],
             "prospective_evidence": evidence,
-        }, _schema(catalog, signatures, evidence), chat)
+        }, _schema(catalog, signatures, evidence, sourced_guards=True), chat)
         proposal = author["value"]
         receipt["proposal"] = proposal
         if proposal["decision"] == "abstain":
             return {**receipt, "code": _NS + "author_abstained", "detail": proposal["reason"]}
         if proposal["decision"] == "program":
-            if not local_calls.matches(proposal, receiver_program.form(catalog, signatures, evidence)):
+            if not local_calls.matches(proposal, receiver_program.form(catalog, signatures, evidence, sourced_guards=True)):
                 return {**receipt, "code": _NS + "refused", "detail": "Invalid factored program role sheet."}
         else:
             _laws(catalog, signatures, proposal)
@@ -468,29 +678,7 @@ def seat(prose, signatures, catalog, semantics, model_key, *, chat=None):
             preview = _ground(prose, signatures, catalog, proposal, "unconfirmed", semantics)
             if preview["code"] != "receiver_keyed:ready":
                 return {**receipt, "code": _NS + "grounding_open", "detail": preview}
-        sheet = _sheet(prose, signatures, catalog, proposal, semantics, audit)
-        review_form = _review_form(semantics) if audit is not None else state_proposal._REVIEW
-        reviewer = receiver_semantic_authoring._call(calls, model_key, "receiver_roles_review", sheet, review_form, chat)
-        if counterexample := _counterexample(reviewer["value"], audit or []):
-            receipt["review_counterexample"] = counterexample
-            if reviewer["value"]["decision"] == "dissent" and counterexample["standing"] != "attested":
-                prior = reviewer["identity"]
-                sheet = _literal_recheck(sheet, counterexample, prior)
-                reviewer = receiver_semantic_authoring._call(
-                    calls, model_key, "receiver_roles_review", sheet, review_form, chat,
-                )
-                if premises.independence(prior, reviewer["identity"]) != "known":
-                    return {**receipt, "code": _NS + "review_open", "detail": "The recheck lacks an independent identity."}
-        independence = premises.independence(author["identity"], reviewer["identity"])
-        authority = {"author": author["identity"], "confirmer": reviewer["identity"],
-                     "independence": independence, "sheet_sha256": _digest_sheet(sheet), **reviewer["value"]}
-        receipt["authority"] = authority
-        if (independence != "known" or authority["decision"] != "confirm"
-                or chooser is not None and premises.independence(chooser["identity"], reviewer["identity"]) != "known"):
-            return {**receipt, "code": _NS + "review_open", "detail": authority}
-        plan = _ground(prose, signatures, catalog, proposal, authority, semantics)
-        if plan["code"] != "receiver_keyed:ready":
-            return {**receipt, "code": _NS + "grounding_open", "detail": plan}
-        return {**receipt, "code": _NS + "ready", "plan": plan}
+        return _review_and_ground(prose, signatures, catalog, proposal, semantics, audit, receipt,
+                                  model_key, chat, author, [*basis_calls, *([chooser] if chooser else [])])
     except (ValueError, TypeError, KeyError, state_contract._Refused, state_proposal._CallFailed) as error:
         return {**receipt, "code": _NS + "refused", "detail": str(error)}

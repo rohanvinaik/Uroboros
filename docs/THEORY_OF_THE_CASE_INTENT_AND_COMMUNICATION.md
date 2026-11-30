@@ -395,6 +395,16 @@ record why the choice stays open. Independent review checks the selected
 reading against the full source. Check any claimed worked counterexample
 against its exact given row before asking for another review.
 
+### Start receiver search from public evidence, 2026-11-30
+
+Build a finite hypothesis basis from fixed scalar declarations and worked
+public histories before asking the reader for a draft. Assign typed operation
+choices along the reached prefix and prune them against exact judgments.
+Retain the limits of the search and keep unresolved material choices open.
+Present surviving choices using public observations and method-scoped source
+sites. A source reading and independent confirmation authorize the law before
+its construction earns credit through execution.
+
 ### Recover an equivalent inline statement, 2026-11-30
 
 On the ordinary current v5 construction path, a checked statement-role
