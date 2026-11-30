@@ -192,16 +192,26 @@ def _post_stream(url: str, payload: dict, timeout_s: float) -> tuple[str, dict]:
 
     Content and thinking are aggregated independently; thinking is never returned as
     reply. After ~512 more bytes in a channel the detector samples that channel and
-    an exact repetition in a nonterminal chunk closes the response early."""
+    an exact repetition in a nonterminal chunk closes the response early.
+    The monotonic deadline is checked at response and chunk boundaries. The
+    socket inactivity timeout still bounds a blocking read."""
     from . import receiver_output
 
     req = urllib.request.Request(url, data=json.dumps(payload).encode(), headers={"Content-Type": "application/json"})
     channels = {"content": [], "thinking": []}
     sampled = {"content": 0, "thinking": 0}
     sizes = {"content": 0, "thinking": 0}
+    deadline = time.monotonic() + timeout_s
+
+    def check_deadline():
+        if time.monotonic() >= deadline:
+            raise TransportError("stream_deadline: elapsed reply deadline")
+
     try:
         with urllib.request.urlopen(req, timeout=timeout_s) as resp:
+            check_deadline()
             for line in resp:
+                check_deadline()
                 if not line.strip():
                     continue
                 try:
@@ -231,6 +241,7 @@ def _post_stream(url: str, payload: dict, timeout_s: float) -> tuple[str, dict]:
                         if evidence is not None:
                             telemetry = {"api": "ollama", "receiver_output": {**evidence, "channel": name}}
                             return "".join(channels["content"]), telemetry
+            check_deadline()
     except urllib.error.HTTPError as exc:
         body = exc.read().decode(errors="replace")[:300]
         raise TransportError(f"http_{exc.code}: {body}") from exc

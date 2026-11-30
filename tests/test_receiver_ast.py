@@ -102,6 +102,62 @@ def test_refusal_changes_next_typed_wire_and_survives_incomplete_stream(tmp_path
     _projection_control(tmp_path, run.parent, "refusal")
 
 
+def _length_prefixes():
+    opening = '{"bodies": {"__init__": [{"_type": "Pass"}], "read": ['
+    statements = [json.dumps({"_type": "Expr", "value": _constant(n)}) + "," for n in range(300)]
+    return [opening + "".join(statements[:n]) for n in (100, 200)]
+
+
+def test_length_prefix_reproduction_changes_actual_typed_wire(tmp_path, monkeypatch):
+    first, second = _length_prefixes()
+    run, result, wires = _cli(tmp_path / "raw", monkeypatch, SOURCE, PROSE, iter([
+        (first, {"done_reason": "length", "output_tokens": 16384}),
+        (second, {"done_reason": "length", "output_tokens": 32768}),
+        (_body("read", _return("new")), {"done_reason": "stop"}),
+    ]), 12)
+    assert result["outcome"] == "checked_histories", result["residuals"]
+    assert [wire["options"]["num_predict"] for wire in wires] == [16384, 32768, 16384]
+    assert wires[0]["messages"] == wires[1]["messages"]
+    assert wires[0]["format"] == wires[1]["format"] != wires[2]["format"]
+    initial, stopped, selected = result["attempts"]
+    assert stopped["next_action"] == "reissue_narrower_after_length"
+    refusal = stopped["construction_refusal"]
+    bound = refusal["evidence"]
+    assert bound["wire_sha256"] == bound["prior"]["wire_sha256"]
+    assert bound["input_sha256"] == bound["prior"]["input_sha256"]
+    assert bound["decision"] == "relaxation_spent" and bound["maximum"] == 32768
+    assert bound["prefix"]["body_progress"] == {
+        "closed_bodies": ["__init__"], "open_body": "read", "disposition": "same_open_body",
+    }
+    assert bound["prefix"]["relationship"] == "proper_prefix"
+    assert "repetition" not in bound
+    for attempt in (initial, stopped):
+        assert attempt["behavioral_observation"] is None and "candidate" not in attempt
+        assert not (run / f"attempt_{attempt['number']:02d}" / "candidate").exists()
+    assert selected["wire_construction"]["scope"] == ["read"]
+    first_budget = _read(run / "attempt_01" / "budget.json")
+    narrow_budget = _read(run / "attempt_03" / "budget.json")
+    assert narrow_budget["sigma"]["scope_method"] == "read"
+    assert narrow_budget["write_budget"]["basis_sha256"] != first_budget["write_budget"]["basis_sha256"]
+
+
+def test_narrow_length_stop_does_not_return_to_spent_broad_wire(tmp_path, monkeypatch):
+    first, second = _length_prefixes()
+    narrow_first = first.replace('"__init__": [{"_type": "Pass"}], ', '')
+    narrow_second = second.replace('"__init__": [{"_type": "Pass"}], ', '')
+    _, result, wires = _cli(tmp_path / "raw", monkeypatch, SOURCE, PROSE, iter([
+        (first, {"done_reason": "length"}), (second, {"done_reason": "length"}),
+        (narrow_first, {"done_reason": "length"}), (narrow_second, {"done_reason": "length"}),
+    ]), 12)
+    assert len(wires) == 4
+    assert [wire["options"]["num_predict"] for wire in wires] == [16384, 32768, 16384, 32768]
+    assert result["residuals"][0]["code"] == "interface:reply_incomplete_exhausted"
+    assert result["residuals"][0]["detail"]["retry_cause"] == "backend_length_stop"
+    assert result["residuals"][0]["detail"]["blocker"] == "no_distinct_admissible_wire"
+    assert result["attempts"][3]["construction_recovery"]["standing"] == "construction_only"
+    assert all(attempt["behavioral_observation"] is None for attempt in result["attempts"])
+
+
 def _projection_control(tmp_path, raw, label):
     """Repack mutations; an artifact of a recorded attempt is not a causal link by itself."""
     case = tmp_path / f"{label}.json"

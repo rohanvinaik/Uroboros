@@ -12,7 +12,8 @@ The allowance the form sizes (measured, or the profile's explicit uncalibrated f
 may carry a positive integer ``receiver_reply_floor`` which raises the original (never lowers it) before any
 ``output_headroom`` policy (``budget.reply_allowance``) multiplies it once, within the room its context limit
 leaves, and the receipt keeps both. A caller's ``minimum_reply`` floors the result after that headroom and after a
-retry's growth. A length retry doubles the allowance it replaces. The wire deadline follows the effective allowance
+retry's growth on the archived text route. Production AST reservations report the limit of one relaxation from the
+fresh estimate. The wire deadline follows the effective allowance
 (``budget.transport_deadline``).
 """
 
@@ -366,15 +367,22 @@ def plan(
     if allowance is not None:
         options["num_predict"] = allowance["effective"]
         reservation.update(num_predict=allowance["effective"], reply_allowance=allowance)
+    base = options["num_predict"]
+    if typed:
+        room = maximum - prompt_bytes - contract._FRAMING_TOKENS if isinstance(maximum, int) else None
+        ceiling = 2 * base if previous_limit is None else 2 * min(base, previous_limit)
+        relaxation = ceiling if room is None else min(ceiling, room)
+        reservation["length_relaxation"] = {"base": base, "ceiling": ceiling, "context_room": room,
+                                            "maximum": relaxation}
     if previous_limit is not None:
-        larger = contract._larger_reply(
+        larger = relaxation if typed else contract._larger_reply(
             {
                 "write_budget": {"num_predict": previous_limit},
                 "context": {"maximum": maximum, "prompt_bytes": prompt_bytes},
             },
             profile,
         )
-        if larger is None:
+        if larger is None or larger <= previous_limit or (typed and larger < base):
             return {**report, "code": "interface:reply_budget_exhausted"}
         options["num_predict"] = max(options["num_predict"], larger)
         cause, counted = budget.length_retry_cause(previous_limit, previous_telemetry)

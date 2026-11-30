@@ -26,6 +26,23 @@ Earlier [build](BUILD_2026_11_12.md), [learning](BUILD_LEARNING_2026_11_12.md),
 of the current prose documents are also available in Git at `d0973f5`, for example
 with `git show d0973f5:docs/THESIS.md`.
 
+## Receiver output relaxation, 2026-11-30
+
+In the captured DocStore L2 run, four identical request messages and schemas
+reserved 16,384, 32,768, 65,536 and 131,072 output tokens. The raw replies grew
+by reproducing the preceding bytes. Each still had one closed body array
+(`__init__`) and an open `put` array. A previous `put`-only request on the same
+source and observer had completed without a measured gain.
+
+A scripted replay through `build --interface` used the captured public inputs
+and writer replies with `--interface-attempts 12`. It stopped after wire 7 at
+32,768 output tokens. Its decision linked the 44,949-byte prefix to the
+89,685-byte reply, found `put` still open and refused the already issued
+`put`-only form. The outstanding result was `interface:reply_incomplete_exhausted`
+with `no_distinct_admissible_wire`. Neither length-stopped reply reached
+candidate observation. A separate scripted build confirmed that an unissued
+body form can continue with its own scope measurement and reservation.
+
 ## Blinded full-corpus decisions
 
 Run `uv run python scripts/replay_corpus_decisions.py --corpus CORPUS --out NEW`

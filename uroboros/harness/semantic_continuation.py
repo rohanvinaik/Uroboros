@@ -213,7 +213,7 @@ def project_repair(receipt, function):
         return _unavailable("malformed_comparison")
 
 
-def construction_recovery(context, refusal, current, choices, issued):
+def construction_recovery(context, refusal, current, choices, issued, *, observed_wires=()):
     """Select a different admissible construction on the exact checked basis.
 
     Construction standing has no behavioral force. Choices carry preflighted
@@ -225,7 +225,7 @@ def construction_recovery(context, refusal, current, choices, issued):
     if refusal.get("source_sha256") != context["source"] or refusal.get("behavior_basis") != context["history"]:
         return _unavailable("construction_basis"), None
     basis = _digest(context)
-    retired = {current, *(wire for there, wire in issued if there == basis)}
+    retired = {current, *observed_wires, *(wire for there, wire in issued if there == basis)}
     trace = {"basis": basis, "context": context, "refusal": refusal, "current_wire": current,
              "spent_wires": sorted(retired), "standing": "construction_only"}
     for identity, move in choices:

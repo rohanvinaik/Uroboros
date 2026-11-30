@@ -74,6 +74,13 @@ class DetectorTests(unittest.TestCase):
     def test_short_rejected(self):
         self.assertIsNone(receiver_output.repetition(_block(64) * 8))
 
+    def test_body_prefix_uses_direct_authorized_slots_and_ignores_quoted_delimiters(self):
+        prefix = '{"bodies":{"closed":[{"value":"} [\\\""}],"open":[{"value":"cut'
+        self.assertEqual(receiver_output.body_prefix(prefix, ["closed", "open"]),
+                         {"closed_bodies": ["closed"], "open_body": "open"})
+        self.assertIsNone(receiver_output.body_prefix(prefix, ["closed"]))
+        self.assertIsNone(receiver_output.body_prefix(prefix.replace('"open"', '"closed"'), ["closed"]))
+
 
 class StreamTests(unittest.TestCase):
     def _chat(self, lines):
@@ -131,6 +138,18 @@ class StreamTests(unittest.TestCase):
         with self.assertRaises(model.TransportError) as ctx:
             self._chat([_chunk(content="a"), _chunk(content="b")])
         self.assertIn("bad_stream", str(ctx.exception))
+
+    def test_active_stream_is_closed_at_elapsed_deadline(self):
+        resp = FakeResp([_chunk(content="a"), _chunk(content="b"), _chunk(content="c", done=True)])
+        payload = {"model": "m", "messages": [], "stream": True, "options": {}}
+        with mock.patch("urllib.request.urlopen", return_value=resp) as urlopen, mock.patch.object(
+            model.time, "monotonic", side_effect=[0, 0, 1, 4, 5]
+        ):
+            with self.assertRaisesRegex(model.TransportError, "stream_deadline"):
+                model.chat("http://x", payload, 5.0, api="ollama")
+        self.assertEqual(urlopen.call_args.kwargs["timeout"], 5.0)
+        self.assertEqual(resp.read_count, 2)
+        self.assertTrue(resp.closed)
 
     def test_nonstring_content_refused(self):
         with self.assertRaises(model.TransportError):

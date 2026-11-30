@@ -1026,7 +1026,7 @@ def _construction_wire(plan):
 
 
 def _pre_candidate_recovery(frame, start, shape, measured, construction, wire, refusal,
-                            context, issued, tried_scopes, exclusions, prerequisite):
+                            context, issued, tried_scopes, exclusions, prerequisite, *, preflight=None, observed_wires=()):
     from . import semantic_continuation
 
     basis, digest = context["history"], context["source"]
@@ -1048,8 +1048,16 @@ def _pre_candidate_recovery(frame, start, shape, measured, construction, wire, r
             plan = receiver_ast.plan(frame, start, move, basis, exclusions=exclusions)
         except receiver_ast._Refused:
             continue
+        if preflight is not None and (
+            not (set(plan["scope"]) < set(wire["scope"]) or (plan["site"] is not None and wire["site"] is None))
+            or not set(wire["required_bodies"]) <= set(plan["required_bodies"])
+            or not preflight(move, plan)
+        ):
+            continue
         choices.append((_construction_wire(plan), move))
-    decision, move = semantic_continuation.construction_recovery(context, refusal, _construction_wire(wire), choices, issued)
+    decision, move = semantic_continuation.construction_recovery(
+        context, refusal, _construction_wire(wire), choices, issued, observed_wires=observed_wires,
+    )
     if "basis" in decision:
         issued.add((decision["basis"], decision["current_wire"]))
         if move is not None:
@@ -1057,37 +1065,34 @@ def _pre_candidate_recovery(frame, start, shape, measured, construction, wire, r
     return decision, move
 
 
-def _allowance_key(frozen, digest, construction, wire_plan=None):
+def _allowance_key(context, construction, wire_plan=None):
     if wire_plan is not None:
-        return (frozen, digest, tuple(wire_plan["scope"]), bool(construction),
-                json.dumps(wire_plan["site"], sort_keys=True), receiver_ast.schema_sha256(wire_plan["schema"]))
+        return (tuple(sorted(context.items())), _construction_wire(wire_plan))
     scope = tuple(construction.get("scope") or [construction["method"]]) if construction else ()
     binding = construction.get("fixed_module_import", {}).get("statement") if construction else None
-    return (frozen, digest, scope, binding)
+    return (context["history"], context["source"], scope, binding)
 
 
-def _prepare_writer(prepare, construction, basis, digest, retry, floors, *, wire_plan=None):
-    key = _allowance_key(basis, digest, construction, wire_plan)
-    prior_key, limit, telemetry = retry
-    immediate = prior_key == key
-    return prepare(
-        previous_limit=limit if immediate else None,
-        previous_telemetry=telemetry if immediate else None,
-        construction=construction,
-        minimum_reply=floors.get(key),
-    )
-
-
-def _prepare_route(args, frame, start, move, basis, digest, whole, retry, floors, *, archival, exclusions=()):
+def _prepare_route(args, frame, start, move, context, whole, retry, archive_floors, retired, *, archival, exclusions=()):
     try:
-        typed = None if archival else receiver_ast.plan(frame, start, move, basis, exclusions=exclusions)
+        typed = None if archival else receiver_ast.plan(frame, start, move, context["history"], exclusions=exclusions)
     except receiver_ast._Refused as error:
         return None, error.receipt, None
+    key = _allowance_key(context, move, typed)
+    if key in retired:
+        return typed, {"outcome": "refused", "code": "interface:reply_incomplete_exhausted",
+                       "detail": retired[key]}, None
     prepare = partial(
         interface_calls.prepare_archive if archival else interface_calls.prepare,
         *args, whole=whole, **({"wire_plan": typed} if not archival else {}),
     )
-    return typed, *_prepare_writer(prepare, move, basis, digest, retry, floors, wire_plan=typed)
+    prior_key, limit, telemetry = retry
+    return typed, *prepare(
+        previous_limit=limit if prior_key == key else None,
+        previous_telemetry=telemetry if prior_key == key else None,
+        construction=move,
+        minimum_reply=archive_floors.get(key) if archival else None,
+    )
 
 
 def _ordinary_coverage(prose, signatures, semantics, inquiry, model_key, chat):
@@ -1432,7 +1437,11 @@ def _run(folder, result, model_key, chat, attempts, python, *, archival):
         ))
     previous_limit = previous_telemetry = None
     pending_key = None
-    floors = {}
+    archive_floors = {}
+    length_relaxations = {}
+    retired = {}
+    issued_typed = set()
+    pending_recovery = False
     refused_fills = {}
     recovery_wires = set()
     binding_transport_retries = set()
@@ -1525,7 +1534,8 @@ def _run(folder, result, model_key, chat, attempts, python, *, archival):
                     feedback = behavioral_feedback
         prerequisite = deferred_prerequisite_row = None
         remaining = None
-        construction_pending = construction and (
+        transport_pending = not archival and (pending_key is not None or pending_recovery)
+        construction_pending = transport_pending or construction and (
             "fixed_headers" in construction or construction.get("warrant", {}).get("type") in {
                 receiver_operation_repair.TYPE, receiver_reasoning.TYPE,
             }
@@ -1625,7 +1635,7 @@ def _run(folder, result, model_key, chat, attempts, python, *, archival):
                     + json.dumps(_feedback(current_measurement, histories, basis=whole, source_sha256=digest),
                                  ensure_ascii=False)
                 )
-        if construction is None and (stalled or prerequisite or coverage_checked and inquiry["checks"]):
+        if not transport_pending and construction is None and (stalled or prerequisite or coverage_checked and inquiry["checks"]):
             ranked = None
             if (prerequisite is None and seated is None and (semantic is None or ordinary_session)
                     and (coverage_checked or i <= wire_limit)):
@@ -1716,7 +1726,7 @@ def _run(folder, result, model_key, chat, attempts, python, *, archival):
             break
         directory = folder / f"attempt_{i:02d}"
         directory.mkdir()
-        if construction is None and semantic_decision is not None:
+        if not transport_pending and construction is None and semantic_decision is not None:
             scope = receiver_semantic.repair_scope(
                 semantic_decision, current_measurement, histories, shape["signatures"],
                 candidate_observed=candidate_observed, deferred_prerequisite_row=deferred_prerequisite_row,
@@ -1782,10 +1792,15 @@ def _run(folder, result, model_key, chat, attempts, python, *, archival):
         exclusions = receiver_reasoning.exclusions(
             propagated, digest, frozen, result["observer_sha256"], histories, shape, current_measurement,
         )
-
+        recovery_context = {
+            "source": digest,
+            "authority": semantic.seated["basis"] if semantic else _hash(prose),
+            "observer": _hash(json.dumps(result["observer_sha256"], sort_keys=True)),
+            "history": frozen,
+        }
         args = (model_key, profile, spec, shape, semantics, messages, current_measurement, digest, thinking)
         wire_plan, sizing, wire = _prepare_route(
-            args, frame, start, construction, frozen, digest, whole, retry, floors, archival=archival,
+            args, frame, start, construction, recovery_context, whole, retry, archive_floors, retired, archival=archival,
             exclusions=exclusions,
         )
         if sizing["outcome"] == "decompose" and construction is None:
@@ -1793,17 +1808,20 @@ def _run(folder, result, model_key, chat, attempts, python, *, archival):
             construction = route(interface_repair.next_construction(evidence, start, shape, tried_methods))
             if construction is not None:
                 wire_plan, sizing, wire = _prepare_route(
-                    args, frame, start, construction, frozen, digest, whole, retry, floors, archival=archival,
+                    args, frame, start, construction, recovery_context, whole, retry, archive_floors, retired, archival=archival,
                     exclusions=exclusions,
                 )
         _save(directory / "budget.json", sizing)
         if wire is None:
-            return _failure(result, sizing["code"], {"budget": str(directory / "budget.json")})
+            return _failure(result, sizing["code"], {"budget": str(directory / "budget.json"),
+                                                    **(sizing.get("detail", {}) if isinstance(sizing.get("detail"), dict) else {})})
         warrant = construction.get("warrant", {}) if construction else {}
         api, endpoint, payload = wire
         _save(directory / "request.json", payload)
         entry: dict = {"number": i, "baseline": digest, "directory": str(directory.resolve()), "model": payload["model"]}
+        used_key = _allowance_key(recovery_context, construction, wire_plan)
         if wire_plan is not None:
+            issued_typed.add(used_key)
             entry["wire_construction"] = {
                 k: wire_plan[k] for k in ("scope", "source_sha256", "behavior_basis", "headers", "site")
             }
@@ -1842,12 +1860,7 @@ def _run(folder, result, model_key, chat, attempts, python, *, archival):
             if (wire_plan is not None and warrant) or warrant.get("type") in {"checked_receiver_relation", "checked_construction_form",
                                         "fixed_signature_cells", "checked_binding_prerequisite"}:
                 entry["construction"]["warrant"] = warrant
-        recovery_context = {
-            "source": digest,
-            "authority": semantic.seated["basis"] if semantic else _hash(prose),
-            "observer": _hash(json.dumps(result["observer_sha256"], sort_keys=True)),
-            "history": frozen,
-        }
+        pending_recovery = False
         result["attempts"].append(entry)
         try:
             transport = chat if chat is not None else model.chat
@@ -1862,10 +1875,10 @@ def _run(folder, result, model_key, chat, attempts, python, *, archival):
             return _failure(result, entry["code"], entry["detail"])
         (directory / "reply.txt").write_text(raw)
         entry["telemetry"] = telemetry
-        used_key = _allowance_key(frozen, digest, construction, wire_plan)
         used_limit = sizing["write_budget"]["num_predict"]
         repetition, repetition_basis = _repetition_evidence(raw, telemetry)
-        if repetition is not None:
+        length_stop = telemetry.get("done_reason") == "length"
+        if repetition is not None and not (length_stop and used_key in length_relaxations):
             incomplete += 1
             disposition = {"previous_allowance": used_limit, "source": "receiver_output", "basis": repetition_basis}
             counters = {"wire_attempts": i, "incomplete_replies": incomplete, "completed_replies": completed}
@@ -1925,9 +1938,9 @@ def _run(folder, result, model_key, chat, attempts, python, *, archival):
             continue
         previous_limit = previous_telemetry = None
         pending_key = None
-        if telemetry.get("done_reason") == "length" or used_key in floors:
-            floors[used_key] = max(floors.get(used_key, 0), used_limit)
-        if telemetry.get("done_reason") == "length":
+        if archival and (length_stop or used_key in archive_floors):
+            archive_floors[used_key] = max(archive_floors.get(used_key, 0), used_limit)
+        if length_stop:
             incomplete += 1
             cause, tokens = budget.length_retry_cause(used_limit, telemetry)
             entry.update(
@@ -1941,13 +1954,74 @@ def _run(folder, result, model_key, chat, attempts, python, *, archival):
                     "completed_replies": completed,
                 },
             )
-            if incomplete > attempts or i >= wire_limit:
+            room = incomplete <= attempts and i < wire_limit
+            if wire_plan is not None:
+                bound = sizing["write_budget"]["length_relaxation"]
+                input_digest = _hash(json.dumps([payload["messages"], wire_plan["schema"]], ensure_ascii=True))
+                prior = length_relaxations.get(used_key)
+                length_evidence: dict = {**bound, "wire_sha256": used_key[1], "basis": recovery_context,
+                                         "input_sha256": input_digest, "attempt": i, "used_allowance": used_limit}
+                entry["disposition"]["length_relaxation"] = length_evidence
+                if prior is None and room and bound["maximum"] > used_limit:
+                    length_evidence["decision"] = "authorize_once"
+                    length_relaxations[used_key] = length_evidence
+                else:
+                    decision = "relaxation_spent" if prior is not None else "wire_budget" if not room else "context_room"
+                    length_evidence["decision"] = decision
+                    progress = None
+                    if prior is not None:
+                        length_evidence["prior"] = prior
+                        if prior["input_sha256"] == input_digest:
+                            prior_reply = folder / f"attempt_{prior['attempt']:02d}" / "reply.txt"
+                            prefix = receiver_output.compare_prefix(prior_reply.read_bytes(), raw.encode(), wire_plan["scope"])
+                            if prefix is not None:
+                                length_evidence["prefix"] = prefix
+                                progress = prefix.get("body_progress")
+                    if repetition is not None:
+                        length_evidence["repetition"] = repetition
+                    refusal = {"code": "interface:reply_incomplete_exhausted", "source_sha256": digest,
+                               "behavior_basis": frozen, "scope": wire_plan["scope"],
+                               "schema_sha256": entry["wire_construction"]["schema_sha256"],
+                               "standing": "checked_construction_only", "attempt": i, "evidence": length_evidence}
+                    if progress is not None:
+                        refusal["site"] = {"kind": "open_body", "method": progress["open_body"],
+                                            "prefix_sha256": prefix["prefix_sha256"]}
+                    entry["construction_refusal"] = refusal
+                    retired[used_key] = {"wire_sha256": used_key[1], "attempt": i, "why": decision}
+                    if room:
+                        def preflight(move, plan):
+                            check, _ = interface_calls.prepare(
+                                *args, whole=whole, wire_plan=plan, construction=move,
+                                previous_limit=None, previous_telemetry=None,
+                            )
+                            return check["outcome"] == "ready"
+
+                        entry["construction_recovery"], narrower = _pre_candidate_recovery(
+                            frame, start, shape, current_measurement, construction, wire_plan, refusal,
+                            recovery_context, recovery_wires, tried_scopes, exclusions, checked_binding(),
+                            preflight=preflight, observed_wires=(identity for basis, identity in issued_typed if basis == used_key[0]),
+                        )
+                        if narrower is not None:
+                            construction = route(narrower)
+                            pending_recovery = True
+                            feedback = behavioral_feedback + (
+                                "\nThe previous reply ended before a complete typed fill. Use only the scoped cells."
+                            )
+                            site = narrower["warrant"].get("site") or {}
+                            if site.get("kind") == "open_body":
+                                feedback += f" Both replies stopped inside the {site['method']} body. Fill that body from the retained source."
+                            entry["next_action"] = "reissue_narrower_after_length"
+                            _save(directory / "decision.json", entry)
+                            continue
+                        retired[used_key]["blocker"] = entry["construction_recovery"].get("blocker")
+                    room = False
+            if not room:
                 entry["next_action"] = "stop_for_reply_incomplete"
                 _save(directory / "decision.json", entry)
                 return _failure(
                     result, "interface:reply_incomplete_exhausted",
                     {"wire_attempts": i, "incomplete_replies": incomplete, "completed_replies": completed,
-                     "retry_cause": cause, "previous_allowance": used_limit},
+                     "retry_cause": cause, "previous_allowance": used_limit, **retired.get(used_key, {})},
                 )
             previous_limit = used_limit
             previous_telemetry = telemetry

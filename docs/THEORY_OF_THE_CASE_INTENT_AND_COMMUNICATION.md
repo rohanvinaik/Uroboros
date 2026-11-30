@@ -79,6 +79,17 @@ propose a frame and obtain an independent review. The specification must
 establish what is fixed, what the writer can vary and how checked results will
 distinguish those choices. The output bears the exact evidence for its standing.
 
+#### Receiver output allowance, 2026-11-30
+
+Size each AST form from the declared work, its measured receiver scope and the
+profile's headroom. For the same source, frozen history and observer, and legal
+AST form, permit one larger reservation after a backend length stop. Bound it by
+twice the initial reservation and the context room. A second length stop or
+unavailable room retires that form on the same basis. Continue only through a
+preflighted narrower construction or return a typed blocker. Record the wire,
+allowances, telemetry and disposition before decoding any successful reply.
+Length and prefix reproduction carry construction standing alone.
+
 ### Interfaces and ownership
 
 | Interface | Purpose and authority |
