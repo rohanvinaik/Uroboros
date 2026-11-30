@@ -297,16 +297,27 @@ If the exact public prefix cannot run, read `semantic_remaining.json` beside the
 selected source. A known contradiction at a prerequisite can warrant a scoped
 repair before the later question is runnable. The later question remains open.
 
-The first construction request and each repair carry a JSON AST schema. Known
-method headers and Python layout are compiler-owned. The writer may fill a
-subset of the body slots with statement nodes, and a new class helper, where
-allowed, is a typed `FunctionDef`. The v2 opening requires `bodies`, with
-`"bodies": {}` for a helper-only edit. Filled methods follow the schema's
-declared order on the native wire. The compiler checks the submitted edits
-before rendering. A checked lookup failure can narrow the reply to one expression
-at an exact `Name` path. Read `wire_construction`, the `construction` warrant,
-and the actual `request.json`; a `prerequisite_trial` advances that edit only,
-not the selected implementation. If the controller compiles a rank-operand edit,
+The first construction request and each repair carry a versioned JSON AST
+schema. The compiler owns public method declarations, suite structure and
+Python layout. A v5 body is an array of statement objects. A branch can use
+`{"if":"if limit < count:","body":[{"line":"return count"}]}`. The condition
+`"limit < count"` supplies the same clause. A loop can use
+`{"for":"key, value in items.items()","body":[{"line":"total += value"}]}`.
+The compiler parses each supported header spelling in its declared role and
+requires one canonical AST. A line cell supplies exactly one simple statement.
+A new class helper has separate `def` and `body` fields. The opening requires
+`bodies`, with `"bodies": {}` for a helper-only edit. Filled methods follow
+the schema's declared order on the native wire. The compiler checks scope,
+policy and the assembled Python before observation. Archived v1–v4 records
+retain their own wire identities.
+
+A checked lookup can open an exact expression at a `Name` path. That
+request can also admit a concrete assignment at an unambiguous lexical
+insertion point or one permitted module import binding the witnessed name.
+Read `wire_construction`, the `construction` warrant and the actual
+`request.json`. A `prerequisite_trial` can supply the source for a later
+edit while the selected source still reflects the previous public checks.
+If the controller compiles a rank-operand edit,
 read `compiled_repairs` in `build.json` for the witness, candidate observation,
 and selection. The next writer reply can be unnecessary when the new source
 passes the frozen histories and all other checked obligations.
@@ -321,10 +332,12 @@ The writer may add ordinary imports for copying (`copy`), numeric and binary val
 
 For mixed-purpose modules, use named imports. Examples include `from json import loads, dumps`, `from datetime import timedelta`, `from operator import itemgetter`, `from string import ascii_lowercase`, `from enum import IntEnum` and `from typing import Optional, Union`. Aliases are supported. The decoder and post-generation checker use the same tables in [the contract module](../uroboros/harness/contract.py). The receiver writer does not propose alternate spellings of known annotations; it fills under their supplied declarations.
 
-New receiver imports go in the typed `imports` array, never inside a method
-body. The compiler admits them under the existing policy and places them at
-module scope. It reuses identical permitted imports. Existing imports from the
-human interface are not new writer declarations and need not be sent back.
+New receiver imports go in the `imports` array as single import statements.
+The compiler admits them under the existing policy and places them at module
+scope. A checked direct statement refusal can authorize the compiler to supply
+the admitted binding in the next scoped request. Read `fixed_module_import`
+in the wire record. Existing imports from the supplied interface are already
+available to the writer.
 
 Named in-memory operations also include `csv.reader`, `writer`, `DictReader` and `DictWriter` with `io.StringIO` or `BytesIO`; `base64.b64encode`, `b64decode` and their URL-safe variants; `hashlib.sha256` and `blake2b`; and `urllib.parse.urlsplit`, `parse_qs`, `quote` and `urlencode`. Use `from … import …` for these members.
 

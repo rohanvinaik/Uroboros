@@ -35,7 +35,9 @@ def test_stateful_repair_uses_receiver_history(tmp_path, typed_receiver_reply):
 
     def writer(endpoint, payload, timeout, api):
         requests.append(payload)
-        assert payload["format"]["properties"]["bodies"]["properties"]["press"]["type"] == "array"
+        schema = payload["format"]
+        assert schema["properties"]["bodies"]["properties"]["press"] == {"$ref": "#/$defs/suite"}
+        assert schema["$defs"]["suite"]["type"] == "array"
         return typed_receiver_reply(next(replies))
 
     out = tmp_path / "run"

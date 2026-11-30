@@ -12,7 +12,6 @@ from scripts import record_run, session_arc
 from scripts.replay_corpus_decisions import InferenceForbidden, _form, _run_cli, sha
 from scripts.replay_receiver_moves import STOP, _relocate_request
 from uroboros.harness import (
-    contract,
     detective,
     interface_repair,
     interface_transition,
@@ -425,7 +424,7 @@ def test_adopted_receiver_slot_reaches_next_wire(typed_receiver_reply, tmp_path)
     assert following['wire_construction']['site'] == warrant['selected']['replacement']['slot']
     assert blind[1]['format']['required'] == ['replacement']
     _record_reasoning(tmp_path / 'blind/run', blind[1], warrant)
-    repair = ('{"replacement": {"_type": "Constant", "value": 2}}', {})
+    repair = ('{"replacement": "2"}', {})
     status, continued, receipt = _replay_requests(tmp_path / 'continued', source, prose, [*prefix, repair], 2)
     assert status == 0 and receipt['outcome'] == 'checked_histories'
     assert continued[1]['format'] == blind[1]['format']
@@ -438,7 +437,7 @@ def test_same_member_syntax_can_execute_with_a_freshly_bound_helper(typed_receiv
     rejected = typed_receiver_reply(PACKET_REPLY)
     raw, telemetry = typed_receiver_reply(PACKET_REPLY.replace('return 1', 'return 2'))
     fill = json.loads(raw)
-    _, fill['helpers'] = contract.json_from_ast(ast.parse('def extract_version(self, marker): return marker // 16').body)
+    fill['helpers'] = [{'def': 'extract_version(self, marker)', 'body': [{'line': 'return marker // 16'}]}]
     status, requests, receipt = _replay_requests(
         tmp_path, PACKET, PACKET_BRIEF, [rejected, rejected, (json.dumps(fill), telemetry)], 3,
     )

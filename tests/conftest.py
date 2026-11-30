@@ -17,21 +17,17 @@ def archived_receiver_wire(monkeypatch):
 @pytest.fixture
 def typed_receiver_reply():
     """Encode trusted fixture definitions before handing them to production transport."""
-    from uroboros.harness import contract
+    from uroboros.harness import receiver_constituents
 
     def encode(definitions):
         nodes = ast.parse(definitions).body if isinstance(definitions, str) else definitions
         bodies, imports = {}, []
         for node in nodes:
             if isinstance(node, ast.FunctionDef):
-                status, body = contract.json_from_ast(node.body)
-                assert status == "ok"
-                bodies[node.name] = body
+                bodies[node.name] = list(map(receiver_constituents.encode_statement, node.body))
             else:
                 assert isinstance(node, (ast.Import, ast.ImportFrom))
-                status, value = contract.json_from_ast(node)
-                assert status == "ok"
-                imports.append(value)
+                imports.append(ast.unparse(node))
         return json.dumps({"bodies": bodies, "imports": imports}), {}
 
     return encode

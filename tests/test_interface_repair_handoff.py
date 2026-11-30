@@ -153,9 +153,11 @@ def test_repeated_mixed_return_opens_only_a_linked_initializer(tmp_path, linked_
             assert "helpers" in payload["format"]["properties"]
             return typed_receiver_reply(one_sided)
         assert len(payloads) == 3
-        slots = payload["format"]["properties"]["bodies"]
+        schema = payload["format"]
+        slots = schema["properties"]["bodies"]
         assert set(slots["properties"]) == set(scope)
-        assert all(cell["type"] == "array" for cell in slots["properties"].values())
+        assert all(cell == {"$ref": "#/$defs/suite"} for cell in slots["properties"].values())
+        assert schema["$defs"]["suite"]["type"] == "array"
         prompt = payload["messages"][-1]["content"]
         assert shelf in prompt  # The editable module is not the rolled-back draft.
         assert "Retained source gave {'return': False}. Rejected edit gave {'return': True}." in prompt

@@ -1,9 +1,10 @@
 """Project independent observations into the next supplied-class writer request.
 
 assess measures the exact attempted source. render quotes advisory findings.
-The production caller keeps declarations fixed from the first call; signature
-refusal recovery below is for archived text. A checked lookup carries its
-incumbent node and structural path into the production expression slot.
+The production caller keeps declarations fixed from the first call. A checked
+direct import refusal can supply a module binding under those declarations.
+A checked lookup carries its incumbent node and structural path into the
+production expression or binding slot.
 Only an exact history/runtime/static join opens a checked binding prerequisite;
 binding_check reports the fresh outcome separately from the expected effect.
 """
@@ -119,7 +120,10 @@ def fixed_import_construction(frame, source, plan, refusal):
         return None
     site = refusal["site"]
     name = site["method"]
-    headers = plan["fixed_headers"]
+    headers = plan.get("fixed_headers")
+    if headers is None:
+        declarations = interface_shape.fixed_headers(frame["source"], source, frame["module"], frame.get("methods"))
+        headers = {method: declarations[method] for method in plan["scope"]}
     if name not in headers or not site["direct"] or "import" not in site:
         return None
     imports = ast.parse(site["import"]).body
@@ -290,7 +294,7 @@ def binding_check(warrant, measured, digest, histories, basis, observer):
                        "receiver_change": row.get("receiver_change")}}
 
 
-def binding_progress(previous, followup, next_route, before, after):
+def binding_progress(previous, followup, next_route, before, after, *, edit=None):
     """Extend only a checked trial: disjointness is relative to method ownership."""
     if next_route is None or followup is None:
         return False
@@ -302,6 +306,8 @@ def binding_progress(previous, followup, next_route, before, after):
             or any(new[k] != previous[k] for k in ("class_name", "row", "construct", "prefix",
                                                    "behavior_basis", "observer_sha256", "protected"))):
         return False
+    if edit is not None:
+        return receiver_ast.disjoint_binding_trial(before, after, previous, new, edit)
     old_path, new_path = previous["slot"]["path"], new["slot"]["path"]
     common = min(len(old_path), len(new_path))
     disjoint = previous["method"] != new["method"] or old_path[:common] != new_path[:common]

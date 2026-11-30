@@ -1,0 +1,266 @@
+{
+  "date": "2026-11-30",
+  "scope": "Final installed receiver AST v5 verification",
+  "record_format": "uroboros-run-record-v3",
+  "local_archive": "experiments/corpus-20261130-full-v3-b7a322e",
+  "source_manifest": {
+    "path": "experiments/corpus-20261128-full-v3-d0973f5/manifest.json",
+    "sha256": "50561e1851820badd72c585fcfb6b3ee72cdd921fe56a036c823d986602ff70a"
+  },
+  "entrypoint_sha256": "fb726dab1dbed05fb28fa971e559a4db7d1272124e3a03233f340b907a73602d",
+  "model": {
+    "profile": "qwen3.5-4b",
+    "ollama_name": "qwen3.5:4b",
+    "ollama_sha256": "d8b0f5e9760cd1682034f292d7ef72ec46f432149be0df7574bf2d6e92e38c04",
+    "ollama_version": "0.40.16",
+    "opening_options": {
+      "temperature": 0,
+      "num_ctx": 32768,
+      "num_predict": 16384,
+      "think": false,
+      "stream": true
+    }
+  },
+  "packages": {
+    "uroboros": {
+      "start_revision": "b7a322e6a71e34b8fea7f4bdee875876578f5859",
+      "python_source_sha256": "0f666c2ae885a54ab50947ab1c0dee49cdbb7c54aa03b537704b13cabf12a981"
+    },
+    "Detective": {
+      "start_revision": "1944857628be409f9b33373bb9066827948a831d",
+      "python_source_sha256": "0cf1e619b8c399b3cb882b3723d9d04954b806ef96ffdc9ac70d58d86c19b360"
+    },
+    "Wesker": {
+      "start_revision": "c9dcca95c539f8e37ba02e3d2e24288e2092cbe6",
+      "python_source_sha256": "13845c0d6364b7bd3e41dc6e170db5d364c45d8a70e5d34c4c35581df1fb345e"
+    }
+  },
+  "source_inventory": {
+    "file": "installed_v5_final_source.json",
+    "sha256": "52cfb8ad95b2e4265a876b704aed2d2b79d78e5dd12cf360cf73b785b1007f98"
+  },
+  "studies": {
+    "live": {
+      "file": "study_installed_v5_final.json",
+      "sha256": "33cc1361735536992c61705c7b4309aef059fbeda3bebfc69b9c3b09fce0b94f",
+      "execution_mode": "serial_native_installed_cli"
+    },
+    "replay": {
+      "file": "study_installed_v5_final_replay.json",
+      "sha256": "299488d55b5aa4115bac9e1cb36724c82dd6d29b2531728013f1db254436d444",
+      "execution_mode": "offline_one_reply_current_v5_policy"
+    }
+  },
+  "replay_reply_sha256": "ccb7f55d00c6962833e624afb5e6c09e16d55aacd0d3da61bfe6cb4cdea7c3d5",
+  "runs": [
+    {
+      "case_index": 6,
+      "family": "coupled-ledger",
+      "mode": "live",
+      "run_id": "writer-affordance-20261130:installed-v5-final:06-wave1-03b-coupled-ledger-v2",
+      "bundle_under_local_archive": "06-wave1-03b-coupled-ledger-v2-installed-v5-final",
+      "argv": [
+        "uroboros",
+        "--model",
+        "qwen3.5-4b",
+        "build",
+        "brief.txt",
+        "--interface",
+        "coupled_ledger_base.py",
+        "--starter",
+        "coupled_ledger.py",
+        "--path",
+        "coupled_ledger.py",
+        "--behavior-test",
+        "test_coupled_ledger.py",
+        "--interface-attempts",
+        "6",
+        "--out",
+        "<out>"
+      ],
+      "invocation_sha256": "2f48fd038dfef3530a8cb5875a29607c544be809ef71bc2135fd7f7749c4169f",
+      "v3_record": {
+        "sha256": "267131b7976148b8ea64f9114b7d4a8eb433691b75aa258fe6175d65055ed1fa",
+        "artifacts": 101,
+        "iterations": 6
+      },
+      "grade_receipt": {
+        "file": "installed-v5-final-06.grade.json",
+        "sha256": "981df0dab46f8593025d6b4572a8a718ad7ef5f6afa2dde34fe215ff23570d68"
+      },
+      "public": {
+        "cli_exit": 1,
+        "outcome": "refused",
+        "terminal_residual_codes": [
+          "interface:repair_ceiling"
+        ],
+        "calls": 6,
+        "observed_candidates": 4
+      },
+      "independent": {
+        "standing": "no_checked_delivery"
+      }
+    },
+    {
+      "case_index": 28,
+      "family": "priority-task-queue",
+      "mode": "live",
+      "run_id": "writer-affordance-20261130:installed-v5-final:28-wave2-09-task-queue",
+      "bundle_under_local_archive": "28-wave2-09-task-queue-installed-v5-final",
+      "argv": [
+        "uroboros",
+        "--model",
+        "qwen3.5-4b",
+        "build",
+        "brief.txt",
+        "--interface",
+        "task_queue_base.py",
+        "--starter",
+        "task_queue.py",
+        "--path",
+        "task_queue.py",
+        "--behavior-test",
+        "test_task_queue.py",
+        "--interface-attempts",
+        "6",
+        "--out",
+        "<out>"
+      ],
+      "invocation_sha256": "ed79d83f9638d5c0c33c1e163fca7303b43cbcc406176125715c09c281459f29",
+      "v3_record": {
+        "sha256": "48e572c1fd0f1eda1541bc0d587b2a2095abb31531760c8ee8f1528e28bd386c",
+        "artifacts": 91,
+        "iterations": 5
+      },
+      "grade_receipt": {
+        "file": "installed-v5-final-28.grade.json",
+        "sha256": "85ac443e37828cfb6d6b870228095e058fce61c0360684dba1e8c070e06de725"
+      },
+      "public": {
+        "cli_exit": 1,
+        "outcome": "refused",
+        "terminal_residual_codes": [
+          "interface:repair_stalled"
+        ],
+        "calls": 5,
+        "observed_candidates": 3,
+        "retained_source_sha256": "ccf23403496a2d73379994dff36ee9c62c00ce46f2033958fbc475047b53ecb6"
+      },
+      "independent": {
+        "standing": "no_checked_delivery"
+      }
+    },
+    {
+      "case_index": 31,
+      "family": "text-undo-buffer",
+      "mode": "live",
+      "run_id": "writer-affordance-20261130:installed-v5-final:31-wave3-02-undo-buffer",
+      "bundle_under_local_archive": "31-wave3-02-undo-buffer-installed-v5-final",
+      "argv": [
+        "uroboros",
+        "--model",
+        "qwen3.5-4b",
+        "build",
+        "brief.txt",
+        "--interface",
+        "text_buffer_base.py",
+        "--starter",
+        "text_buffer.py",
+        "--path",
+        "text_buffer.py",
+        "--behavior-test",
+        "test_text_buffer.py",
+        "--interface-attempts",
+        "6",
+        "--out",
+        "<out>"
+      ],
+      "invocation_sha256": "33fe3a0b5d0655af610ee2aa90017843776f3116cbc2798e3b5044970efa995c",
+      "v3_record": {
+        "sha256": "6107a62d7d50e3bc9365a014c2bedb5342f63ece5b16840e46042320c9429d74",
+        "artifacts": 68,
+        "iterations": 6
+      },
+      "grade_receipt": {
+        "file": "installed-v5-final-31.grade.json",
+        "sha256": "427a49cc90dde2f6d9ca36ea4a333456928945f36fa3adcb6c5a4441f6bcedec"
+      },
+      "public": {
+        "cli_exit": 0,
+        "outcome": "checked_histories",
+        "terminal_residual_codes": [],
+        "calls": 6,
+        "observed_candidates": 2
+      },
+      "independent": {
+        "standing": "graded",
+        "grader": "experiments/corpus-20261128-wave3/heldout/graders.py",
+        "grader_sha256": "85b43aac07d20654faa57abc0a7eb9f45e22a3bcae3d1e7b277358c1611b86fe",
+        "grader_version": "corpus-20261128-wave3-grader/1",
+        "exit_code": 1,
+        "passed": false,
+        "cases_checked": 12,
+        "failures": [
+          "bad_del_-1"
+        ],
+        "selected_path_in_bundle": "raw/run/attempt_06/candidate/text_buffer.py",
+        "selected_sha256": "cc035fde53354cf259e409870afc097fb6682215b0cc35798ec590ced6142cb7"
+      }
+    },
+    {
+      "case_index": 6,
+      "family": "coupled-ledger",
+      "mode": "replay",
+      "run_id": "writer-affordance-20261130:installed-v5-final-replay:06-wave1-03b-coupled-ledger-v2",
+      "bundle_under_local_archive": "06-wave1-03b-coupled-ledger-v2-installed-v5-final-replay",
+      "argv": [
+        "uroboros",
+        "--model",
+        "qwen3.5-4b",
+        "build",
+        "brief.txt",
+        "--interface",
+        "coupled_ledger_base.py",
+        "--starter",
+        "coupled_ledger.py",
+        "--path",
+        "coupled_ledger.py",
+        "--behavior-test",
+        "test_coupled_ledger.py",
+        "--interface-attempts",
+        "6",
+        "--out",
+        "<out>"
+      ],
+      "invocation_sha256": "0b77d7568a2e722a825adf89075d6af87c130d30defb5f2e18ad913e21bc3c25",
+      "v3_record": {
+        "sha256": "2820f5d05dde14d601658ccf94de2dc3b6d511950399bce5c8a135e4d43090c7",
+        "artifacts": 44,
+        "iterations": 1
+      },
+      "grade_receipt": {
+        "file": "installed-v5-final-replay-06.grade.json",
+        "sha256": "f88e36fe5240cb1a078b70c66c55afa0fc3127693fcbebaec4b8f3916cce2f8a"
+      },
+      "public": {
+        "cli_exit": 0,
+        "outcome": "checked_histories",
+        "terminal_residual_codes": [],
+        "calls": 1,
+        "observed_candidates": 1
+      },
+      "independent": {
+        "standing": "graded",
+        "grader": "experiments/corpus-20261127/heldout/graders.py",
+        "grader_sha256": "56aaca9c028ccebe06f23630176558601b4a1767cb0bc082f70aaf8d6415daf2",
+        "grader_version": "corpus-20261127-grader/1",
+        "exit_code": 0,
+        "passed": true,
+        "cases_checked": 8,
+        "failures": [],
+        "selected_path_in_bundle": "raw/run/attempt_01/candidate/coupled_ledger.py",
+        "selected_sha256": "8b88aae3ae5ce98ab1b681cf8285d6739ad9dd12e3ebbc02a50b41f806acfb76"
+      }
+    }
+  ]
+}

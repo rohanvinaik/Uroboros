@@ -14,6 +14,7 @@ to determine today's behavior.
 | Can ordinary receiver builds change their next move from checked evidence? | [Blinded full-corpus decisions](#blinded-full-corpus-decisions). These four cases retain the original public input and withhold later replies and independent grading at the decision cut. |
 | When can a receiver guard or matching tail return affect selection? | [Repeated-key coverage and candidate selection](#repeated-key-coverage-and-candidate-selection-2026-11-30) records original public checks and replayed selection evidence. |
 | What did typed receiver construction change, and where did fresh local runs stop? | [Typed receiver construction and evidence](#typed-receiver-construction-and-evidence-2026-11-29). The packet ties the native grammar probe, blinded controller checks and fresh local outcomes to their recorded conditions. |
+| Do compact receiver AST cells preserve the previous construction vocabulary? | [Compact receiver AST construction](#compact-receiver-ast-construction-2026-11-30) records the offline AST round-trip census and native grammar controls. |
 | Can a checked receiver edit change which bodies the next request requires? | [General reasoning loop replays](#general-reasoning-loop-replays-2026-11-29). The model-free boards exercise state and execution evidence on the ordinary build path. |
 | Can the deterministic controller isolate a productive part of a mixed repair? | [Integer Container Level 4 record](../experiments/stateful-build-20261127/results/checked-transition-replay.json). The controller selects a proper subpatch from the archived proposal. An independent grader checks the selected output. |
 | Can a live local writer use a checked repair witness? | [Shelf ownership repair](../experiments/naive-workflows-20261128/README.md#decision-trace) and [postcard repair](../experiments/assisted-print-shop/automatic-repair.json). The first starts from a faulty implementation and an authored frame. The second starts from an independently confirmed contract. |
@@ -160,6 +161,134 @@ The three fresh bundles and the replay records are in the local archive
 `experiments/corpus-20261128-receiver-handoffs`. The final v3 collector
 verified all 98 earlier bundles and all three fresh bundles. The fresh records
 yielded 19 matching question and outcome views.
+
+## Compact receiver AST construction (2026-11-30)
+
+### Whole Python constituents
+
+V5 keeps simple statements and complete header clauses in their own tagged
+cells. The compiler lowers the recognized clause directly to its Python AST,
+joins the explicit suites and checks the assembled receiver. A full header,
+the corresponding clause and an optional terminal colon can reach the same
+canonical subtree. Distinct parses leave a named ambiguity at that cell.
+
+The strict selected cohort contains 210 methods in 41 receiver modules from
+`experiments/corpus-20261128-full-v3-d0973f5`. The same census described below
+round-tripped every v4 and v5 body against its original AST. The sorted
+case-and-source digest was
+`5b9cbd49365f2bb47ede6b44e1a8c7c92fc2ab95506b0b86d02620d08182536b`.
+The verbose v2, v4 and v5 encodings occupied 366,021, 66,822 and 63,072
+serialized characters. The current census uses
+`receiver_constituents.encode_statement` and `receiver_constituents.suite`
+for v5. The native grammar test checks positive and negative JSON shapes
+against the installed probe. Compiler checks independently recognize roles
+and refuse clauses with distinct parses or embedded suites.
+
+An offline CLI replay reproduced the recorded Coupled Ledger schemas and
+system instructions for all seven v2 calls, six v3 calls and six v4 calls.
+The archived reply and transport telemetry supplied each matched request.
+The replay preserved the observed dispositions, candidate source digests
+and terminal results. Another replay withheld every reply after the
+opening. V2 reproduced its construction payload refusal, v3 its syntax
+refusal, and v4 the measured candidate
+`eb81d0d13d3f71e7db892caae7eb0d54f9d93c51ea84cb8bd1ce3afac889947e`.
+
+The controlled whole-constituent pilot replayed the same local 4B reply
+under two parsers. The parser requiring a fully written header refused it.
+The role parser that also accepted the corresponding clause selected
+Coupled Ledger on the unchanged public checks, and the original grader
+passed eight checks. A fresh 4B invocation through that pilot selected the
+same source
+`8b88aae3ae5ce98ab1b681cf8285d6739ad9dd12e3ebbc02a50b41f806acfb76`.
+Those results identify the effect of the parser change on that reply.
+
+The first installed v5 run used `qwen3.5:4b` through the ordinary
+`uroboros build` command and a six-completed-reply allowance. It used
+the Python source digest
+`65cf2bded96ee71759946008b2633a8ec06f278490c53510696958c002c69a68`.
+All three v3 records verified. Coupled Ledger exhausted construction after
+seven calls, one of which stopped on exact repetition and successfully
+reissued a narrower wire. Task Queue exhausted repetition after five
+calls. Undo Buffer exhausted construction after six calls. These runs
+produced no measured candidate or eligible independent grade. Their
+opening wire and context differed from the controlled pilot. The full
+captures and reproduction commands are in the local archive
+`experiments/corpus-20261130-full-v3-b7a322e`.
+The record verifier reconstructs the original system instruction only when
+the study and invocation attest that issuing package. Those historical
+projections use the same checked schema, source and observation basis.
+
+The follow-up uses complete headed examples in the writer instructions.
+A misplaced block now generates a v5 structural example at the refused
+cell. The compiler still admits a uniquely resolved clause. A simple line
+is parsed before issuing block advice, so an ordinary assignment to a
+soft keyword keeps its Python meaning.
+
+The installed follow-up package had source digest
+`0f666c2ae885a54ab50947ab1c0dee49cdbb7c54aa03b537704b13cabf12a981`.
+An offline transport replay supplied the exact controlled Coupled Ledger
+reply to the installed command. The run selected source `8b88aae3…`
+and the original independent grader passed all eight checks. The v3
+record contains 44 artifacts and one iteration. Find the replay study,
+grade and source inventory as `study_installed_v5_final_replay.json`,
+`installed-v5-final-replay-06.grade.json` and
+`installed_v5_final_source.json` in the same experiment directory.
+The final model-facing instructions matched the successful pilot, while
+the installed opening used 32,768 context tokens. The pilot used 65,536
+and a different case schema and observer provenance.
+
+Three fresh serial runs used the final package and the original
+`d0973f5` opening model options: 32,768 context tokens, 16,384 output tokens,
+temperature zero, streaming enabled and thinking disabled. All three v3
+records verified. The local archive holds the study and per-case receipts in
+`study_installed_v5_final.json` and
+`installed-v5-final-{06,28,31}.grade.json`. The checked-in receipt
+identifies the exact package, model, original records and grades for the
+fresh runs and offline replay. [Installed v5 engineering receipt](../experiments/stress-20261127/receiver-v5-installed.evidence.json)
+
+| Case | Calls | Observed candidates | Public result | Independent grade |
+|---|---:|---:|---|---|
+| Coupled Ledger | 6 | 4 | Three candidates gained four raw checks and lost two protected checks. The final scoped trial still lost two. Repair ceiling. | No eligible source |
+| Task Queue | 5 | 3 | The opening retained nine gains with zero losses. Two later candidates each traded one gain for one loss. Repair stalled without a live separator. | No eligible source |
+| Undo Buffer | 6 | 2 | Both observed candidates advanced the checked source, first by ten raw gains and then by three, with zero losses. The second source passed public histories. | 11 of 12 checks |
+
+Undo Buffer's brief explicitly requires a nonnegative integer for
+`delete(count)`. The selected method checks the type and omits the
+negative-count check. The public coverage receipt and supplied checks
+missed this stated requirement. The original grader rejected
+`bad_del_-1` on the exact selected source
+`cc035fde53354cf259e409870afc097fb6682215b0cc35798ec590ced6142cb7`.
+
+### Earlier compact encodings
+
+The pass at parent `b7a322e` seats compact AST cells on the installed receiver
+`build` path and retains the archived wire versions for replay. Compiler-owned
+module imports and checked Name repair alternatives have separate warrants
+on the current observation basis. The observation, import and delivery gates
+still judge the newly assembled Python.
+
+For the offline census, enumerate
+`experiments/corpus-20261128-full-v3-d0973f5/runs/*/raw/run/build.json` and
+keep `outcome == "checked_histories"`. Resolve each `selected` path after
+its last `/run/` against the directory containing `build.json`. Parse the
+selected file with `ast.parse(..., type_comments=True)`, then visit each
+class function. Encode and lower its body using the version under test and
+compare every original and lowered statement using `ast.dump` without
+locations. Compare the body encodings
+using `len(json.dumps(..., separators=(",", ":")))` and the canonical
+`contract.json_from_ast` result for the verbose form. All 210 methods in
+41 selected receivers matched. The original compact v3 pass reported
+54,499 serialized body characters against 366,021 for the verbose wire.
+
+Run the finite native check with
+`UROBOROS_NATIVE_GRAMMAR_PROBE=$PWD/.detective/inquiry-schema-backend/probe_timed .venv/bin/pytest -q tests/test_receiver_ast.py -k native_converter`.
+The probe binary had SHA-256
+`0af696091fcc13ad8aa4d9e42916ca4b1367e989d2dd0bd31683563b04a314c2`.
+Both schema orders accepted their declared order, valid compound suites
+and helper-only fills. The probe rejected the opposite order, raw body
+strings, duplicate keys and selectors, extra fields and out-of-scope methods.
+These measurements exercise construction capacity and decoding. They have
+no live model calls or completion measurements.
 
 ## Typed receiver construction and evidence (2026-11-29)
 

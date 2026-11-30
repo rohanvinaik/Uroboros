@@ -79,6 +79,18 @@ propose a frame and obtain an independent review. The specification must
 establish what is fixed, what the writer can vary and how checked results will
 distinguish those choices. The output bears the exact evidence for its standing.
 
+#### Receiver construction, 2026-11-30
+
+Give the writer compact role-typed AST cells. Parse bounded expression and
+simple statement leaves in their own roles. Represent nested suites as
+explicit children and keep declarations and enclosing layout in the compiler.
+Lower through the canonical AST and ordinary admission checks. Preserve exact
+source, observer basis, fixed headers, checked exclusions and archived wire
+identities. An authenticated import refusal may authorize the compiler to
+provide that module binding. A checked failed Name load may open the exact
+replacement and any separately admitted binding, without inferred value or
+behavioral credit before observation.
+
 #### Receiver evidence and selection, 2026-11-30
 
 Join a stated repeated-key guard to exact same-receiver public histories at the
@@ -99,6 +111,27 @@ contrast supplies causal standing. Preserve the policy, exact observation basis
 and checked selection in the v3 outcome. Link the successor only after checking
 the issued schema, retained source and same behavior basis. Record coverage
 remeasurement on its expanded basis.
+
+#### Receiver statement grammar, 2026-11-30
+
+The v5 writer fills whole Python constituents inside role-tagged cells. A
+line cell holds one simple statement. A compound cell holds its header or
+clause and its separately named suites. The compiler tries the supported
+header spellings under the same syntactic role and accepts one canonical AST.
+Ambiguous results, a foreign header, and a suite embedded in a line or
+header remain construction refusals. Keep the v1–v4 wire identities for
+verification and offline replay. Observe v5 assemblies on the same public
+histories and supplied tests before selecting source.
+
+The native grammar admits only closed statement objects in a v5 suite. Keep
+assignment targets with their values and loop targets with their iterators.
+The compiler parses each clause in the enclosure that owns it and retains
+the parsed node. Its refusal identifies the exact cell. Preserve the recorded
+v3 leaf-string and v4 opcode grammars for offline verification and replay.
+
+Verify that a local assignment or module import trial changed only its
+permitted insertion. Continue from a new disjoint lookup on that trial if
+the observer preserves the checked pass set on the same public prefix.
 
 #### Receiver output allowance, 2026-11-30
 

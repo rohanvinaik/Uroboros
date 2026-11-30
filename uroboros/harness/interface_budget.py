@@ -1,6 +1,6 @@
 """Reserve a receiver writer's output against measurements of its own reply form.
 
-AST v2 forms count the actual schema in context cost and have no text calibration.
+AST forms count the actual schema in context cost and have no text calibration.
 They use the profile's uncalibrated allowance, floor, headroom and retry policy.
 
 score() counts original declarations, supplied test AST, editable headers and
@@ -27,9 +27,21 @@ BASIS = "receiver-contract-structure-v1"
 OPEN_CLASS = "receiver:open-class-source-v1"
 SINGLE_BODY = "receiver:single-body-v1"
 GROUP_BODY = "receiver:scoped-method-bodies-v1"
-AST_INITIAL = "receiver:initial-ast-v2"
-AST_BODIES = "receiver:scoped-ast-v2"
-AST_SITE = "receiver:site-expression-ast-v2"
+AST_INITIAL = "receiver:initial-ast-v5"
+AST_BODIES = "receiver:scoped-ast-v5"
+AST_SITE = "receiver:site-expression-ast-v5"
+_TYPED_FORMS = (AST_INITIAL, AST_BODIES, AST_SITE)
+_FORMS_BY_VERSION = {5: _TYPED_FORMS, **{
+    version: tuple(form.removesuffix("-v5") + f"-v{version}" for form in _TYPED_FORMS)
+    for version in (2, 3, 4)
+}}
+_INITIAL_FORMS = {forms[0] for forms in _FORMS_BY_VERSION.values()}
+_ALL_AST_FORMS = {form for forms in _FORMS_BY_VERSION.values() for form in forms}
+
+
+def ast_form(*, site, scoped, version):
+    initial, bodies, expression = _FORMS_BY_VERSION[version]
+    return expression if site else bodies if scoped else initial
 _HTTP_SECONDS = 420
 
 
@@ -170,10 +182,10 @@ def plan(
             "why": "receiver_histories:no_admissible_program_reference",
         },
     }
-    typed = form in (AST_INITIAL, AST_BODIES, AST_SITE)
-    scoped = form in (GROUP_BODY, AST_INITIAL, AST_BODIES, AST_SITE)
+    typed = form in _ALL_AST_FORMS
+    scoped = form == GROUP_BODY or typed
     if (
-        form not in (OPEN_CLASS, SINGLE_BODY, GROUP_BODY, AST_INITIAL, AST_BODIES, AST_SITE)
+        (not typed and form not in (OPEN_CLASS, SINGLE_BODY, GROUP_BODY))
         or (form == OPEN_CLASS and schema is not None)
         or (typed and (schema is None or not scope))
         or (form == GROUP_BODY and (method is not None or not scope))
@@ -408,7 +420,7 @@ def plan(
     if context and not isinstance(context["num_ctx"], int):
         return {
             **report,
-            **({"outcome": "decompose"} if form == AST_INITIAL else {}),
+            **({"outcome": "decompose"} if form in _INITIAL_FORMS else {}),
             "code": "interface:context_budget",
             "detail": context["num_ctx"],
         }
@@ -419,7 +431,7 @@ def plan(
     ):
         return {
             **report,
-            **({"outcome": "decompose"} if form == AST_INITIAL else {}),
+            **({"outcome": "decompose"} if form in _INITIAL_FORMS else {}),
             "code": "interface:context_budget",
             "detail": "context_over_capacity",
         }

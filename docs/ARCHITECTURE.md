@@ -207,18 +207,20 @@ interface in its owning module's docstring.
 
 | Scope | Required behavior |
 |---|---|
-| Construction (implemented) | `receiver_ast` seats initial, scoped and site requests using the shared codec. The budget counts the issued schema before using an uncalibrated AST profile allowance, not a historical text estimate. |
-| Prerequisite repair (implemented) | Exact source, observation, basis and load path control the next expression slot. A disjoint checked trial can advance the construction without becoming the behavioral incumbent. V3 projects an issued successor only when its receipt and actual schema attest the join. |
+| Construction (implemented) | `receiver_ast` seats initial, scoped and site requests. `receiver_constituents` parses whole Python statements and header clauses in declared roles and lowers suites through the shared AST codec. The budget counts the issued schema and uses the profile's uncalibrated AST allowance. |
+| Prerequisite repair (implemented) | Exact source, observation, basis and load path control the next expression or binding slot. A disjoint checked trial can supply the source for another edit. The run record projects an issued successor when its receipt and actual schema attest the join. |
 | Coverage inquiry | For a declared two-branch ordered selection, derive addressed public call sheets from checked sibling histories. A closed reply selects a sheet and labels only unlocked points. Independently review that exact call domain and both channels before use. If the planner cannot support the prefix, keep its refusal and allow the named reviewed witness fallback on the same basis. The legacy literal-case recipe remains explicitly distinct. |
 
-Receiver AST v2 uses a single required `bodies` object on the initial wire.
-The native grammar probe showed that the v1 root union admitted generic JSON
-and that the order of declared methods changes which serializations the
-backend accepts. V2 receipts attest the ordered schema for all three forms.
-Archived v1 verification regenerates the original schema and sorted digest.
-Native admissibility is evidence about decoding. The compiler still checks
-nonempty edits, AST shape, context, imports and source validity before the
-observer can establish any behavioral evidence.
+Receiver AST v5 keeps a required `bodies` object on the initial wire and
+explicit recursive suites for control flow and lexical helpers. An assignment
+keeps its target and value in one line. A loop keeps its target and iterator
+in one clause. The parser recognizes a complete header or a clause in the
+declared role and requires one canonical AST. Python sets Load, Store and
+Del contexts before the shared codec checks that AST. The native grammar
+preserves declared method order and the closed object root. The compiler
+checks syntax, scope and imports before the observer runs the assembled
+program. V2–v4 use their original ordered schemas in offline replay.
+V1 verification regenerates its original schema and sorted digest.
 
 The answer-withheld replay converts a permitted historical opening offline
 only if both compilers produce identical bytes. Order Book then issues an

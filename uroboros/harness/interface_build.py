@@ -3,8 +3,9 @@
 run owns the pre-code contract, baseline, bounded writer requests, fresh checks
 and selection. A checked_histories receipt covers the exact recorded histories
 and supplied tests. It carries neither mutation standing nor Git placement.
-Routing plans may be absent; production requests always have a receiver AST
-wire plan. run_archived is an explicit offline entry for historical text traces.
+Routing plans may be absent; production requests always have a compact AST
+wire plan. run_archived and run_archived_ast reproduce historical text and v2
+traces through explicit offline entries.
 After a checked production edit, receiver_reasoning can constrain the next
 typed construction on the source selected by the ordinary observer and epoch
 rules. Receipts link only to a request issued on the same source and basis.
@@ -1035,6 +1036,7 @@ def _construction_wire(plan):
     return _hash(json.dumps({
         "schema": receiver_ast.schema_sha256(plan["schema"]), "site": plan["site"],
         "scope": plan["scope"], "headers": plan["headers"],
+        **({"fixed_module_import": plan["fixed_module_import"]} if "fixed_module_import" in plan else {}),
     }, sort_keys=True))
 
 
@@ -1058,7 +1060,7 @@ def _pre_candidate_recovery(frame, start, shape, measured, construction, wire, r
             continue
         move = {**candidate, "behavior_basis": basis}
         try:
-            plan = receiver_ast.plan(frame, start, move, basis, exclusions=exclusions)
+            plan = receiver_ast.plan(frame, start, move, basis, exclusions=exclusions, version=wire["version"])
         except receiver_ast._Refused:
             continue
         if preflight is not None and (
@@ -1086,9 +1088,12 @@ def _allowance_key(context, construction, wire_plan=None):
     return (context["history"], context["source"], scope, binding)
 
 
-def _prepare_route(args, frame, start, move, context, whole, retry, archive_floors, retired, *, archival, exclusions=()):
+def _prepare_route(args, frame, start, move, context, whole, retry, archive_floors, retired, *, archival, exclusions=(),
+                   wire_version=receiver_ast.COMPACT_VERSION):
     try:
-        typed = None if archival else receiver_ast.plan(frame, start, move, context["history"], exclusions=exclusions)
+        typed = None if archival else receiver_ast.plan(
+            frame, start, move, context["history"], exclusions=exclusions, version=wire_version,
+        )
     except receiver_ast._Refused as error:
         return None, error.receipt, None
     key = _allowance_key(context, move, typed)
@@ -1184,12 +1189,15 @@ def run_archived(folder, result, model_key, chat, attempts, python, *, current_p
     return _run(folder, result, model_key, chat, attempts, python, archival=True, current_policy=current_policy)
 
 
-def run_archived_ast(folder, result, model_key, chat, attempts, python, *, current_policy=False):
-    """Replay the recorded typed protocol with an injected offline transport."""
+def run_archived_ast(folder, result, model_key, chat, attempts, python, *,
+                     wire_version=receiver_ast.ARCHIVED_VERSION, current_policy=False):
+    """Replay a historical typed protocol with an injected offline transport."""
     if not callable(chat):
         raise TypeError("archived receiver replay requires an offline transport")
+    if wire_version not in receiver_ast.ARCHIVED_VERSIONS:
+        raise ValueError("archived AST replay requires a recorded wire version")
     return _run(folder, result, model_key, chat, attempts, python, archival=False,
-                current_policy=current_policy)
+                wire_version=wire_version, current_policy=current_policy)
 
 
 def _compare_progress(before, histories, observer, candidate, transition):
@@ -1211,7 +1219,8 @@ def _compiled_checks_pass(measured, histories, opening):
     return bool(required) and required <= observed
 
 
-def _run(folder, result, model_key, chat, attempts, python, *, archival, current_policy=True):
+def _run(folder, result, model_key, chat, attempts, python, *, archival, wire_version=receiver_ast.COMPACT_VERSION,
+         current_policy=True):
     from .build import _write
 
     spec = result["original"]
@@ -1834,6 +1843,9 @@ def _run(folder, result, model_key, chat, attempts, python, *, archival, current
             )
         prior_refusals = [receipt for key, receipt in refused_fills.items() if key[:2] == (frozen, digest)]
         if prior_refusals:
+            latest = prior_refusals[-1]
+            if latest["code"] == "construction:statement_role":
+                additional += f"\nCell {latest['site']['path']}: {latest['detail']}"
             additional += ("\nChecked construction refusals (no behavioral observation); do not repeat these fills:\n"
                            + json.dumps(prior_refusals[-3:], ensure_ascii=False))
         messages = _message(
@@ -1857,7 +1869,7 @@ def _run(folder, result, model_key, chat, attempts, python, *, archival, current
         args = (model_key, profile, spec, shape, semantics, messages, current_measurement, digest, thinking)
         wire_plan, sizing, wire = _prepare_route(
             args, frame, start, construction, recovery_context, whole, retry, archive_floors, retired, archival=archival,
-            exclusions=exclusions,
+            exclusions=exclusions, wire_version=wire_version,
         )
         if sizing["outcome"] == "decompose" and construction is None:
             _save(directory / "decomposition.json", sizing)
@@ -1865,7 +1877,7 @@ def _run(folder, result, model_key, chat, attempts, python, *, archival, current
             if construction is not None:
                 wire_plan, sizing, wire = _prepare_route(
                     args, frame, start, construction, recovery_context, whole, retry, archive_floors, retired, archival=archival,
-                    exclusions=exclusions,
+                    exclusions=exclusions, wire_version=wire_version,
                 )
         _save(directory / "budget.json", sizing)
         if wire is None:
@@ -1883,6 +1895,8 @@ def _run(folder, result, model_key, chat, attempts, python, *, archival, current
             }
             entry["wire_construction"]["form"] = sizing["write_budget"]["form"]
             entry["wire_construction"]["schema_sha256"] = receiver_ast.schema_sha256(wire_plan["schema"])
+            if "fixed_module_import" in wire_plan:
+                entry["wire_construction"]["fixed_module_import"] = wire_plan["fixed_module_import"]
             if wire_plan.get("required_bodies"):
                 entry["wire_construction"]["required_bodies"] = wire_plan["required_bodies"]
             if exclusions:
@@ -2112,7 +2126,26 @@ def _run(folder, result, model_key, chat, attempts, python, *, archival, current
             entry.update(code=patch["code"], detail=patch.get("detail"), construction_refusal=refusal,
                          behavioral_observation=None, next_action="revise_typed_fill")
             room = completed < attempts and i < wire_limit
-            if room and exact_repeat and warrant.get("type") == receiver_reasoning.TYPE:
+            module_refusal = (
+                receiver_repair_move.construction_refusal(
+                    {**patch, "proposal_methods": wire_plan["scope"]}, start, frozen, construction,
+                )
+                if room and wire_version >= receiver_ast.LEAF_VERSION and wire_plan["site"] is None
+                and not wire_plan["required_bodies"] and patch["code"] == "construction:declaration"
+                else None
+            )
+            module_move = None
+            if module_refusal is not None:
+                module_move = (
+                    interface_repair.fixed_import_construction(frame, start, construction, module_refusal)
+                    if wire_plan.get("fixed_module_import") else
+                    receiver_repair_move.prepare_module_import(start, shape, frame, module_refusal, basis=frozen)
+                )
+            if module_move is not None:
+                construction = route(module_move)
+                entry.update(next_action="construct_module_binding", construction_move=construction["warrant"],
+                             binding_refusal=module_refusal)
+            elif room and exact_repeat and warrant.get("type") == receiver_reasoning.TYPE:
                 alternative, construction = receiver_reasoning.next_move(warrant, start, shape, issued_reasoning)
                 entry["reasoning_retry"] = alternative
                 if construction is not None:
@@ -2358,13 +2391,16 @@ def _run(folder, result, model_key, chat, attempts, python, *, archival, current
                         next_evidence, source, candidate_path, spec, shape, measured, histories, frozen,
                         result["observer_sha256"], tried_bindings, row_id=warrant["row"],
                     )
-                    if interface_repair.binding_progress(warrant, followup, move, start, source):
+                    binding_edit = patch.get("binding_edit")
+                    if interface_repair.binding_progress(warrant, followup, move, start, source, edit=binding_edit):
                         if binding_trial is None:
                             binding_trial = (start, current_measurement, whole, evidence)
                         proof = {"standing": "checked_trial_only", "behavioral_incumbent": _hash(binding_trial[0]),
                                  "before": entry["baseline"], "after": digest, "behavior_basis": frozen,
                                  "old_slot": warrant["slot"], "next_slot": move["warrant"]["slot"],
                                  "protected": sorted(passed), "observation_sha256": move["warrant"]["observation_sha256"]}
+                        if binding_edit is not None:
+                            proof["binding_edit"] = binding_edit
                         entry.update(next_action="continue_binding_trial", prerequisite_trial=proof)
                         move["warrant"]["trial"] = proof
                         construction = route(move)

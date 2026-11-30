@@ -60,7 +60,7 @@ class Public(TestCase):
             assert set(payload["format"]["properties"]) == {"replacement"}
             # Not merely a prompt instruction: an unrelated body rewrite is refused.
             return json.dumps({"bodies": {"fill": "return 2"}}), {}
-        return json.dumps({"replacement": {"_type": "Name", "id": "offer", "ctx": "Load"}}), {}
+        return json.dumps({"replacement": "offer"}), {}
 
     dest = tmp_path / "book"
     result = build.build(spec, dest, "qwen3.5-4b", chat=writer, interface_attempts=2)

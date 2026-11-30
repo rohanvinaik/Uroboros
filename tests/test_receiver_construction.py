@@ -235,8 +235,6 @@ Requirements:
 
 @pytest.mark.parametrize("case", ["complete", "partial", "destructive"])
 def test_compiled_directed_opening_checks_selected_program_and_freezes_settled_cells(tmp_path, case):
-    from uroboros.harness import contract
-
     if detective.sandbox_state() != "sandboxed":
         pytest.skip("requires the production candidate sandbox")
     starter, prose = GRAPH, GRAPH_PROSE
@@ -294,8 +292,9 @@ return -1
 """
         if case == "destructive":
             body = body.replace("        return distance", "        self._uroboros_edges.clear()\n        return distance")
-        status, cells = contract.json_from_ast(ast.parse(body).body)
-        assert status == "ok"
+        from uroboros.harness import receiver_constituents
+
+        cells = list(map(receiver_constituents.encode_statement, ast.parse(body).body))
         return json.dumps({"bodies": {"distance": cells}}), {"done_reason": "stop"}
 
     result = build.build(

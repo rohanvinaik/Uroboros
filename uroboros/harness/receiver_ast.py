@@ -1,7 +1,7 @@
-"""Typed wire for supplied-class construction (receiver AST v2).
+"""Typed wire for supplied-class construction (receiver AST v5).
 
-plan projects a routing decision onto source/basis-bound slots. decode accepts
-only the contract JSON AST grammar, never writer source. The incumbent owns
+plan projects a routing decision onto source/basis-bound slots. Compact cells
+lower to the same checked AST as the recorded v1/v2/v3 grammar. The incumbent owns
 method headers, site paths, and all subtrees outside the filled slots. The
 ordinary interface compiler still admits imports, signatures and the whole patch.
 Schema identity preserves member order in v2 because the native grammar uses it.
@@ -19,12 +19,18 @@ import hashlib
 import json
 import math
 import re
+from functools import partial
 
-from . import contract, interface_shape
+from . import contract, interface_shape, receiver_cells, receiver_constituents
 
 EXCLUDE = (*contract.BODY_EXCLUDES, "ClassDef", "Global")
 SITE_EXCLUDE = (*EXCLUDE, "NamedExpr")
 EXCLUSION_WIRE_PREFIX = "Exclude these assembled module AST SHA-256 digests "
+COMPACT_VERSION = 5
+OPCODE_VERSION = 4
+LEAF_VERSION = 3
+ARCHIVED_VERSION = 2
+ARCHIVED_VERSIONS = (ARCHIVED_VERSION, LEAF_VERSION, OPCODE_VERSION)
 
 
 def _sha(text):
@@ -145,8 +151,10 @@ def _reachable(defs, properties):
     return found
 
 
-def plan(frame, source, routing, basis, *, exclusions=None):
-    """Open all known bodies coherently, or project the given scope/site; no text fallback."""
+def plan(frame, source, routing, basis, *, exclusions=None, version=COMPACT_VERSION):
+    """Project current authority into named AST cells or reconstruct an archived wire."""
+    if version not in (*ARCHIVED_VERSIONS, COMPACT_VERSION):
+        raise ValueError("Unknown receiver AST version.")
     shape = interface_shape._shape(frame["source"], source, frame["module"], frame.get("methods"))
     fixed = interface_shape._fixed_methods(shape)
     digest = _sha(source)
@@ -168,7 +176,8 @@ def plan(frame, source, routing, basis, *, exclusions=None):
                     or routing.get("signature", next(iter(headers.values()))) != next(iter(headers.values()))):
         raise _Refused("stale_scope", "The routing declarations do not match the compiler headers.")
     site = None
-    if warrant.get("type") == "checked_binding_prerequisite":
+    lookup = warrant.get("type") == "checked_binding_prerequisite"
+    if lookup:
         site = warrant.get("slot")
         incumbent = shape.current.get(scope[0])
         if (len(scope) != 1 or warrant.get("method") != scope[0] or incumbent is None
@@ -195,6 +204,10 @@ def plan(frame, source, routing, basis, *, exclusions=None):
                       and item["baseline_observation"] == warrant.get("observation_sha256")]
     excluded = _checked_exclusions(exclusions, digest, basis)
     helpers = routing is None
+    compact = version >= LEAF_VERSION
+    fixed_import = _fixed_import(frame, source, scope, warrant, basis) if compact else None
+    if compact and routing and routing.get("fixed_module_import", fixed_import) != fixed_import:
+        raise _Refused("imports", "The supplied module binding lacks its exact refusal warrant.")
     body = {"type": "array", "items": {"$ref": "#/$defs/stmt"}, "minItems": 1}
     if site is not None:
         required = "replacement"
@@ -223,8 +236,18 @@ def plan(frame, source, routing, basis, *, exclusions=None):
             del properties["bodies"]["minProperties"]
             direction += (" New class helpers, if needed, go in helpers as FunctionDef nodes."
                           " For a helper-only edit include an empty bodies object.")
-    schema = {"type": "object", "required": [required], "properties": properties, "additionalProperties": False,
-              "$defs": _reachable(contract.grammar_defs(SITE_EXCLUDE if site is not None else EXCLUDE), properties)}
+        if fixed_import:
+            del properties["imports"]
+    schema = {"type": "object", "required": [required], "properties": properties, "additionalProperties": False}
+    if compact:
+        options = {"helpers": helpers, "site": site is not None, "binding": lookup}
+        schema = (receiver_constituents.schema(schema, **options) if version == COMPACT_VERSION
+                  else receiver_cells.schema(schema, **options, closed=version == OPCODE_VERSION))
+        direction, example = _compact_direction(scope, site, warrant, required_bodies, helpers, fixed_import, version)
+        prefix = "Return raw JSON for these receiver AST cells. "
+    else:
+        schema["$defs"] = _reachable(contract.grammar_defs(SITE_EXCLUDE if site is not None else EXCLUDE), properties)
+        prefix = "Return only JSON AST slots conforming to the schema, not Python source. "
     if excluded:
         direction += (" The assembled class must differ from each checked rejected module AST. "
                       "A different AST serialization has the same construction standing.")
@@ -234,13 +257,70 @@ def plan(frame, source, routing, basis, *, exclusions=None):
         "source_sha256": digest, "behavior_basis": basis, "scope": scope, "headers": headers,
         "site": site, "warrant": warrant, "schema": schema, "required_bodies": required_bodies,
         "exclusions": excluded,
+        "version": version,
+        **({"fixed_module_import": fixed_import} if fixed_import else {}),
         "instruction": (
-            "Return only JSON AST slots conforming to the schema, not Python source. " + direction
+            prefix + direction
             + (" Reply shape example only: " + json.dumps(example, ensure_ascii=True) + "." if example else "")
             + " The compiler owns headers and layout. Preserve prior behavior.\n" + exclusion_line + "Fixed headers:\n"
             + "\n".join(headers.values())
         ),
     }
+
+
+def _compact_direction(scope, site, warrant, required, helpers, fixed_import, version):
+    if site is not None:
+        direction = (f"Fill {scope[0]}.body{_path(site['path'])[1:]} with one Python expression string. "
+                     "The checked lookup leaves its intended value open.")
+        if warrant["type"] == "checked_binding_prerequisite":
+            name = warrant["site"]["name"]
+            direction += (f' To keep the load, supply {{"replacement":{{"local":"<expression>"}}}} '
+                          f'or {{"replacement":{{"import":"<module import>"}}}} binding {name} exactly. '
+                          "A local binding needs an unambiguous lexical insertion point; module imports use the ordinary import policy.")
+        return direction, None
+    syntax = {
+        COMPACT_VERSION: receiver_constituents.INSTRUCTION,
+        OPCODE_VERSION: receiver_cells.BODY_INSTRUCTION,
+        LEAF_VERSION: receiver_cells.ARCHIVED_BODY_INSTRUCTION,
+    }[version]
+    direction = ("Fill bodies with statement arrays keyed by the method names you change, in fixed-header order. "
+                 "Coordinate related edits. Omitted methods stay as supplied. " + syntax)
+    if helpers:
+        direction += ' Use helpers for new class instance methods. For a helper-only edit use "bodies":{}.'
+    if required:
+        direction += " Change these required bodies: " + ", ".join(required) + "."
+    if fixed_import:
+        direction += " The editor supplies this binding at module scope: " + fixed_import["statement"] + "."
+    return direction, None
+
+
+def _fixed_import(frame, source, scope, warrant, basis):
+    if warrant.get("type") != "checked_construction_form":
+        return None
+    refusal, binding = warrant.get("refusal") or {}, warrant.get("binding") or {}
+    site = refusal.get("site") or {}
+    if (warrant.get("behavior_authority") is not False or refusal.get("basis") != basis
+            or refusal.get("source_sha256") != _sha(source) or not site.get("direct")
+            or site.get("method") not in scope or site.get("category") not in {"Import", "ImportFrom"}
+            or refusal.get("code") not in {"construction:declaration", "interface:body_ast"}
+            or binding.get("standing") not in {"existing", "module_only"}):
+        raise _Refused("imports", "The compiler binding has no matching checked import refusal.")
+    try:
+        nodes = receiver_cells.imports([site.get("import")], "$.fixed_module_import")
+    except receiver_cells.Refusal as error:
+        raise _Refused("imports", str(error)) from None
+    line = ast.unparse(nodes[0])
+    prior = warrant.get("prior_form")
+    previous = _fixed_import(frame, source, scope, prior, basis) if isinstance(prior, dict) else None
+    earlier = previous["statement"].splitlines() if previous else []
+    if (site.get("import") != line or type(nodes[0]).__name__ != site["category"] or line in earlier
+            or binding.get("statement") != "\n".join([*earlier, line])
+            or interface_shape.apply_bodies(
+                frame["source"], source, frame["module"], {site["method"]: [ast.Pass()]},
+                receiver_cells.imports([*earlier, line], "$.fixed_module_import"), frame.get("methods"),
+            )["outcome"] != "written"):
+        raise _Refused("imports", "The fixed import no longer passes module admission.")
+    return binding
 
 
 def exclusion_wire_digests(instruction):
@@ -348,6 +428,21 @@ def _declarations(method, statements, reserved, cell):
                                  "category": type(node).__name__, "name": node.name})
 
 
+def _canonical(value, kind, count, cell, method=None, *, exclude=EXCLUDE):
+    status, tree = contract.json_from_ast(value)
+    if status != "ok":
+        raise _Refused("illegal_node", "This Python fragment has no canonical receiver AST.",
+                       site={"method": method, "cell": cell, "path": cell + status.removeprefix("bad:$")})
+    return _node(tree, kind, count, cell, method, exclude=exclude)
+
+
+def _compact_cell(lower, value, cell, method=None):
+    try:
+        return lower(value, cell)
+    except receiver_cells.Refusal as error:
+        raise _Refused(error.code, str(error), site={"method": method, "cell": cell, **error.site}) from None
+
+
 def _site_fill(source, plan, value):
     method, = plan["scope"]
     _, cls = interface_shape._module(source)
@@ -362,11 +457,69 @@ def _site_fill(source, plan, value):
     if (slot != matched or warrant.get("source_sha256") != plan["source_sha256"]
             or warrant.get("behavior_basis") != plan["behavior_basis"]):
         raise _Refused("site", "The path or incumbent expression no longer matches the checked lookup.")
-    replacement = _node(value, "expr", "", "$.replacement", method, exclude=SITE_EXCLUDE)
+    compact = plan["version"] >= LEAF_VERSION
+    closed = plan["version"] >= OPCODE_VERSION
+    expression = (receiver_constituents.expression if plan["version"] == COMPACT_VERSION
+                  else partial(receiver_cells.expression, closed=closed))
+    if compact and warrant.get("type") == "checked_binding_prerequisite" and isinstance(value, dict):
+        if value.keys() == {"import"}:
+            cell = "$.replacement.import"
+            nodes = _compact_cell(receiver_cells.imports, [value["import"]], cell, method)
+            imports = _canonical(nodes, "stmt", "+", cell, method, exclude=())
+            name = warrant["site"]["name"]
+            aliases = imports[0].names
+            if len(aliases) != 1 or aliases[0].name == "*" or (aliases[0].asname or aliases[0].name.split(".")[0]) != name:
+                raise _Refused("binding_edit", "The import must introduce exactly the witnessed name.")
+            edit = {"kind": "import", "node": contract.json_from_ast(imports[0])[1]} if closed else None
+            return {method: fn.body}, imports, [], edit
+        if value.keys() != {"local"}:
+            raise _Refused("payload", "Choose one exact replacement, local binding or module import.")
+        cell = "$.replacement.local"
+        expr = _compact_cell(expression, value["local"], cell, method)
+        expr = _canonical(expr, "expr", "", cell, method, exclude=SITE_EXCLUDE)
+        added_path, assignment = _local_binding(fn, slot["path"], warrant["site"]["name"], expr)
+        edit = {"kind": "local", "path": added_path, "node": contract.json_from_ast(assignment)[1]} if closed else None
+        return {method: fn.body}, [], [], edit
+    if compact:
+        expr = _compact_cell(expression, value, "$.replacement", method)
+        replacement = _canonical(expr, "expr", "", "$.replacement", method, exclude=SITE_EXCLUDE)
+    else:
+        replacement = _node(value, "expr", "", "$.replacement", method, exclude=SITE_EXCLUDE)
     if contract.json_from_ast(replacement)[1] == slot["incumbent"]:
         raise _Refused("no_op", "The replacement is unchanged. Supply a different expression.")
     _graft(fn.body, slot["path"], replacement)
-    return {method: fn.body}
+    return {method: fn.body}, [], [], None
+
+
+def _local_binding(method, path, name, expression):
+    """Bind only a unique use in one executable lexical suite."""
+    lexical = method
+    node = method.body
+    suite = index = inserted = None
+    unsafe = (ast.Lambda, ast.ListComp, ast.SetComp, ast.GeneratorExp, ast.DictComp)
+    for cursor, part in enumerate(path):
+        if isinstance(node, unsafe) or isinstance(node, (ast.ExceptHandler, ast.match_case)) and part != "body":
+            raise _Refused("binding_edit", "This load has no unambiguous statement insertion point.")
+        if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)):
+            if part != "body":
+                raise _Refused("binding_edit", "A function header is outside its lexical suite.")
+            lexical = node
+        if isinstance(part, int):
+            if isinstance(node[part], ast.stmt):
+                suite, index = node, part
+                inserted = path[:cursor + 1]
+            node = node[part]
+        else:
+            node = getattr(node, part)
+    if (suite is None or any(value == name and field[-1:] in (("name",), ("arg",), ("asname",))
+                             for field, value in _paths(lexical))
+            or any(isinstance(n, ast.Name) and n is not node and n.id == name
+                   for _, n in _paths([*lexical.body, expression]))
+            or any(isinstance(n, (ast.Global, ast.Nonlocal)) and name in n.names for _, n in _paths(lexical.body))):
+        raise _Refused("binding_edit", "This name has multiple possible lexical bindings or uses.")
+    assignment = ast.Assign(targets=[ast.Name(id=name, ctx=ast.Store())], value=expression, type_comment=None)
+    suite.insert(index, assignment)
+    return inserted, assignment
 
 
 def _graft(parent, path, replacement):
@@ -397,6 +550,49 @@ def same_outside_slot(before, after, method, slot):
         return False
 
 
+def disjoint_binding_trial(before, after, warrant, successor, edit):
+    """Verify an exact insertion and locate the next load in the old AST coordinates."""
+    try:
+        original, cls = interface_shape._module(before)
+        trial, trial_cls = interface_shape._module(after)
+        prior_methods = interface_shape._members(cls, interface=False)
+        trial_methods = interface_shape._members(trial_cls, interface=False)
+        method, next_method = warrant["method"], successor["method"]
+        old, new = warrant["slot"], successor["slot"]
+        name = warrant["site"]["name"]
+        if (binding_slot(prior_methods[method].body, warrant["site"]) != old
+                or binding_slot(trial_methods[next_method].body, successor["site"]) != new):
+            return False
+        next_path = list(new["path"])
+        verdict, node = contract.ast_from_json(edit["node"], "stmt")
+        if verdict != "ok":
+            return False
+        if edit["kind"] == "local" and isinstance(node, ast.Assign):
+            inserted, assignment = _local_binding(prior_methods[method], old["path"], name, node.value)
+            if inserted != edit.get("path") or ast.dump(node) != ast.dump(assignment):
+                return False
+            parent, index = inserted[:-1], inserted[-1]
+            if next_method == method and next_path[:len(parent)] == parent:
+                step = next_path[len(parent)]
+                if not isinstance(step, int) or step == index:
+                    return False
+                if step > index:
+                    next_path[len(parent)] -= 1
+        elif edit["kind"] == "import" and isinstance(node, (ast.Import, ast.ImportFrom)):
+            if (len(node.names) != 1 or node.names[0].name == "*"
+                    or (node.names[0].asname or node.names[0].name.split(".")[0]) != name
+                    or contract._import_verdict(node, "", set()) != "ok"):
+                return False
+            original.body.insert(original.body.index(cls), node)
+        else:
+            return False
+        old_path = old["path"]
+        common = min(len(old_path), len(next_path))
+        return (next_method != method or next_path[:common] != old_path[:common]) and ast.dump(original) == ast.dump(trial)
+    except (KeyError, TypeError, ValueError, IndexError, SyntaxError, interface_shape._Refusal):
+        return False
+
+
 def _cells(data, source, plan):
     properties = plan["schema"]["properties"]
     if not isinstance(data, dict):
@@ -406,7 +602,7 @@ def _cells(data, source, plan):
     if plan["site"] is not None:
         if "replacement" not in data:
             raise _Refused("missing_site", "Supply the typed replacement expression.")
-        return _site_fill(source, plan, data["replacement"]), [], []
+        return _site_fill(source, plan, data["replacement"])
     cells = data.get("bodies", {})
     if "bodies" not in data or (cells == {} and "helpers" not in data):
         raise _Refused("missing_body", "Include bodies and supply at least one method body or class helper.")
@@ -417,9 +613,32 @@ def _cells(data, source, plan):
     required = plan["schema"]["properties"]["bodies"].get("required", ())
     if missing := set(required) - cells.keys():
         raise _Refused("missing_body", "Fill the required method bodies: " + ", ".join(sorted(missing)))
+    if plan["version"] >= LEAF_VERSION:
+        return (*_compact_cells(data, cells, plan), None)
     bodies = {name: _node(cells[name], "stmt", "+", f"$.bodies.{name}", name) for name in plan["scope"] if name in cells}
     helpers = _node(data["helpers"], "stmt", "+", "$.helpers") if "helpers" in data else []
-    return bodies, _imports(data.get("imports", [])), helpers
+    return bodies, _imports(data.get("imports", [])), helpers, None
+
+
+def _compact_cells(data, cells, plan):
+    if plan["version"] == COMPACT_VERSION:
+        suite, helper_cells = receiver_constituents.suite, receiver_constituents.helpers
+    else:
+        closed = plan["version"] == OPCODE_VERSION
+        suite = partial(receiver_cells.suite, closed=closed)
+        helper_cells = partial(receiver_cells.helpers, closed=closed)
+    bodies = {}
+    for name in plan["scope"]:
+        if name in cells:
+            cell = f"$.bodies.{name}"
+            value = _compact_cell(partial(suite, top=True), cells[name], cell, name)
+            bodies[name] = _canonical(value, "stmt", "+", cell, name)
+    value = _compact_cell(helper_cells, data["helpers"], "$.helpers") if "helpers" in data else []
+    helpers = _canonical(value, "stmt", "*", "$.helpers")
+    fixed = plan.get("fixed_module_import")
+    values = fixed["statement"].splitlines() if fixed else data.get("imports", [])
+    imports = _compact_cell(receiver_cells.imports, values, "$.imports")
+    return bodies, _canonical(imports, "stmt", "*", "$.imports", exclude=()), helpers
 
 
 def _check_required_changes(shape, bodies, required):
@@ -485,7 +704,11 @@ def decode(frame, source, raw, plan, *, basis):
         exclusions = _checked_exclusions(plan.get("exclusions", ()), plan["source_sha256"], basis)
         if required != plan.get("required_bodies", []):
             raise _Refused("scope", "The wire does not attest the required method bodies.")
-        bodies, imports, helpers = _cells(data, source, plan)
+        if plan["version"] >= LEAF_VERSION and (
+            _fixed_import(frame, source, plan["scope"], plan["warrant"], basis) != plan.get("fixed_module_import")
+        ):
+            raise _Refused("imports", "The wire does not attest this compiler-owned module import.")
+        bodies, imports, helpers, edit = _cells(data, source, plan)
         proposal = _sha(_json({"bodies": {n: contract.json_from_ast(b)[1] for n, b in bodies.items()},
                                "imports": contract.json_from_ast(imports)[1],
                                "helpers": contract.json_from_ast(helpers)[1]}))
@@ -493,7 +716,8 @@ def decode(frame, source, raw, plan, *, basis):
             if set(required) - bodies.keys():
                 raise _Refused("missing_body", "Fill all required method bodies.")
             _check_required_changes(shape, bodies, required)
-            _check_declarations(shape, bodies, imports, helpers)
+        if plan["site"] is None or imports:
+            _check_declarations(shape, bodies, [] if plan.get("fixed_module_import") else imports, helpers)
         patch = interface_shape.apply_bodies(frame["source"], source, frame["module"], bodies, imports,
                                              frame.get("methods"), helpers=helpers, diagnostic_cells=True)
         if patch["outcome"] == "written":
@@ -508,6 +732,8 @@ def decode(frame, source, raw, plan, *, basis):
                 proposal = normalized
                 raise _Refused("checked_rejected_ast", "This fill reproduces the exact checked rejected source AST.",
                                exclusion_ids=matches)
+            if edit is not None:
+                patch["binding_edit"] = edit
         return {**patch, "proposal_sha256": proposal}
     except _Refused as error:
         return {**error.receipt, "proposal_sha256": proposal}

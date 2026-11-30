@@ -124,8 +124,9 @@ def _prepare(
     if wire_plan is not None:
         schema = wire_plan["schema"]
         fixed = wire_plan["headers"]
-        form = (interface_budget.AST_SITE if wire_plan["site"] else
-                interface_budget.AST_BODIES if construction else interface_budget.AST_INITIAL)
+        form = interface_budget.ast_form(
+            site=wire_plan["site"] is not None, scoped=construction is not None, version=wire_plan["version"],
+        )
     elif group:
         schema = construction["schema"]
         form = interface_budget.GROUP_BODY

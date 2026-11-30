@@ -14,6 +14,20 @@ _ATTEMPT = re.compile(r"attempt_[0-9]+")
 _PROBE = re.compile(r"probe_[0-9]+")
 _RANK = re.compile(r"ranked_repair_[0-9]+")
 _OPENING = "compiled_opening"
+# The first installed v5 study used the same closed schema with a different
+# system instruction. Its capture records predate the headed-role feedback.
+_EARLY_V5_PACKAGE = "65cf2bded96ee71759946008b2633a8ec06f278490c53510696958c002c69a68"
+_EARLY_V5_INSTRUCTION = (
+    'Use {"line":"<one full Python simple statement>"} for an assignment, call, return, raise or keyword. '
+    'Write one unindented line. For a compound, put its whole Python clause or complete header in the named '
+    'cell and fill the separate body array. Optional branches use an else array. '
+    'A complete example is [{"if":"if amount <= 0:","body":[{"line":"raise ValueError()"}]},'
+    '{"line":"self.total += amount"},{"line":"return self.total"}]. '
+    'A loop can be {"for":"key, value in items.items()","body":[{"line":"total += value"}]}. '
+    'A helper can use {"def":"def normalize(value):","body":[{"line":"return value.strip()"}]}. '
+    'Keep try, handlers, finally and match cases in their named suite fields. '
+    'Put any permitted module imports in imports.'
+)
 _PREPARATION = {
     "grounding": "seated",
     "plan": "plans",
@@ -79,9 +93,10 @@ def _reasoning_instruction(warrant):
 
 
 class _Index:
-    def __init__(self, raw, files, excluded, load):
+    def __init__(self, raw, files, excluded, load, *, provenance=None):
         self.raw = raw
         self.load = load
+        self.provenance = provenance
         self.files = {
             Path(name): item for name, item in files.items() if name not in excluded
         }
@@ -633,6 +648,12 @@ class _Index:
                                    or self.receiver_propagation.get(scope, {}).get("exclusions"))
             if includes_exclusions and not self.checked_rejected_fill(scope, event, row, refusal):
                 return
+        if row.get("binding_refusal") is not None:
+            patch = self.typed_receiver_reply(scope, event, row)
+            if (patch is None or any(not _same(patch.get(key), refusal.get(key)) for key in (
+                "code", "proposal_sha256", "site",
+            ))):
+                return
         _fields(evidence, path, row, {"refusal": "construction_refusal", "construction_move": "construction_move"}, base)
         if refusal.get("standing") == "checked_construction_only" and not self.typed_request(scope, event, row):
             return
@@ -755,17 +776,21 @@ class _Index:
             exclusions = self.wire_exclusions(scope, source_path, digest, basis)
             if not _same(wire.get("exclusions", []), exclusions):
                 continue
+            version = self.typed_version(wire)
             try:
                 plan = receiver_ast.plan(frame, source, {**route, "behavior_basis": basis} if route else None,
-                                         basis, exclusions=exclusions)
+                                         basis, exclusions=exclusions, version=version)
             except (KeyError, TypeError, ValueError, SyntaxError):
                 return None
-            if any(not _same(wire.get(k), plan.get(k)) for k in ("scope", "headers", "site", "source_sha256")):
+            if any(not _same(wire.get(k), plan.get(k)) for k in (
+                "scope", "headers", "site", "source_sha256", "fixed_module_import",
+            )):
                 continue
             if versioned and not _same(wire.get("required_bodies", []), plan["required_bodies"]):
                 continue
-            expected_form = (interface_budget.AST_SITE if plan["site"] else
-                             interface_budget.AST_BODIES if route else interface_budget.AST_INITIAL)
+            expected_form = interface_budget.ast_form(
+                site=plan["site"] is not None, scoped=route is not None, version=version,
+            )
             if wire.get("form") == expected_form:
                 expected_schema, schema_sha256 = plan["schema"], receiver_ast.schema_sha256
             elif wire.get("form") == expected_form.removesuffix("-v2") + "-v1":
@@ -785,10 +810,55 @@ class _Index:
                 wrapped = response.get("json_schema") if isinstance(response, dict) else None
                 schema = request.get("format") or (wrapped.get("schema") if isinstance(wrapped, dict) else None)
                 if (schema == expected_schema and schema_sha256(schema) == expected_digest
-                        and (not exclusions or self.request_ref(event, plan["instruction"]) == ref)
+                        and (not (exclusions or version >= receiver_ast.LEAF_VERSION)
+                             or self.request_ref(event, plan["instruction"]) == ref
+                             or version == 5
+                             and self.early_v5_instruction(scope, request, plan["instruction"]))
                         and self.request_ref(event, f"Current editable module:\n{source}\n\n") == ref):
                     return ref, source_path, source, digest
         return None
+
+    def early_v5_instruction(self, scope, request, instruction):
+        """Match the exact earlier system message only on the recorded installed study."""
+        from uroboros.harness import receiver_constituents
+
+        current = receiver_constituents.INSTRUCTION
+        if current not in instruction:
+            return False
+        study = self.object(scope.parent / "study.json") or {}
+        conditions = study.get("conditions")
+        if (study.get("format") != "uroboros-study/1" or not isinstance(conditions, dict)
+                or conditions.get("uroboros_source_sha256") != _EARLY_V5_PACKAGE):
+            return False
+        if self.provenance != scope.parent / "invocation.json":
+            return False
+        # Provenance is deliberately outside the evidence index. This read
+        # identifies the issuer and never projects the invocation as evidence.
+        invocation = self.load(self.raw / self.provenance)
+        if not isinstance(invocation, dict) or invocation.get("study_conditions") != "study.json":
+            return False
+        try:
+            if any(invocation[endpoint]["packages"]["uroboros"]["python_source_sha256"] != _EARLY_V5_PACKAGE
+                   for endpoint in ("basis_before", "basis_after")):
+                return False
+        except (KeyError, TypeError):
+            return False
+        messages = request.get("messages", [])
+        if not isinstance(messages, list):
+            return False
+        system = [item.get("content") for item in messages if isinstance(item, dict) and item.get("role") == "system"]
+        return system == [instruction.replace(current, _EARLY_V5_INSTRUCTION, 1)]
+
+    @staticmethod
+    def typed_version(wire):
+        from uroboros.harness import receiver_ast
+
+        form = wire.get("form")
+        if isinstance(form, str):
+            for version in (*receiver_ast.ARCHIVED_VERSIONS, receiver_ast.COMPACT_VERSION):
+                if form.endswith(f"-v{version}"):
+                    return version
+        return receiver_ast.ARCHIVED_VERSION
 
     def prior_receiver_source(self, scope, event, source):
         parts = source.relative_to(scope).parts
@@ -822,7 +892,7 @@ class _Index:
         wire, route = row["wire_construction"], row.get("construction")
         basis = wire["behavior_basis"]
         plan = receiver_ast.plan(frame, issued[2], {**route, "behavior_basis": basis} if route else None,
-                                 basis, exclusions=wire.get("exclusions", []))
+                                 basis, exclusions=wire.get("exclusions", []), version=self.typed_version(wire))
         return receiver_ast.decode(frame, issued[2], (self.raw / reply).read_text(), plan, basis=basis)
 
     def typed_sources(self, scope, leaf, digest):
@@ -854,6 +924,18 @@ class _Index:
             if (move.get("scope") != wire.get("scope") or move.get("basis") != wire.get("behavior_basis")
                     or move.get("source_sha256") != wire.get("source_sha256")
                     or move.get("warrant") != child.get("construction", {}).get("warrant")):
+                return None
+        elif action == "construct_module_binding":
+            binding_refusal = row.get("binding_refusal")
+            warrant = row.get("construction_move", {})
+            if (not isinstance(binding_refusal, dict) or warrant.get("type") != "checked_construction_form"
+                    or not _same(binding_refusal, warrant.get("refusal"))
+                    or not _same(warrant, child.get("construction", {}).get("warrant"))
+                    or not _same(warrant.get("binding"), wire.get("fixed_module_import"))
+                    or not _same(refusal.get("site"), binding_refusal.get("site"))
+                    or refusal.get("source_sha256") != binding_refusal.get("source_sha256")
+                    or refusal.get("behavior_basis") != binding_refusal.get("basis")
+                    or not self.typed_request(scope, event, child)):
                 return None
         else:
             return None
@@ -893,6 +975,8 @@ class _Index:
         return False
 
     def typed_trial(self, scope, event, events, path, base, row):
+        from uroboros.harness import receiver_ast
+
         trial = row.get("prerequisite_trial")
         if (not isinstance(trial, dict) or trial.get("standing") != "checked_trial_only"
                 or row.get("next_action") != "continue_binding_trial" or row.get("selected") is not False
@@ -901,6 +985,17 @@ class _Index:
             return
         following = events.get((scope.as_posix(), "receiver_attempt", event["ordinal"] + 1))
         if following is None:
+            return
+        wire = row.get("wire_construction", {})
+        edit = trial.get("binding_edit")
+        if self.typed_version(wire) >= receiver_ast.OPCODE_VERSION:
+            filled = self.typed_receiver_reply(scope, event, row)
+            prior = self.typed_request(scope, event, row)
+            if (not prior or not filled or filled.get("outcome") != "written"
+                    or not _same(filled.get("binding_edit"), edit)
+                    or hashlib.sha256(filled["source"].encode()).hexdigest() != trial["after"]):
+                return
+        elif edit is not None:
             return
         for _, _, child in self.attempt_receipts(following):
             warrant = child.get("construction", {}).get("warrant", {})
@@ -911,6 +1006,10 @@ class _Index:
                     or trial.get("behavior_basis") != warrant.get("behavior_basis")
                     or not (issued := self.typed_request(scope, following, child))
                     or not self.typed_binding(scope, following, child, warrant, issued)):
+                continue
+            if edit is not None and not receiver_ast.disjoint_binding_trial(
+                prior[2], filled["source"], row["construction"]["warrant"], warrant, edit,
+            ):
                 continue
             event["evidence"]["prerequisite_trial"] = [_ref(path, base + "/prerequisite_trial")]
             event["evidence"]["next_request"] = [issued[0]]
@@ -1773,9 +1872,9 @@ class _Index:
             self.episode("project", scope, evidence, event)
 
 
-def project(raw, files, roots, excluded, producer, events, add_event, load):
+def project(raw, files, roots, excluded, producer, events, add_event, load, *, provenance):
     """Project scoped native paths using only the verified inventory and event IDs."""
-    index = _Index(raw, files, excluded, load)
+    index = _Index(raw, files, excluded, load, provenance=provenance)
     for scope in sorted(roots):
         index.receiver(scope, events, add_event)
         index.module_plan(scope)

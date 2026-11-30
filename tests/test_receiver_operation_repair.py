@@ -49,10 +49,10 @@ def checked_trial(tmp_path, monkeypatch, typed_receiver_reply):
         wires.append(payload)
         if len(wires) == 1:
             assert set(payload["format"]["properties"]) == {"replacement"}
-            return json.dumps({"replacement": {"_type": "Constant", "value": 0}}), {}
+            return json.dumps({"replacement": "0"}), {}
         bodies = payload["format"]["properties"]["bodies"]
         assert set(bodies["properties"]) == {"read"}
-        assert bodies["properties"]["read"]["items"] == {"$ref": "#/$defs/stmt"}
+        assert bodies["properties"]["read"] == {"$ref": "#/$defs/suite"}
         # The same call AST is valid when it resolves to another lexical binding.
         return typed_receiver_reply("def read(self, value):\n    MeterBase = lambda operand: operand + 4\n"
                                     "    return MeterBase(0)")

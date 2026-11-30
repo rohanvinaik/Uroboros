@@ -303,7 +303,7 @@ def _bridge_opening(frame, raw, archived_wire, payload):
     historical = interface_shape.apply_patch(*args, text, active)
     if historical["outcome"] != "written":
         return None, {**report, "code": historical["code"], "detail": historical.get("detail")}
-    plan = receiver_ast.plan(frame, source, None, "offline_bridge")
+    plan = receiver_ast.plan(frame, source, None, "offline_bridge", version=receiver_ast.ARCHIVED_VERSION)
     schema = payload.get("format")
     if not isinstance(schema, dict) or receiver_ast.schema_sha256(schema) != receiver_ast.schema_sha256(plan["schema"]):
         return None, {**report, "code": "bridge:changed_opening_scope"}
@@ -437,7 +437,7 @@ def _forbid(*args, **kwargs):
     raise InferenceForbidden("uncontrolled inference transport in replay")
 
 
-def _run_cli(argv, callback, archive_root, *, archival=False, archived_ast=False, current_policy=False):
+def _run_cli(argv, callback, archive_root, *, archival=False, archived_ast=None, current_policy=False):
     from uroboros.harness import build, contract, interface_build, model
 
     native = build.build
@@ -459,8 +459,8 @@ def _run_cli(argv, callback, archive_root, *, archival=False, archived_ast=False
     def runner(*args):
         if archival:
             return interface_build.run_archived(*args, current_policy=current_policy)
-        if archived_ast:
-            return interface_build.run_archived_ast(*args, current_policy=current_policy)
+        if archived_ast is not None:
+            return interface_build.run_archived_ast(*args, wire_version=archived_ast, current_policy=current_policy)
         return current_runner(*args)
     with (patch.object(build, "build", injected), patch.object(model, "chat", _forbid),
           patch.object(interface_build, "run", runner),
@@ -524,6 +524,8 @@ def _rank_checks(run, receipt, opening, archived):
 
 def replay_case(case, corpus, out, *, fixture=None, current_policy=False):
     """Run the unmodified CLI route; return a companion receipt for its native boards."""
+    from uroboros.harness import receiver_ast
+
     corpus, out = Path(corpus).resolve(), Path(out).resolve()
     if out.is_relative_to(corpus) or corpus.is_relative_to(out):
         raise ValueError("replay output must be separate from the original archive")
@@ -543,8 +545,9 @@ def replay_case(case, corpus, out, *, fixture=None, current_policy=False):
     if case.number == 59 and fixture is None:
         fixture = orderbook_fixture((cwd / "brief.txt").read_text(encoding="utf-8"))
     callback = Prefix(cut, dest, fixture=fixture, bridge_frame=old_brief["interface"] if closure else None)
-    exit_code = _run_cli(argv, _forbid if compiled_opening else callback, corpus,
-                         archival=not closure, archived_ast=closure, current_policy=current_policy)
+    exit_code = _run_cli(argv, _forbid if compiled_opening else callback, corpus, archival=not closure,
+                         archived_ast=receiver_ast.ARCHIVED_VERSION if closure else None,
+                         current_policy=current_policy)
     cut.retired = True
     receipt = _try_json(dest / "build.json") or {}
     seen = len(callback.used)

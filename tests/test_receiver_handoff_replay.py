@@ -7,7 +7,7 @@ from pathlib import Path
 
 import pytest
 
-from scripts import record_run, session_arc
+from scripts import record_run, semantic_arc, session_arc
 from scripts.replay_corpus_decisions import (
     CASES,
     DEFAULT_CORPUS,
@@ -26,6 +26,7 @@ from uroboros.harness import (
     interface_calls,
     interface_shape,
     receiver_ast,
+    receiver_constituents,
     receiver_repair_move,
     receiver_specification,
 )
@@ -176,7 +177,7 @@ def test_typed_body_control_keeps_fixed_headers(handoffs):
                                       plan, basis=basis)
 
     assert decode(header + '\n    pass')['code'] == 'construction:payload'
-    rendered = decode([{'_type': 'Return', 'value': {'_type': 'Constant', 'value': None}}])
+    rendered = decode([{'line': 'return None'}])
     assert rendered['outcome'] == 'written' and rendered['methods'] == ['solve']
     members = next(n for n in ast.parse(rendered['source']).body if isinstance(n, ast.ClassDef)).body
     solve, = [n for n in members if isinstance(n, ast.FunctionDef) and n.name == 'solve']
@@ -335,6 +336,35 @@ def test_native_handoffs_roundtrip_v3_without_opening_the_future(handoffs, tmp_p
         updated = record_run.pack(future_raw, case_path, future)
         assert record_run.verify(future) == updated
         assert session_arc.question(future, updated, event['id']) == before
+
+
+@pytest.mark.parametrize("tamper", [None, "study", "basis_before", "basis_after", "instruction", "provenance",
+                                    "missing_provenance"])
+def test_early_v5_request_requires_its_recorded_issuer_and_exact_system_message(tmp_path, tamper):
+    scope, provenance = Path("run"), Path("invocation.json")
+    issuer = semantic_arc._EARLY_V5_PACKAGE
+    invocation = {
+        "study_conditions": "study.json",
+        **{stage: {"packages": {"uroboros": {"python_source_sha256": "0" * 64 if tamper == stage else issuer}}}
+           for stage in ("basis_before", "basis_after")},
+    }
+    conditions = {"uroboros_source_sha256": "0" * 64 if tamper == "study" else issuer}
+    artifacts = {
+        "study.json": {"format": "uroboros-study/1", "conditions": conditions},
+        str(provenance): invocation,
+    }
+    if tamper == "provenance":
+        provenance = Path("brief.json")
+    if tamper == "missing_provenance":
+        provenance = None
+    index = semantic_arc._Index(tmp_path, artifacts, {"invocation.json"}, lambda path: artifacts[path.name],
+                                provenance=provenance)
+    full = f"Fill the requested cells. {receiver_constituents.INSTRUCTION}\nFixed headers:\ndef read(self):"
+    old = full.replace(receiver_constituents.INSTRUCTION, semantic_arc._EARLY_V5_INSTRUCTION)
+    if tamper == "instruction":
+        old += "\nAdditional direction."
+    request = {"messages": [{"role": "system", "content": old}]}
+    assert index.early_v5_instruction(scope, request, full) is (tamper is None)
 
 
 def test_all_complete_local_archive_bundles_still_verify():

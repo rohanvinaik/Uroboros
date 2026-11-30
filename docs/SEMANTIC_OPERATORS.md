@@ -608,6 +608,18 @@ The module line records its representation recovery under
 based on comparable behavior measurements stays under `semantic_decisions`
 and is indexed as a checked action.
 
+The production receiver writer fills role-tagged AST cells. Whole simple
+statements and header clauses preserve Python syntax inside their roles.
+Compound cells carry named nested suites. A complete header and its clause
+can describe the same AST. The compiler requires one canonical result before
+using it for source identities, exact site grafting and behavioral exclusions.
+An ambiguous clause leaves the construction open at its cell. A direct misplaced import can
+warrant a compiler-owned module binding after the ordinary import gate
+admits it. Checked failed lookups admit an exact expression replacement,
+one named import or an unambiguous local assignment. Constructor refusals
+and these permissions carry construction standing. Adoption still depends
+on the applicable checked histories.
+
 ### Read the prose project surface
 
 The bounded project register reads an explicit Python export, named

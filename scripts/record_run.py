@@ -781,7 +781,7 @@ def _iterations(raw, files, directories, case, *, legacy=False, semantic=None):
         else:
             from semantic_arc import project as project_semantic
         semantic["episodes"] = project_semantic(
-            raw, files, roots, excluded, producer, events, event, _json
+            raw, files, roots, excluded, producer, events, event, _json, provenance=Path(case["provenance"])
         )
     for members in groups.values():
         ordered = sorted(members, key=lambda row: row["ordinal"])
