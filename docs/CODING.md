@@ -216,7 +216,30 @@ uv run uroboros --model qwen3.5-4b build brief.txt --path desk_lamp.py \
 
 An existing implementation can serve as the starter for a revision. Repeat `--method NAME` to scope the public methods for a particular increment. Add `--behavior-test PATH` for each supplied unittest file. Use `--behavior-python PATH` when the tests use dependencies from another interpreter. Each example history begins on a fresh instance. Separate histories with a blank line. A JSON brief can embed the interface sources, tests and structured histories in its `interface` field. For a constructor taking arguments, a history can specify `"construct":{"args":[5],"kwargs":{}}`.
 
-Read `RUN/receiver_contract.json` for the signatures, method observations and their source, and `RUN/build.json` for the selected implementation. A bare behavioral brief with no literal examples can take a local proposal and independent review before the first candidate. An unresolved reading stops at contract authoring. The observer executes the selected class in a sandbox. `checked_histories` identifies the finite obligations and supplied tests it satisfied. `--interface-attempts` sets a limit from 1 to 16 (default 8). Each attempt retains its request, reply, observations and selection decision.
+Read `RUN/receiver_contract.json` for the signatures, method observations and their source, and `RUN/build.json` for the selected implementation. A bare behavioral brief with no literal examples can take a local proposal and independent review before the first candidate. A recognized unresolved reading has a hand-back tied to the original clause. The observer executes the selected class in a sandbox. `checked_histories` identifies the finite obligations and supplied tests it satisfied. `--interface-attempts` sets a limit from 1 to 16 (default 8). Each attempt retains its request, reply, observations and selection decision.
+
+Ordinary builds can derive public histories before the first writer request.
+For a keyed receiver, scope explicit clauses under the supplied method
+headings. State what starts empty, what a write stores and returns, and what
+membership, size or value calls expose. Describe what happens to the same key
+on another write and state any preservation required on refusal. The compiler
+binds these clauses to the typed declarations and composes their effects. For
+example, “Raise ValueError if label is already in the registry, without
+changing the registry.” and “Replace the existing value if label is already
+in the registry.” predict different results and later reads on the same calls.
+An explicit positive or nonnegative integer guard on a producer argument
+derives its boundary controls. Wording that requires an exact integer also
+licenses a Boolean counterexample.
+
+`RUN/receiver_keyed.json` records the exact clauses, compatible roles, bounded
+rival cover and required observations. An independently reviewed relational
+reading records its selected public cover in `RUN/receiver_semantic_opening.json`.
+Both use the normal observer and communicate the authority and public histories
+to the writer before observing a reply. The next scoped request carries the
+reached contradiction or prerequisite, its dependency scope and the protected
+observations. `RUN/receiver_opening_checked.json` binds successful checks to the
+exact selected source. An unsupported or disputed clause keeps its source and
+reason in its reading receipt.
 
 The ordinary route can compile a complete finite-domain receiver or settle
 part of a directed graph receiver before the first writer request. Read

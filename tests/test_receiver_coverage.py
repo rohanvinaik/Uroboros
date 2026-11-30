@@ -500,11 +500,15 @@ def test_ordinary_build_checks_both_reviewed_outcomes_without_an_opt_in_flag(tmp
     assert attempt["code"] == "interface:transport_unavailable"
     assert len(writer) == 1 and len(prompts) == 2
     assert "Current editable module" not in json.dumps(prompts)
-    observation = json.loads((out / "semantic_observations_01" / "observations.json").read_text())
+    opening = json.loads((out / "receiver_semantic_opening.json").read_text())
+    assert opening["checks"] and attempt["opening_authority"] == opening["plan"]["basis"]
+    observation = json.loads((out / "baseline" / "observations.json").read_text())
     action, projection = observation["rows"][-2:]
     assert action["status"] == "contradicted" and action["observed"] == {"return": False}
     assert projection["status"] == "passed" and projection["observed"] == {"return": 1}
     assert action["id"].rsplit(":", 1)[0] == projection["id"].rsplit(":", 1)[0]
+    warrant = attempt["construction"]["warrant"]
+    assert warrant["row"] == action["id"] and projection["id"] not in warrant["protected"]
 
 
 def test_public_order_book_brief_seats_a_prospective_fill_and_quote_history():

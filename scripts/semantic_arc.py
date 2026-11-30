@@ -48,6 +48,25 @@ def _native_path(value):
     return path
 
 
+def _native_receiver_relative(value, anchor):
+    """Relativize a native receiver source without touching the recorded filesystem."""
+    path = _native_path(value)
+    if path is None:
+        return None
+    if path.is_relative_to(anchor):
+        return path.relative_to(anchor)
+
+    def canonical(item):
+        # macOS temporary paths appear under both spellings. Normalize only
+        # that recorded alias, even when replaying the archive on another OS.
+        if item.parts[:3] == ("/", "var", "folders"):
+            return PurePosixPath("/private", *item.parts[1:])
+        return item
+
+    path, anchor = canonical(path), canonical(anchor)
+    return path.relative_to(anchor) if path.is_relative_to(anchor) else None
+
+
 def _same(left, right):
     # Wire equality preserves typed literals and argument-map order.
     return json.dumps(left, ensure_ascii=False) == json.dumps(right, ensure_ascii=False)
@@ -235,6 +254,9 @@ class _Index:
         for leaf in (
             "receiver_semantic_authoring.json",
             "receiver_semantic.json",
+            "receiver_semantic_opening.json",
+            "receiver_keyed.json",
+            "receiver_keyed_obligations.json",
             "semantic_synthesis.json",
         ):
             path = scope / leaf
@@ -272,6 +294,7 @@ class _Index:
         self.receiver_prerequisites(scope, events, add_event, build, source_name)
         self.receiver_rank(scope, events, add_event, build, build_path, source_name)
         self.receiver_opening(scope, events, add_event, build, build_path, source_name)
+        self.receiver_relation_opening(scope, events, add_event, build, build_path, source_name)
         for leaf, folder, digest in (
             ("semantic_baseline.json", scope / "baseline", starter_hash),
             ("semantic_coverage.json", scope / "coverage", None),
@@ -526,6 +549,77 @@ class _Index:
             and measured.get("behavior_basis") == basis
             and checked.get("observer_sha256") == build.get("observer_sha256")
         )
+
+    def receiver_relation_opening(self, scope, events, add_event, build, build_path, source_name):
+        """Attach the pre-runtime relation separately from its selected-source check."""
+        from uroboros.harness import (
+            interface_build,
+            interface_shape,
+            receiver_progress,
+            receiver_semantic,
+        )
+
+        keyed = scope / "receiver_keyed_obligations.json"
+        reviewed = scope / "receiver_semantic_opening.json"
+        if self.object(keyed) is None and (self.object(reviewed) or {}).get("code") != "receiver_semantic:opening_ready":
+            return
+        policy = self.progress_policy(scope, build)
+        if not policy:
+            return
+        grounded = scope / "receiver_keyed.json" if self.object(keyed) is not None else reviewed
+        entering = scope / "receiver_opening_request.json"
+        evidence = {"receipt": [_ref(entering)], "plan": [_ref(grounded)], "grounding": [_ref(grounded)]}
+        self.receiver_observer(evidence, scope, build)
+        spec = build["original"]
+        frame = spec["interface"]
+        shape = interface_shape.inspect_interface(frame["source"], frame["starter"], frame["module"], active=frame.get("methods"))
+        semantics, authority, links = self.relation_opening(scope, build, shape)
+        observer = build.get("observer_sha256")
+        basis = interface_build._transition_basis(
+            spec, shape, semantics["histories"], policy["interpreter"], observer, semantic_basis=authority,
+            legacy=policy["legacy_basis"],
+        )
+        starter = hashlib.sha256(frame["starter"].encode()).hexdigest()
+        source = scope / "baseline" / source_name if source_name else None
+        request = {"source_sha256": starter, "behavior_basis": basis, "authority": authority}
+        if not (source is not None and self.matches(source, starter) and "observer" in evidence and authority and links
+                and _same(self.object(entering), request)):
+            raise ValueError(f"unbound pre-runtime receiver opening request: {scope}")
+        execution = (self.object(source.parent / "observations.json") or {}).get("semantic_execution")
+        observer_basis = interface_build._transition_basis(
+            spec, shape, [], policy["interpreter"], observer, semantic_basis=authority, legacy=policy["legacy_basis"],
+        )
+        if not _same(execution, receiver_semantic.execution_receipt(starter, observer_basis, basis, semantics["histories"])):
+            raise ValueError(f"unbound pre-runtime receiver opening execution: {scope}")
+        evidence["entering_source"] = [_ref(source)]
+        if build["outcome"] == "checked_histories":
+            path = scope / "receiver_opening_checked.json"
+            checked = self.object(path)
+            anchor = build_path.parent if build_path and build_path.name == "build.json" else scope
+            selected = _native_receiver_relative(build.get("selected"), anchor)
+            if not (selected and checked):
+                raise ValueError(f"unbound receiver relation delivery: {scope}")
+            source = scope / selected
+            if source.name != source_name or not self.receiver_folder(scope, source.parent):
+                raise ValueError(f"invalid receiver relation delivery path: {scope}")
+            digest = build["selected_sha256"]
+            observation = source.parent / "observations.json"
+            runtime = self.object(observation) or {}
+            if not self.matches(source, digest) or not self.opening_execution(runtime, digest, checked["behavior_basis"], build):
+                raise ValueError(f"unbound receiver relation observation: {scope}")
+            self.progress_workspace(build, source)
+            _, histories, observer, basis = self.progress_histories(scope, build, policy, (source, observation, runtime), digest)
+            projection = receiver_progress.project(runtime, digest, histories, observer)
+            if projection is None or not receiver_progress.ready(projection, histories) or not _same(checked, {
+                "authority": authority, "source_sha256": digest, "behavior_basis": basis,
+                "obligations": sorted(links.keys() & projection["completed_steps"]),
+                "protected": sorted(projection["completed"] | projection["tests"]), "observer_sha256": observer,
+            }):
+                raise ValueError(f"receiver relation delivery differs from its observations: {scope}")
+            evidence.update(candidate_source=[_ref(source)], observation=[_ref(observation)], checked_action=[_ref(path)])
+            self.receiver_observer(evidence, scope, build)
+        add_event(scope, "semantic_question", 1).update(evidence)
+        self.episode("receiver", scope, evidence, events[scope.as_posix(), "semantic_question", 1])
 
     def receiver_questions(self, scope):
         rows = {}
@@ -1276,11 +1370,52 @@ class _Index:
                 return histories
         return None
 
+    def relation_opening(self, scope, build, shape):
+        from uroboros.harness import (
+            receiver_keyed,
+            receiver_semantic,
+            semantic_contract,
+            state_contract,
+        )
+
+        spec = build["original"]
+        prose, signatures = spec["prose"], shape["signatures"]
+        semantics = state_contract.derive(prose, signatures, spec["interface"].get("histories"))
+        links = self.object(scope / "receiver_keyed_obligations.json")
+        if links is not None:
+            plan = receiver_keyed.prepare(prose, signatures)
+            if plan is None or not _same(plan, self.object(scope / "receiver_keyed.json")):
+                raise ValueError(f"receiver keyed grounding differs from original authority: {scope}")
+            attached = receiver_keyed.attach(plan, semantics, signatures)
+            if not _same(attached.get("links"), links):
+                raise ValueError(f"receiver keyed obligations differ from grounded histories: {scope}")
+            return attached["semantics"], plan["basis"], links
+        reviewed = self.object(scope / "receiver_semantic_opening.json") or {}
+        if reviewed.get("code") != "receiver_semantic:opening_ready":
+            return semantics, None, None
+        receipt = self.object(scope / "receiver_semantic_authoring.json") or {}
+        authority = receipt.get("authority", {})
+        label = "receiver_semantic_authoring:independent_model_confirmation:" + semantic_contract._digest(authority)
+        if (receipt.get("code") != "receiver_semantic_authoring:ready" or authority.get("independence") != "known"
+                or authority.get("decision") != "confirm" or receipt["document"]["authority"].get("source") != label
+                or receipt["source"]["sha256"] != hashlib.sha256(prose.encode()).hexdigest()):
+            raise ValueError(f"unbound receiver semantic opening authority: {scope}")
+        prepared = receiver_semantic.prepare(receipt["document"], signatures)
+        if prepared.get("code") != receiver_semantic.READY or not _same(prepared, self.object(scope / "receiver_semantic.json")):
+            raise ValueError(f"receiver semantic opening differs from confirmed contract: {scope}")
+        seat = receiver_semantic.Session(prepared["seated"], prepared["family"])
+        required = [witness["probe"] for case in receipt.get("coverage", {}).get("witnesses", ())
+                    for witness in case["witnesses"]]
+        opening = receiver_semantic.opening(seat, semantics, signatures, required=required)
+        if not _same(reviewed, {k: v for k, v in opening.items() if k != "semantics"}):
+            raise ValueError(f"receiver semantic opening differs from planned histories: {scope}")
+        semantics = dict(opening["semantics"], outcome="ready", code="state_contract:ready")
+        return semantics, seat.seated["basis"], receiver_semantic.opening_links(opening, semantics["histories"])
+
     def progress_histories(self, scope, build, policy, baseline, source):
         from uroboros.harness import (
             interface_build,
             interface_shape,
-            state_contract,
             state_proposal,
         )
 
@@ -1294,7 +1429,7 @@ class _Index:
         shape = interface_shape.inspect_interface(
             frame["source"], frame["starter"], frame["module"], active=frame.get("methods"),
         )
-        semantics = state_contract.derive(spec["prose"], shape["signatures"], frame.get("histories"))
+        semantics, authority, _ = self.relation_opening(scope, build, shape)
         if semantics["code"] == "state_contract:no_evidence" and "histories" not in frame:
             semantics = state_proposal.reconstruct(spec["prose"], shape["signatures"], contract.get("semantics", {}))
         if not _same(contract, {"interface": shape, "semantics": semantics}):
@@ -1305,7 +1440,7 @@ class _Index:
             raise ValueError(f"unbound receiver progress histories: {scope}")
         seated = (self.object(scope / "receiver_semantic.json") or {}).get("seated", {})
         basis = interface_build._transition_basis(
-            spec, shape, histories, policy["interpreter"], observer, semantic_basis=seated.get("basis"),
+            spec, shape, histories, policy["interpreter"], observer, semantic_basis=authority or seated.get("basis"),
             legacy=policy["legacy_basis"],
         )
         return contract, histories, observer, basis
@@ -1407,10 +1542,53 @@ class _Index:
             isinstance(policy, dict) and policy.get("id") == receiver_progress.POLICY
             and type(policy.get("interpreter")) is str and bool(policy["interpreter"])
             and type(policy.get("legacy_basis")) is bool
-            and self.object(scope / "receiver_coverage.json") is not None
+            and any(self.object(scope / leaf) is not None for leaf in (
+                "receiver_coverage.json", "receiver_keyed_obligations.json", "receiver_semantic_opening.json",
+            ))
         ):
             raise ValueError(f"invalid receiver progress policy: {scope}")
         return policy
+
+    def checked_opening_attempt(self, scope, event, path, base, row, issued):
+        """Revalidate both native warrant copies against the issued wire and retained observer row."""
+        from uroboros.harness import interface_build, receiver_progress
+
+        build = self.object(scope / "build.json") or {}
+        recorded = next((item for item in build.get("attempts", ()) if item.get("number") == event["ordinal"]), {})
+        construction = row.get("construction", {})
+        native = construction.get("warrant", {})
+        combined = recorded.get("construction", {}).get("warrant", {})
+        if "checked_opening_relation" not in {native.get("type"), combined.get("type")}:
+            return
+        policy = self.progress_policy(scope, build)
+        message = "Resolve this checked public obligation within the opened scope:\n" + json.dumps(native, ensure_ascii=False)
+        if not (issued and policy and _same(native, combined) and self.request_ref(event, message) == issued[0]
+                and row.get("opening_authority") == native.get("basis")
+                and construction.get("scope") == native.get("scope") == row["wire_construction"].get("scope")):
+            raise ValueError(f"unbound checked receiver opening successor: {path}")
+        source_file, source = issued[1], row["baseline"]
+        observation_path = source_file.with_name("observations.json")
+        observed = self.object(observation_path) or {}
+        shape, histories, observer, basis = self.progress_histories(
+            scope, build, policy, (source_file, observation_path, observed), source,
+        )
+        _, authority, links = self.relation_opening(scope, build, shape["interface"])
+        observer_basis = interface_build._transition_basis(
+            build["original"], shape["interface"], [], policy["interpreter"], observer,
+            semantic_basis=authority, legacy=policy["legacy_basis"],
+        )
+        row_id = native.get("row")
+        selected = {key: link for key, link in (links or {}).items()
+                    if key == row_id or f"{key.rsplit(':', 1)[0]}:init" == row_id}
+        verified = receiver_progress.reached(
+            selected, observed, source, histories, observer, basis, authority, observer_basis=observer_basis,
+        )
+        if not (_same(verified, native) and row["wire_construction"].get("behavior_basis") == basis):
+            raise ValueError(f"checked receiver opening successor differs from its observation: {path}")
+        position = next(i for i, observation in enumerate(observed["rows"]) if observation["id"] == row_id)
+        evidence = event["evidence"]
+        evidence["construction_warrant"] = [_ref(path, base + "/construction/warrant")]
+        evidence["opening_observation"] = [_ref(observation_path, f"/rows/{position}")]
 
     def check_progress_attempt(self, scope, event, events, path, base, row):
         from uroboros.harness import interface_build
@@ -1735,6 +1913,7 @@ class _Index:
                     self.typed_call_obstruction(scope, event, events, path, base, row)
             self.checked_reasoning(scope, event, events, path, base, row)
             self.check_progress_attempt(scope, event, events, path, base, row)
+            self.checked_opening_attempt(scope, event, path, base, row, issued)
             if (isinstance(warrant, dict)
                     and warrant.get("type") in {"fixed_signature_cells", "checked_binding_prerequisite"}
                     and row.get("baseline") == construction.get("source_sha256")

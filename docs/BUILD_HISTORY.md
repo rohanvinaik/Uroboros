@@ -12,6 +12,7 @@ to determine today's behavior.
 |---|---|
 | Can checked receiver evidence determine the next question and construction? | [Shelf and nested rollback replay](../experiments/naive-workflows-20261128/README.md#replay-an-evidence-driven-decision). The shelf reuses the first live reply and withholds later replies and the grader. It tests the controller's actual next request under an authored finite frame and an unmatched-history control. |
 | Can ordinary receiver builds change their next move from checked evidence? | [Blinded full-corpus decisions](#blinded-full-corpus-decisions). These four cases retain the original public input and withhold later replies and independent grading at the decision cut. |
+| Does a changed source clause alter first construction and its scoped successor? | [Ordinary relational opening](#ordinary-relational-opening-2026-11-30) records paired controller checks on one implementation and v3 archive integrity controls. |
 | When can a receiver guard or matching tail return affect selection? | [Repeated-key coverage and candidate selection](#repeated-key-coverage-and-candidate-selection-2026-11-30) records original public checks and replayed selection evidence. |
 | What did typed receiver construction change, and where did fresh local runs stop? | [Typed receiver construction and evidence](#typed-receiver-construction-and-evidence-2026-11-29). The packet ties the native grammar probe, blinded controller checks and fresh local outcomes to their recorded conditions. |
 | Do compact receiver AST cells preserve the previous construction vocabulary? | [Compact receiver AST construction](#compact-receiver-ast-construction-2026-11-30) records the offline AST round-trip census and native grammar controls. |
@@ -27,6 +28,30 @@ Earlier [build](BUILD_2026_11_12.md), [learning](BUILD_LEARNING_2026_11_12.md),
 [inquiry](INQUIRY_PROGRESS.md) packets keep their recorded bases. The earlier forms
 of the current prose documents are also available in Git at `d0973f5`, for example
 with `git show d0973f5:docs/THESIS.md`.
+
+## Ordinary relational opening, 2026-11-30
+
+The supplied-class CLI ran ordinary prose through the keyed compiler, writer
+wire, and sandboxed public observer. A paired check held the interface and
+first scripted implementation fixed. The replacement clause implied the new
+stored value and admitted the first implementation. Changing the clause to
+duplicate refusal with preservation implied an exception and the earlier
+stored value. The next request opened the one writer method and kept the
+completed observations. Its measured repair was selected. The independent
+coverage route also enrolled the reviewed missing compound example before its
+first request. A later matching projection with a contradicted action remained
+outside the completed prefix.
+
+The keyed guard checks changed the zero expectation under positive and
+nonnegative clauses and derived a Boolean refusal from an exact-integer
+clause. An unbound clause retained its source. The v3 controls verified a
+genuine transport refusal, rejected each substituted entering digest, and
+accepted the two macOS temporary path spellings inside the archive. They also
+rejected an altered successor receipt and a fabricated row repeated in the
+actual request.
+The paired scripted build and archive controls cover the stated finite
+language and observer. Live transfer, the 51-case sanity check, and runtime
+cost have separate measurement conditions.
 
 ## Repeated-key coverage and candidate selection, 2026-11-30
 

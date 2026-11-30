@@ -50,6 +50,8 @@ experiment. [General reasoning loop contract](THEORY_OF_THE_CASE_INTENT_AND_COMM
 | A supplied class reaches its first writer call | Read the fixed declarations and `receiver_ast` schema in the request. The compiler opens the authorized method body slots and checks the assembled class before execution. |
 | A v5 clause is refused before execution | Read the cell path and declared role in the construction receipt. A full header or its clause is admissible when the compiler derives one AST. Put nested statements in the named suite and supply an unambiguous clause if more than one AST parses. |
 | A supplied class has a complete or partial compiled opening | Read `receiver_construction.json` for the settled laws and `compiled_opening/decision.json` for the measured gains, protected outcomes and selected source. On a partial opening, inspect the first request for the remaining cells and verify the successor on the same public checks. |
+| Ordinary build enrolls derived public checks | Read `receiver_keyed.json` for directly grounded clauses or `receiver_semantic_opening.json` for the independently reviewed public cover. The first request carries the enrolled history identities and relation. Keep unseparated rivals and open clauses with this finite scope. |
+| A derived opening warrants a scoped repair | Read the `checked_opening_relation` warrant in the actual attempt. Confirm the row, retained source, exact observation basis, opened methods and protected prefixes. A prerequisite failure leaves dependent outcomes open. On delivery, use `receiver_opening_checked.json` to identify the exact selected source and checked obligations. |
 | A projected receiver reading is unavailable | Read the declared relation, event and captured endpoints in `public_projection`. The named gap identifies the missing observation. A checked reading concerns those endpoints at that event. |
 | `receiver_guard_coverage_open` names a repeated-key guard | Read `receiver_coverage_checked.json` for the retained source, declared key type, and any compatible finite outcomes. A missing history needs both authorized outcomes. An open guard needs a source-linked action relation or a distinct per-key state reading with checked outcomes on both branches. |
 | A candidate gains a raw observation or loses a reached boundary | Read `receiver_progress` beside the original transition for completed-prefix gains and losses, constructor reachability, and standalone test verdicts. The v3 outcome links the verified successor wire on the retained source and same behavior basis. Read an expanded basis from its own coverage receipt. |
@@ -102,7 +104,9 @@ Further behavior changes need their own contract authority.
 2. For a receiver experiment, use `record_run.py question` for the plan and its
    available evidence. Use `outcome` for what the runtime observed and how the
    controller responded. A source digest and its observation basis identify the
-   measured state together.
+   measured state together. For a derived opening, the entering request binds
+   the original authority to the baseline history basis. The selected result has
+   its own checked receipt.
 3. Read the next actual writer request. Check its allowed scope and the evidence
    it received. A recorded recommendation, a sent request and a checked reply
    describe three successive events.

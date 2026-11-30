@@ -42,7 +42,10 @@ def test_ordinary_build_reviews_the_missing_compound_case_then_checks_it(tmp_pat
             return json.dumps({"answer": answer}), {"scripted": True}
         assert review == "confirm"
         assert len(seen) == 3
-        assert "semantic probe result" in payload["messages"][-1]["content"]
+        handoff = payload["messages"][-1]["content"]
+        assert "Grounded public relations and enrolled history identities" in handoff
+        assert '"type": "checked_opening_relation"' in handoff
+        assert '"row": "history:1:0"' in handoff
         [method] = payload["format"]["properties"]["bodies"]["properties"]
         return typed_receiver_reply(f"def {method}(self, route):\n    if route is True:\n        self.total += 1\n"
                                     "        return True\n    return False")
@@ -61,6 +64,8 @@ def test_ordinary_build_reviews_the_missing_compound_case_then_checks_it(tmp_pat
     assert finding["standing"] == "checked"
     assert finding["witnesses"][0]["passed_ids"] == ["history:1:0", "history:1:1"]
     assert result["attempts"][0]["lost"] == []
+    warrant = result["attempts"][0]["construction"]["warrant"]
+    assert warrant["protected"] == ["history:0:0", "history:0:1"]
 
 
 @pytest.mark.parametrize(("fault", "code"), [

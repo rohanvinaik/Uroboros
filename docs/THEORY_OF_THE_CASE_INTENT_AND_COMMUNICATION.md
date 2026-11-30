@@ -284,6 +284,61 @@ the actual request. Verified v3 question views stop before the named reply or
 observation. Outcome views carry later measurements, checked decisions and
 independent grades at their respective scope. [Operator basis](SEMANTIC_OPERATORS.md#sicp-and-the-language-of-intent) · [Replay protocol](LEARNING_LAYER.md#operator-protocol-for-corpus-collection) · [Dated evidence](BUILD_HISTORY.md#within-run-propagation-and-openings-2026-11-29)
 
+### Carry one obligation through ordinary builds, 2026-11-30
+
+The owner’s direction: “Good. Record this in the build spec, then use cheaper
+workers to wire the full reasoning loop into `build`. Show that changing the
+contract changes what it derives, tests, and repairs on an unseen variation.
+The 51 are the sanity check.”
+
+1. Define the obligation, typed roles, lawful events, observations and exact
+   source authority before construction. A proposal needs independent review
+   unless explicit authorship or a bounded source rule already warrants it.
+2. Vary one authorized relation or binding at a scoped site. Preserve the
+   other premises and distinguish an inapplicable operation, an unobserved
+   outcome and equal predictions on the bounded domain.
+3. Ground rival predictions on the same legal history. The settled requirement
+   judges the observation. An open interpretation requires an authorized
+   decision even after observing Python.
+4. Choose a minimum cover of separated alternatives when exhaustive search
+   fits the declared bounds. Retain unresolved comparisons and exhausted or
+   unsupported cases on that basis.
+5. “Carry the same obligation into first construction, evidence selection,
+   repair, and the run record.” Separate a failed prerequisite from a reached
+   contradiction. Bind support to source, history, observer and authority, and
+   revalidate it before reuse. Feed a warranted exclusion or selected
+   experiment to its actual consumer.
+
+The production path starts at ordinary prose `build --interface` on main.
+Use the supplied method declarations to bind typed roles in supported
+source-linked readings. Compose constructor, write, guard and read relations
+over the same public receiver and event order. Calculate observable
+consequences under the stated policy and its lawful alternatives before
+executing Python. The first supported state abstraction is keyed membership
+with exact public outcomes, preservation or replacement, and cardinality.
+Method names, storage and collection implementation remain degrees of freedom.
+Bounds restrict observation. A reading outside this vocabulary retains its
+source and reasons.
+
+Put the grounded construction constraints and selected public histories in
+the initial AST request. Use the receiver observer and checked selection to
+measure the same histories on each applicable source. Where a reached
+contradiction warrants a scoped edit, communicate that scope and witness to
+the next writer. Give the selected source credit only for checks it actually
+passed. Preserve declaration and delivery checks, existing public examples
+and tests, and archived replay. Record authority, derived consequences,
+selected histories, measurements, scoped move and successor identity on
+their respective bases.
+
+The integration check varies the stated contract while holding the supplied
+interface and initial candidate fixed. The change must distinguish the
+derived predictions, executable histories and permitted repair. Include an
+unsupported or unauthorized control and a failed-prerequisite control. Use
+the installed Python environment, the ordinary entry point and
+`scripts/ci_local.sh`. Grade a held-out variation independently and use the
+51 prior scenarios as a sanity check. Coverage beyond the finite language,
+available observations and runtime budget remains an open question.
+
 ### Build order and acceptance
 
 1. Compile the authorized intent at the appropriate public entry point. Verify

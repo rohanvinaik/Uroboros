@@ -3,11 +3,12 @@
 An authored prefix is a conjunction of its specified checks and the execution
 of its unjudged setup. The projection does not assign a cause to any later
 outcome. A discovered supplied test retains its own complete verdict.
+``reached`` joins source-bound observations to enrolled opening obligations.
 """
 
 import json
 
-from . import interface_repair, interface_transition, state_contract
+from . import interface_repair, interface_transition, receiver_semantic, state_contract
 
 POLICY = "receiver_selection_progress/1"
 
@@ -89,6 +90,48 @@ def ready(projection, histories):
         )
         for number, history in enumerate(histories) if history["steps"]
     )
+
+
+def reached(links, measured, source, histories, observer, behavior_basis, authority, *, observer_basis, tried=()):
+    """Return a checked prerequisite or reached contradiction and its allowed edit scope."""
+    if measured.get("semantic_execution") != receiver_semantic.execution_receipt(source, observer_basis, behavior_basis, histories):
+        return None
+    projection = project(measured, source, histories, observer)
+    if projection is None:
+        return None
+    rows = interface_transition._index(measured)
+    for row, link in links.items():
+        _, index, point = row.split(":")
+        boundary = f"history:{index}"
+        step = histories[int(index)]["steps"][int(point)]
+        if step["source"].get("basis") != authority:
+            continue
+        observation = rows.get(row)
+        standing = "contradiction"
+        if boundary not in projection["runnable"]:
+            observation = rows.get(boundary + ":init")
+            if not observation or observation.get("status") != "error":
+                continue
+            standing = "prerequisite"
+            cone = ["__init__"]
+        else:
+            prefix = {f"{boundary}:{i}" for i in range(int(point))}
+            if (not observation or observation.get("step") != step or not prefix <= projection["completed_steps"]
+                    or observation.get("status") not in {"contradicted", "interrupted"}):
+                continue
+            cone = link["cone"]
+            if observation["status"] == "interrupted":
+                if "raises" not in observation.get("observed", {}):
+                    continue
+                standing = "prerequisite"
+                cone = [step["method"]]
+        if (source, tuple(cone)) in tried:
+            continue
+        return {"type": "checked_opening_relation", "basis": authority, "behavior_basis": behavior_basis,
+                "source_sha256": source, "observer_sha256": observer, "standing": standing, "row": observation["id"],
+                "link": link, "scope": cone, "observation": observation,
+                "protected": sorted(projection["completed"] | projection["tests"])}
+    return None
 
 
 def compare(before, after, transition, histories, observer):

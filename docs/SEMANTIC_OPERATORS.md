@@ -329,7 +329,8 @@ dependencies stay open.
 | `semantics/relational_contract.py` and `relational_eval.py` | Validate typed finite contracts and evaluate definitions, predicates and queries with explicit bounds and standing. |
 | `semantics/semantic_operators.py` | Generate typed changes at declared sites and identify unsupported, inapplicable or bounded variants. |
 | `harness/semantic_contract.py` and `semantic_synthesis.py` | Bind authority and public scope, and ground declared action dependencies to legal finite receiver probes. |
-| `harness/receiver_semantic_authoring.py` | For the opt-in prose receiver route, validate source-linked proposals and record independent confirmation or a scoped refusal. |
+| `harness/receiver_semantic_authoring.py` | Validate source-linked proposals for explicit and ordinary prose entry points. Record independent confirmation or a scoped refusal. |
+| `harness/receiver_keyed.py` and `receiver_progress.py` | Bind supported keyed clauses, compose public histories, and identify reached obligations on the exact observation basis. The first request consumes the grounded relations. A checked successor consumes the relevant row and allowed edit scope. |
 | `harness/semantic_questions.py` and `semantic_epoch.py` | Compare permissible outcomes, use attested source observations to reduce the relevant alternatives, and record the warranted next action under the applicable basis. |
 | `harness/receiver_semantic.py` and `interface_build.py` | Lower selected receiver probes to real public histories. Bind each observed point to its exact source and history, apply the checked transition and send the scoped consequence into construction. |
 | `harness/semantic_public.py`, `line.py`, and `module_project.py` | Lower supported checks into the direct module line and observe the assembled project callable. Revalidate the project observation on checkpoint restore. |
@@ -544,6 +545,50 @@ frame and fresh local review. A compiler or review refusal leaves its own
 hand-back. Support is bounded by the declared roles, term and action languages,
 and available public observer.
 [Operating syntax](CODING.md#build-an-implementation-of-a-supplied-class)
+
+### Ground an ordinary receiver opening
+
+The keyed reader binds declaration-scoped clauses to an initially empty state,
+one producer, and one or more public readers. The typed interface supplies
+argument roles. The original clauses supply transition and observation authority.
+The supported state tracks `str` or `int` keys and optional scalar values.
+A producer can insert, refuse a repeated key with an explicit preservation
+clause, keep the original value, or replace it. An optional guard can reject an
+empty string or govern an integer operand. Membership, cardinality, and value
+lookup are public projections of the abstract state. These laws leave the
+Python representation and implementation open.
+
+The evaluator composes successive writes and projects a terminal reader on each
+history. Where a refusal has a preservation clause, the same populated prefix
+can end by observing the target key, an untouched key, or the total. A return
+clause alone leaves effects of that read open. A numeric guard with an exact
+integer role supports a Boolean separator. A refusal with unspecified effects
+supplies a terminal exception and leaves its post-state open. The rival cover
+minimizes the histories that distinguish known alternatives. Required observations
+are enrolled independently, including preservation observations with equal rival
+predictions. Unseparated variants and source clauses outside the bounded reader
+remain visible in the corresponding receipt.
+
+The ordinary reviewed route can ground other finite relations when the original
+prose has no literal evidence, and can review supported coverage gaps even when
+examples are supplied. Its proposed terms and legal call protocol require
+independent confirmation against the original source. The evaluator seats the
+selected public cover and the independently required observations before the
+baseline. Unsupported prose, open intent, and unobserved behavior have different
+standing. A literal worked history supplies evidence for its exact scope.
+
+The writer receives the authority, public histories and relations in the first
+v5 request. The observation reducer identifies the first reached contradiction
+or a checked prerequisite on the retained source. A failing earlier check can
+leave a later raw result visible without completing its prefix. The repair
+warrant tells the writer which method bodies it may edit and which completed
+prefixes and supplied tests the candidate must preserve. A scoped repair is a
+construction experiment. Causal attribution requires a separate checked
+comparison. The v3 verifier reconstructs the entering authority and history
+basis from the original brief and captured observer. It reconstructs the scoped
+warrant from the observed row and checks it against the actual request and its
+two receipt copies. It checks delivery on the archived selected source.
+[Operating decisions](OPERATING_DECISIONS.md#read-the-hand-back-and-act)
 
 ### Lower a finite-domain receiver
 

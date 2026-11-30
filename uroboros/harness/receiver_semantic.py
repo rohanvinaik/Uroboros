@@ -69,6 +69,67 @@ def prepare(document, signatures):
     return {"code": READY, "seated": seated, "family": family, **provenance}
 
 
+def opening(session, semantics, signatures, *, required=()):
+    """Validate reviewed receiver predictions on their full public prefixes before construction.
+
+    Return the closed cover and the extended history basis, or a named refusal.
+    Unambiguous controls with no distinguishing rival remain executable checks.
+    Intent probes and non-singleton predictions remain in the plan as residuals.
+    """
+    plan = session.plan()
+    chosen = set(plan["coverage"]["chosen"]) | set(required)
+    comparisons = {row["probe"]: row for row in plan["comparisons"]}
+    checks = []
+    unresolved = []
+    for probe in session.seated["probes"]:
+        identity = probe["id"]
+        comparison = comparisons.get(identity)
+        if not comparison:
+            continue
+        target = comparison["target"]
+        if probe["mode"] == "intent" or target is None or len(target) != 1:
+            unresolved.append({"probe": identity, "mode": probe["mode"], "target": target})
+            continue
+        if identity not in chosen and comparison["separates"]:
+            continue
+        selected = {**probe, "expected": target[0], "basis": plan["basis"], "separates": comparison["separates"]}
+        lowered = coverage({"selected": selected}, semantics, signatures)
+        if lowered["code"] != HISTORY:
+            return {"code": lowered["code"], "plan": plan, "detail": lowered.get("detail")}
+        semantics = lowered["semantics"]
+        checks.append({"probe": selected, "history": len(semantics["histories"]) - 1})
+    if not checks or set(required) - {row["probe"]["id"] for row in checks}:
+        return {"code": "receiver_semantic:opening_gap", "plan": plan}
+    return {"code": "receiver_semantic:opening_ready", "plan": plan, "checks": checks,
+            "unresolved": unresolved, "semantics": semantics}
+
+
+def opening_view(seated, opening):
+    """Expose only grounded obligations and their public witnesses to the writer."""
+    rows = {row["probe"]["id"]: {"output": row["probe"]["output"], "bindings": row["probe"]["bind"],
+                                "history": row["history"], "expected": row["probe"]["expected"]}
+            for row in opening["checks"]}
+    return {"basis": seated["basis"], "authority": seated["authority"], "histories": rows,
+            "relations": _construction_relations(seated, rows, [])}
+
+
+def opening_links(opening, histories):
+    """Map the seated public dependencies to exact observation row identifiers."""
+    links = {}
+    for row in opening["checks"]:
+        number = row["history"]
+        probe = row["probe"]
+        prefix = {}
+        for index, step in enumerate(histories[number]["steps"]):
+            if step["method"] != _SET_ITEM:
+                prefix[step["method"]] = None
+            links[f"history:{number}:{index}"] = {
+                "probe": probe["id"], "history": number, "point": index, "cone": list(prefix),
+                "relation": probe["output"], "expected": step.get("expect"),
+            }
+    return links
+
+
 @dataclass
 class Session:
     seated: dict
