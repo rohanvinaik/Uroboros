@@ -320,6 +320,17 @@ Method names, storage and collection implementation remain degrees of freedom.
 Bounds restrict observation. A reading outside this vocabulary retains its
 source and reasons.
 
+Formal method references in prose can state obligations. Before reading
+concrete examples, bind prospective formal arguments to the supplied
+declarations and retain those clauses with their original source positions.
+Keep concrete worked assertions strict. The bounded author proposes only
+source-to-role bindings for operations the compiler already supports. A
+fresh review checks the same original clauses, exception conditions and
+omissions. Reuse the keyed transition compiler for a confirmed relation.
+For a standalone input guard, vary the bound argument on an existing public
+prefix and judge only the sourced exception. A valid result or post-failure
+state requires its own authority.
+
 Put the grounded construction constraints and selected public histories in
 the initial AST request. Use the receiver observer and checked selection to
 measure the same histories on each applicable source. Where a reached

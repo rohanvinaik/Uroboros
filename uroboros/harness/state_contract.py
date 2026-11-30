@@ -432,7 +432,7 @@ def _prose_step(line, lineno, table, signatures):
     raise _Refused(code, f"line {lineno}: {line!r}: {detail}", origin)
 
 
-def _prose_histories(prose, signatures=None):
+def _prose_histories(prose, signatures=None, *, norm_lines=()):
     result, steps = [], []
     table = False
     receiver = None
@@ -441,7 +441,7 @@ def _prose_histories(prose, signatures=None):
         header = parts in _HEADERS
         if table and len(parts) == 2 and all(re.fullmatch(r":?-+:?", p) for p in parts):
             continue
-        row = None if header else _prose_step(line, lineno, table, signatures)
+        row = None if header or lineno in norm_lines else _prose_step(line, lineno, table, signatures)
         if row is None:
             if steps:
                 result.append({"steps": steps})
@@ -608,7 +608,7 @@ def _effect_index(histories):
     }
 
 
-def _evidence(histories, methods, signatures):
+def _evidence(histories, methods, signatures, *, allow_single=False):
     seen = {}
     first_observation = {}
     contrasts = []
@@ -662,7 +662,7 @@ def _evidence(histories, methods, signatures):
         result.append(entry)
     if not seen:
         raise _Refused("no_evidence", "No call had an explicit expected return or exception")
-    if not any(m["later_observations"] for m in summaries.values()):
+    if not allow_single and not any(m["later_observations"] for m in summaries.values()):
         raise _Refused("no_cross_call_observation", "No specified outcome follows an earlier call on the same receiver")
     effects, search = _effect_index(result)
     return {
@@ -674,16 +674,17 @@ def _evidence(histories, methods, signatures):
     }
 
 
-def derive(prose: str, signatures: dict[str, str], histories: list | None = None) -> dict:
+def derive(prose: str, signatures: dict[str, str], histories: list | None = None, *, norm_lines=(),
+           allow_single=False) -> dict:
     """Return ready evidence with source identity, or a named refusal with no runnable histories."""
     try:
         if not isinstance(prose, str) or not isinstance(signatures, dict) or not signatures:
             raise _Refused("inputs", "Expected prose and declared method signatures")
         methods = {name: _signature(name, sig) for name, sig in signatures.items()}
-        examples = _prose_histories(prose, signatures)
+        examples = _prose_histories(prose, signatures, norm_lines=norm_lines)
         if histories is not None:
             examples.extend(_structured(histories))
-        evidence = _evidence(examples, methods, signatures)
+        evidence = _evidence(examples, methods, signatures, allow_single=allow_single)
         return {
             "outcome": "ready",
             "code": "state_contract:ready",

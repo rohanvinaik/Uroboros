@@ -100,8 +100,13 @@ def _build(folder, prose, source, encode, *, archive=False, tests=None, keep=Tru
         path, module = 'dispatch_register.py', None
         interface = starter = _stub(cls, cls.name, [])
     calls = []
+    author_calls = []
 
     def chat(endpoint, payload, timeout, api):
+        if "answer" in payload["format"]["properties"]:
+            assert not calls and not author_calls, "role reading precedes the only writer reply"
+            author_calls.append(payload)
+            return json.dumps({"answer": {"decision": "abstain", "reason": "This reading remains open."}}), {}
         assert not calls, 'later model replies are withheld'
         calls.append(payload)
         tree = ast.parse(source)
@@ -114,6 +119,9 @@ def _build(folder, prose, source, encode, *, archive=False, tests=None, keep=Tru
     }}, 'residuals': [], 'artifacts': {}}
     interface_build.run(folder, result, 'qwen3.5-4b', chat, 1, None)
     assert len(calls) == 1 and len(result['attempts']) == 1
+    if author_calls:
+        roles = json.loads((folder / "receiver_roles.json").read_text())
+        assert roles["code"] == "receiver_roles:author_abstained"
     compiled, = result['compiled_repairs']
     assert compiled['selected'] is keep
     if not keep:
@@ -132,6 +140,7 @@ def test_archived_prefix_repaired_in_ordinary_build_with_no_later_reply(tmp_path
     source = _archive_source()
     prose = (ARCHIVE / 'inputs' / 'brief.txt').read_text()
     result, compiled, before, after = _build(tmp_path, prose, source, typed_receiver_reply, archive=True)
+    assert result["residuals"][0]["code"] == "receiver_roles:author_abstained"
     assert len(result['receiver_coverage_status']['checked_scope']['passed_ids']) == 31
     # The compiled move is independent of delivery gates for other clauses.
     assert result['receiver_coverage_status']['checked_scope']['path'] == str(

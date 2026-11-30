@@ -290,13 +290,20 @@ def prepare(prose, signatures):
     reading = _reading(prose, signatures)
     if reading is None:
         return None
-    laws, residuals, policy = reading
+    return compile_laws(prose, signatures, *reading)
+
+
+def compile_laws(prose, signatures, laws, residuals, policy, *, authority="exact_scoped_source"):
+    """Use the same bounded transition compiler for exact and independently reviewed laws."""
     relation = _bind(laws, signatures, policy) if not residuals else None
     if relation is None:
         return {"code": "receiver_keyed:open", "laws": laws,
                 "residuals": residuals or [{"code": "unbound_typed_roles"}]}
-    basis = semantic_contract._digest([prose, signatures, laws, relation])
-    return {"code": "receiver_keyed:ready", "basis": basis, "authority": "exact_scoped_source",
+    basis_parts = [prose, signatures, laws, relation]
+    if authority != "exact_scoped_source":
+        basis_parts.append(authority)
+    basis = semantic_contract._digest(basis_parts)
+    return {"code": "receiver_keyed:ready", "basis": basis, "authority": authority,
             "laws": laws, "relation": relation, **_experiments(relation)}
 
 
@@ -310,14 +317,18 @@ def attach(plan, semantics, signatures):
             number = len(semantics["histories"])
             pairs = []
             for index, (step, obligation) in enumerate(zip(trace["steps"], trace["obligations"], strict=True)):
+                if obligation is None:
+                    pairs.append(({k: v for k, v in step.items() if k != "source"}, step["source"]))
+                    continue
                 row = f"history:{number}:{index}"
                 links[row] = {**obligation, "history": name,
                               "source": plan["laws"][obligation["law"]]["source"]}
                 pairs.append((step, {"kind": "keyed_relation", "basis": plan["basis"], **links[row]}))
-            semantics = receiver_inquiry._extend(semantics, {"steps": pairs}, methods, signatures)
+            item = {"steps": pairs}
+            if "construct" in trace:
+                item.update(construct=trace["construct"], construct_source=trace["construct_source"])
+            semantics = receiver_inquiry._extend(semantics, item, methods, signatures)
     except state_contract._Refused as exc:
         return {"code": exc.code, "detail": str(exc)}
     return {"code": "receiver_keyed:attached", "semantics": dict(semantics, outcome="ready", code="state_contract:ready"),
             "links": links}
-
-

@@ -257,6 +257,8 @@ class _Index:
             "receiver_semantic_opening.json",
             "receiver_keyed.json",
             "receiver_keyed_obligations.json",
+            "receiver_norms.json",
+            "receiver_roles.json",
             "semantic_synthesis.json",
         ):
             path = scope / leaf
@@ -1373,6 +1375,8 @@ class _Index:
     def relation_opening(self, scope, build, shape):
         from uroboros.harness import (
             receiver_keyed,
+            receiver_norms,
+            receiver_roles,
             receiver_semantic,
             semantic_contract,
             state_contract,
@@ -1380,10 +1384,18 @@ class _Index:
 
         spec = build["original"]
         prose, signatures = spec["prose"], shape["signatures"]
-        semantics = state_contract.derive(prose, signatures, spec["interface"].get("histories"))
+        norms = self.object(scope / "receiver_norms.json")
+        if norms is not None and not _same(norms, receiver_norms.catalog(prose, signatures)):
+            raise ValueError(f"receiver norms differ from supplied prose and declarations: {scope}")
+        semantics = state_contract.derive(
+            prose, signatures, spec["interface"].get("histories"), norm_lines=norms["excluded"] if norms else (),
+            allow_single=norms is not None,
+        )
         links = self.object(scope / "receiver_keyed_obligations.json")
         if links is not None:
-            plan = receiver_keyed.prepare(prose, signatures)
+            roles = self.object(scope / "receiver_roles.json")
+            plan = (receiver_roles.reconstruct(prose, signatures, norms, semantics, roles)
+                    if roles is not None else receiver_keyed.prepare(prose, signatures))
             if plan is None or not _same(plan, self.object(scope / "receiver_keyed.json")):
                 raise ValueError(f"receiver keyed grounding differs from original authority: {scope}")
             attached = receiver_keyed.attach(plan, semantics, signatures)

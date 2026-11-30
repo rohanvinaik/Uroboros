@@ -53,6 +53,26 @@ The paired scripted build and archive controls cover the stated finite
 language and observer. Live transfer, the 51-case sanity check, and runtime
 cost have separate measurement conditions.
 
+## Source-linked receiver role intake, 2026-11-30
+
+The ordinary receiver command now separates exact public formal references
+from literal examples before their values are read. A source-bound role
+proposal and an independent review seated a keyed preservation law expressed
+with renamed methods and ordinary prose. The existing keyed compiler derived
+the repeated write and read history. The observer contradicted the retained
+replacement source, and the scoped writer reply passed the enrolled checks.
+The same intake kept a malformed concrete table assertion as a syntax
+refusal.
+
+A signed guard control varied an argument on the supplied public setup.
+The compiler enrolled the invalid arguments with an exact exception and left
+the valid outcome unspecified by the guard. Its reached contradiction
+selected the guarded method on the actual writer schema. Independent
+dissent stopped before measuring a candidate. An altered reviewer answer
+was refused by the v3 packer. Scoped unsupported conditions keep their
+source. The existing repeated-key coverage checks retain their original
+authority and route.
+
 ## Repeated-key coverage and candidate selection, 2026-11-30
 
 The installed receiver CLI checked three cases using the public briefs and

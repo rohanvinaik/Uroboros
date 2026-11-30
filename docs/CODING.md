@@ -231,6 +231,18 @@ An explicit positive or nonnegative integer guard on a producer argument
 derives its boundary controls. Wording that requires an exact integer also
 licenses a Boolean counterexample.
 
+An ordinary brief can also use a public formal reference such as
+`reserve(label, amount)` in a requirement. The reader binds it to the
+declaration and retains the sentence in `RUN/receiver_norms.json`. Keep
+worked examples in their own section or use literal call assertions. A
+closed proposal and fresh review in `RUN/receiver_roles.json` bind source
+clauses to the supported keyed operations and guards. An independently
+reviewed input guard can reuse a supplied public prefix and derive an
+exception case before writing. The guard gives no expectation for a valid
+result or a later state unless another obligation supplies one. Review
+dissent, unrepresented source clauses and a missing legal prefix each keep
+their own standing.
+
 `RUN/receiver_keyed.json` records the exact clauses, compatible roles, bounded
 rival cover and required observations. An independently reviewed relational
 reading records its selected public cover in `RUN/receiver_semantic_opening.json`.

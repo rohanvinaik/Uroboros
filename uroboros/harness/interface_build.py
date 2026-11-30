@@ -40,11 +40,13 @@ from . import (
     receiver_construction,
     receiver_inquiry,
     receiver_keyed,
+    receiver_norms,
     receiver_operation_repair,
     receiver_output,
     receiver_progress,
     receiver_reasoning,
     receiver_repair_move,
+    receiver_roles,
     receiver_semantic,
     receiver_specification,
     state_binding_authoring,
@@ -1268,6 +1270,7 @@ def _run(folder, result, model_key, chat, attempts, python, *, archival, wire_ve
     seeded_question = None
     keyed = None
     keyed_links = None
+    norms = None
     reviewed_opening = None
     opening_block = None
     enabled = current_policy and not archival and wire_version == receiver_ast.COMPACT_VERSION
@@ -1309,10 +1312,29 @@ def _run(folder, result, model_key, chat, attempts, python, *, archival, wire_ve
         authored_histories = frame.get("histories")
         if opening is not None and (authored_histories is None or isinstance(authored_histories, list)):
             authored_histories = [*(authored_histories or []), *(item["history"] for item in opening["checks"])]
-        semantics = state_contract.derive(prose, signatures, authored_histories)
+        norms = receiver_norms.catalog(prose, signatures) if ordinary_opening else None
+        if norms is not None:
+            _write(folder, "receiver_norms", norms, result)
+            if norms["code"] != "receiver_norms:ready":
+                return _failure(result, norms["code"])
+        semantics = state_contract.derive(
+            prose, signatures, authored_histories, norm_lines=norms["excluded"] if norms else (),
+            allow_single=norms is not None,
+        )
         # A parse/refusal from the ordinary evidence owner retains precedence.
         if ordinary_opening and semantics["code"] in {"state_contract:ready", "state_contract:no_evidence"}:
-            keyed = receiver_keyed.prepare(prose, signatures)
+            keyed = receiver_keyed.prepare(prose, signatures) if not norms or not norms["excluded"] else None
+            if norms is not None and (keyed is None or keyed["code"] != "receiver_keyed:ready"):
+                receipt = receiver_roles.seat(prose, signatures, norms, semantics, model_key, chat=chat)
+                _write(folder, "receiver_roles", receipt, result)
+                if receipt["code"] != "receiver_roles:ready":
+                    if semantics["outcome"] != "ready":
+                        _write(folder, "receiver_contract", {"interface": shape, "semantics": semantics}, result)
+                        return _failure(result, receipt["code"], receipt.get("detail"))
+                    opening_block = {"code": receipt["code"], "detail": receipt.get("detail")}
+                    keyed = None
+                else:
+                    keyed = receipt["plan"]
             if keyed is not None:
                 _write(folder, "receiver_keyed", keyed, result)
             if keyed and keyed["code"] == "receiver_keyed:ready":
@@ -1321,7 +1343,8 @@ def _run(folder, result, model_key, chat, attempts, python, *, archival, wire_ve
                     return _failure(result, attached["code"], attached.get("detail"))
                 semantics, keyed_links = attached["semantics"], attached["links"]
                 _write(folder, "receiver_keyed_obligations", keyed_links, result)
-            elif (keyed is not None or semantics["code"] == "state_contract:no_evidence") and "histories" not in frame:
+            elif (opening_block is None and (keyed is not None or semantics["code"] == "state_contract:no_evidence")
+                  and "histories" not in frame):
                 authored, prepared, reviewed = _reviewed_opening(prose, signatures, model_key, chat, semantics)
                 _write(folder, "receiver_semantic_authoring", authored, result)
                 if reviewed is not None:
@@ -1780,7 +1803,9 @@ def _run(folder, result, model_key, chat, attempts, python, *, archival, wire_ve
                                  ensure_ascii=False)
                 )
         if (not transport_pending and construction is None and opening_links is not None
-                and opening_view is not None and (candidate_observed or stalled or reviewed_opening is not None)):
+                and opening_view is not None and (
+                    candidate_observed or stalled or reviewed_opening is not None or norms is not None and passed
+                )):
             warrant = receiver_progress.reached(
                 opening_links, current_measurement, digest, histories, result["observer_sha256"], frozen,
                 opening_view["basis"], observer_basis=semantic_observer, tried=tried_scopes,
@@ -2791,8 +2816,6 @@ def _run(folder, result, model_key, chat, attempts, python, *, archival, wire_ve
         )
     if synthesis_block is not None:
         return _failure(result, "interface:semantic_synthesis_open", synthesis_block)
-    if opening_block is not None:
-        return _failure(result, opening_block["code"], opening_block["detail"])
     # The receipt names the exact bytes on disk that the observer ran, not the string the loop believes it selected.
     # Text decoding would fold CRLF into LF, so the file is hashed as bytes and compared with the encoded source.
     try:
@@ -2834,6 +2857,8 @@ def _run(folder, result, model_key, chat, attempts, python, *, archival, wire_ve
         residual = coverage_status["residual"]
         if isinstance(residual, dict):
             return _failure(result, residual["code"], residual["detail"])
+    if opening_block is not None:
+        return _failure(result, opening_block["code"], opening_block["detail"])
     # Steps with no declared expectation are observed, never judged. They stay visible beside the judged passes.
     unjudged = sum(row["status"] == "unjudged" for row in current_measurement["rows"])
     result.update(
