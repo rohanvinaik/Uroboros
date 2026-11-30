@@ -760,6 +760,28 @@ corpus-driven learning on their existing paths.
 
 ### Use receiver evidence to constrain the next AST request
 
+An ordinary receiver can bind consecutive calls with authorized outcomes to
+the same exact value of the declared key type. The pair supplies finite
+outcome evidence for a source-linked action such as definition or queue entry.
+Several state readings may permit the same pair. The coverage receipt keeps a
+guard open when the source supplies no relation between the action and the
+guard. A named per-key state read followed by the governed action can separate
+the positive and negative branches for that key. The checked coverage names
+each completed branch, the selected source and the frozen observation basis.
+
+A matching tail return after an earlier failed expectation remains a raw
+observation. Completing a checked prefix, reaching calls after a checked
+constructor failure, or gaining a standalone supplied test can advance
+selection. Preserve every previously completed prefix, reached constructor
+boundary and standalone pass in a candidate and its proper subpatch. An opaque
+unused setup return can establish successful execution. A later handle action
+or value judgment still needs its own evidence. A causal claim also needs an
+observed relation on the same source and observer basis. The v3 verifier
+recomputes the versioned progress receipt from the native records. The outcome
+contains the claim and links the next request when its typed schema, retained
+source and behavior basis agree. Coverage can remeasure the same source on an
+expanded basis. The resulting writer request has its own checked basis.
+
 After a checked candidate transition, the supplied-class controller joins
 source-linked authorized outcomes, checked occurrences and concrete source
 proofs. A finding can have several independently sufficient sets of support.

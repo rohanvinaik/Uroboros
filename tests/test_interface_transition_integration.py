@@ -5,6 +5,7 @@ from pathlib import Path
 
 import pytest
 
+from scripts import record_run, session_arc
 from uroboros.harness import build, detective
 
 STARTER = """class DispatchQueue:
@@ -136,6 +137,7 @@ def test_checked_proper_subset_preserves_label_and_accumulates_messages(tmp_path
     assert experiment["code"] == "interface:probe_selected"
     assert Path(experiment["selected_path"]) == selected
     assert experiment["probes"][-1]["methods"] == ["enqueue", "pending"]
+    assert experiment["probes"][-1]["receiver_progress"]["preserved"]
     observed = _observe(selected.parent)
     assert observed["test_inventory"] == baseline["test_inventory"]
     assert _passed(baseline) < _passed(observed)
@@ -156,6 +158,150 @@ def test_regression_without_any_gain_keeps_the_starter(tmp_path, typed_receiver_
     attempted = _passed(_observe(out / "attempt_01" / "candidate"))
     assert attempted < original
     _assert_kept_starter(result, out)
+
+
+@pytest.mark.parametrize("standalone", [False, True])
+def test_matching_empty_read_counts_by_its_observed_scope(tmp_path, typed_receiver_reply, standalone):
+    if detective.sandbox_state() != "sandboxed":
+        pytest.skip("requires the candidate sandbox")
+    starter = """class Store:
+    def remove(self, key):
+        raise NotImplementedError
+
+    def read(self, key):
+        return "old"
+"""
+    spec = {
+        "path": "store.py",
+        "prose": 'remove("x") returns True\nread("x") returns None',
+        "interface": {"module": None, "source": starter, "starter": starter},
+    }
+    if standalone:
+        spec["interface"]["tests"] = {"test_store.py": """from unittest import TestCase
+from store import Store
+
+class StoreTests(TestCase):
+    def test_fresh_read(self):
+        self.assertIsNone(Store().read("x"))
+"""}
+    calls = []
+
+    def writer(endpoint, payload, timeout, api):
+        calls.append(payload)
+        if len(calls) == 1:
+            return typed_receiver_reply("def read(self, key): return None")
+        assert "def remove" in payload["messages"][-1]["content"]
+        return typed_receiver_reply("def remove(self, key): return True")
+
+    out = tmp_path / "run"
+    result = build.build(spec, out, "qwen3.5-4b", chat=writer, interface_attempts=1 if standalone else 2)
+    first = result["attempts"][0]
+    assert "history:0:1" in first["transition"]["gained"]
+    assert first["receiver_progress"]["raw_gains_outside_complete_prefixes"] == ["history:0:1"]
+    assert _observe(out / "attempt_01" / "candidate")["rows"][1]["status"] == "passed"
+    if standalone:
+        assert first["selected"]
+        [test_id] = first["receiver_progress"]["standalone_test_gains"]
+        assert test_id.endswith(".test_fresh_read")
+        return
+    assert not first["selected"]
+    second = result["attempts"][1]
+    assert second["baseline"] == first["baseline"]
+    assert second["receiver_progress"]["completed_prefix_gains"] == ["history:0:0"]
+    assert second["selected"]
+
+
+def _pack_progress(root, name):
+    case = root.parent / "case.json"
+    case.write_text(json.dumps({
+        "project_id": "Uroboros", "family_id": "receiver_progress", "run_id": name,
+        "split": "development", "mode": "scripted", "entrypoint": "build",
+        "execution_roots": ["run"], "inputs": ["brief.txt"], "provenance": "run/brief.json",
+    }))
+    destination = root.parent / name
+    record = record_run.pack(root, case, destination)
+    assert record_run.verify(destination) == record
+    return destination, record
+
+
+def test_constructor_boundary_and_unused_opaque_return_are_checked_in_progress_archive(tmp_path, typed_receiver_reply):
+    if detective.sandbox_state() != "sandboxed":
+        pytest.skip("requires the candidate sandbox")
+    source = '''class Store:
+    def __init__(self, enabled):
+        if enabled:
+            raise ValueError
+        self.enabled = enabled
+
+    def setup(self):
+        return set()
+
+    def value(self):
+        return int(self.enabled)
+'''
+    histories = [{"construct": {"args": [value]}, "steps": [
+        {"method": "setup", "args": []}, {"method": "value", "args": [], "expect": {"return": int(value)}},
+    ]} for value in (False, True)]
+    first = '''def __init__(self, enabled):
+    if not enabled:
+        raise ValueError
+    self.enabled = enabled
+'''
+    final = '''def __init__(self, enabled):
+    self.enabled = enabled
+'''
+    replies = iter((first, final))
+    prose = "Report 0 for a disabled instance and 1 for an enabled instance after setup."
+    root = tmp_path / "raw"
+    root.mkdir()
+    (root / "brief.txt").write_text(prose)
+    run = root / "run"
+    result = build.build({"path": "store.py", "prose": prose, "interface": {
+        "module": None, "source": source, "starter": source, "histories": histories,
+    }}, run, "qwen3.5-4b", chat=lambda *_: typed_receiver_reply(next(replies)), interface_attempts=2)
+    first_attempt = result["attempts"][0]
+    proof = first_attempt["receiver_progress"]
+    assert not first_attempt["selected"] and proof["progress"] and not proof["preserved"]
+    assert proof["runnable_boundary_losses"] == ["history:0"]
+    assert proof["completed_prefix_losses"] == ["history:0:1"]
+    assert proof["constructor_progress"] == ["history:1"]
+    assert proof["completed_prefix_gains"] == ["history:1:1"]
+    assert result["outcome"] == "checked_histories", result
+    assert result["attempts"][1]["baseline"] == first_attempt["baseline"]
+
+    bundle, record = _pack_progress(root, "opaque-setup")
+    first_event = "run:receiver_attempt:1"
+    answer = session_arc.outcome(bundle, record, first_event)["answers"]
+    assert answer["receiver_progress"][0]["value"] == proof
+    assert len(answer["receiver_progress_next_request"]) == 1
+    question = session_arc.question(bundle, record, first_event)
+    assert "receiver_progress" not in question
+    assert "completed_prefix_losses" not in json.dumps(question)
+
+    request_path = run / "attempt_02" / "request.json"
+    original = request_path.read_bytes()
+    request = json.loads(original)
+    request["format"]["additionalProperties"] = True
+    request_path.write_text(json.dumps(request))
+    bundle, record = _pack_progress(root, "forged-successor-schema")
+    altered = session_arc.outcome(bundle, record, first_event)["answers"]
+    assert altered["receiver_progress"][0]["value"] == proof
+    assert "receiver_progress_next_request" not in altered
+
+    basis = proof["behavior_basis"]
+    assert basis.encode() in original
+    request_path.write_bytes(original.replace(basis.encode(), b"0" * 64))
+    bundle, record = _pack_progress(root, "forged-successor-basis")
+    assert "receiver_progress_next_request" not in session_arc.outcome(bundle, record, first_event)["answers"]
+    request_path.write_bytes(original)
+
+    for path in (run / "build.json", run / "attempt_01" / "decision.json"):
+        artifact = json.loads(path.read_text())
+        decision = artifact["attempts"][0] if path.name == "build.json" else artifact
+        decision["receiver_progress"]["preserved"] = True
+        path.write_text(json.dumps(artifact))
+    with pytest.raises(ValueError, match="receiver progress differs from the checked observations"):
+        _pack_progress(root, "forged-progress")
 
 
 def test_changed_inventory_cannot_seed_subset_selection(tmp_path, typed_receiver_reply):

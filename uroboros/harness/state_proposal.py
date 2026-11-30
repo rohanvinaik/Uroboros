@@ -136,6 +136,76 @@ def _refused(code, detail, calls):
     return {"outcome": "refused", "code": "state_proposal:" + code, "detail": detail, "calls": calls, "histories": []}
 
 
+def _compile(prose, signatures, author):
+    histories, sources = _translate(author["value"]["histories"], prose.splitlines())
+    result = state_contract.derive(prose, signatures, histories)
+    if result["outcome"] == "ready":
+        for history, (origins, constructor) in zip(result["histories"][-len(sources) :], sources, strict=True):
+            if constructor is not None:
+                history["construct_source"] = {"kind": "proposed_from_prose", "clauses": constructor}
+            for step, clauses in zip(history["steps"], origins, strict=True):
+                step["source"] = {"kind": "proposed_from_prose", "clauses": clauses}
+    return result
+
+
+def _review_sheet(prose, signatures, result):
+    return {
+        "instructions": (
+            "Independently compare these finite receiver histories with the supplied requirements. "
+            "Each history starts with a fresh instance and subsequent calls use that instance. "
+            "For every step check that its cited lines apply, its inputs are in the stated domain, "
+            "and its exact response or exception follows after the full preceding history. "
+            "Unspecified returns supply no value. Check that the histories exercise the stated "
+            "observable changes across calls. Dissent on invented or contradictory obligations or omissions of "
+            "stated behavior. Abstain when material interpretation remains unresolved. Judge only the "
+            "supplied specification and histories; this review confers no claim about an implementation."
+        ),
+        "supplied_intent": prose,
+        "declared_methods": signatures,
+        "histories": result["histories"],
+    }
+
+
+def _confirmed(result, calls, sheet):
+    author, reviewer = calls
+    authority = hashlib.sha256(json.dumps(sheet, ensure_ascii=True, separators=(",", ":")).encode()).hexdigest()
+    return {
+        **result,
+        "calls": calls,
+        "authority": {
+            "standing": "independent_model_confirmation",
+            "author": author["identity"],
+            "confirmer": reviewer["identity"],
+            "sheet_sha256": authority,
+            "reason": reviewer["value"]["reason"],
+        },
+    }
+
+
+def reconstruct(prose, signatures, recorded):
+    """Compile the recorded author value and bind the independent review to its exact sheet."""
+    try:
+        calls = recorded["calls"]
+        author, reviewer = calls
+        if (author["operation"] != "state_history_propose" or reviewer["operation"] != "state_history_review"
+                or any(c["outcome"] != "admitted" or not contract._identity_ok(c["identity"]) for c in calls)
+                or premises.independence(author["identity"], reviewer["identity"]) != "known"
+                or not local_calls.matches(author["value"], _form(signatures, prose.splitlines()))
+                or not local_calls.matches(reviewer["value"], _REVIEW)
+                or author["value"]["decision"] != "propose" or reviewer["value"]["decision"] != "confirm"):
+            return None
+        result = _compile(prose, signatures, author)
+        if result["outcome"] != "ready":
+            return None
+        sheet = _review_sheet(prose, signatures, result)
+        if not any(json.dumps(sheet, ensure_ascii=False) in msg.get("content", "")
+                   for msg in reviewer["request"]["payload"]["messages"]):
+            return None
+        return _confirmed(result, calls, sheet)
+    except (KeyError, TypeError, ValueError, AttributeError, RecursionError):
+        return None
+
+
 def derive_from_prose(prose: str, signatures: dict[str, str], model_key: str, chat=None) -> dict:
     """Return a compiled, independently reviewed finite contract or the exact refusal standing."""
     baseline = state_contract.derive(prose, signatures)
@@ -165,30 +235,10 @@ def derive_from_prose(prose: str, signatures: dict[str, str], model_key: str, ch
         author = _call(calls, model_key, "state_history_propose", proposal, _form(signatures, lines), chat)
         if author["value"]["decision"] != "propose":
             return _refused("author_abstained", author["value"]["reason"], calls)
-        histories, sources = _translate(author["value"]["histories"], lines)
-        result = state_contract.derive(prose, signatures, histories)
+        result = _compile(prose, signatures, author)
         if result["outcome"] != "ready":
             return {**result, "calls": calls}
-        for history, (origins, constructor) in zip(result["histories"][-len(sources) :], sources, strict=True):
-            if constructor is not None:
-                history["construct_source"] = {"kind": "proposed_from_prose", "clauses": constructor}
-            for step, clauses in zip(history["steps"], origins, strict=True):
-                step["source"] = {"kind": "proposed_from_prose", "clauses": clauses}
-        sheet = {
-            "instructions": (
-                "Independently compare these finite receiver histories with the supplied requirements. "
-                "Each history starts with a fresh instance and subsequent calls use that instance. "
-                "For every step check that its cited lines apply, its inputs are in the stated domain, "
-                "and its exact response or exception follows after the full preceding history. "
-                "Unspecified returns supply no value. Check that the histories exercise the stated "
-                "observable changes across calls. Dissent on invented or contradictory obligations or omissions of "
-                "stated behavior. Abstain when material interpretation remains unresolved. Judge only the "
-                "supplied specification and histories; this review confers no claim about an implementation."
-            ),
-            "supplied_intent": prose,
-            "declared_methods": signatures,
-            "histories": result["histories"],
-        }
+        sheet = _review_sheet(prose, signatures, result)
         reviewer = _call(calls, model_key, "state_history_review", sheet, _REVIEW, chat)
         independence = premises.independence(author["identity"], reviewer["identity"])
         if independence != "known":
@@ -196,18 +246,7 @@ def derive_from_prose(prose: str, signatures: dict[str, str], model_key: str, ch
         review = reviewer["value"]
         if review["decision"] != "confirm":
             return _refused("review_" + review["decision"], review["reason"], calls)
-        authority = hashlib.sha256(json.dumps(sheet, ensure_ascii=True, separators=(",", ":")).encode()).hexdigest()
-        return {
-            **result,
-            "calls": calls,
-            "authority": {
-                "standing": "independent_model_confirmation",
-                "author": author["identity"],
-                "confirmer": reviewer["identity"],
-                "sheet_sha256": authority,
-                "reason": review["reason"],
-            },
-        }
+        return _confirmed(result, calls, sheet)
     except _CallFailed as error:
         return _refused(*error.args, calls)
     except (ValueError, TypeError, KeyError, RecursionError) as error:

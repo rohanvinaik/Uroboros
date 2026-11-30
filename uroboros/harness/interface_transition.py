@@ -226,6 +226,8 @@ def investigate(
     learning,
     measure,
     eligible,
+    progress=None,
+    mixed_progress=False,
 ):
     """Measure bounded proper subpatches; return the receipt and any selected source."""
     report = {
@@ -233,7 +235,7 @@ def investigate(
         "candidate": transition["candidate"],
         "probes": [],
     }
-    if transition["code"] != "interface:probe_mixed":
+    if transition["code"] != "interface:probe_mixed" and not mixed_progress:
         return dict(
             report, code="interface:probe_not_applicable", next_action="continue_repair"
         ), None
@@ -327,7 +329,11 @@ def investigate(
                 scope=methods,
                 **provenance,
             )
-            accepted = proof["code"] == "interface:probe_gain" and eligible(receipt)
+            checked_progress = progress(receipt, proof) if progress is not None else None
+            accepted = eligible(receipt) and (
+                proof["code"] == "interface:probe_gain" if checked_progress is None
+                else checked_progress["progress"] and checked_progress["preserved"]
+            )
             unavailable = any(
                 item["before"] != "unjudged" or item["after"] != "unjudged"
                 for item in proof["unavailable"]
@@ -351,6 +357,8 @@ def investigate(
                 "path": str(location),
                 "transition": proof,
             }
+            if checked_progress is not None:
+                item["receiver_progress"] = checked_progress
             report["probes"].append(item)
             learning.receipts.append(item)
             unresolved |= not decided

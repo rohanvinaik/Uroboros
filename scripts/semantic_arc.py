@@ -176,6 +176,9 @@ class _Index:
 
         checked_path = scope / "receiver_coverage_checked.json"
         checked = self.object(checked_path)
+        policy = self.progress_policy(scope, build)
+        if policy and build.get("outcome") == "checked_histories" and checked is None:
+            raise ValueError(f"missing receiver delivery evidence: {scope}")
         if checked is None:
             return reviewed_recipe
         evidence = {"checked_action": [_ref(checked_path)]}
@@ -207,6 +210,8 @@ class _Index:
                         ):
                             evidence["observation"] = [_ref(obs)]
                             self.receiver_observer(evidence, scope, build)
+        if policy:
+            self.check_progress_delivery(scope, build, policy, checked, checked_path, evidence)
         self.episode("receiver", scope, evidence)
         return reviewed_recipe
 
@@ -430,6 +435,9 @@ class _Index:
                         self.receiver_observer(evidence, scope, build)
                         if "observer" in evidence:
                             evidence["observation"] = [_ref(observation)]
+            policy = self.progress_policy(scope, build)
+            if policy:
+                self.check_progress_rank(scope, build, policy, row, path, evidence)
             add_event(folder, "semantic_question", 1).update(evidence)
             self.episode("receiver", scope, evidence, events[folder.as_posix(), "semantic_question", 1])
 
@@ -1169,6 +1177,221 @@ class _Index:
                 return histories
         return None
 
+    def progress_histories(self, scope, build, policy, baseline, source):
+        from uroboros.harness import (
+            interface_build,
+            interface_shape,
+            state_contract,
+            state_proposal,
+        )
+
+        proof = {}
+        self.receiver_observer(proof, scope, build)
+        if not proof:
+            raise ValueError(f"unbound receiver progress observer: {scope}")
+        spec = build["original"]
+        frame = spec["interface"]
+        contract = self.object(scope / "receiver_contract.json") or {}
+        shape = interface_shape.inspect_interface(
+            frame["source"], frame["starter"], frame["module"], active=frame.get("methods"),
+        )
+        semantics = state_contract.derive(spec["prose"], shape["signatures"], frame.get("histories"))
+        if semantics["code"] == "state_contract:no_evidence" and "histories" not in frame:
+            semantics = state_proposal.reconstruct(spec["prose"], shape["signatures"], contract.get("semantics", {}))
+        if not _same(contract, {"interface": shape, "semantics": semantics}):
+            raise ValueError(f"receiver progress contract differs from the supplied declaration: {scope}")
+        observer = build["observer_sha256"]
+        histories = self.reasoning_histories(scope, contract, baseline, source, observer)
+        if histories is None:
+            raise ValueError(f"unbound receiver progress histories: {scope}")
+        seated = (self.object(scope / "receiver_semantic.json") or {}).get("seated", {})
+        basis = interface_build._transition_basis(
+            spec, shape, histories, policy["interpreter"], observer, semantic_basis=seated.get("basis"),
+            legacy=policy["legacy_basis"],
+        )
+        return contract, histories, observer, basis
+
+    def check_progress(self, scope, build, policy, baseline, candidate, transition, stated):
+        from uroboros.harness import interface_transition, receiver_progress
+
+        for measured in (baseline, candidate):
+            self.progress_workspace(build, measured[0])
+        _, histories, observer, basis = self.progress_histories(scope, build, policy, baseline, transition["baseline"])
+        before, after = baseline[2], candidate[2]
+        computed = interface_transition.compare(
+            before, after, baseline=transition["baseline"], candidate=transition["candidate"],
+            basis=basis, candidate_basis=basis, scope=transition["scope"],
+        )
+        expected = receiver_progress.compare(before, after, computed, histories, observer)
+        if not _same(transition, computed) or not _same(stated, expected):
+            raise ValueError(f"receiver progress differs from the checked observations: {candidate[0]}")
+        return expected
+
+    def progress_workspace(self, build, source):
+        frame = build["original"]["interface"]
+        inputs = {source.parent / "tests" / name: text for name, text in frame.get("tests", {}).items()}
+        if frame["module"] is not None:
+            inputs[source.with_name(frame["module"] + ".py")] = frame["source"]
+        expected_tests = {path for path in inputs if path.parent.name == "tests"}
+        present_tests = set(self.children[source.parent / "tests"])
+        if expected_tests != present_tests or any(
+            not self.matches(path, hashlib.sha256(text.encode()).hexdigest()) for path, text in inputs.items()
+        ):
+            raise ValueError(f"receiver measurement input differs from its declaration: {source}")
+
+    def check_progress_rank(self, scope, build, policy, row, path, evidence):
+        transition = row["transition"]
+        leaf = build["original"]["path"]
+        prior = []
+        for source in self.files:
+            if (source.name != leaf or not source.is_relative_to(scope) or source.parent == scope
+                    or not self.receiver_folder(scope, source.parent) or source.parent == path.parent
+                    or not self.matches(source, transition["baseline"])):
+                continue
+            runtime = self.object(source.with_name("observations.json"))
+            if runtime is not None and _digest(runtime) == transition["baseline_observation"]:
+                prior.append((source, source.with_name("observations.json"), runtime))
+        # Identical reobservations support the same comparison. Include only one exact receipt.
+        candidate = path.parent / leaf
+        observation = candidate.with_name("observations.json")
+        measured = self.object(observation)
+        if not prior or not self.matches(candidate, transition["candidate"]) or measured is None:
+            raise ValueError(f"unbound compiled receiver progress: {path}")
+        result = self.check_progress(scope, build, policy, prior[0], (candidate, observation, measured),
+                                     transition, row.get("receiver_progress"))
+        if row.get("selected") is True and not (result["progress"] and result["preserved"]):
+            raise ValueError(f"compiled receiver selection forgoes a protected observation: {path}")
+        evidence["receiver_progress"] = [_ref(path, "/receiver_progress")]
+
+    def check_progress_delivery(self, scope, build, policy, checked, path, evidence):
+        from uroboros.harness import (
+            interface_build,
+            receiver_coverage,
+            receiver_inquiry,
+            receiver_progress,
+        )
+
+        if (not _same(checked, build.get("receiver_coverage_status"))
+                or not evidence.get("observation") or not evidence.get("candidate_source")):
+            raise ValueError(f"unbound receiver delivery evidence: {path}")
+        source = Path(evidence["candidate_source"][0]["artifact"])
+        self.progress_workspace(build, source)
+        observation = Path(evidence["observation"][0]["artifact"])
+        runtime = self.object(observation)
+        digest = checked["checked_scope"]["source_sha256"]
+        contract, histories, observer, basis = self.progress_histories(
+            scope, build, policy, (source, observation, runtime), digest,
+        )
+        projection = receiver_progress.project(runtime, digest, histories, observer)
+        if (checked["checked_scope"]["behavior_basis"] != basis or not interface_build._disposition(runtime)[1]
+                or not receiver_progress.ready(projection, histories) or projection is None):
+            raise ValueError(f"receiver delivery lacks a completed observation: {path}")
+        semantics = contract["semantics"]
+        signatures = contract["interface"]["signatures"]
+        prose = build["original"]["prose"]
+        inquiry = receiver_inquiry.plan(prose, signatures, semantics)
+        coverage = receiver_coverage.prepare(prose, signatures, semantics, derived=inquiry)
+        guards = receiver_coverage.checked_repeated_guards(coverage, histories, signatures, projection["completed"])
+        if (not _same(checked.get("repeated_key_guards"), guards)
+                or build.get("outcome") == "checked_histories" and (
+                    any(guard["standing"] != "checked" for guard in guards) or checked.get("residual") is not None
+                    or build.get("selected") != checked["checked_scope"]["path"] or build.get("selected_sha256") != digest
+                )):
+            raise ValueError(f"receiver guard standing differs from the checked histories: {path}")
+        evidence["checked_repeated_guards"] = [_ref(path, "/repeated_key_guards")]
+
+    def progress_policy(self, scope, build):
+        from uroboros.harness import receiver_progress
+
+        policy = build.get("receiver_progress_policy")
+        if "receiver_progress_policy" in build and not (
+            isinstance(policy, dict) and policy.get("id") == receiver_progress.POLICY
+            and type(policy.get("interpreter")) is str and bool(policy["interpreter"])
+            and type(policy.get("legacy_basis")) is bool
+            and self.object(scope / "receiver_coverage.json") is not None
+        ):
+            raise ValueError(f"invalid receiver progress policy: {scope}")
+        return policy
+
+    def check_progress_attempt(self, scope, event, events, path, base, row):
+        from uroboros.harness import interface_build
+
+        build = self.object(scope / "build.json") or {}
+        policy = self.progress_policy(scope, build)
+        if policy is None:
+            if isinstance(row.get("receiver_progress"), dict) and "policy" in row["receiver_progress"]:
+                raise ValueError(f"missing receiver progress policy: {path}")
+            return
+        transition = row.get("transition")
+        if not isinstance(transition, dict):
+            if "receiver_progress" in row:
+                raise ValueError(f"progress without an observed candidate: {path}")
+            return
+        evidence = event["evidence"]
+        leaf = build["original"]["path"]
+        native = _native_path(row["directory"])
+        baseline, candidate = (
+            self.reasoning_measurement(scope, evidence, role, leaf, native.parent,
+                                       row[role], transition[role + "_observation"])
+            for role in ("baseline", "candidate")
+        )
+        if (baseline is None or candidate is None or candidate[0].parent != scope / native.name / "candidate"
+                or self.request_ref(event, f"Current editable module:\n{(self.raw / baseline[0]).read_text()}\n\n")
+                is None):
+            raise ValueError(f"unbound receiver progress sources: {path}")
+        expected = self.check_progress(scope, build, policy, baseline, candidate, transition, row.get("receiver_progress"))
+        evidence["receiver_progress"] = [_ref(path, base + "/receiver_progress")]
+        active = baseline
+        before = baseline[2]
+        passes, _ = interface_build._disposition(before)
+        inventory = set(before["test_inventory"])
+        if row.get("selected") is True:
+            if not (expected["progress"] and expected["preserved"]
+                    and interface_build._keeps_obligations(candidate[2], inventory, passes)):
+                raise ValueError(f"receiver selection forgoes a protected observation: {path}")
+            active = candidate
+        if row.get("prerequisite_trial") and not expected["preserved"]:
+            raise ValueError(f"receiver trial forgoes a protected observation: {path}")
+        for i, probe in enumerate(row.get("experiment", {}).get("probes", ()), 1):
+            proof = probe.get("transition")
+            if not isinstance(proof, dict):
+                continue
+            location = _native_path(probe.get("path"))
+            if not location or not location.is_relative_to(native.parent):
+                raise ValueError(f"invalid receiver progress probe: {path}")
+            source = scope / location.relative_to(native.parent)
+            runtime = self.object(source.with_name("observations.json"))
+            if (not self.receiver_folder(scope, source.parent) or source.name != leaf or runtime is None
+                    or not self.matches(source, proof["candidate"]) or (not probe.get("reused")
+                    and source != scope / native.name / f"probe_{i:02d}" / leaf)
+                    or not self.prior_receiver_source(scope, event, source) and probe.get("reused")):
+                raise ValueError(f"unbound receiver progress probe: {path}")
+            measured = source, source.with_name("observations.json"), runtime
+            checked = self.check_progress(scope, build, policy, baseline, measured, proof, probe.get("receiver_progress"))
+            evidence.setdefault("receiver_probe_progress", []).append(_ref(path, f"{base}/experiment/probes/{i - 1}/receiver_progress"))
+            if probe.get("code") == "interface:probe_selected":
+                if not (checked["progress"] and checked["preserved"] and interface_build._keeps_obligations(
+                    runtime, inventory, passes,
+                )):
+                    raise ValueError(f"receiver subpatch forgoes a protected observation: {path}")
+                active = measured
+        if evidence.get("selected_source") != [_ref(active[0])]:
+            raise ValueError(f"receiver progress disagrees with recorded selection: {path}")
+        following = events.get((scope.as_posix(), "receiver_attempt", event["ordinal"] + 1))
+        if following is None or row.get("prerequisite_trial"):
+            return
+        basis = expected["behavior_basis"]
+        for _, _, child in self.attempt_receipts(following):
+            wire = child.get("wire_construction")
+            child_transition = child.get("transition", {})
+            if (not isinstance(wire, dict) or wire.get("behavior_basis") != basis
+                    or not isinstance(child_transition, dict) or child_transition.get("basis", basis) != basis
+                    or not self.matches(active[0], child.get("baseline"))):
+                continue
+            issued = self.typed_request(scope, following, child, allowed_sources={active[0]})
+            if issued is not None:
+                evidence["receiver_progress_next_request"] = [issued[0]]
+
     def propagated_reasoning(self, scope, event, row, warrant, baseline, candidate, active,
                              histories, contract, observer_refs, *, probe=None):
         from uroboros.harness import (
@@ -1412,6 +1635,7 @@ class _Index:
                     self.typed_trial(scope, event, events, path, base, row)
                     self.typed_call_obstruction(scope, event, events, path, base, row)
             self.checked_reasoning(scope, event, events, path, base, row)
+            self.check_progress_attempt(scope, event, events, path, base, row)
             if (isinstance(warrant, dict)
                     and warrant.get("type") in {"fixed_signature_cells", "checked_binding_prerequisite"}
                     and row.get("baseline") == construction.get("source_sha256")

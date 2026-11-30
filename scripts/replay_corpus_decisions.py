@@ -437,10 +437,11 @@ def _forbid(*args, **kwargs):
     raise InferenceForbidden("uncontrolled inference transport in replay")
 
 
-def _run_cli(argv, callback, archive_root, *, archival=False):
+def _run_cli(argv, callback, archive_root, *, archival=False, archived_ast=False, current_policy=False):
     from uroboros.harness import build, contract, interface_build, model
 
     native = build.build
+    current_runner = interface_build.run
 
     def injected(*args, **kwargs):
         return native(*args, **kwargs, chat=callback)
@@ -455,8 +456,14 @@ def _run_cli(argv, callback, archive_root, *, archival=False):
 
     # These are in-process guards around the trusted controller. Public Python
     # proposals still run only through the ordinary build's candidate sandbox.
+    def runner(*args):
+        if archival:
+            return interface_build.run_archived(*args, current_policy=current_policy)
+        if archived_ast:
+            return interface_build.run_archived_ast(*args, current_policy=current_policy)
+        return current_runner(*args)
     with (patch.object(build, "build", injected), patch.object(model, "chat", _forbid),
-          patch.object(interface_build, "run", interface_build.run_archived if archival else interface_build.run),
+          patch.object(interface_build, "run", runner),
           patch.object(model, "_post", _forbid), patch.object(model, "_post_stream", _forbid),
           patch("socket.create_connection", _forbid), patch("socket.socket.connect", _forbid),
           patch("socket.socket.connect_ex", _forbid), patch("socket.socket.sendto", _forbid),
@@ -515,7 +522,7 @@ def _rank_checks(run, receipt, opening, archived):
     }
 
 
-def replay_case(case, corpus, out, *, fixture=None):
+def replay_case(case, corpus, out, *, fixture=None, current_policy=False):
     """Run the unmodified CLI route; return a companion receipt for its native boards."""
     corpus, out = Path(corpus).resolve(), Path(out).resolve()
     if out.is_relative_to(corpus) or corpus.is_relative_to(out):
@@ -536,7 +543,8 @@ def replay_case(case, corpus, out, *, fixture=None):
     if case.number == 59 and fixture is None:
         fixture = orderbook_fixture((cwd / "brief.txt").read_text(encoding="utf-8"))
     callback = Prefix(cut, dest, fixture=fixture, bridge_frame=old_brief["interface"] if closure else None)
-    exit_code = _run_cli(argv, _forbid if compiled_opening else callback, corpus, archival=not closure)
+    exit_code = _run_cli(argv, _forbid if compiled_opening else callback, corpus,
+                         archival=not closure, archived_ast=closure, current_policy=current_policy)
     cut.retired = True
     receipt = _try_json(dest / "build.json") or {}
     seen = len(callback.used)
@@ -663,6 +671,7 @@ def replay_case(case, corpus, out, *, fixture=None):
             and successor.get("semantic_request", {}).get("action") == "repair")
     report = {
         "mode": "answer_withheld_replay", "live_model_initiation": False, "case": case.number,
+        "controller_policy": "current" if current_policy else "historical",
         "original": {"run_id": cut.record["case"]["run_id"], "record_sha256": case.record_sha,
                      "original_argv": old_argv, "original_cli_args": old_argv[1:-2] if closure else cli,
                      "input_sources": list(cut.inputs),
@@ -688,6 +697,7 @@ def replay_case(case, corpus, out, *, fixture=None):
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--receiver-handoffs", action="store_true", help="replay the ordinary construction fixes")
+    parser.add_argument("--current-policy", action="store_true", help="compare with the current receiver evidence policy")
     parser.add_argument("--corpus", type=Path)
     parser.add_argument("--out", type=Path, required=True, help="fresh output directory, outside the corpus")
     parser.add_argument("--case", type=int, choices=sorted(CASES), action="append")
@@ -701,9 +711,9 @@ def main(argv=None):
     if ids.keys() - cases.keys():
         parser.error("case does not belong to this replay suite")
     out.mkdir(parents=True)
-    reports = {str(n): replay_case(cases[n], corpus, out / str(n)) for n in ids}
+    reports = {str(n): replay_case(cases[n], corpus, out / str(n), current_policy=args.current_policy) for n in ids}
     if args.receiver_handoffs and 59 in ids:
-        reports["59-recipe"] = replay_case(CASES[59], DEFAULT_CORPUS, out / "59-recipe")
+        reports["59-recipe"] = replay_case(CASES[59], DEFAULT_CORPUS, out / "59-recipe", current_policy=args.current_policy)
     write_json(out / "replay_summary.json", {"cases": reports})
     print(json.dumps({n: row["checks"] for n, row in reports.items()}, sort_keys=True))
     return int(not all(all(row["checks"].values()) for row in reports.values()))

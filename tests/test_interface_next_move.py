@@ -10,7 +10,8 @@ from pathlib import Path
 
 import pytest
 
-from uroboros.harness import build, detective, interface_build, receiver_inquiry
+from scripts import record_run
+from uroboros.harness import build, detective, interface_build, model, receiver_inquiry
 
 BOARD = """class DispatchBoard:
     def __init__(self):
@@ -116,7 +117,8 @@ def test_failing_ordered_history_reaches_group_schema(tmp_path, typed_receiver_r
     assert Path(result["selected"]).exists()
 
 
-def test_original_pass_with_checked_inquiry_contradiction_gets_one_repair(tmp_path, typed_receiver_reply):
+@pytest.mark.parametrize("successor", [False, True])
+def test_original_pass_with_checked_inquiry_contradiction_gets_one_repair(tmp_path, typed_receiver_reply, successor):
     _need_sandbox()
     payloads = []
 
@@ -133,6 +135,8 @@ def test_original_pass_with_checked_inquiry_contradiction_gets_one_repair(tmp_pa
     )
     def writer(endpoint, payload, timeout, api):
         payloads.append(payload)
+        if len(payloads) == 2:
+            raise model.TransportError("successor reply withheld")
         return typed_receiver_reply(stale)
 
     spec = {
@@ -140,13 +144,16 @@ def test_original_pass_with_checked_inquiry_contradiction_gets_one_repair(tmp_pa
         "prose": QUEUE_PROSE,
         "interface": {"source": QUEUE, "starter": QUEUE, "module": None},
     }
-    out = tmp_path / "queue"
-    result = build.build(spec, out, "qwen3.5-4b", chat=writer, interface_attempts=1)
+    raw = tmp_path / "raw"
+    raw.mkdir()
+    (raw / "brief.txt").write_text(QUEUE_PROSE)
+    out = raw / "queue"
+    count = 2 if successor else 1
+    result = build.build(spec, out, "qwen3.5-4b", chat=writer, interface_attempts=count)
 
-    # Exactly one writer call: the budget is respected, no second callback.
-    assert len(payloads) == 1, result
+    assert len(payloads) == count, result
     assert "helpers" in payloads[0]["format"]["properties"]
-    assert len(result["attempts"]) == 1
+    assert len(result["attempts"]) == count
     assert "independent_grader" not in json.dumps(result)
     first = result["attempts"][0]
     assert first["selected"] is True
@@ -155,7 +162,8 @@ def test_original_pass_with_checked_inquiry_contradiction_gets_one_repair(tmp_pa
 
     assert result["outcome"] == "refused"
     assert result.get("selected") is None
-    assert any(r["code"] == "interface:repair_ceiling" for r in result["residuals"])
+    code = "interface:transport_unavailable" if successor else "interface:repair_ceiling"
+    assert any(r["code"] == code for r in result["residuals"])
 
     inquiry = _read(out / "receiver_inquiry.json")
     assert inquiry["status"] == "contradicted"
@@ -170,6 +178,25 @@ def test_original_pass_with_checked_inquiry_contradiction_gets_one_repair(tmp_pa
     # Previously passed obligations are preserved by the extended measurement.
     assert set(inquiry["passed_ids"]["before"]) <= set(inquiry["passed_ids"]["after"])
     assert inquiry["next_action"] == "repair_contradicted_coverage"
+    if successor:
+        child = result["attempts"][1]
+        basis = child["wire_construction"]["behavior_basis"]
+        assert child["baseline"] == first["candidate"]
+        assert child["baseline"] == inquiry["source_sha256"]
+        assert basis == inquiry["behavior_basis"]["active"] != first["receiver_progress"]["behavior_basis"]
+
+        case = tmp_path / "case.json"
+        case.write_text(json.dumps({
+            "project_id": "Uroboros", "family_id": "receiver_progress", "run_id": "extended-receiver",
+            "split": "development", "mode": "scripted", "entrypoint": "build",
+            "execution_roots": ["queue"], "inputs": ["brief.txt"], "provenance": "queue/brief.json",
+        }))
+        bundle = tmp_path / "bundle"
+        record = record_run.pack(raw, case, bundle)
+        assert record_run.verify(bundle) == record
+        parent, following = (event["evidence"] for event in record["iterations"] if event["kind"] == "receiver_attempt")
+        assert "receiver_progress" in parent and "receiver_progress_next_request" not in parent
+        assert "wire_construction" in following
 
 
 def _coverage_case(monkeypatch, tmp_path, status):

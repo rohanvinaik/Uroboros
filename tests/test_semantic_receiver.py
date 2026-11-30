@@ -319,11 +319,29 @@ def test_mixed_reply_and_false_projection_change_the_next_request(tmp_path, sema
         first = _read(out / "attempt_01" / "decision.json")
         assert first["transition"]["gained"] and first["transition"]["lost"]
         assert not first["selected"]
-        assert first["experiment"]["probes"][-1]["methods"] == ["listed"]
         if not semantic:
             assert not list(out.glob("semantic_question_*.json"))
+            experiment = first["experiment"]
+            assert "selected" not in experiment
+            by_method = {tuple(probe["methods"]): probe for probe in experiment["probes"]}
+            assert set(by_method) == {("listed",), ("restore",)}
+            listing = by_method["listed",]["receiver_progress"]
+            assert listing["preserved"] and not listing["progress"]
+            assert not listing["completed_prefix_gains"]
+            assert listing["raw_gains_outside_complete_prefixes"] == ["history:0:2"]
+            restore = by_method["restore",]
+            assert restore["code"] == "interface:probe_rejected"
+            assert restore["receiver_progress"]["completed_prefix_gains"] == ["history:0:1", "history:0:2"]
+            assert restore["transition"]["lost"] == ["history:0:3"]
+            assert "history:0:3" in first["receiver_reasoning"]["protected"]
+            assert first["next_action"] == "restore_prior_behavior"
+            prompt = payload["messages"][-1]["content"]
+            assert "Restore the previously passing obligations lost by this edit." in prompt
+            retained = (out / "baseline" / spec["path"]).read_text()
+            assert f"Current editable module:\n{retained}\n\n" in prompt
             raise model.TransportError("Control's later reply withheld")
 
+        assert first["experiment"]["probes"][-1]["methods"] == ["listed"]
         receipt = _read(out / "semantic_question_01.json")
         assert receipt["question"]["action"] == "observe"
         assert receipt["plan"]["selected"]["id"] == "check_effect"
@@ -383,6 +401,8 @@ def test_mixed_reply_and_false_projection_change_the_next_request(tmp_path, sema
     assert len(calls) == 2
     if not semantic:
         assert result["attempts"][-1]["code"] == "interface:transport_unavailable"
+        first, second = result["attempts"]
+        assert second["baseline"] == first["baseline"]
         return
     assert result["outcome"] == "checked_histories", result["residuals"]
     first, second = result["attempts"]

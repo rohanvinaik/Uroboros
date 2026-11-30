@@ -61,6 +61,7 @@ def test_independent_review_of_translated_prose_and_unknown_return():
     assert result["outcome"] == "ready", result.get("detail")
     assert [r["operation"] for r in result["calls"]] == ["state_history_propose", "state_history_review"]
     assert result["authority"]["author"] != result["authority"]["confirmer"]
+    assert state_proposal.reconstruct(PROSE, METHODS, result) == result
     before, push, after = result["histories"][0]["steps"]
     assert before["expect"] == {"return": False} and after["expect"] == {"return": True}
     assert "expect" not in push

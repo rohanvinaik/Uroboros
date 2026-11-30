@@ -12,6 +12,7 @@ to determine today's behavior.
 |---|---|
 | Can checked receiver evidence determine the next question and construction? | [Shelf and nested rollback replay](../experiments/naive-workflows-20261128/README.md#replay-an-evidence-driven-decision). The shelf reuses the first live reply and withholds later replies and the grader. It tests the controller's actual next request under an authored finite frame and an unmatched-history control. |
 | Can ordinary receiver builds change their next move from checked evidence? | [Blinded full-corpus decisions](#blinded-full-corpus-decisions). These four cases retain the original public input and withhold later replies and independent grading at the decision cut. |
+| When can a receiver guard or matching tail return affect selection? | [Repeated-key coverage and candidate selection](#repeated-key-coverage-and-candidate-selection-2026-11-30) records original public checks and replayed selection evidence. |
 | What did typed receiver construction change, and where did fresh local runs stop? | [Typed receiver construction and evidence](#typed-receiver-construction-and-evidence-2026-11-29). The packet ties the native grammar probe, blinded controller checks and fresh local outcomes to their recorded conditions. |
 | Can a checked receiver edit change which bodies the next request requires? | [General reasoning loop replays](#general-reasoning-loop-replays-2026-11-29). The model-free boards exercise state and execution evidence on the ordinary build path. |
 | Can the deterministic controller isolate a productive part of a mixed repair? | [Integer Container Level 4 record](../experiments/stateful-build-20261127/results/checked-transition-replay.json). The controller selects a proper subpatch from the archived proposal. An independent grader checks the selected output. |
@@ -25,6 +26,45 @@ Earlier [build](BUILD_2026_11_12.md), [learning](BUILD_LEARNING_2026_11_12.md),
 [inquiry](INQUIRY_PROGRESS.md) packets keep their recorded bases. The earlier forms
 of the current prose documents are also available in Git at `d0973f5`, for example
 with `git show d0973f5:docs/THESIS.md`.
+
+## Repeated-key coverage and candidate selection, 2026-11-30
+
+The installed receiver CLI checked three cases using the public briefs and
+supplied unittests from the `b7a322e` collection with hand-written starter
+implementations. TaskQueue delivered with two exact repeated-key outcomes
+checked. FeatureFlags passed its supplied test and returned a coverage
+gap for the duplicate-definition guard. The same source delivered after
+an explicit duplicate-definition history was added. These verdicts cover
+the finite histories and tests. Per-key effects still need a separate
+authorized observation.
+
+The selection reducer was run on the frozen original observations from
+DocStore L2 and Order Book. DocStore's first trial reached both public
+histories after constructor failure on the baseline. The matching absent
+document response in the incomplete history supplied no completed prefix.
+The two measured Order Book trials supplied no selection progress. One
+changed an exception into an incompatible return. The other produced the
+expected empty quote after a contradicted cancellation without completing
+the prefix. A substituted candidate digest was refused on each replay.
+The scripted ordinary build regression also checks that the next wire
+starts from the retained source and that a separate passing supplied test
+retains its own standing.
+
+Scripted public-build checks compare a repeated registration with the same
+outcomes under an unsupported archive guard. The latter remains open with its
+compatible outcomes intact. An exact `int` key cannot be supplied by `True`.
+A declared `status` read and both governed branches separate the guard for a
+typed key. A constructor regression loses a protected history even when a
+different history becomes ready. An unused opaque setup result can precede a
+complete prefix. The v3 packer reconstructs this result, associates it with
+the actual next request, and refuses a changed `preserved` field even when
+both native copies agree. The blinded question omits the new claim. An altered
+successor schema or basis drops the request link. A coverage expansion on the
+same selected source produces a valid request on the newly checked basis.
+In the ordinary ItemPool control, a listing-only edit matches the expected
+tail value after restoration fails. A restore-only edit completes the prefix
+and regresses the previously passing foreign-item refusal. Both edits leave
+the original source as the next writer's baseline.
 
 ## Receiver output relaxation, 2026-11-30
 

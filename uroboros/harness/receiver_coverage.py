@@ -36,6 +36,8 @@ state, not a partition of PARAM's argument domain. Exact adjacent public read
 and action specifications can represent the two return channels under a stated
 state projection. Otherwise this state reading stays language-bound and never
 requests a new argument-case witness.
+Repeated-key guards record exact two-call outcome specifications for the same
+bound key. A count or the action outcomes alone cannot establish per-key state.
 """
 
 from __future__ import annotations
@@ -43,6 +45,7 @@ from __future__ import annotations
 import ast
 import re
 from copy import deepcopy
+from itertools import pairwise
 
 from . import receiver_semantic, semantic_contract, state_contract
 
@@ -63,6 +66,15 @@ _GUARD = re.compile(rf"(?:If|When)\s+`?(?P<role>{_IDENT})`?\s+(?:is|==)\s+`?(?P<
 _GUARD_HEAD = re.compile(rf"(?:If|When)\s+`?({_IDENT})`?\s+(?:is\b|==)")
 _STATE_GUARD = re.compile(rf"(?:If|When)\s+`?(?P<role>{_IDENT})`?\s+is currently\s+`?(?P<value>{_SCALAR})`?,\s+(?P<law>.+)")
 _STATE_RETURNS = re.compile(rf"(?:.+\s+and\s+)?[Rr]eturn\s+`?({_SCALAR})`?;\s+else return\s+`?({_SCALAR})`?\.")
+_REPEATED_REFUSAL = re.compile(
+    rf"(?:If|When)\s+`?(?P<role>{_IDENT})`?\s+is already\s+(?P<state>[\w -]+),\s+"
+    rf"raise\s+`?(?P<exception>{_IDENT})`?\."
+    r"(?:\s+(?P<effect>(?:Store|Record|Add|Keep|Insert|Register|Archive) [^.]+)\.)?"
+)
+_REPEATED_REMOVAL = re.compile(
+    rf"(?:If|When)\s+`?(?P<role>{_IDENT})`?\s+is currently\s+(?P<state>[\w -]+),\s+"
+    r"remove it and return `?True`?;\s+(?:else|otherwise) return `?False`?\."
+)
 _STATE_PROJECTION = re.compile(
     r"Returns?\s+(?:the\s+)?(?:[\w]+(?:'s|’s)\s+)?(?:current\s+(?:[\w]+\s+)?)?(?:state|status)\b.*\."
 )
@@ -80,6 +92,7 @@ _SELECT = re.compile(r"(?:matches|selects|chooses|picks)\s+")
 _ORDER = re.compile(r"\b(?:first|last|FIFO|LIFO|tie[- ]break)\b")
 _LITERAL_RETURN = re.compile(rf"[Rr]eturns?\s+`?({_SCALAR})`?\.?")
 _SCALAR_SORTS = {type(None): "null", bool: "bool", int: "int", str: "str"}
+_KEY_SORTS = {**_SCALAR_SORTS, float: "float"}
 
 
 def _limit(code, **detail):
@@ -148,7 +161,7 @@ def _state_points(guard, histories, methods):
     paired, conflicts = {}, []
     for number, history in enumerate(histories):
         steps = history["steps"]
-        for point, (read, act) in enumerate(zip(steps, steps[1:])):
+        for point, (read, act) in enumerate(pairwise(steps)):
             if read["method"] != observer or act["method"] != method:
                 continue
             before, after = read.get("expect", {}), act.get("expect", {})
@@ -172,7 +185,167 @@ def _state_points(guard, histories, methods):
             for point in points], conflicts
 
 
-def _partitions(prose, signatures, methods):
+def _repeat_authority(method, matched):
+    """Recognize clauses whose actions explicitly put the named guard in play."""
+    state = matched["state"]
+    if "exception" not in matched.groupdict():
+        return "explicit_removal"
+    role = re.escape(matched["role"])
+    effect = matched["effect"] or ""
+    if state == "registered" and (method == "register" or re.fullmatch(rf"Register `?{role}`?", effect)):
+        return "registration_action"
+    if method == "define" and state == "defined" and re.fullmatch(rf"Store `?{role}`? default", effect):
+        return "definition_action"
+    if method == "enqueue" and state == "pending in the queue":
+        return "queue_entry_action"
+    return None
+
+
+def _repeat_key_type(method, role, header):
+    """Read the exact key annotation without loading the supplied module."""
+    args = state_contract._function(method, header).args
+    param = next(arg for arg in (*args.posonlyargs, *args.args, *args.kwonlyargs) if arg.arg == role)
+    annotation = param.annotation
+    if annotation is None:
+        return None
+    if isinstance(annotation, ast.Constant) and type(annotation.value) is str:
+        return annotation.value
+    return ast.unparse(annotation)
+
+
+def _repeat_guard(method, clause, source, matched, signatures, scoped, methods):
+    expectation = {"raises": matched["exception"]} if "exception" in matched.groupdict() else {"return": False}
+    role, state = matched["role"], matched["state"]
+    key_type = _repeat_key_type(method, role, signatures[method])
+    observers = {
+        name: [origin for text, origin in rows if _STATE_PROJECTION.fullmatch(text)]
+        for name, rows in scoped.items() if name != method and len(methods[name].parameters) == 2
+        and _formal(methods, name, role) and _repeat_key_type(name, role, signatures[name]) == key_type
+    }
+    return {
+        "id": "repeated_guard:" + semantic_contract._digest([method, role, state, expectation, source]),
+        "kind": "repeated_key_guard", "method": method, "parameter": role, "state": state,
+        "source": source, "commitment": clause, "second_outcome": expectation,
+        "authority": "supplied_prose", "scope": "exact_repeated_key_outcomes",
+        "effect_standing": "unestablished", "guard_standing": "unseparated",
+        "guard_basis": _repeat_authority(method, matched), "key_type": key_type,
+        "observer_sources": {name: origins for name, origins in observers.items() if origins},
+    }
+
+
+def _same_key(guard, first, second, first_signature, second_signature):
+    role = guard["parameter"]
+    left, right = (signature.bind(object(), *step["args"], **step["kwargs"]).arguments.get(role, ...)
+                   for signature, step in ((first_signature, first), (second_signature, second)))
+    sort = _KEY_SORTS.get(type(left))
+    if sort is None or type(left) is not type(right) or semantic_contract._wire(left) != semantic_contract._wire(right):
+        return None
+    if guard["key_type"] not in {None, sort if sort != "null" else "None"}:
+        return None
+    return {"key": left, "key_sort": sort}
+
+
+def _repeat_points(guard, histories, signature):
+    """Join consecutive public calls with a typed key and both stated outcomes."""
+    procedure, wanted = guard["method"], guard["second_outcome"]
+    for number, history in enumerate(histories):
+        steps = history["steps"]
+        for index, (first, second) in enumerate(pairwise(steps)):
+            if any(step["method"] != procedure or "expect" not in step for step in (first, second)):
+                continue
+            if semantic_contract._wire(second["expect"]) != semantic_contract._wire(wanted):
+                continue
+            start = first["expect"]
+            if "return" not in start or "return" in wanted and start["return"] is not True:
+                continue
+            key = _same_key(guard, first, second, signature, signature)
+            if key is None:
+                continue
+            yield {"history": number, "first": index, "point": index + 1, **key,
+                   "prefix": semantic_contract._digest(_prefix(history, index + 1)),
+                   "source": [first["source"], second["source"]]}
+
+
+def _separating_points(guard, histories, methods):
+    """Require exact positive and negative outcomes following a named per-key state read."""
+    observers, procedure, wanted = guard["observer_sources"], guard["method"], guard["second_outcome"]
+    if len(observers) != 1 or "raises" not in wanted:
+        return []
+    observer = next(iter(observers))
+    paired = {}
+    for number, history in enumerate(histories):
+        for index, (read, act) in enumerate(pairwise(history["steps"])):
+            if (read["method"], act["method"]) != (observer, procedure):
+                continue
+            state = read.get("expect", {}).get("return")
+            actual = act.get("expect", {})
+            if type(state) is not str:
+                continue
+            present = state == guard["state"]
+            if (present and actual != wanted) or (not present and "return" not in actual):
+                continue
+            key = _same_key(guard, read, act, methods[observer], methods[procedure])
+            if key is None:
+                continue
+            item = {"history": number, "first": index, "point": index + 1, **key,
+                    "state": state, "branch": "positive" if present else "negative",
+                    "prefix": semantic_contract._digest(_prefix(history, index + 1)),
+                    "source": [read["source"], act["source"], *observers[observer]]}
+            paired.setdefault(semantic_contract._wire(key), []).append(item)
+    return [item for points in paired.values() if {p["branch"] for p in points} == {"positive", "negative"}
+            for item in points]
+
+
+def _repeated_standing(guard, witnesses, checked, separating, separated):
+    if guard["key_type"] not in {None, "str", "int", "bool", "float", "None"}:
+        return "key_type_open", "resolve_declared_key_type"
+    if separated:
+        return "checked", "retain_separating_witness"
+    if separating:
+        return "unavailable", "inspect_selected_measurement"
+    if guard["guard_basis"] is None:
+        return "guard_open", "supply_guard_relation_or_separating_history"
+    if checked:
+        return "checked", "retain_finite_witness"
+    if witnesses:
+        return "unavailable", "inspect_selected_measurement"
+    return "observation_gap", "supply_authorized_same_receiver_outcomes"
+
+
+def checked_repeated_guards(coverage, histories, signatures, completed):
+    """Relate authorized finite witnesses to their checked current-source checkpoints."""
+    output = []
+    for guard in coverage["obligations"]:
+        if guard["kind"] != "repeated_key_guard":
+            continue
+        methods = {name: state_contract._signature(name, signatures[name])
+                   for name in (guard["method"], *guard["observer_sources"])}
+        signature = methods[guard["method"]]
+        witnesses = list(_repeat_points(guard, histories, signature))
+        separating = _separating_points(guard, histories, methods)
+        checked = [w for w in witnesses
+                   if {f"history:{w['history']}:{w[point]}" for point in ("first", "point")} <= completed]
+        contrast = [w for w in separating
+                    if {f"history:{w['history']}:{w[point]}" for point in ("first", "point")} <= completed]
+        separated = any({w["branch"] for w in contrast if _same_key_witness(w, point)} == {"positive", "negative"}
+                        for point in contrast)
+        standing, action = _repeated_standing(guard, witnesses, checked, separating, separated)
+        output.append({
+            "obligation": guard["id"], "source": guard["source"], "scope": guard["scope"],
+            "effect_standing": guard["effect_standing"], "guard_standing": "separated" if separated else "unseparated",
+            "guard_basis": guard["guard_basis"], "key_type": guard["key_type"],
+            "separating_witnesses": separating, "checked_separating_witnesses": contrast,
+            "witnesses": witnesses, "checked": checked, "standing": standing, "next_action": action,
+        })
+    return output
+
+
+def _same_key_witness(first, second):
+    return (first["key_sort"] == second["key_sort"]
+            and semantic_contract._wire(first["key"]) == semantic_contract._wire(second["key"]))
+
+
+def _partitions(prose, signatures, methods, *, repeated_guards):
     scoped, projections = {}, {}
     for method, text, source in _source_rows(prose, signatures):
         if method is None or method.startswith("_"):
@@ -188,7 +361,10 @@ def _partitions(prose, signatures, methods):
         for text, source in rows:
             if found := _DOMAIN.match(text):
                 domains.setdefault(found["role"], []).append((_literal(found["values"]), source))
-            if (state := _STATE_GUARD.fullmatch(text)) and _formal(methods, method, state["role"]):
+            if (repeated_guards and (repeated := _REPEATED_REFUSAL.fullmatch(text) or _REPEATED_REMOVAL.fullmatch(text))
+                    and _formal(methods, method, repeated["role"])):
+                obligations.append(_repeat_guard(method, text, source, repeated, signatures, scoped, methods))
+            elif (state := _STATE_GUARD.fullmatch(text)) and _formal(methods, method, state["role"]):
                 obligations.append(_state_guard(method, state, source, scoped, methods))
             elif found := _GUARD.fullmatch(text):
                 try:
@@ -435,7 +611,7 @@ class _Bound(ValueError):
     pass
 
 
-def prepare(prose, signatures, semantics, *, derived=None):
+def prepare(prose, signatures, semantics, *, derived=None, repeated_guards=True):
     """Return a detached finite coverage receipt. Never take implementation/test results."""
     out = {"code": OPEN, "scope": "finite_public_receiver_specifications", "obligations": [],
            "limits": [_limit("unrepresented_behavior", standing="open") ]}
@@ -461,10 +637,21 @@ def prepare(prose, signatures, semantics, *, derived=None):
         planned = _planned(derived, semantics, histories, methods, signatures)
         basis = semantic_contract._digest([prose, signatures, histories, planned])
         out["basis"] = basis
-        commitments, limits = _partitions(prose, signatures, methods)
+        commitments, limits = _partitions(prose, signatures, methods, repeated_guards=repeated_guards)
         out["limits"].extend(limits)
         points = _literal_points(histories)
         out["obligations"] = [*commitments, *points]
+        for guard in (c for c in commitments if c["kind"] == "repeated_key_guard"):
+            witnesses = list(_repeat_points(guard, histories, methods[guard["method"]]))
+            separating = _separating_points(guard, histories, methods)
+            standing, action = _repeated_standing(guard, witnesses, [], separating, False)
+            guard.update(standing="represented" if standing == "unavailable" else standing,
+                         witnesses=witnesses, separating_witnesses=separating)
+            if standing != "unavailable":
+                out["limits"].append(_limit(
+                    "repeated_key_history_missing" if standing == "observation_gap" else "repeated_key_" + standing,
+                    standing="open", source=guard["source"], remedy=action,
+                ))
         cases = [case for case in commitments if case["kind"] == "partition_case"]
         state_conflict = False
         for guard in (c for c in commitments if c["kind"] == "current_state_guard"):

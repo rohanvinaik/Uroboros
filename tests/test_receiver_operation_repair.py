@@ -158,14 +158,20 @@ def test_v3_links_only_the_verified_obstruction_and_issued_request(checked_trial
     assert before["cut"] == "recorded_request"
 
     second = raw / "run" / "attempt_02"
+    (second / "reply.txt").write_text("future reply")
+    assert pack("future")[0] == before
+
     decision, build_path = second / "decision.json", raw / "run" / "build.json"
-    changed_decision, changed_build = json.loads(decision.read_text()), json.loads(build_path.read_text())
+    decision_bytes, build_bytes = decision.read_bytes(), build_path.read_bytes()
+    changed_decision, changed_build = json.loads(decision_bytes), json.loads(build_bytes)
     changed_decision["transition"]["code"] = "interface:probe_mixed"
     changed_build["attempts"][1]["transition"]["code"] = "interface:probe_mixed"
     decision.write_text(json.dumps(changed_decision))
     build_path.write_text(json.dumps(changed_build))
-    (second / "reply.txt").write_text("future reply")
-    assert pack("future")[0] == before
+    with pytest.raises(ValueError, match="receiver progress differs from the checked observations"):
+        pack("different-transition")
+    decision.write_bytes(decision_bytes)
+    build_path.write_bytes(build_bytes)
 
     request = second / "request.json"
     changed_request = json.loads(request.read_text())
@@ -180,6 +186,5 @@ def test_v3_links_only_the_verified_obstruction_and_issued_request(checked_trial
     changed_trial = json.loads(trial.read_text())
     changed_trial["receiver_execution"]["observer_sha256"] = {}
     trial.write_text(json.dumps(changed_trial))
-    bad_before, bad_after = pack("different-observer")
-    assert "obstruction_observation" not in bad_after and "next_request" not in bad_after
-    assert "construction_warrant" not in bad_before
+    with pytest.raises(ValueError, match="unbound receiver progress sources"):
+        pack("different-observer")

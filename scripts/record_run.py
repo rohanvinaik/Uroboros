@@ -305,6 +305,7 @@ def _iterations(raw, files, directories, case, *, legacy=False, semantic=None):
 
     receiver_scopes = set()
     semantic_receiver_scopes = set()
+    progress_receiver_scopes = set()
     semantic_measurements = defaultdict(list)
     decisions = {}
     retained = {}
@@ -315,7 +316,7 @@ def _iterations(raw, files, directories, case, *, legacy=False, semantic=None):
             semantic is not None
             and name not in excluded
             and path.name == "observations.json"
-            and re.fullmatch(r"semantic_observations_[0-9]+", folder.name)
+            and re.fullmatch(r"coverage|ranked_repair_[0-9]+|semantic_observations_[0-9]+", folder.name)
             and producer(folder.parent)
         ):
             semantic_measurements[folder.parent].append(folder)
@@ -331,6 +332,8 @@ def _iterations(raw, files, directories, case, *, legacy=False, semantic=None):
             if not isinstance(data, dict):
                 raise ValueError(f"invalid build receipt: {path}")
             if "attempts" in data:
+                if semantic is not None and "receiver_progress_policy" in data:
+                    progress_receiver_scopes.add(folder)
                 receiver_scopes.add(folder)
                 seen = set()
                 for i, row in enumerate(_list(data["attempts"], path)):
@@ -516,7 +519,8 @@ def _iterations(raw, files, directories, case, *, legacy=False, semantic=None):
         matches = [
             path
             for path in semantic_measurements.get(scope, ())
-            if matches_observation(path, observation_id)
+            if (scope in progress_receiver_scopes or path.name.startswith("semantic_observations_"))
+            and matches_observation(path, observation_id)
             and measurement_source(path, source_hash, strict=True) is not None
         ]
         return matches[0] if len(matches) == 1 else nominal
@@ -586,6 +590,8 @@ def _iterations(raw, files, directories, case, *, legacy=False, semantic=None):
                     or _ordinal(data.get("number"), decision) != n
                 ):
                     raise ValueError(f"attempt identity differs: {decision}")
+                if folder.parent in progress_receiver_scopes and entry.get("receiver_progress") != data.get("receiver_progress"):
+                    raise ValueError(f"conflicting progress receipts: {decision}")
                 for k in (
                     ("baseline", "candidate", "selected")
                     if legacy
@@ -618,6 +624,7 @@ def _iterations(raw, files, directories, case, *, legacy=False, semantic=None):
             proof = entry.get("transition")
             strict_baseline = semantic is not None and (
                 folder.parent in semantic_receiver_scopes or "semantic_request" in entry
+                or folder.parent in progress_receiver_scopes and "transition" in entry
             )
             observation_id = (
                 proof.get("baseline_observation")
@@ -626,6 +633,11 @@ def _iterations(raw, files, directories, case, *, legacy=False, semantic=None):
             )
             if strict_baseline:
                 prior = semantic_parent(folder.parent, prior, baseline, observation_id)
+            if folder.parent in progress_receiver_scopes and "behavioral_incumbent" in entry and n > 1:
+                trial = decisions.get((folder.parent, n - 1), {}).get("prerequisite_trial", {})
+                previous_candidate = folder.parent / f"attempt_{n - 1:02d}" / "candidate"
+                if trial.get("after") == baseline and matches_observation(previous_candidate, observation_id):
+                    prior = previous_candidate
             bound_measurement(
                 ev, "baseline", prior, baseline,
                 observation_id=observation_id, strict=strict_baseline,

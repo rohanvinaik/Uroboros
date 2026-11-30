@@ -79,6 +79,27 @@ propose a frame and obtain an independent review. The specification must
 establish what is fixed, what the writer can vary and how checked results will
 distinguish those choices. The output bears the exact evidence for its standing.
 
+#### Receiver evidence and selection, 2026-11-30
+
+Join a stated repeated-key guard to exact same-receiver public histories at the
+declared key type. Two action outcomes can be compatible with several guards.
+Require a source-linked relation between the stated action and guard to seat
+that finite evidence, or two checked branches with a declared per-key state read
+to separate the guard itself. Any remaining ambiguity carries its original
+source and the compatible outcomes. Track the effect on per-key state as a
+separate obligation.
+
+Compare gains and losses across all completed authored prefixes, standalone
+test verdicts, and reached constructor boundaries. Apply preservation to the
+writer candidate, proper subpatch and checked delivery. A successful call with
+an unused opaque result establishes execution. Value and capture claims require
+their own observations. Keep later raw outcomes even when a failed earlier
+expectation leaves their prefix incomplete. A separate proof or controlled
+contrast supplies causal standing. Preserve the policy, exact observation basis
+and checked selection in the v3 outcome. Link the successor only after checking
+the issued schema, retained source and same behavior basis. Record coverage
+remeasurement on its expanded basis.
+
 #### Receiver output allowance, 2026-11-30
 
 Size each AST form from the declared work, its measured receiver scope and the

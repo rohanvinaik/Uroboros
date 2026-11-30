@@ -343,7 +343,8 @@
               "lowering", "observation", "coverage", "question_action", "checked_action", "subsequent_action",
               "refusal", "entering_source", "candidate_source", "test_source",
               "authority", "reviewed_witnesses", "reviewed_checks", "observer",
-              "admitted_probe", "blocked_prefix", "prior_observation", "next_request"
+              "admitted_probe", "blocked_prefix", "prior_observation", "next_request",
+              "receiver_progress", "checked_repeated_guards"
             ]
           },
           "additionalProperties": {
@@ -390,7 +391,7 @@
         },
         "evidence": {
           "type": "object",
-          "description": "Native evidence references grouped by role. In v3, a blocked semantic_remaining.json plan uses a semantic_question iteration numbered 0 in its measurement directory, without implying the dependent probe ran. A receiver construction refusal and construction_move carry form evidence. receiver_reasoning records the scoped supported claims and their eligible alternatives. reasoning_observation references the exact supporting runtime rows. construction_warrant and wire_construction identify evidence and constraints available to the issued typed request, including an expression slot, required bodies, or rejected AST exclusions where applicable. A next_request reference denotes an attested issued wire. A ranked_repair_NN receipt uses a semantic_question iteration numbered 1 in its own directory: plan references the compiler warrant, checked_action references its transition, and no writer request or reply is implied. In a reviewed recipe question, grounding refers only to the selected compiled recipe witness, not to the model call or runtime result. Missing references have no vote. A recorded empty result retains a reference to its empty value.",
+          "description": "Native evidence references grouped by role. In v3, a blocked semantic_remaining.json plan uses a semantic_question iteration numbered 0 in its measurement directory, without implying the dependent probe ran. A receiver construction refusal and construction_move carry form evidence. receiver_reasoning records the scoped supported claims and their eligible alternatives. reasoning_observation references the exact supporting runtime rows. construction_warrant and wire_construction identify evidence and constraints available to the issued typed request, including an expression slot, required bodies, or rejected AST exclusions where applicable. A next_request reference denotes an attested issued wire. Versioned receiver_progress and receiver_probe_progress are recomputed from exact native executions and occur on the outcome side. receiver_progress_next_request links the retained source to a checked successor wire on the same behavior basis. checked_repeated_guards refers to checked finite key outcomes and any separating public state readings on the selected source. A ranked_repair_NN receipt uses a semantic_question iteration numbered 1 in its own directory: plan references the compiler warrant, checked_action references its transition, and no writer request or reply is implied. In a reviewed recipe question, grounding refers only to the selected compiled recipe witness, not to the model call or runtime result. Missing references have no vote. A recorded empty result retains a reference to its empty value.",
           "additionalProperties": {
             "type": "array",
             "items": {

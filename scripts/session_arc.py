@@ -77,6 +77,10 @@ def _receiver(row, evidence, files):
     episode["writer_proposal_selected"] = row.get("selected")
     if row.get("transition"):
         episode["comparison"] = _comparison(row["transition"])
+    if "receiver_progress" in evidence:
+        episode["selection_progress"] = evidence["receiver_progress"][0]
+    if "receiver_probe_progress" in evidence:
+        episode["subpatch_progress"] = evidence["receiver_probe_progress"]
     if "experiment" in row:
         exp = row["experiment"]
         episode["experiment"] = {
@@ -197,6 +201,8 @@ def project(raw, case, files, events):
                 "contract": "contract",
                 "observation": "implementation_measurement",
                 "comparison": "retained_learning",
+                "receiver_progress": "retained_learning",
+                "receiver_probe_progress": "retained_learning",
                 "selection": "inquiry",
                 "feedback": "inquiry",
                 "budget": "model_effort",
@@ -257,6 +263,9 @@ def project(raw, case, files, events):
         successor = by_id.get(step["next_in_scope"])
         incumbent = step.get("incumbent_after")
         if successor and incumbent and successor.get("baseline") == incumbent["sha256"]:
+            evidence = by_event[step["event"]]["evidence"]
+            if "receiver_progress" in evidence and "receiver_progress_next_request" not in evidence:
+                continue
             step["next_baseline_match"] = {
                 "event": successor["event"],
                 "sha256": incumbent["sha256"],

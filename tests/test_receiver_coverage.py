@@ -11,14 +11,17 @@ from uroboros.harness import (
     contract,
     detective,
     model,
-    receiver_coverage as coverage,
     receiver_inquiry,
     receiver_semantic,
-    receiver_semantic_authoring as authoring,
     semantic_questions,
     state_contract,
 )
-
+from uroboros.harness import (
+    receiver_coverage as coverage,
+)
+from uroboros.harness import (
+    receiver_semantic_authoring as authoring,
+)
 
 # Use the real annotated heading register, including a positional-only role.
 PROSE = '''- actuate(self, route, /) -> bool:
@@ -237,6 +240,117 @@ def test_a_typed_state_projection_action_conflict_is_not_a_language_gap():
     [guard] = [row for row in result["obligations"] if row["kind"] == "current_state_guard"]
     assert guard["standing"] == "conflict" and guard["conflicts"][0]["branch"] == "negative"
     assert "review_needed" not in result and "prepared" not in result
+
+
+@pytest.mark.parametrize(("first", "second", "standing"), [
+    ('"job"', '"job"', "represented"),
+    ('"job"', '"other"', "observation_gap"),
+    ("1", "True", "observation_gap"),
+])
+def test_repeated_guard_uses_the_same_exact_key_and_never_infers_membership_from_count(first, second, standing):
+    prose = f"""- reserve(self, ticket, value) -> None:
+  If ticket is already registered, raise ValueError. Register ticket.
+- size(self) -> int:
+  Return the current number of tickets.
+
+reserve({first}, 2) returns None
+reserve({second}, 3) raises ValueError
+size() returns 1
+"""
+    result = _prepare(prose, {"reserve": "def reserve(self, ticket, value) -> None:",
+                              "size": "def size(self) -> int:"})
+    [guard] = [row for row in result["obligations"] if row["kind"] == "repeated_key_guard"]
+    assert guard["standing"] == standing
+    assert guard["effect_standing"] == "unestablished"
+    assert all(witness["point"] == 1 for witness in guard["witnesses"])
+
+
+def test_repeated_key_coverage_requires_the_current_complete_outcomes_not_a_total():
+    prose = """- remove(self, key) -> bool:
+  If key is currently present, remove it and return True; otherwise return False.
+- size(self) -> int:
+  Return the current number of keys.
+
+remove("x") returns True
+remove("x") returns False
+size() returns 0
+"""
+    signatures = {"remove": "def remove(self, key) -> bool:", "size": "def size(self) -> int:"}
+    semantics = state_contract.derive(prose, signatures)
+    result = coverage.prepare(prose, signatures, semantics)
+    [raw] = [row for row in result["obligations"] if row["kind"] == "repeated_key_guard"]
+    assert raw["standing"] == "represented"
+    for completed, standing in [
+        ({"history:0:2"}, "unavailable"),
+        ({"history:0:0"}, "unavailable"),
+        ({"history:0:0", "history:0:1"}, "checked"),
+    ]:
+        [checked] = coverage.checked_repeated_guards(result, semantics["histories"], signatures, completed)
+        assert checked["standing"] == standing
+        assert checked["effect_standing"] == "unestablished"
+
+
+@pytest.mark.parametrize(("annotation", "key", "state", "contrast", "standing"), [
+    ("str", '"x"', "registered", False, "checked"),
+    ("str", '"x"', "archived", False, "guard_open"),
+    ("int", "True", "registered", False, "observation_gap"),
+    ("int", "1", "registered", False, "checked"),
+    ("bool", "True", "registered", False, "checked"),
+    ("str", '"x"', "registered", True, "checked"),
+])
+def test_public_build_distinguishes_repeated_outcomes_from_observed_guard(
+    tmp_path, monkeypatch, annotation, key, state, contrast, standing,
+):
+    if detective.sandbox_state() != "sandboxed":
+        pytest.skip("requires the candidate sandbox")
+    prose = f'''- add(self, key: {annotation}) -> None:
+  If key is already {state}, raise ValueError. Register key.
+- status(self, key: {annotation}) -> str:
+  Returns the current status.
+
+add({key}) returns None
+add({key}) raises ValueError
+'''
+    if contrast:
+        prose += f'''
+status({key}) returns "new"
+add({key}) returns None
+status({key}) returns "registered"
+add({key}) raises ValueError
+'''
+    brief = tmp_path / "brief.txt"
+    brief.write_text(prose)
+    source = tmp_path / "registry.py"
+    source.write_text(f'''class Registry:
+    def __init__(self):
+        self.items = set()
+
+    def add(self, key: {annotation}) -> None:
+        if key in self.items:
+            raise ValueError
+        self.items.add(key)
+
+    def status(self, key: {annotation}) -> str:
+        return "registered" if key in self.items else "new"
+''')
+
+    def unexpected(*_):
+        pytest.fail("the supplied histories already pass")
+
+    monkeypatch.setattr(model, "chat", unexpected)
+    out = tmp_path / "run"
+    status = contract.main(["--model", "qwen3.5-4b", "build", str(brief), "--path", source.name,
+                            "--interface", str(source), "--out", str(out)])
+    assert status == int(standing != "checked")
+    delivery = json.loads((out / "receiver_coverage_checked.json").read_text())
+    [guard] = delivery["repeated_key_guards"]
+    assert guard["standing"] == standing
+    assert guard["guard_standing"] == ("separated" if contrast else "unseparated")
+    assert guard["effect_standing"] == "unestablished"
+    assert bool(guard["checked"]) is (standing != "observation_gap")
+    if standing == "guard_open":
+        assert guard["source"]["text"].strip().startswith("If key is already archived")
+        assert guard["next_action"] == "supply_guard_relation_or_separating_history"
 
 
 def _wire_call(method, source_lines, *args, **fields):
