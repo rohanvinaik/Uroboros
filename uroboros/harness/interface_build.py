@@ -2285,6 +2285,11 @@ def _run(folder, result, model_key, chat, attempts, python, *, archival, wire_ve
         }
         patch = (interface_calls.decode_archive(frame, start, raw, construction, basis=frozen) if archival else
                  interface_calls.decode(frame, start, raw, wire_plan, basis=frozen))
+        if enabled and wire_plan is not None and patch["code"] == "construction:statement_role":
+            recovered = receiver_ast.recover_inline(frame, start, raw, wire_plan, basis=frozen, refusal=patch)
+            if recovered is not None:
+                patch, normalized, entry["inline_normalization"] = recovered
+                (directory / "normalized_reply.json").write_text(normalized)
         if wire_plan is not None and patch["outcome"] != "written":
             schema_digest = receiver_ast.schema_sha256(wire_plan["schema"])
             refusal = {k: v for k, v in patch.items() if k not in {"outcome", "source"}}

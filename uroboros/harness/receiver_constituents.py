@@ -245,3 +245,23 @@ def encode_statement(node):
     if getattr(node, "orelse", None):
         value["else"] = list(map(encode_statement, node.orelse))
     return value
+
+
+def inline_statement(text, path):
+    """Recover one physical-line if, while, for or with from a refused line cell."""
+    try:
+        text = cells._leaf(text, path, "inline compound")
+        tree = ast.parse(text, type_comments=True)
+        if len(tree.body) != 1 or tree.type_ignores:
+            return None
+        node = tree.body[0]
+        if type(node) not in {ast.If, ast.While, ast.For, ast.With} or len(node.body) != 1:
+            return None
+        if node.body[0].lineno != node.lineno or getattr(node, "orelse", None):
+            return None
+        encoded = encode_statement(node)
+        restored, = suite([encoded], path)
+        exact = ast.dump(node)
+        return (encoded, exact) if ast.dump(restored) == exact else None
+    except (cells.Refusal, SyntaxError, TypeError, ValueError, RecursionError):
+        return None

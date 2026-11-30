@@ -608,6 +608,94 @@ def test_v5_misplaced_loop_redirects_the_actual_next_writer_request(tmp_path, mo
     assert json.dumps(remedy) in wires[1]["messages"][-1]["content"]
 
 
+@pytest.mark.parametrize(("text", "selector"), [
+    ("if True: return 'a:b;#'", "if"),
+    ("while True: return 'a:b;#'", "while"),
+    ("for item in ('a:b;#',): return item", "for"),
+    ("with acquire() as handle: return handle", "with"),
+])
+def test_equivalent_inline_statement_reuses_the_exact_structural_gate(text, selector):
+    frame = {"source": SOURCE, "starter": SOURCE, "module": None}
+    plan = receiver_ast.plan(frame, SOURCE, None, "basis")
+    raw = json.dumps(_body("read", {"line": text}))
+    original = receiver_ast.decode(frame, SOURCE, raw, plan, basis="basis")
+    assert original["code"] == "construction:statement_role"
+    patch, normalized, receipt = receiver_ast.recover_inline(frame, SOURCE, raw, plan, basis="basis")
+    assert patch == receiver_ast.decode(frame, SOURCE, normalized, plan, basis="basis")
+    assert patch["outcome"] == "written"
+    [form] = json.loads(normalized)["bodies"]["read"]
+    assert selector in form and set(form) == {selector, "body"}
+    method = ast.parse(patch["source"]).body[0].body[0]
+    assert ast.dump(method.body[0]) == ast.dump(ast.parse(text).body[0])
+    assert receipt["original_refusal"] == original
+    assert receiver_ast.recover_inline(frame, SOURCE, raw, plan, basis="stale") is None
+
+
+@pytest.mark.parametrize("statement", [
+    {"line": "if True: return 1; return 2"},
+    {"line": "if True: return 1 # comment"},
+    {"line": "if True:\n    return 1"},
+    {"line": "if True: import math"},
+    {"line": "def wrong(): return 1"},
+    {"if": "if True: return 'new'", "body": [_return("wrong")]},
+    "if True: return 'new'",
+])
+def test_inline_recovery_does_not_steal_other_grammar_roles(statement):
+    frame = {"source": SOURCE, "starter": SOURCE, "module": None}
+    plan = receiver_ast.plan(frame, SOURCE, None, "basis")
+    raw = json.dumps(_body("read", statement))
+    assert receiver_ast.recover_inline(frame, SOURCE, raw, plan, basis="basis") is None
+
+
+def test_current_v5_recovers_multiple_inline_cells_and_verifies_both_replies(tmp_path, monkeypatch):
+    raw = _body("read", {"line": "if False: return 'bad'"}, {"if": "True", "body": [
+        {"line": "for token in ('new',): return token"},
+    ]})
+    wire_reply = json.dumps(raw, indent=2).replace("\n", "\r\n")
+    capture = tmp_path / "raw"
+    run, result, wires = _cli(capture, monkeypatch, SOURCE, PROSE, iter([(wire_reply, {})]), 1)
+    assert result["outcome"] == "checked_histories" and len(wires) == 1, result["residuals"]
+    [attempt] = result["attempts"]
+    assert attempt["selected"]
+    normalization = attempt["inline_normalization"]
+    assert [row["path"] for row in normalization["changes"]] == ["$.bodies.read[0].line", "$.bodies.read[1].body[0].line"]
+    attempt_dir = run / "attempt_01"
+    assert _read(attempt_dir / "reply.txt") == raw
+    assert (attempt_dir / "reply.txt").read_bytes() == wire_reply.encode()
+    assert _holds(_read(attempt_dir / "normalized_reply.json"), wires[0]["format"]) == ""
+
+    case = tmp_path / "case.json"
+    case.write_text(json.dumps({
+        "run_id": "inline-recovery", "project_id": "Uroboros", "family_id": "receiver",
+        "split": "development", "mode": "replay", "entrypoint": "build", "execution_roots": ["run"],
+        "inputs": ["brief.txt", "meter.py"], "provenance": "run/brief.json",
+    }))
+    bundle = tmp_path / "bundle"
+    record = record_run.pack(capture, case, bundle)
+    assert record_run.verify(bundle) == record
+    event = "run:receiver_attempt:1"
+    before = session_arc.question(bundle, record, event)
+    after = session_arc.outcome(bundle, record, event)["answers"]
+    assert "inline_normalization" not in before
+    assert after["inline_normalization"][0]["value"] == normalization
+    assert after["normalized_reply"][0]["value"] == _read(attempt_dir / "normalized_reply.json")
+    (attempt_dir / "normalized_reply.json").write_text(json.dumps(_body("read", _return("forged"))))
+    with pytest.raises(ValueError, match="Unbound inline normalization"):
+        record_run.pack(capture, case, tmp_path / "tampered")
+
+
+def test_inline_form_cannot_clear_an_ast_no_op_or_open_an_archived_version():
+    source = SOURCE.replace("def read(self) -> str: return 'old'", "def read(self) -> str:\n        if True: return 'old'")
+    frame = {"source": source, "starter": source, "module": None}
+    raw = json.dumps(_body("read", {"line": "if True: return 'old'"}))
+    current = receiver_ast.plan(frame, source, None, "basis")
+    patch, _, _ = receiver_ast.recover_inline(frame, source, raw, current, basis="basis")
+    assert patch["code"] == "construction:no_op"
+    for version in receiver_ast.ARCHIVED_VERSIONS:
+        archived = receiver_ast.plan(frame, source, None, "basis", version=version)
+        assert receiver_ast.recover_inline(frame, source, raw, archived, basis="basis") is None
+
+
 def test_archived_ast_constructor_stays_on_its_versioned_wire():
     frame = {"source": SOURCE, "starter": SOURCE, "module": None}
     old = receiver_ast.plan(frame, SOURCE, None, "basis", version=receiver_ast.ARCHIVED_VERSION)

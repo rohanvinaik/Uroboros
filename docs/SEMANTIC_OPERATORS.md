@@ -340,6 +340,14 @@ The [case specification](THEORY_OF_THE_CASE_INTENT_AND_COMMUNICATION.md#build-sp
 defines what the initial construction and successor repair must communicate.
 The [engineering contract](PROFESSIONAL_CODING.md) defines change verification.
 
+A current v5 statement-role refusal can license a compiler-only conversion
+within an existing method-body suite. A single physical-line compound with
+one admitted simple child is re-encoded in the typed suite and compared by
+exact AST. The conversion supplies construction evidence. Scope, imports,
+declarations, rejected realizations, selection and runtime remain governed
+by their ordinary checks. The v3 outcome binds both forms to the issued wire
+and incumbent. Historical strict decoding retains its original behavior.
+
 ### Next-move rules
 
 | Checked state or transition | Controller move |

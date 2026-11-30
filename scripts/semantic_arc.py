@@ -1048,7 +1048,37 @@ class _Index:
         basis = wire["behavior_basis"]
         plan = receiver_ast.plan(frame, issued[2], {**route, "behavior_basis": basis} if route else None,
                                  basis, exclusions=wire.get("exclusions", []), version=self.typed_version(wire))
+        if "inline_normalization" in row:
+            raw = (self.raw / reply).read_bytes().decode("utf-8")
+            result = receiver_ast.recover_inline(frame, issued[2], raw, plan, basis=basis)
+            normalized = reply.with_name("normalized_reply.json")
+            if (result is None or normalized not in self.files or not _same(row["inline_normalization"], result[2])
+                    or (self.raw / normalized).read_bytes().decode("utf-8") != result[1]):
+                return None
+            return result[0]
         return receiver_ast.decode(frame, issued[2], (self.raw / reply).read_text(), plan, basis=basis)
+
+    def verify_inline_attempt(self, scope, event, path, base, row):
+        """Check both normalization copies against the actual original and normalized replies."""
+        build = self.object(scope / "build.json") or {}
+        summary = next((item for item in build.get("attempts", ()) if item.get("number") == event["ordinal"]), {})
+        native, combined = row.get("inline_normalization"), summary.get("inline_normalization")
+        directory = scope / f"attempt_{event['ordinal']:02d}"
+        normalized = directory / "normalized_reply.json"
+        if native is None and combined is None and normalized not in self.files:
+            return
+        patch = self.typed_receiver_reply(scope, event, row)
+        if not (native is not None and _same(native, combined) and patch is not None):
+            raise ValueError(f"Unbound inline normalization: {path}")
+        if patch["outcome"] == "written":
+            source = directory / "candidate" / build["original"]["path"]
+            digest = hashlib.sha256(patch["source"].encode()).hexdigest()
+            if row.get("candidate") != digest or not self.matches(source, digest):
+                raise ValueError(f"Inline normalization differs from the observed candidate: {path}")
+        elif row.get("code") != patch["code"] or row.get("behavioral_observation", ...) is not None:
+            raise ValueError(f"Inline normalization differs from the checked refusal: {path}")
+        event["evidence"]["inline_normalization"] = [_ref(path, base + "/inline_normalization")]
+        event["evidence"]["normalized_reply"] = [_ref(normalized)]
 
     def typed_sources(self, scope, leaf, digest):
         for path in self.files:
@@ -1985,6 +2015,7 @@ class _Index:
             self.checked_reasoning(scope, event, events, path, base, row)
             self.check_progress_attempt(scope, event, events, path, base, row)
             self.checked_opening_attempt(scope, event, path, base, row, issued)
+            self.verify_inline_attempt(scope, event, path, base, row)
             if (isinstance(warrant, dict)
                     and warrant.get("type") in {"fixed_signature_cells", "checked_binding_prerequisite"}
                     and row.get("baseline") == construction.get("source_sha256")

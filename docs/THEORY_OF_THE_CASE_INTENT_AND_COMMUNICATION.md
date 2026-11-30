@@ -382,6 +382,19 @@ a refused source mapping, a partial guard, and a stale observation control.
 The exact-tree gate and the 51-case sanity check follow the blinded variation.
 Cost and coverage outside the declared finite observation bounds remain open.
 
+### Recover an equivalent inline statement, 2026-11-30
+
+On the ordinary current v5 construction path, a checked statement-role
+refusal can open one compiler normalization of the received reply. Parse a
+single unindented compound in a statement cell. Admit the normalization when
+the compiler can express its one simple child in the existing typed suite
+and re-lower it to the identical canonical AST. Continue through the actual
+body, scope, import, declaration and checked exclusion gates. Keep the raw
+reply, exact normalized form, source, schema, and refusal. Record any repair
+outcome on its ordinary observation basis. Replay historical requests under
+their recorded policy. Verify the ordinary CLI, rejected ambiguous forms,
+and archive reconstruction without a live model.
+
 ### Build order and acceptance
 
 1. Compile the authorized intent at the appropriate public entry point. Verify

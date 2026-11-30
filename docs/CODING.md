@@ -391,4 +391,13 @@ On a supplied-class build, open `RUN/specification_complexity.json` to see the f
 
 Each `attempt_*/budget.json` records the model, reply form, actual schema and its cost, measured complexity, output allowance, context window and HTTP deadline. The AST form uses the profile's uncalibrated allowance, with its configured floor and headroom, rather than estimates from text replies. `--interface-attempts` bounds completed replies. Incomplete replies use a separate bounded wire allowance, and a length stop can raise the allowance for the same construction. A scoped single-method construction gets the complexity for the histories that exercise that method and its downstream effects.
 
+Current v5 builds can recover an equivalent inline `if`, `while`, `for`, or
+`with` from a method-body line cell after a checked statement-role refusal.
+The form must be one physical line with one simple child. The compiler
+encodes the header and suite in existing statement cells, verifies an exact
+AST round trip, then runs its ordinary gates. Read `reply.txt` for the
+received bytes, `normalized_reply.json` for the reissued form, and
+`inline_normalization` in the decision for both identities. The v3 outcome
+shows the normalization and the subsequent checked disposition.
+
 On an executed failure, the source directory's `repair_guidance.json` records type, lint and receiver evidence used in repair. `ty` and Ruff each report whether they found a problem, completed cleanly, or could not measure the source. The public trace decides whether a proposed correction restores behavior. A malformed fill or AST no-op produces no observation; its checked refusal can change or narrow the next request and survives transport-only retries. Consult `decision.json`, `request.json` and `reply.txt` to see what changed on that call.

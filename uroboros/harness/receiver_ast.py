@@ -31,6 +31,8 @@ OPCODE_VERSION = 4
 LEAF_VERSION = 3
 ARCHIVED_VERSION = 2
 ARCHIVED_VERSIONS = (ARCHIVED_VERSION, LEAF_VERSION, OPCODE_VERSION)
+INLINE_POLICY = "receiver_inline_compound/1"
+_CELL_PATH = re.compile(r"\.([^.[\]]+)|\[([0-9]+)\]")
 
 
 def _sha(text):
@@ -739,3 +741,62 @@ def decode(frame, source, raw, plan, *, basis):
         return {**error.receipt, "proposal_sha256": proposal}
     except (KeyError, TypeError, ValueError, RecursionError, SyntaxError, OverflowError, interface_shape._Refusal) as error:
         return {"outcome": "refused", "code": "construction:payload", "detail": str(error), "proposal_sha256": proposal}
+
+
+def _inline_location(data, refusal, plan):
+    site = refusal.get("site", {})
+    path = site.get("path", "")
+    method = site.get("method")
+    if (refusal["code"] != "construction:statement_role" or method not in plan["scope"]
+            or not path.startswith(f"$.bodies.{method}[") or not path.endswith(".line")):
+        return None
+    matches = list(_CELL_PATH.finditer(path[1:]))
+    if "".join(item[0] for item in matches) != path[1:]:
+        return None
+    parts = [item[1] if item[1] is not None else int(item[2]) for item in matches]
+    parent = data
+    for part in parts[:-2]:
+        parent = parent[part]
+    index = parts[-2]
+    cell = parent[index]
+    if type(cell) is not dict or cell.keys() != {"line"}:
+        return None
+    return parent, index, path, cell
+
+
+def recover_inline(frame, source, raw, plan, *, basis, refusal=None):
+    """Reissue the exact fill with equivalent typed constituents under current policy.
+
+    The strict decoder remains the authority. A recorded normalization can be
+    reproduced on the same source and wire. No historical caller opts in.
+    """
+    if plan["version"] != COMPACT_VERSION or plan["site"] is not None:
+        return None
+    original = decode(frame, source, raw, plan, basis=basis)
+    if original["code"] != "construction:statement_role" or refusal is not None and refusal != original:
+        return None
+    try:
+        payload = json.loads(raw, object_pairs_hook=_fields, parse_float=_number, parse_constant=_number)
+        current, changes = original, []
+        for _ in range(8):
+            if (location := _inline_location(payload, current, plan)) is None:
+                return None
+            parent, index, path, cell = location
+            if (normal := receiver_constituents.inline_statement(cell["line"], path)) is None:
+                return None
+            replacement, exact = normal
+            parent[index] = replacement
+            changes.append({"path": path, "original": cell, "normalized": replacement, "ast_sha256": _sha(exact)})
+            normalized = _json(payload)
+            current = decode(frame, source, normalized, plan, basis=basis)
+            if current["outcome"] == "written" or current["code"] in {
+                "construction:no_op", "construction:checked_rejected_ast", "construction:unchanged_required_body",
+            }:
+                return current, normalized, {
+                    "policy": INLINE_POLICY, "source_sha256": plan["source_sha256"], "behavior_basis": basis,
+                    "schema_sha256": schema_sha256(plan["schema"]), "original_sha256": _sha(raw),
+                    "normalized_sha256": _sha(normalized), "original_refusal": original, "changes": changes,
+                }
+    except (KeyError, IndexError, TypeError, ValueError, RecursionError):
+        return None
+    return None
