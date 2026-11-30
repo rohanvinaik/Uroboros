@@ -1,9 +1,9 @@
-"""Read and lower one source-authorized fragment of finite receiver contracts.
+"""Read and lower source-authorized fragments of finite receiver contracts.
 
 prepare(prose, frame, shape, path) recognizes complete, header-scoped laws for a
 string-domain registry, equality, disequality, sorted feasible projection and
-least assignment. It returns provenance, finite public checks and a semantic
-seat. Unsupported prose or live starter code leaves the fragment open.
+least assignment, or as typed directed graph operations. It returns provenance,
+finite public checks, a semantic seat and any exact observation-only cells. Unsupported prose or live starter code leaves the fragment open.
 
 lower rechecks the reading's source identities and the starter execution
 before applying fixed bodies atomically. Its output is a trial for the
@@ -16,7 +16,7 @@ import ast
 import re
 
 from ..semantics import relational_contract, relational_eval
-from . import interface_shape, receiver_semantic, state_contract
+from . import interface_shape, receiver_graph, receiver_semantic, state_contract
 from .semantic_contract import _digest
 
 _NAME = r"([^\W\d]\w*)"
@@ -59,7 +59,7 @@ def _law(line, parameters, returns):
             return "project", [variable], noun.lower()
     if (match := _LEAST.fullmatch(line)) and not parameters and returns in ("dict[str, str] | None", "None | dict[str, str]"):
         return "least", [], match[1]
-    return None
+    return receiver_graph.law(line, parameters, returns)
 
 
 def _signature(method):
@@ -183,17 +183,18 @@ def _inert_init(method, receiver):
     return True
 
 
-def _safe_start(frame, roles):
+def _safe_start(frame, roles, *, graph=False):
     module, starter, interface = frame["module"], frame["starter"], frame["source"]
     implementation = interface_shape._shape(interface, starter, module, frame.get("methods"))
     base_tree, base = interface_shape._module(interface)
     inherited = interface_shape._members(base, interface=module is not None)
     methods = {item["method"] for item in roles.values()}
+    reserved, fields = (_GLOBALS, _FIELDS) if not graph else (receiver_graph.BINDINGS, (receiver_graph.FIELD,))
     if (set(implementation.current) - methods - {"__init__"} or set(inherited) - methods - {"__init__"}
             or any(not _stub(implementation.current.get(name)) or not _stub(inherited.get(name)) for name in methods)
             or module is not None and not _empty(inherited.get("__init__"))
-            or _GLOBALS & (interface_shape._bindings(implementation.tree).keys() | interface_shape._bindings(base_tree).keys())
-            or any(isinstance(node, ast.Attribute) and node.attr in _FIELDS
+            or reserved & (interface_shape._bindings(implementation.tree).keys() | interface_shape._bindings(base_tree).keys())
+            or any(isinstance(node, ast.Attribute) and node.attr in fields
                    for tree in (base_tree, implementation.tree) for node in ast.walk(tree))):
         return False
     init = interface_shape._fixed_methods(implementation)["__init__"]
@@ -307,28 +308,42 @@ def prepare(prose, frame, shape, path):
         return None
     methods = {item["method"] for item in roles.values()}
     missing = sorted(set(shape["all_signatures"]) - methods - {"__init__"})
-    open_roles = sorted(set(_ROLES) - roles.keys())
+    graph = roles.keys() <= receiver_graph.OPERATORS.keys()
+    required = {"directed_pair", "reachable"} if graph else set(_ROLES)
+    open_roles = sorted(required - roles.keys())
+    open_cells = [roles["distance"]["method"]] if graph and "distance" in roles else []
+    scope = ("directed graph operations on registered string vertices" if graph
+             else "finite string domains and operations on registered variables")
     receipt = {"code": "receiver_construction:open", **_identity(prose, frame, shape, path),
                "roles": roles, "unread": unread, "open_cells": list(shape["signatures"]),
                "unbound_methods": missing, "open_roles": open_roles,
-               "scope": "finite string domains and operations on registered variables"}
+               "scope": scope}
     if unread or missing or open_roles:
         return receipt
     if len({item["value_kind"] for item in roles.values()}) != 1:
         return {**receipt, "detail": "The clauses do not identify one common value role."}
-    if not _safe_start(frame, roles):
+    if not _safe_start(frame, roles, graph=graph):
         return {**receipt, "detail": "Existing receiver code or a binding prevents atomic construction."}
+    if graph and any(
+        receiver_graph.BINDINGS & {role["receiver"], *role["parameters"]} for role in roles.values()
+    ):
+        return {**receipt, "detail": "A declared local binding prevents graph lowering."}
     try:
-        checks = _checks(roles)
+        checks = receiver_graph.checks(roles, _step) if graph else _checks(roles)
     except ValueError as exc:
         return {**receipt, "detail": str(exc)}
-    proof = {**receipt, "code": "receiver_construction:grounded", "open_cells": [],
-             "checks": checks,
-             "coverage_policy": "finite_witnesses_for_every_recognized_operation",
-             "dependencies": {"project": ["register", "equal", "different"], "least": ["register", "equal", "different"]}}
+    dependencies = (
+        {role: list(receiver_graph.OPERATORS[role]) for role in roles} if graph
+        else {"project": ["register", "equal", "different"], "least": ["register", "equal", "different"]}
+    )
+    proof = {**receipt, "code": "receiver_construction:grounded", "open_cells": open_cells,
+             "checks": checks, "coverage_policy": "finite_witnesses_for_every_recognized_operation",
+             "dependencies": dependencies}
+    if graph:
+        proof["operator_register"] = "directed_relation"
     authority = _digest(proof)
     prepared = receiver_semantic.prepare(
-        {"contract": checks[1]["relation"], "authority": {"kind": "authored", "source": "receiver_construction:" + authority},
+        {"contract": (next(item["relation"] for item in checks if item["relation"] is not None) if graph else checks[1]["relation"]), "authority": {"kind": "authored", "source": "receiver_construction:" + authority},
          "policy": {"format": "semantic.policy/1", "sites": []}, "probes": []}, shape["signatures"],
     )
     if prepared["code"] != receiver_semantic.READY:
@@ -395,18 +410,35 @@ def lower(opening, prose, frame, shape, path, source, basis, execution, expected
             or execution.get("source") != identity["source_sha256"]
             or execution.get("behavior_basis") != basis):
         return {"outcome": "refused", "code": "receiver_construction:stale_basis"}
-    patch = _lower(frame, opening["roles"])
+    roles = opening["roles"]
+    if opening.get("operator_register") == "directed_relation":
+        implementation = interface_shape._shape(frame["source"], source, frame["module"], frame.get("methods"))
+        init = interface_shape._fixed_methods(implementation)["__init__"]
+        receiver = (init.args.posonlyargs or init.args.args)[0].arg
+        bodies, helpers = receiver_graph.bodies(roles, receiver)
+        for name, body in bodies.items():
+            current = implementation.current.get(name)
+            if name == "__init__" and current is not None:
+                bodies[name] = [*current.body, *body]
+            elif current and interface_shape._doc(current.body[0]):
+                bodies[name] = [current.body[0], *body]
+        cells = {"bodies": list(bodies), "helpers": [receiver_graph.HELPER], "imports": []}
+        patch = interface_shape.apply_bodies(frame["source"], source, frame["module"], bodies, [],
+                                             frame.get("methods"), helpers=helpers)
+    else:
+        patch = _lower(frame, roles)
+        cells = {
+            "bodies": ["__init__", *(role["method"] for role in roles.values())],
+            "helpers": [_HELPER, _PROJECT_HELPER], "imports": [_PRODUCT],
+        }
     if patch["outcome"] == "written":
         patch["warrant"] = {
             "type": "source_linked_finite_relation", **identity, "behavior_basis": basis,
             "semantic_basis": opening["seat"]["seated"]["basis"],
             "candidate_sha256": state_contract._digest(patch["source"]),
             "authority_sha256": opening["authority_sha256"], "roles": opening["roles"],
-            "dependencies": opening["dependencies"], "open_cells": [],
-            "lowered_cells": {
-                "bodies": ["__init__", *(role["method"] for role in opening["roles"].values())],
-                "helpers": [_HELPER, _PROJECT_HELPER], "imports": [_PRODUCT],
-            },
+            "dependencies": opening["dependencies"], "open_cells": opening["open_cells"],
+            "lowered_cells": cells,
             "baseline_execution": execution, "scope": opening["scope"],
         }
     return patch

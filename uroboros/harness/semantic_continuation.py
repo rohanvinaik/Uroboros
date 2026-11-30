@@ -211,3 +211,60 @@ def project_repair(receipt, function):
         )
     except (ValueError, TypeError, AttributeError, KeyError):
         return _unavailable("malformed_comparison")
+
+
+def construction_recovery(context, refusal, current, choices, issued):
+    """Select a different admissible construction on the exact checked basis.
+
+    Construction standing has no behavioral force. Choices carry preflighted
+    AST wire identities and the controller's source-scoped warrants.
+    """
+    keys = {"source", "authority", "observer", "history"}
+    if set(context) != keys or not all(_is_digest(context[key]) for key in keys):
+        return _unavailable("construction_basis"), None
+    if refusal.get("source_sha256") != context["source"] or refusal.get("behavior_basis") != context["history"]:
+        return _unavailable("construction_basis"), None
+    basis = _digest(context)
+    retired = {current, *(wire for there, wire in issued if there == basis)}
+    trace = {"basis": basis, "context": context, "refusal": refusal, "current_wire": current,
+             "spent_wires": sorted(retired), "standing": "construction_only"}
+    for identity, move in choices:
+        if _is_digest(identity) and identity not in retired:
+            return {**trace, "code": "semantic_continuation:construction_recovery",
+                    "action": "construct", "issued_wire": identity}, move
+    return {**trace, "code": "semantic_continuation:construction_exhausted",
+            "action": "open", "blocker": "no_distinct_admissible_wire"}, None
+
+
+def project_intent(source):
+    """Return one minimal source-linked observable choice, if expressly open."""
+    choices = source["choices"]
+    if not choices:
+        return None
+    settled = [fact for fact in source["facts"] if fact["field"] == "error_exit"]
+    if settled:
+        if all(settled[0]["value"] in choice["alternatives"] for choice in choices):
+            return None
+        return {"action": "open", "code": "project:source_intent_conflict", "choices": choices,
+                "facts": settled, "source_sha256": source["source_sha256"]}
+    selected = min(choices, key=lambda item: (item["source"]["end"] - item["source"]["start"], item["source"]["start"]))
+    if any(choice["alternatives"] != selected["alternatives"] for choice in choices):
+        return {"action": "open", "code": "project:source_intent_conflict", "choices": choices,
+                "source_sha256": source["source_sha256"]}
+    first, second = selected["alternatives"]
+    return {"action": "ask_intent", "code": "project:source_intent_open",
+            "question": f"Should invalid input exit with status {first} or {second}?",
+            "source_sha256": source["source_sha256"], **selected}
+
+
+def module_construction(repeat, basis, retry, spent):
+    """Authorize one checked alternative representation for an exact native repeat."""
+    if not _is_digest(basis) or repeat.get("basis") != basis or not isinstance(repeat.get("candidate_key"), str):
+        return _unavailable("module_construction_basis")
+    identity = _digest({"basis": basis, "prior": repeat["candidate_key"], "form": "checked_result_expression"})
+    receipt = {"basis": basis, "standing": "construction_only", "repeat": repeat, "wire": identity}
+    if identity in spent:
+        return {**receipt, "action": "open", "code": "semantic_continuation:module_construction_spent"}
+    if retry is None or retry.get("repeat") != repeat or not retry.get("witnesses"):
+        return {**receipt, "action": "open", "code": "semantic_continuation:module_construction_unwarranted"}
+    return {**receipt, "action": "construct", "code": "semantic_continuation:module_construction"}

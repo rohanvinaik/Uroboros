@@ -15,7 +15,12 @@ import ast
 import hashlib
 import json
 
-from . import interface_shape, interface_transition, method_construction, receiver_specification
+from . import (
+    interface_shape,
+    interface_transition,
+    method_construction,
+    receiver_specification,
+)
 
 MAX_SCOPE = 6
 STANDING = "advisory"
@@ -78,7 +83,7 @@ def _touched(change):
 
 def _executed(row):
     observed = row.get("observed")
-    return isinstance(observed, dict) and ("return" in observed or "raises" in observed)
+    return isinstance(observed, dict) and any(key in observed for key in ("return", "projected", "raises"))
 
 
 def _producers(rows, failed, members):
@@ -280,7 +285,7 @@ def _typed_json(value):
 
 def _result(value):
     return isinstance(value, dict) and (
-        set(value) == {"return"}
+        set(value) in ({"return"}, {"projected"})
         or (set(value) == {"raises"} and isinstance(value["raises"], str) and bool(value["raises"]))
     )
 

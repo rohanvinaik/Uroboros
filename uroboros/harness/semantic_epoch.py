@@ -43,6 +43,35 @@ def _result(state, action, evidence, code="ready"):
     }
 
 
+def propagate_supports(previous, context, claims, supports):
+    """Revalidate finite claims using an OR of jointly sufficient support sets.
+
+    The checked adapter supplies the complete live keys for this generation.
+    Retain prior claims and keys for audit. An old key alone supplies no current
+    evidence. Each claim carries its subject and its authority/basis context.
+    """
+    previous = previous or {}
+    known_supports = {**previous.get("supports", {}), **supports}
+    known_claims = {}
+    old = {claim["id"]: claim for claim in previous.get("claims", ())}
+    for claim in (*old.values(), *claims):
+        held = known_claims.setdefault(claim["id"], {**claim, "support_sets": []})
+        for group in claim["support_sets"]:
+            if group and group not in held["support_sets"]:
+                held["support_sets"].append(group)
+    for claim in known_claims.values():
+        live = [group for group in claim["support_sets"]
+                if claim["context"] == context and all(key in supports for key in group)]
+        claim.update(live_support_sets=live, standing="supported" if live else "retracted")
+    return {
+        "context": context, "claims": list(known_claims.values()), "supports": known_supports,
+        "added": [key for key, claim in known_claims.items() if claim["live_support_sets"]
+                  and not old.get(key, {}).get("live_support_sets")],
+        "retracted": [key for key, claim in old.items() if claim["live_support_sets"]
+                      and not known_claims[key]["live_support_sets"]],
+    }
+
+
 def _sha(value):
     return type(value) is str and re.fullmatch(r"[0-9a-f]{64}", value) is not None
 
@@ -63,6 +92,7 @@ def _public(public, basis):
             and ("outcome" not in point or (
                 point["standing"] in (*_CHECKED, "unjudged")
                 and (_object(point["outcome"], {"return"})
+                     or _object(point["outcome"], {"projected"})
                      or _object(point["outcome"], {"raises"}))
             )),
             "public_point", "Expected a checked public point or a named blocker",

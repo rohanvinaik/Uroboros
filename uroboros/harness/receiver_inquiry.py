@@ -235,7 +235,7 @@ def _plain(step):
         handle, path, value = step["args"]
         return {"action": "set_item", "handle": handle, "path": path, "value": value}
     fields = ("action", "handle", "path", "value") if "action" in step else (
-        "method", "args", "kwargs", "capture", "expect",
+        "method", "args", "kwargs", *state_contract.PUBLIC_CALL_FIELDS, "expect",
     )
     return {key: step[key] for key in fields if key in step}
 

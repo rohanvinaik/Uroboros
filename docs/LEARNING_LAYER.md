@@ -87,6 +87,15 @@ behavioral findings. A portable record verifies those artifacts and scopes.
 A version 3 semantic episode can distinguish the planned experiment, its
 measured result and the consequence sent into the next construction.
 
+For a checked receiver decision, preserve the reasoning receipt and the exact
+native observations that support it. The linked successor carries the
+actual body, replacement-slot or exclusion constraints sent to the writer.
+The candidate's rejected-source occurrences and the incumbent's adopted
+passes are evidence about different sources. A scoped conclusion carries
+only the support sets still applicable to its exact authority, observer and
+ordered public history. An issued construction can still fail when executed.
+Construction-only refusals remain useful evidence of which forms were tried.
+
 The current engine learns scoped distinctions and uses explicit question rules.
 A future learner that acquires new problem-solving procedures needs contrasts
 across independently checked families. Establish transfer with destination
@@ -148,6 +157,17 @@ This restores bytes only. Whether the native controller accepts them (for exampl
 An optional `predicted_difficulty` has a label and optional rationale. An optional `external_measures` array records each measure's name, numerical value, units, basis, issuer and standing. The owner of a measure decides what it measures. The case keeps declared difficulty separate from the observed cost of proposing code, the minimum distinguishing histories on a declared basis, and actual completion. Keep family, problem, model, configuration, resource conditions and information visibility fixed when varying one factor. Compare failed, refused, delivered and unobserved cases within each family. A single project supplies one cell of such a comparison.
 
 **Reading a session.** Version 3 adds `semantic.episodes` to the existing `trajectory` in `record.json`. An episode links native evidence at the receiver, module or project scope. Look for the authored authority, enumerated variants, candidate histories, chosen plan, observer result and checked disposition. These carry distinct meanings. A module receipt can record the standing of a generated test, and a project receipt can record a typed public return. The receiver can ask a new question after a checked answer. Binding a source digest alone never identifies which observation of that source was used. Use `trajectory.channels` for actual complexity, model effort, lint/type guidance, taste, learning, architecture and delivery receipts. An empty index supplies no measurement. Historical v1 and v2 bundles still verify under their original projections.
+
+Current receiver execution receipts identify `receiver_histories/2`. The
+history digest preserves constructor, step, keyword and dictionary encounter
+order. Earlier v3 receipts retain their original identity check. For a
+projected observation, retain the declared relation, exact event and
+capture origins. A held-object identity result pertains to that live history.
+When a compiled opening has no writer call, its question view carries the
+planned compiler action. Its outcome can link the measured source and
+checked adoption. When a repair issues a writer request, inspect the actual
+successor question for the transmitted warrant and schema. Inspect the
+predecessor outcome for the observations and checked reasoning that supplied it.
 
 The [Integer Container decision bundle](../experiments/stateful-build-20261127/results/checked-transition-corpus-v2.tar.gz) includes all five replayed attempts, both subpatches, their observed consequences, and the independent grading receipt. Extract it to obtain `bundle/`. For a verified bundle the command below emits only the evidence available at the specified decision. Use the IDs in `iterations`. On a checked mixed receiver proposal it returns the incumbent and proposed sources and measured changes before the separating experiment. On generation calls it returns the recorded request when available. Use the full trajectory separately for scoring the consequence. Terminal learning ledgers and independent grades belong to retrospective analysis.
 

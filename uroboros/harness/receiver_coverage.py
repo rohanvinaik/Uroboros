@@ -380,7 +380,7 @@ def _frame(points, histories, signatures, basis):
     """
     roles = {"event": {"sort": "public_prefix", "domain": [p["prefix"] for p in points]}}
     for item in points:
-        value = item["expect"]["return"]
+        value = next(iter(item["expect"].values()))
         sort = _SCALAR_SORTS[type(value)]
         role = roles.setdefault("result_" + sort, {"sort": sort, "domain": []})
         if value not in role["domain"]:  # homogeneous sort, no floats
@@ -389,7 +389,7 @@ def _frame(points, histories, signatures, basis):
     for item in points:
         anchor = item["witnesses"][0]
         history, index = histories[anchor["history"]], anchor["step"]
-        value = item["expect"]["return"]
+        value = next(iter(item["expect"].values()))
         output = "result_" + _SCALAR_SORTS[type(value)]
         scope = item["prefix"]
         name = "outcome:" + scope
@@ -480,7 +480,8 @@ def prepare(prose, signatures, semantics, *, derived=None):
                 out["limits"].append(_limit("unrepresented_current_state_guard", standing="open", source=guard["source"]))
         scalar = []
         for point in points:
-            if "return" in point["expect"] and type(point["expect"]["return"]) in _SCALAR_SORTS:
+            channel, value = next(iter(point["expect"].items()))
+            if channel in {"return", "projected"} and type(value) in _SCALAR_SORTS:
                 scalar.append(point)
             else:
                 point["language_gap"] = "non_scalar_or_exception_terminal"

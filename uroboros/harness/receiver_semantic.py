@@ -8,7 +8,8 @@ only a receiver singleton. ``coverage(plan, semantics, signatures)`` appends
 that public prefix through the existing receiver contract validator. For a
 compound observation, an earlier action's reviewed literal expectation and
 the derived terminal return are separate obligations on this *same* history.
-A matching terminal point never discharges the earlier judgment.
+A matching terminal point never discharges the earlier judgment. Receiver
+projections use the projected outcome channel throughout execution and seating.
 """
 
 from __future__ import annotations
@@ -164,7 +165,8 @@ class Session:
         if obligation not in evidence["obligations"]:
             return None
         key = execution_keys(execution["history"], execution["point"])[-1]
-        expected = {"return": probe["expected"]}
+        step = execution["history"]["steps"][execution["point"]]
+        expected = {state_contract.outcome_channel(step): probe["expected"]}
         anchor = next((p for p in evidence["public"]["points"]
                        if p["key"] == key and p["row"] == row_id and p["standing"] == "contradicted"
                        and "outcome" in p and _wire(p.get("expected")) == _wire(expected)), None)
@@ -303,11 +305,14 @@ def _public_points(receipt, histories, probes):
                     halted = True
                 else:
                     outcome = row.get("observed")
-                    if (type(outcome) is dict and set(outcome) in ({"return"}, {"raises"})
+                    if (type(outcome) is dict and set(outcome) in ({state_contract.outcome_channel(step)}, {"raises"})
                             and row["status"] in ("passed", "contradicted", "unjudged")):
                         point.update(standing=row["status"], outcome=outcome)
                         if "expect" in step:
                             point["expected"] = step["expect"]
+                    elif (row["status"] == "unjudged" and "expect" not in step
+                          and state_contract.capture_attested(row, step)):
+                        point["standing"] = "unjudged"
                     elif step["method"] == _SET_ITEM or row["status"] not in ("passed", "contradicted", "unjudged"):
                         uncertain = True
             if key in relevant:
@@ -349,12 +354,11 @@ def history(plan):
             "args": deepcopy(step.get("args", [])),
             "kwargs": deepcopy(step.get("kwargs", {})),
         }
-        if "capture" in step:
-            call["capture"] = deepcopy(step["capture"])
+        call.update({key: deepcopy(step[key]) for key in state_contract.PUBLIC_CALL_FIELDS if key in step})
         if index < point and "expect" in step:
             call["expect"] = deepcopy(step["expect"])
         steps.append(call)
-    steps[-1]["expect"] = {"return": deepcopy(probe["expected"])}
+    steps[-1]["expect"] = {state_contract.outcome_channel(steps[-1]): deepcopy(probe["expected"])}
     prefix = {"steps": steps}
     if "construct" in raw:
         prefix["construct"] = deepcopy(raw["construct"])
@@ -464,6 +468,8 @@ def _standing(row, *, expected, halted, handle_action):
         return "unreached" if halted else "unavailable"
     status = row["status"]
     if "unsupported_type" in row.get("observed", {}):
+        if not expected and status == "unjudged" and state_contract.capture_attested(row, row["step"]):
+            return "passed"
         return "unavailable"
     if expected and status in {"passed", "contradicted"}:
         return status

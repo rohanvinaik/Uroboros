@@ -243,3 +243,36 @@ def test_composed_prose_outside_gse_keeps_the_words_and_semantic_refusal(tmp_pat
     assert record["spec"]["functions"][1]["prose"] == prose
     request = json.loads(record["calls"][1]["request"]["payload"]["messages"][0]["content"])
     assert request["rendered_functions"][1]["prose"] == prose
+
+
+def test_unrepresented_source_is_distinct_from_explicit_open_intent(tmp_path):
+    brief = "Expose measure(text: str) -> int from the importable module measure_cmd. Keep the notation familiar."
+    (tmp_path / "unknown").mkdir()
+    (tmp_path / "open").mkdir()
+    unknown = project_translation.translate(brief, tmp_path / "unknown", MODEL, [], _chat({"outcome": "abstain", "reason": "Unsupported."}))
+    assert unknown["code"] == "project:translation_abstained"
+    assert unknown["source_reading"]["residuals"][0]["source"]["text"] == "Keep the notation familiar."
+    assert "semantic_intent" not in unknown and len(unknown["calls"]) == 1
+
+    exact = "The invalid-input exit status is undecided between 8 and 2."
+    opened = project_translation.translate(
+        brief + " " + exact, tmp_path / "open", MODEL, [],
+        lambda *_args: pytest.fail("the already-known distinction needs no model call"),
+    )
+    assert opened["code"] == "project:source_intent_open" and not opened["calls"]
+    decision = opened["semantic_intent"]
+    assert decision["question"] == "Should invalid input exit with status 2 or 8?"
+    assert decision["source"]["text"] == exact
+
+
+def test_exact_project_prose_conflict_stops_before_writer(tmp_path):
+    brief = (
+        "Expose measure(text: str) -> int from the importable module measure_cmd. "
+        "The module measure_cmd owns measure and the command. "
+        "The module measure_logic owns measure and the command."
+    )
+    result = project_translation.translate(
+        brief, tmp_path, MODEL, [], lambda *_args: pytest.fail("a source conflict needs no model"),
+    )
+    assert result["code"] == "project:source_conflict" and not result["calls"]
+    assert all(fact["source"]["text"] in brief for fact in result["residuals"][0]["facts"])

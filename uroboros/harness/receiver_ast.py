@@ -10,8 +10,8 @@ call_slot and node_at locate one exact Call occurrence by span and path. A
 checked_call_obstruction warrant opens its owning method's bodies as routing
 evidence only; decode adds no syntax refusal, so every changed body is measured.
 For checked_receiver_reasoning, the selected alternative sets required_bodies.
-Decode enforces AST changes in those bodies and rejects exact rejected ASTs
-on that same warrant. A differently scoped use of the same syntax is permitted.
+Decode enforces AST changes in those bodies. Exact checked rejections apply to
+the assembled AST on their current source and basis across all wire forms.
 """
 
 import ast
@@ -24,6 +24,7 @@ from . import contract, interface_shape
 
 EXCLUDE = (*contract.BODY_EXCLUDES, "ClassDef", "Global")
 SITE_EXCLUDE = (*EXCLUDE, "NamedExpr")
+EXCLUSION_WIRE_PREFIX = "Exclude these assembled module AST SHA-256 digests "
 
 
 def _sha(text):
@@ -144,7 +145,7 @@ def _reachable(defs, properties):
     return found
 
 
-def plan(frame, source, routing, basis):
+def plan(frame, source, routing, basis, *, exclusions=None):
     """Open all known bodies coherently, or project the given scope/site; no text fallback."""
     shape = interface_shape._shape(frame["source"], source, frame["module"], frame.get("methods"))
     fixed = interface_shape._fixed_methods(shape)
@@ -184,6 +185,15 @@ def plan(frame, source, routing, basis):
                 or not warrant.get("observer_sha256")):
             raise _Refused("scope", "The checked call obstruction does not match the current method and support.")
     required_bodies = _reasoning_bodies(warrant, scope, digest, basis)
+    if warrant.get("type") == "checked_receiver_reasoning":
+        site = _reasoning_site(warrant, scope, shape.current)
+    if exclusions is None:
+        known = warrant.get("propagation", {}).get("exclusions", {})
+        exclusions = [{"id": key, **item} for key, item in known.items()
+                      if item["source_sha256"] == digest
+                      and item["context"]["behavior_basis"] == basis
+                      and item["baseline_observation"] == warrant.get("observation_sha256")]
+    excluded = _checked_exclusions(exclusions, digest, basis)
     helpers = routing is None
     body = {"type": "array", "items": {"$ref": "#/$defs/stmt"}, "minItems": 1}
     if site is not None:
@@ -215,16 +225,41 @@ def plan(frame, source, routing, basis):
                           " For a helper-only edit include an empty bodies object.")
     schema = {"type": "object", "required": [required], "properties": properties, "additionalProperties": False,
               "$defs": _reachable(contract.grammar_defs(SITE_EXCLUDE if site is not None else EXCLUDE), properties)}
+    if excluded:
+        direction += (" The assembled class must differ from each checked rejected module AST. "
+                      "A different AST serialization has the same construction standing.")
+    exclusion_line = (EXCLUSION_WIRE_PREFIX + ", ".join(sorted({item["ast_sha256"] for item in excluded})) + "\n"
+                      if excluded else "")
     return {
         "source_sha256": digest, "behavior_basis": basis, "scope": scope, "headers": headers,
         "site": site, "warrant": warrant, "schema": schema, "required_bodies": required_bodies,
+        "exclusions": excluded,
         "instruction": (
             "Return only JSON AST slots conforming to the schema, not Python source. " + direction
             + (" Reply shape example only: " + json.dumps(example, ensure_ascii=True) + "." if example else "")
-            + " The compiler owns headers and layout. Preserve prior behavior.\nFixed headers:\n"
+            + " The compiler owns headers and layout. Preserve prior behavior.\n" + exclusion_line + "Fixed headers:\n"
             + "\n".join(headers.values())
         ),
     }
+
+
+def exclusion_wire_digests(instruction):
+    """Read the exact AST exclusions printed in a typed writer's system message."""
+    return tuple(digest for line in instruction.splitlines() if line.startswith(EXCLUSION_WIRE_PREFIX)
+                 for digest in line.removeprefix(EXCLUSION_WIRE_PREFIX).split(", "))
+
+
+def _checked_exclusions(exclusions, source, basis):
+    held = []
+    for item in exclusions:
+        content = {k: v for k, v in item.items() if k != "id"}
+        expected = _sha(json.dumps(content, sort_keys=True, ensure_ascii=False))
+        if (item.get("id") != expected or item.get("source_sha256") != source
+                or item.get("context", {}).get("behavior_basis") != basis
+                or not re.fullmatch(r"[0-9a-f]{64}", item.get("ast_sha256", ""))):
+            raise _Refused("stale_exclusion", "The exact rejection is from a different source or observation basis.")
+        held.append(item)
+    return held
 
 
 def _reasoning_bodies(warrant, scope, source, basis):
@@ -234,12 +269,23 @@ def _reasoning_bodies(warrant, scope, source, basis):
     required = selected.get("required_bodies", [])
     decision = {key: value for key, value in warrant.items() if key != "decision_sha256"}
     expected_digest = _sha(json.dumps(decision, sort_keys=True, ensure_ascii=False))
-    if (warrant.get("decision_sha256") != expected_digest or not required
+    if (warrant.get("decision_sha256") != expected_digest or not (required or selected.get("replacement"))
             or selected.get("standing") != "eligible" or selected.get("scope") != scope
             or not set(required) <= set(scope) or len(required) != len(set(required))
             or warrant.get("source_sha256") != source or warrant.get("behavior_basis") != basis):
         raise _Refused("scope", "The checked reasoning receipt does not attest these current body requirements.")
     return list(required)
+
+
+def _reasoning_site(warrant, scope, current):
+    replacement = (warrant.get("selected") or {}).get("replacement")
+    if replacement is None:
+        return None
+    slot, site = replacement["slot"], replacement["site"]
+    method = current.get(scope[0])
+    if len(scope) != 1 or method is None or member_slot(method, site) != slot:
+        raise _Refused("site", "The checked member load does not match the current exact AST slot.")
+    return slot
 
 
 class _Refused(ValueError):
@@ -308,14 +354,17 @@ def _site_fill(source, plan, value):
     fn = interface_shape._members(cls, interface=False)[method]
     warrant = plan["warrant"]
     slot = plan["site"]
-    if (warrant.get("slot") != slot or warrant.get("method") != method
-            or warrant.get("source_sha256") != plan["source_sha256"]
-            or warrant.get("behavior_basis") != plan["behavior_basis"]
-            or binding_slot(fn.body, warrant["site"]) != slot):
-        raise _Refused("site", "The path or incumbent Name no longer matches the checked lookup.")
+    if warrant.get("type") == "checked_receiver_reasoning":
+        matched = _reasoning_site(warrant, plan["scope"], {method: fn})
+    else:
+        matched = (binding_slot(fn.body, warrant["site"])
+                   if warrant.get("slot") == slot and warrant.get("method") == method else None)
+    if (slot != matched or warrant.get("source_sha256") != plan["source_sha256"]
+            or warrant.get("behavior_basis") != plan["behavior_basis"]):
+        raise _Refused("site", "The path or incumbent expression no longer matches the checked lookup.")
     replacement = _node(value, "expr", "", "$.replacement", method, exclude=SITE_EXCLUDE)
     if contract.json_from_ast(replacement)[1] == slot["incumbent"]:
-        raise _Refused("no_op", "The replacement is the unchanged Name. Supply a different expression.")
+        raise _Refused("no_op", "The replacement is unchanged. Supply a different expression.")
     _graft(fn.body, slot["path"], replacement)
     return {method: fn.body}
 
@@ -430,6 +479,10 @@ def decode(frame, source, raw, plan, *, basis):
         if plan["headers"] != {n: interface_shape._signature(fixed[n]) for n in plan["scope"]}:
             raise _Refused("scope", "The declared scope does not match the compiler headers.")
         required = _reasoning_bodies(plan["warrant"], plan["scope"], plan["source_sha256"], basis)
+        if (plan["warrant"].get("type") == "checked_receiver_reasoning"
+                and plan["site"] != _reasoning_site(plan["warrant"], plan["scope"], shape.current)):
+            raise _Refused("site", "The wire does not attest the current checked member slot.")
+        exclusions = _checked_exclusions(plan.get("exclusions", ()), plan["source_sha256"], basis)
         if required != plan.get("required_bodies", []):
             raise _Refused("scope", "The wire does not attest the required method bodies.")
         bodies, imports, helpers = _cells(data, source, plan)
@@ -448,9 +501,13 @@ def decode(frame, source, raw, plan, *, basis):
             if normalized == _sha(ast.dump(shape.tree)):
                 proposal = normalized
                 raise _Refused("no_op", "The filled module has the incumbent AST. Change the implicated subtree.")
-            if required and normalized == plan["warrant"]["rejected_ast_sha256"]:
+            matches = [item["id"] for item in exclusions if normalized == item["ast_sha256"]]
+            legacy_rejection = (required and "propagation" not in plan["warrant"]
+                                and normalized == plan["warrant"]["rejected_ast_sha256"])
+            if matches or legacy_rejection:
                 proposal = normalized
-                raise _Refused("checked_rejected_ast", "This fill reproduces the exact checked rejected source AST.")
+                raise _Refused("checked_rejected_ast", "This fill reproduces the exact checked rejected source AST.",
+                               exclusion_ids=matches)
         return {**patch, "proposal_sha256": proposal}
     except _Refused as error:
         return {**error.receipt, "proposal_sha256": proposal}

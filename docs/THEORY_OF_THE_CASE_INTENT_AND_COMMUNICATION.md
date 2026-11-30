@@ -166,59 +166,58 @@ observations under the same role and event bindings.
 
 ### General reasoning loop, 2026-11-29
 
-On each checked transition the controller takes the declared obligations and
-their authority, the retained source and exact observation basis, checked
-candidate evidence, and a finite set of typed alternatives. Each instrument
-reports standing on its own subject. The controller keeps the supported and
-protected obligations, derives consequences in supported directions, and
-recomputes the alternatives that remain eligible. Record direct findings and
-derived exclusions with their supporting identities. A rejected candidate's
-findings keep their original source, observer, authority and public history.
-Carry a derived constraint into a successor only where it has been revalidated
-for that successor's scope. Recompute affected conclusions when a support no
-longer applies. An unavailable observation, open prediction or unrecognized
-source shape leaves a named residual. This is SSL's finite separation and
-structural amplification with SICP's supported propagation and branch search.
-[Operator basis](SEMANTIC_OPERATORS.md#sicp-and-the-language-of-intent) · [SSL and residuals](SEMANTIC_OPERATORS.md#specification-complexity-ssl-and-trialledger)
+The ordinary receiver build carries three distinct things into the next
+decision: authorized outcomes, checked facts about particular sources, and
+the constructions or experiments those facts make eligible. Each support
+identifies its source, site, observer, authority and ordered public history.
+Several independently sufficient sets can support one conclusion. The epoch
+revalidates those sets on the current basis and retracts the conclusion when
+its last applicable set expires. A rejected proposal retains its own evidence.
+The incumbent's standing comes from its separate checked observations.
+[Receiver reasoning](SEMANTIC_OPERATORS.md#use-receiver-evidence-to-constrain-the-next-ast-request)
 
-The first pass must consume two kinds of checked information on the ordinary
-supplied-class path. First, join same-owner histories where a producer is
-checked to be an exact no-op on the state comparable for a declared observer,
-yet the authorized obligations require distinct observer outcomes. The join
-must bind the exact comparable state, receiver, observer inputs and authority.
-It excludes constructions that leave the required distinction unrepresented.
-An unchanged AST or an equal result on one row alone supplies no state
-equality warrant. Record the no-op equality at its measured boundary and the
-resulting change of construction scope as separate determinations.
+A receiver may expose typed membership, order, state and live identity after
+a named call, including relations over earlier captured results. Each judgment
+covers its declared endpoints and event. A state collision joins comparable
+public histories, the exact observer read dependency and an independently
+checked no-effect producer. A missing-member load can instead constrain the
+owning body or a corroborated expression slot. Compatible obligations can
+constrain a shared construction while competing remedies keep their own
+preconditions. A checked two-body reply can open a producer-only wire when
+its optional observer edit loses a protected control that executes without
+the producer. The AST compiler checks a scoped fill against exclusions
+warranted on the current basis. A changed scope or wire spelling preserves
+an applicable exclusion. When a previously checked outcome is unavailable,
+inspect the measurement. An exclusion in that case requires a separate
+observed loss. A refused duplicate of a mixed trial can reuse the earlier
+exact transition and its lawful repair scope. That transition retains its
+original measurement identity. [Collection projection](SEMANTIC_OPERATORS.md#observe-a-collection-at-a-public-event) · [Checked transitions](ARCHITECTURE.md#checked-transitions-on-ordinary-builds)
 
-Second, a checked execution dependency can block or narrow construction. Bind
-the fault to the exact source, executed call or site and public case, then
-require independent source corroboration of the dependency. A directly resolved
-unconditional self-call or a missing receiver member in a supported binding
-shape can identify a prerequisite under those conditions. An exception class,
-exception wording or identifier spelling supplies no such proof. Either kind
-of information can settle the eligibility of a construction without settling
-the intended private design.
+The bounded source readers can close part or all of an opening before the
+writer. They bind recognized finite-domain or graph laws to the supplied
+declarations and ground finite public histories. The ordinary observer
+measures the compiled trial before adoption. A partial opening supplies only
+its remaining body cells to the writer, and the public checks follow an open
+query with observations of the settled graph. The prose project reader carries
+explicit interface, ownership, import and command commitments into translation,
+assembly and restore. Source spans that the reader cannot represent stay with
+the original brief and its review. An explicitly open observable choice can
+produce a source-linked question. [Receiver openings](SEMANTIC_OPERATORS.md#lower-a-finite-domain-receiver) · [Project controller](PROJECT_CONTROLLER.md#building-a-project-from-a-prose-file)
 
-The controller must issue an action whose wire form carries the consequence.
-The action may change the applicable typed obligation, change the permitted
-AST construction, compile a candidate, or select a public experiment. Where
-the applicable evidence leaves the choice open, record the named question and
-its blocker. Preserve protected obligations through the action and recheck
-them before selecting a changed source. Record the checked basis and actual
-issued action in the ordinary receipts. This pass is exact only for the finite
-representations, observer cases and source proofs it supports.
-[Checked transition path](ARCHITECTURE.md#checked-transitions-on-ordinary-builds)
+Before a candidate exists, a repeated refusal can authorize a distinct legal
+AST request within the same source and observation basis. The controller
+records the refusal, spent construction forms and remaining blocker if no
+eligible form exists. The refusal describes construction. Checked public
+behavior requires a measured candidate. [Decisions](OPERATING_DECISIONS.md#read-the-hand-back-and-act)
 
-Accept the pass through blinded, model-free replays on the installed entry
-point or the equivalent ordinary path with a recorded writer injected. Use
-distinct problem families and exercise both evidence kinds. On each positive
-case, show the changed next issued schema or compiled operation and its
-checked warrant. Cover consistent renames and stale, ambiguous and different-case
-evidence controls. Keep the successor reply and independent grade out of the
-question view until the decision is recorded. Compare the action and outcome
-from the verified receipts and associate any independent grade with the exact
-source evaluated. [Replay and receipt protocol](LEARNING_LAYER.md#operator-protocol-for-corpus-collection)
+These are within-run propagation rules for the supported finite representations.
+SSL supplies the rule of evidence, Specification Complexity supplies the
+policy-relative distinctions, and SICP supplies typed relations, dependency
+joins, scoped projection and bounded search. Communicating Determinism
+requires the selected experiment to execute or the AST restriction to reach
+the actual request. Verified v3 question views stop before the named reply or
+observation. Outcome views carry later measurements, checked decisions and
+independent grades at their respective scope. [Operator basis](SEMANTIC_OPERATORS.md#sicp-and-the-language-of-intent) · [Replay protocol](LEARNING_LAYER.md#operator-protocol-for-corpus-collection) · [Dated evidence](BUILD_HISTORY.md#within-run-propagation-and-openings-2026-11-29)
 
 ### Build order and acceptance
 

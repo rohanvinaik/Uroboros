@@ -1402,6 +1402,7 @@ def execute_line(source, out, model_key, mode, ceiling, *, contract_writer=None,
     learning_path.write_text(json.dumps(learned, indent=1, ensure_ascii=False))
     learning_events = []
     semantic_decisions = []
+    construction_decisions = []
     public_observations = []
     model = contract.MODELS[model_key]
     seat = daemon._seat(find_cassette("receiver"), model)
@@ -1446,6 +1447,7 @@ def execute_line(source, out, model_key, mode, ceiling, *, contract_writer=None,
         (out / "learning-events.json").write_text(json.dumps(learning_events, indent=1, ensure_ascii=False))
 
     expression_retries = {}
+    spent_expression_retries = set()
 
     cause = {"step": "initial"}  # why the next play is being made, set by the branch that chose it
 
@@ -1830,11 +1832,19 @@ def execute_line(source, out, model_key, mode, ceiling, *, contract_writer=None,
             repeat = entry.get("native_repeat")
             if (not source_expressions and repeat is not None and repeat["round"] == entry["round"]
                     and repeat["candidate_key"] == repair_memory.candidate_key(prior)):
-                from . import revision_evidence, writer_expression
+                from . import (
+                    revision_evidence,
+                    semantic_continuation,
+                    writer_expression,
+                )
 
                 previous_revision = revision_evidence.display(previous, name) if previous.get("basis") == basis else None
                 retry = writer_expression.retry_after_repeat(repeat, repair, diagnosis, learning_events, name, previous_revision)
-                if retry is not None:
+                decision = semantic_continuation.module_construction(repeat, basis, retry, spent_expression_retries)
+                construction_decisions.append({"function": name, "round": entry["round"], "decision": decision})
+                if decision["action"] == "construct":
+                    assert retry is not None
+                    spent_expression_retries.add(decision["wire"])
                     expression_retries[name] = retry
         (out / "repair-memory.json").write_text(json.dumps(memories, indent=1, ensure_ascii=False))
         if inquiry_budget and semantic_action is None:
@@ -1949,6 +1959,8 @@ def execute_line(source, out, model_key, mode, ceiling, *, contract_writer=None,
     result["learning_events"] = learning_events
     if semantic_decisions:
         result["semantic_decisions"] = semantic_decisions
+    if construction_decisions:
+        result["construction_decisions"] = construction_decisions
     if public_checks:
         result["semantic_checks"] = public_observations
     result["sandbox"] = detective.sandbox_state()

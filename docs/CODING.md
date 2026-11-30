@@ -104,6 +104,13 @@ The confirmed-contract controller, `project CONTRACT`, operates on one module. I
 
 Successful compile experiments and returned execute experiments can also supply an ordinary whole-body candidate without another writer call. `inquiry_NN/candidate.json` records the original source, operation, observation status, any local renaming, the learning check and disposition. Compilation supplies syntax evidence only; the constructed body remains an unverified proposal. Fresh checks against retained constraints can reject it immediately, and Detective, the premise junction and admission remain necessary.
 
+On the supplied-class route, a repeated refusal before candidate execution
+can lead to a different typed request on the same basis. Read the
+`construction_recovery` receipt for the source, authority, observer,
+ordered histories and spent forms, then read the issued request or returned
+blocker. A compiler refusal supplies form evidence. Runtime findings come
+from the later measured candidate.
+
 ## Reuse distinctions across a project
 
 The [learning layer](LEARNING_LAYER.md) retains points resolved by confirmed premises, including localized returned target calls from inquiry. A new candidate is observed at applicable points and judged against its own function's current premises. This can reject a different body and a different wrong result from the original failure. It does not transplant another function's expected value.
@@ -211,12 +218,20 @@ An existing implementation can serve as the starter for a revision. Repeat `--me
 
 Read `RUN/receiver_contract.json` for the signatures, method observations and their source, and `RUN/build.json` for the selected implementation. A bare behavioral brief with no literal examples can take a local proposal and independent review before the first candidate. An unresolved reading stops at contract authoring. The observer executes the selected class in a sandbox. `checked_histories` identifies the finite obligations and supplied tests it satisfied. `--interface-attempts` sets a limit from 1 to 16 (default 8). Each attempt retains its request, reply, observations and selection decision.
 
-The ordinary route can compile a complete [finite-domain receiver](SEMANTIC_OPERATORS.md#lower-a-finite-domain-receiver)
-without a writer request. Read `RUN/receiver_construction.json` for the exact
-clauses, public operands and generated check histories. The compiler trial and
-its raw observation are under `RUN/compiled_opening/`. The decision pairs the
-trial with the starter observation and gives the selected source digest when
-the shared checks accept it.
+The ordinary route can compile a complete finite-domain receiver or settle
+part of a directed graph receiver before the first writer request. Read
+`RUN/receiver_construction.json` for the exact clauses, public operands,
+generated histories and open cells. The trial and its observation are under
+`RUN/compiled_opening/`. The decision records the exact selected source
+when the shared checks adopt it. For a partial opening, the first request
+opens the remaining method bodies, and the observer rechecks settled behavior
+after those methods execute. [Opening rules](SEMANTIC_OPERATORS.md#open-a-directed-receiver)
+
+An authored receiver history can declare an event and a collection projection.
+Use the `projected` expectation channel for bounded membership, order, state
+or identity at that event. A projection can read an earlier named capture.
+Check `public_projection` in the observer's row for the event, capture origins
+and any unavailable dependency. [Public projection wire](SEMANTIC_OPERATORS.md#observe-a-collection-at-a-public-event)
 
 On the ordinary receiver route, read `RUN/receiver_coverage.json` for the public
 commitments the bounded reader recognized and the histories that cover them.

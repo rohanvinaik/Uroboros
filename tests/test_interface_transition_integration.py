@@ -230,7 +230,7 @@ def next_message(self):
     )
 
 
-def test_repeated_inquiry_reuses_exact_probes_on_same_incumbent(tmp_path, typed_receiver_reply):
+def test_repeated_mixed_fill_retains_exact_probe_evidence_without_reexecution(tmp_path, typed_receiver_reply):
     mixed = """def enqueue(self, message):
     self.waiting += 1
 
@@ -244,22 +244,20 @@ def pending(self):
     assert "selected" not in result
     first, second = result["attempts"]
     assert first["baseline"] == second["baseline"]
-    assert first["candidate"] == second["candidate"]
+    assert second["code"] == "construction:checked_rejected_ast" and second["behavioral_observation"] is None
+    assert not {"candidate", "transition", "experiment"} & second.keys()
+    assert second["construction_refusal"]["proposal_sha256"] == first["receiver_reasoning"]["rejected_ast_sha256"]
     assert first["transition"]["gained"]
     assert first["transition"]["lost"]
     first_probes = first["experiment"]["probes"]
-    second_probes = second["experiment"]["probes"]
     assert {tuple(probe["methods"]) for probe in first_probes} == {
         ("enqueue",),
         ("pending",),
     }
     assert all(not probe["transition"]["gained"] for probe in first_probes)
     assert not any(probe.get("reused") for probe in first_probes)
-    assert second_probes == [dict(probe, reused=True) for probe in first_probes]
-    assert len(result["transition_learning"]) == len(first_probes)
-    assert {p.name for p in (out / "attempt_02").iterdir() if p.is_dir()} <= {
-        "candidate"
-    }
+    assert result["transition_learning"] == first_probes
+    assert not any(p.is_dir() for p in (out / "attempt_02").iterdir())
 
 
 def test_skipped_previously_passing_test_routes_to_measurement(tmp_path, typed_receiver_reply):
@@ -297,6 +295,8 @@ def pending(self):
         assert unobserved["after"] == "unobserved"
         assert transition["gained"]
         assert not transition["lost"]
+        assert attempt["receiver_reasoning"]["rejected_ast_sha256"] is None
+        assert not attempt["receiver_reasoning"]["propagation"]["exclusions"]
         assert attempt["next_action"] == "inspect_missing_observation"
 
     [residual] = result["residuals"]

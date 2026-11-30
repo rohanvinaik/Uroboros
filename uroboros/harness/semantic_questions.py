@@ -249,10 +249,17 @@ def execution_keys(history, point):
     keys = [_digest(["receiver.construct/1", list(prefix[0])])]
     capture = set()
     for step in history["steps"][: point + 1]:
+        projection = state_contract.check_projection(step, capture)
         action = state_contract.check_handle_step(step, capture, normalized=True)
         if action is not None:
             step = action
-        prefix.append([step["method"], step.get("args", []), step.get("kwargs", {}), step.get("capture")])
+        call = [step["method"], step.get("args", []), step.get("kwargs", {}), step.get("capture")]
+        event = {key: step[key] for key in ("event",) if key in step}
+        if projection is not None:
+            event["projection"] = projection
+        if event:
+            call.append(event)
+        prefix.append(call)
         keys.append(_digest(["receiver.prefix/1", [list(prefix[0]), *prefix[1:]]]))
     return keys
 
@@ -292,6 +299,9 @@ def _reachability(execution, keys, points):
         standing, outcome = _observation(rows)
         if step is None and any(row["standing"] == "passed" for row in rows):
             standing = "ambiguous" if standing == "interrupted" else "observed"
+        if (step is not None and "capture" in step and "expect" not in step and standing == "unmatched_execution"
+                and any(row["standing"] == "unjudged" for row in rows)):
+            standing = "observed"
         if standing == "observed":
             if outcome is not None and "raises" in outcome and "expect" not in step:
                 blocked.append({"key": key, "reason": "raise_without_expectation",
@@ -342,14 +352,15 @@ def _receiver_residual(seated, variants, probes, comparisons, points, source, ob
                    "execution_prerequisites": reachability}
         if blocked:
             standing = "blocked_prerequisite"
-        if standing == "observed" and "return" not in outcome:
+        channel = state_contract.outcome_channel(execution["history"]["steps"][execution["point"]])
+        if standing == "observed" and channel not in outcome:
             standing = "unsupported_outcome_channel"
-        if standing == "observed" and not _in_domain(outcome["return"], roles[probe["output"]]):
+        if standing == "observed" and not _in_domain(outcome[channel], roles[probe["output"]]):
             standing = "outside_output_domain"
         if standing != "observed":
             blockers.append({**support, "reason": standing})
             continue
-        observed = _wire(outcome["return"])
+        observed = _wire(outcome[channel])
         match = {"probe": pid, "key": keys[-1], "outcome": outcome, "rows": rows,
                  "prefix_faults": prefix_faults, "consistent": [], "refuted": [], "unknown": []}
         for identity, forecast in [(None, prediction["target"]), *prediction["rivals"].items()]:
@@ -388,9 +399,10 @@ def _receiver_residual(seated, variants, probes, comparisons, points, source, ob
 def _normative_steps(probe, expected):
     execution = probe["execution"]
     point = execution["point"]
+    channel = state_contract.outcome_channel(execution["history"]["steps"][point])
     return [{"point": i, "expect": step["expect"]}
             for i, step in enumerate(execution["history"]["steps"][:point]) if "expect" in step
-            ] + [{"point": point, "expect": {"return": expected}}]
+            ] + [{"point": point, "expect": {channel: expected}}]
 
 
 def _already_checked(probe, prediction, grounds, points):

@@ -93,11 +93,15 @@ Source-linked proposals to cover those cases go through independent review.
 An observed result and a following effect can share a public history while
 retaining their own checks.
 
-Compare observations on the exact source and public prefix. A reachable
-separating observation can resolve remaining alternatives. A checked obstruction
-can warrant a prerequisite repair. A construction refusal can change the legal
-reply form without supplying a behavioral finding. Preserve the protected
-checks and each instrument's scope through the actual successor action.
+The controller joins observations on the exact source and ordered public
+prefix. Declared collection projections measure typed reads of the result
+or earlier held handles at a call boundary. Those reads can support a
+collision only with the applicable observer and producer proofs. A checked
+obstruction can warrant a prerequisite repair. Independent support sets
+determine which conclusions survive a change of basis. The reducer applies
+those conclusions to the permitted body, exact expression slot or separating
+experiment. The observer rechecks the protected behavior on the successor.
+[Receiver evidence](SEMANTIC_OPERATORS.md#use-receiver-evidence-to-constrain-the-next-ast-request)
 
 Development acceptance replays the real entry point on recorded public inputs
 and withholds later replies and independent grades until after the controller's
@@ -123,9 +127,10 @@ inside `__init__`; that failure preceded AST rendering.
 
 Construction refusals carry no behavioral standing. An absent body, an
 unchanged AST, and an illegal node or declaration call for different actions.
-Refusals are keyed by source, basis, construction and normalized proposal
-when available. Incomplete output does not consume that evidence. Repeating
-a refused fill can narrow the request or stop the build without measuring it.
+Refusals identify source, authority, observer, ordered history, construction
+and normalized proposal when available. A repeated pre-candidate refusal can
+spend the current form and issue a distinct admissible form on the same basis.
+When none remains, the controller returns the construction blocker.
 
 A runtime lookup fault joined to the exact public prefix and a corroborating
 static reference opens one expression slot. A witnessed failed lookup does
@@ -180,40 +185,17 @@ links the next request once the submitted wire matches the warrant and the
 typed schema for the retained source. The question view of that request
 ends before its reply or measurement.
 
-**Engineering verification, 2026-11-29.** The installed receiver build used
-the original supplied briefs and interfaces. All three run bundles verified as
-v3 under `experiments/corpus-20261128-receiver-handoffs/semantic-construction-20261129/`.
+A graph opening can also be partial. The compiler installs the settled
+operations and the ordinary observer checks their public histories before
+the writer receives the remaining body. The selected source must preserve
+settled graph behavior after that open operation executes.
+[Directed opening](SEMANTIC_OPERATORS.md#open-a-directed-receiver) · [Dated evidence](BUILD_HISTORY.md#within-run-propagation-and-openings-2026-11-29)
 
-| Run | Checked result |
-|---|---|
-| Type Constraint Infer | The compiled opening used zero writer attempts, gained 33 observations and lost none. The semantic epoch adopted the exact source that passed all three independent grading cases. The result covers the recognized finite string-domain laws. |
-| Order Book, fresh local 4B | The retained source gained one observation. Repeated and no-op constructions exhausted the attempt budget. This run produced no checked call-obstruction route. |
-| JobScheduler L4, fresh local 4B | The retained source gained seven return observations. Later candidates lost four or seven previously checked rows and were rejected. The run stopped with `interface:repair_stalled`. |
-
-The five blinded replays passed 53 assertions. The deeper Order Book replay
-issued the scoped `add_order` request on the retained source with its reply
-and independent grade withheld. The focused suite passed 144 tests with one
-optional skip. Run `scripts/ci_local.sh` on the exact finished tree and retain
-its receipt for the final gate.
-
-For a supported ordered coverage gap, `receiver_coverage_plan` generates a
-bounded catalog from a checked sibling history and source-linked declarations.
-It fixes the constructor and public calls, including the same observer before
-and after the case action. The proposer selects a plan and cites returns at
-its unlocked addresses. The existing recipe compiles the joined witness;
-a fresh reviewer checks the exact domain, prefix, and outcome assertions
-before any new check runs. A `plan_unavailable` receipt retains its exact
-basis and refusal reason. For otherwise reviewable cases,
-`independently_reviewed_source_linked_witness` uses `receiver.coverage.witness/1`
-to propose a source-linked finite history on that basis, not a call sheet.
-The compiler and fresh independent reviewer must still accept the joined
-outcomes and contrast; otherwise the typed residual stays open. V3 links the
-reviewed witness as such, without call-sheet provenance. The literal-case
-recipe retains its separate history-authoring path. A current-state
-guard can be represented by exact projection and action pairs on the same receiver.
-Existing obligations, open coverage and execution faults each retain a
-receipt. Development acceptance withholds later replies and grades and
-uses separate live reruns of the original briefs. [Receiver handoff evidence](BUILD_HISTORY.md#receiver-handoff-follow-up)
+On the prose-project path, the source reader binds explicit ownership, module
+count, import direction and command behavior to the design and delivered graph.
+Restore recomputes these commitments on the original brief and checks them
+against the saved result. Unrepresented spans remain visible to independent
+review. [Project controller](PROJECT_CONTROLLER.md#stated-organization-and-design-guidance)
 
 ### Typed receiver construction and inquiry pass
 

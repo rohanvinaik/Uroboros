@@ -41,6 +41,7 @@ import json
 from pathlib import Path
 
 from uroboros.semantics.interface import read_interface
+from uroboros.semantics.read import project_source
 
 from . import (
     authoring,
@@ -55,6 +56,7 @@ from . import (
     project_partition,
     project_review,
     repair,
+    semantic_continuation,
 )
 
 
@@ -69,7 +71,67 @@ RESULT = {"enum": ["int", "str"]}
 HELPER = _object({"name": NAME, "implementation_module": NAME, "inputs": {"type": "array", "items": ARG, "minItems": 1, "maxItems": 8}, "prose": TEXT})
 
 
-def proposal_form(reading):
+def source_scope(brief, reading=None):
+    """Derive the represented project constraints and retain the exact source gaps."""
+    reading = read_interface(brief) if reading is None else reading
+    source = project_source(brief, reading)
+    scalar, owners, requires, forbids, no_imports, conflicts = {}, {}, [], [], set(), []
+    for fact in source["facts"]:
+        field, value = fact["field"], fact["value"]
+        if field == "owner":
+            function, module = value
+            if owners.setdefault(function, module) != module:
+                conflicts.append(fact)
+        elif field in {"requires_edge", "forbids_edge"}:
+            edges = requires if field == "requires_edge" else forbids
+            if value not in edges:
+                edges.append(value)
+        elif field == "forbids_project_imports":
+            no_imports.add(value)
+        elif scalar.setdefault(field, value) != value:
+            conflicts.append(fact)
+    if reading["status"] == "identified" and scalar.get("command", reading["module"]) != reading["module"]:
+        conflicts.extend(fact for fact in source["facts"] if fact["field"] == "command")
+    if any(edge in forbids or edge[0] in no_imports for edge in requires):
+        conflicts.extend(fact for fact in source["facts"] if fact["field"].endswith("_edge"))
+    organization = {
+        **({"module_count": scalar["module_count"]} if "module_count" in scalar else {}),
+        **({"owners": owners} if owners else {}),
+        **({"requires_edges": requires} if requires else {}),
+        **({"forbids_edges": forbids} if forbids else {}),
+    }
+    if organization and not conflicts:
+        try:
+            organization = project_organization.validate(organization)
+        except ValueError:
+            conflicts.extend(fact for fact in source["facts"] if fact["field"] not in {"error_text", "error_exit"})
+    return {**source, "scalars": scalar, "organization": organization,
+            "forbids_project_imports": sorted(no_imports), "conflicts": conflicts}
+
+
+def check_source_scope(source, layout, cli, edges=None):
+    """Enforce the stated facts on actual declarations and concrete import edges."""
+    def finding(code, **detail):
+        return {"code": code, **detail, "source_facts": source["facts"]}
+
+    for field in ("command", "error_text", "error_exit"):
+        expected = source["scalars"].get(field)
+        actual = cli["module" if field == "command" else field]
+        if expected is not None and expected != actual:
+            return finding("project:source_cli_conflict", field=field, required=expected, observed=actual)
+    org = source["organization"]
+    if issue := project_organization.check_layout(org, layout, cli):
+        return {**issue, "source_facts": source["facts"]}
+    if edges is not None:
+        if issue := project_organization.check_edges(org, edges):
+            return {**issue, "source_facts": source["facts"]}
+        for module in source["forbids_project_imports"]:
+            if imported := edges.get(module):
+                return finding("project:source_forbidden_import", module=module, imports=imported)
+    return None
+
+
+def proposal_form(reading, source=None):
     """Build the constrained wire form from settled interface fields; validate their representability."""
     domains = {"name": NAME, "parameter": NAME, "return_type": RESULT, "module": NAME}
     if reading["status"] == "identified":
@@ -83,10 +145,18 @@ def proposal_form(reading):
             raise ValueError("project:interface_" + reading["reason"])
     else:
         raise ValueError("project:interface_reading_invalid")
+    source = source or {"organization": {}, "scalars": {}}
+    owner = source["organization"].get("owners", {}).get(reading.get("name"))
+    scalar = source["scalars"]
     public_fields = {"name": domains["name"], "parameter": domains["parameter"], "return_type": domains["return_type"],
-                     "implementation_module": NAME}
+                     "implementation_module": {"enum": [owner]} if owner is not None else NAME}
     public = _object({**public_fields, "prose": TEXT})
-    command = _object({"module": domains["module"], "error_text": TEXT, "error_exit": {"type": "integer", "minimum": 1, "maximum": 125}})
+    command = _object({
+        "module": {"enum": [scalar["command"]]} if "command" in scalar else domains["module"],
+        "error_text": {"enum": [scalar["error_text"]]} if "error_text" in scalar else TEXT,
+        "error_exit": {"enum": [scalar["error_exit"]]} if "error_exit" in scalar else
+        {"type": "integer", "minimum": 1, "maximum": 125},
+    })
     behavior = project_behavior.schema(full_draft=True)
     composed_public = _object({**public_fields, "behavior": behavior})
     composed_helper = _object({"name": NAME, "implementation_module": NAME, "inputs": HELPER["properties"]["inputs"],
@@ -168,7 +238,8 @@ def _rendered_frame(functions, traces):
 def _review_prompt(brief, reading, choice, public_interface, partition, rendered, organization=None):
     return {
         "task": "Independently compare this proposal and its rendered public interface with the entire original brief. Check behavior, exceptions, input alphabet, boundaries, public interfaces and effects. Confirm only if the assembled design covers the brief. On dissent, give one concrete Python call, command argv, or public import. State what the brief requires there, what the proposal permits, and the missing case if relevant.",
-        "original": brief, "interface_reading": reading, "proposal": choice, "public_interface": public_interface,
+        "original": brief, "interface_reading": reading, "source_reading": source_scope(brief, reading),
+        "proposal": choice, "public_interface": public_interface,
         **({"partition_revision": partition} if partition is not None else {}), **rendered,
         **({"organization": organization,
             "organization_note": "Module count, owners, and dependency edges are binding. Only the guidance field is advisory."}
@@ -199,7 +270,21 @@ def _reviewed_composition(translation, choice, proposal, inherited):
         return None
     partition = translation.get("partition_revision") if any(c["operation"] == "project_partition_selection" for c in contributors) else None
     prompt = _review_prompt(brief, reading, choice, _public_interface(choice["public"], cli), partition,
-                            _rendered_frame(functions, traces))
+                            _rendered_frame(functions, traces), translation.get("organization"))
+    source = prompt["source_reading"]
+    if "source_reading" in translation:
+        if repair.candidate_key(translation["source_reading"]) != repair.candidate_key(source):
+            return None
+        if (proposal["operation"] == "project_translation"
+                and repair.candidate_key(origin.get("source_reading")) != repair.candidate_key(source)):
+            return None
+    else:
+        # Old review calls have a distinct, byte-checkable prompt shape. A
+        # legacy approval establishes only that proposal's reviewed roles.
+        # Present-day source facts and choices require a current review.
+        if "source_reading" in origin or source["facts"] or source["choices"]:
+            return None
+        del prompt["source_reading"]
     review = project_review.replay_confirmation(calls[first:], prompt, authors, translation.get("unsupported_objections", []))
     if review is None:
         return None
@@ -224,7 +309,7 @@ def _moved_predecessor(translation):
     prior = {"code": "layout:module_count", "layout": warrant["layout"], "cli": warrant["cli"],
              "identity": warrant["proposal"], "partition_basis": warrant["basis"]}
     brief = translation["original"]["prose"]
-    checked = project_partition.constraint([prior], brief=brief, form=proposal_form(read_interface(brief)),
+    checked = project_partition.constraint([prior], brief=brief, form=proposal_form(read_interface(brief), source_scope(brief)),
                                            declarations=_declarations)
     if "basis" not in (checked or {}):
         return None
@@ -400,12 +485,22 @@ def translate(brief: str, directory: Path, model_key: str, previous: list, chat=
               learning_feedback=None, design_inquiry_budget=0, reconsider_objection=False,
               checked_transition=None, organization=None) -> dict:
     reading = read_interface(brief)
+    source = source_scope(brief, reading)
     result = {"stage": "proposal", "original": {"prose": brief}, "interface_reading": reading, "calls": [], "artifacts": {},
-              "confirmations": [], "residuals": [], "code": "project:proposal_unavailable"}
+              "source_reading": source, "confirmations": [], "residuals": [], "code": "project:proposal_unavailable"}
+    if source["conflicts"]:
+        code = "project:source_conflict"
+        result.update(stage="interface", code=code, residuals=[{"code": code, "facts": source["conflicts"]}])
+        return result
+    intent = semantic_continuation.project_intent(source)
+    if intent is not None:
+        result.update(stage="interface", code=intent["code"], residuals=[intent], semantic_intent=intent)
+        build._write(directory, "source_intent", intent, result)
+        return result
     if organization is not None:
         result["organization"] = organization
     try:
-        form = proposal_form(reading)
+        form = proposal_form(reading, source)
     except ValueError as error:
         result.update(stage="interface", code=str(error), residuals=[{"code": str(error), "detail": reading}])
         return result
@@ -416,7 +511,7 @@ def translate(brief: str, directory: Path, model_key: str, previous: list, chat=
         form = project_partition.wire_form(form)
     request = {
         "task": "Design the project from the original brief. Choose composed behavior when the available typed operations express its exact obligations. Specify each function's result, refusals, boundaries and calls. Use prose where the typed operations cannot state an obligation. Do not write Python bodies.",
-        "brief": brief, "interface_reading": reading,
+        "brief": brief, "interface_reading": reading, "source_reading": source,
         "interface": "Declare the exported callable once in public, with its one string parameter and the module that implements it. command.module is the public import and the python -m name. Use the module named by the original brief for that interface. The command exports the same callable, invokes it with one string, and handles printing and process exits. Make the two or three flat modules reachable from the command. A separate public implementation module works with no helpers. If a function lives in a separate helper module, its caller must actually call it with declared arguments. Invalid arity or ValueError writes error_text and a newline to stderr with error_exit. Abstain if the brief is incompatible.",
         "reader": "Use simple sentences, for example 'Return x plus 7.' or 'Return scale(x) times n.' Parameter names must match the declarations. Preserve every obligation even where the semantic reader may have to abstain.",
         "behavior": {
@@ -534,6 +629,10 @@ def translate(brief: str, directory: Path, model_key: str, previous: list, chat=
     if bindings["outcome"] != "ready":
         result.update(stage="layout", code=bindings["code"], residuals=[bindings])
         return result
+    problem = check_source_scope(source, layout, cli)
+    if problem is not None:
+        result.update(stage="layout", code=problem["code"], residuals=[problem])
+        return result
     if organization is not None:
         org_layout = project_organization.check_layout(organization, layout, cli)
         if org_layout is not None:
@@ -579,6 +678,10 @@ def translate(brief: str, directory: Path, model_key: str, previous: list, chat=
     if graph["outcome"] != "ready":
         result.update(stage="layout", code=graph["code"], residuals=[graph])
         return result
+    problem = check_source_scope(source, layout, cli, graph["edges"])
+    if problem is not None:
+        result.update(stage="layout", code=problem["code"], residuals=[problem])
+        return result
     if organization is not None:
         org_graph = project_organization.check_edges(organization, graph["edges"])
         if org_graph is not None:
@@ -586,7 +689,10 @@ def translate(brief: str, directory: Path, model_key: str, previous: list, chat=
             return result
     project = {"reviewer": review["identity"], "authors": [*identities, *([partition_author] if partition_author else [])],
                "layout": layout, "cli": cli, "graph": contract.callees(draft["contract"]), "public_interface": public_interface}
-    result["confirmation_basis"] = {"whole_review": review["identity"], "translation": identity}
+    result["confirmation_basis"] = {
+        "whole_review": review["identity"], "translation": identity,
+        "source": source["source_sha256"],
+    }
     unit = build._confirm(directory, result, draft["contract"], model_key, chat, project=project)
     if unit is None:
         result.update(stage="confirmation", code=result["residuals"][-1]["code"])
@@ -599,6 +705,10 @@ def translate(brief: str, directory: Path, model_key: str, previous: list, chat=
     checked = module_layout.check_layout(finalized["contract"], layout, cli)
     if checked["outcome"] != "ready":
         result.update(stage="layout", code=checked["code"], residuals=[checked])
+        return result
+    problem = check_source_scope(source, layout, cli, checked["edges"])
+    if problem is not None:
+        result.update(stage="layout", code=problem["code"], residuals=[problem])
         return result
     if organization is not None:
         org_final = project_organization.check_edges(organization, checked["edges"])

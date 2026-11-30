@@ -373,3 +373,27 @@ def test_compiler_order_and_stale_slot():
     bad["site"]["path"][-1] = "right"
     bad["warrant"]["slot"] = bad["site"]
     assert receiver_ast.decode(frame, TRIAL, raw, bad, basis="basis")["code"] == "construction:site"
+
+
+def test_repeated_form_failure_spends_distinct_wire_then_names_exact_blocker(tmp_path, monkeypatch):
+    prohibited = {
+        "_type": "FunctionDef", "name": "fixed",
+        "args": {"args": [{"arg": "self"}]}, "body": [_return(8)],
+    }
+    bad = _body("read", prohibited)
+    run, result, wires = _cli(
+        tmp_path / "raw", monkeypatch, SOURCE, PROSE, iter([(bad, {})] * 4), 5,
+    )
+    one, two, three, four = result["attempts"]
+    assert result["residuals"][0]["code"] == "interface:construction_refusal_exhausted"
+    assert one["baseline"] == two["baseline"] == three["baseline"] == four["baseline"]
+    moved = two["construction_recovery"]
+    exhausted = four["construction_recovery"]
+    assert moved["action"] == "construct" and moved["issued_wire"] != moved["current_wire"]
+    assert exhausted["basis"] == moved["basis"]
+    assert exhausted["spent_wires"] == sorted([moved["current_wire"], moved["issued_wire"]])
+    assert exhausted["blocker"] == "no_distinct_admissible_wire"
+    assert all(entry["behavioral_observation"] is None for entry in result["attempts"])
+    assert not any((run / f"attempt_{index:02d}" / "candidate").exists() for index in range(1, 5))
+    assert wires[0]["format"] == wires[1]["format"] and wires[2]["format"] == wires[3]["format"]
+    assert wires[0]["format"] != wires[2]["format"]

@@ -5,6 +5,8 @@ uroboros.state-bindings/1 wire and returns literal receiver histories, case
 provenance and a bounded whole-history cover receipt, or a named refusal.
 A rival changes one syntactic reference in one expected return, not the
 arguments, environment, other expected outcomes, or any candidate program.
+An expected projected value is grounded by the same rules. The named step
+supplies the public event and the relation declares its observable endpoints.
 """
 
 from __future__ import annotations
@@ -278,11 +280,11 @@ class _Step:
     sites: _Sites
 
 
-def _step(raw, history, scope, names, signatures, line_count, variants):
+def _step(raw, history, scope, names, signatures, line_count, variants, captures):
     _object(
         raw,
         {"id", "method", "source_lines"},
-        {"args", "kwargs", "bindings", "expect"},
+        {"args", "kwargs", "bindings", "expect", "capture", "projection"},
         "step",
         history,
     )
@@ -329,16 +331,26 @@ def _step(raw, history, scope, names, signatures, line_count, variants):
         "kwargs": {key: terms.parse(value) for key, value in kwargs.items()},
         "source_lines": lines,
     }
+    try:
+        projection = state_contract.check_projection(raw, captures)
+        state_contract.check_handle_step(raw, captures)
+    except state_contract._Refused as error:
+        raise _Refused("projection", str(error)) from error
+    if "capture" in raw:
+        wire["capture"] = raw["capture"]
+    if projection is not None:
+        wire["projection"] = projection
     if "expect" in raw:
         expected = raw["expect"]
+        channel = state_contract.outcome_channel(wire)
         _require(
-            type(expected) is dict and expected.keys() in ({"return"}, {"raises"}),
+            type(expected) is dict and expected.keys() in ({channel}, {"raises"}),
             "expectation",
             f"Invalid expectation at {history}/{label}",
         )
-        if "return" in expected:
+        if channel in expected:
             wire["expect"] = {
-                "return": terms.parse(expected["return"], allow_alternatives=True)
+                channel: terms.parse(expected[channel], allow_alternatives=True)
             }
         else:
             _require(
@@ -375,9 +387,9 @@ def _history(raw, signatures, line_count, variants):
         f"Expected maps from variable identifiers at {label}",
     )
     names = set.intersection(*(set(case) for case in cases))
-    scope = set()
+    scope, captures = set(), set()
     plan = [
-        _step(step, label, scope, names, signatures, line_count, variants)
+        _step(step, label, scope, names, signatures, line_count, variants, captures)
         for step in steps
     ]
     _require(
@@ -495,13 +507,22 @@ def _instantiate(history, plan, index, case_index, budget):
                 key: ground.checked(value) for key, value in wire["kwargs"].items()
             },
         }
+        call.update({key: wire[key] for key in ("capture", "projection") if key in wire})
+        if "projection" in call or "capture" in call:
+            call["event"] = wire["id"]
         if "expect" in wire:
             expected = wire["expect"]
-            if "return" in expected:
-                term = expected["return"]
+            channel = state_contract.outcome_channel(call)
+            if channel in expected:
+                term = expected[channel]
                 cache = {} if step.sites.substitutions else None
                 target = ground.checked(term, cache)
-                call["expect"] = {"return": target}
+                if channel == "projected":
+                    try:
+                        state_contract.check_projection_outcome(target, call["projection"])
+                    except state_contract._Refused as error:
+                        raise _Refused("projection", str(error)) from error
+                call["expect"] = {channel: target}
                 for path, variant in step.sites.substitutions:
                     rival = ground.value(term, cache, path, variant["to"])
                     if rival is not target and not _same(rival, target):

@@ -142,8 +142,15 @@ def fixed_import_construction(frame, source, plan, refusal):
     return method_construction.fixed_plan(source, plan["class_name"], headers, warrant, binding=binding)
 
 
-def histories_sha256(histories):
-    return hashlib.sha256(_wire(histories).encode()).hexdigest()
+HISTORIES_FORMAT = "receiver_histories/2"
+
+
+def histories_sha256(histories, *, legacy=False):
+    """Identify the exact ordered payload the receiver observer executed."""
+    wire = _wire(histories) if legacy else json.dumps(
+        [HISTORIES_FORMAT, histories], ensure_ascii=False, allow_nan=False,
+    )
+    return hashlib.sha256(wire.encode()).hexdigest()
 
 
 def _wire(value):
@@ -151,9 +158,19 @@ def _wire(value):
 
 
 def _exact_execution(measured, digest, histories, observer):
-    return bool(observer) and measured.get("code") == "interface:observed" and measured.get("receiver_execution") == {
-        "source_sha256": digest, "histories_sha256": histories_sha256(histories), "observer_sha256": observer,
+    receipt = measured.get("receiver_execution")
+    if not isinstance(receipt, dict) or not observer or measured.get("code") != "interface:observed":
+        return False
+    format_ = receipt.get("histories_format")
+    if format_ not in (None, HISTORIES_FORMAT):
+        return False
+    required = {
+        "source_sha256": digest, "histories_sha256": histories_sha256(histories, legacy=format_ is None),
+        "observer_sha256": observer,
     }
+    if format_ is not None:
+        required["histories_format"] = HISTORIES_FORMAT
+    return receipt == required
 
 
 def _prefix_row(measured, row_id, histories):
@@ -171,7 +188,7 @@ def _prefix_row(measured, row_id, histories):
         for i, step in enumerate(prefix):
             row = rows[f"history:{h}:{i}"]
             if (type(row.get("prefix_length")) is not int or row["prefix_length"] != i + 1
-                    or _wire(row.get("step")) != _wire(step)
+                    or json.dumps(row.get("step"), ensure_ascii=False) != json.dumps(step, ensure_ascii=False)
                     or row["status"] not in {"passed", "contradicted", "unjudged"}
                     or not isinstance(row.get("observed"), dict)):
                 return None

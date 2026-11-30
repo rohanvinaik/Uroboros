@@ -122,3 +122,19 @@ def read_interface(brief: object) -> dict:
     if problem or not positive:
         return {"status": "unresolved", "reason": problem or "no_positive_declaration", "provenance": provenance}
     return {"status": "identified", **positive[0], "provenance": positive_spans}
+
+
+def prose_sentences(brief):
+    """Yield exact statement boundaries in the same normative prose register."""
+    masked = _QUOTED.sub(lambda m: re.sub(r"[^\r\n]", "■", m.group()), brief)
+    for offset, paragraph in _paragraphs(brief):
+        for span in _SENTENCE.finditer(masked[offset:offset + len(paragraph)]):
+            written = span.group()
+            stripped = written.strip()
+            if _ILLUSTRATIVE.search(stripped):
+                break
+            if not stripped:
+                continue
+            start = offset + span.start() + len(written) - len(written.lstrip())
+            stop = start + len(stripped)
+            yield {"start": start, "end": stop, "text": brief[start:stop]}

@@ -153,6 +153,22 @@ specific public calls and projections. The three live runs ended without a
 selected or independently graded output. These observations establish the named
 construction and repair transitions on this workload.
 
+### Compiled opening and call obstruction, 2026-11-29
+
+The archived Type Constraint Infer build used zero writer calls, gained 33
+observations and lost none. The semantic epoch selected the exact source that
+passed three independent cases. The fresh Order Book run gained one checked
+row and exhausted repeated and no-op attempts without reaching the checked
+call-obstruction route. The fresh JobScheduler L4 run gained seven rows and
+rejected later edits that lost four or seven protected rows. It stopped at
+`interface:repair_stalled`.
+
+Five blinded replays passed 53 assertions. The deeper Order Book replay
+issued the narrowed `add_order` request with its reply and independent grade
+withheld. The focused suite passed 144 tests with one optional skip. The
+three fresh v3 bundles verified in the local
+`experiments/corpus-20261128-receiver-handoffs/semantic-construction-20261129` archive.
+
 ## General reasoning loop replays (2026-11-29)
 
 The model-free replay boards use the ordinary CLI with an injected writer.
@@ -174,6 +190,70 @@ same blinded question and makes those additions available in outcome views.
 Removing the transmitted findings breaks the request link while preserving the
 checked decision. The focused replay and record suite passed 107 tests.
 [Current operator scope](SEMANTIC_OPERATORS.md#use-receiver-evidence-to-constrain-the-next-ast-request)
+
+## Within-run propagation and openings, 2026-11-29
+
+The six-case pilot compared revisions `66722ab` and `1922987` on the same
+inputs. Both live arms delivered the same two cases on identical selected
+source. The receiver reduction rules changed the actual construction in the
+blinded controls. Neither rule issued a live construction in that pilot.
+On both of the later JobScheduler trials, 26 runtime occurrences corroborated
+nine source sites involving five missing member bindings. The earlier
+singleton reduction reported ambiguity and its broad fallback allowed the
+same rejected realization to recur. The sample also exposed a scalar observer
+limit, a graph build that repeated before rendering a candidate, and
+source-linked project clauses left out of the provisional reading.
+
+The implementation pass joined independently supported receiver facts,
+introduced declared collection observations, added directed receiver opening
+and same-basis construction recovery, and carried source-linked project
+constraints into assembly and restore. Focused model-free checks exercised
+an ordered receiver repair through the issued schema and selected source,
+alias and held-handle controls, a source-authorized graph opening, and
+protection of settled graph behavior after an open query. A checked graph
+fixture completed without writer calls. The model-free scope is the observed
+decision and selected-source behavior of those fixtures.
+[Receiver replays](../tests/test_receiver_reasoning_replay.py) · [Collection controls](../tests/test_receiver_collection_projection.py) · [Opening controls](../tests/test_receiver_construction.py)
+
+One controlled local continuation supplied the opening draft and then ran
+Ollama `qwen3.5:4b` on the narrower checked `advance` request. The writer
+stopped after 2,364 prompt tokens and 285 output tokens. Its reply also
+changed the optional observer and used unbound route-key names. The trial
+lost three protected outcomes. The controller retained the prior source
+and ended with `supported_construction_exhausted`. The v3 record verified.
+This continuation produced no delivery.
+
+The guarded follow-up replay used that rejected mixed fill. The first
+two-body repair had changed the optional observer and regressed its
+protected control on a prefix without the producer. On the same checked
+basis, the third request opened only `advance` and kept `view` fixed.
+The v3 question verified the actual narrowed request before the successor
+reply and independent grade. A fresh `qwen3.5:4b` response to that request
+stopped after 2,413 prompt tokens and 169 output tokens. It changed only
+`advance` and preserved the pre-producer view and membership. The reply
+used unbound route-key names again and lost `history:1:0`. There were no
+gains or delivery. The controller retained the earlier checked source.
+
+Two original-brief runs used the normal local profile before the guarded
+producer-only rule landed. Their v3 records verified.
+
+| Original brief | Checked outcome |
+|---|---|
+| JobScheduler L4 | Attempt 3 had nine findings and attempt 4 had one. The record verifies two actual subsequent `submit` requests. Attempt 8 offered `status`, and no request was issued for it. The run stopped after eight attempts at `interface:repair_ceiling` with seven checked outcomes on the retained source. |
+| Graph SCC | The compiled opening delivered with zero writer calls. Five independent held-out checks passed on selected SHA-256 `80f2760e144ee72581f5fa1853f8a776888e385dd2ba052c102586cf7d10c624`. |
+
+The local records and Graph SCC acceptance receipt are in
+`experiments/corpus-20261128-receiver-handoffs/checked-propagation-20261129/`.
+Two older local pilot bundles already had byte mismatches in cached
+`.pyc` artifacts. Exact-tree verification uses the tracked tree and
+required frozen archives, with those two local artifacts excluded.
+
+Gate regressions exposed two distinct repeat cases. A previously protected
+test that became unavailable needs measurement inspection. A checked mixed
+fill with an observed loss can recur as an exact construction refusal and
+reuse its earlier transition and lawful linked-scope remedy. The current
+decision records that reuse separately from candidate execution. Historical
+v3 records retain their recorded policy.
 
 ## Historical engineering ledger
 

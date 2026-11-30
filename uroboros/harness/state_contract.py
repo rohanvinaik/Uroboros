@@ -19,6 +19,13 @@ Public calls may name a returned handle with ``capture``. A later raw step
 is scoped to a preceding unique capture in that history. Actions are not
 candidate methods or expectation points. A history may provide
 construct={"args": [...], "kwargs": {...}} to choose initial arguments.
+
+A call may name its event and declare a projection for its post-call boundary.
+Targets are {"root": "return", "path": [...]} or
+{"root": "handle", "handle": <prior capture>, "path": [...]}, with optional
+paths. The relation is state, member (with item), order, precedes (with first
+and second), same_identity (with other), or aliases (with targets in place
+of target). A projected judgment uses {"projected": value}.
 """
 
 from __future__ import annotations
@@ -33,9 +40,14 @@ import re
 import tokenize
 from keyword import iskeyword
 
-
 HANDLE_ACTION = "@set_item"
 MAX_HANDLE_DEPTH = 16
+PUBLIC_CALL_FIELDS = ("capture", "event", "projection")
+_PROJECTION_FIELDS = {
+    "state": {"target"}, "member": {"target", "item"}, "order": {"target"},
+    "precedes": {"target", "first", "second"}, "same_identity": {"target", "other"},
+    "aliases": {"targets"},
+}
 
 
 class _Refused(ValueError):
@@ -68,16 +80,110 @@ def _value(value, depth=None):
     raise _Refused("value", "Expected a finite JSON-compatible Python literal")
 
 
-def step_identity(step):
+def step_identity(step, *, include_event=True):
     """Identify a normalized step, preserving the exact legacy three-item form."""
     identity = [step["method"], step["args"], step["kwargs"]]
     if "capture" in step:
         identity.append(step["capture"])
+    fields = ("event", "projection") if include_event else ("projection",)
+    annotation = {field: step[field] for field in fields if field in step}
+    if annotation:
+        identity.append(annotation)
     return identity
 
 
 def _handle_identifier(value):
     return type(value) is str and value.isidentifier() and not iskeyword(value)
+
+
+def outcome_channel(step):
+    return "projected" if "projection" in step else "return"
+
+
+def capture_attested(row, step):
+    """A held result can be available when its value cannot be serialized."""
+    return "capture" in step and row.get("capture_event") == {
+        "name": step.get("event", row["id"]), "row": row["id"], "phase": "after",
+    }
+
+
+def check_projection_outcome(value, projection):
+    """Check the authored outcome sort where the operation fixes it."""
+    relation = projection["relation"]
+    if (
+        relation in {"member", "precedes", "same_identity"} and type(value) is not bool
+        or relation in {"order", "aliases"} and type(value) is not list
+    ):
+        raise _Refused("projection_outcome", f"Invalid outcome sort for {relation}")
+    if relation == "aliases":
+        next_label = 0
+        if len(value) != len(projection["targets"]):
+            raise _Refused("projection_outcome", "Alias partition must cover every endpoint")
+        for label in value:
+            if type(label) is not int or not 0 <= label <= next_label:
+                raise _Refused("projection_outcome", "Alias labels follow first occurrence order")
+            if label == next_label:
+                next_label += 1
+
+
+def _target(raw, captures):
+    if type(raw) is not dict or type(raw.get("root")) is not str:
+        raise _Refused("projection_target", "Expected a return or captured-handle target")
+    root, path = raw["root"], raw.get("path", [])
+    if (
+        root not in {"return", "handle"}
+        or not raw.keys() <= {"root", "path", "handle"}
+        or ("handle" in raw) != (root == "handle")
+        or type(path) is not list
+        or len(path) > MAX_HANDLE_DEPTH
+        or not all(type(key) in (int, str) for key in path)
+    ):
+        raise _Refused("projection_target", "Invalid bounded return or handle path")
+    target = {"root": root}
+    if root == "handle":
+        handle = raw["handle"]
+        if not _handle_identifier(handle) or handle not in captures:
+            raise _Refused("projection_handle", "Projection requires a preceding capture")
+        target["handle"] = handle
+    if path:
+        target["path"] = list(path)
+    return target
+
+
+def projection_targets(projection):
+    if projection["relation"] == "aliases":
+        return projection["targets"]
+    return [projection["target"], *([projection["other"]] if "other" in projection else [])]
+
+
+def check_projection(step, captures):
+    """Return the canonical typed projection for this after-call boundary."""
+    if "event" in step:
+        event = step["event"]
+        if type(event) is not str or not event.strip() or len(event) > 128:
+            raise _Refused("projection_event", "Expected a bounded nonblank event name")
+    if "projection" not in step:
+        return None
+    raw = step["projection"]
+    relation = raw.get("relation") if type(raw) is dict else None
+    if type(relation) is not str or relation not in _PROJECTION_FIELDS or raw.keys() != (
+        {"relation"} | _PROJECTION_FIELDS[relation]
+    ):
+        raise _Refused("projection_relation", "Expected a supported public relation and its operands")
+    projection = {"relation": relation}
+    if relation == "aliases":
+        targets = raw["targets"]
+        if type(targets) is not list or not 2 <= len(targets) <= MAX_HANDLE_DEPTH:
+            raise _Refused("projection_targets", "Expected a bounded list of alias endpoints")
+        projection["targets"] = [_target(target, captures) for target in targets]
+    else:
+        projection["target"] = _target(raw["target"], captures)
+    if relation == "same_identity":
+        projection["other"] = _target(raw["other"], captures)
+    for field in ("item", "first", "second"):
+        if field in raw:
+            projection[field] = _value(raw[field], MAX_HANDLE_DEPTH)
+    return projection
 
 
 def check_handle_step(step, captures, *, normalized=False):
@@ -108,6 +214,7 @@ def check_handle_step(step, captures, *, normalized=False):
             raise _Refused("handle_action", "Invalid normalized set_item action")
         handle, path, value = step["args"]
     else:
+        check_projection(step, captures)
         if "capture" in step:
             capture = step["capture"]
             if not _handle_identifier(capture) or capture in captures:
@@ -380,7 +487,7 @@ def _structured(histories):
 def _checked(step, origin, methods):
     if (
         not isinstance(step, dict)
-        or not {"method", "args"} <= step.keys() <= {"method", "args", "kwargs", "expect", "capture"}
+        or not {"method", "args"} <= step.keys() <= {"method", "args", "kwargs", "expect", *PUBLIC_CALL_FIELDS}
     ):
         raise _Refused("step", str(origin))
     method = step["method"]
@@ -394,12 +501,17 @@ def _checked(step, origin, methods):
     except TypeError as error:
         raise _Refused("arguments", f"{method}: {error} at {origin}") from error
     kept = {"method": method, "args": args, "kwargs": kwargs, "source": origin}
-    if "capture" in step:
-        kept["capture"] = step["capture"]
+    kept.update({field: step[field] for field in PUBLIC_CALL_FIELDS if field in step})
     if "expect" in step:
         expected = step["expect"]
-        if isinstance(expected, dict) and set(expected) == {"return"}:
-            kept["expect"] = {"return": _value(expected["return"])}
+        channel = outcome_channel(step)
+        if isinstance(expected, dict) and set(expected) == {channel}:
+            if channel == "projected":
+                try:
+                    check_projection_outcome(expected[channel], step["projection"])
+                except _Refused as error:
+                    raise _Refused("projection_outcome", str(error), origin) from error
+            kept["expect"] = {channel: _value(expected[channel])}
         elif (
             isinstance(expected, dict)
             and set(expected) == {"raises"}
@@ -505,17 +617,25 @@ def _evidence(histories, methods, signatures):
     for i, history in enumerate(histories):
         construct = _construct(history, methods)
         prefix = _digest(json.dumps(construct, allow_nan=False))
-        steps, captures = [], set()
+        steps, captures, events = [], set(), set()
         last_method = None
         for j, (proposed, origin) in enumerate(history["steps"]):
             try:
+                projection = check_projection(proposed, captures) if isinstance(proposed, dict) else None
                 action = check_handle_step(proposed, captures, normalized=True)
             except _Refused as error:
                 raise _Refused(error.code.removeprefix("state_contract:"), f"{error} at {origin}", origin) from error
+            if projection is not None:
+                proposed = {**proposed, "projection": projection}
             step = _checked(proposed, origin, methods) if action is None else {**action, "source": origin}
+            if "event" in step:
+                if step["event"] in events:
+                    raise _Refused("projection_event", "Repeated event name in this history", origin)
+                events.add(step["event"])
             method = step["method"]
             # A method can observe argument dictionary order and **kwargs order.
-            call = json.dumps(step_identity(step), allow_nan=False)
+            # Event names label evidence and do not alter the candidate's call.
+            call = json.dumps(step_identity(step, include_event=False), allow_nan=False)
             prefix = _digest(prefix + call)
             if "expect" in step:
                 expectation = _json(step["expect"])

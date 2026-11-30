@@ -67,9 +67,13 @@ def test_control_09_replays_exact_draft_into_role_correct_confirmation(tmp_path)
     assert [call["operation"] for call in record["calls"]] == [
         "project_behavior_revision", "project_translation_review", "build_confirm", "build_confirm",
     ]
-    assert record["confirmation_basis"] == {"whole_review": whole["identity"], "translation": record["identity"]}
+    source_identity = hashlib.sha256(brief.encode()).hexdigest()
+    assert record["confirmation_basis"] == {
+        "whole_review": whole["identity"], "translation": record["identity"], "source": source_identity,
+    }
     whole_prompt = wire_request(whole)
     assert whole_prompt["original"] == brief and whole_prompt["public_interface"]["on_invalid_arity_or_ValueError"]["exit"] == 2
+    assert whole_prompt["source_reading"]["source_sha256"] == record["source_reading"]["source_sha256"] == source_identity
     assert len({call["identity"]["call"] for call in (revision, whole, public, helper)}) == 4
     assert [f["prose"] for f in record["spec"]["functions"]] == [
         "Return three times the length of text.", "Return (the length of text times 3).",

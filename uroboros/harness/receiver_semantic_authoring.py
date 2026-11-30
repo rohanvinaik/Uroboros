@@ -83,12 +83,19 @@ terms. Only set_item on a preceding captured return is supported (bounded nonemp
 of exact string or integer keys). Only a prior call may have expect:{"return":JSON} or
 {"raises":NAME}. The observed public call's output is derived, not supplied by the model.
 Use small legal finite domains and entailed guards; a history spans setup and observation.
+When the source explicitly requires the relation, a call can declare a post-call
+projection and use expect:{"projected":JSON} for a prior judgment. The projection
+has relation and target, where target is {"root":"return", optional path} or
+{"root":"handle","handle":NAME, optional path}. A projection handle must be produced
+by a dependency of its action. The supported relations are state, order, member
+(with item), precedes (with first and second), same_identity (with other), or aliases
+(with targets instead of target). The terminal output must have a scalar role domain.
 
 probes is an ordered list (possibly empty with experiments). A probe is
 {"id":NAME,"mode":"intent"|"receiver","bind":{ROLE:SCALAR,...},"output":ROLE}.
 A receiver probe also has execution:{"history":{"steps":[STEP,...], optional construct},
 "point":INDEX_OF_LAST_STEP}. Each STEP is a public call with literal args and optional
-kwargs, capture, and prior expect; or the set_item action as above without id/requires/when.
+kwargs, capture, event, projection, and prior expect; or the set_item action as above without id/requires/when.
 An intent probe has no execution or expected answer. Leave unresolved permission open.
 
 citations has exactly obligations, definitions, probes, experiments (each a map keyed by

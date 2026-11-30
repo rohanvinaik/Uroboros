@@ -180,13 +180,16 @@ def test_repeated_mixed_return_opens_only_a_linked_initializer(tmp_path, linked_
     result = build.build(spec, dest, "qwen3.5-4b", chat=writer, interface_attempts=3)
     assert result["outcome"] == "checked_histories", result["residuals"]
     first, repeat, resolved = result["attempts"]
-    assert first["selected"] is repeat["selected"] is False
-    assert first["candidate"] == repeat["candidate"] != first["baseline"]
+    assert first["selected"] is False
+    assert first["candidate"] != first["baseline"]
     assert first["baseline"] == repeat["baseline"] == resolved["baseline"]
-    assert first["transition"]["code"] == repeat["transition"]["code"] == "interface:probe_mixed"
-    assert first["experiment"]["code"] == repeat["experiment"]["code"] == "interface:probe_unsupported_scope"
-    assert first["gained"] == repeat["gained"] == ["history:0:3", "history:0:4"]
-    assert first["lost"] == repeat["lost"] == ["history:1:0"]
+    assert first["transition"]["code"] == "interface:probe_mixed"
+    assert first["experiment"]["code"] == "interface:probe_unsupported_scope"
+    assert first["gained"] == ["history:0:3", "history:0:4"]
+    assert first["lost"] == ["history:1:0"]
+    assert repeat["code"] == "construction:checked_rejected_ast" and repeat["behavioral_observation"] is None
+    assert not {"candidate", "transition", "experiment"} & repeat.keys()
+    assert not (dest / "attempt_02/candidate").exists()
     assert "repair_move" not in first
     move = repeat["repair_move"]
     assert move["scope"] == resolved["construction"]["scope"] == scope
@@ -196,13 +199,13 @@ def test_repeated_mixed_return_opens_only_a_linked_initializer(tmp_path, linked_
     contrast = warrant["state_contrast"]
     assert warrant["standing"] == "advisory"
     assert "Closing one side does not discharge the other" in contrast["uncertainty"]
-    transition = repeat["transition"]
+    transition = first["transition"]
     assert contrast["behavior_basis"] == move["basis"] == transition["basis"] == transition["candidate_basis"]
     assert contrast["incumbent"] == {
-        "source_sha256": repeat["baseline"], "observation_sha256": transition["baseline_observation"],
+        "source_sha256": first["baseline"], "observation_sha256": transition["baseline_observation"],
     }
     assert contrast["candidate"] == {
-        "source_sha256": repeat["candidate"], "observation_sha256": transition["candidate_observation"],
+        "source_sha256": first["candidate"], "observation_sha256": transition["candidate_observation"],
     }
     assert contrast["opposed"] == [{"method": "put_back", "gained": ["history:0:3"], "lost": ["history:1:0"]}]
     known, unknown = contrast["histories"]

@@ -9,9 +9,17 @@ from pathlib import Path
 import pytest
 
 from scripts import record_run, session_arc
-from scripts.replay_corpus_decisions import InferenceForbidden, _run_cli, sha
+from scripts.replay_corpus_decisions import InferenceForbidden, _form, _run_cli, sha
 from scripts.replay_receiver_moves import STOP, _relocate_request
-from uroboros.harness import detective, receiver_ast, receiver_reasoning
+from uroboros.harness import (
+    contract,
+    detective,
+    interface_repair,
+    interface_transition,
+    receiver_ast,
+    receiver_reasoning,
+    semantic_epoch,
+)
 
 ARCHIVE = '''class DraftArchive:
     def __init__(self):
@@ -60,7 +68,8 @@ def _record_reasoning(run, request, warrant, *, changed_future=False):
     assert all('pointer' in row['ref'] for row in after['reasoning_observation'])
     assert question['construction_warrant'] == warrant
     assert question['requests'] == [request] and question['cut'] == 'recorded_request'
-    assert question['wire_construction']['required_bodies'] == warrant['selected']['required_bodies']
+    assert question['wire_construction'].get('required_bodies', []) == warrant['selected']['required_bodies']
+    assert question['wire_construction']['site'] == warrant['selected'].get('replacement', {}).get('slot')
     assert 'reply' not in session_arc.outcome(bundle, record, following)['answers']
     if changed_future:
         later = root.parent / (root.name + '-future')
@@ -299,7 +308,6 @@ def test_rejected_member_site_changes_the_blinded_wire(replay, tmp_path):
 @pytest.mark.parametrize('control, residual', [
     ('different_state', 'no_checked_state_collision'),
     ('unsupported_state', 'no_complete_projective_observer'),
-    ('competing_producers', 'ambiguous_producer'),
 ])
 def test_nonwitness_states_do_not_require_a_producer(replay, tmp_path, control, residual):
     source, prose = ARCHIVE, ARCHIVE_BRIEF
@@ -307,14 +315,347 @@ def test_nonwitness_states_do_not_require_a_producer(replay, tmp_path, control, 
         source = source.replace('return None', 'self._visibility = 2\n        return None')
     elif control == 'unsupported_state':
         source = source.replace('self._visibility = 0', 'self._visibility = 0\n        self._audit = []')
-    else:
-        source += '\n    def sign(self):\n        return None\n'
-        prose += '\n\nsign() returns None\nvisible() returns 2'
     _, requests, result = replay(tmp_path, source, prose, ARCHIVE_REPLY)
     first, successor = result['attempts']
     assert residual in first['receiver_reasoning']['residuals']
     assert successor.get('construction', {}).get('warrant', {}).get('type') != receiver_reasoning.TYPE
     assert 'required' not in requests[1]['format']['properties']['bodies']
+
+
+def test_compatible_producers_propagate_into_one_joined_edit(replay, tmp_path):
+    source = ARCHIVE + '\n    def sign(self):\n        return None\n'
+    prose = ARCHIVE_BRIEF + '\n\nsign() returns None\nvisible() returns 2'
+    run, requests, result = replay(tmp_path, source, prose, ARCHIVE_REPLY)
+    warrant, _, _ = _checked_wire(run, requests, result, ['stage', 'visible', 'sign'], ['stage', 'sign'])
+    assert warrant['selected']['form'] == 'joined_body_requirements'
+    assert {point['producer'] for point in warrant['issued_findings']} == {'stage', 'sign'}
+    assert all(move['standing'] == 'excluded' for move in warrant['alternatives']
+               if move['form'] == 'producer_with_observer')
+
+
+def _replay_requests(root, source, prose, replies, attempts):
+    public = root / 'inputs'
+    public.mkdir(parents=True)
+    (public / 'brief.txt').write_text(prose)
+    (public / MODULE).write_text(source)
+    run = root / 'run'
+    requests = []
+
+    def transport(_endpoint, payload, _timeout, _api):
+        requests.append(deepcopy(payload))
+        if len(requests) <= len(replies):
+            return replies[len(requests) - 1]
+        raise TimeoutError(STOP)
+
+    args = ['--model', 'qwen3.5-4b', 'build', str(public / 'brief.txt'), '--path', MODULE,
+            '--interface', str(public / MODULE), '--interface-attempts', str(attempts), '--out', str(run)]
+    return _run_cli(args, transport, root / 'withheld'), requests, _read(run, 'build.json')
+
+
+def test_same_rejected_ast_is_refused_in_scoped_and_broad_forms(typed_receiver_reply, tmp_path):
+    if detective.sandbox_state() != 'sandboxed':
+        pytest.skip('requires the production candidate sandbox')
+    raw, telemetry = typed_receiver_reply(PACKET_REPLY)
+    equivalent = json.dumps(json.loads(raw), sort_keys=True, indent=2)
+    status, requests, receipt = _replay_requests(
+        tmp_path / 'run-case', PACKET, PACKET_BRIEF,
+        [(raw, telemetry), (raw, telemetry), (equivalent, telemetry)], 3,
+    )
+    assert status == 1
+    first, scoped, broad = receipt['attempts']
+    assert 'helpers' not in requests[1]['format']['properties']
+    assert 'helpers' in requests[2]['format']['properties']
+    assert scoped['wire_construction']['exclusions'] == broad['wire_construction']['exclusions']
+    for attempt in (scoped, broad):
+        assert attempt['code'] == 'construction:checked_rejected_ast'
+        assert attempt['behavioral_observation'] is None
+        assert attempt['construction_refusal']['proposal_sha256'] == first['receiver_reasoning']['rejected_ast_sha256']
+    assert broad['construction_refusal']['prior_attempt'] == scoped['number']
+    root = tmp_path / 'run-case'
+    case = {"project_id": "Uroboros", "family_id": "receiver_reasoning", "run_id": "exclusion",
+            "split": "development", "mode": "replay", "entrypoint": "build", "execution_roots": ["run"],
+            "inputs": ["inputs/brief.txt", f"inputs/{MODULE}"], "provenance": "run/brief.json"}
+    declaration = tmp_path / 'case.json'
+    declaration.write_text(json.dumps(case))
+    bundle = tmp_path / 'bundle'
+    record = record_run.pack(root, declaration, bundle)
+    assert record_run.verify(bundle) == record
+    question = session_arc.question(bundle, record, 'run:receiver_attempt:3')
+    assert question['wire_construction']['exclusions'] == broad['wire_construction']['exclusions']
+    assert question['requests'] == [requests[2]]
+    assert question['checked_refusals'] == [scoped['construction_refusal']]
+    same_schema_without_exclusion = deepcopy(requests[2])
+    system = same_schema_without_exclusion['messages'][0]
+    system['content'] = '\n'.join(line for line in system['content'].splitlines()
+                                 if not line.startswith(receiver_ast.EXCLUSION_WIRE_PREFIX))
+    assert same_schema_without_exclusion['format'] == requests[2]['format']
+    assert _form(same_schema_without_exclusion) != _form(requests[2])
+    assert session_arc.outcome(bundle, record, 'run:receiver_attempt:3')['answers']['refusal'][0]['value'] == (
+        broad['construction_refusal']
+    )
+
+    forged = deepcopy(broad)
+    item, = forged['wire_construction']['exclusions']
+    item['rejected_source_sha256'] = '0' * 64
+    item['id'] = receiver_reasoning._identity({k: v for k, v in item.items() if k != 'id'})
+    (root / 'run/attempt_03/decision.json').write_text(json.dumps(forged))
+    altered = tmp_path / 'altered'
+    result = record_run.pack(root, declaration, altered)
+    assert record_run.verify(altered) == result
+    cut = session_arc.question(altered, result, 'run:receiver_attempt:3')
+    assert 'wire_construction' not in cut
+    assert 'refusal' not in session_arc.outcome(altered, result, 'run:receiver_attempt:3')['answers']
+
+
+def test_adopted_receiver_slot_reaches_next_wire(typed_receiver_reply, tmp_path):
+    if detective.sandbox_state() != 'sandboxed':
+        pytest.skip('requires the production candidate sandbox')
+    source = PACKET + '\n    def kind(self):\n        return 0\n'
+    prose = PACKET_BRIEF + '\n\nkind() returns 4'
+    opening = PACKET_REPLY.replace('marker == 16', 'marker == 32').replace(
+        'self.extract_version(marker)', 'self.version_cache',
+    ) + '\ndef kind(self): return 4'
+    prefix = [typed_receiver_reply(opening)]
+    status, blind, prior = _replay_requests(tmp_path / 'blind', source, prose, prefix, 2)
+    assert status == 1 and len(blind) == 2
+    first, following = prior['attempts']
+    warrant = first['receiver_reasoning']
+    assert first['selected'] and first['gained'] and not first['lost']
+    assert warrant['selected']['form'] == 'replace_member_slot'
+    assert following['wire_construction']['site'] == warrant['selected']['replacement']['slot']
+    assert blind[1]['format']['required'] == ['replacement']
+    _record_reasoning(tmp_path / 'blind/run', blind[1], warrant)
+    repair = ('{"replacement": {"_type": "Constant", "value": 2}}', {})
+    status, continued, receipt = _replay_requests(tmp_path / 'continued', source, prose, [*prefix, repair], 2)
+    assert status == 0 and receipt['outcome'] == 'checked_histories'
+    assert continued[1]['format'] == blind[1]['format']
+    assert receipt['attempts'][-1]['selected'] and not receipt['attempts'][-1]['lost']
+
+
+def test_same_member_syntax_can_execute_with_a_freshly_bound_helper(typed_receiver_reply, tmp_path):
+    if detective.sandbox_state() != 'sandboxed':
+        pytest.skip('requires the production candidate sandbox')
+    rejected = typed_receiver_reply(PACKET_REPLY)
+    raw, telemetry = typed_receiver_reply(PACKET_REPLY.replace('return 1', 'return 2'))
+    fill = json.loads(raw)
+    _, fill['helpers'] = contract.json_from_ast(ast.parse('def extract_version(self, marker): return marker // 16').body)
+    status, requests, receipt = _replay_requests(
+        tmp_path, PACKET, PACKET_BRIEF, [rejected, rejected, (json.dumps(fill), telemetry)], 3,
+    )
+    assert status == 0 and 'helpers' in requests[2]['format']['properties']
+    assert receipt['attempts'][1]['code'] == 'construction:checked_rejected_ast'
+    assert receipt['attempts'][2]['selected'] and receipt['attempts'][2]['gained']
+    selected = Path(receipt['selected'])
+    assert 'self.extract_version(marker)' in selected.read_text()
+    assert sha(selected.read_bytes()) == receipt['selected_sha256']
+
+
+def test_second_checked_move_uses_the_new_incumbent(typed_receiver_reply, tmp_path):
+    if detective.sandbox_state() != 'sandboxed':
+        pytest.skip('requires the production candidate sandbox')
+    source = ARCHIVE.replace(
+        'self._visibility = 0', 'self._visibility = 0\n        self._sealed = 0',
+    ) + '''\n    def seal(self):
+        return None
+
+    def sealed(self):
+        return self._sealed
+'''
+    prose = ARCHIVE_BRIEF + '\n\nsealed() returns 0\n\nseal() returns None\nsealed() returns 1'
+    trace = [typed_receiver_reply(ARCHIVE_REPLY),
+             typed_receiver_reply('def stage(self): self._visibility = 1')]
+    status, blind, prior = _replay_requests(tmp_path / 'blind', source, prose, trace, 3)
+    assert status == 1 and len(blind) == 3
+    first, second, third = prior['attempts']
+    assert first['receiver_reasoning']['selected']['required_bodies'] == ['stage']
+    assert second['selected'] and second['gained'] and not second['lost']
+    warrant = second['receiver_reasoning']
+    assert warrant['selected']['required_bodies'] == ['seal']
+    assert warrant['source_sha256'] == third['baseline'] == second['candidate']
+    assert set(second['gained']) <= set(warrant['protected'])
+    assert third['wire_construction']['reasoning_decision_sha256'] == warrant['decision_sha256']
+    assert blind[2]['format']['properties']['bodies']['required'] == ['seal']
+    repair = typed_receiver_reply('def seal(self): self._sealed = 1')
+    status, continued, receipt = _replay_requests(tmp_path / 'continued', source, prose, [*trace, repair], 3)
+    assert status == 0 and receipt['outcome'] == 'checked_histories'
+    assert continued[2]['format'] == blind[2]['format']
+    assert receipt['attempts'][-1]['selected'] and not receipt['attempts'][-1]['lost']
+
+
+def test_rolled_back_optional_observer_reaches_a_narrower_third_request(typed_receiver_reply, tmp_path):
+    if detective.sandbox_state() != 'sandboxed':
+        pytest.skip('requires the production candidate sandbox')
+    opening = typed_receiver_reply(ARCHIVE_REPLY)
+    failed = typed_receiver_reply('def stage(self): return 2\ndef visible(self): return -1')
+    status, requests, receipt = _replay_requests(
+        tmp_path / 'blind', ARCHIVE, ARCHIVE_BRIEF, [opening, failed], 3,
+    )
+    assert status == 1 and len(requests) == 3
+    first, second, third = receipt['attempts']
+    warrant = second['receiver_reasoning']
+    assert first['baseline'] == second['baseline'] == third['baseline']
+    assert second['selected'] is False and not second['gained']
+    assert second['lost'] == ['history:0:0', 'history:1:0']
+    alternative = warrant['selected']
+    assert alternative['scope'] == alternative['required_bodies'] == ['stage']
+    assert any(move['form'] == 'producer_with_observer' and move['standing'] == 'spent'
+               for move in warrant['alternatives'])
+    guard = alternative['preconditions']
+    assert guard['wider_action'] == second['wire_construction']['reasoning_decision_sha256']
+    assert guard['rejected_source'] == second['candidate']
+    assert guard['retained_control']['row'] == guard['rejected_control']['row'] == 'history:0:0'
+    assert guard['retained_control']['observed'] == {'return': 0}
+    assert guard['rejected_control']['observed'] == {'return': -1}
+    assert {item['rejected_source_sha256'] for item in third['wire_construction']['exclusions']} == {
+        first['candidate'], second['candidate'],
+    }
+    bodies = requests[2]['format']['properties']['bodies']
+    assert list(bodies['properties']) == bodies['required'] == ['stage']
+    fallback = typed_receiver_reply('def stage(self): self._visibility = 1')
+    status, continued, final = _replay_requests(
+        tmp_path / 'continued', ARCHIVE, ARCHIVE_BRIEF, [opening, failed, fallback], 3,
+    )
+    assert status == 0 and final['outcome'] == 'checked_histories'
+    assert continued[2]['format'] == requests[2]['format']
+    assert final['attempts'][-1]['gained'] and not final['attempts'][-1]['lost']
+
+    case = tmp_path / 'case.json'
+    case.write_text(json.dumps({
+        'project_id': 'Uroboros', 'family_id': 'receiver_reasoning', 'run_id': 'producer-fallback',
+        'split': 'development', 'mode': 'replay', 'entrypoint': 'build', 'execution_roots': ['run'],
+        'inputs': ['inputs/brief.txt', f'inputs/{MODULE}'], 'provenance': 'run/brief.json',
+    }))
+    bundle = tmp_path / 'bundle'
+    record = record_run.pack(tmp_path / 'blind', case, bundle)
+    assert record_run.verify(bundle) == record
+    prior = session_arc.outcome(bundle, record, 'run:receiver_attempt:2')['answers']
+    assert prior['next_request'][0]['value'] == requests[2]
+    assert any(ref['ref']['artifact'] == 'run/attempt_02/candidate/observations.json'
+               for ref in prior['reasoning_observation'])
+    cut = session_arc.question(bundle, record, 'run:receiver_attempt:3')
+    assert cut['construction_warrant'] == warrant
+    assert cut['requests'] == [requests[2]]
+    assert 'reply' not in session_arc.outcome(bundle, record, 'run:receiver_attempt:3')['answers']
+
+
+@pytest.mark.parametrize(('prose', 'failed'), [
+    (ARCHIVE_BRIEF, 'def stage(self): return 2'),
+    (ARCHIVE_BRIEF, 'def stage(self): return 2\ndef visible(self): return 0'),
+    ('stage() returns None\nvisible() returns 0\n\nstage() returns None\nstage() returns None\nvisible() returns 1',
+     'def stage(self): return 2\ndef visible(self): return -1'),
+])
+def test_no_narrower_fallback_without_a_lost_independent_observer_control(prose, failed, typed_receiver_reply, tmp_path):
+    if detective.sandbox_state() != 'sandboxed':
+        pytest.skip('requires the production candidate sandbox')
+    status, requests, receipt = _replay_requests(
+        tmp_path, ARCHIVE, prose, [typed_receiver_reply(ARCHIVE_REPLY), typed_receiver_reply(failed)], 3,
+    )
+    assert status == 1 and len(requests) == 2
+    decision = receipt['attempts'][-1]['receiver_reasoning']
+    assert decision['selected'] is None
+    assert all(move['form'] != 'producer_only' for move in decision['alternatives'])
+
+
+def test_proper_subpatch_revalidates_claims_on_the_new_incumbent(typed_receiver_reply, tmp_path):
+    if detective.sandbox_state() != 'sandboxed':
+        pytest.skip('requires the production candidate sandbox')
+    source = ARCHIVE + '''
+    def version(self, marker):
+        return 1
+
+    def kind(self):
+        return 0
+'''
+    prose = ARCHIVE_BRIEF + '\n\n' + PACKET_BRIEF + '\n\nkind() returns 4'
+    opening = PACKET_REPLY.replace('    return 1', '    return 2') + '\ndef kind(self): return 4'
+    status, requests, receipt = _replay_requests(
+        tmp_path / 'blind', source, prose, [typed_receiver_reply(opening)], 3,
+    )
+    assert status == 1 and len(requests) == 2
+    first, following = receipt['attempts']
+    historical = first['rejected_candidate_reasoning']
+    reasoning = first['receiver_reasoning']
+    selected = first['experiment']['selected']
+    assert selected == reasoning['source_sha256'] == following['baseline']
+    rejected, = [claim for claim in historical['propagation']['claims'] if claim['kind'] == 'missing_receiver_member']
+    assert rejected['subject']['source'] == first['candidate']
+    assert rejected['id'] in reasoning['propagation']['retracted']
+    assert reasoning['selected']['required_bodies'] == ['stage']
+    assert requests[1]['format']['properties']['bodies']['required'] == ['stage']
+    _record_reasoning(tmp_path / 'blind/run', requests[1], reasoning)
+
+
+def test_ordered_history_receipt_and_prefix_distinguish_mapping_order():
+    start = {"method": "order", "args": [{"p": 1, "q": 2}], "kwargs": {"a": 1, "b": 2}}
+    reordered = {**start, "args": [{"q": 2, "p": 1}], "kwargs": {"b": 2, "a": 1}}
+    histories, foreign = [{"steps": [start]}], [{"steps": [reordered]}]
+    assert interface_repair.histories_sha256(histories) != interface_repair.histories_sha256(foreign)
+    assert interface_repair.histories_sha256(histories, legacy=True) == interface_repair.histories_sha256(
+        foreign, legacy=True,
+    )
+    receipt = {"code": "interface:observed", "receiver_execution": {
+        "source_sha256": "source", "observer_sha256": {"observer": "observer"},
+        "histories_format": interface_repair.HISTORIES_FORMAT,
+        "histories_sha256": interface_repair.histories_sha256(histories),
+    }, "rows": [{"id": "history:0:0", "step": start, "prefix_length": 1, "status": "passed",
+                 "observed": {"return": None}}]}
+    assert interface_repair._prefix_row(receipt, "history:0:0", histories)
+    assert interface_repair._prefix_row(receipt, "history:0:0", foreign) is None
+    assert not interface_repair._exact_execution(receipt, "source", foreign, {"observer": "observer"})
+
+
+def test_conflicting_authorized_outcomes_block_an_invented_construction(tmp_path):
+    prose = ARCHIVE_BRIEF + '\n\nstage() returns None\nvisible() returns 2'
+    status, requests, receipt = _replay_requests(tmp_path, ARCHIVE, prose, [], 2)
+    assert status == 1 and not requests
+    assert receipt['residuals'][-1]['code'] == 'state_contract:conflicting_history'
+
+
+def test_support_groups_survive_one_expiry_and_retract_after_the_last():
+    context = {'basis': 'same'}
+    claim = {'id': 'binding', 'kind': 'checked', 'subject': {'source': 'subject'}, 'context': context,
+             'support_sets': [['first', 'guard'], ['second', 'guard']]}
+    first = {'first': {}, 'second': {}, 'guard': {}}
+    full = semantic_epoch.propagate_supports(None, context, [claim], first)
+    assert full['added'] == ['binding'] and full['claims'][0]['live_support_sets'] == claim['support_sets']
+    one = semantic_epoch.propagate_supports(full, context, [], {'second': {}, 'guard': {}})
+    assert one['retracted'] == [] and one['claims'][0]['live_support_sets'] == [['second', 'guard']]
+    last = semantic_epoch.propagate_supports(one, context, [], {'guard': {}})
+    assert last['retracted'] == ['binding'] and last['claims'][0]['standing'] == 'retracted'
+    assert last['claims'][0]['support_sets'] == claim['support_sets']
+
+
+def test_two_runtime_occurrences_support_the_same_source_slot(replay, tmp_path):
+    prose = PACKET_BRIEF + '\n\nversion(16) returns 1'
+    run, _, result = replay(tmp_path, PACKET, prose, PACKET_REPLY)
+    contract = _read(run, 'receiver_contract.json')
+    histories, shape = contract['semantics']['histories'], contract['interface']
+    first = result['attempts'][0]
+    propagation = first['receiver_reasoning']['propagation']
+    [claim] = [item for item in propagation['claims'] if item['kind'] == 'missing_receiver_member']
+    assert len(claim['live_support_sets']) == 2
+    baseline_path, trial_path = run / 'baseline' / MODULE, run / 'attempt_01/candidate' / MODULE
+    before = _read(baseline_path.parent, 'observations.json')
+    after = _read(trial_path.parent, 'observations.json')
+    occurrences = [row for row in after['rows'] if row.get('missing_receiver_member')]
+    assert len(occurrences) == 2
+    transition = first['transition']
+    for remaining, row in zip((1, 0), occurrences, strict=True):
+        del row['missing_receiver_member']
+        transition = interface_transition.compare(
+            before, after, baseline=first['baseline'], candidate=first['candidate'],
+            basis=transition['basis'], candidate_basis=transition['basis'], scope=transition['scope'],
+        )
+        decision, _ = receiver_reasoning.plan(
+            baseline_path.read_text(), trial_path.read_text(), before, after, transition,
+            shape=shape, histories=histories, basis=transition['basis'], observer=result['observer_sha256'],
+            incumbent_path=baseline_path, candidate_path=trial_path, issued=(), previous=propagation,
+        )
+        propagation = decision['propagation']
+        held = next(item for item in propagation['claims'] if item['id'] == claim['id'])
+        assert len(held['live_support_sets']) == remaining
+        assert (held['id'] in propagation['retracted']) is (remaining == 0)
+        assert held['support_sets'] == claim['support_sets']
 
 
 def test_equal_scalar_values_can_hide_a_producer_alias_change(replay, tmp_path):

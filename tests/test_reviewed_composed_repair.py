@@ -167,3 +167,22 @@ def test_stale_review_and_origin_observations_never_authorize_a_scoped_question(
     else:
         t["calls"] = [proposal, last, first]
     assert project_translation.behavior_basis(t, recorded_calls=t["calls"]) is None
+
+
+def test_authentic_old_review_does_not_attest_a_current_source_reading(historical):
+    report, _ = historical
+    translation = copy.deepcopy(report["translation"])
+    brief = translation["original"]["prose"]
+    translation["source_reading"] = project_translation.source_scope(brief)
+    assert project_translation.behavior_basis(translation, recorded_calls=translation["calls"]) is None
+
+    del translation["source_reading"]
+    brief += " Use exactly two flat Python modules."
+    assert project_translation.source_scope(brief)["facts"]
+    translation["original"]["prose"] = translation["spec"]["doc"] = brief
+    for call in translation["calls"]:
+        message = call["request"]["payload"]["messages"][0]
+        prompt = json.loads(message["content"])
+        prompt["brief" if call["operation"] == "project_translation" else "original"] = brief
+        message["content"] = json.dumps(prompt)
+    assert project_translation.behavior_basis(translation, recorded_calls=translation["calls"]) is None

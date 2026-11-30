@@ -72,6 +72,12 @@ def _ref(path, pointer=""):
     return {"artifact": path.as_posix(), **({"pointer": pointer} if pointer else {})}
 
 
+def _reasoning_instruction(warrant):
+    return "Preserve all protected outcomes. The contract determines the public behavior.\n" + json.dumps(
+        warrant.get("issued_findings", warrant["findings"]), ensure_ascii=False,
+    )
+
+
 class _Index:
     def __init__(self, raw, files, excluded, load):
         self.raw = raw
@@ -81,6 +87,10 @@ class _Index:
         }
         self.children = defaultdict(list)
         self.receiver_runtimes = defaultdict(list)
+        self.receiver_propagation = {}
+        self.receiver_warrants = defaultdict(dict)
+        self.receiver_issued = defaultdict(set)
+        self.receiver_refusals = {}
         for path in sorted(self.files):
             self.children[path.parent].append(path)
             if path.name == "observations.json" and _RUNTIME.fullmatch(path.parent.name):
@@ -610,6 +620,11 @@ class _Index:
                 and row["behavioral_observation"] is None):
             return
         evidence = event["evidence"]
+        if refusal.get("code") == "construction:checked_rejected_ast":
+            includes_exclusions = ("exclusion_ids" in refusal or row.get("wire_construction", {}).get("exclusions")
+                                   or self.receiver_propagation.get(scope, {}).get("exclusions"))
+            if includes_exclusions and not self.checked_rejected_fill(scope, event, row, refusal):
+                return
         _fields(evidence, path, row, {"refusal": "construction_refusal", "construction_move": "construction_move"}, base)
         if refusal.get("standing") == "checked_construction_only" and not self.typed_request(scope, event, row):
             return
@@ -629,6 +644,56 @@ class _Index:
                                 constraint = _ref(next_path, next_base + f"/checked_refusals/{index}")
                                 if constraint not in constraints:
                                     constraints.append(constraint)
+
+    def checked_rejected_fill(self, scope, event, row, refusal):
+        from uroboros.harness import receiver_reasoning
+
+        try:
+            patch = self.typed_receiver_reply(scope, event, row)
+            if (patch is None or any(not _same(patch.get(key), refusal.get(key)) for key in (
+                    "code", "proposal_sha256", "exclusion_ids", "detail",
+            ))):
+                return False
+            key = (scope, refusal["source_sha256"], refusal["behavior_basis"], refusal["proposal_sha256"])
+            if self.receiver_refusals.get(key) != refusal.get("prior_attempt"):
+                return False
+            move = row.get("repair_move", {})
+            if "repeated_rejection" in move and not self.checked_mixed_origin(scope, event, refusal, move):
+                return False
+            retry = row.get("reasoning_retry")
+            if retry is not None:
+                warrant = row["construction"]["warrant"]
+                contract = self.object(scope / "receiver_contract.json")["interface"]
+                issued = self.typed_request(scope, event, row)
+                spent = self.receiver_issued[scope] | {receiver_reasoning.issued_key(warrant)}
+                expected, _ = receiver_reasoning.next_move(warrant, issued[2], contract, spent)
+                if not _same(expected, retry):
+                    return False
+                if expected["code"] == "receiver_reasoning:construct" and _same(row["repair_move"]["warrant"], expected):
+                    self.receiver_warrants[scope][expected["decision_sha256"]] = expected
+            self.receiver_refusals[key] = event["ordinal"]
+            return True
+        except (AttributeError, IndexError, KeyError, TypeError, ValueError, SyntaxError):
+            return False
+
+    def checked_mixed_origin(self, scope, event, refusal, move):
+        repeated = move["repeated_rejection"]
+        number = repeated["prior_attempt"]
+        if type(number) is not int or not 0 < number < event["ordinal"]:
+            return False
+        origin = self.object(scope / f"attempt_{number:02d}" / "decision.json") or {}
+        proof = origin.get("transition", {})
+        if (origin.get("selected") is not False or proof.get("code") != "interface:probe_mixed"
+                or proof["candidate"] != repeated["candidate_sha256"]):
+            return False
+        exclusions = self.receiver_propagation.get(scope, {}).get("exclusions", {})
+        return any(
+            (item := exclusions.get(key)) is not None
+            and item["rejected_source_sha256"] == proof["candidate"]
+            and item["candidate_observation"] == proof["candidate_observation"]
+            and item["baseline_observation"] == proof["baseline_observation"]
+            for key in refusal["exclusion_ids"]
+        )
 
     def construction_request(self, scope, event, row, next_row, refusal):
         action = row.get("next_action")
@@ -665,17 +730,32 @@ class _Index:
         for source_path, digest in self.typed_sources(scope, leaf, wire["source_sha256"]):
             if allowed_sources is not None and source_path not in allowed_sources:
                 continue
+            if not self.prior_receiver_source(scope, event, source_path):
+                continue
             source = (self.raw / source_path).read_text(encoding="utf-8")
             route = row.get("construction")
             basis = wire.get("behavior_basis")
             if not isinstance(basis, str) or not basis:
                 return None
+            warrant = route.get("warrant", {}) if route else {}
+            versioned = warrant.get("propagation") is not None
+            if versioned and (wire.get("reasoning_decision_sha256") != warrant.get("decision_sha256")
+                              or not _same(self.receiver_warrants[scope].get(warrant.get("decision_sha256")), warrant)):
+                return None
+            if versioned and self.request_ref(event, _reasoning_instruction(warrant)) is None:
+                return None
+            exclusions = self.wire_exclusions(scope, source_path, digest, basis)
+            if not _same(wire.get("exclusions", []), exclusions):
+                continue
             try:
-                plan = receiver_ast.plan(frame, source, {**route, "behavior_basis": basis} if route else None, basis)
+                plan = receiver_ast.plan(frame, source, {**route, "behavior_basis": basis} if route else None,
+                                         basis, exclusions=exclusions)
             except (KeyError, TypeError, ValueError, SyntaxError):
                 return None
             if any(not _same(wire.get(k), plan.get(k)) for k in ("scope", "headers", "site", "source_sha256")):
-                return None
+                continue
+            if versioned and not _same(wire.get("required_bodies", []), plan["required_bodies"]):
+                continue
             expected_form = (interface_budget.AST_SITE if plan["site"] else
                              interface_budget.AST_BODIES if route else interface_budget.AST_INITIAL)
             if wire.get("form") == expected_form:
@@ -697,9 +777,45 @@ class _Index:
                 wrapped = response.get("json_schema") if isinstance(response, dict) else None
                 schema = request.get("format") or (wrapped.get("schema") if isinstance(wrapped, dict) else None)
                 if (schema == expected_schema and schema_sha256(schema) == expected_digest
+                        and (not exclusions or self.request_ref(event, plan["instruction"]) == ref)
                         and self.request_ref(event, f"Current editable module:\n{source}\n\n") == ref):
                     return ref, source_path, source, digest
         return None
+
+    def prior_receiver_source(self, scope, event, source):
+        parts = source.relative_to(scope).parts
+        if _ATTEMPT.fullmatch(parts[0]):
+            return int(parts[0].rsplit("_", 1)[1]) < event["ordinal"]
+        if _RANK.fullmatch(parts[0]):
+            return int(parts[0].rsplit("_", 1)[1]) <= event["ordinal"]
+        return True
+
+    def wire_exclusions(self, scope, source_path, source, basis):
+        runtime = self.object(source_path.with_name("observations.json"))
+        observation = _digest(runtime) if runtime is not None else None
+        return [
+            {"id": key, **item}
+            for key, item in self.receiver_propagation.get(scope, {}).get("exclusions", {}).items()
+            if (item["source_sha256"] == source and item["context"]["behavior_basis"] == basis
+                and item["baseline_observation"] == observation)
+        ]
+
+    def typed_receiver_reply(self, scope, event, row, *, allowed_sources=None):
+        from uroboros.harness import receiver_ast
+
+        issued = self.typed_request(scope, event, row, allowed_sources=allowed_sources)
+        replies = event["evidence"].get("reply", [])
+        if issued is None or len(replies) != 1:
+            return None
+        reply = Path(replies[0]["artifact"])
+        if reply.parent != Path(issued[0]["artifact"]).parent or reply.name != "reply.txt":
+            return None
+        frame = self.object(scope / "build.json")["original"]["interface"]
+        wire, route = row["wire_construction"], row.get("construction")
+        basis = wire["behavior_basis"]
+        plan = receiver_ast.plan(frame, issued[2], {**route, "behavior_basis": basis} if route else None,
+                                 basis, exclusions=wire.get("exclusions", []))
+        return receiver_ast.decode(frame, issued[2], (self.raw / reply).read_text(), plan, basis=basis)
 
     def typed_sources(self, scope, leaf, digest):
         for path in self.files:
@@ -719,8 +835,12 @@ class _Index:
             return None
         move = row.get("repair_move", {})
         action = row.get("next_action")
-        if action == "revise_typed_fill":
+        if action in {"revise_typed_fill", "revise_without_checked_rejected_ast"}:
             if prior != wire:
+                return None
+        elif action == "reissue_broad_with_checked_exclusions":
+            if (refusal.get("code") != "construction:checked_rejected_ast" or child.get("construction") is not None
+                    or not _same(wire.get("exclusions"), prior.get("exclusions"))):
                 return None
         elif action == "construct_scoped_repair":
             if (move.get("scope") != wire.get("scope") or move.get("basis") != wire.get("behavior_basis")
@@ -910,7 +1030,11 @@ class _Index:
         return None
 
     def reasoning_points(self, findings, active, trial, histories):
-        from uroboros.harness import interface_repair, interface_shape, receiver_reasoning
+        from uroboros.harness import (
+            interface_repair,
+            interface_shape,
+            receiver_reasoning,
+        )
 
         refs = []
         for finding in findings:
@@ -960,7 +1084,7 @@ class _Index:
                     return []
         return refs
 
-    def reasoning_basis(self, scope, event, row, warrant):
+    def reasoning_basis(self, scope, event, row, warrant, *, historical=False, probe=None):
         from uroboros.harness import (
             interface_repair,
             interface_transition,
@@ -971,7 +1095,7 @@ class _Index:
         leaf = build.get("original", {}).get("path")
         native = _native_path(row.get("directory"))
         transition = row.get("transition", {})
-        evidence = event["evidence"]
+        evidence = dict(event["evidence"])
         if not (_leaf(leaf) and native is not None and native.name == f"attempt_{event['ordinal']:02d}"
                 and warrant.get("candidate_adopted") is row.get("selected")
                 and type(row.get("selected")) is bool and warrant.get("behavior_basis") == transition.get("basis")):
@@ -980,23 +1104,28 @@ class _Index:
             "baseline", "candidate", "basis", "baseline_observation", "candidate_observation", "gained", "lost", "code",
         )}):
             return None
-        baseline, candidate = (self.reasoning_measurement(scope, evidence, role, leaf, native.parent,
-                              row[role], transition[role + "_observation"]) for role in ("baseline", "candidate"))
-        if baseline is None or candidate is None or candidate[0] != scope / native.name / "candidate" / leaf:
+        candidate_role = probe[0] if probe else "candidate"
+        baseline, candidate = (
+            self.reasoning_measurement(scope, evidence, artifact, leaf, native.parent,
+                                       row[role], transition[role + "_observation"])
+            for role, artifact in (("baseline", "baseline"), ("candidate", candidate_role))
+        )
+        if baseline is None or candidate is None or candidate[0] != scope / native.name / candidate_role / leaf:
             return None
         active = candidate if row["selected"] else baseline
         rejected_ast = None if row["selected"] else receiver_ast.source_ast_sha256((self.raw / candidate[0]).read_text())
         role = "candidate" if row["selected"] else "baseline"
-        if (evidence.get("selected_source") != [_ref(active[0])] or warrant["source_sha256"] != row[role]
+        if ((not historical and evidence.get("selected_source") != [_ref(active[0])])
+                or warrant["source_sha256"] != row[role]
                 or warrant["observation_sha256"] != transition[role + "_observation"]
-                or warrant["rejected_ast_sha256"] != rejected_ast
+                or ("propagation" not in warrant and warrant["rejected_ast_sha256"] != rejected_ast)
                 or warrant["protected"] != sorted(r["id"] for r in active[2]["rows"] if r["status"] == "passed")):
             return None
         proof = {}
         self.receiver_observer(proof, scope, build)
         observer, basis = warrant["observer_sha256"], warrant["behavior_basis"]
         contract = self.object(scope / "receiver_contract.json") or {}
-        histories = contract.get("semantics", {}).get("histories")
+        histories = self.reasoning_histories(scope, contract, baseline, row["baseline"], observer)
         if not (proof and observer == build.get("observer_sha256") and isinstance(histories, list)
                 and interface_repair._exact_execution(baseline[2], row["baseline"], histories, observer)
                 and interface_repair._exact_execution(candidate[2], row["candidate"], histories, observer)
@@ -1005,24 +1134,214 @@ class _Index:
                     basis=basis, candidate_basis=basis, scope=transition["scope"],
                 ))):
             return None
+        if "propagation" in warrant:
+            return self.propagated_reasoning(scope, event, row, warrant, baseline, candidate, active,
+                                             histories, contract, proof["observer"], probe=probe)
         points = self.reasoning_points(warrant["findings"], active, candidate, histories)
         return (active[0], points, proof["observer"]) if points else None
+
+    def reasoning_histories(self, scope, contract, baseline, source, observer):
+        from uroboros.harness import interface_repair
+
+        initial = contract.get("semantics", {}).get("histories")
+        if not isinstance(initial, list):
+            return None
+        if interface_repair._exact_execution(baseline[2], source, initial, observer):
+            return initial
+        coverage = [(scope / "coverage", self.object(scope / "receiver_inquiry.json"))]
+        coverage.extend(
+            (scope / f"semantic_observations_{number:02d}", entry.get("coverage"))
+            for number, _, entry in self.receiver_questions(scope)
+            if isinstance(entry.get("checked"), dict) and entry["checked"].get("code") == "semantic_epoch:ready"
+        )
+        histories = list(initial)
+        for folder, item in sorted(coverage, key=lambda pair: (pair[1] or {}).get("history_count", {}).get("before", -1)):
+            if (not isinstance(item, dict) or item.get("status") not in {"passed", "contradicted"}
+                    or item.get("history_count", {}).get("before") != len(histories)):
+                continue
+            extension = [*histories, *(check["history"] for check in item["checks"])]
+            measured = self.object(folder / "observations.json") or {}
+            if (len(extension) != item["history_count"]["after"]
+                    or not interface_repair._exact_execution(measured, item["source_sha256"], extension, observer)):
+                continue
+            histories = extension
+            if interface_repair._exact_execution(baseline[2], source, histories, observer):
+                return histories
+        return None
+
+    def propagated_reasoning(self, scope, event, row, warrant, baseline, candidate, active,
+                             histories, contract, observer_refs, *, probe=None):
+        from uroboros.harness import (
+            interface_build,
+            interface_shape,
+            receiver_reasoning,
+        )
+
+        prior_source, trial_source = ((self.raw / point[0]).read_text() for point in (baseline, candidate))
+        native_build = self.object(scope / "build.json")
+        frame = native_build["original"]["interface"]
+        if native_build.get("receiver_reasoning_policy") != warrant.get("policy"):
+            return None
+        shape = interface_shape.inspect_interface(frame["source"], frame["starter"], frame["module"],
+                                                  active=frame.get("methods"))
+        if not _same(shape, contract["interface"]):
+            return None
+        if probe:
+            if not self.proper_replacement(event, frame, shape, prior_source, trial_source, row, probe):
+                return None
+        else:
+            candidate_patch = self.typed_receiver_reply(scope, event, row, allowed_sources={baseline[0]})
+            if (not candidate_patch or candidate_patch.get("source") != trial_source
+                    or candidate_patch.get("methods") != row["transition"]["scope"]):
+                return None
+        protected = interface_build._disposition(baseline[2])[0]
+        ordinary_kept = interface_build._keeps_obligations(candidate[2], set(baseline[2]["test_inventory"]), protected)
+        shared = row.get("semantic_decision")
+        if shared is not None:
+            adopted = self.shared_receiver_adoption(scope, row, shared, baseline[2], candidate[2], histories)
+            if adopted is None:
+                return None
+            ordinary_kept &= adopted
+        if row["selected"] != ordinary_kept:
+            return None
+        expected, _ = receiver_reasoning.derive_checked(
+            prior_source, trial_source, baseline[2], candidate[2], row["transition"],
+            shape=shape, histories=histories, basis=warrant["behavior_basis"], observer=warrant["observer_sha256"],
+            incumbent_path=baseline[3], candidate_path=candidate[3], adopted=row["selected"],
+            previous=self.receiver_propagation.get(scope), issued=self.receiver_issued[scope],
+            incoming=row.get("construction", {}).get("warrant") if not probe else None,
+            policy=warrant.get("policy"),
+        )
+        if not _same(expected, warrant):
+            return None
+        self.receiver_propagation[scope] = expected["propagation"]
+        points = self.propagation_points(expected, active, candidate)
+        return active[0], points, observer_refs
+
+    def shared_receiver_adoption(self, scope, row, shared, before, after, histories):
+        from uroboros.harness import receiver_semantic, semantic_epoch
+
+        evidence = {key: value for key, value in shared.get("evidence", {}).items() if key != "behavioral_delta"}
+        epoch = shared.get("epoch", {})
+        if (shared.get("code") != "semantic_epoch:ready" or not epoch.get("history")
+                or not _same(epoch["history"][-1], evidence)
+                or evidence.get("candidate") != row["candidate"] or evidence.get("incumbent") != row["baseline"]
+                or evidence.get("digest") != semantic_epoch._history_digest(evidence)):
+            return None
+        seat = self.object(scope / "receiver_semantic.json")["seated"]
+        prior = row["semantic_request"]["evidence"]
+        basis, observer = row["transition"]["basis"], evidence["observer"]
+        if prior.get("adopted") != row["baseline"] or prior.get("basis") != seat["basis"]:
+            return None
+        indexed = []
+        for identity, receipt, stated in ((row["baseline"], before, prior["rows"]),
+                                          (row["candidate"], after, evidence["rows"])):
+            exact = receiver_semantic.execution_receipt(identity, observer, basis, histories)
+            if not _same(exact, receipt.get("semantic_execution")):
+                return None
+            known = receiver_semantic._rows(receipt, {"histories": histories}, basis, seat["probes"])
+            present = {row["id"]: row for row in stated}
+            if (len(present) != len(stated) or any(not _same(present.get(row["id"]), row) for row in known)
+                    or any(row["standing"] != "unreached" or "witness" in row
+                           for key, row in present.items() if key not in {item["id"] for item in known})):
+                return None
+            indexed.append(present)
+        first, second = indexed
+        if first.keys() != second.keys():
+            return None
+        changes = semantic_epoch._changes(first, second)
+        action, reason, obligations, adopted = semantic_epoch._next(
+            {"source": row["baseline"]}, {"source": row["candidate"]}, second, changes,
+        )
+        if (evidence["action"], evidence["reason"], evidence["obligations"], evidence["adopted"]) != (
+            action, reason, obligations, row["candidate"] if adopted else row["baseline"],
+        ):
+            return None
+        return adopted
+
+    def proper_replacement(self, event, frame, shape, prior, source, row, probe):
+        from uroboros.harness import interface_shape, interface_transition
+
+        _, native = probe
+        sources = event["evidence"].get("candidate_source", [])
+        if len(sources) != 1:
+            return False
+        rejected = (self.raw / sources[0]["artifact"]).read_text()
+        definitions, _ = interface_transition._replacements(prior, rejected, shape["class_name"])
+        methods = row["transition"]["scope"]
+        if (not definitions or not methods or not set(methods) < definitions.keys()
+                or methods != native.get("methods") or row["transition"]["code"] != "interface:probe_gain"):
+            return False
+        patch = interface_shape.apply_patch(
+            frame["source"], prior, frame["module"],
+            "\n\n".join(definitions[name] for name in methods), frame.get("methods"),
+        )
+        return patch.get("source") == source
+
+    def subpatch_reasoning(self, scope, event, row, warrant):
+        experiment = row["experiment"]
+        indexed = [(f"probe_{index:02d}", probe) for index, probe in enumerate(experiment["probes"], 1)
+                   if probe.get("code") == "interface:probe_selected" and not probe.get("reused")]
+        if len(indexed) != 1:
+            return None
+        probe = indexed[0]
+        parent, selected = row["rejected_candidate_reasoning"], probe[1]
+        prior = self.receiver_propagation.get(scope, {})
+        if not self.reasoning_basis(scope, event, row, parent, historical=True):
+            return None
+        candidate = {**row, "candidate": selected["candidate"], "transition": selected["transition"], "selected": True,
+                     "semantic_decision": row.get("semantic_selected_subpatch")}
+        checked = self.reasoning_basis(scope, event, candidate, warrant, probe=probe)
+        if checked is None:
+            self.receiver_propagation[scope] = prior
+        return checked
+
+    def propagation_points(self, warrant, active, candidate):
+        known = {source[2]["receiver_execution"]["source_sha256"]: source for source in (active, candidate)}
+        refs = []
+        for claim in warrant["propagation"]["claims"]:
+            for keys in claim["live_support_sets"]:
+                for key in keys:
+                    support = warrant["propagation"]["supports"][key]
+                    if support["kind"] != "checked_occurrence":
+                        continue
+                    _, measurement, runtime, _ = known[support["source"]]
+                    rows = {row["id"]: index for index, row in enumerate(runtime["rows"])}
+                    ref = _ref(measurement, f"/rows/{rows[support['point']['row']]}")
+                    if ref not in refs:
+                        refs.append(ref)
+        for move in warrant["alternatives"]:
+            guard = move.get("preconditions")
+            if guard is not None:
+                _, measurement, runtime, _ = candidate
+                row = guard["rejected_control"]["row"]
+                index = next(i for i, item in enumerate(runtime["rows"]) if item["id"] == row)
+                ref = _ref(measurement, f"/rows/{index}")
+                if ref not in refs:
+                    refs.append(ref)
+        return refs
 
     def checked_reasoning(self, scope, event, events, path, base, row):
         warrant = row.get("receiver_reasoning")
         move = row.get("repair_move")
-        if not (row.get("next_action") == "construct_scoped_repair" and isinstance(warrant, dict)
-                and warrant.get("type") == "checked_receiver_reasoning"
-                and warrant.get("code") == "receiver_reasoning:construct" and isinstance(move, dict)
-                and _same(warrant, move.get("warrant"))):
+        if not isinstance(warrant, dict) or warrant.get("type") != "checked_receiver_reasoning":
+            return
+        versioned = "propagation" in warrant
+        constructed = (row.get("next_action") == "construct_scoped_repair"
+                       and warrant.get("code") == "receiver_reasoning:construct" and isinstance(move, dict)
+                       and _same(warrant, move.get("warrant")))
+        if not versioned and not constructed:
             return
         try:
             selected = warrant["selected"]
-            if (warrant["decision_sha256"] != _digest({k: v for k, v in warrant.items() if k != "decision_sha256"})
+            if constructed and (warrant["decision_sha256"] != _digest({k: v for k, v in warrant.items() if k != "decision_sha256"})
                     or selected["standing"] != "eligible" or selected["scope"] != move["scope"]
-                    or warrant["source_sha256"] != move["source_sha256"] or warrant["behavior_basis"] != move["basis"]):
+                    or warrant["source_sha256"] != move["source_sha256"]
+                    or warrant["behavior_basis"] != move["basis"]):
                 return
-            checked = self.reasoning_basis(scope, event, row, warrant)
+            subpatch = "rejected_candidate_reasoning" in row
+            checked = (self.subpatch_reasoning(scope, event, row, warrant) if subpatch
+                       else self.reasoning_basis(scope, event, row, warrant))
         except (AttributeError, IndexError, KeyError, TypeError, ValueError, SyntaxError):
             return
         if checked is None:
@@ -1031,18 +1350,23 @@ class _Index:
         evidence = event["evidence"]
         evidence.update(receiver_reasoning=[_ref(path, base + "/receiver_reasoning")], reasoning_observation=points,
                         observer=observer)
+        if subpatch:
+            evidence["rejected_candidate_reasoning"] = [_ref(path, base + "/rejected_candidate_reasoning")]
+        if not constructed:
+            return
+        if versioned:
+            self.receiver_warrants[scope][warrant["decision_sha256"]] = warrant
         following = events.get((scope.as_posix(), "receiver_attempt", event["ordinal"] + 1))
         if following is None:
             return
-        sent = "Preserve all protected outcomes. The contract determines the public behavior.\n" + json.dumps(
-            warrant["findings"], ensure_ascii=False,
-        )
+        sent = _reasoning_instruction(warrant)
         for child_path, child_base, child in self.attempt_receipts(following):
             construction, wire = child.get("construction", {}), child.get("wire_construction", {})
             if (isinstance(construction, dict) and isinstance(wire, dict)
                     and _same(construction.get("warrant"), warrant) and child.get("baseline") == move["source_sha256"]
                     and wire.get("scope") == move["scope"] and wire.get("behavior_basis") == move["basis"]
-                    and wire.get("site") is None and wire.get("required_bodies") == selected["required_bodies"]
+                    and _same(wire.get("site"), selected.get("replacement", {}).get("slot"))
+                    and _same(wire.get("required_bodies", []), selected["required_bodies"])
                     and (issued := self.typed_request(scope, following, child, allowed_sources={retained}))
                     and self.request_ref(following, sent) == issued[0]):
                 evidence["next_request"] = [issued[0]]
@@ -1070,20 +1394,24 @@ class _Index:
                 evidence["next_request"] = [ref]
 
     def receiver_attempt(self, scope, event, events):
+        from uroboros.harness import receiver_reasoning
+
         ev = event["evidence"]
         for path, base, row in self.attempt_receipts(event):
             self.construction_form(scope, event, events, path, base, row)
             self.fixed_signature_form(scope, event, events, path, base, row)
-            self.checked_reasoning(scope, event, events, path, base, row)
             construction = row.get("construction")
             warrant = construction.get("warrant") if isinstance(construction, dict) else None
             issued = self.typed_request(scope, event, row)
             if issued:
                 ev["wire_construction"] = [_ref(path, base + "/wire_construction")]
+                if isinstance(warrant, dict) and "propagation" in warrant:
+                    self.receiver_issued[scope].add(receiver_reasoning.issued_key(warrant))
                 if isinstance(warrant, dict) and self.typed_binding(scope, event, row, warrant, issued):
                     ev["construction_warrant"] = [_ref(path, base + "/construction/warrant")]
                     self.typed_trial(scope, event, events, path, base, row)
                     self.typed_call_obstruction(scope, event, events, path, base, row)
+            self.checked_reasoning(scope, event, events, path, base, row)
             if (isinstance(warrant, dict)
                     and warrant.get("type") in {"fixed_signature_cells", "checked_binding_prerequisite"}
                     and row.get("baseline") == construction.get("source_sha256")
@@ -1150,7 +1478,10 @@ class _Index:
             return
         played = _native_path(row.get("played"))
         anchor = played.parent if played and _ROUND.fullmatch(played.name) else None
-        for field, role in (("semantic_checks", "observation"), ("semantic_decisions", "checked_action")):
+        for field, role in (
+            ("semantic_checks", "observation"), ("semantic_decisions", "checked_action"),
+            ("construction_decisions", "plan"),
+        ):
             if field not in row:
                 continue
             if type(row[field]) is not list or any(type(item) is not dict for item in row[field]):

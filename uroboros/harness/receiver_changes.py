@@ -8,12 +8,19 @@ identity, alias relationships and concurrent mutation are outside that claim.
 No part of this observation judges whether a change satisfies a specification.
 scalar_state attests a complete projection of native scalar storage. Mutable
 values, aliases and computed state carry no equality warrant.
+
+public_projection measures one declared relation over post-call result and
+held-handle endpoints. Its portable witness contains exact built-in kinds
+and a digest of the scoped reading. Aliases use the partition of endpoint
+positions in declaration order, with first occurrence labels. Identity is
+measured only on live objects in the same history.
 """
 
 from __future__ import annotations
 
 import hashlib
 import itertools
+import math
 import struct
 import types
 from typing import NamedTuple
@@ -191,6 +198,161 @@ def scalar_state(value):
     if any(digest is None or reason for digest, reason in value.values.values()):
         return None
     return {name: digest.hex() for name, (digest, _) in value.values.items()}
+
+
+def returned_fields(receiver, value, class_names):
+    """Attest exact native storage roots matching the live return under plain dispatch."""
+    attributes, gaps = _attributes(receiver)
+    if gaps:
+        raise _Unknown("projection_inventory_incomplete")
+    return sorted(name for name, (stored, gap) in attributes.items()
+                  if gap is None and name not in class_names and stored is value)
+
+
+def _kind(value):
+    kind = type(value)
+    for supported in (type(None), bool, int, float, str, bytes, list, tuple, dict, set, frozenset):
+        if kind is supported:
+            return supported.__name__
+    raise _Unknown("projection_unsupported_type")
+
+
+def _bounded_items(value):
+    kind = _kind(value)
+    if kind not in {"list", "tuple", "dict", "set", "frozenset"}:
+        raise _Unknown("projection_unsupported_container")
+    if len(value) > MAX_ITEMS:
+        raise _Unknown("projection_value_budget")
+    return value
+
+
+def _endpoint(target, value, handles):
+    if target["root"] == "handle":
+        if target["handle"] not in handles:
+            raise _Unknown("projection_missing_handle")
+        value = handles[target["handle"]]
+    for key in target.get("path", ()):
+        _bounded_items(value)
+        kind = type(value)
+        if (kind is list or kind is tuple) and type(key) is int:
+            try:
+                value = value[key]
+            except IndexError as error:
+                raise _Unknown("projection_missing_path") from error
+        elif kind is dict and type(key) is str:
+            # Scan exact string keys. Lookup by hash can invoke a hostile key
+            # even if the key in this authored path is a plain string.
+            for found, child in value.items():
+                if type(found) is str and found == key:
+                    value = child
+                    break
+            else:
+                if any(type(found) is not str for found in value):
+                    raise _Unknown("projection_unsupported_key")
+                raise _Unknown("projection_missing_path")
+        else:
+            raise _Unknown("projection_unsupported_path")
+    return value
+
+
+def _json_state(value, remaining, depth=0):
+    if remaining[0] <= 0 or depth > MAX_DEPTH:
+        raise _Unknown("projection_value_budget")
+    remaining[0] -= 1
+    kind = _kind(value)
+    if kind in {"NoneType", "bool", "int", "str"} or kind == "float" and math.isfinite(value):
+        _value(value, [1], set())
+        return value
+    if kind == "list":
+        return [_json_state(child, remaining, depth + 1) for child in _bounded_items(value)]
+    if kind == "dict":
+        out = {}
+        for key, child in _bounded_items(value).items():
+            if type(key) is not str:
+                raise _Unknown("projection_unsupported_key")
+            _value(key, remaining, set())
+            out[key] = _json_state(child, remaining, depth + 1)
+        return out
+    raise _Unknown("projection_unsupported_state")
+
+
+def _member_positions(items, query, remaining):
+    wanted = _value(query, remaining, set())
+    matches, gap = [], None
+    for index, item in enumerate(items):
+        if type(item) is not type(query):
+            continue
+        try:
+            if _value(item, remaining, set()) == wanted:
+                matches.append(index)
+        except _Unknown as error:
+            gap = error
+    return matches, gap
+
+
+def _selection(relation, projection, value):
+    items = _bounded_items(value)
+    if relation == "member":
+        matches, gap = _member_positions(items, projection["item"], [MAX_NODES])
+        if gap is not None and not matches:
+            raise gap
+        return bool(matches)
+    if type(value) is set or type(value) is frozenset:
+        raise _Unknown("projection_unordered_container")
+    if relation == "order":
+        return _json_state(list(items), [MAX_NODES])
+    first, first_gap = _member_positions(items, projection["first"], [MAX_NODES])
+    second, second_gap = _member_positions(items, projection["second"], [MAX_NODES])
+    if first_gap or second_gap:
+        raise first_gap or second_gap
+    if len(first) > 1 or len(second) > 1:
+        raise _Unknown("projection_ambiguous_order")
+    return bool(first and second and first[0] < second[0])
+
+
+def _alias_partition(values):
+    representatives, partition = [], []
+    for value in values:
+        if _kind(value) not in {"list", "tuple", "dict", "set", "frozenset"}:
+            raise _Unknown("projection_unsupported_identity")
+        label = next((index for index, held in enumerate(representatives) if held is value), None)
+        if label is None:
+            label = len(representatives)
+            representatives.append(value)
+        partition.append(label)
+    return partition
+
+
+def _normalized_reading(value):
+    """Match the exact JSON value comparison while retaining sequence order."""
+    if type(value) is dict:
+        return {key: _normalized_reading(value[key]) for key in sorted(value)}
+    if type(value) is list:
+        return [_normalized_reading(child) for child in value]
+    return value
+
+
+def public_projection(projection, value, handles):
+    """Return (reading, dependencies) or raise a bounded observer gap."""
+    relation = projection["relation"]
+    if relation == "aliases":
+        targets = projection["targets"]
+    elif relation == "same_identity":
+        targets = [projection["target"], projection["other"]]
+    else:
+        targets = [projection["target"]]
+    values = [_endpoint(target, value, handles) for target in targets]
+    dependencies = {"endpoint_kinds": [_kind(endpoint) for endpoint in values]}
+    if relation in {"same_identity", "aliases"}:
+        partition = _alias_partition(values)
+        dependencies["alias_partition"] = partition
+        reading = partition if relation == "aliases" else partition == [0, 0]
+    elif relation == "state":
+        reading = _json_state(values[0], [MAX_NODES])
+    else:
+        reading = _selection(relation, projection, values[0])
+    dependencies["reading_sha256"] = _value(_normalized_reading(reading), [MAX_NODES], set()).hex()
+    return reading, dependencies
 
 
 def difference(before, after):

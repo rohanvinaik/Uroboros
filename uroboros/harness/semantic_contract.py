@@ -130,7 +130,7 @@ def _receiver(execution, declarations, where):
             code,
             f"Invalid constructor source at {where}",
         )
-    captures = set()
+    captures, events = set(), set()
     for index, step in enumerate(steps):
         location = f"{where} step {index}"
         if type(step) is dict and "source" in step:
@@ -145,7 +145,7 @@ def _receiver(execution, declarations, where):
             _require(index != point, code, f"Expected a public call at the probe point {location}")
             continue
         _require(
-            _object(step, {"method"}, {"args", "kwargs", "expect", "source", "capture"}),
+            _object(step, {"method"}, {"args", "kwargs", "expect", "source", *state_contract.PUBLIC_CALL_FIELDS}),
             code,
             f"Invalid call at {location}",
         )
@@ -158,16 +158,25 @@ def _receiver(execution, declarations, where):
             f"Expected a declared public method at {location}",
         )
         _arguments(step, code, location)
+        if "event" in step:
+            _require(step["event"] not in events, code, f"Repeated event at {location}")
+            events.add(step["event"])
         if "expect" in step:
             expect = step["expect"]
+            channel = state_contract.outcome_channel(step)
             _require(
-                _object(expect, {"return"})
+                _object(expect, {channel})
                 or index != point
                 and _object(expect, {"raises"})
                 and _identifier(expect["raises"]),
                 code,
                 f"Expected a literal outcome (return at the probe point) at {location}",
             )
+            if channel == "projected" and channel in expect:
+                try:
+                    state_contract.check_projection_outcome(expect[channel], step["projection"])
+                except state_contract._Refused as error:
+                    raise _Refusal(code, f"{error} at {location}") from error
 
 
 def _probe(probe, roles, declarations):
@@ -205,6 +214,14 @@ def _probe(probe, roles, declarations):
     )
     if mode == "receiver":
         _receiver(probe["execution"], declarations, where)
+        execution = probe["execution"]
+        point = execution["history"]["steps"][execution["point"]]
+        if "projection" in point:
+            try:
+                for value in roles[output]["domain"]:
+                    state_contract.check_projection_outcome(value, point["projection"])
+            except state_contract._Refused as error:
+                raise _Refusal("execution", f"{error} in the probe output domain at {where}") from error
     elif mode in ("call", "project"):
         execution = probe["execution"]
         _require(

@@ -36,6 +36,12 @@ def test_native_repeat_uses_only_the_next_reserved_seat_for_an_expression(tmp_pa
     [retry] = jsonl(out / "round_03/calls.jsonl")
     assert retry["request"]["format"]["required"] == ["expression"]
     assert retry["automatic_expression_retry"] == refusal["native_repeat"]
+    [construction] = result["construction_decisions"]
+    assert construction["round"] == str(out / "round_02")
+    assert construction["decision"]["standing"] == "construction_only"
+    assert construction["decision"]["action"] == "construct"
+    assert construction["decision"]["repeat"] == refusal["native_repeat"]
+    assert all(row["decision"].get("standing") != "construction_only" for row in result.get("semantic_decisions", ()))
     request, _ = writer_request(out, 3)
     repair = request["repair"]
     assert repair["repeated_assignment"] == {"round": str(out / "round_02"), "standing": "refused_before_execution"}

@@ -1,5 +1,6 @@
 """Source authority, finite receiver AST lowering and actual checked adoption."""
 
+import ast
 import json
 from pathlib import Path
 
@@ -212,3 +213,123 @@ def test_v3_compiled_opening_keeps_the_plan_independent_of_the_checked_result(tm
     authority.write_text(json.dumps(edited))
     _, record, event = pack("different-authority")
     assert not any(row["id"] == event for row in record["iterations"])
+
+
+GRAPH = """class Routes:
+    def cluster(_item2) -> list[list[str]]: raise NotImplementedError
+    def visit(self, end: str, start: str) -> None: raise NotImplementedError
+    def can_get(self, end: str, start: str) -> bool: raise NotImplementedError
+"""
+
+GRAPH_PROSE = """Implement Routes in routes.py.
+
+Requirements:
+- can_get(self, end: str, start: str) -> bool:
+  Return True if start and end are registered nodes and there is a directed path of 0 or more edges from start to end; else False.
+- cluster(_item2) -> list[list[str]]:
+  Return components of mutual directed reachability, with vertices in each component sorted and components sorted by their first vertex.
+- visit(self, end: str, start: str) -> None:
+  Register both start and end as nodes and add directed edge start -> end.
+"""
+
+
+@pytest.mark.parametrize("case", ["complete", "partial", "destructive"])
+def test_compiled_directed_opening_checks_selected_program_and_freezes_settled_cells(tmp_path, case):
+    from uroboros.harness import contract
+
+    if detective.sandbox_state() != "sandboxed":
+        pytest.skip("requires the production candidate sandbox")
+    starter, prose = GRAPH, GRAPH_PROSE
+    partial = case != "complete"
+    if partial:
+        starter += "    def distance(self, start: str, end: str) -> int: raise NotImplementedError\n"
+        prose += (
+            "- distance(self, start: str, end: str) -> int:\n"
+            "  Return the minimum number of directed edges from start to end if both are "
+            "registered and a path exists; else -1.\n"
+        )
+    assert_calls = """
+        for index in range(96):
+            graph.visit(str(index + 1), str(index))
+        self.assertTrue(graph.can_get("96", "0"))
+        self.assertFalse(graph.can_get("0", "96"))
+        self.assertTrue(graph.can_get("96", "96"))
+        self.assertFalse(graph.can_get("x", "x"))
+        graph.visit("0", "96")
+        self.assertEqual(graph.cluster(), [sorted(str(index) for index in range(97))])
+"""
+    independent = {
+        "accept.py": """
+import unittest
+from routes import Routes
+
+class Acceptance(unittest.TestCase):
+    def test_direction_and_components(self):
+        graph = Routes()
+""" + assert_calls,
+    }
+    payloads = []
+
+    def write(_endpoint, payload, _timeout, _api):
+        payloads.append(payload)
+        assert partial
+        scope = payload["format"]["properties"]["bodies"]["properties"]
+        assert set(scope) == {"distance"}
+        body = """\
+seen = {start}
+frontier = [start] if start in self._uroboros_edges else []
+distance = 0
+while frontier:
+    if end in frontier:
+        return distance
+    following = []
+    for node in frontier:
+        for neighbor in self._uroboros_edges[node]:
+            if neighbor not in seen:
+                seen.add(neighbor)
+                following.append(neighbor)
+    frontier = following
+    distance += 1
+return -1
+"""
+        if case == "destructive":
+            body = body.replace("        return distance", "        self._uroboros_edges.clear()\n        return distance")
+        status, cells = contract.json_from_ast(ast.parse(body).body)
+        assert status == "ok"
+        return json.dumps({"bodies": {"distance": cells}}), {"done_reason": "stop"}
+
+    result = build.build(
+        {"path": "routes.py", "prose": prose, "interface": {**_frame(starter), "tests": independent}},
+        tmp_path / "run", "qwen3.5-4b", chat=write, interface_attempts=1,
+    )
+    opening = result["compiled_opening"]
+    assert opening["selected"] and not opening["transition"]["lost"]
+    assert opening["warrant"]["open_cells"] == (["distance"] if partial else [])
+    assert len(payloads) == int(partial)
+    if case == "destructive":
+        assert result["outcome"] == "refused" and "selected" not in result
+        attempt, = result["attempts"]
+        assert not attempt["selected"] and attempt["gained"] and attempt["lost"]
+        measured = json.loads((tmp_path / "run/attempt_01/candidate/observations.json").read_text())
+        rows = measured["rows"]
+        assert any(
+            one.get("step", {}).get("method") == two.get("step", {}).get("method") == "distance"
+            and one["status"] == "passed" and two["status"] == "contradicted"
+            and three["step"]["method"] == "can_get" and three["status"] == "contradicted"
+            and four["step"]["method"] == "cluster" and four["status"] == "contradicted"
+            for one, two, three, four in zip(rows, rows[1:], rows[2:], rows[3:])
+        )
+        return
+    assert result["outcome"] == "checked_histories", result["residuals"]
+    if partial:
+        attempt, = result["attempts"]
+        assert attempt["baseline"] == opening["warrant"]["candidate_sha256"]
+        assert attempt["selected"] and not attempt["lost"]
+        feedback = next(message["content"] for message in payloads[0]["messages"]
+                        if "Python ran the retained source." in message["content"])
+        witness, _ = json.JSONDecoder().raw_decode(feedback.split("call without the state it needs.\n", 1)[1])
+        calls = witness["history"]["executed_prefix"]
+        assert calls[-1]["method"] == "distance" and calls[-1]["status"] == "contradicted"
+        assert all(call["status"] != "contradicted" for call in calls[:-1])
+    else:
+        assert result["selected_sha256"] == opening["warrant"]["candidate_sha256"]

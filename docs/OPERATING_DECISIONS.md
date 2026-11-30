@@ -48,9 +48,11 @@ experiment. [General reasoning loop contract](THEORY_OF_THE_CASE_INTENT_AND_COMM
 | The brief leaves a user-visible choice unanswered | Ask one question about its consequence. Record the answer as new intent and produce a new authority revision. |
 | The reader could not translate stated wording into executable premises | Show the unresolved clause. Supply an authored contract for that meaning or a supported restatement with the same authority. |
 | A supplied class reaches its first writer call | Read the fixed declarations and `receiver_ast` schema in the request. The compiler opens the authorized method body slots and checks the assembled class before execution. |
-| A supplied class has a compiled finite-domain opening | Read `receiver_construction.json` for the settled laws and `compiled_opening/decision.json` for the measured gains, protected outcomes and selected source. A rejected trial retains the starter and returns its checked residual. |
+| A supplied class has a complete or partial compiled opening | Read `receiver_construction.json` for the settled laws and `compiled_opening/decision.json` for the measured gains, protected outcomes and selected source. On a partial opening, inspect the first request for the remaining cells and verify the successor on the same public checks. |
+| A projected receiver reading is unavailable | Read the declared relation, event and captured endpoints in `public_projection`. The named gap identifies the missing observation. A checked reading concerns those endpoints at that event. |
 | A declared branch has no applicable observation | Read `receiver_coverage.json` and its `call_planning` catalog. A supported finite call sheet binds the public calls and the positions to observe. Values remain open until confirmed. When the catalog records `plan_unavailable` and authorizes the witness fallback, a proposed public history is compiled for independent review. In either case, report coverage from the measured outcomes. |
-| The grammar, compiler or transport stopped before observation | Keep the named refusal and read the next actual request. A malformed fill, compiler syntax error and repeated reply have distinct receipts. Use the bounded recovery associated with the reported cause. |
+| The grammar, compiler or transport stopped before observation | Keep the named refusal and read the next actual request. A malformed fill, compiler syntax error and repeated reply have distinct receipts. A construction recovery either issues a different admissible form on the same basis or names the blocker. This receipt has construction standing. |
+| A checked receiver occurrence constrains the next request | Read `receiver_reasoning` for the live support sets and remaining alternatives, and `wire_construction` for the bodies, slot or exclusions actually issued. Keep the rejected source and incumbent separate. When the last applicable support expires, revisit the action on the current basis. |
 | A check refuted an implementation | Keep the candidate and exact counterexample. Use a scoped repair when the checked producer and observer evidence warrants one. |
 | A repair gained one obligation and lost another | Keep the previously checked source. Read the opposing observations and the result of any proper-subpatch experiment. A repeated conflict may require changing the representation shared by the operations. |
 | A checked repair leaves a live distinction the observer can test | Read the `semantic_question` receipt and let `build` run the separating history. The outcome can warrant construction while other behavior still needs repair. A missing or inapplicable observation leaves its named residual. |
@@ -59,6 +61,13 @@ experiment. [General reasoning loop contract](THEORY_OF_THE_CASE_INTENT_AND_COMM
 | An archived text proposal changes a fixed method declaration or repeats a refused import form | Read the historical refusal and any subsequent body or module-binding request. In a current receiver build, declarations are fixed from the opening request and module bindings have their own admission checks. |
 | A compatible result passed checked obligations | Return the exact selected source, its checked scope and an example invocation. Use the placement receipt to report Git delivery and the independent grade to report held-out acceptance. |
 | A checkpoint or measurement basis has changed | Identify which contract, source, engine or observation changed. Restore against its original authority or start an explicit revision against the new one. |
+
+On the prose project path, a `project:source_intent_open` receipt describes
+one explicit source-linked choice. An unrepresented clause stays with the
+source reading for independent review. Restore recomputes the project source
+constraints from the saved brief and checks the delivered layout, command and
+edges, including for older checkpoints that lack a stored source reading.
+[Project restore](PROJECT_CONTROLLER.md#restore)
 
 The framing reviewer and the writer propose and interpret. The compiler, checked
 premises and observers each establish their own findings. An instrument refusal,

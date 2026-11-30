@@ -59,7 +59,7 @@ def _arguments(call):
 def _action(action, roles, language):
     common = {"id", "requires"}
     _require(
-        _fields(action, common | {"method", "args"}, {"kwargs", "capture", "when", "expect"})
+        _fields(action, common | {"method", "args"}, {"kwargs", "capture", "when", "expect", "projection"})
         or _fields(action, common | {"action", "handle", "path", "value"}, {"when"}),
         "Invalid action fields",
     )
@@ -82,7 +82,7 @@ def _action(action, roles, language):
         if "expect" in action:
             outcome = action["expect"]
             _require(
-                _fields(outcome, {"return"})
+                _fields(outcome, {state_contract.outcome_channel(action)})
                 or _fields(outcome, {"raises"}) and _identifier(outcome["raises"]),
                 f"Expected a literal outcome at {name}",
             )
@@ -124,6 +124,16 @@ def _ordered_actions(actions, names, captures):
             )
             try:
                 state_contract.check_handle_step(_raw_action(action), {handle})
+            except state_contract._Refused as exc:
+                raise relational_contract._Invalid(f"{exc} at {action['id']}") from exc
+        if "projection" in action:
+            available = {name for name, producer in captures.items() if handles & (1 << producer)}
+            try:
+                projection = state_contract.check_projection({"event": action["id"], **action}, available)
+                if "projected" in action.get("expect", {}):
+                    state_contract.check_projection_outcome(
+                        action["expect"]["projected"], projection
+                    )
             except state_contract._Refused as exc:
                 raise relational_contract._Invalid(f"{exc} at {action['id']}") from exc
         if "capture" in action:
@@ -200,7 +210,7 @@ def _raw_action(action):
     return {key: action[key] for key in ("action", "handle", "path", "value")}
 
 
-def _step(action, bindings):
+def _step(action, bindings, named):
     if "action" in action:
         return deepcopy(_raw_action(action))
 
@@ -215,6 +225,10 @@ def _step(action, bindings):
     }
     if "capture" in action:
         step["capture"] = action["capture"]
+    if "projection" in action:
+        step["projection"] = deepcopy(action["projection"])
+    if named and ("capture" in action or "projection" in action):
+        step["event"] = action["id"]
     if "expect" in action:
         step["expect"] = deepcopy(action["expect"])
     return step
@@ -285,7 +299,8 @@ def _synthesize(validated, experiments, limits):
                 })
                 break
             else:
-                history = {"steps": [_step(action, bindings) for action in actions]}
+                named = any("projection" in action for action in actions)
+                history = {"steps": [_step(action, bindings, named) for action in actions]}
                 if "construct" in experiment:
                     history["construct"] = deepcopy(experiment["construct"])
                 probes.append({

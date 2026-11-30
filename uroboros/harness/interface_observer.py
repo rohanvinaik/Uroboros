@@ -14,6 +14,9 @@ end_line, end_column}`` (PEP 657 byte columns). It is an occurrence, not a cause
 LOAD_METHOD concerned the exact observed receiver and had no static member.
 ``scalar_state`` records before/after tagged digests for complete native
 scalar storage on a plain instance. No values or hidden state are projected.
+The public_projection record retains the declared after-call relation with its
+event and capture origins. A closed data reading and a direct storage root
+are separate evidence. An unavailable relation interrupts the history.
 """
 
 from __future__ import annotations
@@ -73,13 +76,51 @@ def _receiver_change(before, after):
 
 def _plain_state(cls, receiver, snapshot):
     """Attest scalar storage under ordinary object attribute lookup."""
-    if type(receiver) is not cls or type(cls) is not type or cls.__bases__ != (object,):
+    if not _plain_receiver(cls, receiver):
         return None
     state = _receiver_changes.scalar_state(snapshot)
     names = vars(cls)
-    if state is None or {"__getattr__", "__getattribute__"} & names.keys() or names.keys() & state.keys():
+    if state is None or names.keys() & state.keys():
         return None
     return state
+
+
+def _plain_receiver(cls, receiver):
+    return (type(receiver) is cls and type(cls) is type and cls.__bases__ == (object,)
+            and not {"__getattr__", "__getattribute__"} & vars(cls).keys())
+
+
+def _project(row, value, handles, capture_events, cls, receiver):
+    step = row["step"]
+    projection = step["projection"]
+    receipt = {"event": _event(row), "declaration": projection}
+    row["public_projection"] = receipt
+    targets = projection.get("targets") or [
+        projection["target"], *([projection["other"]] if "other" in projection else [])
+    ]
+    receipt["captures"] = {target["handle"]: capture_events.get(target["handle"])
+                           for target in targets if "handle" in target}
+    try:
+        reading, dependencies = _receiver_changes.public_projection(projection, value, handles)
+    except _receiver_changes._Unknown as error:
+        receipt["gap"] = error.args[0]
+        return {"unavailable": receipt["gap"]}
+    except (RuntimeError, ValueError, OverflowError, RecursionError):
+        receipt["gap"] = "projection_value_unavailable"
+        return {"unavailable": receipt["gap"]}
+    receipt["dependencies"] = dependencies
+    if not any(target["root"] == "return" for target in targets) or not _plain_receiver(cls, receiver):
+        receipt["root_gap"] = "projection_observer_dependency_unproved"
+    else:
+        try:
+            receipt["return_fields"] = _receiver_changes.returned_fields(receiver, value, vars(cls))
+        except (AttributeError, RuntimeError, TypeError, ValueError, OSError, _receiver_changes._Unknown):
+            receipt["root_gap"] = "projection_storage_unavailable"
+    return {"projected": reading}
+
+
+def _event(row):
+    return {"name": row["step"].get("event", row["id"]), "row": row["id"], "phase": "after"}
 
 
 def _method_position(method, receiver):
@@ -240,7 +281,8 @@ def _missing_receiver_member(exc, receiver):
 def _history(cls, number, history):
     steps = history["steps"]
     constructor = deepcopy(history.get("construct", {}))
-    rows, handles = [], {}
+    rows, handles, capture_events = [], {}, {}
+    has_projection = any("projection" in step for step in steps)
     try:
         receiver = cls(*constructor.get("args", []), **constructor.get("kwargs", {}))
     except Exception as exc:  # noqa: BLE001 - Any candidate constructor exception is an observed setup error.
@@ -260,9 +302,10 @@ def _history(cls, number, history):
         try:
             args, kwargs = deepcopy((step["args"], step.get("kwargs", {})))
             method = getattr(receiver, step["method"])
-            if before_state is not None:
-                if position := _method_position(method, receiver):
-                    row["method_position"] = position
+            if (before_state is not None or has_projection and _plain_receiver(cls, receiver)) and (
+                position := _method_position(method, receiver)
+            ):
+                row["method_position"] = position
             value = method(*args, **kwargs)
         except Exception as exc:  # noqa: BLE001 - The candidate's exception type is a possible expected result.
             observed = {"raises": type(exc).__name__}
@@ -287,11 +330,19 @@ def _history(cls, number, history):
         else:
             if "capture" in step:
                 handles.setdefault(step["capture"], value)
-            try:
-                observed = {"return": _value(value)}
-            except (ValueError, RecursionError):
-                observed = {"unsupported_type": type(value).__name__}
-        if expected is None:
+                capture_events.setdefault(step["capture"], _event(row))
+                if has_projection:
+                    row["capture_event"] = capture_events[step["capture"]]
+            if "projection" in step:
+                observed = _project(row, value, handles, capture_events, cls, receiver)
+            else:
+                try:
+                    observed = {"return": _value(value)}
+                except (ValueError, RecursionError):
+                    observed = {"unsupported_type": type(value).__name__}
+        if "unavailable" in observed:
+            status = "interrupted"
+        elif expected is None:
             status = "unjudged" if "raises" not in observed else "interrupted"
         else:
             status = "passed" if _same(observed, expected) else "contradicted"

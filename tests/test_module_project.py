@@ -655,3 +655,86 @@ def test_project_cli_brings_an_actual_objection_back_to_the_model(world):
     assert question["roles"]["target_role"] == "public_callable"
     used = len(requests)
     assert invoke("--inquiry-budget", "1", "--resume")[1]["restored"] and len(requests) == used
+
+
+def test_prose_project_facts_reach_real_wire_and_selected_assembly(world, monkeypatch):
+    if detective.sandbox_state() != "sandboxed":
+        pytest.skip("Selected-module integration requires Detective's sandbox")
+    source, root, responses, requests, invoke = world
+    original = (
+        BRIEF + " Expose measure(text: str) -> int from the importable module measure_cmd. "
+        "Use exactly two flat Python modules. The module measure_cmd owns measure and the command. "
+        "A second module named width_logic owns the reusable string measurement, "
+        "and measure_cmd must import width_logic and use it. "
+        "The module width_logic must not import measure_cmd or any other project module. "
+        'On invalid input or wrong arity, the command prints nothing to standard output, '
+        'writes exactly "bad argument" followed by a newline to standard error, and exits 9.'
+    )
+    source.write_text(original)
+    choice = proposal()
+    choice["public"]["implementation_module"] = "measure_cmd"
+    responses.extend([choice, AGREE, AGREE, AGREE])
+    scripted_selection(monkeypatch)
+
+    status, result = invoke(budget=0)
+    assert status == 0 and result["code"] == "project:checked", result
+    report = read_report(root, 0)
+    facts = report["translation"]["source_reading"]
+    assert facts["organization"]["owners"] == {"measure": "measure_cmd"}
+    assert facts["organization"]["requires_edges"] == [["measure_cmd", "width_logic"]]
+    assert facts["forbids_project_imports"] == ["width_logic"]
+    for item in [*facts["facts"], *facts["residuals"]]:
+        span = item["source"]
+        assert original[span["start"]:span["end"]] == span["text"]
+    assert any(item["source"]["text"] == "the reusable string measurement" for item in facts["residuals"])
+    assert set(report["assembly"]["edges"]["measure_cmd"]) == {"width_logic"}
+    assert report["assembly"]["edges"]["width_logic"] == []
+    assert report["integration"]["command"] == {"exit": 9, "stdout": "", "stderr": "bad argument\n"}
+    form = requests[0]["format"]["properties"]["answer"]["anyOf"][0]["properties"]
+    assert form["public"]["properties"]["implementation_module"] == {"enum": ["measure_cmd"]}
+    assert form["command"]["properties"]["error_exit"] == {"enum": [9]}
+    review = json.loads(requests[1]["messages"][0]["content"])
+    assert review["source_reading"] == facts and review["original"] == original
+    restored_status, restored = invoke("--resume", budget=0)
+    assert restored_status == 0 and restored["restored"] and len(requests) == 4
+
+
+@pytest.mark.parametrize("case", ["legacy", "legacy_scope_mismatch", "legacy_conflict", "stored_reading_mismatch"])
+def test_same_format_checkpoint_rechecks_source_scope_with_legacy_reading(world, monkeypatch, case):
+    if detective.sandbox_state() != "sandboxed":
+        pytest.skip("Selected-module integration requires Detective's sandbox")
+    source, root, responses, requests, invoke = world
+    original = BRIEF + " Expose measure(text: str) -> int from the importable module measure_cmd."
+    source.write_text(original)
+    responses.extend([proposal(), AGREE, AGREE, AGREE])
+    scripted_selection(monkeypatch)
+    status, result = invoke(budget=0)
+    assert status == 0 and result["code"] == "project:checked"
+
+    folder = root / "design_00"
+    report_path, state_path = folder / "report.json", root / "project.json"
+    report, state = read_report(root, 0), json.loads(state_path.read_bytes())
+    if case == "stored_reading_mismatch":
+        report["translation"]["source_reading"]["facts"] = []
+        report["translation"]["source_reading"]["source_sha256"] = "0" * 64
+    else:
+        report["translation"].pop("source_reading")
+        report["translation"]["confirmation_basis"].pop("source", None)
+    if case in {"legacy_scope_mismatch", "legacy_conflict"}:
+        original += " Use exactly two flat Python modules."
+        if case == "legacy_conflict":
+            original += " Use exactly three flat Python modules."
+        for path in (source, root / "brief.txt"):
+            path.write_text(original)
+        state["basis"]["source"] = hashlib.sha256(original.encode()).hexdigest()
+    _write(report_path, report)
+    state["sealed"][0]["files"]["report.json"] = hashlib.sha256(report_path.read_bytes()).hexdigest()
+    _write(state_path, state)
+
+    status, result = invoke("--resume", budget=0)
+    assert len(requests) == 4
+    if case == "legacy":
+        assert status == 0 and result["restored"] and result["code"] == "project:checked"
+    else:
+        expected = "project:source_reading_changed" if case == "stored_reading_mismatch" else "project:source_scope_changed"
+        assert status != 0 and result["code"] == expected, result

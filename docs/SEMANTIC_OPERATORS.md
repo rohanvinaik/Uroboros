@@ -278,6 +278,50 @@ The existing `build` receiver path accepts optional `interface.state_bindings`, 
 - The controller records the confirmed contract before writing. It uses selected separating histories as ordinary checks. Every compiled target case remains eligible for checking even if it covers no rival. Append validated histories through the ordinary receiver compiler and observer, preserving prior examples, exact expectation identity, and stable case correspondence. The writer receives a compact relation with the same binding ID that appears in inquiry and repair. Record variant standing, source span, obligation identity, and exact observation basis. An existing literal history with a conflicting target is a contract refusal.
 - Existing receiver inquiry can extend the combined basis and preserves checked obligations. A worked example and a separating history may share one execution when their calls and expectations agree and the record preserves both warrants. A new operator earns a place when two grounded obligations collapse under the current representation and an allowed experiment separates them.
 
+### Observe a collection at a public event
+
+An authored history can add an `event` name and a `projection` to a public
+call. State-binding steps and synthesized actions use their IDs as event names
+when they ground a projected check. A projection reads immediately after the
+call. It can read the live result or an earlier result named by `capture`.
+The event and the producing capture remain attached to the checked point.
+
+```json
+{
+  "method": "view",
+  "args": [],
+  "event": "view after edit",
+  "projection": {
+    "relation": "same_identity",
+    "target": {"root": "return", "path": [0]},
+    "other": {"root": "handle", "handle": "earlier_view", "path": [0]}
+  },
+  "expect": {"projected": true}
+}
+```
+
+| Relation | Public reading |
+|---|---|
+| `member` with `item` | Exact typed membership in a sequence, set or mapping keys. |
+| `order` | The items of a sequence or keys of a mapping in iteration order. |
+| `precedes` with `first` and `second` | Whether the first item precedes the second in a sequence or mapping key order. Duplicate operands can leave the order unresolved. |
+| `state` | The exact bounded JSON value at the endpoint. Mapping state uses key/value equality. |
+| `same_identity` with `other` | Whether two endpoints designate the same live built-in collection. |
+| `aliases` with `targets` | The equivalence partition of the listed endpoints, numbered by first occurrence in the listed order. |
+
+Paths use exact integer sequence indices or string dictionary keys. A missing
+path, unsupported type or exhausted observation bound produces an unavailable
+measurement with its reason. A synthesized terminal projection needs an output
+in the finite relational role domain. A list-valued order or alias partition
+can serve as an earlier judged observation in that same history.
+
+Two checked histories can constrain a successor when an inserted no-effect
+producer leaves the declared observer reading equal but the histories require
+different outcomes. The reducer requires exact public prefixes, runtime
+dispatch and a source-verified direct observer field. The comparison covers
+the declared component and its checked capture endpoints. Other state
+dependencies stay open.
+
 ## Build specification
 
 | Implemented owner | Responsibility and production consumer |
@@ -531,6 +575,54 @@ stubs and preserves inert private constructor state. The executable trial uses
 enumeration and earns finite receiver-history standing through the ordinary
 observer, supplied tests and semantic epoch.
 
+### Open a directed receiver
+
+A header-scoped graph law binds the two explicit `str` operands in
+`Register both start and end as nodes and add directed edge start -> end.`
+A readout can specify a path of zero or more edges between registered
+endpoints. The component readout can say
+`Return components of mutual directed reachability, with vertices in each
+component sorted and components sorted by their first vertex.` The header
+fixes each operation's public type. The operand identifiers come from the
+clauses and are checked against that header.
+
+These operations compose through directed edges and registered vertices.
+The finite oracle quantifies bounded path lengths on the nominated
+public histories. The generated receiver walks the actual input graph.
+A header-scoped minimum-edge-count law with `-1` for an unreachable or
+unregistered pair is independently observable in the same register.
+Its implementation remains a body cell for the writer. The opening is
+adopted only on an exact comparable observation with the compiled
+public checks satisfied and prior passes preserved. The next request
+opens only the remaining body cell. Generated histories follow a distance
+query with a further query and a settled graph observation on the same
+receiver. That check can catch a correct distance that destroys state.
+
+A repeated construction refusal opens a distinct admissible AST form
+where the measured starter or an exact reported site warrants it.
+The source, authority, observer, histories, refusal and spent wire
+identities stay together. If no distinct form remains, the decision
+names the blocker. A form refusal supplies no behavioral observation.
+The module line records its representation recovery under
+`construction_decisions`, indexed as a plan in a run record. A decision
+based on comparable behavior measurements stays under `semantic_decisions`
+and is indexed as a checked action.
+
+### Read the prose project surface
+
+The bounded project register reads an explicit Python export, named
+ownership, an exact flat module count, positive and negative import
+directions, and an exact shared invalid-input and arity convention.
+The translator receives those constraints before drafting, and the
+assembled graph and command are checked against them. Every unsupported
+normative span remains in the source reading for independent review.
+A named responsibility can preserve an import obligation without
+inventing a Python helper name. An explicitly undecided exit status
+with two concrete outcomes yields a question before translation. Restore
+recomputes those source commitments from the same brief and checks the saved
+layout, command and import graph. Older checkpoints use the recomputed scope
+when the source-reading field is absent.
+
 ### Synthesize receiver histories
 
 An authored `interface.semantic` may add `experiments` alongside explicit `probes`.
@@ -668,31 +760,54 @@ corpus-driven learning on their existing paths.
 
 ### Use receiver evidence to constrain the next AST request
 
-The ordinary supplied-class build can reduce a finite set of constructions
-after a checked candidate transition. A state collision requires two authorized
-histories on the retained source with one inserted producer call. The observer
-must read a scalar directly from that receiver's plain instance storage. Both
-histories reach the observer with the same comparable state and call arguments.
-The inserted call must resolve to an attested direct producer with a no-effect
-AST and preserve the measured state. Equal scalar values alone leave alias and
-external effects open. The contract requires different observer returns. The
-resulting constraint excludes an observer-only edit in the represented
-alternatives. The wire requires a changed producer body and also allows the
-observer body to change.
+After a checked candidate transition, the supplied-class controller joins
+source-linked authorized outcomes, checked occurrences and concrete source
+proofs. A finding can have several independently sufficient sets of support.
+The epoch keeps the sets still attested by the current source, observer,
+authority and ordered history. When the last set expires, the conclusion and
+its downstream construction requirements lose eligibility. Rejected-source
+occurrences and incumbent behavior retain their separate standing.
 
-A rejected candidate can expose a missing member at an executed direct receiver
-load. A source check must corroborate the exact operation and its owning method
-on the rejected bytes. The retained source is the basis for the successor's
-required body. The exact rejected AST remains excluded. The writer chooses the
-implementation, and the observer rechecks protected outcomes before selection.
-Source, public history, observer, behavior basis and candidate adoption each
-retain their own receipt. Ambiguous producers, unsupported state projections
-and uncorroborated execution faults leave named residuals.
+A state collision needs two comparable public histories and one inserted
+producer. The measured observer must make a source-verified direct receiver
+read. The dispatched producer must have a separately corroborated no-effect
+body. The comparison can use plain scalar storage or a [declared collection
+component](#observe-a-collection-at-a-public-event), with exact event and
+capture evidence for the latter. If comparable readings agree and the
+authorized outcomes differ, the represented observer-only edit is excluded.
+The issued body schema requires a changed producer and can also open its
+observer. A projection gap stays open at its declared dependency.
 
-The v3 record links the checked rows and successor schema when the exact source,
-issued findings and required bodies all match. The successor's question view
-includes the prior warrant and actual AST request before the reply. Cases with
-other state or execution shapes remain open under this operator.
+When an issued two-body repair edits both methods and loses a protected
+observer control whose prefix excludes the producer, a separate
+producer-only construction can leave the observer fixed. The controller
+matches the issued warrant, exact before and after source, ordered prefix,
+observations and runtime dispatch. The broader construction has its own
+eligibility and spent state. The narrower candidate still goes through the
+ordinary checks.
+
+A rejected candidate can establish a missing-member occurrence at an exact
+receiver load. Its own runtime and source proof warrant an owning-body move.
+A replacement remains eligible only where its exact slot is established on
+the retained source. Compatible requirements can join across methods.
+Mutually exclusive remedies keep their own scope and preconditions. The
+compiler compares the assembled AST to the checked rejected realizations
+whose source and basis still apply, including on broad requests. A widened
+scope or alternate serialization leaves that comparison in effect.
+
+An unavailable formerly protected outcome leaves measurement work open.
+If the same transition also contains an observed loss, that loss can
+supply an exclusion warrant. A refused exact duplicate of a mixed trial
+can reuse its earlier transition and linked repair scope on the same basis.
+The reused rows and probes retain their original measurement identities.
+The v3 verifier applies the policy version recorded with that decision.
+
+The v3 record verifies the checked support behind a reasoning decision.
+It links a successor request when the transmitted warrant, scope, slot or
+required bodies and actual schema agree. The successor's question view
+includes the issued request and its warrant before the reply. The earlier
+event's outcome records what was checked and which remedies were eligible.
+A named blocker remains when the evidence leaves the next construction open.
 [Build contract](THEORY_OF_THE_CASE_INTENT_AND_COMMUNICATION.md#general-reasoning-loop-2026-11-29)
 
 ## Acceptance and limits

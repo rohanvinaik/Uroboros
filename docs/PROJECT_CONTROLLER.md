@@ -83,8 +83,11 @@ commitments in addition to the prose brief.
 Edges are importer first, imported second. Module names are flat stems without
 `.py`. Ownership and module count are checked at binding. Edges are checked
 after executable drafting. The file's guidance informs open design choices.
-Organization stated in prose belongs to independent review and to the
-applicable executable checks for the represented fields.
+The source reader carries represented ownership, module count, import
+direction and command conventions into the executable checks. Independent
+review receives the original wording, including spans the reader cannot
+represent. An explicitly undecided observable choice can return a
+source-linked question before translation.
 
 The canonical authority is pinned at `RUN/organization.json` and bound to the
 checkpoint and design reports. A confirmed organization can be restored from
@@ -160,11 +163,14 @@ For the prose project, repeat the command with `--resume`, the same brief,
 effective options and exact output path. The `uroboros.module-project/1`
 checkpoint binds the source bytes, model profile, authority, relevant
 options, attempt inventory and selected delivery. Pinned organization and
-semantic files can supply their original inputs. Restore revalidates the
-assembled layout, checks relevant observed semantics and verifies any recorded
-placement before reporting it. Use a new output directory for revisions with
-changed authorities. The native restore path can verify a completed, unchanged
-checkpoint without inference.
+semantic files can supply their original inputs. Restore recomputes the
+source constraints from the saved brief and checks the assembled layout,
+command and edges against them. Older checkpoints without a source-reading
+field use the recomputed reading. A stored reading must match it. Restore
+also checks relevant observed semantics and verifies recorded placement.
+Use a new output directory for revisions with changed authorities. The
+native restore path can verify a completed, unchanged checkpoint without
+inference.
 
 ## Current boundary
 

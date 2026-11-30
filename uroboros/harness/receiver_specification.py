@@ -15,7 +15,14 @@ import json
 import math
 import re
 
-from uroboros.harness.state_contract import HANDLE_ACTION, check_handle_step, step_identity
+from uroboros.harness.state_contract import (
+    HANDLE_ACTION,
+    PUBLIC_CALL_FIELDS,
+    capture_attested,
+    check_handle_step,
+    outcome_channel,
+    step_identity,
+)
 
 POLICY = "declared_receiver_point_outcome_v1"
 _MAX_HISTORIES = 128
@@ -80,7 +87,7 @@ def _outcome(outcome):
     if type(outcome) is not dict:
         return False
     return (
-        set(outcome) == {"return"}
+        set(outcome) in ({"return"}, {"projected"})
         or set(outcome) == {"raises"}
         and isinstance(outcome["raises"], str)
         and outcome["raises"].isidentifier()
@@ -101,7 +108,7 @@ def _step_basis(step: dict, captures: set[str]) -> tuple[str, dict, str]:
         "kwargs",
         "source",
         "expect",
-        "capture",
+        *PUBLIC_CALL_FIELDS,
     }:
         raise ValueError("call")
     name = step.get("method")
@@ -157,7 +164,7 @@ def _matrix(histories, method):
             if "expect" not in step:
                 continue
             expect = step.get("expect")
-            if not _outcome(expect):
+            if not _outcome(expect) or set(expect) not in ({outcome_channel(step)}, {"raises"}):
                 raise ValueError("expectation")
             key = tuple(prefix)
             witness = f"history:{h}:{i}"
@@ -299,11 +306,14 @@ def _observations(receipt, histories, witnesses):
             ):
                 break
             actual = row.get("observed")
-            if not _outcome(actual):
+            channel = outcome_channel(step)
+            if not _outcome(actual) or set(actual) not in ({channel}, {"raises"}):
+                if "expect" not in step and row.get("status") == "unjudged" and capture_attested(row, step):
+                    continue
                 break
             _json_value(actual, [64_000, _MAX_PREFIX_BYTES])
             if "expect" not in step:
-                if row.get("status") != "unjudged" or "return" not in actual:
+                if row.get("status") != "unjudged" or channel not in actual:
                     break
                 continue
             status = (

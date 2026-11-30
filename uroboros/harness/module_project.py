@@ -22,6 +22,7 @@ import json
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
+from ..semantics.interface import read_interface
 from . import (
     contract,
     learning,
@@ -31,6 +32,7 @@ from . import (
     project_organization,
     project_partition,
     project_translation,
+    semantic_continuation,
 )
 
 FORMAT = "uroboros.module-project/1"
@@ -51,6 +53,9 @@ def _summary(report, *, partition_history=False, directory=None):
             "functions": translation.get("spec", {}).get("functions", []),
             "layout": translation.get("layout"), "cli": translation.get("cli"),
             "residuals": report.get("residuals", translation.get("residuals", []))}
+    source = translation.get("source_reading", {})
+    if source.get("residuals"):
+        summary["source_residuals"] = source["residuals"]
     partition_basis = project_partition.basis(translation)
     if partition_basis is not None:
         summary["partition_basis"] = partition_basis
@@ -225,6 +230,10 @@ def _attempt(brief, folder, model, history, options, memory, parent, question_bu
     if materialized["outcome"] != "written":
         report.update(code=materialized["code"], residuals=[materialized])
         return report
+    source = translation["source_reading"]
+    if residual := project_translation.check_source_scope(source, translation["layout"], translation["cli"], materialized["edges"]):
+        report.update(code=residual["code"], residuals=[residual], revisable=True)
+        return report
     if organization is not None:
         residual = project_organization.check_edges(organization, materialized["edges"])
         if residual is not None:
@@ -300,6 +309,27 @@ def _check_delivery(folder, report, basis, memory, *, semantic_frame=None, obser
     owners = module_layout.ownership(unit, layout, sources)
     if owners.get("outcome") == "refused" or not project._same(owners, report["assembly"].get("owners")):
         raise ValueError("project:delivery_owner_changed")
+    brief = project._local(folder.parent, "brief.txt").read_bytes().decode("utf-8")
+    reading = read_interface(brief)
+    source_scope = project_translation.source_scope(brief, reading)
+    # Older reports in this format have no stored reading. The original brief
+    # and the selected program still carry enough information to check it.
+    if "source_reading" in translation and not project._same(source_scope, translation["source_reading"]):
+        raise ValueError("project:source_reading_changed")
+    cli = translation["cli"]
+    if (reading["status"] == "conflict" or reading.get("reason") in {"unsupported_module", "unsupported_signature"}
+            or (reading["status"] == "identified" and (
+                cli["module"] != reading["module"] or cli["function"] != reading["name"]
+                or cli.get("return_type") != reading["return_type"]
+                or _public_inputs(unit, cli) != {reading["parameter"]: "str"}
+            ))):
+        raise ValueError("project:source_scope_changed")
+    graph = module_layout.check_edges(unit, layout, cli)
+    if graph.get("outcome") != "ready":
+        raise ValueError(graph.get("code", "project:organization_graph_unready"))
+    if (source_scope["conflicts"] or semantic_continuation.project_intent(source_scope) is not None
+            or project_translation.check_source_scope(source_scope, layout, cli, graph["edges"])):
+        raise ValueError("project:source_scope_changed")
     org = basis.get("organization")
     if org is not None:
         if translation.get("organization") != org:
@@ -307,9 +337,6 @@ def _check_delivery(folder, report, basis, memory, *, semantic_frame=None, obser
         residual = project_organization.check_layout(org, layout, translation["cli"])
         if residual is not None:
             raise ValueError(residual["code"])
-        graph = module_layout.check_edges(unit, layout, translation["cli"])
-        if graph.get("outcome") != "ready":
-            raise ValueError(graph.get("code", "project:organization_graph_unready"))
         residual = project_organization.check_edges(org, graph["edges"])
         if residual is not None:
             raise ValueError(residual["code"])

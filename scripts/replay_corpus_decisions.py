@@ -185,8 +185,12 @@ class PublicCut:
 
 
 def _form(wire):
-    """Ignore prompt prose/order and budgets for the legal reply form comparison."""
-    return wire.get("format"), wire.get("model")
+    """Compare compiler exclusions alongside the legal reply schema."""
+    from uroboros.harness.receiver_ast import exclusion_wire_digests
+
+    excluded = tuple(digest for message in wire.get("messages", ()) if message.get("role") == "system"
+                     for digest in exclusion_wire_digests(message["content"]))
+    return wire.get("format"), wire.get("model"), excluded
 
 
 def _projection(row):

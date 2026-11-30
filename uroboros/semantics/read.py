@@ -101,3 +101,94 @@ def read(prose: str, frame: dict, lexicon: object = None) -> Reading:
     parts = emit.emit(found, {**frame, "prose": prose})
     trace = {"basis": basis.FINGERPRINT, "lexicon": lexicon.root(), "registers": list(frame["registers"]), "tokens": len(toks), "trees": [_tree(t) for t in trees]}
     return Reading(parts["premises"], parts["domain"], parts["frame"], tuple(found), tuple(parts["refused"]), tuple(parts["non_bearing"]), trace)
+
+
+_PROJECT_NAME = r"[A-Za-z][A-Za-z0-9_]{0,63}"
+_PROJECT_COUNTS = {"two": 2, "three": 3}
+_EXIT_NUMBERS = {"one": 1, "two": 2, "three": 3}
+_PROJECT_COUNT = re.compile(
+    r"Use exactly (two|three|2|3) flat Python modules"
+    r"(?: in the project directory)?(?: and only the standard library)?\."
+)
+_PROJECT_OWNER = re.compile(
+    rf"(?:The module |Module )({_PROJECT_NAME}) owns ({_PROJECT_NAME})( and the command)?\."
+)
+_PROJECT_EDGE = re.compile(
+    rf"(?:The module |Module )?({_PROJECT_NAME}) must (import|not import) ({_PROJECT_NAME})"
+    r"( and use it| or any other project module)?\."
+)
+_PROJECT_ROLE = re.compile(
+    rf"A second module named ({_PROJECT_NAME}) owns (the [^,]+), and "
+    rf"({_PROJECT_NAME}) must import \1 and use it\."
+)
+_PROJECT_ERROR = re.compile(
+    r'(?:An invalid [a-z][a-z ]*? or any other number of arguments|On invalid input or wrong arity, the command)'
+    r' prints nothing to standard output, writes exactly ("[^"\r\n]+"|\'[^\'\r\n]+\')'
+    r' followed by a newline to standard error, and exits (one|two|three|[1-9][0-9]{0,2})\.'
+)
+_PROJECT_INTENT = re.compile(
+    r"The invalid-input exit status is undecided between ([1-9][0-9]{0,2}) and ([1-9][0-9]{0,2})\."
+)
+
+
+def project_source(prose, interface):
+    """Read source-linked project facts, residual spans, and explicit open distinctions.
+
+    The single-string command register covers named ownership, module count,
+    directed imports and an exact shared invalid-input/arity exit convention.
+    A design proposal is still reviewed against all original prose. Missing
+    coverage supplies a residual and never creates a competing intent.
+    """
+    from .interface import prose_sentences
+
+    declarations = {(row["start"], row["end"]) for row in interface.get("provenance", ())}
+    facts, residuals, choices = [], [], []
+
+    def add(field, value, source):
+        facts.append({"field": field, "value": value, "source": source})
+    for source in prose_sentences(prose):
+        text = source["text"]
+        if (source["start"], source["end"]) in declarations:
+            continue
+        if match := _PROJECT_COUNT.fullmatch(text):
+            count = _PROJECT_COUNTS.get(match[1], match[1])
+            add("module_count", int(count), source)
+        elif match := _PROJECT_OWNER.fullmatch(text):
+            owner, function, command = match.groups()
+            add("owner", [function, owner], source)
+            if command:
+                add("command", owner, source)
+        elif match := _PROJECT_EDGE.fullmatch(text):
+            importer, sign, imported, tail = match.groups()
+            if (sign == "import" and tail != " or any other project module"
+                    or sign == "not import" and tail != " and use it"):
+                add("requires_edge" if sign == "import" else "forbids_edge", [importer, imported], source)
+                if tail == " or any other project module":
+                    add("forbids_project_imports", importer, source)
+            else:
+                residuals.append({"code": "project:source_unrepresented", "source": source})
+        elif match := _PROJECT_ROLE.fullmatch(text):
+            imported, role, importer = match.groups()
+            # The edge is explicit. The unnamed role stays visible to the reviewer.
+            add("requires_edge", [importer, imported], source)
+            start = source["start"] + match.start(2)
+            residuals.append({"code": "project:source_unrepresented",
+                              "source": {"start": start, "end": start + len(role), "text": role}})
+        elif match := _PROJECT_ERROR.fullmatch(text):
+            message, exit_word = match.groups()
+            status = int(_EXIT_NUMBERS.get(exit_word, exit_word))
+            if status <= 125:
+                add("error_text", message[1:-1], source)
+                add("error_exit", status, source)
+            else:
+                residuals.append({"code": "project:unsupported_cli_exit", "source": source})
+        elif match := _PROJECT_INTENT.fullmatch(text):
+            alternatives = sorted({int(value) for value in match.groups()})
+            if len(alternatives) == 2 and alternatives[-1] <= 125:
+                choices.append({"field": "error_exit", "alternatives": alternatives, "source": source})
+            else:
+                residuals.append({"code": "project:unsupported_cli_exit", "source": source})
+        else:
+            residuals.append({"code": "project:source_unrepresented", "source": source})
+    identity = hashlib.sha256(prose.encode()).hexdigest()
+    return {"source_sha256": identity, "facts": facts, "residuals": residuals, "choices": choices}
