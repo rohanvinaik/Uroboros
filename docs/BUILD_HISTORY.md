@@ -53,6 +53,23 @@ The paired scripted build and archive controls cover the stated finite
 language and observer. Live transfer, the 51-case sanity check, and runtime
 cost have separate measurement conditions.
 
+### Factored receiver programs
+
+A real `qwen3.5-4b` ordinary build used a synthetic integer register with an
+increment operation and a separate public read. The final method-addressed
+role sheet received an independent confirmation. The compiler tried a typed
+private scalar representation through the ordinary observer. The measured
+source satisfied six enrolled observations with zero writer calls. Earlier
+authoring runs recorded invented validation, a missing read, and review
+objections before any Python candidate. Required method slots and the
+readable review sheet changed the model boundary on the final run.
+
+Scripted checks separated Boolean return from keyed erasure and distinguished
+scalar preservation from reset at initial values -3, 0 and 9. The archive
+recomputed the compiler's hypothesis and rejected a coordinated substitution
+of its scope field in both native receipts. These tests covered finite public
+histories, authoring and construction on the sandboxed entry point.
+
 ## Source-linked receiver role intake, 2026-11-30
 
 The ordinary receiver command now separates exact public formal references

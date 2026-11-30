@@ -590,6 +590,35 @@ warrant from the observed row and checks it against the actual request and its
 two receipt copies. It checks delivery on the archived selected source.
 [Operating decisions](OPERATING_DECISIONS.md#read-the-hand-back-and-act)
 
+### Compose factored state transitions
+
+The ordinary role binder can propose a factored program using declared method
+and parameter names. A program has one scalar register with a typed initial
+literal or one initially empty keyed state with typed keys and values. It uses
+ordered public branches. Each branch states a predicate, an independent state
+effect, and an outward return or exception. The reading cites the original
+clause and requires independent review. Read and update terms distinguish the
+previous and current event boundary. A refusal can have an independently
+authorized effect. A Boolean return can accompany identity, assignment,
+storage or erasure.
+
+The finite evaluator composes calls and derives expected outcomes and later
+state readings. Its experiment catalog preserves distinct coverage signatures
+before choosing a bounded minimum cover. Typed boundaries, repeats, key
+separation, and protected other-key observations supply separate goals.
+One-site rivals change a guard, an effect, or a public result. A rival can be
+unseparated even when the target branch ran. The receipt gives exploration
+depth and budget. Unsupported branches and unbound effects stay open.
+
+On a fully bound public receiver, a stub can receive one owned private state
+representation. On a live class, a matching constructor assignment and a
+reached public contradiction can authorize a single method trial on the
+existing state. The typed editor assembles it with the declared headers.
+The candidate remains an implementation hypothesis until the observer sees a
+gain on an enrolled prefix and verifies preservation of completed checks,
+constructor boundaries and supplied tests. The archive reconstructs the typed
+trial and the checked choice from its original input and frozen observations.
+
 ### Lower a finite-domain receiver
 
 The ordinary supplied-class build recognizes a complete `Requirements:`

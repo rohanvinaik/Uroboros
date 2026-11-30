@@ -350,6 +350,38 @@ the installed Python environment, the ordinary entry point and
 51 prior scenarios as a sanity check. Coverage beyond the finite language,
 available observations and runtime budget remains an open question.
 
+### Factor receiver state, effects, and outcomes, 2026-11-30
+
+The ordinary receiver authoring seat chooses typed state and operation roles
+from the supplied declarations and cites the exact clause that settles each
+choice. A separate review checks the reading before it can constrain Python.
+Use a closed branch form with a predicate, a state delta and a public outcome.
+Initialization, membership, scalar assignment, keyed storage or removal,
+return and refusal have independent authority. An unsupported term or a
+material omitted branch leaves the scoped obligation open.
+
+Evaluate the state program from its initial boundary across legal public
+invocations. Derive boundary, repeat and independent-key experiments from the
+types and predicates. Vary one decision at a time while keeping call inputs
+fixed. Record distinguishable predictions, unobserved transitions and the
+bounded rival cover. Only the checked preceding prefix gives a reached
+observation repair standing.
+
+Where a reviewed program settles all active public operations and owns their
+storage, the compiler may try one canonical typed Python realization. An
+existing implementation with open or unowned behavior keeps that behavior in
+the candidate's protected checks. Proven source bindings may support a narrower
+operation trial. The representation is a construction hypothesis. It earns
+selection by being measured on the ordinary receiver observer, gaining a
+reached obligation and keeping earlier ones. The run record identifies the
+authority, source, compiled construction, observation and selected source.
+
+Exercise the installed ordinary build on independent scalar and keyed
+contracts that vary one branch, effect or outcome on the same calls. Include
+a refused source mapping, a partial guard, and a stale observation control.
+The exact-tree gate and the 51-case sanity check follow the blinded variation.
+Cost and coverage outside the declared finite observation bounds remain open.
+
 ### Build order and acceptance
 
 1. Compile the authorized intent at the appropriate public entry point. Verify

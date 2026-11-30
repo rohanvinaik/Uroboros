@@ -43,6 +43,7 @@ from . import (
     receiver_norms,
     receiver_operation_repair,
     receiver_output,
+    receiver_program_python,
     receiver_progress,
     receiver_reasoning,
     receiver_repair_move,
@@ -1629,7 +1630,52 @@ def _run(folder, result, model_key, chat, attempts, python, *, archival, wire_ve
     thinking = profile.get("think") is True
     incomplete = completed = 0
     wire_limit = attempts * 2
+    program_trials = 0
     for i in range(1, wire_limit + 2):
+        while not ready and program_trials < 3 and keyed is not None and keyed_links is not None and construction is None:
+            plan = receiver_program_python.prepare(
+                keyed, keyed_links, frame, start, current_measurement, histories, result["observer_sha256"],
+                semantic_observer, frozen, seen,
+            )
+            if plan is None:
+                break
+            if plan is not None:
+                program_trials += 1
+                patch, warrant = plan["patch"], plan["warrant"]
+                candidate, source = warrant["candidate_sha256"], patch["source"]
+                seen.add(candidate)
+                trial = folder / f"program_trial_{program_trials:02d}"
+                measured = _measure_with_context(trial, spec, shape, semantics, source, python, observer,
+                                                 semantic_context=semantic_context)
+                transition = interface_transition.compare(
+                    current_measurement, measured, baseline=_hash(start), candidate=candidate,
+                    basis=frozen, candidate_basis=frozen, scope=patch["methods"],
+                )
+                progress = receiver_progress.compare(current_measurement, measured, transition, histories, result["observer_sha256"])
+                keep = bool(keyed_links.keys() & set(progress.get("completed_prefix_gains", ()))) and (
+                    progress["preserved"] and _keeps_obligations(measured, inventory, passed))
+                decision = {"action": "observe_compiled_receiver_program", "warrant": warrant, "selected": keep,
+                            "transition": transition, "receiver_progress": progress, "directory": str(trial),
+                            "baseline_path": str(selected), "before_attempt": i}
+                _save(trial / "decision.json", decision)
+                result.setdefault("compiled_programs", []).append(decision)
+                if keep:
+                    prior_source = start
+                    start, current_measurement, selected = source, measured, trial / spec["path"]
+                    passed, ready = checked_disposition(measured, candidate, histories)
+                    active_bindings = _binding_contradictions(trial, measured, semantics, candidate, frozen)
+                    candidate_observed = True
+                    whole = receiver_specification.measure(histories, measured, source_sha256=candidate)
+                    _save(trial / "specification_complexity.json", whole)
+                    if not ready:
+                        evidence = interface_repair.assess(
+                            selected, spec, shape, semantics, measured, candidate, focus=True,
+                            prior_source=prior_source, basis=whole,
+                        )
+                        feedback = behavioral_feedback = (
+                            json.dumps(_feedback(measured, histories, basis=whole, source_sha256=candidate), ensure_ascii=False)
+                            + interface_repair.render(evidence)
+                        )
         if ready and not coverage_checked:
             coverage_checked = True
             digest = _hash(start)

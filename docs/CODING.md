@@ -253,6 +253,15 @@ observations. `RUN/receiver_opening_checked.json` binds successful checks to the
 exact selected source. An unsupported or disputed clause keeps its source and
 reason in its reading receipt.
 
+Ordinary role review can also bind a factored scalar or keyed state program.
+In `receiver_roles.json`, each reviewed branch records its predicate, state
+effect and outward result. `receiver_keyed.json` carries the finite public
+history plan, including scalar programs. A complete program with owned
+storage can reach a compiled trial under `program_trial_*/`. Its decision
+identifies the entering state, approved source, scope, measured gain and
+protected outcomes. An unsupported representation leaves ordinary typed
+construction available when the public contract is grounded.
+
 The ordinary route can compile a complete finite-domain receiver or settle
 part of a directed graph receiver before the first writer request. Read
 `RUN/receiver_construction.json` for the exact clauses, public operands,

@@ -14,6 +14,7 @@ from . import (
     local_calls,
     premises,
     receiver_keyed,
+    receiver_program,
     receiver_semantic_authoring,
     semantic_contract,
     state_binding_authoring,
@@ -72,6 +73,7 @@ def _schema(catalog, signatures):
                 "line": lines, "reason": state_proposal._TEXT,
             })},
         }),
+        receiver_program.form(catalog, signatures),
         state_proposal._object({"decision": {"enum": ["abstain"]}, "reason": state_proposal._TEXT}),
     ]}
 
@@ -191,7 +193,35 @@ def _compile(prose, signatures, laws, authority, semantics):
     return {"code": _NS + "unsupported", "detail": "No complete bounded keyed relation or guard on a specified prefix."}
 
 
+def _ground(prose, signatures, catalog, proposal, authority, semantics):
+    if proposal["decision"] == "program":
+        return receiver_program.prepare(prose, signatures, catalog, proposal, authority)
+    return _compile(prose, signatures, _laws(catalog, signatures, proposal), authority, semantics)
+
+
 def _sheet(prose, signatures, catalog, proposal, semantics):
+    if proposal["decision"] == "program":
+        state = proposal["state"]
+        initial = repr(state["initial"]) if state["kind"] == "scalar" else "empty"
+        lines = prose.splitlines()
+        reading = [{"scope": "construction", "meaning": f"Initialize the {state['kind']} state to {initial}",
+                    "clauses": [lines[n - 1] for n in state["lines"]]}]
+        for name, branches in proposal["operations"].items():
+            for branch in branches:
+                reading.append({"scope": signatures[name], "when": branch["when"], "effect": branch["effect"],
+                                "outcome": branch["outcome"], "clauses": [lines[n - 1] for n in branch["lines"]]})
+        return {
+            "instructions": (
+                "Decide if the proposed sequential transition laws follow from the given prose. Where an operation "
+                "has no stated rejection rule, assume its arguments already have their declared types. An int "
+                "annotation is a precondition here and does not require checking the type. For a scalar, add "
+                "is prior state plus the named argument. Identity leaves state unchanged; current reads after the "
+                "effect. Review the constructor and every operation. Confirm when each reading is supported. "
+                "Dissent on a concrete discrepancy. Give one sentence naming the corresponding clause."
+            ),
+            "supplied_intent": prose, "reading": reading, "dispositions": {k: proposal[k] for k in ("open", "non_normative")},
+            "proposal_sha256": semantic_contract._digest(proposal), "specified_histories": semantics["histories"],
+        }
     return {
         "instructions": (
             "Independently check the exact binding against the unchanged intent and declarations. "
@@ -232,7 +262,7 @@ def reconstruct(prose, signatures, catalog, semantics, receipt):
                                        {k: authority[k] for k in ("decision", "reason")})
                 or json.dumps(sheet, ensure_ascii=False) not in review_call["request"]["payload"]["messages"][-1]["content"]):
             return None
-        return _compile(prose, signatures, _laws(catalog, signatures, proposal), authority, semantics)
+        return _ground(prose, signatures, catalog, proposal, authority, semantics)
     except (IndexError, KeyError, TypeError, ValueError, state_contract._Refused):
         return None
 
@@ -247,11 +277,21 @@ def seat(prose, signatures, catalog, semantics, model_key, *, chat=None):
     try:
         author = receiver_semantic_authoring._call(calls, model_key, "receiver_roles_propose", {
             "instructions": (
-                "Bind the stated roles to methods and original clause line numbers, or abstain. "
-                "The bounded keyed effects are initialize empty, write and return None, duplicate replace/preserve/refuse, "
-                "empty-key refusal, integer guard refusal, and read membership/count/value or missing-value exception. "
-                "A refusal effect must have the specified exception. Duplicate and empty-key refusal require explicit preservation. "
-                "For integer_guard use key for the operand; exact means bool is excluded, and preserves needs explicit authority. "
+                "Bind the stated roles to methods and source line numbers. Prefer decision=program for a complete state program. "
+                "Choose scalar with a literal initial value, or keyed for an initially empty map with typed keys and values. "
+                "Fill the operations map at every named public method. Each method has its own branch array. "
+                "Use one always branch per method unless the brief explicitly states a condition that changes the effect or result. "
+                "A parameter annotation alone never authorizes an invalid-input branch. Do not invent validation or an exception. "
+                "When a guard is stated, put it before the unconditional last branch. "
+                "Pick its effect separately from its outward outcome. identity preserves state, assign updates a scalar, "
+                "store or erase updates the selected key. Return may be a literal, an argument or a typed state read. "
+                "previous/item read before the effect, current/new_item read after. member reads before and size reads after. "
+                "A nullary scalar read uses identity effect and returns the current term. "
+                "For a scalar int, add/subtract combines the previous state with the named int argument. "
+                "invalid_exact_int rejects bool and values below limit. invalid_int uses the ordinary int type and limit. "
+                "A named exception alone never grants permission to assert the post-state. Use open for an unsettled branch. "
+                "For a standalone refusal without a whole state program, decision=propose can bind integer_guard on its operand; "
+                "exact excludes bool and preserves needs explicit authority. "
                 "Use non_normative only for metadata. Use open for any significant clause beyond the language or unresolved choice. "
                 "You supply no examples, expected results, candidate code, or alternative policies."
             ),
@@ -262,7 +302,11 @@ def seat(prose, signatures, catalog, semantics, model_key, *, chat=None):
         receipt["proposal"] = proposal
         if proposal["decision"] == "abstain":
             return {**receipt, "code": _NS + "author_abstained", "detail": proposal["reason"]}
-        laws = _laws(catalog, signatures, proposal)
+        if proposal["decision"] == "program":
+            if not local_calls.matches(proposal, receiver_program.form(catalog, signatures)):
+                return {**receipt, "code": _NS + "refused", "detail": "Invalid factored program role sheet."}
+        else:
+            _laws(catalog, signatures, proposal)
         if proposal["open"]:
             return {**receipt, "code": _NS + "unrepresented", "detail": proposal["open"]}
         sheet = _sheet(prose, signatures, catalog, proposal, semantics)
@@ -273,7 +317,7 @@ def seat(prose, signatures, catalog, semantics, model_key, *, chat=None):
         receipt["authority"] = authority
         if independence != "known" or authority["decision"] != "confirm":
             return {**receipt, "code": _NS + "review_open", "detail": authority}
-        plan = _compile(prose, signatures, laws, authority, semantics)
+        plan = _ground(prose, signatures, catalog, proposal, authority, semantics)
         if plan["code"] != "receiver_keyed:ready":
             return {**receipt, "code": _NS + "grounding_open", "detail": plan}
         return {**receipt, "code": _NS + "ready", "plan": plan}

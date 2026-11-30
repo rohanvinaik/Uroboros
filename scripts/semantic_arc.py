@@ -13,6 +13,7 @@ _DESIGN = re.compile(r"design_([0-9]+)")
 _ATTEMPT = re.compile(r"attempt_[0-9]+")
 _PROBE = re.compile(r"probe_[0-9]+")
 _RANK = re.compile(r"ranked_repair_[0-9]+")
+_PROGRAM = re.compile(r"program_trial_[0-9]+")
 _OPENING = "compiled_opening"
 # The first installed v5 study used the same closed schema with a different
 # system instruction. Its capture records predate the headed-role feedback.
@@ -168,7 +169,7 @@ class _Index:
         return (
             len(parts) == 1 and (parts[0] in {"baseline", "coverage"}
                                  or parts[0] == _OPENING
-                                 or _RUNTIME.fullmatch(parts[0]) or _RANK.fullmatch(parts[0]))
+                                 or _RUNTIME.fullmatch(parts[0]) or _RANK.fullmatch(parts[0]) or _PROGRAM.fullmatch(parts[0]))
             or len(parts) == 2 and _ATTEMPT.fullmatch(parts[0])
             and (parts[1] == "candidate" or _PROBE.fullmatch(parts[1]))
         )
@@ -295,6 +296,7 @@ class _Index:
         reviewed_recipe = self.receiver_coverage(scope, build, build_path, source_name)
         self.receiver_prerequisites(scope, events, add_event, build, source_name)
         self.receiver_rank(scope, events, add_event, build, build_path, source_name)
+        self.receiver_program_trials(scope, events, add_event, build, build_path, source_name)
         self.receiver_opening(scope, events, add_event, build, build_path, source_name)
         self.receiver_relation_opening(scope, events, add_event, build, build_path, source_name)
         for leaf, folder, digest in (
@@ -541,6 +543,63 @@ class _Index:
                             checked_action=[_ref(path, "/transition")])
         add_event(folder, "semantic_question", 1).update(evidence)
         self.episode("receiver", scope, evidence, events[folder.as_posix(), "semantic_question", 1])
+
+    def receiver_program_trials(self, scope, events, add_event, build, build_path, source_name):
+        """Reconstruct the typed hypothesis, then check its measured selection independently."""
+        from uroboros.harness import interface_build, receiver_program_python
+
+        rows = build.get("compiled_programs", ())
+        if not rows:
+            return
+        anchor = build_path.parent if build_path and build_path.name == "build.json" else scope
+        policy = self.progress_policy(scope, build)
+        plan = self.object(scope / "receiver_keyed.json")
+        if not (policy and plan and _leaf(source_name)):
+            raise ValueError(f"Missing compiled receiver authority: {scope}")
+        seen = set()
+        for number, row in enumerate(rows, 1):
+            warrant, transition = row["warrant"], row["transition"]
+            directory = f"program_trial_{number:02d}"
+            folder = scope / directory
+            receipt = folder / "decision.json"
+            relative = _native_receiver_relative(row["baseline_path"], anchor)
+            before_source, after_source = (scope / relative if relative else None), folder / source_name
+            if (not before_source or before_source.name != source_name or not self.receiver_folder(scope, before_source.parent)
+                    or _native_receiver_relative(row["directory"], anchor) != PurePosixPath(directory)
+                    or not _same(self.object(receipt), row) or not self.matches(before_source, warrant["source_sha256"])
+                    or not self.matches(after_source, warrant["candidate_sha256"])):
+                raise ValueError(f"Unbound compiled receiver trial: {receipt}")
+            before_path, after_path = (item.with_name("observations.json") for item in (before_source, after_source))
+            prior, measured = self.object(before_path), self.object(after_path)
+            before, after = (before_source, before_path, prior), (after_source, after_path, measured)
+            contract, histories, observer, basis = self.progress_histories(scope, build, policy, before, warrant["source_sha256"])
+            _, authority, links = self.relation_opening(scope, build, contract["interface"])
+            observer_basis = interface_build._transition_basis(
+                build["original"], contract["interface"], [], policy["interpreter"], observer,
+                semantic_basis=authority, legacy=policy["legacy_basis"],
+            )
+            seen.update(item["candidate"] for item in build["attempts"] if "candidate" in item and item["number"] < row["before_attempt"])
+            proposed = receiver_program_python.prepare(
+                plan, links, build["original"]["interface"], (self.raw / before_source).read_text(),
+                prior, histories, observer, observer_basis, basis, seen,
+            )
+            if not proposed or not _same(proposed["warrant"], warrant):
+                raise ValueError(f"Compiled receiver trial differs from its grounded program: {receipt}")
+            progress = self.check_progress(scope, build, policy, before, after, transition, row["receiver_progress"])
+            keep = bool(links.keys() & set(progress.get("completed_prefix_gains", ()))) and (
+                progress["preserved"] and interface_build._keeps_obligations(
+                    measured, set(prior["test_inventory"]), interface_build._disposition(prior)[0],
+                ))
+            if row["selected"] is not keep:
+                raise ValueError(f"Compiled receiver trial selection disagrees with observation: {receipt}")
+            seen.add(warrant["candidate_sha256"])
+            evidence = {"receipt": [_ref(receipt)], "plan": [_ref(receipt, "/warrant")],
+                        "entering_source": [_ref(before_source)], "prior_observation": [_ref(before_path)],
+                        "candidate_source": [_ref(after_source)], "observation": [_ref(after_path)],
+                        "checked_action": [_ref(receipt, "/transition")]}
+            self.receiver_observer(evidence, scope, build)
+            add_event(folder, "semantic_question", 1).update(evidence)
+            self.episode("receiver", scope, evidence, events[folder.as_posix(), "semantic_question", 1])
 
     def opening_execution(self, runtime, source, basis, build):
         measured = runtime.get("semantic_execution")

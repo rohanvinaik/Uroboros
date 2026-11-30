@@ -316,7 +316,7 @@ def _iterations(raw, files, directories, case, *, legacy=False, semantic=None):
             semantic is not None
             and name not in excluded
             and path.name == "observations.json"
-            and re.fullmatch(r"coverage|ranked_repair_[0-9]+|semantic_observations_[0-9]+", folder.name)
+            and re.fullmatch(r"coverage|ranked_repair_[0-9]+|program_trial_[0-9]+|semantic_observations_[0-9]+", folder.name)
             and producer(folder.parent)
         ):
             semantic_measurements[folder.parent].append(folder)
