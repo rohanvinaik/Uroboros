@@ -279,6 +279,21 @@ choices and sends the brief to ordinary role authoring. An `open` answer
 leaves the source choice unsettled. The selected law still needs fresh
 independent review before the compiler can try it as Python.
 
+The current basis can retain a branch named by the source even when every
+worked example succeeds. Read `source_sites`, `dimensions` and `latent_sites`
+in `basis_intake` for the prospective binding. Whole-clause references can
+link more than one operation. For plain prose, a preliminary source question
+can attribute lines to declarations before the behavioral question. A rare
+branch question can ask what a later public read observes after a given setup.
+Only the original worked rows are given evidence at this point. The checked
+opening and selected execution receipts show which newly warranted predictions
+were actually measured.
+
+An existing grounded public inquiry or exact repeated-key guard keeps its
+ordinary observer and scoped repair path. Supplied test suites reach the
+instrument's load check before optional source authoring. A suite load fault
+has its own receipt and leaves the writer unopened.
+
 The ordinary route can compile a complete finite-domain receiver or settle
 part of a directed graph receiver before the first writer request. Read
 `RUN/receiver_construction.json` for the exact clauses, public operands,

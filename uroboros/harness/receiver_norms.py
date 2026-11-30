@@ -11,7 +11,7 @@ import ast
 import re
 import tokenize
 
-from . import receiver_coverage, receiver_inquiry, state_contract
+from . import receiver_coverage, receiver_inquiry, receiver_source, state_contract
 
 _CALL = re.compile(r"[^\W\d]\w*(?:\.[^\W\d]\w*)?\s*\(")
 _OUTCOME = re.compile(r"(returns?|raises?)\b\s*(.+)", re.IGNORECASE)
@@ -76,7 +76,7 @@ def _reference(text, signatures):
         return None
 
 
-def catalog(prose, signatures):
+def catalog(prose, signatures, *, whole_clauses=False, include_context=False):
     """Return prospective norm rows with exact clauses, methods and formal roles."""
     rows, excluded = [], []
     examples = False
@@ -108,6 +108,9 @@ def catalog(prose, signatures):
                     continue
             except state_contract._Refused:
                 continue  # The literal owner preserves this refusal.
+        references = receiver_source.references(text, signatures) if whole_clauses else {}
+        if not reference and references:
+            excluded.append(number)
         validation = (_VALIDATION.match(stripped) or _GUARD.match(stripped)) if scope else None
         refusal = _CONDITIONAL_RAISE.match(stripped) if scope else None
         unbound = None
@@ -121,14 +124,46 @@ def catalog(prose, signatures):
         row = {
             "line": number, "text": text, "method": scope,
             "formals": formals if reference else [],
-            "required": bool(reference or validation or refusal),
+            "required": bool(reference or references or validation or refusal),
         }
+        if references:
+            row["references"] = references
         if unbound is not None:
             row["unbound_argument"] = unbound
         rows.append(row)
-    if not any(row["required"] for row in rows):
+    if not any(row["required"] for row in rows) and (not include_context or not any(_context_clause(row["text"]) for row in rows)):
         return None
     return {
         "code": "receiver_norms:ready" if len(rows) <= _MAX_ROWS else "receiver_norms:bounded",
-        "format": "receiver_norms/1", "excluded": excluded, "clauses": rows[:_MAX_ROWS],
+        "format": "receiver_norms/3" if include_context else "receiver_norms/2" if whole_clauses else "receiver_norms/1",
+        "excluded": excluded, "clauses": rows[:_MAX_ROWS],
     }
+
+
+def _context_clause(text):
+    stripped = text.strip().lstrip("#-* ").strip()
+    return (len(re.findall(r"\b\w+\b", stripped)) >= 4 and not stripped.endswith(":")
+            and not re.fullmatch(r"(?:Build|Implement|Provide) (?:the |a )?(?:given |supplied )?\w+(?: class)?[.!]?", stripped, re.IGNORECASE)
+            and not re.fullmatch(r"(?:Use|Match|Follow|Implement from) (?:only )?(?:the|these) (?:given |worked )?examples?(?: only)?[.!]?",
+                                 stripped, re.IGNORECASE))
+
+
+def needs_context(prose, signatures, semantics, context, *, inherited):
+    """Preserve a grounded inquiry or exact guard before opening prose attribution."""
+    histories = semantics["histories"]
+    if not histories:
+        return False
+    public = [name for name in signatures if not name.startswith("_")]
+    given = {step["method"] for history in histories for step in history["steps"] if "expect" in step}
+    if inherited and set(public) <= given and all(
+        len(state_contract._signature(name, signatures[name]).parameters) == 1 for name in public
+    ):
+        return False
+    if any(row["method"] is None and _context_clause(row["text"]) for row in context["clauses"]):
+        return True
+    inquiry = receiver_inquiry.plan(prose, signatures, semantics)
+    if inquiry["code"] in {"receiver_inquiry:ready", "receiver_inquiry:already_represented"}:
+        return False
+    methods = {name: state_contract._signature(name, signatures[name]) for name in signatures}
+    obligations, _ = receiver_coverage._partitions(prose, signatures, methods, repeated_guards=True)
+    return not any(row["kind"] == "repeated_key_guard" for row in obligations)

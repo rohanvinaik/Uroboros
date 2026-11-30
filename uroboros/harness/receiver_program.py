@@ -161,7 +161,9 @@ def _term_sort(term, state, parameters, *, effect=False):
 
 def _citations(lines, rows, method):
     cited = [rows[line] for line in lines]
-    _require(len(set(lines)) == len(lines) and all(row["method"] in (None, method) for row in cited),
+    _require(len(set(lines)) == len(lines) and all(
+        row["method"] in (None, method) or method in row.get("references", {}) for row in cited
+    ),
              "A branch crossed the declared method scope or repeated a citation.")
     return {"scope": method, "clauses": cited}
 

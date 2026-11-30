@@ -15,15 +15,18 @@ from . import (
     receiver_intake,
     receiver_keyed,
     receiver_program,
+    receiver_source,
     semantic_contract,
     state_contract,
 )
 
 FORMAT = "receiver_basis/1"
+CURRENT = "receiver_basis/2"
 _NODES = 9000
 _PER_STATE = 9
 _VISIBLE = 12
 _REACH = 512
+_MATERIALIZE = 768
 _LEADING_CALL = re.compile(r"^\s*[-*` ]*(?:[^\W\d]\w*\.)?([^\W\d]\w*)\s*\(")
 
 
@@ -102,17 +105,19 @@ def _guards(state, params, rows):
                     yield {"op": "invalid_int", "arg": name, "limit": limit}
 
 
-def _branches(state, params, returned, rows):
+def _branches(state, params, returned, rows, exceptions=(), *, initializer_effect=False):
     terms = receiver_intake._terms(state, params, returned)
     if returned in {"int", "str"}:
         literal_results = _unique([expect["return"] for _, expect in rows if expect and "return" in expect
                                    and receiver_program._sort(expect["return"]) == returned])
         terms += [{"op": "literal", "value": value} for value in literal_results[:3]]
     outcomes = [{"op": "return", "value": term} for term in terms]
-    outcomes += [{"op": "raise", "exception": name} for name in dict.fromkeys(
-        expect["raises"] for _, expect in rows if expect and "raises" in expect and expect["raises"].isidentifier()
-    )]
-    for effect, outcome in product(receiver_intake._effects(state, params), outcomes):
+    observed = [expect["raises"] for _, expect in rows if expect and "raises" in expect and expect["raises"].isidentifier()]
+    outcomes += [{"op": "raise", "exception": name} for name in dict.fromkeys([*exceptions, *observed])]
+    effects = list(receiver_intake._effects(state, params))
+    if initializer_effect and state["kind"] == "scalar" and state["sort"] in {"int", "str"}:
+        effects.insert(1, {"op": "assign", "value": {"op": "literal", "value": state["initial"]}})
+    for effect, outcome in product(effects, outcomes):
         term = outcome.get("value", {})
         # Canonicalize equivalent identity effects and reads under a fixed branch.
         if effect == {"op": "assign", "value": {"op": "previous"}}:
@@ -186,7 +191,47 @@ class _Budget:
         return True
 
 
-def _search(state, methods, histories, sample, limit):
+def _source_guards(state, dimensions):
+    for dimension in dimensions:
+        if dimension["kind"] == "membership" and state["kind"] == "keyed":
+            yield from ({"op": op, "arg": dimension["arg"]} for op in ("present", "missing"))
+        if dimension["kind"] == "integer":
+            yield from ({"op": op, "arg": dimension["arg"], "limit": limit}
+                        for limit in dimension["limits"] if abs(limit) <= 1_000_000
+                        for op in ("invalid_exact_int", "invalid_int"))
+
+
+def _source_fill(state, declaration, rows, dimensions, option, index):
+    params, returned = declaration
+    exceptions = [name for row in dimensions for name in row["exceptions"]]
+    changes = _branches(state, params, "null" if returned == "None" else returned, rows, exceptions,
+                        initializer_effect=option[index]["when"]["op"] != "always")
+    if exceptions and option[index]["when"]["op"] != "always":
+        changes = sorted(changes, key=lambda change: change["outcome"]["op"] != "raise")
+    for change in changes:
+        yield [({**branch, **change} if i == index else branch) for i, branch in enumerate(option)]
+
+
+def _source_options(state, declaration, rows, call, before, expect, work, dimensions, option):
+    if option is None:
+        viable = [item for item in dimensions if item["kind"] == "integer" or
+                  declaration[0].get(item["arg"]) == state.get("key_sort")]
+        options = ([{"when": guard}, {"when": {"op": "always"}}] for guard in _source_guards(state, viable))
+    else:
+        options = [option]
+    for candidate in options:
+        index = next(i for i, branch in enumerate(candidate) if receiver_program._matches(branch["when"], call[1], before))
+        branch = candidate[index]
+        variants = [candidate] if "effect" in branch else _source_fill(state, declaration, rows, dimensions, candidate, index)
+        for proposed in variants:
+            if not work.visit():
+                return
+            outcome = _observed(state, declaration, call, before, expect, [proposed[index]])
+            if outcome is not None:
+                yield proposed, outcome["after"]
+
+
+def _search(state, methods, histories, sample, limit, dimensions=None):
     work = _Budget(limit)
     entries = [(i == 0, call, expect) for history in histories for i, (call, expect) in enumerate(history)]
     initial = receiver_intake._start({"state": state})
@@ -196,6 +241,11 @@ def _search(state, methods, histories, sample, limit):
             reset, call, expect = entries[index]
             method = call[0]
             before = initial if reset else before
+            if dimensions and method in dimensions:
+                for option, after in _source_options(state, methods[method], sample[method], call, before, expect,
+                                                      work, dimensions[method], chosen.get(method)):
+                    yield from visit(index + 1, after, {**chosen, method: option})
+                return
             if method not in chosen:
                 for option, after in _record_options(state, methods[method], sample[method], call, before, expect, work):
                     yield from visit(index + 1, after, {**chosen, method: option})
@@ -205,7 +255,7 @@ def _search(state, methods, histories, sample, limit):
                 return
             before = outcome["after"]
             index += 1
-        if _connected(chosen):
+        if _connected(chosen) or any("effect" not in branch for branches in chosen.values() for branch in branches):
             yield chosen
 
     results = []
@@ -220,6 +270,8 @@ def _connected(operations):
     writes, reads = set(), set()
     for method, branches in operations.items():
         for branch in branches:
+            if "effect" not in branch:
+                continue
             if branch["effect"]["op"] != "identity":
                 writes.add(method)
             if (branch["when"]["op"] in {"present", "missing"}
@@ -288,9 +340,138 @@ def _reachable(program):
     return "bounded" if queue else "unreached"
 
 
-def reconsider(catalog, signatures, histories):
+def eligible(signatures, histories):
+    try:
+        return _inputs(signatures, histories) is not None
+    except (KeyError, TypeError, ValueError, state_contract._Refused):
+        return False
+
+
+def _materialize(state, operations, methods, sample, dimensions, budget):
+    for method, branches in operations.items():
+        for index, branch in enumerate(branches):
+            if "effect" in branch:
+                continue
+            choices = _source_fill(state, methods[method], sample[method], dimensions[method], branches, index)
+            for option in choices:
+                if not budget.visit():
+                    return
+                if option[0]["effect"] == option[1]["effect"] and option[0]["outcome"] == option[1]["outcome"]:
+                    continue
+                yield from _materialize(state, {**operations, method: option}, methods, sample, dimensions, budget)
+            return
+    if _connected(operations):
+        yield operations
+
+
+def _predict(program, signatures, prefix, calls):
+    raw = [*prefix, *calls]
+    try:
+        events = [receiver_intake._call(program, signatures, step) for step in raw]
+        _, steps, _ = receiver_program._history(program, receiver_intake._start(program), events)
+    except (KeyError, StopIteration, TypeError, ValueError):
+        return None
+    if len(steps) != len(raw) or any(
+        "expect" in point and state_contract._json(point["expect"]) != state_contract._json(outcome.get("expect"))
+        for point, outcome in zip(prefix, steps, strict=False)
+    ):
+        return None
+    return [step.get("expect") for step in steps[len(prefix):]]
+
+
+def _partitions(programs, signatures, prefix, calls):
+    points = {identity: _predict(program, signatures, prefix, calls) for identity, program in programs.items()}
+    if any(not point or None in point for point in points.values()):
+        return None
+    if len(calls) == 2:
+        first = _unique([point[0] for point in points.values()])
+        if len(first) != 1:
+            return None
+        prefix = [*prefix, {**calls[0], "expect": first[0]}]
+    groups = {}
+    for identity, prediction in points.items():
+        outcome = prediction[-1]
+        groups.setdefault(state_contract._json(outcome), {"expected": outcome, "members": []})["members"].append(identity)
+    if len(groups) < 2:
+        return None
+    return {"prefix": prefix, "call": calls[-1], "choices": {f"reading:{n}": group for n, group in enumerate(groups.values(), 1)},
+            "dependent_prefix": len(calls) == 2}
+
+
+def _rare_question(programs, signatures, histories, dimensions):
+    """Look for a same-prefix contrast at a sourced guard or its later observer."""
+    items = list(programs.values())
+    candidates = _unique([receiver_intake._public(step) for history in histories for step in history["steps"]] + [
+        {"method": method, "args": list(values.values())}
+        for program in items for method, values, _ in receiver_program._actions(program)
+    ])
+    # Candidate continuations carry raw calls; original judgments stay on the known prefix.
+    candidates = _unique([{k: v for k, v in step.items() if k in {"method", "args", "kwargs"}} for step in candidates])
+    prefixes = _unique([[receiver_intake._public(step) for step in history["steps"][:n]]
+                        for history in histories for n in range(len(history["steps"]) + 1)])
+    prefixes.sort(key=len)
+    work = _Budget(_REACH)
+    for prefix in prefixes:
+        for trigger in candidates:
+            if trigger["method"] not in dimensions:
+                continue
+            roles = dimensions[trigger["method"]]
+            if all(role.get("case") == "repeat" for role in roles) and not _repeated(items[0], signatures, prefix, trigger, roles):
+                continue
+            if all(role["kind"] == "integer" for role in roles) and not any(step["method"] == trigger["method"] for step in prefix):
+                continue
+            if not work.visit():
+                return None, work.count, True
+            if question := _partitions(programs, signatures, prefix, [trigger]):
+                refinements = _refinements(programs, signatures, question, candidates, work)
+                if refinements:
+                    question["refinements"] = refinements
+                return question, work.count, False
+            if not prefix or not any(step["method"] == trigger["method"] for step in prefix):
+                continue
+            for observe in candidates:
+                if observe["method"] == trigger["method"]:
+                    continue
+                if not work.visit():
+                    return None, work.count, True
+                if question := _partitions(programs, signatures, prefix, [trigger, observe]):
+                    return question, work.count, False
+    return None, work.count, False
+
+
+def _refinements(programs, signatures, question, candidates, work):
+    refinements = {}
+    for choice, group in question["choices"].items():
+        if len(group["members"]) < 2:
+            continue
+        selected = {token: programs[token] for token in group["members"]}
+        for observe in candidates:
+            if observe["method"] == question["call"]["method"]:
+                continue
+            if not work.visit():
+                return refinements
+            if refined := _partitions(selected, signatures, question["prefix"], [question["call"], observe]):
+                refinements[choice] = refined
+                break
+    return refinements
+
+
+def _repeated(program, signatures, prefix, trigger, dimensions):
+    method, args, _ = receiver_intake._call(program, signatures, trigger)
+    for step in prefix:
+        if step["method"] != method:
+            continue
+        _, earlier, _ = receiver_intake._call(program, signatures, step)
+        if any(state_contract._json(earlier[row["arg"]]) == state_contract._json(args[row["arg"]]) for row in dimensions):
+            return True
+    return False
+
+
+def reconsider(catalog, signatures, histories, *, legacy=False, attribution=None):
     """Collect independently searched and replayed candidates on one public basis."""
-    record = {"format": FORMAT, "basis": semantic_contract._digest([catalog, signatures, histories]),
+    current = not legacy and catalog.get("format") in {"receiver_norms/2", "receiver_norms/3"}
+    record = {"format": CURRENT if current else FORMAT,
+              "basis": semantic_contract._digest([catalog, signatures, histories]),
               "candidates": {}, "work": 0, "capped": False}
     try:
         inputs = _inputs(signatures, histories)
@@ -299,21 +480,39 @@ def reconsider(catalog, signatures, histories):
     if inputs is None:
         return {**record, "standing": "outside_basis"}
     methods, bound, sample = inputs
-    # Source site binding follows the behavioral search. Clauses contribute no values or transitions.
+    source = receiver_source.sites(catalog, signatures, methods) if current else None
+    if source is not None and attribution is not None:
+        source = {"linked": attribution["scopes"], "contextual": attribution["metadata"],
+                  "unassigned": [], "missing": [], "shared": []}
+    dimensions = receiver_source.dimensions(catalog, signatures, source) if source else {}
+    if source is not None:
+        record.update(source_sites=source, dimensions=dimensions)
+        if attribution is None and (source["unassigned"] or source["contextual"] or source["shared"]):
+            record["source_attribution_needed"] = True
     states = list(_states(methods, sample))
     pools = []
     for state in states:
-        found, cost, capped = _search(state, methods, bound, sample, _NODES // len(states))
+        found, cost, capped = _search(state, methods, bound, sample, _NODES // len(states), dimensions)
         record["work"] += cost
         record["capped"] |= capped
         if found:
             pools.append((state, found))
-    linked = _source_sites(catalog, methods)
+    linked = _source_sites(catalog, methods) if source is None else _provisional_source(source)
     if not pools or linked is None:
+        if pools and current:
+            record["behavioral_survivors"] = [{"state": state, "operations": ops} for state, choices in pools for ops in choices]
         return {**record, "standing": "no_survivor" if not pools else "source_sites_open"}
     sites, spare = linked
     candidates, programs = record["candidates"], {}
-    proposals = sorted((_survivors(state, ops, sites, spare) for state, ops_set in pools for ops in ops_set), key=_rank)
+    material = _Budget(_MATERIALIZE)
+    if dimensions:
+        record["latent_sites"] = [{"state": state, "operations": ops} for state, choices in pools for ops in choices
+                                  if any("effect" not in branch for branches in ops.values() for branch in branches)]
+    proposals = sorted((_survivors(state, filled, sites, spare) for state, ops_set in pools for ops in ops_set
+                        for filled in _materialize(state, ops, methods, sample, dimensions, material)), key=_rank)
+    if dimensions:
+        record["materialization_work"] = material.count
+        record["capped"] |= material.count >= _MATERIALIZE
     # Seed each supported shape, and then fill the remaining window by structural size.
     by_shape = {}
     for proposal in proposals:
@@ -339,6 +538,21 @@ def reconsider(catalog, signatures, histories):
         programs[token] = program
         candidates[token] = {"proposal": proposal, "checks": audit}
     if len(programs) > 1:
-        question, count, capped = receiver_intake._question(programs, signatures, histories)
+        question, count, capped = _rare_question(programs, signatures, histories, dimensions) if dimensions else (None, 0, False)
+        if question is None:
+            question, ordinary_count, ordinary_capped = receiver_intake._question(programs, signatures, histories)
+            count, capped = count + ordinary_count, capped or ordinary_capped
         record.update(question=question, question_work=count, question_capped=capped)
     return {**record, "standing": "choices" if candidates else "no_survivor"}
+
+
+def _provisional_source(source):
+    linked = source["linked"]
+    contextual = [*source["unassigned"], *source["contextual"]]
+    if any(len(lines) > 8 for lines in linked.values()) or not contextual and source["missing"]:
+        return None
+    sites = {name: list(lines) or [contextual[0]] for name, lines in linked.items()}
+    cited = {line for nums in sites.values() for line in nums}
+    if source["unassigned"] and set(source["unassigned"]) - cited:
+        return None
+    return sites, [line for line in contextual if line not in cited]

@@ -405,6 +405,21 @@ Present surviving choices using public observations and method-scoped source
 sites. A source reading and independent confirmation authorize the law before
 its construction earns credit through execution.
 
+### Reach source branches absent from worked histories, 2026-11-30
+
+Link a prose clause to each declared method it may concern. Keep unassigned
+context for scoped source reading, including prose that names no method.
+Shared mentions are possible references. A source reader binds exact lines
+to the claims they support, and independent review checks the full reading.
+
+Use type declarations, construction, and prospective source conditions to
+open a finite branch site. Run the given histories through reached branches
+and keep unexercised siblings open. Test a bounded completion with a public
+continuation from a known prefix. If rivals give the same immediate result,
+ask about a later observation from that sequence. Preserve the original
+worked rows and identify predicted setup as provisional. A source correction
+can refine the same question once. A remaining gap keeps its own standing.
+
 ### Recover an equivalent inline statement, 2026-11-30
 
 On the ordinary current v5 construction path, a checked statement-role

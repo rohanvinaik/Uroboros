@@ -1474,7 +1474,10 @@ class _Index:
         spec = build["original"]
         prose, signatures = spec["prose"], shape["signatures"]
         norms = self.object(scope / "receiver_norms.json")
-        if norms is not None and not _same(norms, receiver_norms.catalog(prose, signatures)):
+        if norms is not None and not _same(norms, receiver_norms.catalog(
+            prose, signatures, whole_clauses=norms.get("format") in {"receiver_norms/2", "receiver_norms/3"},
+            include_context=norms.get("format") == "receiver_norms/3",
+        )):
             raise ValueError(f"receiver norms differ from supplied prose and declarations: {scope}")
         semantics = state_contract.derive(
             prose, signatures, spec["interface"].get("histories"), norm_lines=norms["excluded"] if norms else (),

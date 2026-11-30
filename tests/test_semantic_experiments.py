@@ -267,7 +267,8 @@ def test_synthesized_lifetime_histories_change_the_next_real_request(
     tmp_path, monkeypatch
 ):
     monkeypatch.setattr(model, "chat", _no_writer)
-    code, control, _ = _build(tmp_path, "control", LIFETIME_PROSE, LIFETIME_SOURCE)
+    _, literal_examples = LIFETIME_PROSE.split("\n\n", 1)
+    code, control, _ = _build(tmp_path, "control", literal_examples, LIFETIME_SOURCE)
     assert code == 0 and control["outcome"] == "checked_histories", control
     assert not control["attempts"]
 

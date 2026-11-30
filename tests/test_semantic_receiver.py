@@ -46,10 +46,10 @@ def _read(path):
     return json.loads(path.read_text())
 
 
-def _build(tmp_path, name, semantic=None, *, source=SOURCE):
+def _build(tmp_path, name, semantic=None, *, source=SOURCE, prose=PROSE):
     spec = {
         "path": "saved_lifetime.py",
-        "prose": PROSE,
+        "prose": prose,
         "interface": {"module": None, "source": source, "starter": source},
     }
     if semantic is not None:
@@ -92,7 +92,8 @@ def test_checked_semantic_probe_changes_delivery_to_repair_before_writer_reply(
         pytest.fail("The control has no disagreement in its ordinary histories")
 
     monkeypatch.setattr(model, "chat", unexpected_writer)
-    code, control = _build(tmp_path, "control")
+    examples = "\n".join(line for line in PROSE.splitlines() if line.startswith(("put(", "save(", "restore(", "visible_at(")))
+    code, control = _build(tmp_path, "control", prose=examples)
     assert code == 0 and control["outcome"] == "checked_histories", control
     assert not control["attempts"]
 

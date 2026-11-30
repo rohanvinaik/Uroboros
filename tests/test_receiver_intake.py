@@ -13,6 +13,8 @@ from uroboros.harness import (
     receiver_intake,
     receiver_norms,
     receiver_program,
+    receiver_roles,
+    receiver_source,
     state_contract,
 )
 
@@ -272,6 +274,69 @@ def test_formal_spelling_is_not_a_guard_literal_without_a_source_token():
     quoted = prose.replace("the given label", "whether the argument equals 'label'")
     assert local_calls.matches(program, receiver_program.form(receiver_norms.catalog(quoted, signatures), signatures,
                                                                sourced_guards=True))
+
+
+def test_whole_clause_links_exact_formals_with_shared_scope():
+    signatures = {"__init__": "def __init__(self):", "add": "def add(self, tag: str) -> bool:",
+                  "listed": "def listed(self, tag: str) -> bool:"}
+    assert receiver_source.references(
+        "If `listed(tag=tag)` is false, call `book.add(tag)`; ignore `misadd(tag)`, `listed(label)` and `add('tag')`.",
+        signatures,
+    ) == {"listed": ["tag"], "add": ["tag"]}
+    prose = "A new register is empty.\nIf `listed(tag)` is false, `add(tag)` records it.\nThis is illustrative context.\n"
+    catalog = receiver_norms.catalog(prose, signatures, whole_clauses=True)
+    sites = receiver_source.sites(catalog, signatures, ("add", "listed"))
+    assert sites["linked"] == {"__init__": [1], "add": [2], "listed": [2]}
+    assert sites["shared"] == [2] and sites["contextual"] == [3]
+
+
+def test_rare_guard_asks_about_later_state_from_same_licensed_prefix():
+    signatures = {"__init__": "def __init__(self):", "revise": "def revise(self, count: int) -> None:",
+                  "total": "def total(self) -> int:"}
+    prose = """\
+Requirements:
+Start at zero.
+revise(count) stores a positive integer and returns None. For count less than one, raise ValueError and preserve the prior total.
+total() returns the current total.
+Worked example:
+total() returns 0
+revise(9) returns None
+total() returns 9
+revise(3) returns None
+total() returns 3
+"""
+    catalog = receiver_norms.catalog(prose, signatures, whole_clauses=True)
+    histories = state_contract.derive(prose, signatures, norm_lines=catalog["excluded"])["histories"]
+    basis = receiver_basis.reconsider(catalog, signatures, histories)
+    assert basis["latent_sites"] and all("raises" not in step["expect"] for step in histories[0]["steps"])
+    public = basis["question"]
+    assert public["call"] == {"method": "revise", "args": [0]}
+    assert public["prefix"][-1]["args"] == [9]
+    rejected = next(key for key, item in public["choices"].items() if item["expected"] == {"raises": "ValueError"})
+    refinement = public["refinements"][rejected]
+    assert refinement["dependent_prefix"] and refinement["call"]["method"] == "total"
+    assert {item["expected"]["return"] for item in refinement["choices"].values()} == {0, 9}
+    sent = []
+
+    def read(question, _form):
+        sent.append(question)
+        if len(sent) == 1:
+            return {"decision": "outside", "reason": "Give the exact language for the invalid case."}
+        if len(sent) == 2:
+            return {"decision": "correct", "expected": {"raises": "ValueError"}, "line": 3}
+        if len(sent) == 3:
+            choices = question["public_question"]["choices"]
+            choice = next(key for key, item in choices.items() if item == {"return": 9})
+            return {"decision": "choose", "choice": choice, "lines": [3]}
+        return {"decision": "choose", "choice": next(iter(question["program_choices"])), "lines": [2, 3, 4]}
+
+    candidate = receiver_roles._basis_pick(prose, signatures, catalog, basis, read, histories)
+    assert candidate["operations"]["revise"][0]["effect"] == {"op": "identity"}
+    assert len(sent) in {3, 4}
+    assert sent[2]["public_question"]["candidate_agreement"]
+    assert receiver_roles._basis_pick(prose, signatures, catalog, basis, lambda *_: {
+        "decision": "open", "reason": "The source does not decide this result.",
+    }, histories) is None
 
 
 def test_different_typed_outcomes_exclude_only_the_tested_scalar_shape():

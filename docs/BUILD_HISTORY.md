@@ -70,6 +70,27 @@ recomputed the compiler's hypothesis and rejected a coordinated substitution
 of its scope field in both native receipts. These tests covered finite public
 histories, authoring and construction on the sandboxed entry point.
 
+## Source conditions open unexercised branches, 2026-11-30
+
+Two independent ordinary builds used the same interface, worked insert and
+read, and starter. Changing the plain prose duplicate policy changed a
+same-label question from a Boolean return to an exception. The independently
+reviewed readings reached the actual scoped producer request in both runs.
+The writer reply was withheld and both v3 bundles verified.
+
+A separate integer guard control kept its invalid sibling open until the
+finite search generated a public boundary question. Matching the named
+exception still left two poststates. The later read separated preservation
+from reset on the same prefix. A source answer outside the listed outcomes
+reopened that exact question once. Literal-only histories and the exact
+deterministic keyed route retained their checked authority.
+
+Compatibility checks kept the ordered retry inquiry, exact repeated-key
+contrasts, and supplied suite faults on their deterministic paths. The prior
+and current lifetime controls exercised the literal-only route with the
+original worked outcomes. Their authored arms kept the full prose and probed
+the additional state-relative behavior.
+
 ## Declarations and examples seed receiver choices, 2026-11-30
 
 On an unrelated tally brief, the installed ordinary CLI searched the

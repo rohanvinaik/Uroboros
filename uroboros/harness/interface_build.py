@@ -37,6 +37,7 @@ from . import (
     interface_transition,
     model,
     receiver_ast,
+    receiver_basis,
     receiver_construction,
     receiver_inquiry,
     receiver_keyed,
@@ -1274,6 +1275,7 @@ def _run(folder, result, model_key, chat, attempts, python, *, archival, wire_ve
     norms = None
     reviewed_opening = None
     opening_block = None
+    observer = None
     enabled = current_policy and not archival and wire_version == receiver_ast.COMPACT_VERSION
     ordinary_opening = enabled and opening is None and not (frame.keys() & {
         "semantic", "derive_receiver_semantics", "state_bindings", "derive_state_bindings"
@@ -1313,7 +1315,7 @@ def _run(folder, result, model_key, chat, attempts, python, *, archival, wire_ve
         authored_histories = frame.get("histories")
         if opening is not None and (authored_histories is None or isinstance(authored_histories, list)):
             authored_histories = [*(authored_histories or []), *(item["history"] for item in opening["checks"])]
-        norms = receiver_norms.catalog(prose, signatures) if ordinary_opening else None
+        norms = receiver_norms.catalog(prose, signatures, whole_clauses=True) if ordinary_opening else None
         if norms is not None:
             _write(folder, "receiver_norms", norms, result)
             if norms["code"] != "receiver_norms:ready":
@@ -1322,10 +1324,33 @@ def _run(folder, result, model_key, chat, attempts, python, *, archival, wire_ve
             prose, signatures, authored_histories, norm_lines=norms["excluded"] if norms else (),
             allow_single=norms is not None,
         )
+        if ordinary_opening and norms is None and "histories" not in frame and (
+            receiver_basis.eligible(signatures, semantics.get("histories", [])) or
+            semantics["code"] == "state_contract:no_cross_call_observation"
+        ):
+            context = receiver_norms.catalog(prose, signatures, whole_clauses=True, include_context=True)
+            if context is not None:
+                contextual = state_contract.derive(prose, signatures, authored_histories, allow_single=True)
+                if (receiver_basis.eligible(signatures, contextual.get("histories", []))
+                        and receiver_norms.needs_context(prose, signatures, contextual, context,
+                                                         inherited=frame["module"] is not None)):
+                    norms, semantics = context, contextual
+            if norms is not None:
+                _write(folder, "receiver_norms", norms, result)
+                if norms["code"] != "receiver_norms:ready":
+                    return _failure(result, norms["code"])
         # A parse/refusal from the ordinary evidence owner retains precedence.
         if ordinary_opening and semantics["code"] in {"state_contract:ready", "state_contract:no_evidence"}:
-            keyed = receiver_keyed.prepare(prose, signatures) if not norms or not norms["excluded"] else None
+            exact_norms = receiver_norms.catalog(prose, signatures) if norms and norms["excluded"] else norms
+            keyed = receiver_keyed.prepare(prose, signatures) if not exact_norms or not exact_norms["excluded"] else None
             if norms is not None and (keyed is None or keyed["code"] != "receiver_keyed:ready"):
+                if frame.get("tests"):
+                    observer, result["observer_sha256"] = _freeze_observer(folder)
+                    preflight = _measure(folder / "test_preflight", spec, shape, {"histories": []}, frame["starter"], python, observer)
+                    if preflight["code"] in {"interface:test_load", "interface:observer_unavailable"}:
+                        _write(folder, "receiver_contract", {"interface": shape, "semantics": semantics}, result)
+                        result.update(stage="interface_check", attempts=[])
+                        return _failure(result, preflight["code"], preflight.get("detail"))
                 receipt = receiver_roles.seat(prose, signatures, norms, semantics, model_key, chat=chat)
                 _write(folder, "receiver_roles", receipt, result)
                 if receipt["code"] != "receiver_roles:ready":
@@ -1459,7 +1484,8 @@ def _run(folder, result, model_key, chat, attempts, python, *, archival, wire_ve
     result.update(stage="interface_check", standing="finite_receiver_histories", attempts=[])
     if not archival:
         result["receiver_reasoning_policy"] = receiver_reasoning.POLICY
-    observer, result["observer_sha256"] = _freeze_observer(folder)
+    if observer is None:
+        observer, result["observer_sha256"] = _freeze_observer(folder)
     evidence_policy = current_policy and (admitted is not None or keyed_links is not None or reviewed_opening is not None)
     if evidence_policy:
         result["receiver_progress_policy"] = {
