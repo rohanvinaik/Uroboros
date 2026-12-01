@@ -5,6 +5,8 @@ its own measurement. A group uses all measured histories. The budget
 describes the actual request. Live definitions and expressions use Python text.
 The original body-only repair form takes Python strings in a short envelope.
 Older grammars remain available to verify recorded calls.
+Broad Python requests share the original system instructions. Additional
+evidence and checked exclusions travel in the user message.
 """
 
 import ast
@@ -23,6 +25,14 @@ from . import (
 
 NATURAL_OPENING = "receiver_natural_opening/1"
 PUBLIC_WRITER = "receiver_python_writer/1"
+PUBLIC_OPENING = "receiver_python_opening/1"
+OPEN_CLASS_INSTRUCTION = (
+    "Implement Python instance methods for a supplied class. The editor keeps every method you omit. "
+    "Return one Python code block containing the complete definitions of the new or changed methods, "
+    "including __init__ if needed. You may define helper methods. Keep the declared parameter names and signatures. "
+    "Choose the representation yourself. Implement the general requirements for arbitrary valid inputs. "
+    "Preserve earlier behavior. Do not repeat the interface, its docstrings, or tests."
+)
 
 
 def request_sha256(payload):
@@ -52,6 +62,11 @@ def scoped_body_instruction(construction):
             + construction["instruction"])
 
 
+def checked_exclusion_text(plan):
+    digests = sorted({item["ast_sha256"] for item in plan["exclusions"]})
+    return receiver_ast.EXCLUSION_WIRE_PREFIX + ", ".join(digests) if digests else ""
+
+
 def scoped_repair_messages(messages, class_name, wire_plan, measurement):
     """Apply the issued Python edit permissions to the checked repair display."""
     draft = [dict(m) for m in messages]
@@ -60,10 +75,8 @@ def scoped_repair_messages(messages, class_name, wire_plan, measurement):
                    "Use the read-only context to preserve the receiver's existing representation and behavior.")
     if wire_plan["schema"]["imports"]:
         instruction += " Put any needed admitted imports above the methods."
-    if wire_plan["exclusions"]:
-        instruction += "\n" + receiver_ast.EXCLUSION_WIRE_PREFIX + ", ".join(
-            sorted({item["ast_sha256"] for item in wire_plan["exclusions"]}),
-        )
+    if excluded := checked_exclusion_text(wire_plan):
+        instruction += "\n" + excluded
     draft[0]["content"] = instruction + "\nFixed headers:\n" + "\n".join(wire_plan["headers"].values())
     text = f"Submit methods for {class_name}."
     draft[-1]["content"] = (draft[-1]["content"].removesuffix(text) + _basis_text(measurement)
@@ -162,6 +175,13 @@ def _prepare(
     elif rendering == NATURAL_OPENING:
         if not receiver_ast.python_surface(wire_plan) or construction is not None:
             raise ValueError("The natural opening requires a broad Python suite plan.")
+    elif rendering == PUBLIC_OPENING:
+        if (wire_plan["version"] != receiver_ast.CURRENT_VERSION or not receiver_ast.python_surface(wire_plan)
+                or not wire_plan["schema"]["helpers"] or construction is not None):
+            raise ValueError("The public opening requires a broad Python suite plan.")
+        messages[0]["content"] = OPEN_CLASS_INSTRUCTION
+        if excluded := checked_exclusion_text(wire_plan):
+            content += "\n" + excluded + "\n"
     elif wire_plan is not None and wire_plan["version"] == receiver_ast.CURRENT_VERSION and not wire_plan.get("body_plan"):
         if wire_plan["site"] is not None:
             messages[0]["content"] = wire_plan["instruction"]

@@ -216,6 +216,13 @@ when it blocks an unobserved probe. If a judged history already reached the
 same terminal operation and recorded a contradiction, that evidence remains
 in the opening alongside the prefix failure.
 
+#### Instructions for broad Python requests, 2026-12-01
+
+Use the original Python writer instructions whenever the entire method patch
+is open. Put additional checked evidence and checked exclusions in the
+user message. Verify the issued system instructions and the evidence-bearing
+request under their recorded rendering policy.
+
 ### Interfaces and ownership
 
 | Interface | Purpose and authority |

@@ -647,13 +647,7 @@ def _message(spec, shape, semantics, source, feedback, *, archival=False, focuse
     return [
         {
             "role": "system",
-            "content": (
-                "Implement Python instance methods for a supplied class. The editor keeps every method you omit. "
-                "Return one Python code block containing the complete definitions of the new or changed methods, "
-                "including __init__ if needed. You may define helper methods. Keep the declared parameter names and signatures. "
-                "Choose the representation yourself. Implement the general requirements for arbitrary valid inputs. "
-                "Preserve earlier behavior. Do not repeat the interface, its docstrings, or tests."
-            ) if archival else "Fill the compiler's typed AST slots.",
+            "content": interface_calls.OPEN_CLASS_INSTRUCTION if archival else "Fill the compiler's typed AST slots.",
         },
         {
             "role": "user",
@@ -2393,6 +2387,8 @@ def _run(folder, result, model_key, chat, attempts, python, *, archival, wire_ve
             focus_messages = focused_repair_messages(spec, shape, semantics, start, focus)
             initial_args = (*args[:5], focus_messages, *args[6:])
             rendering = receiver_communication.CHECKED_REPAIR
+        elif not archival and wire_version == receiver_ast.CURRENT_VERSION and construction is None and pending_python is None:
+            rendering = interface_calls.PUBLIC_OPENING
         wire_plan, sizing, wire = _prepare_route(
             initial_args, frame, start, construction, recovery_context, whole, retry, archive_floors, retired, archival=archival,
             exclusions=exclusions, wire_version=wire_version, python_repair=pending_python,

@@ -5,11 +5,12 @@ from pathlib import Path
 
 import pytest
 
-from scripts import record_run
+from scripts import record_run, session_arc
 from uroboros.harness import (
     build,
     contract,
     detective,
+    interface_calls,
     interface_shape,
     model,
     receiver_norms,
@@ -123,6 +124,8 @@ def test_installed_native_test_intake_roundtrips_actual_request_and_check(tmp_pa
                    str(unit), "--path", "gauge.py", "--out", str(output), "--interface-attempts", "1"])
     result = json.loads((output / "build.json").read_text())
     assert len(calls) == 1
+    assert calls[0]["messages"][0]["content"] == interface_calls.OPEN_CLASS_INSTRUCTION
+    assert "Implement the general requirements for arbitrary valid inputs." in calls[0]["messages"][0]["content"]
     assert receiver_test_intake.MESSAGE in calls[0]["messages"][-1]["content"]
     assert result["outcome"] == "checked_histories", result.get("residuals")
     assert Path(result["selected"]).is_file()
@@ -138,7 +141,29 @@ def test_installed_native_test_intake_roundtrips_actual_request_and_check(tmp_pa
                                 "execution_roots": ["run"], "inputs": [source.name, brief.name, unit.name],
                                 "provenance": "run/brief.json"}))
     bundle = tmp_path / "bundle"
-    assert record_run.pack(raw, case, bundle) == record_run.verify(bundle)
+    record = record_run.pack(raw, case, bundle)
+    assert record == record_run.verify(bundle)
+    question = session_arc.question(bundle, record, "run:receiver_attempt:1")
+    assert question["wire_construction"]["rendering"]["policy"] == interface_calls.PUBLIC_OPENING
+    assert question["requests"] == calls
+    request_path = output / "attempt_01" / "request.json"
+    decision_path = request_path.with_name("decision.json")
+    build_path = output / "build.json"
+    saved_request, saved_decision, saved_build = (path.read_text() for path in (request_path, decision_path, build_path))
+    forged_request, forged_decision = json.loads(saved_request), json.loads(saved_decision)
+    forged_build = json.loads(saved_build)
+    forged_request["messages"][0]["content"] = "Implement only the displayed examples."
+    new_digest = interface_calls.request_sha256(forged_request)
+    for decision in (forged_decision, forged_build["attempts"][0]):
+        decision["wire_construction"]["rendering"]["request_sha256"] = new_digest
+    request_path.write_text(json.dumps(forged_request))
+    decision_path.write_text(json.dumps(forged_decision))
+    build_path.write_text(json.dumps(forged_build))
+    with pytest.raises(ValueError, match="Unbound receiver request rendering"):
+        record_run.pack(raw, case, tmp_path / "changed_system")
+    request_path.write_text(saved_request)
+    decision_path.write_text(saved_decision)
+    build_path.write_text(saved_build)
     checked["cases"][0]["assertions"][0]["public_replay"]["observed"]["return"] = 1
     checked_path.write_text(json.dumps(checked))
     with pytest.raises(ValueError, match="assertions differ"):

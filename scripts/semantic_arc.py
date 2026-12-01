@@ -1275,9 +1275,12 @@ class _Index:
             identity = {key: plan[key] for key in ("source_sha256", "behavior_basis", "scope", "site")}
             natural = rendering.get("policy") == interface_calls.NATURAL_OPENING
             focused = rendering.get("policy") == receiver_communication.CHECKED_REPAIR
-            public = rendering.get("policy") == interface_calls.PUBLIC_WRITER
+            opening = rendering.get("policy") == interface_calls.PUBLIC_OPENING
+            public = opening or rendering.get("policy") == interface_calls.PUBLIC_WRITER
             if (rendering and not (natural or focused or public)
                     or public and version != receiver_ast.CURRENT_VERSION
+                    or opening and (route is not None or not receiver_ast.python_surface(plan)
+                                    or not plan["schema"]["helpers"])
                     or version == receiver_ast.CURRENT_VERSION and not rendering):
                 return None
             intake = self.object(scope / "receiver_test_intake.json")
@@ -1332,6 +1335,11 @@ class _Index:
                 if public:
                     body_plan = plan.get("body_plan")
                     system = interface_calls.scoped_body_instruction(body_plan) if body_plan else plan["instruction"]
+                    if opening:
+                        system = interface_calls.OPEN_CLASS_INSTRUCTION
+                        excluded = interface_calls.checked_exclusion_text(plan)
+                        if excluded and self.request_ref(event, "\n" + excluded + "\n") != ref:
+                            continue
                     messages = request.get("messages", [])
                     if (schema != receiver_ast.response_schema(plan)
                             or not messages or messages[0] != {"role": "system", "content": system}

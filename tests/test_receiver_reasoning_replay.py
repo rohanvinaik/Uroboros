@@ -13,6 +13,7 @@ from scripts.replay_corpus_decisions import InferenceForbidden, _form, _run_cli,
 from scripts.replay_receiver_moves import STOP, _relocate_request
 from uroboros.harness import (
     detective,
+    interface_calls,
     interface_repair,
     interface_transition,
     receiver_ast,
@@ -404,6 +405,36 @@ def test_same_rejected_ast_is_refused_in_scoped_and_broad_forms(typed_receiver_r
     cut = session_arc.question(altered, result, 'run:receiver_attempt:3')
     assert 'wire_construction' not in cut
     assert 'refusal' not in session_arc.outcome(altered, result, 'run:receiver_attempt:3')['answers']
+
+
+def test_broad_python_keeps_original_system_and_displays_checked_exclusion(tmp_path):
+    if detective.sandbox_state() != 'sandboxed':
+        pytest.skip('requires the production candidate sandbox')
+    root = tmp_path / 'raw'
+    status, requests, receipt = _replay_requests(root, PACKET, PACKET_BRIEF, [(PACKET_REPLY, {})] * 3, 3)
+    assert status == 1
+    first, scoped, broad = receipt['attempts']
+    assert scoped['construction']['scope'] == ['version'] and 'construction' not in broad
+    assert broad['code'] == 'construction:checked_rejected_ast' and broad['behavioral_observation'] is None
+    rejected = first['receiver_reasoning']['rejected_ast_sha256']
+    issued = broad['wire_construction']
+    assert issued['rendering']['policy'] == interface_calls.PUBLIC_OPENING
+    assert [item['ast_sha256'] for item in issued['exclusions']] == [rejected]
+    request = requests[2]
+    assert request['messages'][0]['content'] == interface_calls.OPEN_CLASS_INSTRUCTION
+    assert '\n' + receiver_ast.EXCLUSION_WIRE_PREFIX + rejected + '\n' in request['messages'][1]['content']
+    assert 'format' not in request
+    case = tmp_path / 'case.json'
+    case.write_text(json.dumps({
+        'project_id': 'Uroboros', 'family_id': 'receiver_reasoning', 'run_id': 'native-exclusion',
+        'split': 'development', 'mode': 'replay', 'entrypoint': 'build', 'execution_roots': ['run'],
+        'inputs': ['inputs/brief.txt', f'inputs/{MODULE}'], 'provenance': 'run/brief.json',
+    }))
+    bundle = tmp_path / 'bundle'
+    record = record_run.pack(root, case, bundle)
+    assert record_run.verify(bundle) == record
+    question = session_arc.question(bundle, record, 'run:receiver_attempt:3')
+    assert question['wire_construction'] == issued and question['requests'] == [request]
 
 
 def test_adopted_receiver_slot_reaches_next_wire(typed_receiver_reply, tmp_path):

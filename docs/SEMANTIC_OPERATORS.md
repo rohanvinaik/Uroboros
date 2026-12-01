@@ -599,7 +599,9 @@ An explicit derivation, a contradiction between authorities, and a failed
 enrolled check retain their hand-back. On a live construction the writer uses
 Python method definitions, the existing scoped Python body envelope, or one
 Python expression at a checked site. The compiler still owns the allowed
-subtree and verifies the result against prior checked behavior.
+subtree and verifies the result against prior checked behavior. Broad Python
+requests use the original general implementation instructions. New checked
+evidence and applicable exclusions appear in the user message.
 
 The keyed reader binds declaration-scoped clauses to an initially empty state,
 one producer, and one or more public readers. The typed interface supplies
