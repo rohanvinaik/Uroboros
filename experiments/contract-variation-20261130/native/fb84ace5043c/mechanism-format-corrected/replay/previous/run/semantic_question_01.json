@@ -1,0 +1,174 @@
+{
+ "plan": {
+  "code": "semantic_questions:ready",
+  "basis": "bc77cc42603dbf5e8fe0792abed9858531d7f646c7601dd1d7e742cd3351d6cb",
+  "comparisons": [
+   {
+    "probe": "outward_phase:41d0fe3014a282221306d40dfe649ac33efad7b9d352a7720f824aa23de39bad",
+    "target": [
+     6
+    ],
+    "rivals": {
+     "55a5e9a9160af8c4edeaac95fd3e9d4e697675c9f18709a11e483744da3029d3": [
+      1
+     ]
+    },
+    "differs": [
+     "55a5e9a9160af8c4edeaac95fd3e9d4e697675c9f18709a11e483744da3029d3"
+    ],
+    "separates": [
+     "55a5e9a9160af8c4edeaac95fd3e9d4e697675c9f18709a11e483744da3029d3"
+    ],
+    "witnesses": {
+     "55a5e9a9160af8c4edeaac95fd3e9d4e697675c9f18709a11e483744da3029d3": {
+      "value": 1,
+      "target_allows": false,
+      "rival_allows": true
+     }
+    }
+   },
+   {
+    "probe": "outward_phase:e55139683e6c57b76592efcbcdaf8582facba48768f943f88e5c39a158e0ddb6",
+    "target": [
+     6
+    ],
+    "rivals": {
+     "55a5e9a9160af8c4edeaac95fd3e9d4e697675c9f18709a11e483744da3029d3": [
+      14
+     ]
+    },
+    "differs": [
+     "55a5e9a9160af8c4edeaac95fd3e9d4e697675c9f18709a11e483744da3029d3"
+    ],
+    "separates": [
+     "55a5e9a9160af8c4edeaac95fd3e9d4e697675c9f18709a11e483744da3029d3"
+    ],
+    "witnesses": {
+     "55a5e9a9160af8c4edeaac95fd3e9d4e697675c9f18709a11e483744da3029d3": {
+      "value": 6,
+      "target_allows": true,
+      "rival_allows": false
+     }
+    }
+   },
+   {
+    "probe": "updated_state:41d0fe3014a282221306d40dfe649ac33efad7b9d352a7720f824aa23de39bad",
+    "target": [
+     1
+    ],
+    "rivals": {
+     "55a5e9a9160af8c4edeaac95fd3e9d4e697675c9f18709a11e483744da3029d3": [
+      1
+     ]
+    },
+    "differs": [],
+    "separates": [],
+    "witnesses": {}
+   },
+   {
+    "probe": "updated_state:e55139683e6c57b76592efcbcdaf8582facba48768f943f88e5c39a158e0ddb6",
+    "target": [
+     14
+    ],
+    "rivals": {
+     "55a5e9a9160af8c4edeaac95fd3e9d4e697675c9f18709a11e483744da3029d3": [
+      14
+     ]
+    },
+    "differs": [],
+    "separates": [],
+    "witnesses": {}
+   }
+  ],
+  "selected": {
+   "id": "outward_phase:41d0fe3014a282221306d40dfe649ac33efad7b9d352a7720f824aa23de39bad",
+   "mode": "receiver",
+   "bind": {
+    "prior": 6,
+    "requested": 1
+   },
+   "output": "reported",
+   "execution": {
+    "history": {
+     "steps": [
+      {
+       "method": "tune",
+       "args": [
+        1
+       ],
+       "kwargs": {}
+      }
+     ]
+    },
+    "point": 0
+   },
+   "expected": 6,
+   "separates": [
+    "55a5e9a9160af8c4edeaac95fd3e9d4e697675c9f18709a11e483744da3029d3"
+   ],
+   "basis": "bc77cc42603dbf5e8fe0792abed9858531d7f646c7601dd1d7e742cd3351d6cb"
+  },
+  "coverage": {
+   "standing": "exact",
+   "size": 1,
+   "chosen": [
+    "outward_phase:41d0fe3014a282221306d40dfe649ac33efad7b9d352a7720f824aa23de39bad"
+   ],
+   "scope": "known_separations",
+   "unit": "probe",
+   "lower": 1,
+   "upper": 1
+  },
+  "residuals": []
+ },
+ "question": {
+  "code": "semantic_epoch:ready",
+  "action": "observe",
+  "epoch": {
+   "basis": "bc77cc42603dbf5e8fe0792abed9858531d7f646c7601dd1d7e742cd3351d6cb",
+   "incumbent": null,
+   "asked": [
+    "outward_phase:41d0fe3014a282221306d40dfe649ac33efad7b9d352a7720f824aa23de39bad"
+   ],
+   "history": []
+  },
+  "evidence": {
+   "basis": "bc77cc42603dbf5e8fe0792abed9858531d7f646c7601dd1d7e742cd3351d6cb",
+   "plan_code": "semantic_questions:ready",
+   "plan_digest": "85591c0cffaf0e3c02400167453b4f98c0eff0523bd2ea4936d6f534b7b90e1e",
+   "probe": {
+    "id": "outward_phase:41d0fe3014a282221306d40dfe649ac33efad7b9d352a7720f824aa23de39bad",
+    "mode": "receiver",
+    "bind": {
+     "prior": 6,
+     "requested": 1
+    },
+    "output": "reported",
+    "execution": {
+     "history": {
+      "steps": [
+       {
+        "method": "tune",
+        "args": [
+         1
+        ],
+        "kwargs": {}
+       }
+      ]
+     },
+     "point": 0
+    },
+    "expected": 6,
+    "separates": [
+     "55a5e9a9160af8c4edeaac95fd3e9d4e697675c9f18709a11e483744da3029d3"
+    ],
+    "basis": "bc77cc42603dbf5e8fe0792abed9858531d7f646c7601dd1d7e742cd3351d6cb"
+   },
+   "reason": "selected_probe"
+  }
+ },
+ "refusal": {
+  "code": "state_contract:no_cross_call_observation",
+  "detail": "No specified outcome follows an earlier call on the same receiver"
+ }
+}

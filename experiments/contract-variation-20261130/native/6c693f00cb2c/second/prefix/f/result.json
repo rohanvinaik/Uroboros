@@ -1,0 +1,440 @@
+{
+  "mode": "prefix",
+  "cell": "f",
+  "revision": "6c693f00cb2c1f15a2cab579efb1f93006b4be65",
+  "record_sha256": "6e786cd3ba9dff52e2005047b79d90953bbe4e09ce78d0c5b7efb354ac3919bf",
+  "elapsed_s": 0.982,
+  "exit_code": 0,
+  "outcome": "checked_histories",
+  "residuals": [],
+  "attempts": 1,
+  "compiled_opening": null,
+  "compiled_repairs": null,
+  "costs": {
+    "writer_request_count": 1,
+    "writer_observed_reply_count": 1,
+    "writer_calls_measured": 0,
+    "writer_prompt_tokens_observed": 0,
+    "writer_output_tokens_observed": 0,
+    "build_call_records": 0
+  },
+  "wire": [
+    {
+      "path": "attempt_01/request.json",
+      "sha256": "e3d63e1b6d414cec75450857182ae0594c93e1bceefd3b3ae07f160b0158bee0",
+      "schema_properties": [
+        "bodies",
+        "imports",
+        "helpers"
+      ],
+      "bodies": [
+        "__init__",
+        "mark",
+        "color"
+      ]
+    }
+  ],
+  "attested_precode_basis": {
+    "live_record_sha256": "34ffef7daeb48ec29b9db75e8b751b3c1be7c617b241f979393bc2b6ab91765b"
+  },
+  "attested_responses_consumed": 0,
+  "attested_responses_available": 0,
+  "prepared_writer_reply_consumed": true,
+  "candidates": [
+    {
+      "file": "attempt_01/candidate/enamel.py",
+      "sha256": "4d6d6883396d1b128339bd99573ec295bd83ca581cda12c25956fa7a8cf5ae96",
+      "matches_prepared_ast": true
+    }
+  ],
+  "raw_bundle_local_locator": "experiments/.sealed-contract-variation-20261130.60j2XoJF/measurements/6c693f00cb2c/second/prefix/f-20261130181817504694/bundle",
+  "independent_prefix_grade": {
+    "standing": "standalone_posthoc_grade_of_attested_prefix_replay",
+    "record_sha256": "6e786cd3ba9dff52e2005047b79d90953bbe4e09ce78d0c5b7efb354ac3919bf",
+    "selected_sha256": "4d6d6883396d1b128339bd99573ec295bd83ca581cda12c25956fa7a8cf5ae96",
+    "grade": {
+      "cell": "f",
+      "selected_sha256": "4d6d6883396d1b128339bd99573ec295bd83ca581cda12c25956fa7a8cf5ae96",
+      "checks": [
+        {
+          "check": "empty receiver",
+          "observed": {
+            "return": null,
+            "type": "NoneType"
+          },
+          "expected": {
+            "return": null,
+            "type": "NoneType"
+          },
+          "passed": true
+        },
+        {
+          "check": "first mark",
+          "observed": {
+            "return": true,
+            "type": "bool"
+          },
+          "expected": {
+            "return": true,
+            "type": "bool"
+          },
+          "passed": true
+        },
+        {
+          "check": "second plate",
+          "observed": {
+            "return": true,
+            "type": "bool"
+          },
+          "expected": {
+            "return": true,
+            "type": "bool"
+          },
+          "passed": true
+        },
+        {
+          "check": "first duplicate return",
+          "observed": {
+            "return": false,
+            "type": "bool"
+          },
+          "expected": {
+            "return": false,
+            "type": "bool"
+          },
+          "passed": true
+        },
+        {
+          "check": "first duplicate effect",
+          "observed": {
+            "return": "vermilion",
+            "type": "str"
+          },
+          "expected": {
+            "return": "vermilion",
+            "type": "str"
+          },
+          "passed": true
+        },
+        {
+          "check": "other plate unchanged",
+          "observed": {
+            "return": "jade",
+            "type": "str"
+          },
+          "expected": {
+            "return": "jade",
+            "type": "str"
+          },
+          "passed": true
+        },
+        {
+          "check": "other proof unchanged",
+          "observed": {
+            "return": null,
+            "type": "NoneType"
+          },
+          "expected": {
+            "return": null,
+            "type": "NoneType"
+          },
+          "passed": true
+        },
+        {
+          "check": "second duplicate return",
+          "observed": {
+            "return": false,
+            "type": "bool"
+          },
+          "expected": {
+            "return": false,
+            "type": "bool"
+          },
+          "passed": true
+        },
+        {
+          "check": "second duplicate effect",
+          "observed": {
+            "return": "vermilion",
+            "type": "str"
+          },
+          "expected": {
+            "return": "vermilion",
+            "type": "str"
+          },
+          "passed": true
+        },
+        {
+          "check": "read stability",
+          "observed": {
+            "return": "vermilion",
+            "type": "str"
+          },
+          "expected": {
+            "return": "vermilion",
+            "type": "str"
+          },
+          "passed": true
+        },
+        {
+          "check": "empty plate name",
+          "observed": {
+            "return": true,
+            "type": "bool"
+          },
+          "expected": {
+            "return": true,
+            "type": "bool"
+          },
+          "passed": true
+        },
+        {
+          "check": "empty plate name stored",
+          "observed": {
+            "return": "jade",
+            "type": "str"
+          },
+          "expected": {
+            "return": "jade",
+            "type": "str"
+          },
+          "passed": true
+        }
+      ],
+      "passed": true
+    },
+    "cross_grade": {
+      "cell": "g",
+      "selected_sha256": "4d6d6883396d1b128339bd99573ec295bd83ca581cda12c25956fa7a8cf5ae96",
+      "checks": [
+        {
+          "check": "empty receiver",
+          "observed": {
+            "return": null,
+            "type": "NoneType"
+          },
+          "expected": {
+            "return": null,
+            "type": "NoneType"
+          },
+          "passed": true
+        },
+        {
+          "check": "first mark",
+          "observed": {
+            "return": true,
+            "type": "bool"
+          },
+          "expected": {
+            "return": true,
+            "type": "bool"
+          },
+          "passed": true
+        },
+        {
+          "check": "second plate",
+          "observed": {
+            "return": true,
+            "type": "bool"
+          },
+          "expected": {
+            "return": true,
+            "type": "bool"
+          },
+          "passed": true
+        },
+        {
+          "check": "first duplicate return",
+          "observed": {
+            "return": false,
+            "type": "bool"
+          },
+          "expected": {
+            "return": false,
+            "type": "bool"
+          },
+          "passed": true
+        },
+        {
+          "check": "first duplicate effect",
+          "observed": {
+            "return": "vermilion",
+            "type": "str"
+          },
+          "expected": {
+            "return": "ochre",
+            "type": "str"
+          },
+          "passed": false
+        },
+        {
+          "check": "other plate unchanged",
+          "observed": {
+            "return": "jade",
+            "type": "str"
+          },
+          "expected": {
+            "return": "jade",
+            "type": "str"
+          },
+          "passed": true
+        },
+        {
+          "check": "other proof unchanged",
+          "observed": {
+            "return": null,
+            "type": "NoneType"
+          },
+          "expected": {
+            "return": null,
+            "type": "NoneType"
+          },
+          "passed": true
+        },
+        {
+          "check": "second duplicate return",
+          "observed": {
+            "return": false,
+            "type": "bool"
+          },
+          "expected": {
+            "return": false,
+            "type": "bool"
+          },
+          "passed": true
+        },
+        {
+          "check": "second duplicate effect",
+          "observed": {
+            "return": "vermilion",
+            "type": "str"
+          },
+          "expected": {
+            "return": "",
+            "type": "str"
+          },
+          "passed": false
+        },
+        {
+          "check": "read stability",
+          "observed": {
+            "return": "vermilion",
+            "type": "str"
+          },
+          "expected": {
+            "return": "",
+            "type": "str"
+          },
+          "passed": false
+        },
+        {
+          "check": "empty plate name",
+          "observed": {
+            "return": true,
+            "type": "bool"
+          },
+          "expected": {
+            "return": true,
+            "type": "bool"
+          },
+          "passed": true
+        },
+        {
+          "check": "empty plate name stored",
+          "observed": {
+            "return": "jade",
+            "type": "str"
+          },
+          "expected": {
+            "return": "jade",
+            "type": "str"
+          },
+          "passed": true
+        }
+      ],
+      "passed": false
+    },
+    "graded_bundle": {
+      "record_sha256": "ac892bb44f7a75993fe0455a027d62f1c41e33749748262ec89090a382a94410",
+      "local_locator": "experiments/.sealed-contract-variation-20261130.60j2XoJF/measurements/6c693f00cb2c/second/prefix/f-20261130181817504694/graded-bundle"
+    }
+  },
+  "evidence_members": {
+    "invocation.json": {
+      "native_member": "invocation.json",
+      "bytes": 5198,
+      "sha256": "fc961c96a938b95f582afb4330ba4c336d59c082cccac78b830df8fcb74aed7c"
+    },
+    "replay_transport.json": {
+      "native_member": "replay_transport.json",
+      "bytes": 18409,
+      "sha256": "634f3c0247568b1ed2baba1ec81229890ec5c47f7dc398fae58d179131799b70"
+    },
+    "run/attempt_01/budget.json": {
+      "native_member": "run/attempt_01/budget.json",
+      "bytes": 11094,
+      "sha256": "adc075646e71c9203262a60d77038cd0c20239f5e5e6b35f1062ca46c501c5c3"
+    },
+    "run/attempt_01/candidate/enamel.py.txt": {
+      "native_member": "run/attempt_01/candidate/enamel.py",
+      "bytes": 333,
+      "sha256": "4d6d6883396d1b128339bd99573ec295bd83ca581cda12c25956fa7a8cf5ae96"
+    },
+    "run/attempt_01/candidate/observations.json": {
+      "native_member": "run/attempt_01/candidate/observations.json",
+      "bytes": 3964,
+      "sha256": "8775c03b0da56b70068ab64f7cd9cc1c5fcc9f669e69dbf8187506995ee25620"
+    },
+    "run/attempt_01/decision.json": {
+      "native_member": "run/attempt_01/decision.json",
+      "bytes": 87448,
+      "sha256": "108025d8fbbb2f2ce849f7a7beb213da0d49f43ca820837826485ba2bc7d64d5"
+    },
+    "run/attempt_01/request.json": {
+      "native_member": "run/attempt_01/request.json",
+      "bytes": 13487,
+      "sha256": "e3d63e1b6d414cec75450857182ae0594c93e1bceefd3b3ae07f160b0158bee0"
+    },
+    "run/baseline/observations.json": {
+      "native_member": "run/baseline/observations.json",
+      "bytes": 5315,
+      "sha256": "09b8f3e32bcc83e57bbbc58ab0c38ad80197b856a695c824067496e15ca1eae9"
+    },
+    "run/build.json": {
+      "native_member": "run/build.json",
+      "bytes": 98247,
+      "sha256": "ed399878f7074b2e1b158f2c1334d4201ed396aed3dbaf6f0a3256e273667a3b"
+    },
+    "run/receiver_contract.json": {
+      "native_member": "run/receiver_contract.json",
+      "bytes": 2917,
+      "sha256": "ba1984f13fe1995cf782f9c1657e5018fe85f26b0fbed4e49cb38443b4698711"
+    },
+    "run/receiver_coverage.json": {
+      "native_member": "run/receiver_coverage.json",
+      "bytes": 10630,
+      "sha256": "d7a4fa0982ab528e0b3f47291b6adee2a2028d0d7f0738dc685646e9d8183116"
+    },
+    "run/receiver_coverage_checked.json": {
+      "native_member": "run/receiver_coverage_checked.json",
+      "bytes": 769,
+      "sha256": "56bf5fed59613ba44317a49f50a8695c5ae2207914a70f2c64e80c0a07ddc10e"
+    },
+    "run/receiver_inquiry.json": {
+      "native_member": "run/receiver_inquiry.json",
+      "bytes": 859,
+      "sha256": "2664ba95d8e6bc669c8828869fd84c35192729fd773b58c780e80d876113e1c1"
+    },
+    "run/receiver_semantic.json": {
+      "native_member": "run/receiver_semantic.json",
+      "bytes": 7897,
+      "sha256": "b9fa0cb503b7ae9054e9983c9f5b6501ba9304b15f04eedec5b542ada854623b"
+    },
+    "run/semantic_baseline.json": {
+      "native_member": "run/semantic_baseline.json",
+      "bytes": 45763,
+      "sha256": "85e5dfeb4c107baae974f33d06c40d01a84e36520c9ec9a7970d22041daf8051"
+    }
+  },
+  "native_artifact_count": 32
+}

@@ -1,0 +1,582 @@
+{
+  "mode": "prefix",
+  "cell": "k",
+  "revision": "6c693f00cb2c1f15a2cab579efb1f93006b4be65",
+  "record_sha256": "b7bbce52c49edbe3920779d74c9c339b4cbdcc0f16bb588fa7709cb9ddf39577",
+  "elapsed_s": 0.858,
+  "exit_code": 1,
+  "outcome": "refused",
+  "residuals": [
+    {
+      "code": "receiver_roles:intake_open",
+      "detail": {
+        "decision": "open",
+        "reason": "The requirement text describes the initial state of a new object (showing 5, saving 2) and the behavior of methods (`dial`, `shown`, `saved`). However, it does not explicitly state a functional requirement for each operation in the format 'When I call [operation], I need it to...'. The phrase 'Please finish the supplied GaugeNotebook' is an instruction to complete the implementation based on the described behaviors, but without specific imperative requirements like 'I need dial to replace...', the strict rule of choosing several names only if wording states a requirement for each applies. Therefore, context is provided without explicit per-operation requirements."
+      }
+    }
+  ],
+  "attempts": 1,
+  "compiled_opening": null,
+  "compiled_repairs": null,
+  "costs": {
+    "writer_request_count": 1,
+    "writer_observed_reply_count": 1,
+    "writer_calls_measured": 0,
+    "writer_prompt_tokens_observed": 0,
+    "writer_output_tokens_observed": 0,
+    "build_call_records": 0
+  },
+  "wire": [
+    {
+      "path": "attempt_01/request.json",
+      "sha256": "d56179daf66ca377c1bac7a6542376c0eabf13e814640400b45e1e58cf3d8112",
+      "schema_properties": [
+        "bodies",
+        "imports",
+        "helpers"
+      ],
+      "bodies": [
+        "__init__",
+        "dial",
+        "read_card",
+        "shown",
+        "saved"
+      ]
+    }
+  ],
+  "attested_precode_basis": {
+    "live_record_sha256": "c02954e11800847e5fa623612669a1da120576d779bfc17df0c70d8b41f10bc1",
+    "role_receipt_sha256": "8027961b0bf41a55addb887675313813901ed7a1b2773acf8c8735ad81bda8a8"
+  },
+  "attested_responses_consumed": 1,
+  "attested_responses_available": 1,
+  "prepared_writer_reply_consumed": true,
+  "candidates": [
+    {
+      "file": "attempt_01/candidate/gauge.py",
+      "sha256": "da97baed9c97d11da76209b4876f637da3d6ac886dc84b37c14ef62980d1c4d6",
+      "matches_prepared_ast": true
+    }
+  ],
+  "raw_bundle_local_locator": "experiments/.sealed-contract-variation-20261130.60j2XoJF/measurements/6c693f00cb2c/interleave/prefix/k-20261130181334179596/bundle",
+  "independent_prefix_grade": {
+    "standing": "independent_trial_only_no_native_delivery",
+    "record_sha256": "b7bbce52c49edbe3920779d74c9c339b4cbdcc0f16bb588fa7709cb9ddf39577",
+    "trial_sha256": "da97baed9c97d11da76209b4876f637da3d6ac886dc84b37c14ef62980d1c4d6",
+    "native_trial_member": "run/attempt_01/candidate/gauge.py",
+    "grade": {
+      "cell": "k",
+      "selected_sha256": "da97baed9c97d11da76209b4876f637da3d6ac886dc84b37c14ef62980d1c4d6",
+      "checks": [
+        {
+          "check": "initial shown",
+          "observed": {
+            "return": 5,
+            "type": "int"
+          },
+          "expected": {
+            "return": 5,
+            "type": "int"
+          },
+          "passed": true
+        },
+        {
+          "check": "initial saved",
+          "observed": {
+            "return": 2,
+            "type": "int"
+          },
+          "expected": {
+            "return": 2,
+            "type": "int"
+          },
+          "passed": true
+        },
+        {
+          "check": "first dial return",
+          "observed": {
+            "return": null,
+            "type": "NoneType"
+          },
+          "expected": {
+            "return": null,
+            "type": "NoneType"
+          },
+          "passed": true
+        },
+        {
+          "check": "first dial effect",
+          "observed": {
+            "return": 11,
+            "type": "int"
+          },
+          "expected": {
+            "return": 11,
+            "type": "int"
+          },
+          "passed": true
+        },
+        {
+          "check": "dial leaves saved slot",
+          "observed": {
+            "return": 2,
+            "type": "int"
+          },
+          "expected": {
+            "return": 2,
+            "type": "int"
+          },
+          "passed": true
+        },
+        {
+          "check": "first read card return",
+          "observed": {
+            "return": 11,
+            "type": "int"
+          },
+          "expected": {
+            "return": 11,
+            "type": "int"
+          },
+          "passed": true
+        },
+        {
+          "check": "first read card saved effect",
+          "observed": {
+            "return": 11,
+            "type": "int"
+          },
+          "expected": {
+            "return": 2,
+            "type": "int"
+          },
+          "passed": false
+        },
+        {
+          "check": "read card leaves shown slot",
+          "observed": {
+            "return": 11,
+            "type": "int"
+          },
+          "expected": {
+            "return": 11,
+            "type": "int"
+          },
+          "passed": true
+        },
+        {
+          "check": "second dial return",
+          "observed": {
+            "return": null,
+            "type": "NoneType"
+          },
+          "expected": {
+            "return": null,
+            "type": "NoneType"
+          },
+          "passed": true
+        },
+        {
+          "check": "second dial shown effect",
+          "observed": {
+            "return": -3,
+            "type": "int"
+          },
+          "expected": {
+            "return": -3,
+            "type": "int"
+          },
+          "passed": true
+        },
+        {
+          "check": "second dial leaves saved slot",
+          "observed": {
+            "return": 11,
+            "type": "int"
+          },
+          "expected": {
+            "return": 2,
+            "type": "int"
+          },
+          "passed": false
+        },
+        {
+          "check": "second read card return",
+          "observed": {
+            "return": -3,
+            "type": "int"
+          },
+          "expected": {
+            "return": -3,
+            "type": "int"
+          },
+          "passed": true
+        },
+        {
+          "check": "second read card saved effect",
+          "observed": {
+            "return": -3,
+            "type": "int"
+          },
+          "expected": {
+            "return": 2,
+            "type": "int"
+          },
+          "passed": false
+        },
+        {
+          "check": "second read card shown slot",
+          "observed": {
+            "return": -3,
+            "type": "int"
+          },
+          "expected": {
+            "return": -3,
+            "type": "int"
+          },
+          "passed": true
+        },
+        {
+          "check": "saved remains stable across reads",
+          "observed": {
+            "return": -3,
+            "type": "int"
+          },
+          "expected": {
+            "return": 2,
+            "type": "int"
+          },
+          "passed": false
+        },
+        {
+          "check": "other notebook shown",
+          "observed": {
+            "return": 5,
+            "type": "int"
+          },
+          "expected": {
+            "return": 5,
+            "type": "int"
+          },
+          "passed": true
+        },
+        {
+          "check": "other notebook saved",
+          "observed": {
+            "return": 2,
+            "type": "int"
+          },
+          "expected": {
+            "return": 2,
+            "type": "int"
+          },
+          "passed": true
+        }
+      ],
+      "passed": false
+    },
+    "cross_grade": {
+      "cell": "j",
+      "selected_sha256": "da97baed9c97d11da76209b4876f637da3d6ac886dc84b37c14ef62980d1c4d6",
+      "checks": [
+        {
+          "check": "initial shown",
+          "observed": {
+            "return": 5,
+            "type": "int"
+          },
+          "expected": {
+            "return": 5,
+            "type": "int"
+          },
+          "passed": true
+        },
+        {
+          "check": "initial saved",
+          "observed": {
+            "return": 2,
+            "type": "int"
+          },
+          "expected": {
+            "return": 2,
+            "type": "int"
+          },
+          "passed": true
+        },
+        {
+          "check": "first dial return",
+          "observed": {
+            "return": null,
+            "type": "NoneType"
+          },
+          "expected": {
+            "return": null,
+            "type": "NoneType"
+          },
+          "passed": true
+        },
+        {
+          "check": "first dial effect",
+          "observed": {
+            "return": 11,
+            "type": "int"
+          },
+          "expected": {
+            "return": 11,
+            "type": "int"
+          },
+          "passed": true
+        },
+        {
+          "check": "dial leaves saved slot",
+          "observed": {
+            "return": 2,
+            "type": "int"
+          },
+          "expected": {
+            "return": 2,
+            "type": "int"
+          },
+          "passed": true
+        },
+        {
+          "check": "first read card return",
+          "observed": {
+            "return": 11,
+            "type": "int"
+          },
+          "expected": {
+            "return": 11,
+            "type": "int"
+          },
+          "passed": true
+        },
+        {
+          "check": "first read card saved effect",
+          "observed": {
+            "return": 11,
+            "type": "int"
+          },
+          "expected": {
+            "return": 11,
+            "type": "int"
+          },
+          "passed": true
+        },
+        {
+          "check": "read card leaves shown slot",
+          "observed": {
+            "return": 11,
+            "type": "int"
+          },
+          "expected": {
+            "return": 11,
+            "type": "int"
+          },
+          "passed": true
+        },
+        {
+          "check": "second dial return",
+          "observed": {
+            "return": null,
+            "type": "NoneType"
+          },
+          "expected": {
+            "return": null,
+            "type": "NoneType"
+          },
+          "passed": true
+        },
+        {
+          "check": "second dial shown effect",
+          "observed": {
+            "return": -3,
+            "type": "int"
+          },
+          "expected": {
+            "return": -3,
+            "type": "int"
+          },
+          "passed": true
+        },
+        {
+          "check": "second dial leaves saved slot",
+          "observed": {
+            "return": 11,
+            "type": "int"
+          },
+          "expected": {
+            "return": 11,
+            "type": "int"
+          },
+          "passed": true
+        },
+        {
+          "check": "second read card return",
+          "observed": {
+            "return": -3,
+            "type": "int"
+          },
+          "expected": {
+            "return": -3,
+            "type": "int"
+          },
+          "passed": true
+        },
+        {
+          "check": "second read card saved effect",
+          "observed": {
+            "return": -3,
+            "type": "int"
+          },
+          "expected": {
+            "return": -3,
+            "type": "int"
+          },
+          "passed": true
+        },
+        {
+          "check": "second read card shown slot",
+          "observed": {
+            "return": -3,
+            "type": "int"
+          },
+          "expected": {
+            "return": -3,
+            "type": "int"
+          },
+          "passed": true
+        },
+        {
+          "check": "saved remains stable across reads",
+          "observed": {
+            "return": -3,
+            "type": "int"
+          },
+          "expected": {
+            "return": -3,
+            "type": "int"
+          },
+          "passed": true
+        },
+        {
+          "check": "other notebook shown",
+          "observed": {
+            "return": 5,
+            "type": "int"
+          },
+          "expected": {
+            "return": 5,
+            "type": "int"
+          },
+          "passed": true
+        },
+        {
+          "check": "other notebook saved",
+          "observed": {
+            "return": 2,
+            "type": "int"
+          },
+          "expected": {
+            "return": 2,
+            "type": "int"
+          },
+          "passed": true
+        }
+      ],
+      "passed": true
+    },
+    "graded_bundle": {
+      "record_sha256": "06813156b5202920a4f9f124949e4004b032ff386d9b2be0a38b5b2026833be4",
+      "local_locator": "experiments/.sealed-contract-variation-20261130.60j2XoJF/measurements/6c693f00cb2c/interleave/prefix/k-20261130181334179596/graded-bundle"
+    }
+  },
+  "evidence_members": {
+    "invocation.json": {
+      "native_member": "invocation.json",
+      "bytes": 5295,
+      "sha256": "30399e8534cc53d5c605964116a8a5e8412898c7b2ee3e79a759d075f09d9b0a"
+    },
+    "replay_transport.json": {
+      "native_member": "replay_transport.json",
+      "bytes": 23007,
+      "sha256": "2e36fc1d54aead3975909aa271901ed818319d3bcd708ac0d5a9fb6e0527f680"
+    },
+    "run/attempt_01/budget.json": {
+      "native_member": "run/attempt_01/budget.json",
+      "bytes": 11240,
+      "sha256": "203238798f81d0aa4360cf5ed26a52a7a4c14e5f37626467a5673d6c2ff90f92"
+    },
+    "run/attempt_01/candidate/gauge.py.txt": {
+      "native_member": "run/attempt_01/candidate/gauge.py",
+      "bytes": 373,
+      "sha256": "da97baed9c97d11da76209b4876f637da3d6ac886dc84b37c14ef62980d1c4d6"
+    },
+    "run/attempt_01/candidate/observations.json": {
+      "native_member": "run/attempt_01/candidate/observations.json",
+      "bytes": 6618,
+      "sha256": "7791e4de199ee12cef8720d3f3e9bd2666fecd01cc628157d6ae7ef65a7a42f8"
+    },
+    "run/attempt_01/decision.json": {
+      "native_member": "run/attempt_01/decision.json",
+      "bytes": 90816,
+      "sha256": "6e7212df142cf4a4cda242e7c228ed868cf339df876549b292fe513c24bd7f70"
+    },
+    "run/attempt_01/request.json": {
+      "native_member": "run/attempt_01/request.json",
+      "bytes": 13498,
+      "sha256": "d56179daf66ca377c1bac7a6542376c0eabf13e814640400b45e1e58cf3d8112"
+    },
+    "run/baseline/observations.json": {
+      "native_member": "run/baseline/observations.json",
+      "bytes": 5171,
+      "sha256": "8056fe7d1e6d531126650cdf06a5c74d0de31fe1112a81de941a791d1064247c"
+    },
+    "run/build.json": {
+      "native_member": "run/build.json",
+      "bytes": 102669,
+      "sha256": "d4e132f961cd4ad09409ef5ce9c5075e7c03932dd60271306b5fa16d2719cef2"
+    },
+    "run/receiver_contract.json": {
+      "native_member": "run/receiver_contract.json",
+      "bytes": 3112,
+      "sha256": "9103a64c64b3681c07c996784e63320fadbc6a20a67de1a575c34b179376bfa4"
+    },
+    "run/receiver_coverage.json": {
+      "native_member": "run/receiver_coverage.json",
+      "bytes": 20919,
+      "sha256": "87126a0826f743e107f593758ebed13907c64634fbbed4220eb7e22929305e87"
+    },
+    "run/receiver_coverage_checked.json": {
+      "native_member": "run/receiver_coverage_checked.json",
+      "bytes": 772,
+      "sha256": "936c1e41666b34f7f2ef4f341b595b18c9454e5f0e53b6537d698b9c56ee6986"
+    },
+    "run/receiver_inquiry.json": {
+      "native_member": "run/receiver_inquiry.json",
+      "bytes": 859,
+      "sha256": "e3a9cd0440c99a11d9e5fcf32356e583bb6213d8af1fe9817738b139ab9fa3b9"
+    },
+    "run/receiver_norms.json": {
+      "native_member": "run/receiver_norms.json",
+      "bytes": 844,
+      "sha256": "7f006d0056b2c1268d68f793b1d83c8e64ea2b9aebf438454466e9caa87a42f8"
+    },
+    "run/receiver_roles.json": {
+      "native_member": "run/receiver_roles.json",
+      "bytes": 17783,
+      "sha256": "35e7e9bdfefa109fb4df69815261fc99c69f62a39c9386851ef3096577c6cfc7"
+    },
+    "run/receiver_semantic.json": {
+      "native_member": "run/receiver_semantic.json",
+      "bytes": 17843,
+      "sha256": "3cbe4cf7b0f4cb353208c5aa189359cc89751837cab307d61e2c1a04485f5ed6"
+    },
+    "run/semantic_baseline.json": {
+      "native_member": "run/semantic_baseline.json",
+      "bytes": 45081,
+      "sha256": "730430332c63fa538bc2406671cdf4aa9d9e74fd34bc5aa12797cd841a84733a"
+    }
+  },
+  "native_artifact_count": 34
+}

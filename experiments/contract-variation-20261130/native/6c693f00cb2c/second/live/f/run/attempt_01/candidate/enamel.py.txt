@@ -1,0 +1,13 @@
+class EnamelProof:
+
+    def __init__(self):
+        self.markings = {}
+        return None
+        return self.total
+
+    def mark(self, plate: str, color: str) -> bool:
+        raise NotImplementedError
+
+    def color(self, plate: str) -> str | None:
+        plate = plate if plate else ''
+        return self.markings.get(plate, None)

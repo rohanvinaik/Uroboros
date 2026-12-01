@@ -1,0 +1,70 @@
+{
+ "code": "receiver_norms:ready",
+ "format": "receiver_norms/2",
+ "excluded": [
+  3,
+  4,
+  5
+ ],
+ "clauses": [
+  {
+   "line": 1,
+   "text": "Implement the supplied FrescoStencil class. Each instance starts with no tiles attached.",
+   "method": null,
+   "formals": [],
+   "required": false
+  },
+  {
+   "line": 2,
+   "text": "Attach and check tiles identified by strings. Every string is a valid tile name.",
+   "method": null,
+   "formals": [],
+   "required": false
+  },
+  {
+   "line": 3,
+   "text": "When attach(tile) receives an already attached tile, return False and detach that tile.",
+   "method": null,
+   "formals": [],
+   "required": true,
+   "references": {
+    "attach": [
+     "tile"
+    ]
+   }
+  },
+  {
+   "line": 4,
+   "text": "When attach(tile) receives a tile that is not attached, attach it and return True.",
+   "method": null,
+   "formals": [],
+   "required": true,
+   "references": {
+    "attach": [
+     "tile"
+    ]
+   }
+  },
+  {
+   "line": 5,
+   "text": "attached(tile) returns whether that tile is attached, without changing any attachment.",
+   "method": "attached",
+   "formals": [
+    "tile"
+   ],
+   "required": true,
+   "references": {
+    "attached": [
+     "tile"
+    ]
+   }
+  },
+  {
+   "line": 6,
+   "text": "An operation on one tile leaves all other tiles alone.",
+   "method": null,
+   "formals": [],
+   "required": false
+  }
+ ]
+}

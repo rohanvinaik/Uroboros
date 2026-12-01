@@ -1,0 +1,58 @@
+{
+  "cell": "unobserved",
+  "mode": "replay",
+  "revision": "fb84ace5043cfd13382df76d4a943e1ab3959e0c",
+  "standing": "assisted_confirmed_semantic_phase",
+  "seal_sha256": "f466e59250f139ef9e0ead8d02641c17a7828c224d1eaeb8e46bc627706b8756",
+  "record_sha256": "b33e6e6935128790ec556b52662f7c3201a69fad0dcc9b7242cb4abd2ef496ab",
+  "elapsed_s": 0.785,
+  "outcome": "refused",
+  "exit_code": 1,
+  "residuals": [
+    {
+      "code": "state_contract:no_cross_call_observation",
+      "detail": "No specified outcome follows an earlier call on the same receiver"
+    }
+  ],
+  "compiled_repairs": null,
+  "costs": {
+    "writer_request_count": 0,
+    "writer_observed_reply_count": 0,
+    "writer_calls_measured": 0,
+    "writer_prompt_tokens_observed": 0,
+    "writer_output_tokens_observed": 0,
+    "build_call_records": 0
+  },
+  "grade": {
+    "standing": "no_checked_delivery"
+  },
+  "raw_bundle_local_locator": "experiments/.sealed-contract-variation-20261130.60j2XoJF/measurements/fb84ace5043c/mechanism-format-corrected/replay/unobserved-20261130184308939278/bundle",
+  "evidence_members": {
+    "invocation.json": {
+      "native_member": "invocation.json",
+      "bytes": 639,
+      "sha256": "ea8df4a1fbdc74fbaa1c8461b429b62b66ac3abd656cb0f2a3af0cda9623c3dd"
+    },
+    "replay_transport.json": {
+      "native_member": "replay_transport.json",
+      "bytes": 3,
+      "sha256": "37517e5f3dc66819f61f5a7bb8ace1921282415f10551d2defa5c3eb0985b570"
+    },
+    "run/build.json": {
+      "native_member": "run/build.json",
+      "bytes": 5076,
+      "sha256": "0651f0c3f34c19134a7236040f1d464122f3ecfed1c002c768f2103fefaf21bb"
+    },
+    "run/receiver_semantic.json": {
+      "native_member": "run/receiver_semantic.json",
+      "bytes": 6386,
+      "sha256": "3c4302fc9315a4dd33055b41f27b1660fc700cba11fceaf1d9785f3f9b0a8b09"
+    },
+    "run/semantic_synthesis.json": {
+      "native_member": "run/semantic_synthesis.json",
+      "bytes": 925,
+      "sha256": "e0437c96c9da05b7ba701060bc1041f6e233fa967a79eccda464c73eb725c390"
+    }
+  },
+  "native_artifact_count": 12
+}

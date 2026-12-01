@@ -1,0 +1,2732 @@
+{
+ "number": 1,
+ "baseline": "0f861a6575aedfeda744592110de41c193a41966f06c7f272debc56aecbbfd76",
+ "directory": "/Users/rohanvinaik/tools/Uroboros/experiments/.sealed-contract-variation-20261130.60j2XoJF/measurements/92477dea88ff/second/live/f-20261130175649461803/bundle.capture/run/attempt_01",
+ "model": "qwen3.5:4b",
+ "wire_construction": {
+  "scope": [
+   "__init__",
+   "mark",
+   "color"
+  ],
+  "source_sha256": "0f861a6575aedfeda744592110de41c193a41966f06c7f272debc56aecbbfd76",
+  "behavior_basis": "fe7d7363b17e9e3a3415c532284c0efbe37cf3e53ef30c51fbb4da0fc79e6f6e",
+  "headers": {
+   "__init__": "def __init__(self):",
+   "mark": "def mark(self, plate: str, color: str) -> bool:",
+   "color": "def color(self, plate: str) -> str | None:"
+  },
+  "site": null,
+  "form": "receiver:initial-ast-v5",
+  "schema_sha256": "0ed0e8acdcfdf16f3802b8eb1e0834c9cf1c0cb334478a334d44245dba15ecf6"
+ },
+ "semantic_request": {
+  "code": "semantic_epoch:ready",
+  "action": "repair",
+  "evidence": {
+   "gained": [],
+   "lost": [],
+   "blocked": [
+    "probe:literal:71bfb1378fca51af0c537a24e4d2806964106f1a8054850407aa23f017687a20:init",
+    "probe:literal:71bfb1378fca51af0c537a24e4d2806964106f1a8054850407aa23f017687a20:0",
+    "probe:literal:20575690efb64801a9348c69ee742c8c7d7fd8e424b5a0f08d48366b959aa3d6:init",
+    "probe:literal:20575690efb64801a9348c69ee742c8c7d7fd8e424b5a0f08d48366b959aa3d6:0",
+    "probe:literal:20575690efb64801a9348c69ee742c8c7d7fd8e424b5a0f08d48366b959aa3d6:1",
+    "probe:literal:8f11756aea79268ddd2d5c95f43addf04d8d1de1597783205c2a419b50f0a601:init",
+    "probe:literal:8f11756aea79268ddd2d5c95f43addf04d8d1de1597783205c2a419b50f0a601:0",
+    "probe:literal:8f11756aea79268ddd2d5c95f43addf04d8d1de1597783205c2a419b50f0a601:1",
+    "probe:literal:8f11756aea79268ddd2d5c95f43addf04d8d1de1597783205c2a419b50f0a601:2",
+    "probe:literal:2c58c9d3ceeb3b0209407adb6f09053ddd5e297c07d05d1506d417dc105e5897:init",
+    "probe:literal:2c58c9d3ceeb3b0209407adb6f09053ddd5e297c07d05d1506d417dc105e5897:0",
+    "probe:literal:2c58c9d3ceeb3b0209407adb6f09053ddd5e297c07d05d1506d417dc105e5897:1",
+    "probe:literal:2c58c9d3ceeb3b0209407adb6f09053ddd5e297c07d05d1506d417dc105e5897:2",
+    "probe:literal:2c58c9d3ceeb3b0209407adb6f09053ddd5e297c07d05d1506d417dc105e5897:3"
+   ],
+   "unavailable": [],
+   "newly_reachable": [],
+   "newly_measured": [],
+   "protected": [],
+   "unverified_protected": [],
+   "changes": [],
+   "action": "repair",
+   "reason": "contradicted_behavior",
+   "obligations": [
+    "history:0:0",
+    "history:0:1",
+    "history:0:2",
+    "history:0:3"
+   ],
+   "basis": "3306f94fdef0f1d27c0d587513789009638b9f201d9e4cd6533cb1d3ef45463d",
+   "scope": [
+    "history:0:init",
+    "history:0:0",
+    "history:0:1",
+    "history:0:2",
+    "history:0:3",
+    "probe:literal:71bfb1378fca51af0c537a24e4d2806964106f1a8054850407aa23f017687a20:init",
+    "probe:literal:71bfb1378fca51af0c537a24e4d2806964106f1a8054850407aa23f017687a20:0",
+    "probe:literal:20575690efb64801a9348c69ee742c8c7d7fd8e424b5a0f08d48366b959aa3d6:init",
+    "probe:literal:20575690efb64801a9348c69ee742c8c7d7fd8e424b5a0f08d48366b959aa3d6:0",
+    "probe:literal:20575690efb64801a9348c69ee742c8c7d7fd8e424b5a0f08d48366b959aa3d6:1",
+    "probe:literal:8f11756aea79268ddd2d5c95f43addf04d8d1de1597783205c2a419b50f0a601:init",
+    "probe:literal:8f11756aea79268ddd2d5c95f43addf04d8d1de1597783205c2a419b50f0a601:0",
+    "probe:literal:8f11756aea79268ddd2d5c95f43addf04d8d1de1597783205c2a419b50f0a601:1",
+    "probe:literal:8f11756aea79268ddd2d5c95f43addf04d8d1de1597783205c2a419b50f0a601:2",
+    "probe:literal:2c58c9d3ceeb3b0209407adb6f09053ddd5e297c07d05d1506d417dc105e5897:init",
+    "probe:literal:2c58c9d3ceeb3b0209407adb6f09053ddd5e297c07d05d1506d417dc105e5897:0",
+    "probe:literal:2c58c9d3ceeb3b0209407adb6f09053ddd5e297c07d05d1506d417dc105e5897:1",
+    "probe:literal:2c58c9d3ceeb3b0209407adb6f09053ddd5e297c07d05d1506d417dc105e5897:2",
+    "probe:literal:2c58c9d3ceeb3b0209407adb6f09053ddd5e297c07d05d1506d417dc105e5897:3"
+   ],
+   "source": "0f861a6575aedfeda744592110de41c193a41966f06c7f272debc56aecbbfd76",
+   "observer": "39a32067d333da5a3c67efeb1519d56d559741183c400b46848e26e88a0254cc",
+   "incumbent": null,
+   "candidate": "0f861a6575aedfeda744592110de41c193a41966f06c7f272debc56aecbbfd76",
+   "adopted": "0f861a6575aedfeda744592110de41c193a41966f06c7f272debc56aecbbfd76",
+   "incumbent_observation": null,
+   "candidate_observation": "fbb2a5bc6a7bab24eb82d39a409e4be7523957c33fb9a0507f25c81eaf660b5e",
+   "adopted_observation": "fbb2a5bc6a7bab24eb82d39a409e4be7523957c33fb9a0507f25c81eaf660b5e",
+   "rows": [
+    {
+     "id": "history:0:init",
+     "standing": "passed",
+     "kind": "prerequisite"
+    },
+    {
+     "id": "history:0:0",
+     "standing": "contradicted",
+     "kind": "behavior",
+     "witness": {
+      "obligation": {
+       "method": "color",
+       "args": [
+        "plate-1"
+       ],
+       "kwargs": {},
+       "source": {
+        "line": 7,
+        "text": "color(\"plate-1\") returns None"
+       },
+       "expect": {
+        "return": null
+       }
+      },
+      "observation": {
+       "id": "history:0:0",
+       "step": {
+        "method": "color",
+        "args": [
+         "plate-1"
+        ],
+        "kwargs": {},
+        "source": {
+         "line": 7,
+         "text": "color(\"plate-1\") returns None"
+        },
+        "expect": {
+         "return": null
+        }
+       },
+       "prefix_length": 1,
+       "method_position": {
+        "qualname": "EnamelProof.color",
+        "path": "/Users/rohanvinaik/tools/Uroboros/experiments/.sealed-contract-variation-20261130.60j2XoJF/measurements/92477dea88ff/second/live/f-20261130175649461803/bundle.capture/run/baseline/enamel.py",
+        "line": 8
+       },
+       "scalar_state": {
+        "before": {},
+        "after": {}
+       },
+       "observed": {
+        "raises": "NotImplementedError"
+       },
+       "status": "contradicted",
+       "receiver_change": {
+        "code": "receiver:compared",
+        "scope": "stored_attributes_builtin_values",
+        "comparison": "tagged_sha256",
+        "excluded": [
+         "identity_and_alias_topology",
+         "computed_and_external_state"
+        ],
+        "created": [],
+        "removed": [],
+        "changed": [],
+        "equal": [],
+        "unobserved": [],
+        "inventory_gaps": [],
+        "omitted_counts": {}
+       }
+      },
+      "behavior_basis": "fe7d7363b17e9e3a3415c532284c0efbe37cf3e53ef30c51fbb4da0fc79e6f6e"
+     }
+    },
+    {
+     "id": "history:0:1",
+     "standing": "contradicted",
+     "kind": "behavior",
+     "witness": {
+      "obligation": {
+       "method": "mark",
+       "args": [
+        "plate-1",
+        "cobalt"
+       ],
+       "kwargs": {},
+       "source": {
+        "line": 8,
+        "text": "mark(\"plate-1\", \"cobalt\") returns True"
+       },
+       "expect": {
+        "return": true
+       }
+      },
+      "observation": {
+       "id": "history:0:1",
+       "step": {
+        "method": "mark",
+        "args": [
+         "plate-1",
+         "cobalt"
+        ],
+        "kwargs": {},
+        "source": {
+         "line": 8,
+         "text": "mark(\"plate-1\", \"cobalt\") returns True"
+        },
+        "expect": {
+         "return": true
+        }
+       },
+       "prefix_length": 2,
+       "method_position": {
+        "qualname": "EnamelProof.mark",
+        "path": "/Users/rohanvinaik/tools/Uroboros/experiments/.sealed-contract-variation-20261130.60j2XoJF/measurements/92477dea88ff/second/live/f-20261130175649461803/bundle.capture/run/baseline/enamel.py",
+        "line": 5
+       },
+       "scalar_state": {
+        "before": {},
+        "after": {}
+       },
+       "observed": {
+        "raises": "NotImplementedError"
+       },
+       "status": "contradicted",
+       "receiver_change": {
+        "code": "receiver:compared",
+        "scope": "stored_attributes_builtin_values",
+        "comparison": "tagged_sha256",
+        "excluded": [
+         "identity_and_alias_topology",
+         "computed_and_external_state"
+        ],
+        "created": [],
+        "removed": [],
+        "changed": [],
+        "equal": [],
+        "unobserved": [],
+        "inventory_gaps": [],
+        "omitted_counts": {}
+       }
+      },
+      "behavior_basis": "fe7d7363b17e9e3a3415c532284c0efbe37cf3e53ef30c51fbb4da0fc79e6f6e"
+     }
+    },
+    {
+     "id": "history:0:2",
+     "standing": "contradicted",
+     "kind": "behavior",
+     "witness": {
+      "obligation": {
+       "method": "color",
+       "args": [
+        "plate-1"
+       ],
+       "kwargs": {},
+       "source": {
+        "line": 9,
+        "text": "color(\"plate-1\") returns \"cobalt\""
+       },
+       "expect": {
+        "return": "cobalt"
+       }
+      },
+      "observation": {
+       "id": "history:0:2",
+       "step": {
+        "method": "color",
+        "args": [
+         "plate-1"
+        ],
+        "kwargs": {},
+        "source": {
+         "line": 9,
+         "text": "color(\"plate-1\") returns \"cobalt\""
+        },
+        "expect": {
+         "return": "cobalt"
+        }
+       },
+       "prefix_length": 3,
+       "method_position": {
+        "qualname": "EnamelProof.color",
+        "path": "/Users/rohanvinaik/tools/Uroboros/experiments/.sealed-contract-variation-20261130.60j2XoJF/measurements/92477dea88ff/second/live/f-20261130175649461803/bundle.capture/run/baseline/enamel.py",
+        "line": 8
+       },
+       "scalar_state": {
+        "before": {},
+        "after": {}
+       },
+       "observed": {
+        "raises": "NotImplementedError"
+       },
+       "status": "contradicted",
+       "receiver_change": {
+        "code": "receiver:compared",
+        "scope": "stored_attributes_builtin_values",
+        "comparison": "tagged_sha256",
+        "excluded": [
+         "identity_and_alias_topology",
+         "computed_and_external_state"
+        ],
+        "created": [],
+        "removed": [],
+        "changed": [],
+        "equal": [],
+        "unobserved": [],
+        "inventory_gaps": [],
+        "omitted_counts": {}
+       }
+      },
+      "behavior_basis": "fe7d7363b17e9e3a3415c532284c0efbe37cf3e53ef30c51fbb4da0fc79e6f6e"
+     }
+    },
+    {
+     "id": "history:0:3",
+     "standing": "contradicted",
+     "kind": "behavior",
+     "witness": {
+      "obligation": {
+       "method": "color",
+       "args": [
+        "plate-2"
+       ],
+       "kwargs": {},
+       "source": {
+        "line": 10,
+        "text": "color(\"plate-2\") returns None"
+       },
+       "expect": {
+        "return": null
+       }
+      },
+      "observation": {
+       "id": "history:0:3",
+       "step": {
+        "method": "color",
+        "args": [
+         "plate-2"
+        ],
+        "kwargs": {},
+        "source": {
+         "line": 10,
+         "text": "color(\"plate-2\") returns None"
+        },
+        "expect": {
+         "return": null
+        }
+       },
+       "prefix_length": 4,
+       "method_position": {
+        "qualname": "EnamelProof.color",
+        "path": "/Users/rohanvinaik/tools/Uroboros/experiments/.sealed-contract-variation-20261130.60j2XoJF/measurements/92477dea88ff/second/live/f-20261130175649461803/bundle.capture/run/baseline/enamel.py",
+        "line": 8
+       },
+       "scalar_state": {
+        "before": {},
+        "after": {}
+       },
+       "observed": {
+        "raises": "NotImplementedError"
+       },
+       "status": "contradicted",
+       "receiver_change": {
+        "code": "receiver:compared",
+        "scope": "stored_attributes_builtin_values",
+        "comparison": "tagged_sha256",
+        "excluded": [
+         "identity_and_alias_topology",
+         "computed_and_external_state"
+        ],
+        "created": [],
+        "removed": [],
+        "changed": [],
+        "equal": [],
+        "unobserved": [],
+        "inventory_gaps": [],
+        "omitted_counts": {}
+       }
+      },
+      "behavior_basis": "fe7d7363b17e9e3a3415c532284c0efbe37cf3e53ef30c51fbb4da0fc79e6f6e"
+     }
+    },
+    {
+     "id": "probe:literal:71bfb1378fca51af0c537a24e4d2806964106f1a8054850407aa23f017687a20:init",
+     "standing": "unreached",
+     "kind": "prerequisite"
+    },
+    {
+     "id": "probe:literal:71bfb1378fca51af0c537a24e4d2806964106f1a8054850407aa23f017687a20:0",
+     "standing": "unreached",
+     "kind": "behavior"
+    },
+    {
+     "id": "probe:literal:20575690efb64801a9348c69ee742c8c7d7fd8e424b5a0f08d48366b959aa3d6:init",
+     "standing": "unreached",
+     "kind": "prerequisite"
+    },
+    {
+     "id": "probe:literal:20575690efb64801a9348c69ee742c8c7d7fd8e424b5a0f08d48366b959aa3d6:0",
+     "standing": "unreached",
+     "kind": "behavior"
+    },
+    {
+     "id": "probe:literal:20575690efb64801a9348c69ee742c8c7d7fd8e424b5a0f08d48366b959aa3d6:1",
+     "standing": "unreached",
+     "kind": "behavior"
+    },
+    {
+     "id": "probe:literal:8f11756aea79268ddd2d5c95f43addf04d8d1de1597783205c2a419b50f0a601:init",
+     "standing": "unreached",
+     "kind": "prerequisite"
+    },
+    {
+     "id": "probe:literal:8f11756aea79268ddd2d5c95f43addf04d8d1de1597783205c2a419b50f0a601:0",
+     "standing": "unreached",
+     "kind": "behavior"
+    },
+    {
+     "id": "probe:literal:8f11756aea79268ddd2d5c95f43addf04d8d1de1597783205c2a419b50f0a601:1",
+     "standing": "unreached",
+     "kind": "behavior"
+    },
+    {
+     "id": "probe:literal:8f11756aea79268ddd2d5c95f43addf04d8d1de1597783205c2a419b50f0a601:2",
+     "standing": "unreached",
+     "kind": "behavior"
+    },
+    {
+     "id": "probe:literal:2c58c9d3ceeb3b0209407adb6f09053ddd5e297c07d05d1506d417dc105e5897:init",
+     "standing": "unreached",
+     "kind": "prerequisite"
+    },
+    {
+     "id": "probe:literal:2c58c9d3ceeb3b0209407adb6f09053ddd5e297c07d05d1506d417dc105e5897:0",
+     "standing": "unreached",
+     "kind": "behavior"
+    },
+    {
+     "id": "probe:literal:2c58c9d3ceeb3b0209407adb6f09053ddd5e297c07d05d1506d417dc105e5897:1",
+     "standing": "unreached",
+     "kind": "behavior"
+    },
+    {
+     "id": "probe:literal:2c58c9d3ceeb3b0209407adb6f09053ddd5e297c07d05d1506d417dc105e5897:2",
+     "standing": "unreached",
+     "kind": "behavior"
+    },
+    {
+     "id": "probe:literal:2c58c9d3ceeb3b0209407adb6f09053ddd5e297c07d05d1506d417dc105e5897:3",
+     "standing": "unreached",
+     "kind": "behavior"
+    }
+   ],
+   "previous": null,
+   "public": {
+    "basis": "3306f94fdef0f1d27c0d587513789009638b9f201d9e4cd6533cb1d3ef45463d",
+    "behavior_basis": "fe7d7363b17e9e3a3415c532284c0efbe37cf3e53ef30c51fbb4da0fc79e6f6e",
+    "points": [
+     {
+      "key": "8c3d14596767771d3de43b8a90de383672790135a9cb43df05821994e28b700f",
+      "row": "history:0:init",
+      "standing": "passed"
+     },
+     {
+      "key": "355934212e08b83414b2ea9d59ec4e73e93ddc89f1c141d908fe87bb9201a8e7",
+      "row": "history:0:0",
+      "standing": "contradicted",
+      "outcome": {
+       "raises": "NotImplementedError"
+      },
+      "expected": {
+       "return": null
+      }
+     },
+     {
+      "key": "a338b81a793660232c69d8d8fe21bbf2bc3ca4cbf25eb95bd010cfaae9b6c1a6",
+      "row": "history:0:1",
+      "standing": "contradicted",
+      "outcome": {
+       "raises": "NotImplementedError"
+      },
+      "expected": {
+       "return": true
+      }
+     },
+     {
+      "key": "1fa53a33e1922c5b8e67858817d9b997bad87f7b88a3660ffdeabca8c9ae1b08",
+      "row": "history:0:2",
+      "standing": "contradicted",
+      "outcome": {
+       "raises": "NotImplementedError"
+      },
+      "expected": {
+       "return": "cobalt"
+      }
+     },
+     {
+      "key": "cf6a64a70ea4593a7877e6cdf4e294a3b3c609c1c6198e02843db97082883a83",
+      "row": "history:0:3",
+      "standing": "contradicted",
+      "outcome": {
+       "raises": "NotImplementedError"
+      },
+      "expected": {
+       "return": null
+      }
+     }
+    ]
+   },
+   "digest": "bc40244f8e9b0a538c6ffb9c1c9badc3a5e54781d4e8b34ed5a4d755f02afac1",
+   "behavioral_delta": {
+    "incumbent": null,
+    "candidate": "0f861a6575aedfeda744592110de41c193a41966f06c7f272debc56aecbbfd76",
+    "rivals": {}
+   }
+  }
+ },
+ "telemetry": {
+  "prompt_tokens": 1576,
+  "output_tokens": 61,
+  "eval_ms": 2102.8,
+  "total_ms": 5414.3,
+  "load_ms": 1325.4,
+  "done_reason": "stop",
+  "api": "ollama"
+ },
+ "counters": {
+  "wire_attempts": 1,
+  "incomplete_replies": 0,
+  "completed_replies": 1
+ },
+ "candidate": "ae1f69b8315fd87bf20ff5417829cce2bb8073e46f73038f8bc7dc363e8026bd",
+ "methods": [
+  "__init__",
+  "color"
+ ],
+ "repeated": false,
+ "transition": {
+  "baseline": "0f861a6575aedfeda744592110de41c193a41966f06c7f272debc56aecbbfd76",
+  "candidate": "ae1f69b8315fd87bf20ff5417829cce2bb8073e46f73038f8bc7dc363e8026bd",
+  "basis": "fe7d7363b17e9e3a3415c532284c0efbe37cf3e53ef30c51fbb4da0fc79e6f6e",
+  "candidate_basis": "fe7d7363b17e9e3a3415c532284c0efbe37cf3e53ef30c51fbb4da0fc79e6f6e",
+  "baseline_observation": "59ee1cd1e8632f17b8476e8be871a135cd782d53665ad4e0d6fa1e9f4ca670fc",
+  "candidate_observation": "66f3e96f2a720864903d5bc1c09f510e39ed41ec4ece78f4d281a4b70e9d0277",
+  "scope": [
+   "__init__",
+   "color"
+  ],
+  "gained": [
+   "history:0:0",
+   "history:0:3"
+  ],
+  "lost": [],
+  "changes": [
+   {
+    "id": "history:0:0",
+    "before": {
+     "id": "history:0:0",
+     "step": {
+      "method": "color",
+      "args": [
+       "plate-1"
+      ],
+      "kwargs": {},
+      "source": {
+       "line": 7,
+       "text": "color(\"plate-1\") returns None"
+      },
+      "expect": {
+       "return": null
+      }
+     },
+     "prefix_length": 1,
+     "method_position": {
+      "qualname": "EnamelProof.color",
+      "path": "/Users/rohanvinaik/tools/Uroboros/experiments/.sealed-contract-variation-20261130.60j2XoJF/measurements/92477dea88ff/second/live/f-20261130175649461803/bundle.capture/run/baseline/enamel.py",
+      "line": 8
+     },
+     "scalar_state": {
+      "before": {},
+      "after": {}
+     },
+     "observed": {
+      "raises": "NotImplementedError"
+     },
+     "status": "contradicted",
+     "receiver_change": {
+      "code": "receiver:compared",
+      "scope": "stored_attributes_builtin_values",
+      "comparison": "tagged_sha256",
+      "excluded": [
+       "identity_and_alias_topology",
+       "computed_and_external_state"
+      ],
+      "created": [],
+      "removed": [],
+      "changed": [],
+      "equal": [],
+      "unobserved": [],
+      "inventory_gaps": [],
+      "omitted_counts": {}
+     }
+    },
+    "after": {
+     "id": "history:0:0",
+     "step": {
+      "method": "color",
+      "args": [
+       "plate-1"
+      ],
+      "kwargs": {},
+      "source": {
+       "line": 7,
+       "text": "color(\"plate-1\") returns None"
+      },
+      "expect": {
+       "return": null
+      }
+     },
+     "prefix_length": 1,
+     "observed": {
+      "return": null
+     },
+     "status": "passed",
+     "receiver_change": {
+      "code": "receiver:compared",
+      "scope": "stored_attributes_builtin_values",
+      "comparison": "tagged_sha256",
+      "excluded": [
+       "identity_and_alias_topology",
+       "computed_and_external_state"
+      ],
+      "created": [],
+      "removed": [],
+      "changed": [],
+      "equal": [
+       "markings"
+      ],
+      "unobserved": [],
+      "inventory_gaps": [],
+      "omitted_counts": {}
+     }
+    }
+   },
+   {
+    "id": "history:0:3",
+    "before": {
+     "id": "history:0:3",
+     "step": {
+      "method": "color",
+      "args": [
+       "plate-2"
+      ],
+      "kwargs": {},
+      "source": {
+       "line": 10,
+       "text": "color(\"plate-2\") returns None"
+      },
+      "expect": {
+       "return": null
+      }
+     },
+     "prefix_length": 4,
+     "method_position": {
+      "qualname": "EnamelProof.color",
+      "path": "/Users/rohanvinaik/tools/Uroboros/experiments/.sealed-contract-variation-20261130.60j2XoJF/measurements/92477dea88ff/second/live/f-20261130175649461803/bundle.capture/run/baseline/enamel.py",
+      "line": 8
+     },
+     "scalar_state": {
+      "before": {},
+      "after": {}
+     },
+     "observed": {
+      "raises": "NotImplementedError"
+     },
+     "status": "contradicted",
+     "receiver_change": {
+      "code": "receiver:compared",
+      "scope": "stored_attributes_builtin_values",
+      "comparison": "tagged_sha256",
+      "excluded": [
+       "identity_and_alias_topology",
+       "computed_and_external_state"
+      ],
+      "created": [],
+      "removed": [],
+      "changed": [],
+      "equal": [],
+      "unobserved": [],
+      "inventory_gaps": [],
+      "omitted_counts": {}
+     }
+    },
+    "after": {
+     "id": "history:0:3",
+     "step": {
+      "method": "color",
+      "args": [
+       "plate-2"
+      ],
+      "kwargs": {},
+      "source": {
+       "line": 10,
+       "text": "color(\"plate-2\") returns None"
+      },
+      "expect": {
+       "return": null
+      }
+     },
+     "prefix_length": 4,
+     "observed": {
+      "return": null
+     },
+     "status": "passed",
+     "receiver_change": {
+      "code": "receiver:compared",
+      "scope": "stored_attributes_builtin_values",
+      "comparison": "tagged_sha256",
+      "excluded": [
+       "identity_and_alias_topology",
+       "computed_and_external_state"
+      ],
+      "created": [],
+      "removed": [],
+      "changed": [],
+      "equal": [
+       "markings"
+      ],
+      "unobserved": [],
+      "inventory_gaps": [],
+      "omitted_counts": {}
+     }
+    }
+   }
+  ],
+  "unavailable": [],
+  "test_inventory": {
+   "before": [],
+   "after": []
+  },
+  "code": "interface:probe_gain",
+  "next_action": "check_preservation"
+ },
+ "receiver_progress": {
+  "policy": "receiver_selection_progress/1",
+  "baseline": "0f861a6575aedfeda744592110de41c193a41966f06c7f272debc56aecbbfd76",
+  "candidate": "ae1f69b8315fd87bf20ff5417829cce2bb8073e46f73038f8bc7dc363e8026bd",
+  "behavior_basis": "fe7d7363b17e9e3a3415c532284c0efbe37cf3e53ef30c51fbb4da0fc79e6f6e",
+  "baseline_observation": "59ee1cd1e8632f17b8476e8be871a135cd782d53665ad4e0d6fa1e9f4ca670fc",
+  "candidate_observation": "66f3e96f2a720864903d5bc1c09f510e39ed41ec4ece78f4d281a4b70e9d0277",
+  "code": "receiver_progress:checked",
+  "progress": true,
+  "preserved": true,
+  "completed_prefix_losses": [],
+  "runnable_boundary_losses": [],
+  "standalone_test_losses": [],
+  "completed_prefix_gains": [
+   "history:0:0"
+  ],
+  "constructor_progress": [],
+  "standalone_test_gains": [],
+  "raw_gains_outside_complete_prefixes": [
+   "history:0:3"
+  ]
+ },
+ "semantic_decision": {
+  "code": "semantic_epoch:ready",
+  "action": "repair",
+  "epoch": {
+   "basis": "3306f94fdef0f1d27c0d587513789009638b9f201d9e4cd6533cb1d3ef45463d",
+   "incumbent": {
+    "source": "ae1f69b8315fd87bf20ff5417829cce2bb8073e46f73038f8bc7dc363e8026bd",
+    "observer": "39a32067d333da5a3c67efeb1519d56d559741183c400b46848e26e88a0254cc",
+    "rows": [
+     {
+      "id": "history:0:init",
+      "standing": "passed",
+      "kind": "prerequisite"
+     },
+     {
+      "id": "history:0:0",
+      "standing": "passed",
+      "kind": "behavior"
+     },
+     {
+      "id": "history:0:1",
+      "standing": "contradicted",
+      "kind": "behavior",
+      "witness": {
+       "obligation": {
+        "method": "mark",
+        "args": [
+         "plate-1",
+         "cobalt"
+        ],
+        "kwargs": {},
+        "source": {
+         "line": 8,
+         "text": "mark(\"plate-1\", \"cobalt\") returns True"
+        },
+        "expect": {
+         "return": true
+        }
+       },
+       "observation": {
+        "id": "history:0:1",
+        "step": {
+         "method": "mark",
+         "args": [
+          "plate-1",
+          "cobalt"
+         ],
+         "kwargs": {},
+         "source": {
+          "line": 8,
+          "text": "mark(\"plate-1\", \"cobalt\") returns True"
+         },
+         "expect": {
+          "return": true
+         }
+        },
+        "prefix_length": 2,
+        "observed": {
+         "raises": "NotImplementedError"
+        },
+        "status": "contradicted",
+        "receiver_change": {
+         "code": "receiver:compared",
+         "scope": "stored_attributes_builtin_values",
+         "comparison": "tagged_sha256",
+         "excluded": [
+          "identity_and_alias_topology",
+          "computed_and_external_state"
+         ],
+         "created": [],
+         "removed": [],
+         "changed": [],
+         "equal": [
+          "markings"
+         ],
+         "unobserved": [],
+         "inventory_gaps": [],
+         "omitted_counts": {}
+        }
+       },
+       "behavior_basis": "fe7d7363b17e9e3a3415c532284c0efbe37cf3e53ef30c51fbb4da0fc79e6f6e"
+      }
+     },
+     {
+      "id": "history:0:2",
+      "standing": "contradicted",
+      "kind": "behavior",
+      "witness": {
+       "obligation": {
+        "method": "color",
+        "args": [
+         "plate-1"
+        ],
+        "kwargs": {},
+        "source": {
+         "line": 9,
+         "text": "color(\"plate-1\") returns \"cobalt\""
+        },
+        "expect": {
+         "return": "cobalt"
+        }
+       },
+       "observation": {
+        "id": "history:0:2",
+        "step": {
+         "method": "color",
+         "args": [
+          "plate-1"
+         ],
+         "kwargs": {},
+         "source": {
+          "line": 9,
+          "text": "color(\"plate-1\") returns \"cobalt\""
+         },
+         "expect": {
+          "return": "cobalt"
+         }
+        },
+        "prefix_length": 3,
+        "observed": {
+         "return": null
+        },
+        "status": "contradicted",
+        "receiver_change": {
+         "code": "receiver:compared",
+         "scope": "stored_attributes_builtin_values",
+         "comparison": "tagged_sha256",
+         "excluded": [
+          "identity_and_alias_topology",
+          "computed_and_external_state"
+         ],
+         "created": [],
+         "removed": [],
+         "changed": [],
+         "equal": [
+          "markings"
+         ],
+         "unobserved": [],
+         "inventory_gaps": [],
+         "omitted_counts": {}
+        }
+       },
+       "behavior_basis": "fe7d7363b17e9e3a3415c532284c0efbe37cf3e53ef30c51fbb4da0fc79e6f6e"
+      }
+     },
+     {
+      "id": "history:0:3",
+      "standing": "passed",
+      "kind": "behavior"
+     },
+     {
+      "id": "probe:literal:71bfb1378fca51af0c537a24e4d2806964106f1a8054850407aa23f017687a20:init",
+      "standing": "unreached",
+      "kind": "prerequisite"
+     },
+     {
+      "id": "probe:literal:71bfb1378fca51af0c537a24e4d2806964106f1a8054850407aa23f017687a20:0",
+      "standing": "unreached",
+      "kind": "behavior"
+     },
+     {
+      "id": "probe:literal:20575690efb64801a9348c69ee742c8c7d7fd8e424b5a0f08d48366b959aa3d6:init",
+      "standing": "unreached",
+      "kind": "prerequisite"
+     },
+     {
+      "id": "probe:literal:20575690efb64801a9348c69ee742c8c7d7fd8e424b5a0f08d48366b959aa3d6:0",
+      "standing": "unreached",
+      "kind": "behavior"
+     },
+     {
+      "id": "probe:literal:20575690efb64801a9348c69ee742c8c7d7fd8e424b5a0f08d48366b959aa3d6:1",
+      "standing": "unreached",
+      "kind": "behavior"
+     },
+     {
+      "id": "probe:literal:8f11756aea79268ddd2d5c95f43addf04d8d1de1597783205c2a419b50f0a601:init",
+      "standing": "unreached",
+      "kind": "prerequisite"
+     },
+     {
+      "id": "probe:literal:8f11756aea79268ddd2d5c95f43addf04d8d1de1597783205c2a419b50f0a601:0",
+      "standing": "unreached",
+      "kind": "behavior"
+     },
+     {
+      "id": "probe:literal:8f11756aea79268ddd2d5c95f43addf04d8d1de1597783205c2a419b50f0a601:1",
+      "standing": "unreached",
+      "kind": "behavior"
+     },
+     {
+      "id": "probe:literal:8f11756aea79268ddd2d5c95f43addf04d8d1de1597783205c2a419b50f0a601:2",
+      "standing": "unreached",
+      "kind": "behavior"
+     },
+     {
+      "id": "probe:literal:2c58c9d3ceeb3b0209407adb6f09053ddd5e297c07d05d1506d417dc105e5897:init",
+      "standing": "unreached",
+      "kind": "prerequisite"
+     },
+     {
+      "id": "probe:literal:2c58c9d3ceeb3b0209407adb6f09053ddd5e297c07d05d1506d417dc105e5897:0",
+      "standing": "unreached",
+      "kind": "behavior"
+     },
+     {
+      "id": "probe:literal:2c58c9d3ceeb3b0209407adb6f09053ddd5e297c07d05d1506d417dc105e5897:1",
+      "standing": "unreached",
+      "kind": "behavior"
+     },
+     {
+      "id": "probe:literal:2c58c9d3ceeb3b0209407adb6f09053ddd5e297c07d05d1506d417dc105e5897:2",
+      "standing": "unreached",
+      "kind": "behavior"
+     },
+     {
+      "id": "probe:literal:2c58c9d3ceeb3b0209407adb6f09053ddd5e297c07d05d1506d417dc105e5897:3",
+      "standing": "unreached",
+      "kind": "behavior"
+     }
+    ],
+    "public": {
+     "basis": "3306f94fdef0f1d27c0d587513789009638b9f201d9e4cd6533cb1d3ef45463d",
+     "behavior_basis": "fe7d7363b17e9e3a3415c532284c0efbe37cf3e53ef30c51fbb4da0fc79e6f6e",
+     "points": [
+      {
+       "key": "8c3d14596767771d3de43b8a90de383672790135a9cb43df05821994e28b700f",
+       "row": "history:0:init",
+       "standing": "passed"
+      },
+      {
+       "key": "355934212e08b83414b2ea9d59ec4e73e93ddc89f1c141d908fe87bb9201a8e7",
+       "row": "history:0:0",
+       "standing": "passed",
+       "outcome": {
+        "return": null
+       },
+       "expected": {
+        "return": null
+       }
+      },
+      {
+       "key": "a338b81a793660232c69d8d8fe21bbf2bc3ca4cbf25eb95bd010cfaae9b6c1a6",
+       "row": "history:0:1",
+       "standing": "contradicted",
+       "outcome": {
+        "raises": "NotImplementedError"
+       },
+       "expected": {
+        "return": true
+       }
+      },
+      {
+       "key": "1fa53a33e1922c5b8e67858817d9b997bad87f7b88a3660ffdeabca8c9ae1b08",
+       "row": "history:0:2",
+       "standing": "contradicted",
+       "outcome": {
+        "return": null
+       },
+       "expected": {
+        "return": "cobalt"
+       }
+      },
+      {
+       "key": "cf6a64a70ea4593a7877e6cdf4e294a3b3c609c1c6198e02843db97082883a83",
+       "row": "history:0:3",
+       "standing": "passed",
+       "outcome": {
+        "return": null
+       },
+       "expected": {
+        "return": null
+       }
+      }
+     ]
+    }
+   },
+   "asked": [],
+   "history": [
+    {
+     "gained": [],
+     "lost": [],
+     "blocked": [
+      "probe:literal:71bfb1378fca51af0c537a24e4d2806964106f1a8054850407aa23f017687a20:init",
+      "probe:literal:71bfb1378fca51af0c537a24e4d2806964106f1a8054850407aa23f017687a20:0",
+      "probe:literal:20575690efb64801a9348c69ee742c8c7d7fd8e424b5a0f08d48366b959aa3d6:init",
+      "probe:literal:20575690efb64801a9348c69ee742c8c7d7fd8e424b5a0f08d48366b959aa3d6:0",
+      "probe:literal:20575690efb64801a9348c69ee742c8c7d7fd8e424b5a0f08d48366b959aa3d6:1",
+      "probe:literal:8f11756aea79268ddd2d5c95f43addf04d8d1de1597783205c2a419b50f0a601:init",
+      "probe:literal:8f11756aea79268ddd2d5c95f43addf04d8d1de1597783205c2a419b50f0a601:0",
+      "probe:literal:8f11756aea79268ddd2d5c95f43addf04d8d1de1597783205c2a419b50f0a601:1",
+      "probe:literal:8f11756aea79268ddd2d5c95f43addf04d8d1de1597783205c2a419b50f0a601:2",
+      "probe:literal:2c58c9d3ceeb3b0209407adb6f09053ddd5e297c07d05d1506d417dc105e5897:init",
+      "probe:literal:2c58c9d3ceeb3b0209407adb6f09053ddd5e297c07d05d1506d417dc105e5897:0",
+      "probe:literal:2c58c9d3ceeb3b0209407adb6f09053ddd5e297c07d05d1506d417dc105e5897:1",
+      "probe:literal:2c58c9d3ceeb3b0209407adb6f09053ddd5e297c07d05d1506d417dc105e5897:2",
+      "probe:literal:2c58c9d3ceeb3b0209407adb6f09053ddd5e297c07d05d1506d417dc105e5897:3"
+     ],
+     "unavailable": [],
+     "newly_reachable": [],
+     "newly_measured": [],
+     "protected": [],
+     "unverified_protected": [],
+     "changes": [],
+     "action": "repair",
+     "reason": "contradicted_behavior",
+     "obligations": [
+      "history:0:0",
+      "history:0:1",
+      "history:0:2",
+      "history:0:3"
+     ],
+     "basis": "3306f94fdef0f1d27c0d587513789009638b9f201d9e4cd6533cb1d3ef45463d",
+     "scope": [
+      "history:0:init",
+      "history:0:0",
+      "history:0:1",
+      "history:0:2",
+      "history:0:3",
+      "probe:literal:71bfb1378fca51af0c537a24e4d2806964106f1a8054850407aa23f017687a20:init",
+      "probe:literal:71bfb1378fca51af0c537a24e4d2806964106f1a8054850407aa23f017687a20:0",
+      "probe:literal:20575690efb64801a9348c69ee742c8c7d7fd8e424b5a0f08d48366b959aa3d6:init",
+      "probe:literal:20575690efb64801a9348c69ee742c8c7d7fd8e424b5a0f08d48366b959aa3d6:0",
+      "probe:literal:20575690efb64801a9348c69ee742c8c7d7fd8e424b5a0f08d48366b959aa3d6:1",
+      "probe:literal:8f11756aea79268ddd2d5c95f43addf04d8d1de1597783205c2a419b50f0a601:init",
+      "probe:literal:8f11756aea79268ddd2d5c95f43addf04d8d1de1597783205c2a419b50f0a601:0",
+      "probe:literal:8f11756aea79268ddd2d5c95f43addf04d8d1de1597783205c2a419b50f0a601:1",
+      "probe:literal:8f11756aea79268ddd2d5c95f43addf04d8d1de1597783205c2a419b50f0a601:2",
+      "probe:literal:2c58c9d3ceeb3b0209407adb6f09053ddd5e297c07d05d1506d417dc105e5897:init",
+      "probe:literal:2c58c9d3ceeb3b0209407adb6f09053ddd5e297c07d05d1506d417dc105e5897:0",
+      "probe:literal:2c58c9d3ceeb3b0209407adb6f09053ddd5e297c07d05d1506d417dc105e5897:1",
+      "probe:literal:2c58c9d3ceeb3b0209407adb6f09053ddd5e297c07d05d1506d417dc105e5897:2",
+      "probe:literal:2c58c9d3ceeb3b0209407adb6f09053ddd5e297c07d05d1506d417dc105e5897:3"
+     ],
+     "source": "0f861a6575aedfeda744592110de41c193a41966f06c7f272debc56aecbbfd76",
+     "observer": "39a32067d333da5a3c67efeb1519d56d559741183c400b46848e26e88a0254cc",
+     "incumbent": null,
+     "candidate": "0f861a6575aedfeda744592110de41c193a41966f06c7f272debc56aecbbfd76",
+     "adopted": "0f861a6575aedfeda744592110de41c193a41966f06c7f272debc56aecbbfd76",
+     "incumbent_observation": null,
+     "candidate_observation": "fbb2a5bc6a7bab24eb82d39a409e4be7523957c33fb9a0507f25c81eaf660b5e",
+     "adopted_observation": "fbb2a5bc6a7bab24eb82d39a409e4be7523957c33fb9a0507f25c81eaf660b5e",
+     "rows": [
+      {
+       "id": "history:0:init",
+       "standing": "passed",
+       "kind": "prerequisite"
+      },
+      {
+       "id": "history:0:0",
+       "standing": "contradicted",
+       "kind": "behavior",
+       "witness": {
+        "obligation": {
+         "method": "color",
+         "args": [
+          "plate-1"
+         ],
+         "kwargs": {},
+         "source": {
+          "line": 7,
+          "text": "color(\"plate-1\") returns None"
+         },
+         "expect": {
+          "return": null
+         }
+        },
+        "observation": {
+         "id": "history:0:0",
+         "step": {
+          "method": "color",
+          "args": [
+           "plate-1"
+          ],
+          "kwargs": {},
+          "source": {
+           "line": 7,
+           "text": "color(\"plate-1\") returns None"
+          },
+          "expect": {
+           "return": null
+          }
+         },
+         "prefix_length": 1,
+         "method_position": {
+          "qualname": "EnamelProof.color",
+          "path": "/Users/rohanvinaik/tools/Uroboros/experiments/.sealed-contract-variation-20261130.60j2XoJF/measurements/92477dea88ff/second/live/f-20261130175649461803/bundle.capture/run/baseline/enamel.py",
+          "line": 8
+         },
+         "scalar_state": {
+          "before": {},
+          "after": {}
+         },
+         "observed": {
+          "raises": "NotImplementedError"
+         },
+         "status": "contradicted",
+         "receiver_change": {
+          "code": "receiver:compared",
+          "scope": "stored_attributes_builtin_values",
+          "comparison": "tagged_sha256",
+          "excluded": [
+           "identity_and_alias_topology",
+           "computed_and_external_state"
+          ],
+          "created": [],
+          "removed": [],
+          "changed": [],
+          "equal": [],
+          "unobserved": [],
+          "inventory_gaps": [],
+          "omitted_counts": {}
+         }
+        },
+        "behavior_basis": "fe7d7363b17e9e3a3415c532284c0efbe37cf3e53ef30c51fbb4da0fc79e6f6e"
+       }
+      },
+      {
+       "id": "history:0:1",
+       "standing": "contradicted",
+       "kind": "behavior",
+       "witness": {
+        "obligation": {
+         "method": "mark",
+         "args": [
+          "plate-1",
+          "cobalt"
+         ],
+         "kwargs": {},
+         "source": {
+          "line": 8,
+          "text": "mark(\"plate-1\", \"cobalt\") returns True"
+         },
+         "expect": {
+          "return": true
+         }
+        },
+        "observation": {
+         "id": "history:0:1",
+         "step": {
+          "method": "mark",
+          "args": [
+           "plate-1",
+           "cobalt"
+          ],
+          "kwargs": {},
+          "source": {
+           "line": 8,
+           "text": "mark(\"plate-1\", \"cobalt\") returns True"
+          },
+          "expect": {
+           "return": true
+          }
+         },
+         "prefix_length": 2,
+         "method_position": {
+          "qualname": "EnamelProof.mark",
+          "path": "/Users/rohanvinaik/tools/Uroboros/experiments/.sealed-contract-variation-20261130.60j2XoJF/measurements/92477dea88ff/second/live/f-20261130175649461803/bundle.capture/run/baseline/enamel.py",
+          "line": 5
+         },
+         "scalar_state": {
+          "before": {},
+          "after": {}
+         },
+         "observed": {
+          "raises": "NotImplementedError"
+         },
+         "status": "contradicted",
+         "receiver_change": {
+          "code": "receiver:compared",
+          "scope": "stored_attributes_builtin_values",
+          "comparison": "tagged_sha256",
+          "excluded": [
+           "identity_and_alias_topology",
+           "computed_and_external_state"
+          ],
+          "created": [],
+          "removed": [],
+          "changed": [],
+          "equal": [],
+          "unobserved": [],
+          "inventory_gaps": [],
+          "omitted_counts": {}
+         }
+        },
+        "behavior_basis": "fe7d7363b17e9e3a3415c532284c0efbe37cf3e53ef30c51fbb4da0fc79e6f6e"
+       }
+      },
+      {
+       "id": "history:0:2",
+       "standing": "contradicted",
+       "kind": "behavior",
+       "witness": {
+        "obligation": {
+         "method": "color",
+         "args": [
+          "plate-1"
+         ],
+         "kwargs": {},
+         "source": {
+          "line": 9,
+          "text": "color(\"plate-1\") returns \"cobalt\""
+         },
+         "expect": {
+          "return": "cobalt"
+         }
+        },
+        "observation": {
+         "id": "history:0:2",
+         "step": {
+          "method": "color",
+          "args": [
+           "plate-1"
+          ],
+          "kwargs": {},
+          "source": {
+           "line": 9,
+           "text": "color(\"plate-1\") returns \"cobalt\""
+          },
+          "expect": {
+           "return": "cobalt"
+          }
+         },
+         "prefix_length": 3,
+         "method_position": {
+          "qualname": "EnamelProof.color",
+          "path": "/Users/rohanvinaik/tools/Uroboros/experiments/.sealed-contract-variation-20261130.60j2XoJF/measurements/92477dea88ff/second/live/f-20261130175649461803/bundle.capture/run/baseline/enamel.py",
+          "line": 8
+         },
+         "scalar_state": {
+          "before": {},
+          "after": {}
+         },
+         "observed": {
+          "raises": "NotImplementedError"
+         },
+         "status": "contradicted",
+         "receiver_change": {
+          "code": "receiver:compared",
+          "scope": "stored_attributes_builtin_values",
+          "comparison": "tagged_sha256",
+          "excluded": [
+           "identity_and_alias_topology",
+           "computed_and_external_state"
+          ],
+          "created": [],
+          "removed": [],
+          "changed": [],
+          "equal": [],
+          "unobserved": [],
+          "inventory_gaps": [],
+          "omitted_counts": {}
+         }
+        },
+        "behavior_basis": "fe7d7363b17e9e3a3415c532284c0efbe37cf3e53ef30c51fbb4da0fc79e6f6e"
+       }
+      },
+      {
+       "id": "history:0:3",
+       "standing": "contradicted",
+       "kind": "behavior",
+       "witness": {
+        "obligation": {
+         "method": "color",
+         "args": [
+          "plate-2"
+         ],
+         "kwargs": {},
+         "source": {
+          "line": 10,
+          "text": "color(\"plate-2\") returns None"
+         },
+         "expect": {
+          "return": null
+         }
+        },
+        "observation": {
+         "id": "history:0:3",
+         "step": {
+          "method": "color",
+          "args": [
+           "plate-2"
+          ],
+          "kwargs": {},
+          "source": {
+           "line": 10,
+           "text": "color(\"plate-2\") returns None"
+          },
+          "expect": {
+           "return": null
+          }
+         },
+         "prefix_length": 4,
+         "method_position": {
+          "qualname": "EnamelProof.color",
+          "path": "/Users/rohanvinaik/tools/Uroboros/experiments/.sealed-contract-variation-20261130.60j2XoJF/measurements/92477dea88ff/second/live/f-20261130175649461803/bundle.capture/run/baseline/enamel.py",
+          "line": 8
+         },
+         "scalar_state": {
+          "before": {},
+          "after": {}
+         },
+         "observed": {
+          "raises": "NotImplementedError"
+         },
+         "status": "contradicted",
+         "receiver_change": {
+          "code": "receiver:compared",
+          "scope": "stored_attributes_builtin_values",
+          "comparison": "tagged_sha256",
+          "excluded": [
+           "identity_and_alias_topology",
+           "computed_and_external_state"
+          ],
+          "created": [],
+          "removed": [],
+          "changed": [],
+          "equal": [],
+          "unobserved": [],
+          "inventory_gaps": [],
+          "omitted_counts": {}
+         }
+        },
+        "behavior_basis": "fe7d7363b17e9e3a3415c532284c0efbe37cf3e53ef30c51fbb4da0fc79e6f6e"
+       }
+      },
+      {
+       "id": "probe:literal:71bfb1378fca51af0c537a24e4d2806964106f1a8054850407aa23f017687a20:init",
+       "standing": "unreached",
+       "kind": "prerequisite"
+      },
+      {
+       "id": "probe:literal:71bfb1378fca51af0c537a24e4d2806964106f1a8054850407aa23f017687a20:0",
+       "standing": "unreached",
+       "kind": "behavior"
+      },
+      {
+       "id": "probe:literal:20575690efb64801a9348c69ee742c8c7d7fd8e424b5a0f08d48366b959aa3d6:init",
+       "standing": "unreached",
+       "kind": "prerequisite"
+      },
+      {
+       "id": "probe:literal:20575690efb64801a9348c69ee742c8c7d7fd8e424b5a0f08d48366b959aa3d6:0",
+       "standing": "unreached",
+       "kind": "behavior"
+      },
+      {
+       "id": "probe:literal:20575690efb64801a9348c69ee742c8c7d7fd8e424b5a0f08d48366b959aa3d6:1",
+       "standing": "unreached",
+       "kind": "behavior"
+      },
+      {
+       "id": "probe:literal:8f11756aea79268ddd2d5c95f43addf04d8d1de1597783205c2a419b50f0a601:init",
+       "standing": "unreached",
+       "kind": "prerequisite"
+      },
+      {
+       "id": "probe:literal:8f11756aea79268ddd2d5c95f43addf04d8d1de1597783205c2a419b50f0a601:0",
+       "standing": "unreached",
+       "kind": "behavior"
+      },
+      {
+       "id": "probe:literal:8f11756aea79268ddd2d5c95f43addf04d8d1de1597783205c2a419b50f0a601:1",
+       "standing": "unreached",
+       "kind": "behavior"
+      },
+      {
+       "id": "probe:literal:8f11756aea79268ddd2d5c95f43addf04d8d1de1597783205c2a419b50f0a601:2",
+       "standing": "unreached",
+       "kind": "behavior"
+      },
+      {
+       "id": "probe:literal:2c58c9d3ceeb3b0209407adb6f09053ddd5e297c07d05d1506d417dc105e5897:init",
+       "standing": "unreached",
+       "kind": "prerequisite"
+      },
+      {
+       "id": "probe:literal:2c58c9d3ceeb3b0209407adb6f09053ddd5e297c07d05d1506d417dc105e5897:0",
+       "standing": "unreached",
+       "kind": "behavior"
+      },
+      {
+       "id": "probe:literal:2c58c9d3ceeb3b0209407adb6f09053ddd5e297c07d05d1506d417dc105e5897:1",
+       "standing": "unreached",
+       "kind": "behavior"
+      },
+      {
+       "id": "probe:literal:2c58c9d3ceeb3b0209407adb6f09053ddd5e297c07d05d1506d417dc105e5897:2",
+       "standing": "unreached",
+       "kind": "behavior"
+      },
+      {
+       "id": "probe:literal:2c58c9d3ceeb3b0209407adb6f09053ddd5e297c07d05d1506d417dc105e5897:3",
+       "standing": "unreached",
+       "kind": "behavior"
+      }
+     ],
+     "previous": null,
+     "public": {
+      "basis": "3306f94fdef0f1d27c0d587513789009638b9f201d9e4cd6533cb1d3ef45463d",
+      "behavior_basis": "fe7d7363b17e9e3a3415c532284c0efbe37cf3e53ef30c51fbb4da0fc79e6f6e",
+      "points": [
+       {
+        "key": "8c3d14596767771d3de43b8a90de383672790135a9cb43df05821994e28b700f",
+        "row": "history:0:init",
+        "standing": "passed"
+       },
+       {
+        "key": "355934212e08b83414b2ea9d59ec4e73e93ddc89f1c141d908fe87bb9201a8e7",
+        "row": "history:0:0",
+        "standing": "contradicted",
+        "outcome": {
+         "raises": "NotImplementedError"
+        },
+        "expected": {
+         "return": null
+        }
+       },
+       {
+        "key": "a338b81a793660232c69d8d8fe21bbf2bc3ca4cbf25eb95bd010cfaae9b6c1a6",
+        "row": "history:0:1",
+        "standing": "contradicted",
+        "outcome": {
+         "raises": "NotImplementedError"
+        },
+        "expected": {
+         "return": true
+        }
+       },
+       {
+        "key": "1fa53a33e1922c5b8e67858817d9b997bad87f7b88a3660ffdeabca8c9ae1b08",
+        "row": "history:0:2",
+        "standing": "contradicted",
+        "outcome": {
+         "raises": "NotImplementedError"
+        },
+        "expected": {
+         "return": "cobalt"
+        }
+       },
+       {
+        "key": "cf6a64a70ea4593a7877e6cdf4e294a3b3c609c1c6198e02843db97082883a83",
+        "row": "history:0:3",
+        "standing": "contradicted",
+        "outcome": {
+         "raises": "NotImplementedError"
+        },
+        "expected": {
+         "return": null
+        }
+       }
+      ]
+     },
+     "digest": "bc40244f8e9b0a538c6ffb9c1c9badc3a5e54781d4e8b34ed5a4d755f02afac1"
+    },
+    {
+     "gained": [
+      "history:0:0",
+      "history:0:3"
+     ],
+     "lost": [],
+     "blocked": [
+      "probe:literal:71bfb1378fca51af0c537a24e4d2806964106f1a8054850407aa23f017687a20:init",
+      "probe:literal:71bfb1378fca51af0c537a24e4d2806964106f1a8054850407aa23f017687a20:0",
+      "probe:literal:20575690efb64801a9348c69ee742c8c7d7fd8e424b5a0f08d48366b959aa3d6:init",
+      "probe:literal:20575690efb64801a9348c69ee742c8c7d7fd8e424b5a0f08d48366b959aa3d6:0",
+      "probe:literal:20575690efb64801a9348c69ee742c8c7d7fd8e424b5a0f08d48366b959aa3d6:1",
+      "probe:literal:8f11756aea79268ddd2d5c95f43addf04d8d1de1597783205c2a419b50f0a601:init",
+      "probe:literal:8f11756aea79268ddd2d5c95f43addf04d8d1de1597783205c2a419b50f0a601:0",
+      "probe:literal:8f11756aea79268ddd2d5c95f43addf04d8d1de1597783205c2a419b50f0a601:1",
+      "probe:literal:8f11756aea79268ddd2d5c95f43addf04d8d1de1597783205c2a419b50f0a601:2",
+      "probe:literal:2c58c9d3ceeb3b0209407adb6f09053ddd5e297c07d05d1506d417dc105e5897:init",
+      "probe:literal:2c58c9d3ceeb3b0209407adb6f09053ddd5e297c07d05d1506d417dc105e5897:0",
+      "probe:literal:2c58c9d3ceeb3b0209407adb6f09053ddd5e297c07d05d1506d417dc105e5897:1",
+      "probe:literal:2c58c9d3ceeb3b0209407adb6f09053ddd5e297c07d05d1506d417dc105e5897:2",
+      "probe:literal:2c58c9d3ceeb3b0209407adb6f09053ddd5e297c07d05d1506d417dc105e5897:3"
+     ],
+     "unavailable": [],
+     "newly_reachable": [],
+     "newly_measured": [],
+     "protected": [
+      "history:0:init"
+     ],
+     "unverified_protected": [],
+     "changes": [
+      {
+       "id": "history:0:0",
+       "before": {
+        "id": "history:0:0",
+        "standing": "contradicted",
+        "kind": "behavior",
+        "witness": {
+         "obligation": {
+          "method": "color",
+          "args": [
+           "plate-1"
+          ],
+          "kwargs": {},
+          "source": {
+           "line": 7,
+           "text": "color(\"plate-1\") returns None"
+          },
+          "expect": {
+           "return": null
+          }
+         },
+         "observation": {
+          "id": "history:0:0",
+          "step": {
+           "method": "color",
+           "args": [
+            "plate-1"
+           ],
+           "kwargs": {},
+           "source": {
+            "line": 7,
+            "text": "color(\"plate-1\") returns None"
+           },
+           "expect": {
+            "return": null
+           }
+          },
+          "prefix_length": 1,
+          "method_position": {
+           "qualname": "EnamelProof.color",
+           "path": "/Users/rohanvinaik/tools/Uroboros/experiments/.sealed-contract-variation-20261130.60j2XoJF/measurements/92477dea88ff/second/live/f-20261130175649461803/bundle.capture/run/baseline/enamel.py",
+           "line": 8
+          },
+          "scalar_state": {
+           "before": {},
+           "after": {}
+          },
+          "observed": {
+           "raises": "NotImplementedError"
+          },
+          "status": "contradicted",
+          "receiver_change": {
+           "code": "receiver:compared",
+           "scope": "stored_attributes_builtin_values",
+           "comparison": "tagged_sha256",
+           "excluded": [
+            "identity_and_alias_topology",
+            "computed_and_external_state"
+           ],
+           "created": [],
+           "removed": [],
+           "changed": [],
+           "equal": [],
+           "unobserved": [],
+           "inventory_gaps": [],
+           "omitted_counts": {}
+          }
+         },
+         "behavior_basis": "fe7d7363b17e9e3a3415c532284c0efbe37cf3e53ef30c51fbb4da0fc79e6f6e"
+        }
+       },
+       "after": {
+        "id": "history:0:0",
+        "standing": "passed",
+        "kind": "behavior"
+       }
+      },
+      {
+       "id": "history:0:3",
+       "before": {
+        "id": "history:0:3",
+        "standing": "contradicted",
+        "kind": "behavior",
+        "witness": {
+         "obligation": {
+          "method": "color",
+          "args": [
+           "plate-2"
+          ],
+          "kwargs": {},
+          "source": {
+           "line": 10,
+           "text": "color(\"plate-2\") returns None"
+          },
+          "expect": {
+           "return": null
+          }
+         },
+         "observation": {
+          "id": "history:0:3",
+          "step": {
+           "method": "color",
+           "args": [
+            "plate-2"
+           ],
+           "kwargs": {},
+           "source": {
+            "line": 10,
+            "text": "color(\"plate-2\") returns None"
+           },
+           "expect": {
+            "return": null
+           }
+          },
+          "prefix_length": 4,
+          "method_position": {
+           "qualname": "EnamelProof.color",
+           "path": "/Users/rohanvinaik/tools/Uroboros/experiments/.sealed-contract-variation-20261130.60j2XoJF/measurements/92477dea88ff/second/live/f-20261130175649461803/bundle.capture/run/baseline/enamel.py",
+           "line": 8
+          },
+          "scalar_state": {
+           "before": {},
+           "after": {}
+          },
+          "observed": {
+           "raises": "NotImplementedError"
+          },
+          "status": "contradicted",
+          "receiver_change": {
+           "code": "receiver:compared",
+           "scope": "stored_attributes_builtin_values",
+           "comparison": "tagged_sha256",
+           "excluded": [
+            "identity_and_alias_topology",
+            "computed_and_external_state"
+           ],
+           "created": [],
+           "removed": [],
+           "changed": [],
+           "equal": [],
+           "unobserved": [],
+           "inventory_gaps": [],
+           "omitted_counts": {}
+          }
+         },
+         "behavior_basis": "fe7d7363b17e9e3a3415c532284c0efbe37cf3e53ef30c51fbb4da0fc79e6f6e"
+        }
+       },
+       "after": {
+        "id": "history:0:3",
+        "standing": "passed",
+        "kind": "behavior"
+       }
+      }
+     ],
+     "action": "repair",
+     "reason": "contradicted_behavior",
+     "obligations": [
+      "history:0:1",
+      "history:0:2"
+     ],
+     "basis": "3306f94fdef0f1d27c0d587513789009638b9f201d9e4cd6533cb1d3ef45463d",
+     "scope": [
+      "history:0:init",
+      "history:0:0",
+      "history:0:1",
+      "history:0:2",
+      "history:0:3",
+      "probe:literal:71bfb1378fca51af0c537a24e4d2806964106f1a8054850407aa23f017687a20:init",
+      "probe:literal:71bfb1378fca51af0c537a24e4d2806964106f1a8054850407aa23f017687a20:0",
+      "probe:literal:20575690efb64801a9348c69ee742c8c7d7fd8e424b5a0f08d48366b959aa3d6:init",
+      "probe:literal:20575690efb64801a9348c69ee742c8c7d7fd8e424b5a0f08d48366b959aa3d6:0",
+      "probe:literal:20575690efb64801a9348c69ee742c8c7d7fd8e424b5a0f08d48366b959aa3d6:1",
+      "probe:literal:8f11756aea79268ddd2d5c95f43addf04d8d1de1597783205c2a419b50f0a601:init",
+      "probe:literal:8f11756aea79268ddd2d5c95f43addf04d8d1de1597783205c2a419b50f0a601:0",
+      "probe:literal:8f11756aea79268ddd2d5c95f43addf04d8d1de1597783205c2a419b50f0a601:1",
+      "probe:literal:8f11756aea79268ddd2d5c95f43addf04d8d1de1597783205c2a419b50f0a601:2",
+      "probe:literal:2c58c9d3ceeb3b0209407adb6f09053ddd5e297c07d05d1506d417dc105e5897:init",
+      "probe:literal:2c58c9d3ceeb3b0209407adb6f09053ddd5e297c07d05d1506d417dc105e5897:0",
+      "probe:literal:2c58c9d3ceeb3b0209407adb6f09053ddd5e297c07d05d1506d417dc105e5897:1",
+      "probe:literal:2c58c9d3ceeb3b0209407adb6f09053ddd5e297c07d05d1506d417dc105e5897:2",
+      "probe:literal:2c58c9d3ceeb3b0209407adb6f09053ddd5e297c07d05d1506d417dc105e5897:3"
+     ],
+     "source": "ae1f69b8315fd87bf20ff5417829cce2bb8073e46f73038f8bc7dc363e8026bd",
+     "observer": "39a32067d333da5a3c67efeb1519d56d559741183c400b46848e26e88a0254cc",
+     "incumbent": "0f861a6575aedfeda744592110de41c193a41966f06c7f272debc56aecbbfd76",
+     "candidate": "ae1f69b8315fd87bf20ff5417829cce2bb8073e46f73038f8bc7dc363e8026bd",
+     "adopted": "ae1f69b8315fd87bf20ff5417829cce2bb8073e46f73038f8bc7dc363e8026bd",
+     "incumbent_observation": "fbb2a5bc6a7bab24eb82d39a409e4be7523957c33fb9a0507f25c81eaf660b5e",
+     "candidate_observation": "5e16558e4842c672172652694bcb353418d76eeece33fcb92d25f4d2c8aca35d",
+     "adopted_observation": "5e16558e4842c672172652694bcb353418d76eeece33fcb92d25f4d2c8aca35d",
+     "rows": [
+      {
+       "id": "history:0:init",
+       "standing": "passed",
+       "kind": "prerequisite"
+      },
+      {
+       "id": "history:0:0",
+       "standing": "passed",
+       "kind": "behavior"
+      },
+      {
+       "id": "history:0:1",
+       "standing": "contradicted",
+       "kind": "behavior",
+       "witness": {
+        "obligation": {
+         "method": "mark",
+         "args": [
+          "plate-1",
+          "cobalt"
+         ],
+         "kwargs": {},
+         "source": {
+          "line": 8,
+          "text": "mark(\"plate-1\", \"cobalt\") returns True"
+         },
+         "expect": {
+          "return": true
+         }
+        },
+        "observation": {
+         "id": "history:0:1",
+         "step": {
+          "method": "mark",
+          "args": [
+           "plate-1",
+           "cobalt"
+          ],
+          "kwargs": {},
+          "source": {
+           "line": 8,
+           "text": "mark(\"plate-1\", \"cobalt\") returns True"
+          },
+          "expect": {
+           "return": true
+          }
+         },
+         "prefix_length": 2,
+         "observed": {
+          "raises": "NotImplementedError"
+         },
+         "status": "contradicted",
+         "receiver_change": {
+          "code": "receiver:compared",
+          "scope": "stored_attributes_builtin_values",
+          "comparison": "tagged_sha256",
+          "excluded": [
+           "identity_and_alias_topology",
+           "computed_and_external_state"
+          ],
+          "created": [],
+          "removed": [],
+          "changed": [],
+          "equal": [
+           "markings"
+          ],
+          "unobserved": [],
+          "inventory_gaps": [],
+          "omitted_counts": {}
+         }
+        },
+        "behavior_basis": "fe7d7363b17e9e3a3415c532284c0efbe37cf3e53ef30c51fbb4da0fc79e6f6e"
+       }
+      },
+      {
+       "id": "history:0:2",
+       "standing": "contradicted",
+       "kind": "behavior",
+       "witness": {
+        "obligation": {
+         "method": "color",
+         "args": [
+          "plate-1"
+         ],
+         "kwargs": {},
+         "source": {
+          "line": 9,
+          "text": "color(\"plate-1\") returns \"cobalt\""
+         },
+         "expect": {
+          "return": "cobalt"
+         }
+        },
+        "observation": {
+         "id": "history:0:2",
+         "step": {
+          "method": "color",
+          "args": [
+           "plate-1"
+          ],
+          "kwargs": {},
+          "source": {
+           "line": 9,
+           "text": "color(\"plate-1\") returns \"cobalt\""
+          },
+          "expect": {
+           "return": "cobalt"
+          }
+         },
+         "prefix_length": 3,
+         "observed": {
+          "return": null
+         },
+         "status": "contradicted",
+         "receiver_change": {
+          "code": "receiver:compared",
+          "scope": "stored_attributes_builtin_values",
+          "comparison": "tagged_sha256",
+          "excluded": [
+           "identity_and_alias_topology",
+           "computed_and_external_state"
+          ],
+          "created": [],
+          "removed": [],
+          "changed": [],
+          "equal": [
+           "markings"
+          ],
+          "unobserved": [],
+          "inventory_gaps": [],
+          "omitted_counts": {}
+         }
+        },
+        "behavior_basis": "fe7d7363b17e9e3a3415c532284c0efbe37cf3e53ef30c51fbb4da0fc79e6f6e"
+       }
+      },
+      {
+       "id": "history:0:3",
+       "standing": "passed",
+       "kind": "behavior"
+      },
+      {
+       "id": "probe:literal:71bfb1378fca51af0c537a24e4d2806964106f1a8054850407aa23f017687a20:init",
+       "standing": "unreached",
+       "kind": "prerequisite"
+      },
+      {
+       "id": "probe:literal:71bfb1378fca51af0c537a24e4d2806964106f1a8054850407aa23f017687a20:0",
+       "standing": "unreached",
+       "kind": "behavior"
+      },
+      {
+       "id": "probe:literal:20575690efb64801a9348c69ee742c8c7d7fd8e424b5a0f08d48366b959aa3d6:init",
+       "standing": "unreached",
+       "kind": "prerequisite"
+      },
+      {
+       "id": "probe:literal:20575690efb64801a9348c69ee742c8c7d7fd8e424b5a0f08d48366b959aa3d6:0",
+       "standing": "unreached",
+       "kind": "behavior"
+      },
+      {
+       "id": "probe:literal:20575690efb64801a9348c69ee742c8c7d7fd8e424b5a0f08d48366b959aa3d6:1",
+       "standing": "unreached",
+       "kind": "behavior"
+      },
+      {
+       "id": "probe:literal:8f11756aea79268ddd2d5c95f43addf04d8d1de1597783205c2a419b50f0a601:init",
+       "standing": "unreached",
+       "kind": "prerequisite"
+      },
+      {
+       "id": "probe:literal:8f11756aea79268ddd2d5c95f43addf04d8d1de1597783205c2a419b50f0a601:0",
+       "standing": "unreached",
+       "kind": "behavior"
+      },
+      {
+       "id": "probe:literal:8f11756aea79268ddd2d5c95f43addf04d8d1de1597783205c2a419b50f0a601:1",
+       "standing": "unreached",
+       "kind": "behavior"
+      },
+      {
+       "id": "probe:literal:8f11756aea79268ddd2d5c95f43addf04d8d1de1597783205c2a419b50f0a601:2",
+       "standing": "unreached",
+       "kind": "behavior"
+      },
+      {
+       "id": "probe:literal:2c58c9d3ceeb3b0209407adb6f09053ddd5e297c07d05d1506d417dc105e5897:init",
+       "standing": "unreached",
+       "kind": "prerequisite"
+      },
+      {
+       "id": "probe:literal:2c58c9d3ceeb3b0209407adb6f09053ddd5e297c07d05d1506d417dc105e5897:0",
+       "standing": "unreached",
+       "kind": "behavior"
+      },
+      {
+       "id": "probe:literal:2c58c9d3ceeb3b0209407adb6f09053ddd5e297c07d05d1506d417dc105e5897:1",
+       "standing": "unreached",
+       "kind": "behavior"
+      },
+      {
+       "id": "probe:literal:2c58c9d3ceeb3b0209407adb6f09053ddd5e297c07d05d1506d417dc105e5897:2",
+       "standing": "unreached",
+       "kind": "behavior"
+      },
+      {
+       "id": "probe:literal:2c58c9d3ceeb3b0209407adb6f09053ddd5e297c07d05d1506d417dc105e5897:3",
+       "standing": "unreached",
+       "kind": "behavior"
+      }
+     ],
+     "previous": "bc40244f8e9b0a538c6ffb9c1c9badc3a5e54781d4e8b34ed5a4d755f02afac1",
+     "public": {
+      "basis": "3306f94fdef0f1d27c0d587513789009638b9f201d9e4cd6533cb1d3ef45463d",
+      "behavior_basis": "fe7d7363b17e9e3a3415c532284c0efbe37cf3e53ef30c51fbb4da0fc79e6f6e",
+      "points": [
+       {
+        "key": "8c3d14596767771d3de43b8a90de383672790135a9cb43df05821994e28b700f",
+        "row": "history:0:init",
+        "standing": "passed"
+       },
+       {
+        "key": "355934212e08b83414b2ea9d59ec4e73e93ddc89f1c141d908fe87bb9201a8e7",
+        "row": "history:0:0",
+        "standing": "passed",
+        "outcome": {
+         "return": null
+        },
+        "expected": {
+         "return": null
+        }
+       },
+       {
+        "key": "a338b81a793660232c69d8d8fe21bbf2bc3ca4cbf25eb95bd010cfaae9b6c1a6",
+        "row": "history:0:1",
+        "standing": "contradicted",
+        "outcome": {
+         "raises": "NotImplementedError"
+        },
+        "expected": {
+         "return": true
+        }
+       },
+       {
+        "key": "1fa53a33e1922c5b8e67858817d9b997bad87f7b88a3660ffdeabca8c9ae1b08",
+        "row": "history:0:2",
+        "standing": "contradicted",
+        "outcome": {
+         "return": null
+        },
+        "expected": {
+         "return": "cobalt"
+        }
+       },
+       {
+        "key": "cf6a64a70ea4593a7877e6cdf4e294a3b3c609c1c6198e02843db97082883a83",
+        "row": "history:0:3",
+        "standing": "passed",
+        "outcome": {
+         "return": null
+        },
+        "expected": {
+         "return": null
+        }
+       }
+      ]
+     },
+     "digest": "fc1e8a954623f71c7912a5adb48cc9ae3c3381b4694835b2ac7f06e8ae3bf8fd"
+    }
+   ]
+  },
+  "evidence": {
+   "gained": [
+    "history:0:0",
+    "history:0:3"
+   ],
+   "lost": [],
+   "blocked": [
+    "probe:literal:71bfb1378fca51af0c537a24e4d2806964106f1a8054850407aa23f017687a20:init",
+    "probe:literal:71bfb1378fca51af0c537a24e4d2806964106f1a8054850407aa23f017687a20:0",
+    "probe:literal:20575690efb64801a9348c69ee742c8c7d7fd8e424b5a0f08d48366b959aa3d6:init",
+    "probe:literal:20575690efb64801a9348c69ee742c8c7d7fd8e424b5a0f08d48366b959aa3d6:0",
+    "probe:literal:20575690efb64801a9348c69ee742c8c7d7fd8e424b5a0f08d48366b959aa3d6:1",
+    "probe:literal:8f11756aea79268ddd2d5c95f43addf04d8d1de1597783205c2a419b50f0a601:init",
+    "probe:literal:8f11756aea79268ddd2d5c95f43addf04d8d1de1597783205c2a419b50f0a601:0",
+    "probe:literal:8f11756aea79268ddd2d5c95f43addf04d8d1de1597783205c2a419b50f0a601:1",
+    "probe:literal:8f11756aea79268ddd2d5c95f43addf04d8d1de1597783205c2a419b50f0a601:2",
+    "probe:literal:2c58c9d3ceeb3b0209407adb6f09053ddd5e297c07d05d1506d417dc105e5897:init",
+    "probe:literal:2c58c9d3ceeb3b0209407adb6f09053ddd5e297c07d05d1506d417dc105e5897:0",
+    "probe:literal:2c58c9d3ceeb3b0209407adb6f09053ddd5e297c07d05d1506d417dc105e5897:1",
+    "probe:literal:2c58c9d3ceeb3b0209407adb6f09053ddd5e297c07d05d1506d417dc105e5897:2",
+    "probe:literal:2c58c9d3ceeb3b0209407adb6f09053ddd5e297c07d05d1506d417dc105e5897:3"
+   ],
+   "unavailable": [],
+   "newly_reachable": [],
+   "newly_measured": [],
+   "protected": [
+    "history:0:init"
+   ],
+   "unverified_protected": [],
+   "changes": [
+    {
+     "id": "history:0:0",
+     "before": {
+      "id": "history:0:0",
+      "standing": "contradicted",
+      "kind": "behavior",
+      "witness": {
+       "obligation": {
+        "method": "color",
+        "args": [
+         "plate-1"
+        ],
+        "kwargs": {},
+        "source": {
+         "line": 7,
+         "text": "color(\"plate-1\") returns None"
+        },
+        "expect": {
+         "return": null
+        }
+       },
+       "observation": {
+        "id": "history:0:0",
+        "step": {
+         "method": "color",
+         "args": [
+          "plate-1"
+         ],
+         "kwargs": {},
+         "source": {
+          "line": 7,
+          "text": "color(\"plate-1\") returns None"
+         },
+         "expect": {
+          "return": null
+         }
+        },
+        "prefix_length": 1,
+        "method_position": {
+         "qualname": "EnamelProof.color",
+         "path": "/Users/rohanvinaik/tools/Uroboros/experiments/.sealed-contract-variation-20261130.60j2XoJF/measurements/92477dea88ff/second/live/f-20261130175649461803/bundle.capture/run/baseline/enamel.py",
+         "line": 8
+        },
+        "scalar_state": {
+         "before": {},
+         "after": {}
+        },
+        "observed": {
+         "raises": "NotImplementedError"
+        },
+        "status": "contradicted",
+        "receiver_change": {
+         "code": "receiver:compared",
+         "scope": "stored_attributes_builtin_values",
+         "comparison": "tagged_sha256",
+         "excluded": [
+          "identity_and_alias_topology",
+          "computed_and_external_state"
+         ],
+         "created": [],
+         "removed": [],
+         "changed": [],
+         "equal": [],
+         "unobserved": [],
+         "inventory_gaps": [],
+         "omitted_counts": {}
+        }
+       },
+       "behavior_basis": "fe7d7363b17e9e3a3415c532284c0efbe37cf3e53ef30c51fbb4da0fc79e6f6e"
+      }
+     },
+     "after": {
+      "id": "history:0:0",
+      "standing": "passed",
+      "kind": "behavior"
+     }
+    },
+    {
+     "id": "history:0:3",
+     "before": {
+      "id": "history:0:3",
+      "standing": "contradicted",
+      "kind": "behavior",
+      "witness": {
+       "obligation": {
+        "method": "color",
+        "args": [
+         "plate-2"
+        ],
+        "kwargs": {},
+        "source": {
+         "line": 10,
+         "text": "color(\"plate-2\") returns None"
+        },
+        "expect": {
+         "return": null
+        }
+       },
+       "observation": {
+        "id": "history:0:3",
+        "step": {
+         "method": "color",
+         "args": [
+          "plate-2"
+         ],
+         "kwargs": {},
+         "source": {
+          "line": 10,
+          "text": "color(\"plate-2\") returns None"
+         },
+         "expect": {
+          "return": null
+         }
+        },
+        "prefix_length": 4,
+        "method_position": {
+         "qualname": "EnamelProof.color",
+         "path": "/Users/rohanvinaik/tools/Uroboros/experiments/.sealed-contract-variation-20261130.60j2XoJF/measurements/92477dea88ff/second/live/f-20261130175649461803/bundle.capture/run/baseline/enamel.py",
+         "line": 8
+        },
+        "scalar_state": {
+         "before": {},
+         "after": {}
+        },
+        "observed": {
+         "raises": "NotImplementedError"
+        },
+        "status": "contradicted",
+        "receiver_change": {
+         "code": "receiver:compared",
+         "scope": "stored_attributes_builtin_values",
+         "comparison": "tagged_sha256",
+         "excluded": [
+          "identity_and_alias_topology",
+          "computed_and_external_state"
+         ],
+         "created": [],
+         "removed": [],
+         "changed": [],
+         "equal": [],
+         "unobserved": [],
+         "inventory_gaps": [],
+         "omitted_counts": {}
+        }
+       },
+       "behavior_basis": "fe7d7363b17e9e3a3415c532284c0efbe37cf3e53ef30c51fbb4da0fc79e6f6e"
+      }
+     },
+     "after": {
+      "id": "history:0:3",
+      "standing": "passed",
+      "kind": "behavior"
+     }
+    }
+   ],
+   "action": "repair",
+   "reason": "contradicted_behavior",
+   "obligations": [
+    "history:0:1",
+    "history:0:2"
+   ],
+   "basis": "3306f94fdef0f1d27c0d587513789009638b9f201d9e4cd6533cb1d3ef45463d",
+   "scope": [
+    "history:0:init",
+    "history:0:0",
+    "history:0:1",
+    "history:0:2",
+    "history:0:3",
+    "probe:literal:71bfb1378fca51af0c537a24e4d2806964106f1a8054850407aa23f017687a20:init",
+    "probe:literal:71bfb1378fca51af0c537a24e4d2806964106f1a8054850407aa23f017687a20:0",
+    "probe:literal:20575690efb64801a9348c69ee742c8c7d7fd8e424b5a0f08d48366b959aa3d6:init",
+    "probe:literal:20575690efb64801a9348c69ee742c8c7d7fd8e424b5a0f08d48366b959aa3d6:0",
+    "probe:literal:20575690efb64801a9348c69ee742c8c7d7fd8e424b5a0f08d48366b959aa3d6:1",
+    "probe:literal:8f11756aea79268ddd2d5c95f43addf04d8d1de1597783205c2a419b50f0a601:init",
+    "probe:literal:8f11756aea79268ddd2d5c95f43addf04d8d1de1597783205c2a419b50f0a601:0",
+    "probe:literal:8f11756aea79268ddd2d5c95f43addf04d8d1de1597783205c2a419b50f0a601:1",
+    "probe:literal:8f11756aea79268ddd2d5c95f43addf04d8d1de1597783205c2a419b50f0a601:2",
+    "probe:literal:2c58c9d3ceeb3b0209407adb6f09053ddd5e297c07d05d1506d417dc105e5897:init",
+    "probe:literal:2c58c9d3ceeb3b0209407adb6f09053ddd5e297c07d05d1506d417dc105e5897:0",
+    "probe:literal:2c58c9d3ceeb3b0209407adb6f09053ddd5e297c07d05d1506d417dc105e5897:1",
+    "probe:literal:2c58c9d3ceeb3b0209407adb6f09053ddd5e297c07d05d1506d417dc105e5897:2",
+    "probe:literal:2c58c9d3ceeb3b0209407adb6f09053ddd5e297c07d05d1506d417dc105e5897:3"
+   ],
+   "source": "ae1f69b8315fd87bf20ff5417829cce2bb8073e46f73038f8bc7dc363e8026bd",
+   "observer": "39a32067d333da5a3c67efeb1519d56d559741183c400b46848e26e88a0254cc",
+   "incumbent": "0f861a6575aedfeda744592110de41c193a41966f06c7f272debc56aecbbfd76",
+   "candidate": "ae1f69b8315fd87bf20ff5417829cce2bb8073e46f73038f8bc7dc363e8026bd",
+   "adopted": "ae1f69b8315fd87bf20ff5417829cce2bb8073e46f73038f8bc7dc363e8026bd",
+   "incumbent_observation": "fbb2a5bc6a7bab24eb82d39a409e4be7523957c33fb9a0507f25c81eaf660b5e",
+   "candidate_observation": "5e16558e4842c672172652694bcb353418d76eeece33fcb92d25f4d2c8aca35d",
+   "adopted_observation": "5e16558e4842c672172652694bcb353418d76eeece33fcb92d25f4d2c8aca35d",
+   "rows": [
+    {
+     "id": "history:0:init",
+     "standing": "passed",
+     "kind": "prerequisite"
+    },
+    {
+     "id": "history:0:0",
+     "standing": "passed",
+     "kind": "behavior"
+    },
+    {
+     "id": "history:0:1",
+     "standing": "contradicted",
+     "kind": "behavior",
+     "witness": {
+      "obligation": {
+       "method": "mark",
+       "args": [
+        "plate-1",
+        "cobalt"
+       ],
+       "kwargs": {},
+       "source": {
+        "line": 8,
+        "text": "mark(\"plate-1\", \"cobalt\") returns True"
+       },
+       "expect": {
+        "return": true
+       }
+      },
+      "observation": {
+       "id": "history:0:1",
+       "step": {
+        "method": "mark",
+        "args": [
+         "plate-1",
+         "cobalt"
+        ],
+        "kwargs": {},
+        "source": {
+         "line": 8,
+         "text": "mark(\"plate-1\", \"cobalt\") returns True"
+        },
+        "expect": {
+         "return": true
+        }
+       },
+       "prefix_length": 2,
+       "observed": {
+        "raises": "NotImplementedError"
+       },
+       "status": "contradicted",
+       "receiver_change": {
+        "code": "receiver:compared",
+        "scope": "stored_attributes_builtin_values",
+        "comparison": "tagged_sha256",
+        "excluded": [
+         "identity_and_alias_topology",
+         "computed_and_external_state"
+        ],
+        "created": [],
+        "removed": [],
+        "changed": [],
+        "equal": [
+         "markings"
+        ],
+        "unobserved": [],
+        "inventory_gaps": [],
+        "omitted_counts": {}
+       }
+      },
+      "behavior_basis": "fe7d7363b17e9e3a3415c532284c0efbe37cf3e53ef30c51fbb4da0fc79e6f6e"
+     }
+    },
+    {
+     "id": "history:0:2",
+     "standing": "contradicted",
+     "kind": "behavior",
+     "witness": {
+      "obligation": {
+       "method": "color",
+       "args": [
+        "plate-1"
+       ],
+       "kwargs": {},
+       "source": {
+        "line": 9,
+        "text": "color(\"plate-1\") returns \"cobalt\""
+       },
+       "expect": {
+        "return": "cobalt"
+       }
+      },
+      "observation": {
+       "id": "history:0:2",
+       "step": {
+        "method": "color",
+        "args": [
+         "plate-1"
+        ],
+        "kwargs": {},
+        "source": {
+         "line": 9,
+         "text": "color(\"plate-1\") returns \"cobalt\""
+        },
+        "expect": {
+         "return": "cobalt"
+        }
+       },
+       "prefix_length": 3,
+       "observed": {
+        "return": null
+       },
+       "status": "contradicted",
+       "receiver_change": {
+        "code": "receiver:compared",
+        "scope": "stored_attributes_builtin_values",
+        "comparison": "tagged_sha256",
+        "excluded": [
+         "identity_and_alias_topology",
+         "computed_and_external_state"
+        ],
+        "created": [],
+        "removed": [],
+        "changed": [],
+        "equal": [
+         "markings"
+        ],
+        "unobserved": [],
+        "inventory_gaps": [],
+        "omitted_counts": {}
+       }
+      },
+      "behavior_basis": "fe7d7363b17e9e3a3415c532284c0efbe37cf3e53ef30c51fbb4da0fc79e6f6e"
+     }
+    },
+    {
+     "id": "history:0:3",
+     "standing": "passed",
+     "kind": "behavior"
+    },
+    {
+     "id": "probe:literal:71bfb1378fca51af0c537a24e4d2806964106f1a8054850407aa23f017687a20:init",
+     "standing": "unreached",
+     "kind": "prerequisite"
+    },
+    {
+     "id": "probe:literal:71bfb1378fca51af0c537a24e4d2806964106f1a8054850407aa23f017687a20:0",
+     "standing": "unreached",
+     "kind": "behavior"
+    },
+    {
+     "id": "probe:literal:20575690efb64801a9348c69ee742c8c7d7fd8e424b5a0f08d48366b959aa3d6:init",
+     "standing": "unreached",
+     "kind": "prerequisite"
+    },
+    {
+     "id": "probe:literal:20575690efb64801a9348c69ee742c8c7d7fd8e424b5a0f08d48366b959aa3d6:0",
+     "standing": "unreached",
+     "kind": "behavior"
+    },
+    {
+     "id": "probe:literal:20575690efb64801a9348c69ee742c8c7d7fd8e424b5a0f08d48366b959aa3d6:1",
+     "standing": "unreached",
+     "kind": "behavior"
+    },
+    {
+     "id": "probe:literal:8f11756aea79268ddd2d5c95f43addf04d8d1de1597783205c2a419b50f0a601:init",
+     "standing": "unreached",
+     "kind": "prerequisite"
+    },
+    {
+     "id": "probe:literal:8f11756aea79268ddd2d5c95f43addf04d8d1de1597783205c2a419b50f0a601:0",
+     "standing": "unreached",
+     "kind": "behavior"
+    },
+    {
+     "id": "probe:literal:8f11756aea79268ddd2d5c95f43addf04d8d1de1597783205c2a419b50f0a601:1",
+     "standing": "unreached",
+     "kind": "behavior"
+    },
+    {
+     "id": "probe:literal:8f11756aea79268ddd2d5c95f43addf04d8d1de1597783205c2a419b50f0a601:2",
+     "standing": "unreached",
+     "kind": "behavior"
+    },
+    {
+     "id": "probe:literal:2c58c9d3ceeb3b0209407adb6f09053ddd5e297c07d05d1506d417dc105e5897:init",
+     "standing": "unreached",
+     "kind": "prerequisite"
+    },
+    {
+     "id": "probe:literal:2c58c9d3ceeb3b0209407adb6f09053ddd5e297c07d05d1506d417dc105e5897:0",
+     "standing": "unreached",
+     "kind": "behavior"
+    },
+    {
+     "id": "probe:literal:2c58c9d3ceeb3b0209407adb6f09053ddd5e297c07d05d1506d417dc105e5897:1",
+     "standing": "unreached",
+     "kind": "behavior"
+    },
+    {
+     "id": "probe:literal:2c58c9d3ceeb3b0209407adb6f09053ddd5e297c07d05d1506d417dc105e5897:2",
+     "standing": "unreached",
+     "kind": "behavior"
+    },
+    {
+     "id": "probe:literal:2c58c9d3ceeb3b0209407adb6f09053ddd5e297c07d05d1506d417dc105e5897:3",
+     "standing": "unreached",
+     "kind": "behavior"
+    }
+   ],
+   "previous": "bc40244f8e9b0a538c6ffb9c1c9badc3a5e54781d4e8b34ed5a4d755f02afac1",
+   "public": {
+    "basis": "3306f94fdef0f1d27c0d587513789009638b9f201d9e4cd6533cb1d3ef45463d",
+    "behavior_basis": "fe7d7363b17e9e3a3415c532284c0efbe37cf3e53ef30c51fbb4da0fc79e6f6e",
+    "points": [
+     {
+      "key": "8c3d14596767771d3de43b8a90de383672790135a9cb43df05821994e28b700f",
+      "row": "history:0:init",
+      "standing": "passed"
+     },
+     {
+      "key": "355934212e08b83414b2ea9d59ec4e73e93ddc89f1c141d908fe87bb9201a8e7",
+      "row": "history:0:0",
+      "standing": "passed",
+      "outcome": {
+       "return": null
+      },
+      "expected": {
+       "return": null
+      }
+     },
+     {
+      "key": "a338b81a793660232c69d8d8fe21bbf2bc3ca4cbf25eb95bd010cfaae9b6c1a6",
+      "row": "history:0:1",
+      "standing": "contradicted",
+      "outcome": {
+       "raises": "NotImplementedError"
+      },
+      "expected": {
+       "return": true
+      }
+     },
+     {
+      "key": "1fa53a33e1922c5b8e67858817d9b997bad87f7b88a3660ffdeabca8c9ae1b08",
+      "row": "history:0:2",
+      "standing": "contradicted",
+      "outcome": {
+       "return": null
+      },
+      "expected": {
+       "return": "cobalt"
+      }
+     },
+     {
+      "key": "cf6a64a70ea4593a7877e6cdf4e294a3b3c609c1c6198e02843db97082883a83",
+      "row": "history:0:3",
+      "standing": "passed",
+      "outcome": {
+       "return": null
+      },
+      "expected": {
+       "return": null
+      }
+     }
+    ]
+   },
+   "digest": "fc1e8a954623f71c7912a5adb48cc9ae3c3381b4694835b2ac7f06e8ae3bf8fd",
+   "behavioral_delta": {
+    "incumbent": "0f861a6575aedfeda744592110de41c193a41966f06c7f272debc56aecbbfd76",
+    "candidate": "ae1f69b8315fd87bf20ff5417829cce2bb8073e46f73038f8bc7dc363e8026bd",
+    "rivals": {}
+   }
+  },
+  "behavioral": {
+   "basis": "3306f94fdef0f1d27c0d587513789009638b9f201d9e4cd6533cb1d3ef45463d",
+   "source": "ae1f69b8315fd87bf20ff5417829cce2bb8073e46f73038f8bc7dc363e8026bd",
+   "observer": "39a32067d333da5a3c67efeb1519d56d559741183c400b46848e26e88a0254cc",
+   "target": {
+    "standing": "confirmed_reference",
+    "source_fit": {
+     "supports": [
+      "literal:71bfb1378fca51af0c537a24e4d2806964106f1a8054850407aa23f017687a20",
+      "literal:2c58c9d3ceeb3b0209407adb6f09053ddd5e297c07d05d1506d417dc105e5897"
+     ],
+     "exclusions": [],
+     "standing": "consistent_on_checked_points"
+    }
+   },
+   "direct": [
+    {
+     "probe": "literal:71bfb1378fca51af0c537a24e4d2806964106f1a8054850407aa23f017687a20",
+     "key": "355934212e08b83414b2ea9d59ec4e73e93ddc89f1c141d908fe87bb9201a8e7",
+     "outcome": {
+      "return": null
+     },
+     "rows": [
+      {
+       "key": "355934212e08b83414b2ea9d59ec4e73e93ddc89f1c141d908fe87bb9201a8e7",
+       "row": "history:0:0",
+       "standing": "passed",
+       "outcome": {
+        "return": null
+       },
+       "expected": {
+        "return": null
+       },
+       "behavior_basis": "fe7d7363b17e9e3a3415c532284c0efbe37cf3e53ef30c51fbb4da0fc79e6f6e",
+       "transition": "fc1e8a954623f71c7912a5adb48cc9ae3c3381b4694835b2ac7f06e8ae3bf8fd"
+      }
+     ],
+     "prefix_faults": [],
+     "consistent": [
+      null
+     ],
+     "refuted": [],
+     "unknown": []
+    },
+    {
+     "probe": "literal:2c58c9d3ceeb3b0209407adb6f09053ddd5e297c07d05d1506d417dc105e5897",
+     "key": "cf6a64a70ea4593a7877e6cdf4e294a3b3c609c1c6198e02843db97082883a83",
+     "outcome": {
+      "return": null
+     },
+     "rows": [
+      {
+       "key": "cf6a64a70ea4593a7877e6cdf4e294a3b3c609c1c6198e02843db97082883a83",
+       "row": "history:0:3",
+       "standing": "passed",
+       "outcome": {
+        "return": null
+       },
+       "expected": {
+        "return": null
+       },
+       "behavior_basis": "fe7d7363b17e9e3a3415c532284c0efbe37cf3e53ef30c51fbb4da0fc79e6f6e",
+       "transition": "fc1e8a954623f71c7912a5adb48cc9ae3c3381b4694835b2ac7f06e8ae3bf8fd"
+      }
+     ],
+     "prefix_faults": [
+      {
+       "key": "a338b81a793660232c69d8d8fe21bbf2bc3ca4cbf25eb95bd010cfaae9b6c1a6",
+       "row": "history:0:1",
+       "standing": "contradicted",
+       "outcome": {
+        "raises": "NotImplementedError"
+       },
+       "expected": {
+        "return": true
+       },
+       "behavior_basis": "fe7d7363b17e9e3a3415c532284c0efbe37cf3e53ef30c51fbb4da0fc79e6f6e",
+       "transition": "fc1e8a954623f71c7912a5adb48cc9ae3c3381b4694835b2ac7f06e8ae3bf8fd"
+      },
+      {
+       "key": "1fa53a33e1922c5b8e67858817d9b997bad87f7b88a3660ffdeabca8c9ae1b08",
+       "row": "history:0:2",
+       "standing": "contradicted",
+       "outcome": {
+        "return": null
+       },
+       "expected": {
+        "return": "cobalt"
+       },
+       "behavior_basis": "fe7d7363b17e9e3a3415c532284c0efbe37cf3e53ef30c51fbb4da0fc79e6f6e",
+       "transition": "fc1e8a954623f71c7912a5adb48cc9ae3c3381b4694835b2ac7f06e8ae3bf8fd"
+      }
+     ],
+     "consistent": [
+      null
+     ],
+     "refuted": [],
+     "unknown": []
+    }
+   ],
+   "rivals": {},
+   "inferred_exclusions": {},
+   "live": [],
+   "blockers": [
+    {
+     "probe": "literal:20575690efb64801a9348c69ee742c8c7d7fd8e424b5a0f08d48366b959aa3d6",
+     "key": "a338b81a793660232c69d8d8fe21bbf2bc3ca4cbf25eb95bd010cfaae9b6c1a6",
+     "rows": [
+      {
+       "key": "a338b81a793660232c69d8d8fe21bbf2bc3ca4cbf25eb95bd010cfaae9b6c1a6",
+       "row": "history:0:1",
+       "standing": "contradicted",
+       "outcome": {
+        "raises": "NotImplementedError"
+       },
+       "expected": {
+        "return": true
+       },
+       "behavior_basis": "fe7d7363b17e9e3a3415c532284c0efbe37cf3e53ef30c51fbb4da0fc79e6f6e",
+       "transition": "fc1e8a954623f71c7912a5adb48cc9ae3c3381b4694835b2ac7f06e8ae3bf8fd"
+      }
+     ],
+     "execution_prerequisites": {
+      "reached": [
+       "8c3d14596767771d3de43b8a90de383672790135a9cb43df05821994e28b700f",
+       "355934212e08b83414b2ea9d59ec4e73e93ddc89f1c141d908fe87bb9201a8e7"
+      ],
+      "blocked": [],
+      "unknown": []
+     },
+     "reason": "unsupported_outcome_channel"
+    },
+    {
+     "probe": "literal:8f11756aea79268ddd2d5c95f43addf04d8d1de1597783205c2a419b50f0a601",
+     "key": "1fa53a33e1922c5b8e67858817d9b997bad87f7b88a3660ffdeabca8c9ae1b08",
+     "rows": [
+      {
+       "key": "1fa53a33e1922c5b8e67858817d9b997bad87f7b88a3660ffdeabca8c9ae1b08",
+       "row": "history:0:2",
+       "standing": "contradicted",
+       "outcome": {
+        "return": null
+       },
+       "expected": {
+        "return": "cobalt"
+       },
+       "behavior_basis": "fe7d7363b17e9e3a3415c532284c0efbe37cf3e53ef30c51fbb4da0fc79e6f6e",
+       "transition": "fc1e8a954623f71c7912a5adb48cc9ae3c3381b4694835b2ac7f06e8ae3bf8fd"
+      }
+     ],
+     "execution_prerequisites": {
+      "reached": [
+       "8c3d14596767771d3de43b8a90de383672790135a9cb43df05821994e28b700f",
+       "355934212e08b83414b2ea9d59ec4e73e93ddc89f1c141d908fe87bb9201a8e7",
+       "a338b81a793660232c69d8d8fe21bbf2bc3ca4cbf25eb95bd010cfaae9b6c1a6"
+      ],
+      "blocked": [],
+      "unknown": []
+     },
+     "reason": "outside_output_domain"
+    }
+   ],
+   "unrepresented_behavior": "open"
+  }
+ },
+ "code": "interface:observed",
+ "selected": true,
+ "gained": [
+  "history:0:0",
+  "history:0:3"
+ ],
+ "lost": [],
+ "next_action": "retain_progress",
+ "receiver_reasoning": {
+  "code": "receiver_reasoning:open",
+  "type": "checked_receiver_reasoning",
+  "source_sha256": "ae1f69b8315fd87bf20ff5417829cce2bb8073e46f73038f8bc7dc363e8026bd",
+  "behavior_basis": "fe7d7363b17e9e3a3415c532284c0efbe37cf3e53ef30c51fbb4da0fc79e6f6e",
+  "observer_sha256": {
+   "interface_observer.py": "e769703d7e4c85bb7713c1d67fdcb8f5db160be2992a0af605a31fb58330f14d",
+   "receiver_changes.py": "5be5bd3fad25b7249ccdbe9981cd95e8a11e8184c3d5c0b1c0710c33595cc49d"
+  },
+  "observation_sha256": "66f3e96f2a720864903d5bc1c09f510e39ed41ec4ece78f4d281a4b70e9d0277",
+  "candidate_adopted": true,
+  "transition": {
+   "baseline": "0f861a6575aedfeda744592110de41c193a41966f06c7f272debc56aecbbfd76",
+   "candidate": "ae1f69b8315fd87bf20ff5417829cce2bb8073e46f73038f8bc7dc363e8026bd",
+   "basis": "fe7d7363b17e9e3a3415c532284c0efbe37cf3e53ef30c51fbb4da0fc79e6f6e",
+   "baseline_observation": "59ee1cd1e8632f17b8476e8be871a135cd782d53665ad4e0d6fa1e9f4ca670fc",
+   "candidate_observation": "66f3e96f2a720864903d5bc1c09f510e39ed41ec4ece78f4d281a4b70e9d0277",
+   "gained": [
+    "history:0:0",
+    "history:0:3"
+   ],
+   "lost": [],
+   "code": "interface:probe_gain"
+  },
+  "findings": [],
+  "constraints": [],
+  "finding_claims": [],
+  "alternatives": [],
+  "selected": null,
+  "propagation": {
+   "context": {
+    "behavior_basis": "fe7d7363b17e9e3a3415c532284c0efbe37cf3e53ef30c51fbb4da0fc79e6f6e",
+    "observer_sha256": {
+     "interface_observer.py": "e769703d7e4c85bb7713c1d67fdcb8f5db160be2992a0af605a31fb58330f14d",
+     "receiver_changes.py": "5be5bd3fad25b7249ccdbe9981cd95e8a11e8184c3d5c0b1c0710c33595cc49d"
+    },
+    "histories_sha256": "bbd3dec73010897c5a0b048ef40fe63b7bd14cc4a0cbe016fecb01c4c81e4c82",
+    "declarations_sha256": "cf201253126f173b3ece4c8561b5bdb1a3b4a4cedd68bddc38d79a587ec29074"
+   },
+   "claims": [],
+   "supports": {},
+   "added": [],
+   "retracted": [],
+   "intent_conflicts": [],
+   "exclusions": {}
+  },
+  "rejected_ast_sha256": null,
+  "protected": [
+   "history:0:0",
+   "history:0:3"
+  ],
+  "residuals": [
+   "no_complete_projective_observer",
+   "no_corroborated_receiver_dependency"
+  ],
+  "policy": "receiver_reasoning/3"
+ }
+}

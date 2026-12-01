@@ -1,0 +1,4505 @@
+{
+ "calls": [
+  {
+   "operation": "receiver_basis_choice",
+   "outcome": "admitted",
+   "reason": "admitted",
+   "value": {
+    "decision": "open",
+    "reason": "The requirement states that 'All strings are allowed as labels' but does not specify a constraint or rule for the `fit` operation regarding invalid labels. Without knowing if an exception should be thrown, a warning issued, or the operation simply ignored, the specific behavior cannot be determined."
+   },
+   "identity": {
+    "kind": "model",
+    "model": "qwen3.5:4b",
+    "call": "receiver_basis_choice:1d4fd0daae4b407e894adbc2fd2ceb39"
+   },
+   "request": {
+    "cassette": "receiver_basis_choice",
+    "verdict": "ok",
+    "invocation": "ok",
+    "missing_evidence": [],
+    "missing_vocabulary": [],
+    "api": "ollama",
+    "endpoint": "http://localhost:11434",
+    "ignored_options": [],
+    "payload": {
+     "model": "qwen3.5:4b",
+     "messages": [
+      {
+       "role": "user",
+       "content": "{\"instructions\": \"Which public operation does this customer's requirement describe? Choose its name. Choose several names only if the wording states a requirement for each. Choose context for background without a requirement, or open if you cannot tell.\", \"requirement\": {\"id\": \"R2\", \"text\": \"Pieces are labelled by strings. All strings are allowed as labels.\"}, \"customer_request\": {\"R1\": \"Implement the supplied FrescoStencil class. A newly constructed stencil has no pieces fitted.\", \"R2\": \"Pieces are labelled by strings. All strings are allowed as labels.\", \"R3\": \"When fit(piece) is called for a piece that is already fitted, return False and keep the piece fitted.\", \"R4\": \"When fit(piece) is called for a piece that is currently absent, fit it and return True.\", \"R5\": \"fitted(piece) reports whether the piece is fitted and makes no changes.\", \"R6\": \"Working with one piece leaves every other piece alone.\"}, \"public_operations\": {\"fit\": [\"piece\"], \"fitted\": [\"piece\"]}}"
+      }
+     ],
+     "stream": false,
+     "options": {
+      "temperature": 0,
+      "num_ctx": 16384,
+      "num_predict": 4096
+     },
+     "format": {
+      "type": "object",
+      "properties": {
+       "answer": {
+        "anyOf": [
+         {
+          "type": "object",
+          "properties": {
+           "decision": {
+            "enum": [
+             "bind"
+            ]
+           },
+           "operations": {
+            "type": "array",
+            "minItems": 1,
+            "maxItems": 2,
+            "items": {
+             "enum": [
+              "fit",
+              "fitted"
+             ]
+            }
+           }
+          },
+          "required": [
+           "decision",
+           "operations"
+          ],
+          "additionalProperties": false
+         },
+         {
+          "type": "object",
+          "properties": {
+           "decision": {
+            "enum": [
+             "open"
+            ]
+           },
+           "reason": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 1500
+           }
+          },
+          "required": [
+           "decision",
+           "reason"
+          ],
+          "additionalProperties": false
+         },
+         {
+          "type": "object",
+          "properties": {
+           "decision": {
+            "enum": [
+             "context"
+            ]
+           }
+          },
+          "required": [
+           "decision"
+          ],
+          "additionalProperties": false
+         }
+        ]
+       }
+      },
+      "required": [
+       "answer"
+      ],
+      "additionalProperties": false
+     },
+     "think": false,
+     "keep_alive": "5m"
+    },
+    "slots": [
+     {
+      "name": "answer",
+      "kind": "form",
+      "role": "value",
+      "vocabulary": [],
+      "allow_abstain": false,
+      "max_items": 1,
+      "params": [],
+      "description": "",
+      "shape": {},
+      "pattern": "",
+      "max_chars": 0,
+      "form": {
+       "anyOf": [
+        {
+         "type": "object",
+         "properties": {
+          "decision": {
+           "enum": [
+            "bind"
+           ]
+          },
+          "operations": {
+           "type": "array",
+           "minItems": 1,
+           "maxItems": 2,
+           "items": {
+            "enum": [
+             "fit",
+             "fitted"
+            ]
+           }
+          }
+         },
+         "required": [
+          "decision",
+          "operations"
+         ],
+         "additionalProperties": false
+        },
+        {
+         "type": "object",
+         "properties": {
+          "decision": {
+           "enum": [
+            "open"
+           ]
+          },
+          "reason": {
+           "type": "string",
+           "minLength": 1,
+           "maxLength": 1500
+          }
+         },
+         "required": [
+          "decision",
+          "reason"
+         ],
+         "additionalProperties": false
+        },
+        {
+         "type": "object",
+         "properties": {
+          "decision": {
+           "enum": [
+            "context"
+           ]
+          }
+         },
+         "required": [
+          "decision"
+         ],
+         "additionalProperties": false
+        }
+       ]
+      }
+     }
+    ],
+    "context": {
+     "prompt_bytes": 978,
+     "reply_tokens": 4096,
+     "minimum": 16384,
+     "maximum": 262144,
+     "num_ctx": 16384
+    },
+    "reply_allowance": {
+     "policy": "qwen3.5-4b-output-headroom/v1",
+     "factor": 2,
+     "original": 2048,
+     "effective": 4096,
+     "applied": true,
+     "deadline_reference": 2048,
+     "wanted": 4096,
+     "available": 260142,
+     "limited_by": null
+    },
+    "timeout_s": 360,
+    "transport_deadline": {
+     "seconds": 360,
+     "basis": "profile_timeout_scaled_to_allowance",
+     "base_seconds": 180.0,
+     "reference_allowance": 2048,
+     "allowance": 4096
+    }
+   },
+   "records": {
+    "cassette": "receiver_basis_choice",
+    "category": "correctness",
+    "seat": "typed_hole",
+    "status": "admitted",
+    "reason": "admitted",
+    "warrant": "The caller checks the returned selection against its explicit contract.",
+    "discharge": "downstream",
+    "model": "qwen3.5:4b",
+    "api": "ollama",
+    "endpoint": "http://localhost:11434",
+    "values": {
+     "answer": {
+      "decision": "open",
+      "reason": "The requirement states that 'All strings are allowed as labels' but does not specify a constraint or rule for the `fit` operation regarding invalid labels. Without knowing if an exception should be thrown, a warning issued, or the operation simply ignored, the specific behavior cannot be determined."
+     }
+    },
+    "proposals": {},
+    "rendered": [],
+    "abstained_slots": [],
+    "hand_back": "",
+    "records": [
+     {
+      "pass_index": 0,
+      "content": "{\"answer\": {\"decision\": \"open\", \"reason\": \"The requirement states that 'All strings are allowed as labels' but does not specify a constraint or rule for the `fit` operation regarding invalid labels. Without knowing if an exception should be thrown, a warning issued, or the operation simply ignored, the specific behavior cannot be determined.\"}}",
+      "telemetry": {
+       "prompt_tokens": 237,
+       "output_tokens": 71,
+       "eval_ms": 1412.9,
+       "total_ms": 3662.6,
+       "load_ms": 1860.6,
+       "done_reason": "stop",
+       "api": "ollama",
+       "context": {
+        "prompt_bytes": 978,
+        "reply_tokens": 4096,
+        "minimum": 16384,
+        "maximum": 262144,
+        "num_ctx": 16384
+       },
+       "reply_allowance": {
+        "policy": "qwen3.5-4b-output-headroom/v1",
+        "factor": 2,
+        "original": 2048,
+        "effective": 4096,
+        "applied": true,
+        "deadline_reference": 2048,
+        "wanted": 4096,
+        "available": 260142,
+        "limited_by": null
+       },
+       "transport_deadline": {
+        "seconds": 360,
+        "basis": "profile_timeout_scaled_to_allowance",
+        "base_seconds": 180.0,
+        "reference_allowance": 2048,
+        "allowance": 4096
+       }
+      },
+      "admission": "admitted",
+      "move": "accept",
+      "error": ""
+     }
+    ]
+   }
+  }
+ ],
+ "basis_intake": {
+  "format": "receiver_basis/3",
+  "basis": "a69a7e67ab82f9961744ce06156b1becf9366f5af656efae2d03658b677852c1",
+  "candidates": {
+   "f2e3bee82271121c55fc30cebcc256aaa4523bbd4c6d584b2f6f39c165afd3fe": {
+    "proposal": {
+     "decision": "program",
+     "state": {
+      "kind": "keyed",
+      "sort": "null",
+      "key_sort": "str",
+      "lines": [
+       1
+      ]
+     },
+     "operations": {
+      "fitted": [
+       {
+        "when": {
+         "op": "always"
+        },
+        "effect": {
+         "op": "identity"
+        },
+        "outcome": {
+         "op": "return",
+         "value": {
+          "op": "member",
+          "arg": "piece"
+         }
+        },
+        "lines": [
+         5
+        ]
+       }
+      ],
+      "fit": [
+       {
+        "when": {
+         "op": "present",
+         "arg": "piece"
+        },
+        "effect": {
+         "op": "identity"
+        },
+        "outcome": {
+         "op": "return",
+         "value": {
+          "op": "literal",
+          "value": false
+         }
+        },
+        "lines": [
+         3,
+         4
+        ]
+       },
+       {
+        "when": {
+         "op": "always"
+        },
+        "effect": {
+         "op": "store",
+         "key": "piece",
+         "value": {
+          "op": "literal",
+          "value": null
+         }
+        },
+        "outcome": {
+         "op": "return",
+         "value": {
+          "op": "literal",
+          "value": true
+         }
+        },
+        "lines": [
+         3,
+         4
+        ]
+       }
+      ]
+     },
+     "non_normative": [
+      2,
+      6
+     ],
+     "open": []
+    },
+    "checks": [
+     {
+      "row": "history:0:0",
+      "source": {
+       "line": 8,
+       "text": "fitted(\"linen\") returns False"
+      },
+      "standing": "consistent",
+      "expected": {
+       "return": false
+      },
+      "prediction": {
+       "return": false
+      }
+     },
+     {
+      "row": "history:0:1",
+      "source": {
+       "line": 9,
+       "text": "fit(\"linen\") returns True"
+      },
+      "standing": "consistent",
+      "expected": {
+       "return": true
+      },
+      "prediction": {
+       "return": true
+      }
+     },
+     {
+      "row": "history:0:2",
+      "source": {
+       "line": 10,
+       "text": "fitted(\"linen\") returns True"
+      },
+      "standing": "consistent",
+      "expected": {
+       "return": true
+      },
+      "prediction": {
+       "return": true
+      }
+     },
+     {
+      "row": "history:0:3",
+      "source": {
+       "line": 11,
+       "text": "fitted(\"ash\") returns False"
+      },
+      "standing": "consistent",
+      "expected": {
+       "return": false
+      },
+      "prediction": {
+       "return": false
+      }
+     }
+    ]
+   },
+   "38de643764f54890b18316d2f31efcb8da3f7a218ced22d8c7fb9d206556ee77": {
+    "proposal": {
+     "decision": "program",
+     "state": {
+      "kind": "keyed",
+      "sort": "null",
+      "key_sort": "str",
+      "lines": [
+       1
+      ]
+     },
+     "operations": {
+      "fitted": [
+       {
+        "when": {
+         "op": "always"
+        },
+        "effect": {
+         "op": "identity"
+        },
+        "outcome": {
+         "op": "return",
+         "value": {
+          "op": "member",
+          "arg": "piece"
+         }
+        },
+        "lines": [
+         5
+        ]
+       }
+      ],
+      "fit": [
+       {
+        "when": {
+         "op": "present",
+         "arg": "piece"
+        },
+        "effect": {
+         "op": "identity"
+        },
+        "outcome": {
+         "op": "return",
+         "value": {
+          "op": "literal",
+          "value": true
+         }
+        },
+        "lines": [
+         3,
+         4
+        ]
+       },
+       {
+        "when": {
+         "op": "always"
+        },
+        "effect": {
+         "op": "store",
+         "key": "piece",
+         "value": {
+          "op": "literal",
+          "value": null
+         }
+        },
+        "outcome": {
+         "op": "return",
+         "value": {
+          "op": "literal",
+          "value": true
+         }
+        },
+        "lines": [
+         3,
+         4
+        ]
+       }
+      ]
+     },
+     "non_normative": [
+      2,
+      6
+     ],
+     "open": []
+    },
+    "checks": [
+     {
+      "row": "history:0:0",
+      "source": {
+       "line": 8,
+       "text": "fitted(\"linen\") returns False"
+      },
+      "standing": "consistent",
+      "expected": {
+       "return": false
+      },
+      "prediction": {
+       "return": false
+      }
+     },
+     {
+      "row": "history:0:1",
+      "source": {
+       "line": 9,
+       "text": "fit(\"linen\") returns True"
+      },
+      "standing": "consistent",
+      "expected": {
+       "return": true
+      },
+      "prediction": {
+       "return": true
+      }
+     },
+     {
+      "row": "history:0:2",
+      "source": {
+       "line": 10,
+       "text": "fitted(\"linen\") returns True"
+      },
+      "standing": "consistent",
+      "expected": {
+       "return": true
+      },
+      "prediction": {
+       "return": true
+      }
+     },
+     {
+      "row": "history:0:3",
+      "source": {
+       "line": 11,
+       "text": "fitted(\"ash\") returns False"
+      },
+      "standing": "consistent",
+      "expected": {
+       "return": false
+      },
+      "prediction": {
+       "return": false
+      }
+     }
+    ]
+   },
+   "86b41263b33163e7792403db69c0412f752f1eb872ef2d2426ceec7339787cc8": {
+    "proposal": {
+     "decision": "program",
+     "state": {
+      "kind": "keyed",
+      "sort": "null",
+      "key_sort": "str",
+      "lines": [
+       1
+      ]
+     },
+     "operations": {
+      "fitted": [
+       {
+        "when": {
+         "op": "always"
+        },
+        "effect": {
+         "op": "store",
+         "key": "piece",
+         "value": {
+          "op": "literal",
+          "value": null
+         }
+        },
+        "outcome": {
+         "op": "return",
+         "value": {
+          "op": "member",
+          "arg": "piece"
+         }
+        },
+        "lines": [
+         5
+        ]
+       }
+      ],
+      "fit": [
+       {
+        "when": {
+         "op": "present",
+         "arg": "piece"
+        },
+        "effect": {
+         "op": "identity"
+        },
+        "outcome": {
+         "op": "return",
+         "value": {
+          "op": "literal",
+          "value": true
+         }
+        },
+        "lines": [
+         3,
+         4
+        ]
+       },
+       {
+        "when": {
+         "op": "always"
+        },
+        "effect": {
+         "op": "identity"
+        },
+        "outcome": {
+         "op": "return",
+         "value": {
+          "op": "literal",
+          "value": false
+         }
+        },
+        "lines": [
+         3,
+         4
+        ]
+       }
+      ]
+     },
+     "non_normative": [
+      2,
+      6
+     ],
+     "open": []
+    },
+    "checks": [
+     {
+      "row": "history:0:0",
+      "source": {
+       "line": 8,
+       "text": "fitted(\"linen\") returns False"
+      },
+      "standing": "consistent",
+      "expected": {
+       "return": false
+      },
+      "prediction": {
+       "return": false
+      }
+     },
+     {
+      "row": "history:0:1",
+      "source": {
+       "line": 9,
+       "text": "fit(\"linen\") returns True"
+      },
+      "standing": "consistent",
+      "expected": {
+       "return": true
+      },
+      "prediction": {
+       "return": true
+      }
+     },
+     {
+      "row": "history:0:2",
+      "source": {
+       "line": 10,
+       "text": "fitted(\"linen\") returns True"
+      },
+      "standing": "consistent",
+      "expected": {
+       "return": true
+      },
+      "prediction": {
+       "return": true
+      }
+     },
+     {
+      "row": "history:0:3",
+      "source": {
+       "line": 11,
+       "text": "fitted(\"ash\") returns False"
+      },
+      "standing": "consistent",
+      "expected": {
+       "return": false
+      },
+      "prediction": {
+       "return": false
+      }
+     }
+    ]
+   },
+   "c795709df74198fcb9d25656dcdefd5a6fb8ccaec268f2a7acd092549bbc71a3": {
+    "proposal": {
+     "decision": "program",
+     "state": {
+      "kind": "keyed",
+      "sort": "null",
+      "key_sort": "str",
+      "lines": [
+       1
+      ]
+     },
+     "operations": {
+      "fitted": [
+       {
+        "when": {
+         "op": "always"
+        },
+        "effect": {
+         "op": "identity"
+        },
+        "outcome": {
+         "op": "return",
+         "value": {
+          "op": "member",
+          "arg": "piece"
+         }
+        },
+        "lines": [
+         5
+        ]
+       }
+      ],
+      "fit": [
+       {
+        "when": {
+         "op": "present",
+         "arg": "piece"
+        },
+        "effect": {
+         "op": "erase",
+         "key": "piece"
+        },
+        "outcome": {
+         "op": "return",
+         "value": {
+          "op": "literal",
+          "value": false
+         }
+        },
+        "lines": [
+         3,
+         4
+        ]
+       },
+       {
+        "when": {
+         "op": "always"
+        },
+        "effect": {
+         "op": "store",
+         "key": "piece",
+         "value": {
+          "op": "literal",
+          "value": null
+         }
+        },
+        "outcome": {
+         "op": "return",
+         "value": {
+          "op": "literal",
+          "value": true
+         }
+        },
+        "lines": [
+         3,
+         4
+        ]
+       }
+      ]
+     },
+     "non_normative": [
+      2,
+      6
+     ],
+     "open": []
+    },
+    "checks": [
+     {
+      "row": "history:0:0",
+      "source": {
+       "line": 8,
+       "text": "fitted(\"linen\") returns False"
+      },
+      "standing": "consistent",
+      "expected": {
+       "return": false
+      },
+      "prediction": {
+       "return": false
+      }
+     },
+     {
+      "row": "history:0:1",
+      "source": {
+       "line": 9,
+       "text": "fit(\"linen\") returns True"
+      },
+      "standing": "consistent",
+      "expected": {
+       "return": true
+      },
+      "prediction": {
+       "return": true
+      }
+     },
+     {
+      "row": "history:0:2",
+      "source": {
+       "line": 10,
+       "text": "fitted(\"linen\") returns True"
+      },
+      "standing": "consistent",
+      "expected": {
+       "return": true
+      },
+      "prediction": {
+       "return": true
+      }
+     },
+     {
+      "row": "history:0:3",
+      "source": {
+       "line": 11,
+       "text": "fitted(\"ash\") returns False"
+      },
+      "standing": "consistent",
+      "expected": {
+       "return": false
+      },
+      "prediction": {
+       "return": false
+      }
+     }
+    ]
+   },
+   "be2b0e7731671eb197f418fffab5dc5e77d46af1a2c2be9adad75b2d2a47cb6d": {
+    "proposal": {
+     "decision": "program",
+     "state": {
+      "kind": "keyed",
+      "sort": "null",
+      "key_sort": "str",
+      "lines": [
+       1
+      ]
+     },
+     "operations": {
+      "fitted": [
+       {
+        "when": {
+         "op": "always"
+        },
+        "effect": {
+         "op": "identity"
+        },
+        "outcome": {
+         "op": "return",
+         "value": {
+          "op": "member",
+          "arg": "piece"
+         }
+        },
+        "lines": [
+         5
+        ]
+       }
+      ],
+      "fit": [
+       {
+        "when": {
+         "op": "present",
+         "arg": "piece"
+        },
+        "effect": {
+         "op": "erase",
+         "key": "piece"
+        },
+        "outcome": {
+         "op": "return",
+         "value": {
+          "op": "literal",
+          "value": true
+         }
+        },
+        "lines": [
+         3,
+         4
+        ]
+       },
+       {
+        "when": {
+         "op": "always"
+        },
+        "effect": {
+         "op": "store",
+         "key": "piece",
+         "value": {
+          "op": "literal",
+          "value": null
+         }
+        },
+        "outcome": {
+         "op": "return",
+         "value": {
+          "op": "literal",
+          "value": true
+         }
+        },
+        "lines": [
+         3,
+         4
+        ]
+       }
+      ]
+     },
+     "non_normative": [
+      2,
+      6
+     ],
+     "open": []
+    },
+    "checks": [
+     {
+      "row": "history:0:0",
+      "source": {
+       "line": 8,
+       "text": "fitted(\"linen\") returns False"
+      },
+      "standing": "consistent",
+      "expected": {
+       "return": false
+      },
+      "prediction": {
+       "return": false
+      }
+     },
+     {
+      "row": "history:0:1",
+      "source": {
+       "line": 9,
+       "text": "fit(\"linen\") returns True"
+      },
+      "standing": "consistent",
+      "expected": {
+       "return": true
+      },
+      "prediction": {
+       "return": true
+      }
+     },
+     {
+      "row": "history:0:2",
+      "source": {
+       "line": 10,
+       "text": "fitted(\"linen\") returns True"
+      },
+      "standing": "consistent",
+      "expected": {
+       "return": true
+      },
+      "prediction": {
+       "return": true
+      }
+     },
+     {
+      "row": "history:0:3",
+      "source": {
+       "line": 11,
+       "text": "fitted(\"ash\") returns False"
+      },
+      "standing": "consistent",
+      "expected": {
+       "return": false
+      },
+      "prediction": {
+       "return": false
+      }
+     }
+    ]
+   },
+   "9df77625ff8768f2ad9a56c85a71f788eff38cab7a5e257b44c75dc38f052540": {
+    "proposal": {
+     "decision": "program",
+     "state": {
+      "kind": "keyed",
+      "sort": "null",
+      "key_sort": "str",
+      "lines": [
+       1
+      ]
+     },
+     "operations": {
+      "fitted": [
+       {
+        "when": {
+         "op": "always"
+        },
+        "effect": {
+         "op": "erase",
+         "key": "piece"
+        },
+        "outcome": {
+         "op": "return",
+         "value": {
+          "op": "member",
+          "arg": "piece"
+         }
+        },
+        "lines": [
+         5
+        ]
+       }
+      ],
+      "fit": [
+       {
+        "when": {
+         "op": "present",
+         "arg": "piece"
+        },
+        "effect": {
+         "op": "identity"
+        },
+        "outcome": {
+         "op": "return",
+         "value": {
+          "op": "literal",
+          "value": false
+         }
+        },
+        "lines": [
+         3,
+         4
+        ]
+       },
+       {
+        "when": {
+         "op": "always"
+        },
+        "effect": {
+         "op": "store",
+         "key": "piece",
+         "value": {
+          "op": "literal",
+          "value": null
+         }
+        },
+        "outcome": {
+         "op": "return",
+         "value": {
+          "op": "literal",
+          "value": true
+         }
+        },
+        "lines": [
+         3,
+         4
+        ]
+       }
+      ]
+     },
+     "non_normative": [
+      2,
+      6
+     ],
+     "open": []
+    },
+    "checks": [
+     {
+      "row": "history:0:0",
+      "source": {
+       "line": 8,
+       "text": "fitted(\"linen\") returns False"
+      },
+      "standing": "consistent",
+      "expected": {
+       "return": false
+      },
+      "prediction": {
+       "return": false
+      }
+     },
+     {
+      "row": "history:0:1",
+      "source": {
+       "line": 9,
+       "text": "fit(\"linen\") returns True"
+      },
+      "standing": "consistent",
+      "expected": {
+       "return": true
+      },
+      "prediction": {
+       "return": true
+      }
+     },
+     {
+      "row": "history:0:2",
+      "source": {
+       "line": 10,
+       "text": "fitted(\"linen\") returns True"
+      },
+      "standing": "consistent",
+      "expected": {
+       "return": true
+      },
+      "prediction": {
+       "return": true
+      }
+     },
+     {
+      "row": "history:0:3",
+      "source": {
+       "line": 11,
+       "text": "fitted(\"ash\") returns False"
+      },
+      "standing": "consistent",
+      "expected": {
+       "return": false
+      },
+      "prediction": {
+       "return": false
+      }
+     }
+    ]
+   },
+   "0d8e58b2e18baf4445d543ab5a3820e1950ef425f8e2798b9babd59905ecddd1": {
+    "proposal": {
+     "decision": "program",
+     "state": {
+      "kind": "keyed",
+      "sort": "null",
+      "key_sort": "str",
+      "lines": [
+       1
+      ]
+     },
+     "operations": {
+      "fitted": [
+       {
+        "when": {
+         "op": "always"
+        },
+        "effect": {
+         "op": "store",
+         "key": "piece",
+         "value": {
+          "op": "literal",
+          "value": null
+         }
+        },
+        "outcome": {
+         "op": "return",
+         "value": {
+          "op": "member",
+          "arg": "piece"
+         }
+        },
+        "lines": [
+         5
+        ]
+       }
+      ],
+      "fit": [
+       {
+        "when": {
+         "op": "present",
+         "arg": "piece"
+        },
+        "effect": {
+         "op": "identity"
+        },
+        "outcome": {
+         "op": "return",
+         "value": {
+          "op": "literal",
+          "value": true
+         }
+        },
+        "lines": [
+         3,
+         4
+        ]
+       },
+       {
+        "when": {
+         "op": "always"
+        },
+        "effect": {
+         "op": "erase",
+         "key": "piece"
+        },
+        "outcome": {
+         "op": "return",
+         "value": {
+          "op": "literal",
+          "value": true
+         }
+        },
+        "lines": [
+         3,
+         4
+        ]
+       }
+      ]
+     },
+     "non_normative": [
+      2,
+      6
+     ],
+     "open": []
+    },
+    "checks": [
+     {
+      "row": "history:0:0",
+      "source": {
+       "line": 8,
+       "text": "fitted(\"linen\") returns False"
+      },
+      "standing": "consistent",
+      "expected": {
+       "return": false
+      },
+      "prediction": {
+       "return": false
+      }
+     },
+     {
+      "row": "history:0:1",
+      "source": {
+       "line": 9,
+       "text": "fit(\"linen\") returns True"
+      },
+      "standing": "consistent",
+      "expected": {
+       "return": true
+      },
+      "prediction": {
+       "return": true
+      }
+     },
+     {
+      "row": "history:0:2",
+      "source": {
+       "line": 10,
+       "text": "fitted(\"linen\") returns True"
+      },
+      "standing": "consistent",
+      "expected": {
+       "return": true
+      },
+      "prediction": {
+       "return": true
+      }
+     },
+     {
+      "row": "history:0:3",
+      "source": {
+       "line": 11,
+       "text": "fitted(\"ash\") returns False"
+      },
+      "standing": "consistent",
+      "expected": {
+       "return": false
+      },
+      "prediction": {
+       "return": false
+      }
+     }
+    ]
+   },
+   "84de4c7375c7e25e9582a90be162c350246ddb5231b172436ca279266f1d59f8": {
+    "proposal": {
+     "decision": "program",
+     "state": {
+      "kind": "keyed",
+      "sort": "null",
+      "key_sort": "str",
+      "lines": [
+       1
+      ]
+     },
+     "operations": {
+      "fitted": [
+       {
+        "when": {
+         "op": "always"
+        },
+        "effect": {
+         "op": "store",
+         "key": "piece",
+         "value": {
+          "op": "literal",
+          "value": null
+         }
+        },
+        "outcome": {
+         "op": "return",
+         "value": {
+          "op": "member",
+          "arg": "piece"
+         }
+        },
+        "lines": [
+         5
+        ]
+       }
+      ],
+      "fit": [
+       {
+        "when": {
+         "op": "present",
+         "arg": "piece"
+        },
+        "effect": {
+         "op": "identity"
+        },
+        "outcome": {
+         "op": "return",
+         "value": {
+          "op": "literal",
+          "value": true
+         }
+        },
+        "lines": [
+         3,
+         4
+        ]
+       },
+       {
+        "when": {
+         "op": "always"
+        },
+        "effect": {
+         "op": "store",
+         "key": "piece",
+         "value": {
+          "op": "literal",
+          "value": null
+         }
+        },
+        "outcome": {
+         "op": "return",
+         "value": {
+          "op": "literal",
+          "value": false
+         }
+        },
+        "lines": [
+         3,
+         4
+        ]
+       }
+      ]
+     },
+     "non_normative": [
+      2,
+      6
+     ],
+     "open": []
+    },
+    "checks": [
+     {
+      "row": "history:0:0",
+      "source": {
+       "line": 8,
+       "text": "fitted(\"linen\") returns False"
+      },
+      "standing": "consistent",
+      "expected": {
+       "return": false
+      },
+      "prediction": {
+       "return": false
+      }
+     },
+     {
+      "row": "history:0:1",
+      "source": {
+       "line": 9,
+       "text": "fit(\"linen\") returns True"
+      },
+      "standing": "consistent",
+      "expected": {
+       "return": true
+      },
+      "prediction": {
+       "return": true
+      }
+     },
+     {
+      "row": "history:0:2",
+      "source": {
+       "line": 10,
+       "text": "fitted(\"linen\") returns True"
+      },
+      "standing": "consistent",
+      "expected": {
+       "return": true
+      },
+      "prediction": {
+       "return": true
+      }
+     },
+     {
+      "row": "history:0:3",
+      "source": {
+       "line": 11,
+       "text": "fitted(\"ash\") returns False"
+      },
+      "standing": "consistent",
+      "expected": {
+       "return": false
+      },
+      "prediction": {
+       "return": false
+      }
+     }
+    ]
+   },
+   "3fe634b2b6910b7260d1b81173c05cf55146d269f494313de5deb5662edd4377": {
+    "proposal": {
+     "decision": "program",
+     "state": {
+      "kind": "keyed",
+      "sort": "null",
+      "key_sort": "str",
+      "lines": [
+       1
+      ]
+     },
+     "operations": {
+      "fitted": [
+       {
+        "when": {
+         "op": "always"
+        },
+        "effect": {
+         "op": "store",
+         "key": "piece",
+         "value": {
+          "op": "literal",
+          "value": null
+         }
+        },
+        "outcome": {
+         "op": "return",
+         "value": {
+          "op": "member",
+          "arg": "piece"
+         }
+        },
+        "lines": [
+         5
+        ]
+       }
+      ],
+      "fit": [
+       {
+        "when": {
+         "op": "present",
+         "arg": "piece"
+        },
+        "effect": {
+         "op": "identity"
+        },
+        "outcome": {
+         "op": "return",
+         "value": {
+          "op": "literal",
+          "value": true
+         }
+        },
+        "lines": [
+         3,
+         4
+        ]
+       },
+       {
+        "when": {
+         "op": "always"
+        },
+        "effect": {
+         "op": "store",
+         "key": "piece",
+         "value": {
+          "op": "literal",
+          "value": null
+         }
+        },
+        "outcome": {
+         "op": "return",
+         "value": {
+          "op": "literal",
+          "value": true
+         }
+        },
+        "lines": [
+         3,
+         4
+        ]
+       }
+      ]
+     },
+     "non_normative": [
+      2,
+      6
+     ],
+     "open": []
+    },
+    "checks": [
+     {
+      "row": "history:0:0",
+      "source": {
+       "line": 8,
+       "text": "fitted(\"linen\") returns False"
+      },
+      "standing": "consistent",
+      "expected": {
+       "return": false
+      },
+      "prediction": {
+       "return": false
+      }
+     },
+     {
+      "row": "history:0:1",
+      "source": {
+       "line": 9,
+       "text": "fit(\"linen\") returns True"
+      },
+      "standing": "consistent",
+      "expected": {
+       "return": true
+      },
+      "prediction": {
+       "return": true
+      }
+     },
+     {
+      "row": "history:0:2",
+      "source": {
+       "line": 10,
+       "text": "fitted(\"linen\") returns True"
+      },
+      "standing": "consistent",
+      "expected": {
+       "return": true
+      },
+      "prediction": {
+       "return": true
+      }
+     },
+     {
+      "row": "history:0:3",
+      "source": {
+       "line": 11,
+       "text": "fitted(\"ash\") returns False"
+      },
+      "standing": "consistent",
+      "expected": {
+       "return": false
+      },
+      "prediction": {
+       "return": false
+      }
+     }
+    ]
+   }
+  },
+  "work": 724,
+  "capped": true,
+  "unexamined": [],
+  "source_sites": {
+   "linked": {
+    "__init__": [
+     1
+    ],
+    "fit": [
+     3,
+     4
+    ],
+    "fitted": [
+     5
+    ]
+   },
+   "contextual": [
+    2,
+    6
+   ],
+   "unassigned": [],
+   "missing": [],
+   "shared": []
+  },
+  "dimensions": {
+   "fit": [
+    {
+     "kind": "membership",
+     "arg": "piece",
+     "line": 3,
+     "exceptions": [],
+     "case": "repeat"
+    },
+    {
+     "kind": "membership",
+     "arg": "piece",
+     "line": 4,
+     "exceptions": [],
+     "case": "missing"
+    }
+   ]
+  },
+  "source_attribution_needed": true,
+  "latent_sites": [
+   {
+    "state": {
+     "kind": "keyed",
+     "sort": "null",
+     "key_sort": "str"
+    },
+    "operations": {
+     "fitted": [
+      {
+       "when": {
+        "op": "always"
+       },
+       "effect": {
+        "op": "identity"
+       },
+       "outcome": {
+        "op": "return",
+        "value": {
+         "op": "member",
+         "arg": "piece"
+        }
+       }
+      }
+     ],
+     "fit": [
+      {
+       "when": {
+        "op": "present",
+        "arg": "piece"
+       }
+      },
+      {
+       "when": {
+        "op": "always"
+       },
+       "effect": {
+        "op": "store",
+        "key": "piece",
+        "value": {
+         "op": "literal",
+         "value": null
+        }
+       },
+       "outcome": {
+        "op": "return",
+        "value": {
+         "op": "literal",
+         "value": true
+        }
+       }
+      }
+     ]
+    }
+   },
+   {
+    "state": {
+     "kind": "keyed",
+     "sort": "null",
+     "key_sort": "str"
+    },
+    "operations": {
+     "fitted": [
+      {
+       "when": {
+        "op": "always"
+       },
+       "effect": {
+        "op": "identity"
+       },
+       "outcome": {
+        "op": "return",
+        "value": {
+         "op": "member",
+         "arg": "piece"
+        }
+       }
+      }
+     ],
+     "fit": [
+      {
+       "when": {
+        "op": "missing",
+        "arg": "piece"
+       },
+       "effect": {
+        "op": "store",
+        "key": "piece",
+        "value": {
+         "op": "literal",
+         "value": null
+        }
+       },
+       "outcome": {
+        "op": "return",
+        "value": {
+         "op": "literal",
+         "value": true
+        }
+       }
+      },
+      {
+       "when": {
+        "op": "always"
+       }
+      }
+     ]
+    }
+   },
+   {
+    "state": {
+     "kind": "keyed",
+     "sort": "null",
+     "key_sort": "str"
+    },
+    "operations": {
+     "fitted": [
+      {
+       "when": {
+        "op": "always"
+       },
+       "effect": {
+        "op": "identity"
+       },
+       "outcome": {
+        "op": "return",
+        "value": {
+         "op": "member",
+         "arg": "piece"
+        }
+       }
+      }
+     ],
+     "fit": [
+      {
+       "when": {
+        "op": "present",
+        "arg": "piece"
+       }
+      },
+      {
+       "when": {
+        "op": "always"
+       },
+       "effect": {
+        "op": "store",
+        "key": "piece",
+        "value": {
+         "op": "literal",
+         "value": null
+        }
+       },
+       "outcome": {
+        "op": "return",
+        "value": {
+         "op": "literal",
+         "value": true
+        }
+       }
+      }
+     ]
+    }
+   },
+   {
+    "state": {
+     "kind": "keyed",
+     "sort": "null",
+     "key_sort": "str"
+    },
+    "operations": {
+     "fitted": [
+      {
+       "when": {
+        "op": "always"
+       },
+       "effect": {
+        "op": "identity"
+       },
+       "outcome": {
+        "op": "return",
+        "value": {
+         "op": "member",
+         "arg": "piece"
+        }
+       }
+      }
+     ],
+     "fit": [
+      {
+       "when": {
+        "op": "missing",
+        "arg": "piece"
+       },
+       "effect": {
+        "op": "store",
+        "key": "piece",
+        "value": {
+         "op": "literal",
+         "value": null
+        }
+       },
+       "outcome": {
+        "op": "return",
+        "value": {
+         "op": "literal",
+         "value": true
+        }
+       }
+      },
+      {
+       "when": {
+        "op": "always"
+       }
+      }
+     ]
+    }
+   },
+   {
+    "state": {
+     "kind": "keyed",
+     "sort": "null",
+     "key_sort": "str"
+    },
+    "operations": {
+     "fitted": [
+      {
+       "when": {
+        "op": "always"
+       },
+       "effect": {
+        "op": "erase",
+        "key": "piece"
+       },
+       "outcome": {
+        "op": "return",
+        "value": {
+         "op": "member",
+         "arg": "piece"
+        }
+       }
+      }
+     ],
+     "fit": [
+      {
+       "when": {
+        "op": "present",
+        "arg": "piece"
+       }
+      },
+      {
+       "when": {
+        "op": "always"
+       },
+       "effect": {
+        "op": "store",
+        "key": "piece",
+        "value": {
+         "op": "literal",
+         "value": null
+        }
+       },
+       "outcome": {
+        "op": "return",
+        "value": {
+         "op": "literal",
+         "value": true
+        }
+       }
+      }
+     ]
+    }
+   },
+   {
+    "state": {
+     "kind": "keyed",
+     "sort": "null",
+     "key_sort": "str"
+    },
+    "operations": {
+     "fitted": [
+      {
+       "when": {
+        "op": "always"
+       },
+       "effect": {
+        "op": "erase",
+        "key": "piece"
+       },
+       "outcome": {
+        "op": "return",
+        "value": {
+         "op": "member",
+         "arg": "piece"
+        }
+       }
+      }
+     ],
+     "fit": [
+      {
+       "when": {
+        "op": "missing",
+        "arg": "piece"
+       },
+       "effect": {
+        "op": "store",
+        "key": "piece",
+        "value": {
+         "op": "literal",
+         "value": null
+        }
+       },
+       "outcome": {
+        "op": "return",
+        "value": {
+         "op": "literal",
+         "value": true
+        }
+       }
+      },
+      {
+       "when": {
+        "op": "always"
+       }
+      }
+     ]
+    }
+   },
+   {
+    "state": {
+     "kind": "keyed",
+     "sort": "null",
+     "key_sort": "str"
+    },
+    "operations": {
+     "fitted": [
+      {
+       "when": {
+        "op": "always"
+       },
+       "effect": {
+        "op": "erase",
+        "key": "piece"
+       },
+       "outcome": {
+        "op": "return",
+        "value": {
+         "op": "member",
+         "arg": "piece"
+        }
+       }
+      }
+     ],
+     "fit": [
+      {
+       "when": {
+        "op": "present",
+        "arg": "piece"
+       }
+      },
+      {
+       "when": {
+        "op": "always"
+       },
+       "effect": {
+        "op": "store",
+        "key": "piece",
+        "value": {
+         "op": "literal",
+         "value": null
+        }
+       },
+       "outcome": {
+        "op": "return",
+        "value": {
+         "op": "literal",
+         "value": true
+        }
+       }
+      }
+     ]
+    }
+   },
+   {
+    "state": {
+     "kind": "keyed",
+     "sort": "null",
+     "key_sort": "str"
+    },
+    "operations": {
+     "fitted": [
+      {
+       "when": {
+        "op": "always"
+       },
+       "effect": {
+        "op": "erase",
+        "key": "piece"
+       },
+       "outcome": {
+        "op": "return",
+        "value": {
+         "op": "member",
+         "arg": "piece"
+        }
+       }
+      }
+     ],
+     "fit": [
+      {
+       "when": {
+        "op": "missing",
+        "arg": "piece"
+       },
+       "effect": {
+        "op": "store",
+        "key": "piece",
+        "value": {
+         "op": "literal",
+         "value": null
+        }
+       },
+       "outcome": {
+        "op": "return",
+        "value": {
+         "op": "literal",
+         "value": true
+        }
+       }
+      },
+      {
+       "when": {
+        "op": "always"
+       }
+      }
+     ]
+    }
+   },
+   {
+    "state": {
+     "kind": "keyed",
+     "sort": "null",
+     "key_sort": "str"
+    },
+    "operations": {
+     "fitted": [
+      {
+       "when": {
+        "op": "always"
+       },
+       "effect": {
+        "op": "store",
+        "key": "piece",
+        "value": {
+         "op": "literal",
+         "value": null
+        }
+       },
+       "outcome": {
+        "op": "return",
+        "value": {
+         "op": "member",
+         "arg": "piece"
+        }
+       }
+      }
+     ],
+     "fit": [
+      {
+       "when": {
+        "op": "present",
+        "arg": "piece"
+       },
+       "effect": {
+        "op": "identity"
+       },
+       "outcome": {
+        "op": "return",
+        "value": {
+         "op": "literal",
+         "value": true
+        }
+       }
+      },
+      {
+       "when": {
+        "op": "always"
+       }
+      }
+     ]
+    }
+   },
+   {
+    "state": {
+     "kind": "keyed",
+     "sort": "bool",
+     "key_sort": "str"
+    },
+    "operations": {
+     "fitted": [
+      {
+       "when": {
+        "op": "always"
+       },
+       "effect": {
+        "op": "identity"
+       },
+       "outcome": {
+        "op": "return",
+        "value": {
+         "op": "member",
+         "arg": "piece"
+        }
+       }
+      }
+     ],
+     "fit": [
+      {
+       "when": {
+        "op": "present",
+        "arg": "piece"
+       }
+      },
+      {
+       "when": {
+        "op": "always"
+       },
+       "effect": {
+        "op": "store",
+        "key": "piece",
+        "value": {
+         "op": "literal",
+         "value": false
+        }
+       },
+       "outcome": {
+        "op": "return",
+        "value": {
+         "op": "literal",
+         "value": true
+        }
+       }
+      }
+     ]
+    }
+   },
+   {
+    "state": {
+     "kind": "keyed",
+     "sort": "bool",
+     "key_sort": "str"
+    },
+    "operations": {
+     "fitted": [
+      {
+       "when": {
+        "op": "always"
+       },
+       "effect": {
+        "op": "identity"
+       },
+       "outcome": {
+        "op": "return",
+        "value": {
+         "op": "member",
+         "arg": "piece"
+        }
+       }
+      }
+     ],
+     "fit": [
+      {
+       "when": {
+        "op": "present",
+        "arg": "piece"
+       }
+      },
+      {
+       "when": {
+        "op": "always"
+       },
+       "effect": {
+        "op": "store",
+        "key": "piece",
+        "value": {
+         "op": "literal",
+         "value": true
+        }
+       },
+       "outcome": {
+        "op": "return",
+        "value": {
+         "op": "literal",
+         "value": true
+        }
+       }
+      }
+     ]
+    }
+   },
+   {
+    "state": {
+     "kind": "keyed",
+     "sort": "bool",
+     "key_sort": "str"
+    },
+    "operations": {
+     "fitted": [
+      {
+       "when": {
+        "op": "always"
+       },
+       "effect": {
+        "op": "identity"
+       },
+       "outcome": {
+        "op": "return",
+        "value": {
+         "op": "member",
+         "arg": "piece"
+        }
+       }
+      }
+     ],
+     "fit": [
+      {
+       "when": {
+        "op": "present",
+        "arg": "piece"
+       }
+      },
+      {
+       "when": {
+        "op": "always"
+       },
+       "effect": {
+        "op": "store",
+        "key": "piece",
+        "value": {
+         "op": "literal",
+         "value": true
+        }
+       },
+       "outcome": {
+        "op": "return",
+        "value": {
+         "op": "new_item",
+         "arg": "piece"
+        }
+       }
+      }
+     ]
+    }
+   },
+   {
+    "state": {
+     "kind": "keyed",
+     "sort": "bool",
+     "key_sort": "str"
+    },
+    "operations": {
+     "fitted": [
+      {
+       "when": {
+        "op": "always"
+       },
+       "effect": {
+        "op": "identity"
+       },
+       "outcome": {
+        "op": "return",
+        "value": {
+         "op": "member",
+         "arg": "piece"
+        }
+       }
+      }
+     ],
+     "fit": [
+      {
+       "when": {
+        "op": "present",
+        "arg": "piece"
+       }
+      },
+      {
+       "when": {
+        "op": "always"
+       },
+       "effect": {
+        "op": "store",
+        "key": "piece",
+        "value": {
+         "op": "member",
+         "arg": "piece"
+        }
+       },
+       "outcome": {
+        "op": "return",
+        "value": {
+         "op": "literal",
+         "value": true
+        }
+       }
+      }
+     ]
+    }
+   },
+   {
+    "state": {
+     "kind": "keyed",
+     "sort": "bool",
+     "key_sort": "str"
+    },
+    "operations": {
+     "fitted": [
+      {
+       "when": {
+        "op": "always"
+       },
+       "effect": {
+        "op": "identity"
+       },
+       "outcome": {
+        "op": "return",
+        "value": {
+         "op": "member",
+         "arg": "piece"
+        }
+       }
+      }
+     ],
+     "fit": [
+      {
+       "when": {
+        "op": "missing",
+        "arg": "piece"
+       },
+       "effect": {
+        "op": "store",
+        "key": "piece",
+        "value": {
+         "op": "literal",
+         "value": false
+        }
+       },
+       "outcome": {
+        "op": "return",
+        "value": {
+         "op": "literal",
+         "value": true
+        }
+       }
+      },
+      {
+       "when": {
+        "op": "always"
+       }
+      }
+     ]
+    }
+   },
+   {
+    "state": {
+     "kind": "keyed",
+     "sort": "bool",
+     "key_sort": "str"
+    },
+    "operations": {
+     "fitted": [
+      {
+       "when": {
+        "op": "always"
+       },
+       "effect": {
+        "op": "identity"
+       },
+       "outcome": {
+        "op": "return",
+        "value": {
+         "op": "member",
+         "arg": "piece"
+        }
+       }
+      }
+     ],
+     "fit": [
+      {
+       "when": {
+        "op": "missing",
+        "arg": "piece"
+       },
+       "effect": {
+        "op": "store",
+        "key": "piece",
+        "value": {
+         "op": "literal",
+         "value": true
+        }
+       },
+       "outcome": {
+        "op": "return",
+        "value": {
+         "op": "literal",
+         "value": true
+        }
+       }
+      },
+      {
+       "when": {
+        "op": "always"
+       }
+      }
+     ]
+    }
+   },
+   {
+    "state": {
+     "kind": "keyed",
+     "sort": "bool",
+     "key_sort": "str"
+    },
+    "operations": {
+     "fitted": [
+      {
+       "when": {
+        "op": "always"
+       },
+       "effect": {
+        "op": "identity"
+       },
+       "outcome": {
+        "op": "return",
+        "value": {
+         "op": "member",
+         "arg": "piece"
+        }
+       }
+      }
+     ],
+     "fit": [
+      {
+       "when": {
+        "op": "missing",
+        "arg": "piece"
+       },
+       "effect": {
+        "op": "store",
+        "key": "piece",
+        "value": {
+         "op": "literal",
+         "value": true
+        }
+       },
+       "outcome": {
+        "op": "return",
+        "value": {
+         "op": "new_item",
+         "arg": "piece"
+        }
+       }
+      },
+      {
+       "when": {
+        "op": "always"
+       }
+      }
+     ]
+    }
+   },
+   {
+    "state": {
+     "kind": "keyed",
+     "sort": "bool",
+     "key_sort": "str"
+    },
+    "operations": {
+     "fitted": [
+      {
+       "when": {
+        "op": "always"
+       },
+       "effect": {
+        "op": "identity"
+       },
+       "outcome": {
+        "op": "return",
+        "value": {
+         "op": "member",
+         "arg": "piece"
+        }
+       }
+      }
+     ],
+     "fit": [
+      {
+       "when": {
+        "op": "missing",
+        "arg": "piece"
+       },
+       "effect": {
+        "op": "store",
+        "key": "piece",
+        "value": {
+         "op": "member",
+         "arg": "piece"
+        }
+       },
+       "outcome": {
+        "op": "return",
+        "value": {
+         "op": "literal",
+         "value": true
+        }
+       }
+      },
+      {
+       "when": {
+        "op": "always"
+       }
+      }
+     ]
+    }
+   },
+   {
+    "state": {
+     "kind": "keyed",
+     "sort": "bool",
+     "key_sort": "str"
+    },
+    "operations": {
+     "fitted": [
+      {
+       "when": {
+        "op": "always"
+       },
+       "effect": {
+        "op": "identity"
+       },
+       "outcome": {
+        "op": "return",
+        "value": {
+         "op": "member",
+         "arg": "piece"
+        }
+       }
+      }
+     ],
+     "fit": [
+      {
+       "when": {
+        "op": "present",
+        "arg": "piece"
+       }
+      },
+      {
+       "when": {
+        "op": "always"
+       },
+       "effect": {
+        "op": "store",
+        "key": "piece",
+        "value": {
+         "op": "literal",
+         "value": false
+        }
+       },
+       "outcome": {
+        "op": "return",
+        "value": {
+         "op": "literal",
+         "value": true
+        }
+       }
+      }
+     ]
+    }
+   },
+   {
+    "state": {
+     "kind": "keyed",
+     "sort": "str",
+     "key_sort": "str"
+    },
+    "operations": {
+     "fitted": [
+      {
+       "when": {
+        "op": "always"
+       },
+       "effect": {
+        "op": "identity"
+       },
+       "outcome": {
+        "op": "return",
+        "value": {
+         "op": "member",
+         "arg": "piece"
+        }
+       }
+      }
+     ],
+     "fit": [
+      {
+       "when": {
+        "op": "present",
+        "arg": "piece"
+       }
+      },
+      {
+       "when": {
+        "op": "always"
+       },
+       "effect": {
+        "op": "store",
+        "key": "piece",
+        "value": {
+         "op": "arg",
+         "arg": "piece"
+        }
+       },
+       "outcome": {
+        "op": "return",
+        "value": {
+         "op": "literal",
+         "value": true
+        }
+       }
+      }
+     ]
+    }
+   },
+   {
+    "state": {
+     "kind": "keyed",
+     "sort": "str",
+     "key_sort": "str"
+    },
+    "operations": {
+     "fitted": [
+      {
+       "when": {
+        "op": "always"
+       },
+       "effect": {
+        "op": "identity"
+       },
+       "outcome": {
+        "op": "return",
+        "value": {
+         "op": "member",
+         "arg": "piece"
+        }
+       }
+      }
+     ],
+     "fit": [
+      {
+       "when": {
+        "op": "missing",
+        "arg": "piece"
+       },
+       "effect": {
+        "op": "store",
+        "key": "piece",
+        "value": {
+         "op": "arg",
+         "arg": "piece"
+        }
+       },
+       "outcome": {
+        "op": "return",
+        "value": {
+         "op": "literal",
+         "value": true
+        }
+       }
+      },
+      {
+       "when": {
+        "op": "always"
+       }
+      }
+     ]
+    }
+   },
+   {
+    "state": {
+     "kind": "keyed",
+     "sort": "str",
+     "key_sort": "str"
+    },
+    "operations": {
+     "fitted": [
+      {
+       "when": {
+        "op": "always"
+       },
+       "effect": {
+        "op": "identity"
+       },
+       "outcome": {
+        "op": "return",
+        "value": {
+         "op": "member",
+         "arg": "piece"
+        }
+       }
+      }
+     ],
+     "fit": [
+      {
+       "when": {
+        "op": "present",
+        "arg": "piece"
+       }
+      },
+      {
+       "when": {
+        "op": "always"
+       },
+       "effect": {
+        "op": "store",
+        "key": "piece",
+        "value": {
+         "op": "arg",
+         "arg": "piece"
+        }
+       },
+       "outcome": {
+        "op": "return",
+        "value": {
+         "op": "literal",
+         "value": true
+        }
+       }
+      }
+     ]
+    }
+   },
+   {
+    "state": {
+     "kind": "keyed",
+     "sort": "str",
+     "key_sort": "str"
+    },
+    "operations": {
+     "fitted": [
+      {
+       "when": {
+        "op": "always"
+       },
+       "effect": {
+        "op": "identity"
+       },
+       "outcome": {
+        "op": "return",
+        "value": {
+         "op": "member",
+         "arg": "piece"
+        }
+       }
+      }
+     ],
+     "fit": [
+      {
+       "when": {
+        "op": "missing",
+        "arg": "piece"
+       },
+       "effect": {
+        "op": "store",
+        "key": "piece",
+        "value": {
+         "op": "arg",
+         "arg": "piece"
+        }
+       },
+       "outcome": {
+        "op": "return",
+        "value": {
+         "op": "literal",
+         "value": true
+        }
+       }
+      },
+      {
+       "when": {
+        "op": "always"
+       }
+      }
+     ]
+    }
+   },
+   {
+    "state": {
+     "kind": "keyed",
+     "sort": "str",
+     "key_sort": "str"
+    },
+    "operations": {
+     "fitted": [
+      {
+       "when": {
+        "op": "always"
+       },
+       "effect": {
+        "op": "erase",
+        "key": "piece"
+       },
+       "outcome": {
+        "op": "return",
+        "value": {
+         "op": "member",
+         "arg": "piece"
+        }
+       }
+      }
+     ],
+     "fit": [
+      {
+       "when": {
+        "op": "present",
+        "arg": "piece"
+       }
+      },
+      {
+       "when": {
+        "op": "always"
+       },
+       "effect": {
+        "op": "store",
+        "key": "piece",
+        "value": {
+         "op": "arg",
+         "arg": "piece"
+        }
+       },
+       "outcome": {
+        "op": "return",
+        "value": {
+         "op": "literal",
+         "value": true
+        }
+       }
+      }
+     ]
+    }
+   },
+   {
+    "state": {
+     "kind": "keyed",
+     "sort": "str",
+     "key_sort": "str"
+    },
+    "operations": {
+     "fitted": [
+      {
+       "when": {
+        "op": "always"
+       },
+       "effect": {
+        "op": "erase",
+        "key": "piece"
+       },
+       "outcome": {
+        "op": "return",
+        "value": {
+         "op": "member",
+         "arg": "piece"
+        }
+       }
+      }
+     ],
+     "fit": [
+      {
+       "when": {
+        "op": "missing",
+        "arg": "piece"
+       },
+       "effect": {
+        "op": "store",
+        "key": "piece",
+        "value": {
+         "op": "arg",
+         "arg": "piece"
+        }
+       },
+       "outcome": {
+        "op": "return",
+        "value": {
+         "op": "literal",
+         "value": true
+        }
+       }
+      },
+      {
+       "when": {
+        "op": "always"
+       }
+      }
+     ]
+    }
+   },
+   {
+    "state": {
+     "kind": "keyed",
+     "sort": "str",
+     "key_sort": "str"
+    },
+    "operations": {
+     "fitted": [
+      {
+       "when": {
+        "op": "always"
+       },
+       "effect": {
+        "op": "erase",
+        "key": "piece"
+       },
+       "outcome": {
+        "op": "return",
+        "value": {
+         "op": "member",
+         "arg": "piece"
+        }
+       }
+      }
+     ],
+     "fit": [
+      {
+       "when": {
+        "op": "present",
+        "arg": "piece"
+       }
+      },
+      {
+       "when": {
+        "op": "always"
+       },
+       "effect": {
+        "op": "store",
+        "key": "piece",
+        "value": {
+         "op": "arg",
+         "arg": "piece"
+        }
+       },
+       "outcome": {
+        "op": "return",
+        "value": {
+         "op": "literal",
+         "value": true
+        }
+       }
+      }
+     ]
+    }
+   },
+   {
+    "state": {
+     "kind": "keyed",
+     "sort": "str",
+     "key_sort": "str"
+    },
+    "operations": {
+     "fitted": [
+      {
+       "when": {
+        "op": "always"
+       },
+       "effect": {
+        "op": "erase",
+        "key": "piece"
+       },
+       "outcome": {
+        "op": "return",
+        "value": {
+         "op": "member",
+         "arg": "piece"
+        }
+       }
+      }
+     ],
+     "fit": [
+      {
+       "when": {
+        "op": "missing",
+        "arg": "piece"
+       },
+       "effect": {
+        "op": "store",
+        "key": "piece",
+        "value": {
+         "op": "arg",
+         "arg": "piece"
+        }
+       },
+       "outcome": {
+        "op": "return",
+        "value": {
+         "op": "literal",
+         "value": true
+        }
+       }
+      },
+      {
+       "when": {
+        "op": "always"
+       }
+      }
+     ]
+    }
+   },
+   {
+    "state": {
+     "kind": "keyed",
+     "sort": "str",
+     "key_sort": "str"
+    },
+    "operations": {
+     "fitted": [
+      {
+       "when": {
+        "op": "always"
+       },
+       "effect": {
+        "op": "store",
+        "key": "piece",
+        "value": {
+         "op": "arg",
+         "arg": "piece"
+        }
+       },
+       "outcome": {
+        "op": "return",
+        "value": {
+         "op": "member",
+         "arg": "piece"
+        }
+       }
+      }
+     ],
+     "fit": [
+      {
+       "when": {
+        "op": "present",
+        "arg": "piece"
+       },
+       "effect": {
+        "op": "identity"
+       },
+       "outcome": {
+        "op": "return",
+        "value": {
+         "op": "literal",
+         "value": true
+        }
+       }
+      },
+      {
+       "when": {
+        "op": "always"
+       }
+      }
+     ]
+    }
+   }
+  ],
+  "materialization_work": 477,
+  "unresolved": {
+   "4be0818d930a0f8ca647c9786c8913abaac2a53e12b47aecfb70e0cc39f26fe3": {
+    "proposal": {
+     "decision": "program",
+     "state": {
+      "kind": "keyed",
+      "sort": "null",
+      "key_sort": "str",
+      "lines": [
+       1
+      ]
+     },
+     "operations": {
+      "fitted": [
+       {
+        "when": {
+         "op": "always"
+        },
+        "effect": {
+         "op": "store",
+         "key": "piece",
+         "value": {
+          "op": "literal",
+          "value": null
+         }
+        },
+        "outcome": {
+         "op": "return",
+         "value": {
+          "op": "member",
+          "arg": "piece"
+         }
+        },
+        "lines": [
+         5
+        ]
+       }
+      ],
+      "fit": [
+       {
+        "when": {
+         "op": "present",
+         "arg": "piece"
+        },
+        "effect": {
+         "op": "identity"
+        },
+        "outcome": {
+         "op": "return",
+         "value": {
+          "op": "literal",
+          "value": true
+         }
+        },
+        "lines": [
+         3,
+         4
+        ]
+       },
+       {
+        "when": {
+         "op": "always"
+        },
+        "effect": {
+         "op": "store",
+         "key": "piece",
+         "value": {
+          "op": "item",
+          "arg": "piece"
+         }
+        },
+        "outcome": {
+         "op": "return",
+         "value": {
+          "op": "literal",
+          "value": false
+         }
+        },
+        "lines": [
+         3,
+         4
+        ]
+       }
+      ]
+     },
+     "non_normative": [
+      2,
+      6
+     ],
+     "open": []
+    },
+    "standing": "unsupported"
+   },
+   "44700f94472ce0e30b54c54e83770f7129f50a3de441ebe1b172161cd148a568": {
+    "proposal": {
+     "decision": "program",
+     "state": {
+      "kind": "keyed",
+      "sort": "null",
+      "key_sort": "str",
+      "lines": [
+       1
+      ]
+     },
+     "operations": {
+      "fitted": [
+       {
+        "when": {
+         "op": "always"
+        },
+        "effect": {
+         "op": "store",
+         "key": "piece",
+         "value": {
+          "op": "literal",
+          "value": null
+         }
+        },
+        "outcome": {
+         "op": "return",
+         "value": {
+          "op": "member",
+          "arg": "piece"
+         }
+        },
+        "lines": [
+         5
+        ]
+       }
+      ],
+      "fit": [
+       {
+        "when": {
+         "op": "present",
+         "arg": "piece"
+        },
+        "effect": {
+         "op": "identity"
+        },
+        "outcome": {
+         "op": "return",
+         "value": {
+          "op": "literal",
+          "value": true
+         }
+        },
+        "lines": [
+         3,
+         4
+        ]
+       },
+       {
+        "when": {
+         "op": "always"
+        },
+        "effect": {
+         "op": "store",
+         "key": "piece",
+         "value": {
+          "op": "item",
+          "arg": "piece"
+         }
+        },
+        "outcome": {
+         "op": "return",
+         "value": {
+          "op": "literal",
+          "value": true
+         }
+        },
+        "lines": [
+         3,
+         4
+        ]
+       }
+      ]
+     },
+     "non_normative": [
+      2,
+      6
+     ],
+     "open": []
+    },
+    "standing": "unsupported"
+   },
+   "e6e75c7e4205ac12c7ef30711f284a74d60a1cd5541ab889946a9e793f62238c": {
+    "proposal": {
+     "decision": "program",
+     "state": {
+      "kind": "keyed",
+      "sort": "null",
+      "key_sort": "str",
+      "lines": [
+       1
+      ]
+     },
+     "operations": {
+      "fitted": [
+       {
+        "when": {
+         "op": "always"
+        },
+        "effect": {
+         "op": "store",
+         "key": "piece",
+         "value": {
+          "op": "literal",
+          "value": null
+         }
+        },
+        "outcome": {
+         "op": "return",
+         "value": {
+          "op": "member",
+          "arg": "piece"
+         }
+        },
+        "lines": [
+         5
+        ]
+       }
+      ],
+      "fit": [
+       {
+        "when": {
+         "op": "present",
+         "arg": "piece"
+        },
+        "effect": {
+         "op": "identity"
+        },
+        "outcome": {
+         "op": "return",
+         "value": {
+          "op": "literal",
+          "value": true
+         }
+        },
+        "lines": [
+         3,
+         4
+        ]
+       },
+       {
+        "when": {
+         "op": "always"
+        },
+        "effect": {
+         "op": "store",
+         "key": "piece",
+         "value": {
+          "op": "item",
+          "arg": "piece"
+         }
+        },
+        "outcome": {
+         "op": "return",
+         "value": {
+          "op": "member",
+          "arg": "piece"
+         }
+        },
+        "lines": [
+         3,
+         4
+        ]
+       }
+      ]
+     },
+     "non_normative": [
+      2,
+      6
+     ],
+     "open": []
+    },
+    "standing": "unsupported"
+   },
+   "8ea6e36c5e8b78144df6e4b0d71f438e58b1182ee50200973215ee5f3882c12e": {
+    "proposal": {
+     "decision": "program",
+     "state": {
+      "kind": "keyed",
+      "sort": "bool",
+      "key_sort": "str",
+      "lines": [
+       1
+      ]
+     },
+     "operations": {
+      "fitted": [
+       {
+        "when": {
+         "op": "always"
+        },
+        "effect": {
+         "op": "identity"
+        },
+        "outcome": {
+         "op": "return",
+         "value": {
+          "op": "member",
+          "arg": "piece"
+         }
+        },
+        "lines": [
+         5
+        ]
+       }
+      ],
+      "fit": [
+       {
+        "when": {
+         "op": "present",
+         "arg": "piece"
+        },
+        "effect": {
+         "op": "erase",
+         "key": "piece"
+        },
+        "outcome": {
+         "op": "return",
+         "value": {
+          "op": "new_item",
+          "arg": "piece"
+         }
+        },
+        "lines": [
+         3,
+         4
+        ]
+       },
+       {
+        "when": {
+         "op": "always"
+        },
+        "effect": {
+         "op": "store",
+         "key": "piece",
+         "value": {
+          "op": "literal",
+          "value": false
+         }
+        },
+        "outcome": {
+         "op": "return",
+         "value": {
+          "op": "literal",
+          "value": true
+         }
+        },
+        "lines": [
+         3,
+         4
+        ]
+       }
+      ]
+     },
+     "non_normative": [
+      2,
+      6
+     ],
+     "open": []
+    },
+    "standing": "unsupported"
+   },
+   "3372a236b2e1eadc5584395f04fcd14c351ec60870aa1dd3691a669964d85ff7": {
+    "proposal": {
+     "decision": "program",
+     "state": {
+      "kind": "keyed",
+      "sort": "bool",
+      "key_sort": "str",
+      "lines": [
+       1
+      ]
+     },
+     "operations": {
+      "fitted": [
+       {
+        "when": {
+         "op": "always"
+        },
+        "effect": {
+         "op": "identity"
+        },
+        "outcome": {
+         "op": "return",
+         "value": {
+          "op": "member",
+          "arg": "piece"
+         }
+        },
+        "lines": [
+         5
+        ]
+       }
+      ],
+      "fit": [
+       {
+        "when": {
+         "op": "present",
+         "arg": "piece"
+        },
+        "effect": {
+         "op": "erase",
+         "key": "piece"
+        },
+        "outcome": {
+         "op": "return",
+         "value": {
+          "op": "new_item",
+          "arg": "piece"
+         }
+        },
+        "lines": [
+         3,
+         4
+        ]
+       },
+       {
+        "when": {
+         "op": "always"
+        },
+        "effect": {
+         "op": "store",
+         "key": "piece",
+         "value": {
+          "op": "literal",
+          "value": true
+         }
+        },
+        "outcome": {
+         "op": "return",
+         "value": {
+          "op": "literal",
+          "value": true
+         }
+        },
+        "lines": [
+         3,
+         4
+        ]
+       }
+      ]
+     },
+     "non_normative": [
+      2,
+      6
+     ],
+     "open": []
+    },
+    "standing": "unsupported"
+   },
+   "d0480ed255c6233bc57518ee3a844871e479d397945647d3602fd51a3b1d3ec1": {
+    "proposal": {
+     "decision": "program",
+     "state": {
+      "kind": "keyed",
+      "sort": "bool",
+      "key_sort": "str",
+      "lines": [
+       1
+      ]
+     },
+     "operations": {
+      "fitted": [
+       {
+        "when": {
+         "op": "always"
+        },
+        "effect": {
+         "op": "identity"
+        },
+        "outcome": {
+         "op": "return",
+         "value": {
+          "op": "member",
+          "arg": "piece"
+         }
+        },
+        "lines": [
+         5
+        ]
+       }
+      ],
+      "fit": [
+       {
+        "when": {
+         "op": "present",
+         "arg": "piece"
+        },
+        "effect": {
+         "op": "erase",
+         "key": "piece"
+        },
+        "outcome": {
+         "op": "return",
+         "value": {
+          "op": "new_item",
+          "arg": "piece"
+         }
+        },
+        "lines": [
+         3,
+         4
+        ]
+       },
+       {
+        "when": {
+         "op": "always"
+        },
+        "effect": {
+         "op": "store",
+         "key": "piece",
+         "value": {
+          "op": "literal",
+          "value": true
+         }
+        },
+        "outcome": {
+         "op": "return",
+         "value": {
+          "op": "new_item",
+          "arg": "piece"
+         }
+        },
+        "lines": [
+         3,
+         4
+        ]
+       }
+      ]
+     },
+     "non_normative": [
+      2,
+      6
+     ],
+     "open": []
+    },
+    "standing": "unsupported"
+   },
+   "7a45e764c23302ef8d8a3c457baf92623d29329fb1f6f9832b41d23e44a0b774": {
+    "proposal": {
+     "decision": "program",
+     "state": {
+      "kind": "keyed",
+      "sort": "bool",
+      "key_sort": "str",
+      "lines": [
+       1
+      ]
+     },
+     "operations": {
+      "fitted": [
+       {
+        "when": {
+         "op": "always"
+        },
+        "effect": {
+         "op": "identity"
+        },
+        "outcome": {
+         "op": "return",
+         "value": {
+          "op": "member",
+          "arg": "piece"
+         }
+        },
+        "lines": [
+         5
+        ]
+       }
+      ],
+      "fit": [
+       {
+        "when": {
+         "op": "present",
+         "arg": "piece"
+        },
+        "effect": {
+         "op": "erase",
+         "key": "piece"
+        },
+        "outcome": {
+         "op": "return",
+         "value": {
+          "op": "new_item",
+          "arg": "piece"
+         }
+        },
+        "lines": [
+         3,
+         4
+        ]
+       },
+       {
+        "when": {
+         "op": "always"
+        },
+        "effect": {
+         "op": "store",
+         "key": "piece",
+         "value": {
+          "op": "member",
+          "arg": "piece"
+         }
+        },
+        "outcome": {
+         "op": "return",
+         "value": {
+          "op": "literal",
+          "value": true
+         }
+        },
+        "lines": [
+         3,
+         4
+        ]
+       }
+      ]
+     },
+     "non_normative": [
+      2,
+      6
+     ],
+     "open": []
+    },
+    "standing": "unsupported"
+   },
+   "2f9ce6c4926fc72fa851982cfdaaf60d7cdc6e12fcd37d686e6bf0eeead7bef3": {
+    "proposal": {
+     "decision": "program",
+     "state": {
+      "kind": "keyed",
+      "sort": "bool",
+      "key_sort": "str",
+      "lines": [
+       1
+      ]
+     },
+     "operations": {
+      "fitted": [
+       {
+        "when": {
+         "op": "always"
+        },
+        "effect": {
+         "op": "identity"
+        },
+        "outcome": {
+         "op": "return",
+         "value": {
+          "op": "member",
+          "arg": "piece"
+         }
+        },
+        "lines": [
+         5
+        ]
+       }
+      ],
+      "fit": [
+       {
+        "when": {
+         "op": "missing",
+         "arg": "piece"
+        },
+        "effect": {
+         "op": "store",
+         "key": "piece",
+         "value": {
+          "op": "literal",
+          "value": false
+         }
+        },
+        "outcome": {
+         "op": "return",
+         "value": {
+          "op": "literal",
+          "value": true
+         }
+        },
+        "lines": [
+         3,
+         4
+        ]
+       },
+       {
+        "when": {
+         "op": "always"
+        },
+        "effect": {
+         "op": "erase",
+         "key": "piece"
+        },
+        "outcome": {
+         "op": "return",
+         "value": {
+          "op": "new_item",
+          "arg": "piece"
+         }
+        },
+        "lines": [
+         3,
+         4
+        ]
+       }
+      ]
+     },
+     "non_normative": [
+      2,
+      6
+     ],
+     "open": []
+    },
+    "standing": "unsupported"
+   },
+   "284d274ac7f31f91a93f1b5f7c8248c5902da3a02951ca99e49fc94e9aa5bf48": {
+    "proposal": {
+     "decision": "program",
+     "state": {
+      "kind": "keyed",
+      "sort": "bool",
+      "key_sort": "str",
+      "lines": [
+       1
+      ]
+     },
+     "operations": {
+      "fitted": [
+       {
+        "when": {
+         "op": "always"
+        },
+        "effect": {
+         "op": "identity"
+        },
+        "outcome": {
+         "op": "return",
+         "value": {
+          "op": "member",
+          "arg": "piece"
+         }
+        },
+        "lines": [
+         5
+        ]
+       }
+      ],
+      "fit": [
+       {
+        "when": {
+         "op": "missing",
+         "arg": "piece"
+        },
+        "effect": {
+         "op": "store",
+         "key": "piece",
+         "value": {
+          "op": "literal",
+          "value": true
+         }
+        },
+        "outcome": {
+         "op": "return",
+         "value": {
+          "op": "literal",
+          "value": true
+         }
+        },
+        "lines": [
+         3,
+         4
+        ]
+       },
+       {
+        "when": {
+         "op": "always"
+        },
+        "effect": {
+         "op": "erase",
+         "key": "piece"
+        },
+        "outcome": {
+         "op": "return",
+         "value": {
+          "op": "new_item",
+          "arg": "piece"
+         }
+        },
+        "lines": [
+         3,
+         4
+        ]
+       }
+      ]
+     },
+     "non_normative": [
+      2,
+      6
+     ],
+     "open": []
+    },
+    "standing": "unsupported"
+   },
+   "9a13c337f9723decd27f57438930445f2f931d4d3f42e70b76579b43fe6069de": {
+    "proposal": {
+     "decision": "program",
+     "state": {
+      "kind": "keyed",
+      "sort": "bool",
+      "key_sort": "str",
+      "lines": [
+       1
+      ]
+     },
+     "operations": {
+      "fitted": [
+       {
+        "when": {
+         "op": "always"
+        },
+        "effect": {
+         "op": "identity"
+        },
+        "outcome": {
+         "op": "return",
+         "value": {
+          "op": "member",
+          "arg": "piece"
+         }
+        },
+        "lines": [
+         5
+        ]
+       }
+      ],
+      "fit": [
+       {
+        "when": {
+         "op": "missing",
+         "arg": "piece"
+        },
+        "effect": {
+         "op": "store",
+         "key": "piece",
+         "value": {
+          "op": "literal",
+          "value": true
+         }
+        },
+        "outcome": {
+         "op": "return",
+         "value": {
+          "op": "new_item",
+          "arg": "piece"
+         }
+        },
+        "lines": [
+         3,
+         4
+        ]
+       },
+       {
+        "when": {
+         "op": "always"
+        },
+        "effect": {
+         "op": "erase",
+         "key": "piece"
+        },
+        "outcome": {
+         "op": "return",
+         "value": {
+          "op": "new_item",
+          "arg": "piece"
+         }
+        },
+        "lines": [
+         3,
+         4
+        ]
+       }
+      ]
+     },
+     "non_normative": [
+      2,
+      6
+     ],
+     "open": []
+    },
+    "standing": "unsupported"
+   },
+   "110675a1830603b67692afc49a2b6dbd0957b4e798409b4570adb4d758174f09": {
+    "proposal": {
+     "decision": "program",
+     "state": {
+      "kind": "keyed",
+      "sort": "bool",
+      "key_sort": "str",
+      "lines": [
+       1
+      ]
+     },
+     "operations": {
+      "fitted": [
+       {
+        "when": {
+         "op": "always"
+        },
+        "effect": {
+         "op": "identity"
+        },
+        "outcome": {
+         "op": "return",
+         "value": {
+          "op": "member",
+          "arg": "piece"
+         }
+        },
+        "lines": [
+         5
+        ]
+       }
+      ],
+      "fit": [
+       {
+        "when": {
+         "op": "missing",
+         "arg": "piece"
+        },
+        "effect": {
+         "op": "store",
+         "key": "piece",
+         "value": {
+          "op": "member",
+          "arg": "piece"
+         }
+        },
+        "outcome": {
+         "op": "return",
+         "value": {
+          "op": "literal",
+          "value": true
+         }
+        },
+        "lines": [
+         3,
+         4
+        ]
+       },
+       {
+        "when": {
+         "op": "always"
+        },
+        "effect": {
+         "op": "erase",
+         "key": "piece"
+        },
+        "outcome": {
+         "op": "return",
+         "value": {
+          "op": "new_item",
+          "arg": "piece"
+         }
+        },
+        "lines": [
+         3,
+         4
+        ]
+       }
+      ]
+     },
+     "non_normative": [
+      2,
+      6
+     ],
+     "open": []
+    },
+    "standing": "unsupported"
+   },
+   "922411c7bab7c80d134bbdd47fe07ee14a0beaeab934c34d5e3435389f3a374d": {
+    "proposal": {
+     "decision": "program",
+     "state": {
+      "kind": "keyed",
+      "sort": "str",
+      "key_sort": "str",
+      "lines": [
+       1
+      ]
+     },
+     "operations": {
+      "fitted": [
+       {
+        "when": {
+         "op": "always"
+        },
+        "effect": {
+         "op": "store",
+         "key": "piece",
+         "value": {
+          "op": "arg",
+          "arg": "piece"
+         }
+        },
+        "outcome": {
+         "op": "return",
+         "value": {
+          "op": "member",
+          "arg": "piece"
+         }
+        },
+        "lines": [
+         5
+        ]
+       }
+      ],
+      "fit": [
+       {
+        "when": {
+         "op": "present",
+         "arg": "piece"
+        },
+        "effect": {
+         "op": "identity"
+        },
+        "outcome": {
+         "op": "return",
+         "value": {
+          "op": "literal",
+          "value": true
+         }
+        },
+        "lines": [
+         3,
+         4
+        ]
+       },
+       {
+        "when": {
+         "op": "always"
+        },
+        "effect": {
+         "op": "store",
+         "key": "piece",
+         "value": {
+          "op": "item",
+          "arg": "piece"
+         }
+        },
+        "outcome": {
+         "op": "return",
+         "value": {
+          "op": "literal",
+          "value": false
+         }
+        },
+        "lines": [
+         3,
+         4
+        ]
+       }
+      ]
+     },
+     "non_normative": [
+      2,
+      6
+     ],
+     "open": []
+    },
+    "standing": "unsupported"
+   },
+   "129e2a1a1e8b0bc05ff6b1225727c81bb47cc80dc8d9e7fccfb519133b8b3c8a": {
+    "proposal": {
+     "decision": "program",
+     "state": {
+      "kind": "keyed",
+      "sort": "str",
+      "key_sort": "str",
+      "lines": [
+       1
+      ]
+     },
+     "operations": {
+      "fitted": [
+       {
+        "when": {
+         "op": "always"
+        },
+        "effect": {
+         "op": "store",
+         "key": "piece",
+         "value": {
+          "op": "arg",
+          "arg": "piece"
+         }
+        },
+        "outcome": {
+         "op": "return",
+         "value": {
+          "op": "member",
+          "arg": "piece"
+         }
+        },
+        "lines": [
+         5
+        ]
+       }
+      ],
+      "fit": [
+       {
+        "when": {
+         "op": "present",
+         "arg": "piece"
+        },
+        "effect": {
+         "op": "identity"
+        },
+        "outcome": {
+         "op": "return",
+         "value": {
+          "op": "literal",
+          "value": true
+         }
+        },
+        "lines": [
+         3,
+         4
+        ]
+       },
+       {
+        "when": {
+         "op": "always"
+        },
+        "effect": {
+         "op": "store",
+         "key": "piece",
+         "value": {
+          "op": "item",
+          "arg": "piece"
+         }
+        },
+        "outcome": {
+         "op": "return",
+         "value": {
+          "op": "literal",
+          "value": true
+         }
+        },
+        "lines": [
+         3,
+         4
+        ]
+       }
+      ]
+     },
+     "non_normative": [
+      2,
+      6
+     ],
+     "open": []
+    },
+    "standing": "unsupported"
+   },
+   "5e7c63d3077a688d67f8105f9a05b3deeec3c049b958a1258dabda19d2bc6766": {
+    "proposal": {
+     "decision": "program",
+     "state": {
+      "kind": "keyed",
+      "sort": "str",
+      "key_sort": "str",
+      "lines": [
+       1
+      ]
+     },
+     "operations": {
+      "fitted": [
+       {
+        "when": {
+         "op": "always"
+        },
+        "effect": {
+         "op": "store",
+         "key": "piece",
+         "value": {
+          "op": "arg",
+          "arg": "piece"
+         }
+        },
+        "outcome": {
+         "op": "return",
+         "value": {
+          "op": "member",
+          "arg": "piece"
+         }
+        },
+        "lines": [
+         5
+        ]
+       }
+      ],
+      "fit": [
+       {
+        "when": {
+         "op": "present",
+         "arg": "piece"
+        },
+        "effect": {
+         "op": "identity"
+        },
+        "outcome": {
+         "op": "return",
+         "value": {
+          "op": "literal",
+          "value": true
+         }
+        },
+        "lines": [
+         3,
+         4
+        ]
+       },
+       {
+        "when": {
+         "op": "always"
+        },
+        "effect": {
+         "op": "store",
+         "key": "piece",
+         "value": {
+          "op": "item",
+          "arg": "piece"
+         }
+        },
+        "outcome": {
+         "op": "return",
+         "value": {
+          "op": "member",
+          "arg": "piece"
+         }
+        },
+        "lines": [
+         3,
+         4
+        ]
+       }
+      ]
+     },
+     "non_normative": [
+      2,
+      6
+     ],
+     "open": []
+    },
+    "standing": "unsupported"
+   }
+  },
+  "question": {
+   "prefix": [],
+   "call": {
+    "method": "fit",
+    "args": [
+     "linen"
+    ],
+    "kwargs": {}
+   },
+   "choices": {
+    "reading:1": {
+     "expected": {
+      "return": true
+     },
+     "members": [
+      "f2e3bee82271121c55fc30cebcc256aaa4523bbd4c6d584b2f6f39c165afd3fe",
+      "38de643764f54890b18316d2f31efcb8da3f7a218ced22d8c7fb9d206556ee77",
+      "c795709df74198fcb9d25656dcdefd5a6fb8ccaec268f2a7acd092549bbc71a3",
+      "be2b0e7731671eb197f418fffab5dc5e77d46af1a2c2be9adad75b2d2a47cb6d",
+      "9df77625ff8768f2ad9a56c85a71f788eff38cab7a5e257b44c75dc38f052540",
+      "0d8e58b2e18baf4445d543ab5a3820e1950ef425f8e2798b9babd59905ecddd1",
+      "3fe634b2b6910b7260d1b81173c05cf55146d269f494313de5deb5662edd4377"
+     ]
+    },
+    "reading:2": {
+     "expected": {
+      "return": false
+     },
+     "members": [
+      "86b41263b33163e7792403db69c0412f752f1eb872ef2d2426ceec7339787cc8",
+      "84de4c7375c7e25e9582a90be162c350246ddb5231b172436ca279266f1d59f8"
+     ]
+    }
+   },
+   "dependent_prefix": false,
+   "refinements": {
+    "reading:1": {
+     "prefix": [
+      {
+       "method": "fit",
+       "args": [
+        "linen"
+       ],
+       "kwargs": {},
+       "expect": {
+        "return": true
+       }
+      }
+     ],
+     "call": {
+      "method": "fitted",
+      "args": [
+       "linen"
+      ],
+      "kwargs": {}
+     },
+     "choices": {
+      "reading:1": {
+       "expected": {
+        "return": true
+       },
+       "members": [
+        "f2e3bee82271121c55fc30cebcc256aaa4523bbd4c6d584b2f6f39c165afd3fe",
+        "38de643764f54890b18316d2f31efcb8da3f7a218ced22d8c7fb9d206556ee77",
+        "c795709df74198fcb9d25656dcdefd5a6fb8ccaec268f2a7acd092549bbc71a3",
+        "be2b0e7731671eb197f418fffab5dc5e77d46af1a2c2be9adad75b2d2a47cb6d",
+        "9df77625ff8768f2ad9a56c85a71f788eff38cab7a5e257b44c75dc38f052540",
+        "3fe634b2b6910b7260d1b81173c05cf55146d269f494313de5deb5662edd4377"
+       ]
+      },
+      "reading:2": {
+       "expected": {
+        "return": false
+       },
+       "members": [
+        "0d8e58b2e18baf4445d543ab5a3820e1950ef425f8e2798b9babd59905ecddd1"
+       ]
+      }
+     },
+     "dependent_prefix": true
+    },
+    "reading:2": {
+     "prefix": [
+      {
+       "method": "fit",
+       "args": [
+        "linen"
+       ],
+       "kwargs": {},
+       "expect": {
+        "return": false
+       }
+      }
+     ],
+     "call": {
+      "method": "fitted",
+      "args": [
+       "linen"
+      ],
+      "kwargs": {}
+     },
+     "choices": {
+      "reading:1": {
+       "expected": {
+        "return": false
+       },
+       "members": [
+        "86b41263b33163e7792403db69c0412f752f1eb872ef2d2426ceec7339787cc8"
+       ]
+      },
+      "reading:2": {
+       "expected": {
+        "return": true
+       },
+       "members": [
+        "84de4c7375c7e25e9582a90be162c350246ddb5231b172436ca279266f1d59f8"
+       ]
+      }
+     },
+     "dependent_prefix": true
+    }
+   }
+  },
+  "question_work": 3,
+  "question_capped": false,
+  "standing": "choices"
+ },
+ "code": "receiver_roles:intake_open",
+ "detail": {
+  "decision": "open",
+  "reason": "The requirement states that 'All strings are allowed as labels' but does not specify a constraint or rule for the `fit` operation regarding invalid labels. Without knowing if an exception should be thrown, a warning issued, or the operation simply ignored, the specific behavior cannot be determined."
+ }
+}

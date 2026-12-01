@@ -1,0 +1,12 @@
+{
+  "private/cells.json": "032f44d77674b19da2a3aecc504282991e5f36400db930f2ae5dd803f2f63a60",
+  "private/grade.py": "9ea2eead9eed692879fdc4f4081b91b7a8cad5aa0cf84291a174889c0d59c248",
+  "private/protocol.md": "0ed7c84a00b054b5225e644b750114e634ae3c955e108ecc92788540393cf0f7",
+  "private/selection.json": "7391e255b811c77d1f4d2c13e274a91f431a3da34ffbb4ba6b670694ab272989",
+  "private/trials/j.txt": "4550ef111250ee218cef1c9f650f9599378868cb0f5e42ce993f557673ea6010",
+  "private/trials/k.txt": "4550ef111250ee218cef1c9f650f9599378868cb0f5e42ce993f557673ea6010",
+  "public/j/brief.txt": "38d894b3fc13f1f349919a6c95a7197137e5d4f52abff691a4d3fb604ecd3ebf",
+  "public/j/gauge.py": "da39cba1f4d606c8af76c29397ca2e87c3662c16ebe91342786621cab076f9b6",
+  "public/k/brief.txt": "c5e4887032339289fff393fc412c9b0abf40f841c7a177bf470617b9e347921b",
+  "public/k/gauge.py": "da39cba1f4d606c8af76c29397ca2e87c3662c16ebe91342786621cab076f9b6"
+}

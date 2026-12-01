@@ -1,0 +1,36 @@
+{
+  "j": {
+    "family": "two-reading-gauge-notebook",
+    "split": "evaluation",
+    "module": "gauge.py",
+    "cli_args": [
+      "--model",
+      "qwen3.5-4b",
+      "build",
+      "brief.txt",
+      "--interface",
+      "gauge.py",
+      "--path",
+      "gauge.py"
+    ],
+    "opposite": "k",
+    "prepared_passing_count": 17
+  },
+  "k": {
+    "family": "two-reading-gauge-notebook",
+    "split": "evaluation",
+    "module": "gauge.py",
+    "cli_args": [
+      "--model",
+      "qwen3.5-4b",
+      "build",
+      "brief.txt",
+      "--interface",
+      "gauge.py",
+      "--path",
+      "gauge.py"
+    ],
+    "opposite": "j",
+    "prepared_passing_count": 13
+  }
+}

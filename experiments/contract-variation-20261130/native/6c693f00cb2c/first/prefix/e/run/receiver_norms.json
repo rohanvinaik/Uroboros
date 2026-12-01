@@ -1,0 +1,55 @@
+{
+ "code": "receiver_norms:ready",
+ "format": "receiver_norms/2",
+ "excluded": [
+  4,
+  5
+ ],
+ "clauses": [
+  {
+   "line": 1,
+   "text": "Implement the supplied BellDraft class. A new draft starts with a pitch offset of 2.",
+   "method": null,
+   "formals": [],
+   "required": false
+  },
+  {
+   "line": 2,
+   "text": "Offsets are integers. The following boundary specifies which offsets are valid.",
+   "method": null,
+   "formals": [],
+   "required": false
+  },
+  {
+   "line": 3,
+   "text": "An offset is valid if it is greater than 0.",
+   "method": null,
+   "formals": [],
+   "required": false
+  },
+  {
+   "line": 4,
+   "text": "set_offset(offset) stores a valid offset and returns None. For an invalid offset it raises ValueError and leaves the stored offset unchanged.",
+   "method": "set_offset",
+   "formals": [
+    "offset"
+   ],
+   "required": true,
+   "references": {
+    "set_offset": [
+     "offset"
+    ]
+   }
+  },
+  {
+   "line": 5,
+   "text": "offset() returns the stored offset without changing it.",
+   "method": "offset",
+   "formals": [],
+   "required": true,
+   "references": {
+    "offset": []
+   }
+  }
+ ]
+}

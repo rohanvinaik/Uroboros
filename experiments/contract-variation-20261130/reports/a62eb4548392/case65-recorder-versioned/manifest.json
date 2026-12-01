@@ -1,0 +1,45 @@
+{
+  "corrected_recorder_commit": "636ed0c54e77ccd16fb5cea74c53d981c2fb6753",
+  "recorder_projection_policy": "receiver-progress/1",
+  "recorder_source_sha256": {
+    "record_run.py": "e6db2e0f063f0c892fd90e56b1f1681e94267bc2a700d04b54f1d28a1a8a6715",
+    "semantic_arc.py": "be2ce1bb2886545b9b138d86baea2b1b61e688c762088b42bd8c5e62a8bdf4a1",
+    "session_arc.py": "498b543e438e050e6a4179bdc91863fa0828438ed0e6242e0a303b839939227f"
+  },
+  "case_index": 65,
+  "standing": "retrospective verification of unchanged raw capture",
+  "native_execution_commit": "a62eb45483921d5ca7aac71a393256ea4e2bf8bf",
+  "native_outcome": "refused",
+  "native_exit_code": 1,
+  "original_recorder_refusal": "Unbound inline normalization: run/attempt_06/decision.json",
+  "original_recorder_log": "original-recorder.log",
+  "original_recorder_log_sha256": "4e4fca265181e43b76f2b4db37ccd6e92790ddd5f0fe40b00ab7260613ed08f7",
+  "raw_tree_sha256": "1607cbda1fa4dc77a10859dc3290b6ce4aced4f01015dba52440519c9994b94f",
+  "raw_file_count": 74,
+  "retrospective_record": "retrospective-record.json",
+  "retrospective_record_sha256": "1802373d5c5fea5aa45ee9af6756a0c7cc0a8afc672f0103f607b15cca1e2cdc",
+  "members": {
+    "native/invocation.json": {
+      "native_member": "invocation.json",
+      "sha256": "07f365e29ba70a7ffb4700598d569ee2a677801197150e1cb66e285207868874"
+    },
+    "native/case.json": {
+      "native_member": "case.json",
+      "sha256": "091491ef959343092c6c72a0a42cef21ff7c295a6f3fbce1b60ac22b2deb8f40"
+    },
+    "native/run/build.json": {
+      "native_member": "run/build.json",
+      "sha256": "23aabf7857221dd31f7bf45c0f6a10995344fef4aee76dbac72941fbde5a9546"
+    },
+    "native/run/attempt_06/decision.json": {
+      "native_member": "run/attempt_06/decision.json",
+      "sha256": "915adee986e38101e774c40e6a5e3e575d2c2a13e7d2600e599b8eac6372c4c1"
+    },
+    "native/run/attempt_06/request.json": {
+      "native_member": "run/attempt_06/request.json",
+      "sha256": "2162db10bccaf5416898ff3728991180068e834126be9bf92d925c8fea0aa9b2"
+    }
+  },
+  "pinned_verifier_stdout": "pinned-verifier-stdout.json",
+  "pinned_verifier_stdout_sha256": "2d75b83e788d9898b3d7a9b81ef89fbf1baafd4fc5a92d6335c1da55d68a5031"
+}

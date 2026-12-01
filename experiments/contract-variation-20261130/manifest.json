@@ -1,0 +1,605 @@
+{
+  "format": "uroboros-contract-variation-evidence/1",
+  "native_record_format": "uroboros-run-record-v3",
+  "revision": "a62eb45483921d5ca7aac71a393256ea4e2bf8bf",
+  "sanity_revision": "a62eb45483921d5ca7aac71a393256ea4e2bf8bf",
+  "comparison_sanity_revision": "92477dea88ff4b5da1f27a13c7e751441bceb367",
+  "prior_revisions": [
+    "6c693f00cb2c1f15a2cab579efb1f93006b4be65",
+    "92477dea88ff4b5da1f27a13c7e751441bceb367",
+    "fb84ace5043cfd13382df76d4a943e1ab3959e0c"
+  ],
+  "final_variation_packs": [
+    "interleave"
+  ],
+  "variation_seals": {
+    ".": "2c06fe3a0fffcf4a96a1e036ec325c49b38d58bafcfd2cab07e98799979357d3",
+    "second": "ac6cd6e9762e4670f31367cb7b089ea5444ec942b5163dc5af7a529d578c160a",
+    "final": "696dd36961eb0044555f73fe92567c57127b559bf0a33b5e38b73d0d6f67c286",
+    "interleave": "87be9208ce5b8ccbd95fee7578ca6a322be0bc11bb940bea20716d196cd2c34c"
+  },
+  "variation": [
+    {
+      "revision": "a62eb45483921d5ca7aac71a393256ea4e2bf8bf",
+      "mode": "live",
+      "cell": "j",
+      "outcome": "refused",
+      "record_sha256": "6e2546b09be7e67fe33b2b46e54240e9c4438b730f7b432d2519009c14eb7e4a",
+      "member_count": 19,
+      "relative_receipt": "native/a62eb4548392/interleave/live/j/result.json"
+    },
+    {
+      "revision": "a62eb45483921d5ca7aac71a393256ea4e2bf8bf",
+      "mode": "live",
+      "cell": "k",
+      "outcome": "refused",
+      "record_sha256": "0a89721dc2dc6a94ff75c0a213326e5456404e05cbcb74eed8e6f0005d85a764",
+      "member_count": 19,
+      "relative_receipt": "native/a62eb4548392/interleave/live/k/result.json"
+    },
+    {
+      "revision": "a62eb45483921d5ca7aac71a393256ea4e2bf8bf",
+      "mode": "prefix",
+      "cell": "j",
+      "outcome": "refused",
+      "record_sha256": "40ca13e3e262c6dab85b198c1185896e6970dc6577b1c6994429b4fbbf286bd6",
+      "member_count": 17,
+      "relative_receipt": "native/a62eb4548392/interleave/prefix/j/result.json"
+    },
+    {
+      "revision": "a62eb45483921d5ca7aac71a393256ea4e2bf8bf",
+      "mode": "prefix",
+      "cell": "k",
+      "outcome": "refused",
+      "record_sha256": "ce3d7b8969f261002b3775c53562449c4da5d29c99e5b9be09a1632192b9618c",
+      "member_count": 17,
+      "relative_receipt": "native/a62eb4548392/interleave/prefix/k/result.json"
+    },
+    {
+      "revision": "6c693f00cb2c1f15a2cab579efb1f93006b4be65",
+      "mode": "live",
+      "cell": "a",
+      "outcome": "refused",
+      "record_sha256": "f16d32b2bd34eb1ce39efae5051f6832f5e22c19c911b0ed56a6e4ee4c50b016",
+      "member_count": 22,
+      "relative_receipt": "native/6c693f00cb2c/first/live/a/result.json"
+    },
+    {
+      "revision": "6c693f00cb2c1f15a2cab579efb1f93006b4be65",
+      "mode": "live",
+      "cell": "b",
+      "outcome": "refused",
+      "record_sha256": "8e09e8163605afb436d25dec718ff6c738491779d38bce088da3b0900afd044c",
+      "member_count": 24,
+      "relative_receipt": "native/6c693f00cb2c/first/live/b/result.json"
+    },
+    {
+      "revision": "6c693f00cb2c1f15a2cab579efb1f93006b4be65",
+      "mode": "live",
+      "cell": "c",
+      "outcome": "refused",
+      "record_sha256": "99e10cb8c63ccaee3524ecc6df28203d6a49977b2b047698b55b07af23dec864",
+      "member_count": 26,
+      "relative_receipt": "native/6c693f00cb2c/first/live/c/result.json"
+    },
+    {
+      "revision": "6c693f00cb2c1f15a2cab579efb1f93006b4be65",
+      "mode": "live",
+      "cell": "d",
+      "outcome": "refused",
+      "record_sha256": "67571efc9da7b8a62e788803df5e7167a6973923f381a37628ae3e4bb37bc2df",
+      "member_count": 26,
+      "relative_receipt": "native/6c693f00cb2c/first/live/d/result.json"
+    },
+    {
+      "revision": "6c693f00cb2c1f15a2cab579efb1f93006b4be65",
+      "mode": "live",
+      "cell": "e",
+      "outcome": "refused",
+      "record_sha256": "6c5db1aa0d1773e9a113a2a811a5e714f0cac4c07060d75c72455a72859878b9",
+      "member_count": 16,
+      "relative_receipt": "native/6c693f00cb2c/first/live/e/result.json"
+    },
+    {
+      "revision": "6c693f00cb2c1f15a2cab579efb1f93006b4be65",
+      "mode": "prefix",
+      "cell": "a",
+      "outcome": "refused",
+      "record_sha256": "45a53096d55186b4bce4d51d9ef0516b1dda61a62acae1ee03bc77d59026c8dd",
+      "member_count": 17,
+      "relative_receipt": "native/6c693f00cb2c/first/prefix/a/result.json"
+    },
+    {
+      "revision": "6c693f00cb2c1f15a2cab579efb1f93006b4be65",
+      "mode": "prefix",
+      "cell": "b",
+      "outcome": "refused",
+      "record_sha256": "4619c21a602ee63ad52438183978b3461aaddf50bf5ef068c637565aeff15507",
+      "member_count": 17,
+      "relative_receipt": "native/6c693f00cb2c/first/prefix/b/result.json"
+    },
+    {
+      "revision": "6c693f00cb2c1f15a2cab579efb1f93006b4be65",
+      "mode": "prefix",
+      "cell": "c",
+      "outcome": "refused",
+      "record_sha256": "d12d895943809b264791615afa4d5672fdcb9daa19e37214d89c02660e315196",
+      "member_count": 17,
+      "relative_receipt": "native/6c693f00cb2c/first/prefix/c/result.json"
+    },
+    {
+      "revision": "6c693f00cb2c1f15a2cab579efb1f93006b4be65",
+      "mode": "prefix",
+      "cell": "d",
+      "outcome": "refused",
+      "record_sha256": "741a17eef00703d079e16c145999069d39e84f0d4c2455faf4a2e09fbe1c0c45",
+      "member_count": 17,
+      "relative_receipt": "native/6c693f00cb2c/first/prefix/d/result.json"
+    },
+    {
+      "revision": "6c693f00cb2c1f15a2cab579efb1f93006b4be65",
+      "mode": "prefix",
+      "cell": "e",
+      "outcome": "refused",
+      "record_sha256": "05f4017656019527f18d6de2051878523a283b56764ac284017a83a5d2c2229d",
+      "member_count": 17,
+      "relative_receipt": "native/6c693f00cb2c/first/prefix/e/result.json"
+    },
+    {
+      "revision": "6c693f00cb2c1f15a2cab579efb1f93006b4be65",
+      "mode": "live",
+      "cell": "f",
+      "outcome": "checked_histories",
+      "record_sha256": "34ffef7daeb48ec29b9db75e8b751b3c1be7c617b241f979393bc2b6ab91765b",
+      "member_count": 22,
+      "relative_receipt": "native/6c693f00cb2c/second/live/f/result.json"
+    },
+    {
+      "revision": "6c693f00cb2c1f15a2cab579efb1f93006b4be65",
+      "mode": "live",
+      "cell": "g",
+      "outcome": "refused",
+      "record_sha256": "7ff03ca5256468b7aa1f086ad5be1b95787a9c3660402798e75d2d2024def521",
+      "member_count": 18,
+      "relative_receipt": "native/6c693f00cb2c/second/live/g/result.json"
+    },
+    {
+      "revision": "6c693f00cb2c1f15a2cab579efb1f93006b4be65",
+      "mode": "prefix",
+      "cell": "f",
+      "outcome": "checked_histories",
+      "record_sha256": "6e786cd3ba9dff52e2005047b79d90953bbe4e09ce78d0c5b7efb354ac3919bf",
+      "member_count": 15,
+      "relative_receipt": "native/6c693f00cb2c/second/prefix/f/result.json"
+    },
+    {
+      "revision": "6c693f00cb2c1f15a2cab579efb1f93006b4be65",
+      "mode": "prefix",
+      "cell": "g",
+      "outcome": "checked_histories",
+      "record_sha256": "13886913c1946bd2c9a3331a90615824dbbe17403e25eaa3008a478d286e5660",
+      "member_count": 15,
+      "relative_receipt": "native/6c693f00cb2c/second/prefix/g/result.json"
+    },
+    {
+      "revision": "6c693f00cb2c1f15a2cab579efb1f93006b4be65",
+      "mode": "live",
+      "cell": "h",
+      "outcome": "refused",
+      "record_sha256": "a611862c69dff0515974d21ee6a15e3bf80f8595f87803e2be60cbc275401831",
+      "member_count": 26,
+      "relative_receipt": "native/6c693f00cb2c/final/live/h/result.json"
+    },
+    {
+      "revision": "6c693f00cb2c1f15a2cab579efb1f93006b4be65",
+      "mode": "live",
+      "cell": "i",
+      "outcome": "refused",
+      "record_sha256": "4e36c059e4762b7d4513881f200fc8f6c9ae3f4c2354b886b9404e0dcb27220d",
+      "member_count": 16,
+      "relative_receipt": "native/6c693f00cb2c/final/live/i/result.json"
+    },
+    {
+      "revision": "6c693f00cb2c1f15a2cab579efb1f93006b4be65",
+      "mode": "prefix",
+      "cell": "h",
+      "outcome": "refused",
+      "record_sha256": "5f68847dfa7ef62cc66546ac075d1e37304e0dbdbaabc21c020f17739ac9d920",
+      "member_count": 17,
+      "relative_receipt": "native/6c693f00cb2c/final/prefix/h/result.json"
+    },
+    {
+      "revision": "6c693f00cb2c1f15a2cab579efb1f93006b4be65",
+      "mode": "prefix",
+      "cell": "i",
+      "outcome": "refused",
+      "record_sha256": "dcbda0a0a5fc53a89b27bf02cf3561c021f787dbfdcaea9ac47f443414de890e",
+      "member_count": 17,
+      "relative_receipt": "native/6c693f00cb2c/final/prefix/i/result.json"
+    },
+    {
+      "revision": "6c693f00cb2c1f15a2cab579efb1f93006b4be65",
+      "mode": "live",
+      "cell": "j",
+      "outcome": "refused",
+      "record_sha256": "986e374646a1d9415c719085415358995f1fa1fe24f502a2a88eb0a33f1e0732",
+      "member_count": 19,
+      "relative_receipt": "native/6c693f00cb2c/interleave/live/j/result.json"
+    },
+    {
+      "revision": "6c693f00cb2c1f15a2cab579efb1f93006b4be65",
+      "mode": "live",
+      "cell": "k",
+      "outcome": "refused",
+      "record_sha256": "c02954e11800847e5fa623612669a1da120576d779bfc17df0c70d8b41f10bc1",
+      "member_count": 24,
+      "relative_receipt": "native/6c693f00cb2c/interleave/live/k/result.json"
+    },
+    {
+      "revision": "6c693f00cb2c1f15a2cab579efb1f93006b4be65",
+      "mode": "prefix",
+      "cell": "j",
+      "outcome": "refused",
+      "record_sha256": "2616ebbafa5b5f772d90ce526110b6a99e295cf3e7c17df1c72d5af06bb90424",
+      "member_count": 17,
+      "relative_receipt": "native/6c693f00cb2c/interleave/prefix/j/result.json"
+    },
+    {
+      "revision": "6c693f00cb2c1f15a2cab579efb1f93006b4be65",
+      "mode": "prefix",
+      "cell": "k",
+      "outcome": "refused",
+      "record_sha256": "b7bbce52c49edbe3920779d74c9c339b4cbdcc0f16bb588fa7709cb9ddf39577",
+      "member_count": 17,
+      "relative_receipt": "native/6c693f00cb2c/interleave/prefix/k/result.json"
+    },
+    {
+      "revision": "92477dea88ff4b5da1f27a13c7e751441bceb367",
+      "mode": "live",
+      "cell": "a",
+      "outcome": "refused",
+      "record_sha256": "6f7dd60876c3e8a946a876fe3b38c3af2052f3d0a8b57d34037518d5a72b1403",
+      "member_count": 20,
+      "relative_receipt": "native/92477dea88ff/first/live/a/result.json"
+    },
+    {
+      "revision": "92477dea88ff4b5da1f27a13c7e751441bceb367",
+      "mode": "live",
+      "cell": "b",
+      "outcome": "refused",
+      "record_sha256": "08a8db0a6e9330ba791276780a6eb8b9e4cd37236acf415ca50150ba9885f959",
+      "member_count": 16,
+      "relative_receipt": "native/92477dea88ff/first/live/b/result.json"
+    },
+    {
+      "revision": "92477dea88ff4b5da1f27a13c7e751441bceb367",
+      "mode": "live",
+      "cell": "c",
+      "outcome": "refused",
+      "record_sha256": "d4ba88b86a3021605cdf19d1be0fe49a4bd46732e1d661b3be748da718ee27cf",
+      "member_count": 26,
+      "relative_receipt": "native/92477dea88ff/first/live/c/result.json"
+    },
+    {
+      "revision": "92477dea88ff4b5da1f27a13c7e751441bceb367",
+      "mode": "live",
+      "cell": "d",
+      "outcome": "refused",
+      "record_sha256": "ae5285f1844b79282030dcd2a6ab39e99b94648b63c60f9b1696263e21ce35a9",
+      "member_count": 16,
+      "relative_receipt": "native/92477dea88ff/first/live/d/result.json"
+    },
+    {
+      "revision": "92477dea88ff4b5da1f27a13c7e751441bceb367",
+      "mode": "live",
+      "cell": "e",
+      "outcome": "refused",
+      "record_sha256": "6c44afbda3c49284c524787f38140220960658a24546b6f4de78203a442c2d34",
+      "member_count": 16,
+      "relative_receipt": "native/92477dea88ff/first/live/e/result.json"
+    },
+    {
+      "revision": "92477dea88ff4b5da1f27a13c7e751441bceb367",
+      "mode": "prefix",
+      "cell": "a",
+      "outcome": "refused",
+      "record_sha256": "4e6ca3fa7b9fabfa56efdc16fbc31fe86c8bbea8cf06ca3efeff42da50785381",
+      "member_count": 17,
+      "relative_receipt": "native/92477dea88ff/first/prefix/a/result.json"
+    },
+    {
+      "revision": "92477dea88ff4b5da1f27a13c7e751441bceb367",
+      "mode": "prefix",
+      "cell": "b",
+      "outcome": "refused",
+      "record_sha256": "0e838d758311840b2eff258e6a8d64a92311f62919538996a7b2f7cccbbde819",
+      "member_count": 17,
+      "relative_receipt": "native/92477dea88ff/first/prefix/b/result.json"
+    },
+    {
+      "revision": "92477dea88ff4b5da1f27a13c7e751441bceb367",
+      "mode": "prefix",
+      "cell": "c",
+      "outcome": "refused",
+      "record_sha256": "146a8253c85d61c5cba233a3e2520373b35b22fb48f3a3dc327e9a7bf5ecee37",
+      "member_count": 17,
+      "relative_receipt": "native/92477dea88ff/first/prefix/c/result.json"
+    },
+    {
+      "revision": "92477dea88ff4b5da1f27a13c7e751441bceb367",
+      "mode": "prefix",
+      "cell": "d",
+      "outcome": "refused",
+      "record_sha256": "03a3361641f22982140430bfc35403cd5575dd535d588165e8b2516b2fbc263f",
+      "member_count": 17,
+      "relative_receipt": "native/92477dea88ff/first/prefix/d/result.json"
+    },
+    {
+      "revision": "92477dea88ff4b5da1f27a13c7e751441bceb367",
+      "mode": "prefix",
+      "cell": "e",
+      "outcome": "refused",
+      "record_sha256": "0b0ebb0ea6de16cbcb85ecc36470370cfd211456c8aa48959860329c8a50e8b6",
+      "member_count": 17,
+      "relative_receipt": "native/92477dea88ff/first/prefix/e/result.json"
+    },
+    {
+      "revision": "92477dea88ff4b5da1f27a13c7e751441bceb367",
+      "mode": "live",
+      "cell": "f",
+      "outcome": "checked_histories",
+      "record_sha256": "005e7b897697bf7f97f338ae366dc49f0a40f555537c5801a0b00940a0be489b",
+      "member_count": 22,
+      "relative_receipt": "native/92477dea88ff/second/live/f/result.json"
+    },
+    {
+      "revision": "92477dea88ff4b5da1f27a13c7e751441bceb367",
+      "mode": "live",
+      "cell": "g",
+      "outcome": "refused",
+      "record_sha256": "bc89c320ff3243ab575db17b7849f49258b13692b868ab1e3d5baa66f44a5464",
+      "member_count": 18,
+      "relative_receipt": "native/92477dea88ff/second/live/g/result.json"
+    },
+    {
+      "revision": "92477dea88ff4b5da1f27a13c7e751441bceb367",
+      "mode": "prefix",
+      "cell": "f",
+      "outcome": "checked_histories",
+      "record_sha256": "3a42c0e8f5608633833d10f13f2219bbc05ef212dab717b811a76a4b5d766128",
+      "member_count": 15,
+      "relative_receipt": "native/92477dea88ff/second/prefix/f/result.json"
+    },
+    {
+      "revision": "92477dea88ff4b5da1f27a13c7e751441bceb367",
+      "mode": "prefix",
+      "cell": "g",
+      "outcome": "checked_histories",
+      "record_sha256": "95eeb87983bef39ad479cfe7268c8822ff6849b251011f54513aa20204b5a9ed",
+      "member_count": 15,
+      "relative_receipt": "native/92477dea88ff/second/prefix/g/result.json"
+    },
+    {
+      "revision": "92477dea88ff4b5da1f27a13c7e751441bceb367",
+      "mode": "live",
+      "cell": "h",
+      "outcome": "checked_histories",
+      "record_sha256": "9c9ed037211dc94c39152e870fa67027823e273ca518b8cf9e35e9e666b25c0c",
+      "member_count": 14,
+      "relative_receipt": "native/92477dea88ff/final/live/h/result.json"
+    },
+    {
+      "revision": "92477dea88ff4b5da1f27a13c7e751441bceb367",
+      "mode": "live",
+      "cell": "i",
+      "outcome": "checked_histories",
+      "record_sha256": "259c7b0e43cfa4956e3d68d9e29f74c5454e6f8adbac1bf806f417ce6cb01bf7",
+      "member_count": 14,
+      "relative_receipt": "native/92477dea88ff/final/live/i/result.json"
+    },
+    {
+      "revision": "92477dea88ff4b5da1f27a13c7e751441bceb367",
+      "mode": "prefix",
+      "cell": "h",
+      "outcome": "checked_histories",
+      "record_sha256": "08043544169b826f1a1f5a8e4afadb923b41eef808c1f702d584b1712a7d026e",
+      "member_count": 15,
+      "relative_receipt": "native/92477dea88ff/final/prefix/h/result.json"
+    },
+    {
+      "revision": "92477dea88ff4b5da1f27a13c7e751441bceb367",
+      "mode": "prefix",
+      "cell": "i",
+      "outcome": "checked_histories",
+      "record_sha256": "ea2d5ba47baae18820d95269b58c2b441b49b1dd9b61ab3f2e7367721c341a54",
+      "member_count": 15,
+      "relative_receipt": "native/92477dea88ff/final/prefix/i/result.json"
+    }
+  ],
+  "sanity": {
+    "cohort_sha256": "8382bcfe7e7aa69c8d247ae24c861f57e1f06bcec76bd95abc347441813dd3fb",
+    "cases": 51,
+    "measured": 51,
+    "verified_v3": 49,
+    "capture_faults": 2,
+    "checked_delivery": 3,
+    "original_independent_passes": 3,
+    "original_independent_failures": 0,
+    "supplemental_independent_passes": 0
+  },
+  "historical_receipts": {
+    "reports/a62eb4548392/archived-d0973f5.json": "b51f33ca7155b23ab8a3d52d35495c7c20757cf707154fdb17a202a228c4189d"
+  },
+  "assisted_phase_control": [
+    {
+      "revision": "a62eb45483921d5ca7aac71a393256ea4e2bf8bf",
+      "mode": "candidate",
+      "cell": "current",
+      "outcome": "checked_histories",
+      "record_sha256": "ff1f77347fa15682418281cdf4ae0cbab54046f590451890dcb0665e7cf850bd",
+      "member_count": 10,
+      "relative_receipt": "native/a62eb4548392/mechanism-format-corrected/candidate/current/result.json"
+    },
+    {
+      "revision": "a62eb45483921d5ca7aac71a393256ea4e2bf8bf",
+      "mode": "candidate",
+      "cell": "previous",
+      "outcome": "refused",
+      "record_sha256": "4eeb13430c24264d52c8cb3a5c5d4f669046d2df86ee9d350ff4cdaf7a5c81c5",
+      "member_count": 11,
+      "relative_receipt": "native/a62eb4548392/mechanism-format-corrected/candidate/previous/result.json"
+    },
+    {
+      "revision": "a62eb45483921d5ca7aac71a393256ea4e2bf8bf",
+      "mode": "candidate",
+      "cell": "unobserved",
+      "outcome": "checked_histories",
+      "record_sha256": "2a5430a82798df2d0fcedd3a2272da28888c75f4f97d63db7cb173633670b825",
+      "member_count": 10,
+      "relative_receipt": "native/a62eb4548392/mechanism-format-corrected/candidate/unobserved/result.json"
+    },
+    {
+      "revision": "a62eb45483921d5ca7aac71a393256ea4e2bf8bf",
+      "mode": "candidate-rename",
+      "cell": "current",
+      "outcome": "checked_histories",
+      "record_sha256": "e9a0c051d7ce2ac5158d391e5fc9cf5d5dbf7d60336f5d98120fa319a8b71382",
+      "member_count": 10,
+      "relative_receipt": "native/a62eb4548392/mechanism-format-corrected/candidate-rename/current/result.json"
+    },
+    {
+      "revision": "a62eb45483921d5ca7aac71a393256ea4e2bf8bf",
+      "mode": "candidate-rename",
+      "cell": "previous",
+      "outcome": "refused",
+      "record_sha256": "ff042f04779aacaaa4e4c8de80757c9033ee82d2255f1562f8828258a8bcc6ea",
+      "member_count": 16,
+      "relative_receipt": "native/a62eb4548392/mechanism-format-corrected/candidate-rename/previous/result.json"
+    },
+    {
+      "revision": "a62eb45483921d5ca7aac71a393256ea4e2bf8bf",
+      "mode": "candidate-rename",
+      "cell": "unobserved",
+      "outcome": "checked_histories",
+      "record_sha256": "730d926013f5be6b1091f788b208fc94297560fca7567ed88e7fb780850fc741",
+      "member_count": 10,
+      "relative_receipt": "native/a62eb4548392/mechanism-format-corrected/candidate-rename/unobserved/result.json"
+    },
+    {
+      "revision": "a62eb45483921d5ca7aac71a393256ea4e2bf8bf",
+      "mode": "candidate-simple",
+      "cell": "current",
+      "outcome": "checked_histories",
+      "record_sha256": "829e4a25b4a0ee153d5f13462b1a7f0886a50a188675c88da3ba2e603ac4d833",
+      "member_count": 10,
+      "relative_receipt": "native/a62eb4548392/mechanism-format-corrected/candidate-simple/current/result.json"
+    },
+    {
+      "revision": "a62eb45483921d5ca7aac71a393256ea4e2bf8bf",
+      "mode": "candidate-simple",
+      "cell": "previous",
+      "outcome": "checked_histories",
+      "record_sha256": "65b1127d8c2027c6c8cb5317fd1fb142de2854cf8412c39e3c71f032ada0093c",
+      "member_count": 18,
+      "relative_receipt": "native/a62eb4548392/mechanism-format-corrected/candidate-simple/previous/result.json"
+    },
+    {
+      "revision": "a62eb45483921d5ca7aac71a393256ea4e2bf8bf",
+      "mode": "candidate-simple",
+      "cell": "unobserved",
+      "outcome": "checked_histories",
+      "record_sha256": "014c39e51792a27c782f78045a6fc45baf9ec99a4e26a89a54e496c04a39a24b",
+      "member_count": 10,
+      "relative_receipt": "native/a62eb4548392/mechanism-format-corrected/candidate-simple/unobserved/result.json"
+    },
+    {
+      "revision": "a62eb45483921d5ca7aac71a393256ea4e2bf8bf",
+      "mode": "replay",
+      "cell": "current",
+      "outcome": "checked_histories",
+      "record_sha256": "731def3978ead245e6f51496ad11a00293d1f4f9dba914fc3cedfb475f3ec4d5",
+      "member_count": 10,
+      "relative_receipt": "native/a62eb4548392/mechanism-format-corrected/replay/current/result.json"
+    },
+    {
+      "revision": "a62eb45483921d5ca7aac71a393256ea4e2bf8bf",
+      "mode": "replay",
+      "cell": "previous",
+      "outcome": "refused",
+      "record_sha256": "2e2bff66174b9b84e855599467e591f0fb37199872c94565c2ff1aaef45287cf",
+      "member_count": 11,
+      "relative_receipt": "native/a62eb4548392/mechanism-format-corrected/replay/previous/result.json"
+    },
+    {
+      "revision": "a62eb45483921d5ca7aac71a393256ea4e2bf8bf",
+      "mode": "replay",
+      "cell": "unobserved",
+      "outcome": "checked_histories",
+      "record_sha256": "09ca52afc8814fadc12bfcf8d696f5b36bc58796c3d747ee7ac93dd7320f7e3c",
+      "member_count": 10,
+      "relative_receipt": "native/a62eb4548392/mechanism-format-corrected/replay/unobserved/result.json"
+    },
+    {
+      "revision": "fb84ace5043cfd13382df76d4a943e1ab3959e0c",
+      "mode": "replay",
+      "cell": "current",
+      "outcome": "refused",
+      "record_sha256": "84cb7bfa347cfc58549381e45525aaa9ffc385e84012687a41c4aaa3d1b795cd",
+      "member_count": 3,
+      "relative_receipt": "native/fb84ace5043c/mechanism/replay/current/result.json"
+    },
+    {
+      "revision": "fb84ace5043cfd13382df76d4a943e1ab3959e0c",
+      "mode": "replay",
+      "cell": "previous",
+      "outcome": "refused",
+      "record_sha256": "0bf55644310bf5fcc3ffd14b43f04ba0b9a995589d632e528e5bfe806cc25105",
+      "member_count": 3,
+      "relative_receipt": "native/fb84ace5043c/mechanism/replay/previous/result.json"
+    },
+    {
+      "revision": "fb84ace5043cfd13382df76d4a943e1ab3959e0c",
+      "mode": "replay",
+      "cell": "unobserved",
+      "outcome": "refused",
+      "record_sha256": "8e3672448789e1c366bbf90865d9ba7cf5201d062c9a862416f765f4e211fb96",
+      "member_count": 3,
+      "relative_receipt": "native/fb84ace5043c/mechanism/replay/unobserved/result.json"
+    },
+    {
+      "revision": "fb84ace5043cfd13382df76d4a943e1ab3959e0c",
+      "mode": "replay",
+      "cell": "current",
+      "outcome": "refused",
+      "record_sha256": "524acd5d7f1324f8288a1e644a1af9986c78b9e6ba5457dcfeb956790ead5017",
+      "member_count": 6,
+      "relative_receipt": "native/fb84ace5043c/mechanism-format-corrected/replay/current/result.json"
+    },
+    {
+      "revision": "fb84ace5043cfd13382df76d4a943e1ab3959e0c",
+      "mode": "replay",
+      "cell": "previous",
+      "outcome": "refused",
+      "record_sha256": "92114fcb1db6e8d1a88e0a9a94ccbffd3204c43e77e069e914e40193eaaef37d",
+      "member_count": 6,
+      "relative_receipt": "native/fb84ace5043c/mechanism-format-corrected/replay/previous/result.json"
+    },
+    {
+      "revision": "fb84ace5043cfd13382df76d4a943e1ab3959e0c",
+      "mode": "replay",
+      "cell": "unobserved",
+      "outcome": "refused",
+      "record_sha256": "b33e6e6935128790ec556b52662f7c3201a69fad0dcc9b7242cb4abd2ef496ab",
+      "member_count": 5,
+      "relative_receipt": "native/fb84ace5043c/mechanism-format-corrected/replay/unobserved/result.json"
+    }
+  ],
+  "requirement_questions_sha256": "f847f72d1503c1bec6fb73902a9d0083d9b4e63e357d84db4ada19a7433ca4d9",
+  "cohort_outcomes_sha256": "f69d5b007abb97abd24960051e80dfdbb588cab1cc24aa2737513ff9c5577d5c",
+  "comparison_cohort_outcomes_sha256": "da8385e907ed7bb4dac5952388a4674f7416edc8d222eb5c56dccfc9215039b1",
+  "comparison_cohort_standing": {
+    "measured": 19,
+    "interrupted": 1,
+    "pending": 31
+  }
+}

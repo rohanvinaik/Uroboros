@@ -1,0 +1,233 @@
+{
+  "mode": "live",
+  "cell": "b",
+  "revision": "6c693f00cb2c1f15a2cab579efb1f93006b4be65",
+  "record_sha256": "8e09e8163605afb436d25dec718ff6c738491779d38bce088da3b0900afd044c",
+  "elapsed_s": 41.516,
+  "exit_code": 1,
+  "outcome": "refused",
+  "residuals": [
+    {
+      "code": "receiver_roles:intake_open",
+      "detail": {
+        "decision": "open",
+        "reason": "The requirement R2 describes the behavior of an internal method (likely `attach` or a helper) that validates input strings and attaches tiles. However, it does not explicitly state that this operation is part of the public API interface. Furthermore, requirements R3 and R4 describe specific behaviors for the `attach` operation (handling already attached vs. unattached tiles), which suggests `attach` might be the intended public operation. Since R2 alone only describes a validation and attachment step without specifying the full public contract or context enough to definitively name it as the sole public operation, and given the instruction to choose 'open' if you cannot tell with certainty based on the provided text, the decision is open."
+      }
+    }
+  ],
+  "attempts": 6,
+  "compiled_opening": null,
+  "compiled_repairs": null,
+  "costs": {
+    "writer_request_count": 6,
+    "writer_observed_reply_count": 6,
+    "writer_calls_measured": 6,
+    "writer_prompt_tokens_observed": 13176,
+    "writer_output_tokens_observed": 509,
+    "build_call_records": 0
+  },
+  "wire": [
+    {
+      "path": "attempt_01/request.json",
+      "sha256": "0de82040bea1071de781363dd26d5e0908c060b9ebfd8c7a58376c29617869e9",
+      "schema_properties": [
+        "bodies",
+        "imports",
+        "helpers"
+      ],
+      "bodies": [
+        "__init__",
+        "attach",
+        "attached"
+      ]
+    },
+    {
+      "path": "attempt_02/request.json",
+      "sha256": "449e4597bc3f985500e998408a9e0b056a111f151425b2344f4a2e1fb8b10d16",
+      "schema_properties": [
+        "bodies",
+        "imports",
+        "helpers"
+      ],
+      "bodies": [
+        "__init__",
+        "attach",
+        "attached"
+      ]
+    },
+    {
+      "path": "attempt_03/request.json",
+      "sha256": "0d7d726c3465c68b10296a21a46bec5c13ee06e0949d18b9270c95226016a85f",
+      "schema_properties": [
+        "bodies",
+        "imports"
+      ],
+      "bodies": [
+        "attached"
+      ]
+    },
+    {
+      "path": "attempt_04/request.json",
+      "sha256": "34e3f3171d5c40ac21114e20ad22b402f81ea4e547f9d588f75af78c91a5fa8d",
+      "schema_properties": [
+        "bodies",
+        "imports"
+      ],
+      "bodies": [
+        "attached"
+      ]
+    },
+    {
+      "path": "attempt_05/request.json",
+      "sha256": "f2c98785f1731b3a98c86db7b5266db0384a8ecaee6956dac5ca41a1c2b5e1d4",
+      "schema_properties": [
+        "bodies",
+        "imports"
+      ],
+      "bodies": [
+        "attached"
+      ]
+    },
+    {
+      "path": "attempt_06/request.json",
+      "sha256": "779d861ab855dafaae2d7845f1cea84967cb5d94e20d367efb9362fb1402602e",
+      "schema_properties": [
+        "bodies",
+        "imports",
+        "helpers"
+      ],
+      "bodies": [
+        "__init__",
+        "attach",
+        "attached"
+      ]
+    }
+  ],
+  "grade": {
+    "standing": "no_checked_delivery"
+  },
+  "raw_bundle_local_locator": "experiments/.sealed-contract-variation-20261130.60j2XoJF/measurements/6c693f00cb2c/live/b-20261130181445831373/bundle",
+  "evidence_members": {
+    "invocation.json": {
+      "native_member": "invocation.json",
+      "bytes": 9738,
+      "sha256": "9f2a5fd2b9b3457d84e682448205034071c9eab0065a203394b612d329a0fea8"
+    },
+    "run/attempt_01/budget.json": {
+      "native_member": "run/attempt_01/budget.json",
+      "bytes": 11104,
+      "sha256": "fe13f2754cb73f639048c280994cc34fd461a34671a486794808033911156faa"
+    },
+    "run/attempt_01/decision.json": {
+      "native_member": "run/attempt_01/decision.json",
+      "bytes": 17415,
+      "sha256": "3124aaf542476f89b30b13e569ff8de785ae86b2ab9ac67ef0a3b0219c35d30a"
+    },
+    "run/attempt_01/request.json": {
+      "native_member": "run/attempt_01/request.json",
+      "bytes": 13374,
+      "sha256": "0de82040bea1071de781363dd26d5e0908c060b9ebfd8c7a58376c29617869e9"
+    },
+    "run/attempt_02/budget.json": {
+      "native_member": "run/attempt_02/budget.json",
+      "bytes": 11107,
+      "sha256": "304225ed5b52aa2009bf0d3a6781df17bf8aaf17342e26cd0ab42d4fd9883116"
+    },
+    "run/attempt_02/candidate/fresco.py.txt": {
+      "native_member": "run/attempt_02/candidate/fresco.py",
+      "bytes": 464,
+      "sha256": "67fd6bea7fc2bf9a13ee441ea2d66d1bfcfcf0aa4311824c5193db29a8890359"
+    },
+    "run/attempt_02/candidate/observations.json": {
+      "native_member": "run/attempt_02/candidate/observations.json",
+      "bytes": 3999,
+      "sha256": "1791a9eaf3e8f3860f52a11d69c1d26a11c42db1a674f9ab175ddaa14550e96f"
+    },
+    "run/attempt_02/decision.json": {
+      "native_member": "run/attempt_02/decision.json",
+      "bytes": 86410,
+      "sha256": "14436858517b7eb203fc3e81bdd5e2746f0521edb15c770cfc638791c8c5e360"
+    },
+    "run/attempt_02/request.json": {
+      "native_member": "run/attempt_02/request.json",
+      "bytes": 14576,
+      "sha256": "449e4597bc3f985500e998408a9e0b056a111f151425b2344f4a2e1fb8b10d16"
+    },
+    "run/attempt_06/budget.json": {
+      "native_member": "run/attempt_06/budget.json",
+      "bytes": 11107,
+      "sha256": "7c78a7ad8bf382cf38d471130720fa9f4d8f28ee3358d2774357112c38e31e8c"
+    },
+    "run/attempt_06/candidate/fresco.py.txt": {
+      "native_member": "run/attempt_06/candidate/fresco.py",
+      "bytes": 504,
+      "sha256": "66beceb2b79559161dd3546cef90b46b9187ac2fab9e55b1c9bc081416ae5a19"
+    },
+    "run/attempt_06/candidate/observations.json": {
+      "native_member": "run/attempt_06/candidate/observations.json",
+      "bytes": 3932,
+      "sha256": "2555d5429f68d7da69cdf9b523deddefe45c692f7fc3155874f90f2f001f02f5"
+    },
+    "run/attempt_06/decision.json": {
+      "native_member": "run/attempt_06/decision.json",
+      "bytes": 94601,
+      "sha256": "938210645eb8627eaf4accd6d4a535af8b8a9852df6bf8b2c3f63fcc6fc14b6d"
+    },
+    "run/attempt_06/request.json": {
+      "native_member": "run/attempt_06/request.json",
+      "bytes": 15332,
+      "sha256": "779d861ab855dafaae2d7845f1cea84967cb5d94e20d367efb9362fb1402602e"
+    },
+    "run/baseline/observations.json": {
+      "native_member": "run/baseline/observations.json",
+      "bytes": 5312,
+      "sha256": "0501ba952b9bb897060b18702c1b07eba8d372f5dcc08fb5a882a575877e0b92"
+    },
+    "run/build.json": {
+      "native_member": "run/build.json",
+      "bytes": 606471,
+      "sha256": "23702e44f95072cf5b64a258fe7c0e964445a4d98f185c1b5e19596e21c9a7d7"
+    },
+    "run/receiver_contract.json": {
+      "native_member": "run/receiver_contract.json",
+      "bytes": 2867,
+      "sha256": "4dc89933d78e68c0b0620b8eb9a1b0c11b8525b60a7e83a41924f2f5d1296ea5"
+    },
+    "run/receiver_coverage.json": {
+      "native_member": "run/receiver_coverage.json",
+      "bytes": 21059,
+      "sha256": "6c24a60ca88611cdb5024fd60021875e2d5c29d8031cb9896b285a858fde6e40"
+    },
+    "run/receiver_coverage_checked.json": {
+      "native_member": "run/receiver_coverage_checked.json",
+      "bytes": 771,
+      "sha256": "a2a80fc2b5bbe881bb43be2bb7d9d99de24efbc3099351ec875c8a56ffa31103"
+    },
+    "run/receiver_inquiry.json": {
+      "native_member": "run/receiver_inquiry.json",
+      "bytes": 859,
+      "sha256": "84cddcde0ae1704f1e6aca08a45b162e12b754bd394c9be1bcce1bfc9b3bf7d8"
+    },
+    "run/receiver_norms.json": {
+      "native_member": "run/receiver_norms.json",
+      "bytes": 1367,
+      "sha256": "43ff118b4150b2a10b8d08e0f82ce5d19a340a69871ce8bba833e669e5a9c741"
+    },
+    "run/receiver_roles.json": {
+      "native_member": "run/receiver_roles.json",
+      "bytes": 123315,
+      "sha256": "83e572a9e1cf87f1543ffa1ebb34c67fb9f33aa4d535d6540d84de2d39b7df58"
+    },
+    "run/receiver_semantic.json": {
+      "native_member": "run/receiver_semantic.json",
+      "bytes": 17917,
+      "sha256": "c7bc0e7cb55ea5af60e3e597316058672593bcacaa0553bbcbd627532cba048c"
+    },
+    "run/semantic_baseline.json": {
+      "native_member": "run/semantic_baseline.json",
+      "bytes": 46085,
+      "sha256": "7969c5ebad62cc65bf0edd86575f24f5ddf7e8eea4ad7c966341956f80a249bf"
+    }
+  },
+  "native_artifact_count": 62
+}

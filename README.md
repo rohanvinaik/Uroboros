@@ -189,7 +189,7 @@ define the scope of a run. A reader refusal, an open question, a failed
 candidate and a delivery fault each have their own output. The two
 [reach goals](docs/ARCHITECTURE.md#reach-goals) are corpus-driven acquisition
 of new problem-solving strategies and coordinated revision of larger
-module-by-module projects. [Evidence index](docs/BUILD_HISTORY.md#evidence-index)
+module-by-module projects. [Evidence index](docs/BUILD_HISTORY.md#evidence-index) · [Matched delivery evidence](experiments/contract-variation-20261130/README.md#the-51)
 
 ## Run it
 

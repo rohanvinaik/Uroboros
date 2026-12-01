@@ -1,0 +1,509 @@
+{
+ "policy": "declared_receiver_point_outcome_v1",
+ "scope_method": null,
+ "basis_sha256": "8a1ae213f03f0ced518d3609647ac29934ce48f23d9c7f0642f5fb61797b0fb2",
+ "source_sha256": "7da302db4fcc262e468ff7cded5d6a184c33ac60070987229f75ed0b7fcd2ce7",
+ "witnesses": {
+  "history:0:0": {
+   "point": "history:0:0",
+   "construct": {
+    "args": [],
+    "kwargs": {}
+   },
+   "prefix": [
+    {
+     "method": "advance",
+     "args": [
+      0
+     ],
+     "kwargs": {},
+     "source": {
+      "line": 7,
+      "text": "advance(0) returns 4"
+     },
+     "expect": {
+      "return": 4
+     }
+    }
+   ],
+   "source": {
+    "line": 7,
+    "text": "advance(0) returns 4"
+   },
+   "expect": {
+    "return": 4
+   },
+   "status": "passed",
+   "observed": {
+    "return": 4
+   }
+  },
+  "history:0:1": {
+   "point": "history:0:1",
+   "construct": {
+    "args": [],
+    "kwargs": {}
+   },
+   "prefix": [
+    {
+     "method": "advance",
+     "args": [
+      0
+     ],
+     "kwargs": {},
+     "source": {
+      "line": 7,
+      "text": "advance(0) returns 4"
+     },
+     "expect": {
+      "return": 4
+     }
+    },
+    {
+     "method": "reading",
+     "args": [],
+     "kwargs": {},
+     "source": {
+      "line": 8,
+      "text": "reading() returns 4"
+     },
+     "expect": {
+      "return": 4
+     }
+    }
+   ],
+   "source": {
+    "line": 8,
+    "text": "reading() returns 4"
+   },
+   "expect": {
+    "return": 4
+   },
+   "status": "passed",
+   "observed": {
+    "return": 4
+   }
+  },
+  "history:0:2": {
+   "point": "history:0:2",
+   "construct": {
+    "args": [],
+    "kwargs": {}
+   },
+   "prefix": [
+    {
+     "method": "advance",
+     "args": [
+      0
+     ],
+     "kwargs": {},
+     "source": {
+      "line": 7,
+      "text": "advance(0) returns 4"
+     },
+     "expect": {
+      "return": 4
+     }
+    },
+    {
+     "method": "reading",
+     "args": [],
+     "kwargs": {},
+     "source": {
+      "line": 8,
+      "text": "reading() returns 4"
+     },
+     "expect": {
+      "return": 4
+     }
+    },
+    {
+     "method": "mark",
+     "args": [],
+     "kwargs": {},
+     "source": {
+      "line": 9,
+      "text": "mark() returns None"
+     },
+     "expect": {
+      "return": null
+     }
+    }
+   ],
+   "source": {
+    "line": 9,
+    "text": "mark() returns None"
+   },
+   "expect": {
+    "return": null
+   },
+   "status": "passed",
+   "observed": {
+    "return": null
+   }
+  },
+  "history:0:3": {
+   "point": "history:0:3",
+   "construct": {
+    "args": [],
+    "kwargs": {}
+   },
+   "prefix": [
+    {
+     "method": "advance",
+     "args": [
+      0
+     ],
+     "kwargs": {},
+     "source": {
+      "line": 7,
+      "text": "advance(0) returns 4"
+     },
+     "expect": {
+      "return": 4
+     }
+    },
+    {
+     "method": "reading",
+     "args": [],
+     "kwargs": {},
+     "source": {
+      "line": 8,
+      "text": "reading() returns 4"
+     },
+     "expect": {
+      "return": 4
+     }
+    },
+    {
+     "method": "mark",
+     "args": [],
+     "kwargs": {},
+     "source": {
+      "line": 9,
+      "text": "mark() returns None"
+     },
+     "expect": {
+      "return": null
+     }
+    },
+    {
+     "method": "marked",
+     "args": [],
+     "kwargs": {},
+     "source": {
+      "line": 10,
+      "text": "marked() returns True"
+     },
+     "expect": {
+      "return": true
+     }
+    }
+   ],
+   "source": {
+    "line": 10,
+    "text": "marked() returns True"
+   },
+   "expect": {
+    "return": true
+   },
+   "status": "passed",
+   "observed": {
+    "return": true
+   }
+  },
+  "history:1:0": {
+   "point": "history:1:0",
+   "construct": {
+    "args": [],
+    "kwargs": {}
+   },
+   "prefix": [
+    {
+     "method": "mark",
+     "args": [],
+     "kwargs": {},
+     "source": {
+      "kind": "semantic_probe",
+      "probe": "phase_after_mark:a5d744cca44f7585afe84351cad622cd16b6e9b1af048dbfdd5061bc857e1cc9",
+      "basis": "b608db7ff67c684e78a736d90142320c5012b065c5cec81451a0a90b0bef17af",
+      "separates": [
+       "c0360f673038e17e37fe2ada7decbc05b242804837414a1020a1e7748562e70c"
+      ],
+      "step": 0
+     },
+     "expect": {
+      "return": null
+     }
+    }
+   ],
+   "source": {
+    "kind": "semantic_probe",
+    "probe": "phase_after_mark:a5d744cca44f7585afe84351cad622cd16b6e9b1af048dbfdd5061bc857e1cc9",
+    "basis": "b608db7ff67c684e78a736d90142320c5012b065c5cec81451a0a90b0bef17af",
+    "separates": [
+     "c0360f673038e17e37fe2ada7decbc05b242804837414a1020a1e7748562e70c"
+    ],
+    "step": 0
+   },
+   "expect": {
+    "return": null
+   },
+   "status": "passed",
+   "observed": {
+    "return": null
+   }
+  },
+  "history:1:1": {
+   "point": "history:1:1",
+   "construct": {
+    "args": [],
+    "kwargs": {}
+   },
+   "prefix": [
+    {
+     "method": "mark",
+     "args": [],
+     "kwargs": {},
+     "source": {
+      "kind": "semantic_probe",
+      "probe": "phase_after_mark:a5d744cca44f7585afe84351cad622cd16b6e9b1af048dbfdd5061bc857e1cc9",
+      "basis": "b608db7ff67c684e78a736d90142320c5012b065c5cec81451a0a90b0bef17af",
+      "separates": [
+       "c0360f673038e17e37fe2ada7decbc05b242804837414a1020a1e7748562e70c"
+      ],
+      "step": 0
+     },
+     "expect": {
+      "return": null
+     }
+    },
+    {
+     "method": "advance",
+     "args": [
+      -3
+     ],
+     "kwargs": {},
+     "source": {
+      "kind": "semantic_probe",
+      "probe": "phase_after_mark:a5d744cca44f7585afe84351cad622cd16b6e9b1af048dbfdd5061bc857e1cc9",
+      "basis": "b608db7ff67c684e78a736d90142320c5012b065c5cec81451a0a90b0bef17af",
+      "separates": [
+       "c0360f673038e17e37fe2ada7decbc05b242804837414a1020a1e7748562e70c"
+      ],
+      "step": 1
+     },
+     "expect": {
+      "return": 4
+     }
+    }
+   ],
+   "source": {
+    "kind": "semantic_probe",
+    "probe": "phase_after_mark:a5d744cca44f7585afe84351cad622cd16b6e9b1af048dbfdd5061bc857e1cc9",
+    "basis": "b608db7ff67c684e78a736d90142320c5012b065c5cec81451a0a90b0bef17af",
+    "separates": [
+     "c0360f673038e17e37fe2ada7decbc05b242804837414a1020a1e7748562e70c"
+    ],
+    "step": 1
+   },
+   "expect": {
+    "return": 4
+   },
+   "status": "passed",
+   "observed": {
+    "return": 4
+   }
+  },
+  "history:2:0": {
+   "point": "history:1:0",
+   "construct": {
+    "args": [],
+    "kwargs": {}
+   },
+   "prefix": [
+    {
+     "method": "mark",
+     "args": [],
+     "kwargs": {},
+     "source": {
+      "kind": "semantic_probe",
+      "probe": "phase_after_mark:8405cfe549772c8c6d500dcb70ea33dca728dceb7395706e81b8b431d4f1f9a3",
+      "basis": "b608db7ff67c684e78a736d90142320c5012b065c5cec81451a0a90b0bef17af",
+      "separates": [
+       "c0360f673038e17e37fe2ada7decbc05b242804837414a1020a1e7748562e70c"
+      ],
+      "step": 0
+     },
+     "expect": {
+      "return": null
+     }
+    }
+   ],
+   "source": {
+    "kind": "semantic_probe",
+    "probe": "phase_after_mark:8405cfe549772c8c6d500dcb70ea33dca728dceb7395706e81b8b431d4f1f9a3",
+    "basis": "b608db7ff67c684e78a736d90142320c5012b065c5cec81451a0a90b0bef17af",
+    "separates": [
+     "c0360f673038e17e37fe2ada7decbc05b242804837414a1020a1e7748562e70c"
+    ],
+    "step": 0
+   },
+   "expect": {
+    "return": null
+   },
+   "status": "passed",
+   "observed": {
+    "return": null
+   }
+  },
+  "history:2:1": {
+   "point": "history:2:1",
+   "construct": {
+    "args": [],
+    "kwargs": {}
+   },
+   "prefix": [
+    {
+     "method": "mark",
+     "args": [],
+     "kwargs": {},
+     "source": {
+      "kind": "semantic_probe",
+      "probe": "phase_after_mark:8405cfe549772c8c6d500dcb70ea33dca728dceb7395706e81b8b431d4f1f9a3",
+      "basis": "b608db7ff67c684e78a736d90142320c5012b065c5cec81451a0a90b0bef17af",
+      "separates": [
+       "c0360f673038e17e37fe2ada7decbc05b242804837414a1020a1e7748562e70c"
+      ],
+      "step": 0
+     },
+     "expect": {
+      "return": null
+     }
+    },
+    {
+     "method": "advance",
+     "args": [
+      5
+     ],
+     "kwargs": {},
+     "source": {
+      "kind": "semantic_probe",
+      "probe": "phase_after_mark:8405cfe549772c8c6d500dcb70ea33dca728dceb7395706e81b8b431d4f1f9a3",
+      "basis": "b608db7ff67c684e78a736d90142320c5012b065c5cec81451a0a90b0bef17af",
+      "separates": [
+       "c0360f673038e17e37fe2ada7decbc05b242804837414a1020a1e7748562e70c"
+      ],
+      "step": 1
+     },
+     "expect": {
+      "return": 4
+     }
+    }
+   ],
+   "source": {
+    "kind": "semantic_probe",
+    "probe": "phase_after_mark:8405cfe549772c8c6d500dcb70ea33dca728dceb7395706e81b8b431d4f1f9a3",
+    "basis": "b608db7ff67c684e78a736d90142320c5012b065c5cec81451a0a90b0bef17af",
+    "separates": [
+     "c0360f673038e17e37fe2ada7decbc05b242804837414a1020a1e7748562e70c"
+    ],
+    "step": 1
+   },
+   "expect": {
+    "return": 4
+   },
+   "status": "passed",
+   "observed": {
+    "return": 4
+   }
+  }
+ },
+ "point_rivals": {
+  "history:0:0": {
+   "raises": "AssertionError"
+  },
+  "history:0:1": {
+   "raises": "AssertionError"
+  },
+  "history:0:2": {
+   "raises": "AssertionError"
+  },
+  "history:0:3": {
+   "raises": "AssertionError"
+  },
+  "history:1:0": {
+   "raises": "AssertionError"
+  },
+  "history:1:1": {
+   "raises": "AssertionError"
+  },
+  "history:2:1": {
+   "raises": "AssertionError"
+  }
+ },
+ "history_matrix": {
+  "history:0": [
+   "history:0:0",
+   "history:0:1",
+   "history:0:2",
+   "history:0:3"
+  ],
+  "history:1": [
+   "history:1:0",
+   "history:1:1"
+  ],
+  "history:2": [
+   "history:1:0",
+   "history:2:1"
+  ]
+ },
+ "residual": {
+  "standing": "exact",
+  "sigma": 0,
+  "lower": 0,
+  "upper": 0,
+  "chosen_histories": [],
+  "distinctions": 0,
+  "eligible_witness_ids": [],
+  "certificate": {
+   "largest_row_cardinality": 0,
+   "counting_lower_bound": 0,
+   "subsets_examined": 0
+  }
+ },
+ "observation_counts": {
+  "passed": 7,
+  "contradicted": 0,
+  "unknown": 0
+ },
+ "measurement": "complete",
+ "full": {
+  "standing": "exact",
+  "sigma": 3,
+  "lower": 3,
+  "upper": 3,
+  "chosen_histories": [
+   "history:0",
+   "history:1",
+   "history:2"
+  ],
+  "distinctions": 7,
+  "eligible_witness_ids": [
+   "history:0:0",
+   "history:0:1",
+   "history:0:2",
+   "history:0:3",
+   "history:1:0",
+   "history:1:1",
+   "history:2:0",
+   "history:2:1"
+  ],
+  "certificate": {
+   "largest_row_cardinality": 4,
+   "counting_lower_bound": 2,
+   "subsets_examined": 3
+  }
+ },
+ "unknown_points": []
+}

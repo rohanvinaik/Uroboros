@@ -1,0 +1,155 @@
+{
+ "interface": {
+  "outcome": "ready",
+  "code": "interface:ready",
+  "class_name": "EnamelProof",
+  "base_name": "EnamelProof",
+  "all_signatures": {
+   "__init__": "def __init__(self):",
+   "mark": "def mark(self, plate: str, color: str) -> bool:",
+   "color": "def color(self, plate: str) -> str | None:"
+  },
+  "signatures": {
+   "__init__": "def __init__(self):",
+   "mark": "def mark(self, plate: str, color: str) -> bool:",
+   "color": "def color(self, plate: str) -> str | None:"
+  }
+ },
+ "semantics": {
+  "outcome": "ready",
+  "code": "state_contract:ready",
+  "scope": "specified_receiver_histories",
+  "basis": "1ae8063d455909d66aba9387210087f0b58fb586dd654fe868fe9b6d026c11f8",
+  "histories": [
+   {
+    "steps": [
+     {
+      "method": "color",
+      "args": [
+       "plate-1"
+      ],
+      "kwargs": {},
+      "source": {
+       "line": 7,
+       "text": "color(\"plate-1\") returns None"
+      },
+      "expect": {
+       "return": null
+      }
+     },
+     {
+      "method": "mark",
+      "args": [
+       "plate-1",
+       "cobalt"
+      ],
+      "kwargs": {},
+      "source": {
+       "line": 8,
+       "text": "mark(\"plate-1\", \"cobalt\") returns True"
+      },
+      "expect": {
+       "return": true
+      }
+     },
+     {
+      "method": "color",
+      "args": [
+       "plate-1"
+      ],
+      "kwargs": {},
+      "source": {
+       "line": 9,
+       "text": "color(\"plate-1\") returns \"cobalt\""
+      },
+      "expect": {
+       "return": "cobalt"
+      }
+     },
+     {
+      "method": "color",
+      "args": [
+       "plate-2"
+      ],
+      "kwargs": {},
+      "source": {
+       "line": 10,
+       "text": "color(\"plate-2\") returns None"
+      },
+      "expect": {
+       "return": null
+      }
+     }
+    ]
+   }
+  ],
+  "methods": {
+   "__init__": {
+    "signature": "def __init__(self):",
+    "outcomes": [],
+    "later_observations": []
+   },
+   "mark": {
+    "signature": "def mark(self, plate: str, color: str) -> bool:",
+    "outcomes": [
+     {
+      "history": 0,
+      "step": 1
+     }
+    ],
+    "later_observations": [
+     {
+      "history": 0,
+      "step": 2
+     }
+    ]
+   },
+   "color": {
+    "signature": "def color(self, plate: str) -> str | None:",
+    "outcomes": [
+     {
+      "history": 0,
+      "step": 0
+     },
+     {
+      "history": 0,
+      "step": 2
+     },
+     {
+      "history": 0,
+      "step": 3
+     }
+    ],
+    "later_observations": [
+     {
+      "history": 0,
+      "step": 1
+     },
+     {
+      "history": 0,
+      "step": 3
+     }
+    ]
+   }
+  },
+  "distinguishable_histories": [
+   {
+    "observer": "color",
+    "first": {
+     "history": 0,
+     "step": 0
+    },
+    "second": {
+     "history": 0,
+     "step": 2
+    }
+   }
+  ],
+  "observable_effects": [],
+  "effect_search": {
+   "standing": "examined",
+   "comparisons": 0,
+   "long_prefixes_omitted": 0
+  }
+ }
+}

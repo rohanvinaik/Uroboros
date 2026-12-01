@@ -1,0 +1,461 @@
+{
+ "number": 4,
+ "baseline": "77474bd8f52671df7d61176f7a81e19530e22d055aa3a8bced6d415ca4ec6daa",
+ "directory": "/Users/rohanvinaik/tools/Uroboros/experiments/.sealed-contract-variation-20261130.60j2XoJF/measurements/a62eb4548392/sanity51/59-wave6-freaky-08-limit-orderbook-20261130205730598687/bundle.capture/run/attempt_04",
+ "model": "qwen3.5:4b",
+ "wire_construction": {
+  "scope": [
+   "__init__",
+   "add_order",
+   "cancel",
+   "best_bid",
+   "best_ask"
+  ],
+  "source_sha256": "77474bd8f52671df7d61176f7a81e19530e22d055aa3a8bced6d415ca4ec6daa",
+  "behavior_basis": "95e9d2fbd339686df28f12816340650478cc31d73ffc493a1cc76184778b72ce",
+  "headers": {
+   "__init__": "def __init__(self) -> None:",
+   "add_order": "def add_order(self, oid: str, side: str, price: int, qty: int) -> list[list[object]]:",
+   "cancel": "def cancel(self, oid: str) -> bool:",
+   "best_bid": "def best_bid(self) -> int | None:",
+   "best_ask": "def best_ask(self) -> int | None:"
+  },
+  "site": null,
+  "form": "receiver:initial-ast-v5",
+  "schema_sha256": "d8d340e00f6403125838a39bf19ead8ed7dba7075cb4f5b293ece050320ae49a",
+  "exclusions": [
+   {
+    "id": "8ea3bd753ef165bbfb04bbc27e058513641b5ce831f610719391a74632ac5d50",
+    "ast_sha256": "63a7813fba4eef0233751c8bb83caea27e41741f1c77ccf032f3c1fe4705b0c2",
+    "source_sha256": "77474bd8f52671df7d61176f7a81e19530e22d055aa3a8bced6d415ca4ec6daa",
+    "rejected_source_sha256": "e3d6cd278ddafd5b44974208053a9e66b625f1f85b1d31041ad9256139f795a0",
+    "context": {
+     "behavior_basis": "95e9d2fbd339686df28f12816340650478cc31d73ffc493a1cc76184778b72ce",
+     "observer_sha256": {
+      "interface_observer.py": "e769703d7e4c85bb7713c1d67fdcb8f5db160be2992a0af605a31fb58330f14d",
+      "receiver_changes.py": "5be5bd3fad25b7249ccdbe9981cd95e8a11e8184c3d5c0b1c0710c33595cc49d"
+     },
+     "histories_sha256": "f5a3cfef218cb1c84b739f674c62bd5c563252052bec47fad97db80da9c256a2",
+     "declarations_sha256": "f3033afbc98a74c669cf86dae8f71f860423494c2c646e18283a5a49fc871b48"
+    },
+    "baseline_observation": "b6b00d9fa4bfd0e3ab8fb2456e46d7ece459461d92dd4d40764c1154d4a03a0c",
+    "candidate_observation": "95bb497fce6c38b9ed6406a5002e03311e25aa11deec169cb1dd5b642b55da89"
+   },
+   {
+    "id": "ed5655d7f974d4dac0401a6eedb6c2b61f5be99135c87a9da04df6500ad90a3e",
+    "ast_sha256": "79282f7fca194684eb9be5a00c0bfdc134292629365030c1817aa992ddf03b24",
+    "source_sha256": "77474bd8f52671df7d61176f7a81e19530e22d055aa3a8bced6d415ca4ec6daa",
+    "rejected_source_sha256": "71c6baa65dc987df77a34ea0b95b1c0fac20e9c42be1a6c5f6326585e3d2c55f",
+    "context": {
+     "behavior_basis": "95e9d2fbd339686df28f12816340650478cc31d73ffc493a1cc76184778b72ce",
+     "observer_sha256": {
+      "interface_observer.py": "e769703d7e4c85bb7713c1d67fdcb8f5db160be2992a0af605a31fb58330f14d",
+      "receiver_changes.py": "5be5bd3fad25b7249ccdbe9981cd95e8a11e8184c3d5c0b1c0710c33595cc49d"
+     },
+     "histories_sha256": "f5a3cfef218cb1c84b739f674c62bd5c563252052bec47fad97db80da9c256a2",
+     "declarations_sha256": "f3033afbc98a74c669cf86dae8f71f860423494c2c646e18283a5a49fc871b48"
+    },
+    "baseline_observation": "b6b00d9fa4bfd0e3ab8fb2456e46d7ece459461d92dd4d40764c1154d4a03a0c",
+    "candidate_observation": "e65f9ac98be8cf96bf623ae49044b65bd596bf4c1e02fb49cfba7f09df6545cc"
+   }
+  ]
+ },
+ "checked_refusals": [
+  {
+   "code": "construction:declaration",
+   "detail": "Fill that method's own body slot; do not nest a class method header.",
+   "site": {
+    "method": "add_order",
+    "cell": "$.bodies.add_order",
+    "path": "$.bodies.add_order[3]",
+    "category": "FunctionDef",
+    "name": "cancel"
+   },
+   "proposal_sha256": "6945594912447ed54fef9d99f64ae6202b38a1c0c9b782527338c8bdd0db7b48",
+   "behavior_basis": "95e9d2fbd339686df28f12816340650478cc31d73ffc493a1cc76184778b72ce",
+   "source_sha256": "77474bd8f52671df7d61176f7a81e19530e22d055aa3a8bced6d415ca4ec6daa",
+   "scope": [
+    "add_order"
+   ],
+   "slot": null,
+   "schema_sha256": "46ff5e81d4e4dea6d7936ca9551cc3124f0ea6ad08a67643bcbf1761ef03f0b1",
+   "standing": "checked_construction_only",
+   "attempt": 2
+  }
+ ],
+ "telemetry": {
+  "prompt_tokens": 2965,
+  "output_tokens": 305,
+  "eval_ms": 8369.9,
+  "total_ms": 12167.9,
+  "load_ms": 7.1,
+  "done_reason": "stop",
+  "api": "ollama"
+ },
+ "counters": {
+  "wire_attempts": 4,
+  "incomplete_replies": 0,
+  "completed_replies": 4
+ },
+ "inline_normalization": {
+  "policy": "receiver_inline_compound/1",
+  "source_sha256": "77474bd8f52671df7d61176f7a81e19530e22d055aa3a8bced6d415ca4ec6daa",
+  "behavior_basis": "95e9d2fbd339686df28f12816340650478cc31d73ffc493a1cc76184778b72ce",
+  "schema_sha256": "d8d340e00f6403125838a39bf19ead8ed7dba7075cb4f5b293ece050320ae49a",
+  "original_sha256": "42005adbf0c635ef700daa4ba31fc5de5bce859c9cf2f2271002e0165e225c8e",
+  "normalized_sha256": "ae2a8248a9fae2bebd9137788fda0be352f194c7d440c5056f90d40225ad27e3",
+  "original_refusal": {
+   "outcome": "refused",
+   "code": "construction:statement_role",
+   "detail": "Put the block in a statement array. Form: {\"if\": \"if condition:\", \"body\": [{\"line\": \"action()\"}]}. Fill its child suite with statement cells.",
+   "site": {
+    "method": "add_order",
+    "cell": "$.bodies.add_order",
+    "path": "$.bodies.add_order[1].body[0].line",
+    "selector": "if",
+    "remedy": {
+     "if": "if condition:",
+     "body": [
+      {
+       "line": "action()"
+      }
+     ]
+    }
+   },
+   "proposal_sha256": "ab912b056761a9448ee2f3a530cf95cdcc35c4c9b63c262b57cea6873c3ab20f"
+  },
+  "changes": [
+   {
+    "path": "$.bodies.add_order[1].body[0].line",
+    "original": {
+     "line": "if order[1] <= price and order[2] > self._seq: break"
+    },
+    "normalized": {
+     "if": "order[1] <= price and order[2] > self._seq",
+     "body": [
+      {
+       "line": "break"
+      }
+     ]
+    },
+    "ast_sha256": "e8c8d8edd2dbd7e84c1e876ba38e3fae198f55b11a5f2d1869cef3a907040d78"
+   },
+   {
+    "path": "$.bodies.add_order[1].body[1].line",
+    "original": {
+     "line": "if order[1] < price or order[2] <= self._seq: continue"
+    },
+    "normalized": {
+     "if": "order[1] < price or order[2] <= self._seq",
+     "body": [
+      {
+       "line": "continue"
+      }
+     ]
+    },
+    "ast_sha256": "d98c0ceb497aed064e311ee7ce93679321415623b95c80cb45669a0d0e944f8f"
+   },
+   {
+    "path": "$.bodies.cancel[0].body[0].line",
+    "original": {
+     "line": "if order[0] == oid: return True"
+    },
+    "normalized": {
+     "if": "order[0] == oid",
+     "body": [
+      {
+       "line": "return True"
+      }
+     ]
+    },
+    "ast_sha256": "9e67c4d06f0b14f7e949a497560ffed6e53883d8c3c46b09020563b856aedf51"
+   }
+  ]
+ },
+ "candidate": "e2ea76543c3a64477029d1ef1cad4caa9c99ffd0dc9d4cad0f832af2dab0c362",
+ "methods": [
+  "__init__",
+  "add_order",
+  "cancel",
+  "best_bid",
+  "best_ask"
+ ],
+ "repeated": false,
+ "transition": {
+  "baseline": "77474bd8f52671df7d61176f7a81e19530e22d055aa3a8bced6d415ca4ec6daa",
+  "candidate": "e2ea76543c3a64477029d1ef1cad4caa9c99ffd0dc9d4cad0f832af2dab0c362",
+  "basis": "95e9d2fbd339686df28f12816340650478cc31d73ffc493a1cc76184778b72ce",
+  "candidate_basis": "95e9d2fbd339686df28f12816340650478cc31d73ffc493a1cc76184778b72ce",
+  "baseline_observation": "b6b00d9fa4bfd0e3ab8fb2456e46d7ece459461d92dd4d40764c1154d4a03a0c",
+  "candidate_observation": "b1fa88bbbf4239f868ee69406e3287770108935ad41d6819ecd8d4e291a2babd",
+  "scope": [
+   "__init__",
+   "add_order",
+   "cancel",
+   "best_bid",
+   "best_ask"
+  ],
+  "gained": [
+   "history:0:6"
+  ],
+  "lost": [],
+  "changes": [
+   {
+    "id": "history:0:6",
+    "before": {
+     "id": "history:0:6",
+     "step": {
+      "method": "best_ask",
+      "args": [],
+      "kwargs": {},
+      "source": {
+       "line": 28,
+       "text": "| `best_ask()` | returns `None` |"
+      },
+      "expect": {
+       "return": null
+      }
+     },
+     "prefix_length": 7,
+     "observed": {
+      "raises": "NotImplementedError"
+     },
+     "status": "contradicted",
+     "receiver_change": {
+      "code": "receiver:compared",
+      "scope": "stored_attributes_builtin_values",
+      "comparison": "tagged_sha256",
+      "excluded": [
+       "identity_and_alias_topology",
+       "computed_and_external_state"
+      ],
+      "created": [],
+      "removed": [],
+      "changed": [],
+      "equal": [
+       "_asks",
+       "_bids",
+       "_seq"
+      ],
+      "unobserved": [],
+      "inventory_gaps": [],
+      "omitted_counts": {}
+     }
+    },
+    "after": {
+     "id": "history:0:6",
+     "step": {
+      "method": "best_ask",
+      "args": [],
+      "kwargs": {},
+      "source": {
+       "line": 28,
+       "text": "| `best_ask()` | returns `None` |"
+      },
+      "expect": {
+       "return": null
+      }
+     },
+     "prefix_length": 7,
+     "observed": {
+      "return": null
+     },
+     "status": "passed",
+     "receiver_change": {
+      "code": "receiver:compared",
+      "scope": "stored_attributes_builtin_values",
+      "comparison": "tagged_sha256",
+      "excluded": [
+       "identity_and_alias_topology",
+       "computed_and_external_state"
+      ],
+      "created": [],
+      "removed": [],
+      "changed": [],
+      "equal": [
+       "_asks",
+       "_bids",
+       "_seq"
+      ],
+      "unobserved": [],
+      "inventory_gaps": [],
+      "omitted_counts": {}
+     }
+    }
+   }
+  ],
+  "unavailable": [
+   {
+    "id": "test:test_orderbook.py:1:supplied_test_orderbook.TestOrderBook.test_price_time_matching_and_cancel",
+    "before": "error",
+    "after": "contradicted",
+    "original_before": "error",
+    "original_after": "contradicted"
+   }
+  ],
+  "test_inventory": {
+   "before": [
+    "test:test_orderbook.py:1:supplied_test_orderbook.TestOrderBook.test_price_time_matching_and_cancel"
+   ],
+   "after": [
+    "test:test_orderbook.py:1:supplied_test_orderbook.TestOrderBook.test_price_time_matching_and_cancel"
+   ]
+  },
+  "code": "interface:probe_gain",
+  "next_action": "check_preservation"
+ },
+ "receiver_progress": {
+  "policy": "receiver_selection_progress/1",
+  "baseline": "77474bd8f52671df7d61176f7a81e19530e22d055aa3a8bced6d415ca4ec6daa",
+  "candidate": "e2ea76543c3a64477029d1ef1cad4caa9c99ffd0dc9d4cad0f832af2dab0c362",
+  "behavior_basis": "95e9d2fbd339686df28f12816340650478cc31d73ffc493a1cc76184778b72ce",
+  "baseline_observation": "b6b00d9fa4bfd0e3ab8fb2456e46d7ece459461d92dd4d40764c1154d4a03a0c",
+  "candidate_observation": "b1fa88bbbf4239f868ee69406e3287770108935ad41d6819ecd8d4e291a2babd",
+  "code": "receiver_progress:checked",
+  "progress": false,
+  "preserved": true,
+  "completed_prefix_losses": [],
+  "runnable_boundary_losses": [],
+  "standalone_test_losses": [],
+  "completed_prefix_gains": [],
+  "constructor_progress": [],
+  "standalone_test_gains": [],
+  "raw_gains_outside_complete_prefixes": [
+   "history:0:6"
+  ]
+ },
+ "code": "interface:observed",
+ "selected": false,
+ "gained": [
+  "history:0:6"
+ ],
+ "lost": [],
+ "next_action": "reconsider_transition",
+ "receiver_reasoning": {
+  "code": "receiver_reasoning:open",
+  "type": "checked_receiver_reasoning",
+  "source_sha256": "77474bd8f52671df7d61176f7a81e19530e22d055aa3a8bced6d415ca4ec6daa",
+  "behavior_basis": "95e9d2fbd339686df28f12816340650478cc31d73ffc493a1cc76184778b72ce",
+  "observer_sha256": {
+   "interface_observer.py": "e769703d7e4c85bb7713c1d67fdcb8f5db160be2992a0af605a31fb58330f14d",
+   "receiver_changes.py": "5be5bd3fad25b7249ccdbe9981cd95e8a11e8184c3d5c0b1c0710c33595cc49d"
+  },
+  "observation_sha256": "b6b00d9fa4bfd0e3ab8fb2456e46d7ece459461d92dd4d40764c1154d4a03a0c",
+  "candidate_adopted": false,
+  "transition": {
+   "baseline": "77474bd8f52671df7d61176f7a81e19530e22d055aa3a8bced6d415ca4ec6daa",
+   "candidate": "e2ea76543c3a64477029d1ef1cad4caa9c99ffd0dc9d4cad0f832af2dab0c362",
+   "basis": "95e9d2fbd339686df28f12816340650478cc31d73ffc493a1cc76184778b72ce",
+   "baseline_observation": "b6b00d9fa4bfd0e3ab8fb2456e46d7ece459461d92dd4d40764c1154d4a03a0c",
+   "candidate_observation": "b1fa88bbbf4239f868ee69406e3287770108935ad41d6819ecd8d4e291a2babd",
+   "gained": [
+    "history:0:6"
+   ],
+   "lost": [],
+   "code": "interface:probe_gain"
+  },
+  "findings": [],
+  "constraints": [
+   {
+    "forbidden_realization": "8d0a7b55947e2e85889b0fc42761cd15b6ee795cebfc4e7a9ee8d590d78791ed",
+    "reason": "checked_rejected_source",
+    "support": "8d0a7b55947e2e85889b0fc42761cd15b6ee795cebfc4e7a9ee8d590d78791ed"
+   }
+  ],
+  "finding_claims": [],
+  "alternatives": [
+   {
+    "form": "repeat_rejected_source",
+    "scope": [],
+    "required_bodies": [],
+    "realization": "8d0a7b55947e2e85889b0fc42761cd15b6ee795cebfc4e7a9ee8d590d78791ed",
+    "support": null,
+    "claims": [],
+    "dependencies": [],
+    "standing": "excluded",
+    "reason": "checked_rejected_source",
+    "exclusions": [
+     {
+      "forbidden_realization": "8d0a7b55947e2e85889b0fc42761cd15b6ee795cebfc4e7a9ee8d590d78791ed",
+      "reason": "checked_rejected_source",
+      "support": "8d0a7b55947e2e85889b0fc42761cd15b6ee795cebfc4e7a9ee8d590d78791ed"
+     }
+    ]
+   }
+  ],
+  "selected": null,
+  "propagation": {
+   "context": {
+    "behavior_basis": "95e9d2fbd339686df28f12816340650478cc31d73ffc493a1cc76184778b72ce",
+    "observer_sha256": {
+     "interface_observer.py": "e769703d7e4c85bb7713c1d67fdcb8f5db160be2992a0af605a31fb58330f14d",
+     "receiver_changes.py": "5be5bd3fad25b7249ccdbe9981cd95e8a11e8184c3d5c0b1c0710c33595cc49d"
+    },
+    "histories_sha256": "f5a3cfef218cb1c84b739f674c62bd5c563252052bec47fad97db80da9c256a2",
+    "declarations_sha256": "f3033afbc98a74c669cf86dae8f71f860423494c2c646e18283a5a49fc871b48"
+   },
+   "claims": [],
+   "supports": {},
+   "added": [],
+   "retracted": [],
+   "intent_conflicts": [],
+   "exclusions": {
+    "8ea3bd753ef165bbfb04bbc27e058513641b5ce831f610719391a74632ac5d50": {
+     "ast_sha256": "63a7813fba4eef0233751c8bb83caea27e41741f1c77ccf032f3c1fe4705b0c2",
+     "source_sha256": "77474bd8f52671df7d61176f7a81e19530e22d055aa3a8bced6d415ca4ec6daa",
+     "rejected_source_sha256": "e3d6cd278ddafd5b44974208053a9e66b625f1f85b1d31041ad9256139f795a0",
+     "context": {
+      "behavior_basis": "95e9d2fbd339686df28f12816340650478cc31d73ffc493a1cc76184778b72ce",
+      "observer_sha256": {
+       "interface_observer.py": "e769703d7e4c85bb7713c1d67fdcb8f5db160be2992a0af605a31fb58330f14d",
+       "receiver_changes.py": "5be5bd3fad25b7249ccdbe9981cd95e8a11e8184c3d5c0b1c0710c33595cc49d"
+      },
+      "histories_sha256": "f5a3cfef218cb1c84b739f674c62bd5c563252052bec47fad97db80da9c256a2",
+      "declarations_sha256": "f3033afbc98a74c669cf86dae8f71f860423494c2c646e18283a5a49fc871b48"
+     },
+     "baseline_observation": "b6b00d9fa4bfd0e3ab8fb2456e46d7ece459461d92dd4d40764c1154d4a03a0c",
+     "candidate_observation": "95bb497fce6c38b9ed6406a5002e03311e25aa11deec169cb1dd5b642b55da89"
+    },
+    "ed5655d7f974d4dac0401a6eedb6c2b61f5be99135c87a9da04df6500ad90a3e": {
+     "ast_sha256": "79282f7fca194684eb9be5a00c0bfdc134292629365030c1817aa992ddf03b24",
+     "source_sha256": "77474bd8f52671df7d61176f7a81e19530e22d055aa3a8bced6d415ca4ec6daa",
+     "rejected_source_sha256": "71c6baa65dc987df77a34ea0b95b1c0fac20e9c42be1a6c5f6326585e3d2c55f",
+     "context": {
+      "behavior_basis": "95e9d2fbd339686df28f12816340650478cc31d73ffc493a1cc76184778b72ce",
+      "observer_sha256": {
+       "interface_observer.py": "e769703d7e4c85bb7713c1d67fdcb8f5db160be2992a0af605a31fb58330f14d",
+       "receiver_changes.py": "5be5bd3fad25b7249ccdbe9981cd95e8a11e8184c3d5c0b1c0710c33595cc49d"
+      },
+      "histories_sha256": "f5a3cfef218cb1c84b739f674c62bd5c563252052bec47fad97db80da9c256a2",
+      "declarations_sha256": "f3033afbc98a74c669cf86dae8f71f860423494c2c646e18283a5a49fc871b48"
+     },
+     "baseline_observation": "b6b00d9fa4bfd0e3ab8fb2456e46d7ece459461d92dd4d40764c1154d4a03a0c",
+     "candidate_observation": "e65f9ac98be8cf96bf623ae49044b65bd596bf4c1e02fb49cfba7f09df6545cc"
+    },
+    "03903c24a587ad16e7eec9282a10045614ce778ae7c3620b39ddf9e42c57a760": {
+     "ast_sha256": "8d0a7b55947e2e85889b0fc42761cd15b6ee795cebfc4e7a9ee8d590d78791ed",
+     "source_sha256": "77474bd8f52671df7d61176f7a81e19530e22d055aa3a8bced6d415ca4ec6daa",
+     "rejected_source_sha256": "e2ea76543c3a64477029d1ef1cad4caa9c99ffd0dc9d4cad0f832af2dab0c362",
+     "context": {
+      "behavior_basis": "95e9d2fbd339686df28f12816340650478cc31d73ffc493a1cc76184778b72ce",
+      "observer_sha256": {
+       "interface_observer.py": "e769703d7e4c85bb7713c1d67fdcb8f5db160be2992a0af605a31fb58330f14d",
+       "receiver_changes.py": "5be5bd3fad25b7249ccdbe9981cd95e8a11e8184c3d5c0b1c0710c33595cc49d"
+      },
+      "histories_sha256": "f5a3cfef218cb1c84b739f674c62bd5c563252052bec47fad97db80da9c256a2",
+      "declarations_sha256": "f3033afbc98a74c669cf86dae8f71f860423494c2c646e18283a5a49fc871b48"
+     },
+     "baseline_observation": "b6b00d9fa4bfd0e3ab8fb2456e46d7ece459461d92dd4d40764c1154d4a03a0c",
+     "candidate_observation": "b1fa88bbbf4239f868ee69406e3287770108935ad41d6819ecd8d4e291a2babd"
+    }
+   }
+  },
+  "rejected_ast_sha256": "8d0a7b55947e2e85889b0fc42761cd15b6ee795cebfc4e7a9ee8d590d78791ed",
+  "protected": [],
+  "residuals": [
+   "no_complete_projective_observer",
+   "no_corroborated_receiver_dependency"
+  ],
+  "policy": "receiver_reasoning/3"
+ }
+}

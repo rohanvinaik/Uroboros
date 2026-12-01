@@ -1,0 +1,5 @@
+# Assisted authored semantic contract mechanism control
+
+The live experiment used a frozen confirmed authored frame. On the same starter and same executed history, the controller predicted 4 when asked to return the old reading and 1 when asked to return the updated reading. The starter reported 0. Both initial requests opened only the two declared method bodies that participate in the history. The previous-reading arm reached a broader second request and rejected the repeated wrong AST. The updated-reading arm selected an implementation scoring 24/24 on the separate finite grader. The previous-reading incumbent graded 18/24 and had no checked delivery. These are model-mediated repairs on an authored frame.
+
+The included scripted manifests distinguish the initial unsupported policy site from the later Boolean-site control. Its designed fills and observations belong to a separate supervised condition. Neither condition is evidence that ordinary prose intake autonomously grounded the contract. [Manifest](manifest.json) · [Predeclared independent grader](grade-boolean-site.json) · [Independent finite observations](observed-grade.json)

@@ -1,0 +1,90 @@
+{
+  "artifacts": {
+    "case.json": {
+      "bytes": 335,
+      "sha256": "e8cb8e07701a4bb80ec4313c85dfea95cd7513c2db97af6a933d8e6ff5a764f4"
+    },
+    "cli.log": {
+      "bytes": 279,
+      "sha256": "0f31730ecbd79205b54031fe92ba52ae96774c7517329e92dd64c1e6438bede7"
+    },
+    "inputs/brief.json": {
+      "bytes": 4329,
+      "sha256": "156b7ca866a51d6b0a94944e1b95f1804d2225a9f80b9728810928fab844417c"
+    },
+    "invocation.json": {
+      "bytes": 620,
+      "sha256": "6d88a351a3cd79d251ae8afe46e06a78995537a3bbae4ce7fa04894ae7693725"
+    },
+    "replay_transport.json": {
+      "bytes": 3,
+      "sha256": "37517e5f3dc66819f61f5a7bb8ace1921282415f10551d2defa5c3eb0985b570"
+    },
+    "run.invocations/20261130T234210174292Z-bb6bfd60/inputs/input": {
+      "bytes": 4329,
+      "sha256": "156b7ca866a51d6b0a94944e1b95f1804d2225a9f80b9728810928fab844417c"
+    },
+    "run.invocations/20261130T234210174292Z-bb6bfd60/invocation.json": {
+      "bytes": 1251,
+      "sha256": "a51f30293d6338145de487a5a53c69a893bdea2649e01c0022f06abe5d86080b"
+    },
+    "run/brief.json": {
+      "bytes": 3400,
+      "sha256": "30c4426fab0ab04bc7db52f9803b1eaad897a0f1c2f0d9bd60456f8b688c65e5"
+    },
+    "run/build.json": {
+      "bytes": 4255,
+      "sha256": "35f6ce81d6807bb6a41f5cbf4a4764e416bd54c5deca490e2e3079c6c8a80ab7"
+    }
+  },
+  "case": {
+    "entrypoint": "build",
+    "execution_roots": [
+      "run"
+    ],
+    "family_id": "signal-knob-phase",
+    "inputs": [
+      "inputs/brief.json"
+    ],
+    "mode": "replay",
+    "project_id": "Uroboros",
+    "provenance": "invocation.json",
+    "run_id": "phase-mechanism-fb84ace5043c-replay-previous-20261130184209995320",
+    "split": "development"
+  },
+  "format": "uroboros-run-record-v3",
+  "iterations": [],
+  "semantic": {
+    "episodes": []
+  },
+  "trajectory": {
+    "channels": {
+      "admission": [],
+      "contract": [],
+      "implementation_measurement": [],
+      "independent_evaluation": [],
+      "inquiry": [],
+      "model_effort": [],
+      "organization": [],
+      "placement": [],
+      "precode_and_residual_complexity": [],
+      "retained_learning": [],
+      "static_guidance": [],
+      "taste": []
+    },
+    "endings": [
+      {
+        "outcome": "refused",
+        "receipt": {
+          "artifact": "run/build.json"
+        },
+        "stage": "interface_contract"
+      }
+    ],
+    "learning_plans": [],
+    "provenance": {
+      "artifact": "invocation.json"
+    },
+    "steps": []
+  }
+}

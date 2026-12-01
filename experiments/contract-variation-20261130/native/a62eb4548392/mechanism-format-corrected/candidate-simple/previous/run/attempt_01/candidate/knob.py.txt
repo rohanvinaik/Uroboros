@@ -1,0 +1,11 @@
+class SignalKnob:
+
+    def __init__(self):
+        self._strength = 6
+
+    def tune(self, strength: int) -> int:
+        self._strength = strength
+        return self._strength
+
+    def strength(self) -> int:
+        return self._strength

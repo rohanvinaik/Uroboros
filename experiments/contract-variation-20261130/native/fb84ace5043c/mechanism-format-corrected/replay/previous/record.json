@@ -1,0 +1,180 @@
+{
+  "artifacts": {
+    "case.json": {
+      "bytes": 352,
+      "sha256": "4e8ade616210648dad285d6b95c181c56817040fa69ea6e991227feaddf59bb4"
+    },
+    "cli.log": {
+      "bytes": 383,
+      "sha256": "4edf3a8dea9a4055123315c7e76898810ca9c69579fd413e1b7302e3fe34d2a3"
+    },
+    "inputs/brief.json": {
+      "bytes": 4324,
+      "sha256": "8cba45a48b716a6dd2d73206c474fc61f76b5eb097d98a219207ec44b8673c1b"
+    },
+    "invocation.json": {
+      "bytes": 637,
+      "sha256": "de0afa66ed1e9679bdc365f659e37be5fed4772c3fc417c009975d7ebf579bdc"
+    },
+    "replay_transport.json": {
+      "bytes": 3,
+      "sha256": "37517e5f3dc66819f61f5a7bb8ace1921282415f10551d2defa5c3eb0985b570"
+    },
+    "run.invocations/20261130T234306886975Z-42bfd93f/inputs/input": {
+      "bytes": 4324,
+      "sha256": "8cba45a48b716a6dd2d73206c474fc61f76b5eb097d98a219207ec44b8673c1b"
+    },
+    "run.invocations/20261130T234306886975Z-42bfd93f/invocation.json": {
+      "bytes": 1285,
+      "sha256": "73779dc64bf4409c77f4dd6b0b279fd945a188f1d2ae89712bf0ab6394d707d7"
+    },
+    "run/brief.json": {
+      "bytes": 3395,
+      "sha256": "43a3c77e811cc4365ae04081d6aef7688322a01f8618ad83b516893d24a6eb7d"
+    },
+    "run/build.json": {
+      "bytes": 5114,
+      "sha256": "c5874fb8e6b2688bcf5ec835c7347fda9ff87d362ca05a8f9cff229e73b53ab1"
+    },
+    "run/receiver_semantic.json": {
+      "bytes": 8314,
+      "sha256": "fc69983f493ed1ecc9581123a5807870eb8ebae16bbe8d3c862cdedf81e13f43"
+    },
+    "run/semantic_question_01.json": {
+      "bytes": 4229,
+      "sha256": "df1d1900b329e23dc432ec71e867c5d9a044189f080f5ce0f2def0e277789f2e"
+    },
+    "run/semantic_synthesis.json": {
+      "bytes": 1780,
+      "sha256": "e35a56c6194f4197bbd7251743c6f92d6f412032d2bc83167567dc36dac9a41c"
+    }
+  },
+  "case": {
+    "entrypoint": "build",
+    "execution_roots": [
+      "run"
+    ],
+    "family_id": "signal-knob-phase",
+    "inputs": [
+      "inputs/brief.json"
+    ],
+    "mode": "replay",
+    "project_id": "Uroboros",
+    "provenance": "invocation.json",
+    "run_id": "phase-mechanism-format-corrected-fb84ace5043c-replay-previous-20261130184306669976",
+    "split": "development"
+  },
+  "format": "uroboros-run-record-v3",
+  "iterations": [
+    {
+      "evidence": {
+        "plan": [
+          {
+            "artifact": "run/semantic_question_01.json",
+            "pointer": "/plan"
+          }
+        ],
+        "question_action": [
+          {
+            "artifact": "run/semantic_question_01.json",
+            "pointer": "/question"
+          }
+        ],
+        "receipt": [
+          {
+            "artifact": "run/semantic_question_01.json"
+          }
+        ],
+        "refusal": [
+          {
+            "artifact": "run/semantic_question_01.json",
+            "pointer": "/refusal"
+          }
+        ]
+      },
+      "id": "run:semantic_question:1",
+      "kind": "semantic_question",
+      "ordinal": 1,
+      "scope": "run",
+      "successor": null
+    }
+  ],
+  "semantic": {
+    "episodes": [
+      {
+        "evidence": {
+          "grounding": [
+            {
+              "artifact": "run/receiver_semantic.json"
+            },
+            {
+              "artifact": "run/semantic_synthesis.json"
+            }
+          ]
+        },
+        "kind": "receiver",
+        "scope": "run"
+      },
+      {
+        "event": "run:semantic_question:1",
+        "evidence": {
+          "plan": [
+            {
+              "artifact": "run/semantic_question_01.json",
+              "pointer": "/plan"
+            }
+          ],
+          "question_action": [
+            {
+              "artifact": "run/semantic_question_01.json",
+              "pointer": "/question"
+            }
+          ],
+          "receipt": [
+            {
+              "artifact": "run/semantic_question_01.json"
+            }
+          ],
+          "refusal": [
+            {
+              "artifact": "run/semantic_question_01.json",
+              "pointer": "/refusal"
+            }
+          ]
+        },
+        "kind": "receiver",
+        "scope": "run"
+      }
+    ]
+  },
+  "trajectory": {
+    "channels": {
+      "admission": [],
+      "contract": [],
+      "implementation_measurement": [],
+      "independent_evaluation": [],
+      "inquiry": [],
+      "model_effort": [],
+      "organization": [],
+      "placement": [],
+      "precode_and_residual_complexity": [],
+      "retained_learning": [],
+      "static_guidance": [],
+      "taste": []
+    },
+    "endings": [
+      {
+        "outcome": "refused",
+        "receipt": {
+          "artifact": "run/build.json"
+        },
+        "stage": "interface_contract"
+      }
+    ],
+    "learning_plans": [],
+    "provenance": {
+      "artifact": "invocation.json"
+    },
+    "steps": []
+  }
+}

@@ -1,0 +1,18 @@
+{
+  "run_id": "sanity51-a62eb4548392-59-wave6-freaky-08-limit-orderbook-20261130205730598687",
+  "project_id": "Uroboros",
+  "family_id": "limit-orderbook",
+  "split": "evaluation",
+  "mode": "live",
+  "entrypoint": "build",
+  "inputs": [
+    "inputs/brief.txt",
+    "inputs/orderbook.py",
+    "inputs/orderbook_base.py",
+    "inputs/test_orderbook.py"
+  ],
+  "execution_roots": [
+    "run"
+  ],
+  "provenance": "invocation.json"
+}

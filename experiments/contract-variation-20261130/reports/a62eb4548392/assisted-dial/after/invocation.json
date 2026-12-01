@@ -1,0 +1,186 @@
+{
+  "format": "uroboros-run-provenance-v1",
+  "study_conditions": null,
+  "argv": [
+    "/Users/rohanvinaik/tools/Uroboros/.venv/bin/uroboros",
+    "--model",
+    "qwen3.5-4b",
+    "build",
+    "brief.json",
+    "--interface-attempts",
+    "2",
+    "--out",
+    "/private/tmp/uroboros-assisted-dial.i4wKoE/final-local-after.capture/run"
+  ],
+  "cwd": "/var/folders/y3/9hy3l65d7xvdl89kh19dnlf40000gp/T/uroboros-inputs-23mgsypo/inputs",
+  "start_utc": "2026-12-01T00:05:17.788254+00:00",
+  "end_utc": "2026-12-01T00:05:23.383664+00:00",
+  "exit_code": 0,
+  "status": "exited",
+  "basis_before": {
+    "python": "3.14.7 (main, Sep  1 2026, 14:05:28) [Clang 22.1.3 ]",
+    "interpreter": "/Users/rohanvinaik/tools/Uroboros/.venv/bin/python",
+    "platform": "macOS-27.2-arm64-arm-64bit-Mach-O",
+    "executable_sha256": "fb726dab1dbed05fb28fa971e559a4db7d1272124e3a03233f340b907a73602d",
+    "ollama_cli_inventory": {
+      "standing": "observed",
+      "command": [
+        "/opt/homebrew/bin/ollama",
+        "list"
+      ],
+      "output": "NAME                                                       ID              SIZE      MODIFIED     \nqwen3.5:4b                                                 d8b0f5e9760c    3.3 GB    5 weeks ago     \ngemma4:e4b-it-q4_K_M                                       dc35e8d9c606    6.6 GB    5 weeks ago     \ngranite4.2:8b                                              f586c02fdecd    5.3 GB    5 weeks ago     \nlaguna-xs-2.1:q3_K_M                                       77595d568fb1    15 GB     7 weeks ago     \nhf.co/bartowski/Laguna-XS-2.1-GGUF:Q3_K_M                  299a8337aa53    15 GB     7 weeks ago     \nqwen3-coder-next:latest                                    ca06e9e4087c    51 GB     8 weeks ago     \nqwen3.8:27b-q8_0                                           8f5fb6b71ea0    29 GB     8 weeks ago     \nqwen3.8:27b-q4_K_M                                         25b843619e94    17 GB     8 weeks ago     \nhf.co/bartowski/NousResearch_Hermes-4.3-36B-GGUF:Q4_K_M    31cc69c55530    21 GB     4 months ago    \nhf.co/ggml-org/SmolLM3-3B-GGUF:Q4_K_M                      faeeb93d75e0    1.9 GB    4 months ago    \nqwen3.5:35b                                                3460ffeede54    23 GB     4 months ago    \ndeepseek-r1:32b                                            edba8017331d    19 GB     4 months ago    \ndeepseek-r1:14b                                            c333b7232bdb    9.0 GB    4 months ago    \nqwen3:8b                                                   500a1f067a9f    5.2 GB    4 months ago    \nqwen3:4b-instruct-2507-q4_K_M                              0edcdef34593    2.5 GB    4 months ago    \ngemma3:4b                                                  a2af6cc3eb7f    3.3 GB    4 months ago    \nqwen2.5:7b                                                 845dbda0ea48    4.7 GB    4 months ago    \nmixtral:8x7b-instruct-v0.1-q4_K_M                          a69121c90013    28 GB     4 months ago    \ngemma2:9b                                                  ff02c3702f32    5.4 GB    4 months ago    \ngpt-oss:20b                                                17052f91a42e    13 GB     4 months ago    \nhermes-tools:latest                                        8144685d4331    21 GB     8 months ago    \n"
+    },
+    "packages": {
+      "uroboros": {
+        "standing": "observed",
+        "origin": "/private/tmp/uroboros-final-targeted.jxVh5GdX/Uroboros/uroboros",
+        "python_source_sha256": "82c54807d104e55653fd92ef5e57eb0327fde65be511a9920a913f13edc91795",
+        "files": 151,
+        "git_head": "a62eb45483921d5ca7aac71a393256ea4e2bf8bf"
+      },
+      "Detective": {
+        "standing": "observed",
+        "origin": "/Users/rohanvinaik/tools/Uroboros/experiments/.sealed-contract-variation-20261130.60j2XoJF/engine-snapshots/Detective/Detective",
+        "python_source_sha256": "0cf1e619b8c399b3cb882b3723d9d04954b806ef96ffdc9ac70d58d86c19b360",
+        "files": 64,
+        "git_head": "1944857628be409f9b33373bb9066827948a831d"
+      },
+      "Wesker": {
+        "standing": "observed",
+        "origin": "/Users/rohanvinaik/tools/Uroboros/experiments/.sealed-contract-variation-20261130.60j2XoJF/engine-snapshots/Wesker/Wesker",
+        "python_source_sha256": "13845c0d6364b7bd3e41dc6e170db5d364c45d8a70e5d34c4c35581df1fb345e",
+        "files": 30,
+        "git_head": "c9dcca95c539f8e37ba02e3d2e24288e2092cbe6"
+      }
+    },
+    "installed": [
+      [
+        "Pygments",
+        "2.20.0"
+      ],
+      [
+        "Wesker",
+        "1.2.2"
+      ],
+      [
+        "detective-spec",
+        "1.2.2"
+      ],
+      [
+        "iniconfig",
+        "2.3.0"
+      ],
+      [
+        "packaging",
+        "26.3"
+      ],
+      [
+        "pluggy",
+        "1.6.0"
+      ],
+      [
+        "pytest",
+        "9.1.1"
+      ],
+      [
+        "ruff",
+        "0.16.1"
+      ],
+      [
+        "uroboros-refactor",
+        "0.1.0"
+      ],
+      [
+        "uroboros-refactor",
+        "0.1.0"
+      ]
+    ]
+  },
+  "basis_after": {
+    "python": "3.14.7 (main, Sep  1 2026, 14:05:28) [Clang 22.1.3 ]",
+    "interpreter": "/Users/rohanvinaik/tools/Uroboros/.venv/bin/python",
+    "platform": "macOS-27.2-arm64-arm-64bit-Mach-O",
+    "executable_sha256": "fb726dab1dbed05fb28fa971e559a4db7d1272124e3a03233f340b907a73602d",
+    "ollama_cli_inventory": {
+      "standing": "observed",
+      "command": [
+        "/opt/homebrew/bin/ollama",
+        "list"
+      ],
+      "output": "NAME                                                       ID              SIZE      MODIFIED     \nqwen3.5:4b                                                 d8b0f5e9760c    3.3 GB    5 weeks ago     \ngemma4:e4b-it-q4_K_M                                       dc35e8d9c606    6.6 GB    5 weeks ago     \ngranite4.2:8b                                              f586c02fdecd    5.3 GB    5 weeks ago     \nlaguna-xs-2.1:q3_K_M                                       77595d568fb1    15 GB     7 weeks ago     \nhf.co/bartowski/Laguna-XS-2.1-GGUF:Q3_K_M                  299a8337aa53    15 GB     7 weeks ago     \nqwen3-coder-next:latest                                    ca06e9e4087c    51 GB     8 weeks ago     \nqwen3.8:27b-q8_0                                           8f5fb6b71ea0    29 GB     8 weeks ago     \nqwen3.8:27b-q4_K_M                                         25b843619e94    17 GB     8 weeks ago     \nhf.co/bartowski/NousResearch_Hermes-4.3-36B-GGUF:Q4_K_M    31cc69c55530    21 GB     4 months ago    \nhf.co/ggml-org/SmolLM3-3B-GGUF:Q4_K_M                      faeeb93d75e0    1.9 GB    4 months ago    \nqwen3.5:35b                                                3460ffeede54    23 GB     4 months ago    \ndeepseek-r1:32b                                            edba8017331d    19 GB     4 months ago    \ndeepseek-r1:14b                                            c333b7232bdb    9.0 GB    4 months ago    \nqwen3:8b                                                   500a1f067a9f    5.2 GB    4 months ago    \nqwen3:4b-instruct-2507-q4_K_M                              0edcdef34593    2.5 GB    4 months ago    \ngemma3:4b                                                  a2af6cc3eb7f    3.3 GB    4 months ago    \nqwen2.5:7b                                                 845dbda0ea48    4.7 GB    4 months ago    \nmixtral:8x7b-instruct-v0.1-q4_K_M                          a69121c90013    28 GB     4 months ago    \ngemma2:9b                                                  ff02c3702f32    5.4 GB    4 months ago    \ngpt-oss:20b                                                17052f91a42e    13 GB     4 months ago    \nhermes-tools:latest                                        8144685d4331    21 GB     8 months ago    \n"
+    },
+    "packages": {
+      "uroboros": {
+        "standing": "observed",
+        "origin": "/private/tmp/uroboros-final-targeted.jxVh5GdX/Uroboros/uroboros",
+        "python_source_sha256": "82c54807d104e55653fd92ef5e57eb0327fde65be511a9920a913f13edc91795",
+        "files": 151,
+        "git_head": "a62eb45483921d5ca7aac71a393256ea4e2bf8bf"
+      },
+      "Detective": {
+        "standing": "observed",
+        "origin": "/Users/rohanvinaik/tools/Uroboros/experiments/.sealed-contract-variation-20261130.60j2XoJF/engine-snapshots/Detective/Detective",
+        "python_source_sha256": "0cf1e619b8c399b3cb882b3723d9d04954b806ef96ffdc9ac70d58d86c19b360",
+        "files": 64,
+        "git_head": "1944857628be409f9b33373bb9066827948a831d"
+      },
+      "Wesker": {
+        "standing": "observed",
+        "origin": "/Users/rohanvinaik/tools/Uroboros/experiments/.sealed-contract-variation-20261130.60j2XoJF/engine-snapshots/Wesker/Wesker",
+        "python_source_sha256": "13845c0d6364b7bd3e41dc6e170db5d364c45d8a70e5d34c4c35581df1fb345e",
+        "files": 30,
+        "git_head": "c9dcca95c539f8e37ba02e3d2e24288e2092cbe6"
+      }
+    },
+    "installed": [
+      [
+        "Pygments",
+        "2.20.0"
+      ],
+      [
+        "Wesker",
+        "1.2.2"
+      ],
+      [
+        "detective-spec",
+        "1.2.2"
+      ],
+      [
+        "iniconfig",
+        "2.3.0"
+      ],
+      [
+        "packaging",
+        "26.3"
+      ],
+      [
+        "pluggy",
+        "1.6.0"
+      ],
+      [
+        "pytest",
+        "9.1.1"
+      ],
+      [
+        "ruff",
+        "0.16.1"
+      ],
+      [
+        "uroboros-refactor",
+        "0.1.0"
+      ],
+      [
+        "uroboros-refactor",
+        "0.1.0"
+      ]
+    ]
+  },
+  "visibility": {
+    "public_inputs": [
+      "inputs/brief.json"
+    ],
+    "independent_evaluation": "not_supplied_by_recorder"
+  },
+  "stdout": "stdout.log",
+  "stderr": "stderr.log"
+}

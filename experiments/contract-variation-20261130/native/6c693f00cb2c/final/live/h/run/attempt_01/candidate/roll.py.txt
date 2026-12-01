@@ -1,0 +1,22 @@
+class PrintRollCounter:
+
+    def __init__(self):
+        self._count = 0
+        self._last_total = 0
+
+    def printed(self) -> None:
+        self._count += 1
+        return None
+        return self._count
+        return self._last_total
+        return self._count
+        return self._last_total
+        return self._count
+        return self._last_total
+        return self._count
+
+    def switch_roll(self) -> int:
+        raise NotImplementedError
+
+    def total(self) -> int:
+        raise NotImplementedError

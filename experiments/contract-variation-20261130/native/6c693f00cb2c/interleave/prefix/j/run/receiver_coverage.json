@@ -1,0 +1,896 @@
+{
+ "code": "receiver_coverage:ready",
+ "scope": "finite_public_receiver_specifications",
+ "obligations": [
+  {
+   "id": "literal:5dc631ed942afdd91220c9d80750f1b0528f92bd6a30fa60b104ea8eb16f7696",
+   "kind": "literal_history",
+   "authority": "checked_history_specification",
+   "method": "shown",
+   "expect": {
+    "return": 5
+   },
+   "source": [
+    {
+     "line": 6,
+     "text": "shown() returns 5"
+    }
+   ],
+   "witnesses": [
+    {
+     "history": 0,
+     "step": 0
+    }
+   ],
+   "standing": "represented",
+   "prefix": "5dc631ed942afdd91220c9d80750f1b0528f92bd6a30fa60b104ea8eb16f7696"
+  },
+  {
+   "id": "literal:f86db8e782dceffcfe3ea36c5efdf14c8f1969d963128b8c144ac53c6c8585eb",
+   "kind": "literal_history",
+   "authority": "checked_history_specification",
+   "method": "dial",
+   "expect": {
+    "return": null
+   },
+   "source": [
+    {
+     "line": 7,
+     "text": "dial(9) returns None"
+    }
+   ],
+   "witnesses": [
+    {
+     "history": 0,
+     "step": 1
+    }
+   ],
+   "standing": "represented",
+   "prefix": "f86db8e782dceffcfe3ea36c5efdf14c8f1969d963128b8c144ac53c6c8585eb"
+  },
+  {
+   "id": "literal:2a03d9923cfe00ef4cbca863eeef8c1c5ae70bf98de90655afa322a78c7516e2",
+   "kind": "literal_history",
+   "authority": "checked_history_specification",
+   "method": "shown",
+   "expect": {
+    "return": 9
+   },
+   "source": [
+    {
+     "line": 8,
+     "text": "shown() returns 9"
+    }
+   ],
+   "witnesses": [
+    {
+     "history": 0,
+     "step": 2
+    }
+   ],
+   "standing": "represented",
+   "prefix": "2a03d9923cfe00ef4cbca863eeef8c1c5ae70bf98de90655afa322a78c7516e2"
+  },
+  {
+   "id": "literal:f8cb8efe2257d0569ce99aead0ae573fcee0f638a73c6c0bf531637c77add0b9",
+   "kind": "literal_history",
+   "authority": "checked_history_specification",
+   "method": "saved",
+   "expect": {
+    "return": 2
+   },
+   "source": [
+    {
+     "line": 9,
+     "text": "saved() returns 2"
+    }
+   ],
+   "witnesses": [
+    {
+     "history": 0,
+     "step": 3
+    }
+   ],
+   "standing": "represented",
+   "prefix": "f8cb8efe2257d0569ce99aead0ae573fcee0f638a73c6c0bf531637c77add0b9"
+  }
+ ],
+ "limits": [
+  {
+   "code": "receiver_coverage:unrepresented_behavior",
+   "standing": "open"
+  }
+ ],
+ "basis": "4b51946e452588fd043b664b16c5dfb7effdf69d2a88ce1202a985c7e1eafeff",
+ "prepared": {
+  "code": "receiver_semantic:ready",
+  "seated": {
+   "code": "semantic_seat:ready",
+   "validated": {
+    "code": "semantic_contract:ready",
+    "contract": {
+     "format": "semantic.contract/1",
+     "id": "ordinary_public_histories",
+     "roles": {
+      "event": {
+       "sort": "public_prefix",
+       "domain": [
+        "5dc631ed942afdd91220c9d80750f1b0528f92bd6a30fa60b104ea8eb16f7696",
+        "f86db8e782dceffcfe3ea36c5efdf14c8f1969d963128b8c144ac53c6c8585eb",
+        "2a03d9923cfe00ef4cbca863eeef8c1c5ae70bf98de90655afa322a78c7516e2",
+        "f8cb8efe2257d0569ce99aead0ae573fcee0f638a73c6c0bf531637c77add0b9"
+       ]
+      },
+      "result_int": {
+       "sort": "int",
+       "domain": [
+        5,
+        9,
+        2
+       ]
+      },
+      "result_null": {
+       "sort": "null",
+       "domain": [
+        null
+       ]
+      }
+     },
+     "definitions": {},
+     "obligations": [
+      {
+       "id": "outcome:5dc631ed942afdd91220c9d80750f1b0528f92bd6a30fa60b104ea8eb16f7696",
+       "predicate": {
+        "op": "implies",
+        "args": [
+         {
+          "op": "eq",
+          "args": [
+           {
+            "ref": "event"
+           },
+           {
+            "literal": "5dc631ed942afdd91220c9d80750f1b0528f92bd6a30fa60b104ea8eb16f7696"
+           }
+          ]
+         },
+         {
+          "op": "eq",
+          "args": [
+           {
+            "ref": "result_int"
+           },
+           {
+            "literal": 5
+           }
+          ]
+         }
+        ]
+       },
+       "source": "[{\"line\":6,\"text\":\"shown() returns 5\"}]"
+      },
+      {
+       "id": "outcome:f86db8e782dceffcfe3ea36c5efdf14c8f1969d963128b8c144ac53c6c8585eb",
+       "predicate": {
+        "op": "implies",
+        "args": [
+         {
+          "op": "eq",
+          "args": [
+           {
+            "ref": "event"
+           },
+           {
+            "literal": "f86db8e782dceffcfe3ea36c5efdf14c8f1969d963128b8c144ac53c6c8585eb"
+           }
+          ]
+         },
+         {
+          "op": "eq",
+          "args": [
+           {
+            "ref": "result_null"
+           },
+           {
+            "literal": null
+           }
+          ]
+         }
+        ]
+       },
+       "source": "[{\"line\":7,\"text\":\"dial(9) returns None\"}]"
+      },
+      {
+       "id": "outcome:2a03d9923cfe00ef4cbca863eeef8c1c5ae70bf98de90655afa322a78c7516e2",
+       "predicate": {
+        "op": "implies",
+        "args": [
+         {
+          "op": "eq",
+          "args": [
+           {
+            "ref": "event"
+           },
+           {
+            "literal": "2a03d9923cfe00ef4cbca863eeef8c1c5ae70bf98de90655afa322a78c7516e2"
+           }
+          ]
+         },
+         {
+          "op": "eq",
+          "args": [
+           {
+            "ref": "result_int"
+           },
+           {
+            "literal": 9
+           }
+          ]
+         }
+        ]
+       },
+       "source": "[{\"line\":8,\"text\":\"shown() returns 9\"}]"
+      },
+      {
+       "id": "outcome:f8cb8efe2257d0569ce99aead0ae573fcee0f638a73c6c0bf531637c77add0b9",
+       "predicate": {
+        "op": "implies",
+        "args": [
+         {
+          "op": "eq",
+          "args": [
+           {
+            "ref": "event"
+           },
+           {
+            "literal": "f8cb8efe2257d0569ce99aead0ae573fcee0f638a73c6c0bf531637c77add0b9"
+           }
+          ]
+         },
+         {
+          "op": "eq",
+          "args": [
+           {
+            "ref": "result_int"
+           },
+           {
+            "literal": 2
+           }
+          ]
+         }
+        ]
+       },
+       "source": "[{\"line\":9,\"text\":\"saved() returns 2\"}]"
+      }
+     ]
+    },
+    "basis": "2a800f4c98822117546e3be5be4af28ed3189933ad4a6cadcfd53d0ae40e88c6",
+    "meaning": "375de332403068d074949fca7518992e3bad71cd550f33d099afcb615e03eadf"
+   },
+   "basis": "8ac99e27160caa954809bf835e045c7f72a1ebbd8c5b9f72e7b149f3dd3cab76",
+   "authority": {
+    "kind": "authored",
+    "source": "checked_receiver_histories:4b51946e452588fd043b664b16c5dfb7effdf69d2a88ce1202a985c7e1eafeff"
+   },
+   "declarations": {
+    "__init__": "def __init__(self):",
+    "dial": "def dial(self, reading: int) -> None:",
+    "read_card": "def read_card(self) -> int:",
+    "shown": "def shown(self) -> int:",
+    "saved": "def saved(self) -> int:"
+   },
+   "probes": [
+    {
+     "id": "literal:5dc631ed942afdd91220c9d80750f1b0528f92bd6a30fa60b104ea8eb16f7696",
+     "mode": "receiver",
+     "bind": {
+      "event": "5dc631ed942afdd91220c9d80750f1b0528f92bd6a30fa60b104ea8eb16f7696",
+      "result_null": null
+     },
+     "output": "result_int",
+     "execution": {
+      "history": {
+       "steps": [
+        {
+         "method": "shown",
+         "args": [],
+         "kwargs": {},
+         "expect": {
+          "return": 5
+         }
+        }
+       ]
+      },
+      "point": 0
+     }
+    },
+    {
+     "id": "literal:f86db8e782dceffcfe3ea36c5efdf14c8f1969d963128b8c144ac53c6c8585eb",
+     "mode": "receiver",
+     "bind": {
+      "event": "f86db8e782dceffcfe3ea36c5efdf14c8f1969d963128b8c144ac53c6c8585eb",
+      "result_int": 5
+     },
+     "output": "result_null",
+     "execution": {
+      "history": {
+       "steps": [
+        {
+         "method": "shown",
+         "args": [],
+         "kwargs": {},
+         "expect": {
+          "return": 5
+         }
+        },
+        {
+         "method": "dial",
+         "args": [
+          9
+         ],
+         "kwargs": {},
+         "expect": {
+          "return": null
+         }
+        }
+       ]
+      },
+      "point": 1
+     }
+    },
+    {
+     "id": "literal:2a03d9923cfe00ef4cbca863eeef8c1c5ae70bf98de90655afa322a78c7516e2",
+     "mode": "receiver",
+     "bind": {
+      "event": "2a03d9923cfe00ef4cbca863eeef8c1c5ae70bf98de90655afa322a78c7516e2",
+      "result_null": null
+     },
+     "output": "result_int",
+     "execution": {
+      "history": {
+       "steps": [
+        {
+         "method": "shown",
+         "args": [],
+         "kwargs": {},
+         "expect": {
+          "return": 5
+         }
+        },
+        {
+         "method": "dial",
+         "args": [
+          9
+         ],
+         "kwargs": {},
+         "expect": {
+          "return": null
+         }
+        },
+        {
+         "method": "shown",
+         "args": [],
+         "kwargs": {},
+         "expect": {
+          "return": 9
+         }
+        }
+       ]
+      },
+      "point": 2
+     }
+    },
+    {
+     "id": "literal:f8cb8efe2257d0569ce99aead0ae573fcee0f638a73c6c0bf531637c77add0b9",
+     "mode": "receiver",
+     "bind": {
+      "event": "f8cb8efe2257d0569ce99aead0ae573fcee0f638a73c6c0bf531637c77add0b9",
+      "result_null": null
+     },
+     "output": "result_int",
+     "execution": {
+      "history": {
+       "steps": [
+        {
+         "method": "shown",
+         "args": [],
+         "kwargs": {},
+         "expect": {
+          "return": 5
+         }
+        },
+        {
+         "method": "dial",
+         "args": [
+          9
+         ],
+         "kwargs": {},
+         "expect": {
+          "return": null
+         }
+        },
+        {
+         "method": "shown",
+         "args": [],
+         "kwargs": {},
+         "expect": {
+          "return": 9
+         }
+        },
+        {
+         "method": "saved",
+         "args": [],
+         "kwargs": {},
+         "expect": {
+          "return": 2
+         }
+        }
+       ]
+      },
+      "point": 3
+     }
+    }
+   ],
+   "policy": {
+    "format": "semantic.policy/1",
+    "sites": [
+     {
+      "id": "other_event:outcome:5dc631ed942afdd91220c9d80750f1b0528f92bd6a30fa60b104ea8eb16f7696",
+      "operator": "replace_relation",
+      "owner": "obligation",
+      "name": "outcome:5dc631ed942afdd91220c9d80750f1b0528f92bd6a30fa60b104ea8eb16f7696",
+      "path": [
+       "args",
+       1
+      ],
+      "alternatives": [
+       {
+        "op": "eq",
+        "args": [
+         {
+          "ref": "result_int"
+         },
+         {
+          "literal": 9
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "id": "other_event:outcome:2a03d9923cfe00ef4cbca863eeef8c1c5ae70bf98de90655afa322a78c7516e2",
+      "operator": "replace_relation",
+      "owner": "obligation",
+      "name": "outcome:2a03d9923cfe00ef4cbca863eeef8c1c5ae70bf98de90655afa322a78c7516e2",
+      "path": [
+       "args",
+       1
+      ],
+      "alternatives": [
+       {
+        "op": "eq",
+        "args": [
+         {
+          "ref": "result_int"
+         },
+         {
+          "literal": 5
+         }
+        ]
+       }
+      ]
+     }
+    ]
+   }
+  },
+  "family": {
+   "code": "semantic_variants:ready",
+   "basis": "2a800f4c98822117546e3be5be4af28ed3189933ad4a6cadcfd53d0ae40e88c6",
+   "variants": [
+    {
+     "id": "9d195f497457d51b398fdf9a9390ae5f288dd9b7ad464c31cc787a818d30b931",
+     "site": "other_event:outcome:5dc631ed942afdd91220c9d80750f1b0528f92bd6a30fa60b104ea8eb16f7696",
+     "operator": "replace_relation",
+     "operator_version": 1,
+     "change": {
+      "owner": "obligation",
+      "name": "outcome:5dc631ed942afdd91220c9d80750f1b0528f92bd6a30fa60b104ea8eb16f7696",
+      "path": [
+       "args",
+       1
+      ],
+      "before": {
+       "op": "eq",
+       "args": [
+        {
+         "ref": "result_int"
+        },
+        {
+         "literal": 5
+        }
+       ]
+      },
+      "after": {
+       "op": "eq",
+       "args": [
+        {
+         "ref": "result_int"
+        },
+        {
+         "literal": 9
+        }
+       ]
+      }
+     },
+     "separator": {
+      "kind": "output_membership",
+      "binding": "same_probe"
+     },
+     "contract": {
+      "code": "semantic_contract:ready",
+      "contract": {
+       "format": "semantic.contract/1",
+       "id": "ordinary_public_histories",
+       "roles": {
+        "event": {
+         "sort": "public_prefix",
+         "domain": [
+          "5dc631ed942afdd91220c9d80750f1b0528f92bd6a30fa60b104ea8eb16f7696",
+          "f86db8e782dceffcfe3ea36c5efdf14c8f1969d963128b8c144ac53c6c8585eb",
+          "2a03d9923cfe00ef4cbca863eeef8c1c5ae70bf98de90655afa322a78c7516e2",
+          "f8cb8efe2257d0569ce99aead0ae573fcee0f638a73c6c0bf531637c77add0b9"
+         ]
+        },
+        "result_int": {
+         "sort": "int",
+         "domain": [
+          5,
+          9,
+          2
+         ]
+        },
+        "result_null": {
+         "sort": "null",
+         "domain": [
+          null
+         ]
+        }
+       },
+       "definitions": {},
+       "obligations": [
+        {
+         "id": "outcome:5dc631ed942afdd91220c9d80750f1b0528f92bd6a30fa60b104ea8eb16f7696",
+         "predicate": {
+          "op": "implies",
+          "args": [
+           {
+            "op": "eq",
+            "args": [
+             {
+              "ref": "event"
+             },
+             {
+              "literal": "5dc631ed942afdd91220c9d80750f1b0528f92bd6a30fa60b104ea8eb16f7696"
+             }
+            ]
+           },
+           {
+            "op": "eq",
+            "args": [
+             {
+              "ref": "result_int"
+             },
+             {
+              "literal": 9
+             }
+            ]
+           }
+          ]
+         },
+         "source": "[{\"line\":6,\"text\":\"shown() returns 5\"}]"
+        },
+        {
+         "id": "outcome:f86db8e782dceffcfe3ea36c5efdf14c8f1969d963128b8c144ac53c6c8585eb",
+         "predicate": {
+          "op": "implies",
+          "args": [
+           {
+            "op": "eq",
+            "args": [
+             {
+              "ref": "event"
+             },
+             {
+              "literal": "f86db8e782dceffcfe3ea36c5efdf14c8f1969d963128b8c144ac53c6c8585eb"
+             }
+            ]
+           },
+           {
+            "op": "eq",
+            "args": [
+             {
+              "ref": "result_null"
+             },
+             {
+              "literal": null
+             }
+            ]
+           }
+          ]
+         },
+         "source": "[{\"line\":7,\"text\":\"dial(9) returns None\"}]"
+        },
+        {
+         "id": "outcome:2a03d9923cfe00ef4cbca863eeef8c1c5ae70bf98de90655afa322a78c7516e2",
+         "predicate": {
+          "op": "implies",
+          "args": [
+           {
+            "op": "eq",
+            "args": [
+             {
+              "ref": "event"
+             },
+             {
+              "literal": "2a03d9923cfe00ef4cbca863eeef8c1c5ae70bf98de90655afa322a78c7516e2"
+             }
+            ]
+           },
+           {
+            "op": "eq",
+            "args": [
+             {
+              "ref": "result_int"
+             },
+             {
+              "literal": 9
+             }
+            ]
+           }
+          ]
+         },
+         "source": "[{\"line\":8,\"text\":\"shown() returns 9\"}]"
+        },
+        {
+         "id": "outcome:f8cb8efe2257d0569ce99aead0ae573fcee0f638a73c6c0bf531637c77add0b9",
+         "predicate": {
+          "op": "implies",
+          "args": [
+           {
+            "op": "eq",
+            "args": [
+             {
+              "ref": "event"
+             },
+             {
+              "literal": "f8cb8efe2257d0569ce99aead0ae573fcee0f638a73c6c0bf531637c77add0b9"
+             }
+            ]
+           },
+           {
+            "op": "eq",
+            "args": [
+             {
+              "ref": "result_int"
+             },
+             {
+              "literal": 2
+             }
+            ]
+           }
+          ]
+         },
+         "source": "[{\"line\":9,\"text\":\"saved() returns 2\"}]"
+        }
+       ]
+      },
+      "basis": "1ac4acdd9cbb4ba56c2c899a69b0a44e87b52d7007b2a635bb171f365c3f7504",
+      "meaning": "fb9444ce1ac4ceb0bc4ae62fa1a7df3734fef8859cf1e8017940dfeb5b33bfb1"
+     }
+    },
+    {
+     "id": "06dca4ded5190ae6bf97a3b00420b6fde6d9271c463289a271b6e03f4fdd2190",
+     "site": "other_event:outcome:2a03d9923cfe00ef4cbca863eeef8c1c5ae70bf98de90655afa322a78c7516e2",
+     "operator": "replace_relation",
+     "operator_version": 1,
+     "change": {
+      "owner": "obligation",
+      "name": "outcome:2a03d9923cfe00ef4cbca863eeef8c1c5ae70bf98de90655afa322a78c7516e2",
+      "path": [
+       "args",
+       1
+      ],
+      "before": {
+       "op": "eq",
+       "args": [
+        {
+         "ref": "result_int"
+        },
+        {
+         "literal": 9
+        }
+       ]
+      },
+      "after": {
+       "op": "eq",
+       "args": [
+        {
+         "ref": "result_int"
+        },
+        {
+         "literal": 5
+        }
+       ]
+      }
+     },
+     "separator": {
+      "kind": "output_membership",
+      "binding": "same_probe"
+     },
+     "contract": {
+      "code": "semantic_contract:ready",
+      "contract": {
+       "format": "semantic.contract/1",
+       "id": "ordinary_public_histories",
+       "roles": {
+        "event": {
+         "sort": "public_prefix",
+         "domain": [
+          "5dc631ed942afdd91220c9d80750f1b0528f92bd6a30fa60b104ea8eb16f7696",
+          "f86db8e782dceffcfe3ea36c5efdf14c8f1969d963128b8c144ac53c6c8585eb",
+          "2a03d9923cfe00ef4cbca863eeef8c1c5ae70bf98de90655afa322a78c7516e2",
+          "f8cb8efe2257d0569ce99aead0ae573fcee0f638a73c6c0bf531637c77add0b9"
+         ]
+        },
+        "result_int": {
+         "sort": "int",
+         "domain": [
+          5,
+          9,
+          2
+         ]
+        },
+        "result_null": {
+         "sort": "null",
+         "domain": [
+          null
+         ]
+        }
+       },
+       "definitions": {},
+       "obligations": [
+        {
+         "id": "outcome:5dc631ed942afdd91220c9d80750f1b0528f92bd6a30fa60b104ea8eb16f7696",
+         "predicate": {
+          "op": "implies",
+          "args": [
+           {
+            "op": "eq",
+            "args": [
+             {
+              "ref": "event"
+             },
+             {
+              "literal": "5dc631ed942afdd91220c9d80750f1b0528f92bd6a30fa60b104ea8eb16f7696"
+             }
+            ]
+           },
+           {
+            "op": "eq",
+            "args": [
+             {
+              "ref": "result_int"
+             },
+             {
+              "literal": 5
+             }
+            ]
+           }
+          ]
+         },
+         "source": "[{\"line\":6,\"text\":\"shown() returns 5\"}]"
+        },
+        {
+         "id": "outcome:f86db8e782dceffcfe3ea36c5efdf14c8f1969d963128b8c144ac53c6c8585eb",
+         "predicate": {
+          "op": "implies",
+          "args": [
+           {
+            "op": "eq",
+            "args": [
+             {
+              "ref": "event"
+             },
+             {
+              "literal": "f86db8e782dceffcfe3ea36c5efdf14c8f1969d963128b8c144ac53c6c8585eb"
+             }
+            ]
+           },
+           {
+            "op": "eq",
+            "args": [
+             {
+              "ref": "result_null"
+             },
+             {
+              "literal": null
+             }
+            ]
+           }
+          ]
+         },
+         "source": "[{\"line\":7,\"text\":\"dial(9) returns None\"}]"
+        },
+        {
+         "id": "outcome:2a03d9923cfe00ef4cbca863eeef8c1c5ae70bf98de90655afa322a78c7516e2",
+         "predicate": {
+          "op": "implies",
+          "args": [
+           {
+            "op": "eq",
+            "args": [
+             {
+              "ref": "event"
+             },
+             {
+              "literal": "2a03d9923cfe00ef4cbca863eeef8c1c5ae70bf98de90655afa322a78c7516e2"
+             }
+            ]
+           },
+           {
+            "op": "eq",
+            "args": [
+             {
+              "ref": "result_int"
+             },
+             {
+              "literal": 5
+             }
+            ]
+           }
+          ]
+         },
+         "source": "[{\"line\":8,\"text\":\"shown() returns 9\"}]"
+        },
+        {
+         "id": "outcome:f8cb8efe2257d0569ce99aead0ae573fcee0f638a73c6c0bf531637c77add0b9",
+         "predicate": {
+          "op": "implies",
+          "args": [
+           {
+            "op": "eq",
+            "args": [
+             {
+              "ref": "event"
+             },
+             {
+              "literal": "f8cb8efe2257d0569ce99aead0ae573fcee0f638a73c6c0bf531637c77add0b9"
+             }
+            ]
+           },
+           {
+            "op": "eq",
+            "args": [
+             {
+              "ref": "result_int"
+             },
+             {
+              "literal": 2
+             }
+            ]
+           }
+          ]
+         },
+         "source": "[{\"line\":9,\"text\":\"saved() returns 2\"}]"
+        }
+       ]
+      },
+      "basis": "4c6f7359c41e341e3531dd9368f8199c97f95dfa6e0ce838217ee6c072326fe8",
+      "meaning": "94fa71fa1141d1b45f4ed98e2de7ab0e8ac2660daed0cc93e87954626b8f32c5"
+     }
+    }
+   ],
+   "residuals": []
+  }
+ }
+}

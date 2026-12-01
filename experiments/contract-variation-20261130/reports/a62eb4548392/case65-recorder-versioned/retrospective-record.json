@@ -1,0 +1,1463 @@
+{
+  "artifacts": {
+    "case.json": {
+      "bytes": 456,
+      "sha256": "091491ef959343092c6c72a0a42cef21ff7c295a6f3fbce1b60ac22b2deb8f40"
+    },
+    "inputs/brief.txt": {
+      "bytes": 1211,
+      "sha256": "cf9045a1a62c744ea34ab2cf1dbb22e21ec9f9653c0c0d7aef0ed3e81321d48b"
+    },
+    "inputs/overlap_analyzer.py": {
+      "bytes": 515,
+      "sha256": "bb43bc1bba5abf710f9abfd45ee394d9c2507df1b450406622dd878427cc6a06"
+    },
+    "inputs/overlap_analyzer_base.py": {
+      "bytes": 359,
+      "sha256": "c2e0d4eddf21a61a2c57d0e8f36ab247d85962231b433c36b86b9586ae65d68b"
+    },
+    "inputs/test_overlap_analyzer.py": {
+      "bytes": 555,
+      "sha256": "b34c7689c4d1d7f741b265fceba447f25f96f4e91debb8b658fde400c4470d29"
+    },
+    "invocation.json": {
+      "bytes": 10042,
+      "sha256": "07f365e29ba70a7ffb4700598d569ee2a677801197150e1cb66e285207868874"
+    },
+    "run.invocations/20261201T023451304654Z-c54f96b7/inputs/behavior_test.0": {
+      "bytes": 555,
+      "sha256": "b34c7689c4d1d7f741b265fceba447f25f96f4e91debb8b658fde400c4470d29"
+    },
+    "run.invocations/20261201T023451304654Z-c54f96b7/inputs/input": {
+      "bytes": 1211,
+      "sha256": "cf9045a1a62c744ea34ab2cf1dbb22e21ec9f9653c0c0d7aef0ed3e81321d48b"
+    },
+    "run.invocations/20261201T023451304654Z-c54f96b7/inputs/interface": {
+      "bytes": 359,
+      "sha256": "c2e0d4eddf21a61a2c57d0e8f36ab247d85962231b433c36b86b9586ae65d68b"
+    },
+    "run.invocations/20261201T023451304654Z-c54f96b7/inputs/starter": {
+      "bytes": 515,
+      "sha256": "bb43bc1bba5abf710f9abfd45ee394d9c2507df1b450406622dd878427cc6a06"
+    },
+    "run.invocations/20261201T023451304654Z-c54f96b7/invocation.json": {
+      "bytes": 1827,
+      "sha256": "bf684c093d687dd4a7344aac6348836d288935c6dcfa96f981a69a119bb91aa4"
+    },
+    "run/attempt_01/budget.json": {
+      "bytes": 11286,
+      "sha256": "635cc1d419e897928ff06f5b9413ed23a5596d536349f02537c88cd177735786"
+    },
+    "run/attempt_01/decision.json": {
+      "bytes": 40565,
+      "sha256": "203ea084c9e36063b72c0b9de71e4c729b64f7284390d4c3cdaf74839ee4340f"
+    },
+    "run/attempt_01/reply.txt": {
+      "bytes": 1628,
+      "sha256": "3a7ae1d9aa0d2b2e7657733046d6bc5f99748520efca1c7334600d391f20ffc9"
+    },
+    "run/attempt_01/request.json": {
+      "bytes": 16665,
+      "sha256": "b6b3644329bdd8a077dc6053b5c00e94ad5024a0278dfb941595e110a1e5cbc2"
+    },
+    "run/attempt_02/budget.json": {
+      "bytes": 11286,
+      "sha256": "e27c91ef5c5ff26bd55dd941b55490553a77b4f5314d8ccd16a63403c6a1997f"
+    },
+    "run/attempt_02/decision.json": {
+      "bytes": 41610,
+      "sha256": "52cf4ab0e9739c95e51545c9538a1fd18c25a1844486803446a85d5619d6e5ee"
+    },
+    "run/attempt_02/reply.txt": {
+      "bytes": 2115,
+      "sha256": "dfdaf8b46b6e850e426cc3f479ec46d5148dfe7999f26ad79226db181054952c"
+    },
+    "run/attempt_02/request.json": {
+      "bytes": 17959,
+      "sha256": "4deab67d827ce02d4d1120f6b8530396b6af98ffa1093b84eaddcde871904cd6"
+    },
+    "run/attempt_03/budget.json": {
+      "bytes": 11286,
+      "sha256": "ca980e5847ace9987fc14f7f58d030fd0b1ffcc2d915992a703e801f118c7935"
+    },
+    "run/attempt_03/decision.json": {
+      "bytes": 42331,
+      "sha256": "54279b9575fbe87d6dc51c8f7f31fbaa6582187ec18759b43ee6080ebd58ff32"
+    },
+    "run/attempt_03/reply.txt": {
+      "bytes": 1034,
+      "sha256": "e297a2c0fcab38ff467453b29f38d15a74546007e83d832400eeeb3988794018"
+    },
+    "run/attempt_03/request.json": {
+      "bytes": 18955,
+      "sha256": "6ecddd55b64eca9a44db991acdc3d8058072f7ed4400785fef0ae332acb117d8"
+    },
+    "run/attempt_04/budget.json": {
+      "bytes": 11286,
+      "sha256": "3d6c3af2b6436eb8f916e90e7dea50d62974a3cc563650339a6a8b36d0adfa3b"
+    },
+    "run/attempt_04/candidate/observations.json": {
+      "bytes": 9475,
+      "sha256": "337da2c307afe9409490cad0c42e43f8af6f420095032cde3139c589cfb79344"
+    },
+    "run/attempt_04/candidate/overlap_analyzer.py": {
+      "bytes": 1603,
+      "sha256": "9cb787bafec9fda1d37aba8cc2796bd692918e2ab617263b3d8b2401f29d3e7b"
+    },
+    "run/attempt_04/candidate/overlap_analyzer_base.py": {
+      "bytes": 359,
+      "sha256": "c2e0d4eddf21a61a2c57d0e8f36ab247d85962231b433c36b86b9586ae65d68b"
+    },
+    "run/attempt_04/candidate/repair_guidance.json": {
+      "bytes": 3465,
+      "sha256": "5f8459a2657e55479856d55bc4ebecb4b8d3de0fc6fd90ffd94076d7afa6e79f"
+    },
+    "run/attempt_04/candidate/semantic_remaining.json": {
+      "bytes": 171751,
+      "sha256": "c6bb71642923f0c132c686954608054e704affddeefd4f1ba120a787f7008ce9"
+    },
+    "run/attempt_04/candidate/specification_complexity.json": {
+      "bytes": 15578,
+      "sha256": "ce91b27a2a97a0e6b712a6efe74397b017be8ca970692f146cb692651ca3d251"
+    },
+    "run/attempt_04/candidate/tests/test_overlap_analyzer.py": {
+      "bytes": 555,
+      "sha256": "b34c7689c4d1d7f741b265fceba447f25f96f4e91debb8b658fde400c4470d29"
+    },
+    "run/attempt_04/decision.json": {
+      "bytes": 225657,
+      "sha256": "efed520851bf6e1fe098115692549c1ca79043b58cdda1f5b8648ecaae8a3ab1"
+    },
+    "run/attempt_04/normalized_reply.json": {
+      "bytes": 1491,
+      "sha256": "a6f99b32ecf2eebdf40056a84becfdf8d19989b6db67c83ae144813586638692"
+    },
+    "run/attempt_04/reply.txt": {
+      "bytes": 1410,
+      "sha256": "7b24f2c19dd218b0f4275c0a44a85fc6379240caf9a67578adc279583d9b7b46"
+    },
+    "run/attempt_04/request.json": {
+      "bytes": 19527,
+      "sha256": "3beab17c332d55ff054a1a933cc92ecc481216e1e5fbebca677c408ef562d8c2"
+    },
+    "run/attempt_05/budget.json": {
+      "bytes": 11286,
+      "sha256": "8984faf431fe761f3348a231d4a3345df425febfac850574f0386e6223011345"
+    },
+    "run/attempt_05/decision.json": {
+      "bytes": 45881,
+      "sha256": "6df6292dd665c3b9f79b0fe127ead2c3358985a5be61e3374b37bdc9d1ab0988"
+    },
+    "run/attempt_05/reply.txt": {
+      "bytes": 1546,
+      "sha256": "b86d73c83b845d36b31c42a53c6dd245aacf929d84ae4ade5f55df1dd5c02a93"
+    },
+    "run/attempt_05/request.json": {
+      "bytes": 20457,
+      "sha256": "69e64ef9486a840d67fbd8910371c2234ff654d479788f8935d5e7c892bd9667"
+    },
+    "run/attempt_06/budget.json": {
+      "bytes": 11286,
+      "sha256": "516de258782ab77cd627691b084d0fb06ad972841ac8919fcb511b42e24ccd4b"
+    },
+    "run/attempt_06/candidate/observations.json": {
+      "bytes": 9484,
+      "sha256": "8b45adb50b8e628a268865d1738d1bb616da156fe4223368b91122347f26049b"
+    },
+    "run/attempt_06/candidate/overlap_analyzer.py": {
+      "bytes": 1245,
+      "sha256": "365488c915a83b53d7d9ee8563e9993a5525bdba251b3e96b613206ae602c788"
+    },
+    "run/attempt_06/candidate/overlap_analyzer_base.py": {
+      "bytes": 359,
+      "sha256": "c2e0d4eddf21a61a2c57d0e8f36ab247d85962231b433c36b86b9586ae65d68b"
+    },
+    "run/attempt_06/candidate/repair_guidance.json": {
+      "bytes": 3444,
+      "sha256": "92487e3160de45dbc40818814867222a0342aa36fa6e2e5796d02c776605f60f"
+    },
+    "run/attempt_06/candidate/tests/test_overlap_analyzer.py": {
+      "bytes": 555,
+      "sha256": "b34c7689c4d1d7f741b265fceba447f25f96f4e91debb8b658fde400c4470d29"
+    },
+    "run/attempt_06/decision.json": {
+      "bytes": 259762,
+      "sha256": "915adee986e38101e774c40e6a5e3e575d2c2a13e7d2600e599b8eac6372c4c1"
+    },
+    "run/attempt_06/normalized_reply.json": {
+      "bytes": 679,
+      "sha256": "ad2ebbee59a529445c4d9f9ef26bf5e791ea0f02e8d0d7b99dbdb2495e7ffa56"
+    },
+    "run/attempt_06/reply.txt": {
+      "bytes": 636,
+      "sha256": "4341b9ac5356b46812115cfbcd2fafb302cff0cb9edaa98ac10c95f02f8347a7"
+    },
+    "run/attempt_06/request.json": {
+      "bytes": 21304,
+      "sha256": "2162db10bccaf5416898ff3728991180068e834126be9bf92d925c8fea0aa9b2"
+    },
+    "run/baseline/observations.json": {
+      "bytes": 9358,
+      "sha256": "27f3618820c40a8104a7a01d51f0fc95f5f865270fe5d78c877a4b83e4f7845b"
+    },
+    "run/baseline/overlap_analyzer.py": {
+      "bytes": 515,
+      "sha256": "bb43bc1bba5abf710f9abfd45ee394d9c2507df1b450406622dd878427cc6a06"
+    },
+    "run/baseline/overlap_analyzer_base.py": {
+      "bytes": 359,
+      "sha256": "c2e0d4eddf21a61a2c57d0e8f36ab247d85962231b433c36b86b9586ae65d68b"
+    },
+    "run/baseline/repair_guidance.json": {
+      "bytes": 1262,
+      "sha256": "e234c12e62360898777a4697e366d593ed11e62c2940286b980585bf9513cbf3"
+    },
+    "run/baseline/semantic_remaining.json": {
+      "bytes": 88679,
+      "sha256": "fca74f4ecddb4cc450f8d2081e666c8dc332739175b2a1da5ce311917f6e8a67"
+    },
+    "run/baseline/specification_complexity.json": {
+      "bytes": 15860,
+      "sha256": "0e68f242b0623ca2e6040839f2285593b59615cf356b42cd203f90444cdb01fb"
+    },
+    "run/baseline/tests/test_overlap_analyzer.py": {
+      "bytes": 555,
+      "sha256": "b34c7689c4d1d7f741b265fceba447f25f96f4e91debb8b658fde400c4470d29"
+    },
+    "run/brief.json": {
+      "bytes": 2931,
+      "sha256": "3f2f8b7a0dbac85fd42e795375ed7dca74259a7dd4de0a1ddf14b50bd76f2645"
+    },
+    "run/build.json": {
+      "bytes": 700572,
+      "sha256": "23aabf7857221dd31f7bf45c0f6a10995344fef4aee76dbac72941fbde5a9546"
+    },
+    "run/observer/interface_observer.py": {
+      "bytes": 20301,
+      "sha256": "e769703d7e4c85bb7713c1d67fdcb8f5db160be2992a0af605a31fb58330f14d"
+    },
+    "run/observer/receiver_changes.py": {
+      "bytes": 16011,
+      "sha256": "5be5bd3fad25b7249ccdbe9981cd95e8a11e8184c3d5c0b1c0710c33595cc49d"
+    },
+    "run/receiver_contract.json": {
+      "bytes": 5490,
+      "sha256": "6e505d7e2ea27e1d7bd4720ec0f34678c9e51996078efe920c184d82903260de"
+    },
+    "run/receiver_coverage.json": {
+      "bytes": 75479,
+      "sha256": "ef0282a00feeeffe9d0c2685027c9f597a05aaf809ab07230c6e3ca499ff39b7"
+    },
+    "run/receiver_norms.json": {
+      "bytes": 1332,
+      "sha256": "f659ad87d302ba7b0caed7ae9692758aa0b5dd77ca854861f3d30f927bcbf058"
+    },
+    "run/receiver_roles.json": {
+      "bytes": 288515,
+      "sha256": "69cf176b68a80ea21b3ea308558c6775081f0dbd649e13e4583e86e19c16e21b"
+    },
+    "run/receiver_semantic.json": {
+      "bytes": 67541,
+      "sha256": "ff601b8849eb2dff8153f8dd5512351bf265b5b7e1dc557e29739b9f93629126"
+    },
+    "run/semantic_baseline.json": {
+      "bytes": 114325,
+      "sha256": "b8f00b2243a9b024d6207f00886b6af7a301ec49c794ed1594abf0ed92552fa4"
+    },
+    "run/specification_complexity.json": {
+      "bytes": 14501,
+      "sha256": "6389782fe3172cfe0c04d0ac2fd7dd4ab9fc9faeb046abef9ee495c02bb57936"
+    },
+    "run/test_preflight/observations.json": {
+      "bytes": 1985,
+      "sha256": "bca0ff6e1bce667281dc75b16771faca9de74cf312a8da1f56a6d58d5dd6a149"
+    },
+    "run/test_preflight/overlap_analyzer.py": {
+      "bytes": 515,
+      "sha256": "bb43bc1bba5abf710f9abfd45ee394d9c2507df1b450406622dd878427cc6a06"
+    },
+    "run/test_preflight/overlap_analyzer_base.py": {
+      "bytes": 359,
+      "sha256": "c2e0d4eddf21a61a2c57d0e8f36ab247d85962231b433c36b86b9586ae65d68b"
+    },
+    "run/test_preflight/tests/test_overlap_analyzer.py": {
+      "bytes": 555,
+      "sha256": "b34c7689c4d1d7f741b265fceba447f25f96f4e91debb8b658fde400c4470d29"
+    },
+    "stderr.log": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "stdout.log": {
+      "bytes": 588,
+      "sha256": "f92e15feb4e036b9c4b4714d0c36f576f92db6276ced79daa7174c833e51b213"
+    },
+    "study.json": {
+      "bytes": 489,
+      "sha256": "8a0fa1459d0ed867efdd23097ea3b299650002cc48bd13af4f4a15b0d3192711"
+    }
+  },
+  "case": {
+    "entrypoint": "build",
+    "execution_roots": [
+      "run"
+    ],
+    "family_id": "sweep-line-geometry",
+    "inputs": [
+      "inputs/brief.txt",
+      "inputs/overlap_analyzer.py",
+      "inputs/overlap_analyzer_base.py",
+      "inputs/test_overlap_analyzer.py"
+    ],
+    "mode": "live",
+    "project_id": "Uroboros",
+    "provenance": "invocation.json",
+    "run_id": "sanity51-a62eb4548392-65-wave7-archetypes-06-sweep-line-20261130213450985526",
+    "split": "evaluation"
+  },
+  "format": "uroboros-run-record-v3",
+  "iterations": [
+    {
+      "evidence": {
+        "baseline_source": [
+          {
+            "artifact": "run/baseline/overlap_analyzer.py"
+          }
+        ],
+        "budget": [
+          {
+            "artifact": "run/attempt_01/budget.json"
+          }
+        ],
+        "build_decision": [
+          {
+            "artifact": "run/build.json",
+            "pointer": "/attempts/0"
+          }
+        ],
+        "contract": [
+          {
+            "artifact": "run/receiver_contract.json"
+          }
+        ],
+        "decision": [
+          {
+            "artifact": "run/attempt_01/decision.json"
+          }
+        ],
+        "decomposition": [
+          {
+            "artifact": "run/attempt_01/budget.json",
+            "pointer": "/routing"
+          }
+        ],
+        "next_request": [
+          {
+            "artifact": "run/attempt_02/request.json"
+          }
+        ],
+        "precode_sigma": [
+          {
+            "artifact": "run/specification_complexity.json"
+          }
+        ],
+        "refusal": [
+          {
+            "artifact": "run/attempt_01/decision.json",
+            "pointer": "/construction_refusal"
+          }
+        ],
+        "reply": [
+          {
+            "artifact": "run/attempt_01/reply.txt"
+          }
+        ],
+        "request": [
+          {
+            "artifact": "run/attempt_01/request.json"
+          }
+        ],
+        "wire_construction": [
+          {
+            "artifact": "run/attempt_01/decision.json",
+            "pointer": "/wire_construction"
+          }
+        ]
+      },
+      "id": "run:receiver_attempt:1",
+      "kind": "receiver_attempt",
+      "ordinal": 1,
+      "scope": "run",
+      "successor": "run:receiver_attempt:2"
+    },
+    {
+      "evidence": {
+        "baseline_source": [
+          {
+            "artifact": "run/baseline/overlap_analyzer.py"
+          }
+        ],
+        "budget": [
+          {
+            "artifact": "run/attempt_02/budget.json"
+          }
+        ],
+        "build_decision": [
+          {
+            "artifact": "run/build.json",
+            "pointer": "/attempts/1"
+          }
+        ],
+        "checked_refusals": [
+          {
+            "artifact": "run/attempt_02/decision.json",
+            "pointer": "/checked_refusals/0"
+          }
+        ],
+        "contract": [
+          {
+            "artifact": "run/receiver_contract.json"
+          }
+        ],
+        "decision": [
+          {
+            "artifact": "run/attempt_02/decision.json"
+          }
+        ],
+        "decomposition": [
+          {
+            "artifact": "run/attempt_02/budget.json",
+            "pointer": "/routing"
+          }
+        ],
+        "next_request": [
+          {
+            "artifact": "run/attempt_03/request.json"
+          }
+        ],
+        "precode_sigma": [
+          {
+            "artifact": "run/specification_complexity.json"
+          }
+        ],
+        "refusal": [
+          {
+            "artifact": "run/attempt_02/decision.json",
+            "pointer": "/construction_refusal"
+          }
+        ],
+        "reply": [
+          {
+            "artifact": "run/attempt_02/reply.txt"
+          }
+        ],
+        "request": [
+          {
+            "artifact": "run/attempt_02/request.json"
+          }
+        ],
+        "wire_construction": [
+          {
+            "artifact": "run/attempt_02/decision.json",
+            "pointer": "/wire_construction"
+          }
+        ]
+      },
+      "id": "run:receiver_attempt:2",
+      "kind": "receiver_attempt",
+      "ordinal": 2,
+      "scope": "run",
+      "successor": "run:receiver_attempt:3"
+    },
+    {
+      "evidence": {
+        "baseline_source": [
+          {
+            "artifact": "run/baseline/overlap_analyzer.py"
+          }
+        ],
+        "budget": [
+          {
+            "artifact": "run/attempt_03/budget.json"
+          }
+        ],
+        "build_decision": [
+          {
+            "artifact": "run/build.json",
+            "pointer": "/attempts/2"
+          }
+        ],
+        "checked_refusals": [
+          {
+            "artifact": "run/attempt_03/decision.json",
+            "pointer": "/checked_refusals/1"
+          }
+        ],
+        "contract": [
+          {
+            "artifact": "run/receiver_contract.json"
+          }
+        ],
+        "decision": [
+          {
+            "artifact": "run/attempt_03/decision.json"
+          }
+        ],
+        "decomposition": [
+          {
+            "artifact": "run/attempt_03/budget.json",
+            "pointer": "/routing"
+          }
+        ],
+        "next_request": [
+          {
+            "artifact": "run/attempt_04/request.json"
+          }
+        ],
+        "precode_sigma": [
+          {
+            "artifact": "run/specification_complexity.json"
+          }
+        ],
+        "refusal": [
+          {
+            "artifact": "run/attempt_03/decision.json",
+            "pointer": "/construction_refusal"
+          }
+        ],
+        "reply": [
+          {
+            "artifact": "run/attempt_03/reply.txt"
+          }
+        ],
+        "request": [
+          {
+            "artifact": "run/attempt_03/request.json"
+          }
+        ],
+        "wire_construction": [
+          {
+            "artifact": "run/attempt_03/decision.json",
+            "pointer": "/wire_construction"
+          }
+        ]
+      },
+      "id": "run:receiver_attempt:3",
+      "kind": "receiver_attempt",
+      "ordinal": 3,
+      "scope": "run",
+      "successor": "run:receiver_attempt:4"
+    },
+    {
+      "evidence": {
+        "baseline_guidance": [
+          {
+            "artifact": "run/baseline/repair_guidance.json"
+          }
+        ],
+        "baseline_observation": [
+          {
+            "artifact": "run/baseline/observations.json"
+          }
+        ],
+        "baseline_sigma": [
+          {
+            "artifact": "run/baseline/specification_complexity.json"
+          }
+        ],
+        "baseline_source": [
+          {
+            "artifact": "run/baseline/overlap_analyzer.py"
+          }
+        ],
+        "budget": [
+          {
+            "artifact": "run/attempt_04/budget.json"
+          }
+        ],
+        "build_decision": [
+          {
+            "artifact": "run/build.json",
+            "pointer": "/attempts/3"
+          }
+        ],
+        "candidate_file": [
+          {
+            "artifact": "run/attempt_04/candidate/overlap_analyzer.py"
+          },
+          {
+            "artifact": "run/attempt_04/candidate/overlap_analyzer_base.py"
+          }
+        ],
+        "candidate_guidance": [
+          {
+            "artifact": "run/attempt_04/candidate/repair_guidance.json"
+          }
+        ],
+        "candidate_observation": [
+          {
+            "artifact": "run/attempt_04/candidate/observations.json"
+          }
+        ],
+        "candidate_sigma": [
+          {
+            "artifact": "run/attempt_04/candidate/specification_complexity.json"
+          }
+        ],
+        "candidate_source": [
+          {
+            "artifact": "run/attempt_04/candidate/overlap_analyzer.py"
+          }
+        ],
+        "checked_refusals": [
+          {
+            "artifact": "run/attempt_04/decision.json",
+            "pointer": "/checked_refusals/2"
+          }
+        ],
+        "contract": [
+          {
+            "artifact": "run/receiver_contract.json"
+          }
+        ],
+        "decision": [
+          {
+            "artifact": "run/attempt_04/decision.json"
+          }
+        ],
+        "decomposition": [
+          {
+            "artifact": "run/attempt_04/budget.json",
+            "pointer": "/routing"
+          }
+        ],
+        "inline_normalization": [
+          {
+            "artifact": "run/attempt_04/decision.json",
+            "pointer": "/inline_normalization"
+          }
+        ],
+        "normalized_reply": [
+          {
+            "artifact": "run/attempt_04/normalized_reply.json"
+          }
+        ],
+        "observation": [
+          {
+            "artifact": "run/attempt_04/candidate/observations.json"
+          }
+        ],
+        "observer": [
+          {
+            "artifact": "run/observer/interface_observer.py"
+          },
+          {
+            "artifact": "run/observer/receiver_changes.py"
+          }
+        ],
+        "precode_sigma": [
+          {
+            "artifact": "run/specification_complexity.json"
+          }
+        ],
+        "reasoning_observation": [],
+        "receiver_progress": [
+          {
+            "artifact": "run/attempt_04/decision.json",
+            "pointer": "/receiver_progress"
+          }
+        ],
+        "receiver_progress_next_request": [
+          {
+            "artifact": "run/attempt_05/request.json"
+          }
+        ],
+        "receiver_reasoning": [
+          {
+            "artifact": "run/attempt_04/decision.json",
+            "pointer": "/receiver_reasoning"
+          }
+        ],
+        "reply": [
+          {
+            "artifact": "run/attempt_04/reply.txt"
+          }
+        ],
+        "request": [
+          {
+            "artifact": "run/attempt_04/request.json"
+          }
+        ],
+        "selected_source": [
+          {
+            "artifact": "run/attempt_04/candidate/overlap_analyzer.py"
+          }
+        ],
+        "wire_construction": [
+          {
+            "artifact": "run/attempt_04/decision.json",
+            "pointer": "/wire_construction"
+          }
+        ]
+      },
+      "id": "run:receiver_attempt:4",
+      "kind": "receiver_attempt",
+      "ordinal": 4,
+      "scope": "run",
+      "successor": "run:receiver_attempt:5"
+    },
+    {
+      "evidence": {
+        "baseline_source": [
+          {
+            "artifact": "run/attempt_04/candidate/overlap_analyzer.py"
+          }
+        ],
+        "budget": [
+          {
+            "artifact": "run/attempt_05/budget.json"
+          }
+        ],
+        "build_decision": [
+          {
+            "artifact": "run/build.json",
+            "pointer": "/attempts/4"
+          }
+        ],
+        "contract": [
+          {
+            "artifact": "run/receiver_contract.json"
+          }
+        ],
+        "decision": [
+          {
+            "artifact": "run/attempt_05/decision.json"
+          }
+        ],
+        "decomposition": [
+          {
+            "artifact": "run/attempt_05/budget.json",
+            "pointer": "/routing"
+          }
+        ],
+        "next_request": [
+          {
+            "artifact": "run/attempt_06/request.json"
+          }
+        ],
+        "precode_sigma": [
+          {
+            "artifact": "run/specification_complexity.json"
+          }
+        ],
+        "refusal": [
+          {
+            "artifact": "run/attempt_05/decision.json",
+            "pointer": "/construction_refusal"
+          }
+        ],
+        "reply": [
+          {
+            "artifact": "run/attempt_05/reply.txt"
+          }
+        ],
+        "request": [
+          {
+            "artifact": "run/attempt_05/request.json"
+          }
+        ],
+        "wire_construction": [
+          {
+            "artifact": "run/attempt_05/decision.json",
+            "pointer": "/wire_construction"
+          }
+        ]
+      },
+      "id": "run:receiver_attempt:5",
+      "kind": "receiver_attempt",
+      "ordinal": 5,
+      "scope": "run",
+      "successor": "run:receiver_attempt:6"
+    },
+    {
+      "evidence": {
+        "baseline_guidance": [
+          {
+            "artifact": "run/attempt_04/candidate/repair_guidance.json"
+          }
+        ],
+        "baseline_observation": [
+          {
+            "artifact": "run/attempt_04/candidate/observations.json"
+          }
+        ],
+        "baseline_sigma": [
+          {
+            "artifact": "run/attempt_04/candidate/specification_complexity.json"
+          }
+        ],
+        "baseline_source": [
+          {
+            "artifact": "run/attempt_04/candidate/overlap_analyzer.py"
+          }
+        ],
+        "budget": [
+          {
+            "artifact": "run/attempt_06/budget.json"
+          }
+        ],
+        "build_decision": [
+          {
+            "artifact": "run/build.json",
+            "pointer": "/attempts/5"
+          }
+        ],
+        "candidate_file": [
+          {
+            "artifact": "run/attempt_06/candidate/overlap_analyzer.py"
+          },
+          {
+            "artifact": "run/attempt_06/candidate/overlap_analyzer_base.py"
+          }
+        ],
+        "candidate_guidance": [
+          {
+            "artifact": "run/attempt_06/candidate/repair_guidance.json"
+          }
+        ],
+        "candidate_observation": [
+          {
+            "artifact": "run/attempt_06/candidate/observations.json"
+          }
+        ],
+        "candidate_source": [
+          {
+            "artifact": "run/attempt_06/candidate/overlap_analyzer.py"
+          }
+        ],
+        "checked_refusals": [
+          {
+            "artifact": "run/attempt_06/decision.json",
+            "pointer": "/checked_refusals/0"
+          }
+        ],
+        "contract": [
+          {
+            "artifact": "run/receiver_contract.json"
+          }
+        ],
+        "decision": [
+          {
+            "artifact": "run/attempt_06/decision.json"
+          }
+        ],
+        "decomposition": [
+          {
+            "artifact": "run/attempt_06/budget.json",
+            "pointer": "/routing"
+          }
+        ],
+        "inline_normalization": [
+          {
+            "artifact": "run/attempt_06/decision.json",
+            "pointer": "/inline_normalization"
+          }
+        ],
+        "normalized_reply": [
+          {
+            "artifact": "run/attempt_06/normalized_reply.json"
+          }
+        ],
+        "observation": [
+          {
+            "artifact": "run/attempt_06/candidate/observations.json"
+          }
+        ],
+        "observer": [
+          {
+            "artifact": "run/observer/interface_observer.py"
+          },
+          {
+            "artifact": "run/observer/receiver_changes.py"
+          }
+        ],
+        "precode_sigma": [
+          {
+            "artifact": "run/specification_complexity.json"
+          }
+        ],
+        "reasoning_observation": [],
+        "receiver_progress": [
+          {
+            "artifact": "run/attempt_06/decision.json",
+            "pointer": "/receiver_progress"
+          }
+        ],
+        "receiver_reasoning": [
+          {
+            "artifact": "run/attempt_06/decision.json",
+            "pointer": "/receiver_reasoning"
+          }
+        ],
+        "reply": [
+          {
+            "artifact": "run/attempt_06/reply.txt"
+          }
+        ],
+        "request": [
+          {
+            "artifact": "run/attempt_06/request.json"
+          }
+        ],
+        "selected_source": [
+          {
+            "artifact": "run/attempt_04/candidate/overlap_analyzer.py"
+          }
+        ],
+        "wire_construction": [
+          {
+            "artifact": "run/attempt_06/decision.json",
+            "pointer": "/wire_construction"
+          }
+        ]
+      },
+      "id": "run:receiver_attempt:6",
+      "kind": "receiver_attempt",
+      "ordinal": 6,
+      "scope": "run",
+      "successor": null
+    }
+  ],
+  "semantic": {
+    "episodes": [
+      {
+        "evidence": {
+          "contract": [
+            {
+              "artifact": "run/receiver_contract.json"
+            }
+          ],
+          "grounding": [
+            {
+              "artifact": "run/receiver_semantic.json"
+            },
+            {
+              "artifact": "run/receiver_norms.json"
+            },
+            {
+              "artifact": "run/receiver_roles.json"
+            }
+          ]
+        },
+        "kind": "receiver",
+        "scope": "run"
+      },
+      {
+        "evidence": {
+          "coverage": [
+            {
+              "artifact": "run/receiver_coverage.json"
+            }
+          ]
+        },
+        "kind": "receiver",
+        "scope": "run"
+      },
+      {
+        "evidence": {
+          "checked_action": [
+            {
+              "artifact": "run/semantic_baseline.json"
+            }
+          ],
+          "entering_source": [
+            {
+              "artifact": "run/baseline/overlap_analyzer.py"
+            }
+          ],
+          "observation": [
+            {
+              "artifact": "run/baseline/observations.json"
+            }
+          ]
+        },
+        "kind": "receiver",
+        "scope": "run"
+      },
+      {
+        "event": "run:receiver_attempt:1",
+        "evidence": {
+          "subsequent_action": [
+            {
+              "artifact": "run/attempt_01/decision.json",
+              "pointer": "/semantic_request"
+            }
+          ]
+        },
+        "kind": "receiver",
+        "scope": "run"
+      },
+      {
+        "event": "run:receiver_attempt:2",
+        "evidence": {
+          "subsequent_action": [
+            {
+              "artifact": "run/attempt_02/decision.json",
+              "pointer": "/semantic_request"
+            }
+          ]
+        },
+        "kind": "receiver",
+        "scope": "run"
+      },
+      {
+        "event": "run:receiver_attempt:3",
+        "evidence": {
+          "subsequent_action": [
+            {
+              "artifact": "run/attempt_03/decision.json",
+              "pointer": "/semantic_request"
+            }
+          ]
+        },
+        "kind": "receiver",
+        "scope": "run"
+      },
+      {
+        "event": "run:receiver_attempt:4",
+        "evidence": {
+          "subsequent_action": [
+            {
+              "artifact": "run/attempt_04/decision.json",
+              "pointer": "/semantic_request"
+            }
+          ]
+        },
+        "kind": "receiver",
+        "scope": "run"
+      },
+      {
+        "event": "run:receiver_attempt:4",
+        "evidence": {
+          "candidate_source": [
+            {
+              "artifact": "run/attempt_04/candidate/overlap_analyzer.py"
+            }
+          ],
+          "checked_action": [
+            {
+              "artifact": "run/attempt_04/decision.json",
+              "pointer": "/semantic_decision"
+            }
+          ],
+          "observation": [
+            {
+              "artifact": "run/attempt_04/candidate/observations.json"
+            }
+          ]
+        },
+        "kind": "receiver",
+        "scope": "run"
+      },
+      {
+        "event": "run:receiver_attempt:5",
+        "evidence": {
+          "subsequent_action": [
+            {
+              "artifact": "run/attempt_05/decision.json",
+              "pointer": "/semantic_request"
+            }
+          ]
+        },
+        "kind": "receiver",
+        "scope": "run"
+      },
+      {
+        "event": "run:receiver_attempt:6",
+        "evidence": {
+          "subsequent_action": [
+            {
+              "artifact": "run/attempt_06/decision.json",
+              "pointer": "/semantic_request"
+            }
+          ]
+        },
+        "kind": "receiver",
+        "scope": "run"
+      },
+      {
+        "event": "run:receiver_attempt:6",
+        "evidence": {
+          "candidate_source": [
+            {
+              "artifact": "run/attempt_06/candidate/overlap_analyzer.py"
+            }
+          ],
+          "checked_action": [
+            {
+              "artifact": "run/attempt_06/decision.json",
+              "pointer": "/semantic_decision"
+            }
+          ],
+          "observation": [
+            {
+              "artifact": "run/attempt_06/candidate/observations.json"
+            }
+          ]
+        },
+        "kind": "receiver",
+        "scope": "run"
+      }
+    ],
+    "receiver_projection": "receiver-progress/1"
+  },
+  "trajectory": {
+    "channels": {
+      "admission": [],
+      "contract": [
+        {
+          "artifact": "run/receiver_contract.json"
+        }
+      ],
+      "implementation_measurement": [
+        {
+          "artifact": "run/attempt_04/candidate/observations.json"
+        },
+        {
+          "artifact": "run/attempt_06/candidate/observations.json"
+        }
+      ],
+      "independent_evaluation": [],
+      "inquiry": [],
+      "model_effort": [
+        {
+          "artifact": "run/attempt_01/decision.json",
+          "pointer": "/telemetry"
+        },
+        {
+          "artifact": "run/attempt_01/budget.json"
+        },
+        {
+          "artifact": "run/attempt_02/decision.json",
+          "pointer": "/telemetry"
+        },
+        {
+          "artifact": "run/attempt_02/budget.json"
+        },
+        {
+          "artifact": "run/attempt_03/decision.json",
+          "pointer": "/telemetry"
+        },
+        {
+          "artifact": "run/attempt_03/budget.json"
+        },
+        {
+          "artifact": "run/attempt_04/decision.json",
+          "pointer": "/telemetry"
+        },
+        {
+          "artifact": "run/attempt_04/budget.json"
+        },
+        {
+          "artifact": "run/attempt_05/decision.json",
+          "pointer": "/telemetry"
+        },
+        {
+          "artifact": "run/attempt_05/budget.json"
+        },
+        {
+          "artifact": "run/attempt_06/decision.json",
+          "pointer": "/telemetry"
+        },
+        {
+          "artifact": "run/attempt_06/budget.json"
+        }
+      ],
+      "organization": [],
+      "placement": [],
+      "precode_and_residual_complexity": [
+        {
+          "artifact": "run/specification_complexity.json"
+        },
+        {
+          "artifact": "run/baseline/specification_complexity.json"
+        },
+        {
+          "artifact": "run/attempt_04/candidate/specification_complexity.json"
+        }
+      ],
+      "retained_learning": [
+        {
+          "artifact": "run/attempt_04/decision.json",
+          "pointer": "/receiver_progress"
+        },
+        {
+          "artifact": "run/attempt_06/decision.json",
+          "pointer": "/receiver_progress"
+        }
+      ],
+      "static_guidance": [
+        {
+          "artifact": "run/baseline/repair_guidance.json",
+          "pointer": "/static"
+        },
+        {
+          "artifact": "run/attempt_04/candidate/repair_guidance.json",
+          "pointer": "/static"
+        },
+        {
+          "artifact": "run/attempt_06/candidate/repair_guidance.json",
+          "pointer": "/static"
+        }
+      ],
+      "taste": []
+    },
+    "endings": [
+      {
+        "outcome": "refused",
+        "receipt": {
+          "artifact": "run/build.json"
+        },
+        "stage": "interface_check"
+      }
+    ],
+    "learning_plans": [],
+    "provenance": {
+      "artifact": "invocation.json"
+    },
+    "steps": [
+      {
+        "baseline": "bb43bc1bba5abf710f9abfd45ee394d9c2507df1b450406622dd878427cc6a06",
+        "code": "construction:statement_role",
+        "decision_receipt": {
+          "artifact": "run/attempt_01/decision.json"
+        },
+        "event": "run:receiver_attempt:1",
+        "kind": "receiver_attempt",
+        "model": "qwen3.5:4b",
+        "next_action": "revise_typed_fill",
+        "next_in_scope": "run:receiver_attempt:2",
+        "scope": "run",
+        "telemetry": {
+          "api": "ollama",
+          "done_reason": "stop",
+          "eval_ms": 14945.4,
+          "load_ms": 1105.3,
+          "output_tokens": 473,
+          "prompt_tokens": 2588,
+          "total_ms": 19138.8
+        },
+        "writer_proposal_selected": null
+      },
+      {
+        "baseline": "bb43bc1bba5abf710f9abfd45ee394d9c2507df1b450406622dd878427cc6a06",
+        "code": "construction:statement_role",
+        "decision_receipt": {
+          "artifact": "run/attempt_02/decision.json"
+        },
+        "event": "run:receiver_attempt:2",
+        "kind": "receiver_attempt",
+        "model": "qwen3.5:4b",
+        "next_action": "revise_typed_fill",
+        "next_in_scope": "run:receiver_attempt:3",
+        "scope": "run",
+        "telemetry": {
+          "api": "ollama",
+          "done_reason": "stop",
+          "eval_ms": 24326.9,
+          "load_ms": 4.7,
+          "output_tokens": 717,
+          "prompt_tokens": 3087,
+          "total_ms": 26250.9
+        },
+        "writer_proposal_selected": null
+      },
+      {
+        "baseline": "bb43bc1bba5abf710f9abfd45ee394d9c2507df1b450406622dd878427cc6a06",
+        "code": "construction:syntax",
+        "decision_receipt": {
+          "artifact": "run/attempt_03/decision.json"
+        },
+        "event": "run:receiver_attempt:3",
+        "kind": "receiver_attempt",
+        "model": "qwen3.5:4b",
+        "next_action": "revise_typed_fill",
+        "next_in_scope": "run:receiver_attempt:4",
+        "scope": "run",
+        "telemetry": {
+          "api": "ollama",
+          "done_reason": "stop",
+          "eval_ms": 8950.8,
+          "load_ms": 2.6,
+          "output_tokens": 307,
+          "prompt_tokens": 3517,
+          "total_ms": 11413.1
+        },
+        "writer_proposal_selected": null
+      },
+      {
+        "baseline": "bb43bc1bba5abf710f9abfd45ee394d9c2507df1b450406622dd878427cc6a06",
+        "candidate": "9cb787bafec9fda1d37aba8cc2796bd692918e2ab617263b3d8b2401f29d3e7b",
+        "code": "interface:observed",
+        "comparison": {
+          "baseline": "bb43bc1bba5abf710f9abfd45ee394d9c2507df1b450406622dd878427cc6a06",
+          "baseline_observation": "f24f136ad70224b86ab8c5be9a427a93c07bc617b6f018065177f06745312b10",
+          "basis": "95f81070ea03946aa00d42550ebb9a013f448ef20d8977c942d39b2671aae4fb",
+          "candidate": "9cb787bafec9fda1d37aba8cc2796bd692918e2ab617263b3d8b2401f29d3e7b",
+          "candidate_basis": "95f81070ea03946aa00d42550ebb9a013f448ef20d8977c942d39b2671aae4fb",
+          "candidate_observation": "4a746147fd075d13dc5a99c814741139b8fc4c7395d79a4dd0a2a24222cceebe",
+          "code": "interface:probe_gain",
+          "gained": [
+            "history:0:0",
+            "history:0:1",
+            "history:0:2",
+            "history:0:4",
+            "history:0:8"
+          ],
+          "lost": [],
+          "next_action": "check_preservation",
+          "scope": [
+            "__init__",
+            "add_span",
+            "remove_span",
+            "max_concurrency",
+            "peak_time"
+          ],
+          "unavailable": [
+            {
+              "after": "contradicted",
+              "before": "error",
+              "id": "test:test_overlap_analyzer.py:1:supplied_test_overlap_analyzer.TestOverlapAnalyzer.test_sweep_line",
+              "original_after": "contradicted",
+              "original_before": "error"
+            }
+          ]
+        },
+        "decision_receipt": {
+          "artifact": "run/attempt_04/decision.json"
+        },
+        "event": "run:receiver_attempt:4",
+        "incumbent_after": {
+          "artifact": "run/attempt_04/candidate/overlap_analyzer.py",
+          "sha256": "9cb787bafec9fda1d37aba8cc2796bd692918e2ab617263b3d8b2401f29d3e7b"
+        },
+        "kind": "receiver_attempt",
+        "methods": [
+          "__init__",
+          "add_span",
+          "remove_span",
+          "max_concurrency",
+          "peak_time"
+        ],
+        "model": "qwen3.5:4b",
+        "next_action": "retain_progress",
+        "next_baseline_match": {
+          "event": "run:receiver_attempt:5",
+          "request": [
+            {
+              "artifact": "run/attempt_05/request.json"
+            }
+          ],
+          "sha256": "9cb787bafec9fda1d37aba8cc2796bd692918e2ab617263b3d8b2401f29d3e7b"
+        },
+        "next_in_scope": "run:receiver_attempt:5",
+        "repeated": false,
+        "scope": "run",
+        "selection_progress": {
+          "artifact": "run/attempt_04/decision.json",
+          "pointer": "/receiver_progress"
+        },
+        "telemetry": {
+          "api": "ollama",
+          "done_reason": "stop",
+          "eval_ms": 11865.3,
+          "load_ms": 1342.6,
+          "output_tokens": 405,
+          "prompt_tokens": 3830,
+          "total_ms": 18012.4
+        },
+        "writer_proposal_selected": true
+      },
+      {
+        "baseline": "9cb787bafec9fda1d37aba8cc2796bd692918e2ab617263b3d8b2401f29d3e7b",
+        "code": "construction:header_role",
+        "decision_receipt": {
+          "artifact": "run/attempt_05/decision.json"
+        },
+        "event": "run:receiver_attempt:5",
+        "kind": "receiver_attempt",
+        "model": "qwen3.5:4b",
+        "next_action": "revise_typed_fill",
+        "next_in_scope": "run:receiver_attempt:6",
+        "scope": "run",
+        "telemetry": {
+          "api": "ollama",
+          "done_reason": "stop",
+          "eval_ms": 15199.1,
+          "load_ms": 9.1,
+          "output_tokens": 500,
+          "prompt_tokens": 3535,
+          "total_ms": 19561.8
+        },
+        "writer_proposal_selected": null
+      },
+      {
+        "baseline": "9cb787bafec9fda1d37aba8cc2796bd692918e2ab617263b3d8b2401f29d3e7b",
+        "candidate": "365488c915a83b53d7d9ee8563e9993a5525bdba251b3e96b613206ae602c788",
+        "code": "interface:observed",
+        "comparison": {
+          "baseline": "9cb787bafec9fda1d37aba8cc2796bd692918e2ab617263b3d8b2401f29d3e7b",
+          "baseline_observation": "4a746147fd075d13dc5a99c814741139b8fc4c7395d79a4dd0a2a24222cceebe",
+          "basis": "95f81070ea03946aa00d42550ebb9a013f448ef20d8977c942d39b2671aae4fb",
+          "candidate": "365488c915a83b53d7d9ee8563e9993a5525bdba251b3e96b613206ae602c788",
+          "candidate_basis": "95f81070ea03946aa00d42550ebb9a013f448ef20d8977c942d39b2671aae4fb",
+          "candidate_observation": "cdc3d9e36d25fcbc290e5007a70b96b0d213e3a7c3353e73e50792f669684d26",
+          "code": "interface:probe_loss",
+          "gained": [],
+          "lost": [
+            "history:0:2",
+            "history:0:8"
+          ],
+          "next_action": "restore_prior_behavior",
+          "scope": [
+            "add_span",
+            "peak_time"
+          ],
+          "unavailable": []
+        },
+        "decision_receipt": {
+          "artifact": "run/attempt_06/decision.json"
+        },
+        "event": "run:receiver_attempt:6",
+        "incumbent_after": {
+          "artifact": "run/attempt_04/candidate/overlap_analyzer.py",
+          "sha256": "9cb787bafec9fda1d37aba8cc2796bd692918e2ab617263b3d8b2401f29d3e7b"
+        },
+        "kind": "receiver_attempt",
+        "methods": [
+          "add_span",
+          "peak_time"
+        ],
+        "model": "qwen3.5:4b",
+        "next_action": "restore_prior_behavior",
+        "next_in_scope": null,
+        "repeated": false,
+        "scope": "run",
+        "selection_progress": {
+          "artifact": "run/attempt_06/decision.json",
+          "pointer": "/receiver_progress"
+        },
+        "telemetry": {
+          "api": "ollama",
+          "done_reason": "stop",
+          "eval_ms": 4592.7,
+          "load_ms": 2.6,
+          "output_tokens": 170,
+          "prompt_tokens": 3920,
+          "total_ms": 7946.4
+        },
+        "writer_proposal_selected": false
+      }
+    ]
+  }
+}

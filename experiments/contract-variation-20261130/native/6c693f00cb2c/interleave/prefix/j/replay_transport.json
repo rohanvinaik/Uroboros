@@ -1,0 +1,560 @@
+[
+  {
+    "request": {
+      "model": "qwen3.5:4b",
+      "messages": [
+        {
+          "role": "user",
+          "content": "{\"instructions\": \"Which public operation does this customer's requirement describe? Choose its name. Choose several names only if the wording states a requirement for each. Choose context for background without a requirement, or open if you cannot tell.\", \"requirement\": {\"id\": \"R1\", \"text\": \"I am keeping two readings for each gauge. Please finish the supplied GaugeNotebook. A new notebook shows 5 and has 2 as its saved reading. Turning the knob through the dial method replaces the shown reading with the supplied integer and returns None. The shown and saved methods report their respective readings without changing them.\"}, \"customer_request\": {\"R1\": \"I am keeping two readings for each gauge. Please finish the supplied GaugeNotebook. A new notebook shows 5 and has 2 as its saved reading. Turning the knob through the dial method replaces the shown reading with the supplied integer and returns None. The shown and saved methods report their respective readings without changing them.\", \"R3\": \"When I call read_card, I need it to return the reading currently shown.\", \"R4\": \"Put that reading in the saved slot when you read the card.\"}, \"public_operations\": {\"dial\": [\"reading\"], \"read_card\": [], \"shown\": [], \"saved\": [], \"creation\": []}}"
+        }
+      ],
+      "stream": false,
+      "options": {
+        "temperature": 0,
+        "num_ctx": 16384,
+        "num_predict": 4096
+      },
+      "format": {
+        "type": "object",
+        "properties": {
+          "answer": {
+            "anyOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "decision": {
+                    "enum": [
+                      "bind"
+                    ]
+                  },
+                  "operations": {
+                    "type": "array",
+                    "minItems": 1,
+                    "maxItems": 5,
+                    "items": {
+                      "enum": [
+                        "creation",
+                        "dial",
+                        "read_card",
+                        "shown",
+                        "saved"
+                      ]
+                    }
+                  }
+                },
+                "required": [
+                  "decision",
+                  "operations"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "decision": {
+                    "enum": [
+                      "open"
+                    ]
+                  },
+                  "reason": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 1500
+                  }
+                },
+                "required": [
+                  "decision",
+                  "reason"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "decision": {
+                    "enum": [
+                      "context"
+                    ]
+                  }
+                },
+                "required": [
+                  "decision"
+                ],
+                "additionalProperties": false
+              }
+            ]
+          }
+        },
+        "required": [
+          "answer"
+        ],
+        "additionalProperties": false
+      },
+      "think": false,
+      "keep_alive": "5m"
+    },
+    "reply": "{\"answer\": {\"decision\": \"open\", \"reason\": \"The requirement text describes the initial state of a new object (showing 5, saving 2) and the behavior of specific methods (`dial`, `shown`, `saved`). However, it does not explicitly state a functional requirement for the `read_card` operation. While the customer request section mentions `read_card`, the main requirement text provided in the JSON structure focuses on initialization and existing method behaviors. Without an explicit 'when I call read_card...' statement in the primary requirement text block, the context is treated as background setup rather than a distinct operational requirement.\"}\n}",
+    "standing": "attested_precode_reply",
+    "operation": "receiver_basis_choice"
+  },
+  {
+    "request": {
+      "model": "qwen3.5:4b",
+      "messages": [
+        {
+          "role": "system",
+          "content": "Return raw JSON for these receiver AST cells. Fill bodies with statement arrays keyed by the method names you change, in fixed-header order. Coordinate related edits. Omitted methods stay as supplied. Use {\"line\":\"<one full Python simple statement>\"} for an assignment, call, return, raise or keyword. Write it exactly as one unindented Python line, without a semicolon or a comment. For a compound statement, put the complete Python header with its colon in the named cell and place its statements in the compiler-owned body array. Optional branch alternatives use the else array. A complete method-body example with a guard, state update and normal return is [{\"if\":\"if amount <= 0:\",\"body\":[{\"line\":\"raise ValueError()\"}]},{\"line\":\"self.total += amount\"},{\"line\":\"return self.total\"}]. A loop example is {\"for\":\"for key, value in items.items():\",\"body\":[{\"line\":\"total += value\"}]}. For functions and helpers, use {\"def\":\"def normalize(value):\",\"body\":[{\"line\":\"return value.strip()\"}]}. Only the named suite fields contain nested statements. Try, exception handlers and match cases retain their structural suite fields. If open, put single module import statements in imports. Use helpers for new class instance methods. For a helper-only edit use \"bodies\":{}. The compiler owns headers and layout. Preserve prior behavior.\nFixed headers:\ndef __init__(self):\ndef dial(self, reading: int) -> None:\ndef read_card(self) -> int:\ndef shown(self) -> int:\ndef saved(self) -> int:"
+        },
+        {
+          "role": "user",
+          "content": "I am keeping two readings for each gauge. Please finish the supplied GaugeNotebook. A new notebook shows 5 and has 2 as its saved reading. Turning the knob through the dial method replaces the shown reading with the supplied integer and returns None. The shown and saved methods report their respective readings without changing them.\n\nWhen I call read_card, I need it to return the reading currently shown.\nPut that reading in the saved slot when you read the card.\n\nshown() returns 5\ndial(9) returns None\nshown() returns 9\nsaved() returns 2\n\n\nPublic declarations in scope:\ndef __init__(self):\ndef dial(self, reading: int) -> None:\ndef read_card(self) -> int:\ndef shown(self) -> int:\ndef saved(self) -> int:\n\nChecked contract to implement (each sequence starts with a fresh receiver):\n[[{\"method\": \"shown\", \"args\": [], \"kwargs\": {}, \"expect\": {\"return\": 5}}, {\"method\": \"dial\", \"args\": [9], \"kwargs\": {}, \"expect\": {\"return\": null}}, {\"method\": \"shown\", \"args\": [], \"kwargs\": {}, \"expect\": {\"return\": 9}}, {\"method\": \"saved\", \"args\": [], \"kwargs\": {}, \"expect\": {\"return\": 2}}]]\n\nCurrent editable module:\nclass GaugeNotebook:\n    def __init__(self):\n        pass\n\n    def dial(self, reading: int) -> None:\n        raise NotImplementedError\n\n    def read_card(self) -> int:\n        raise NotImplementedError\n\n    def shown(self) -> int:\n        raise NotImplementedError\n\n    def saved(self) -> int:\n        raise NotImplementedError\n\n\nPython ran the retained source. Trace the observed disagreement through this receiver's calls. A correct return may still leave a later call without the state it needs.\n{\"history\": {\"id\": \"history:0:0\", \"status\": \"contradicted\", \"source\": {\"line\": 6, \"text\": \"shown() returns 5\"}, \"construct\": {\"args\": [], \"kwargs\": {}}, \"executed_prefix\": [{\"method\": \"shown\", \"args\": [], \"kwargs\": {}, \"expect\": {\"return\": 5}, \"observed\": {\"raises\": \"NotImplementedError\"}, \"status\": \"contradicted\", \"brief\": \"shown() returns 5\", \"attributes\": {\"code\": \"receiver:compared\", \"scope\": \"stored_attributes_builtin_values\", \"comparison\": \"tagged_sha256\", \"excluded\": [\"identity_and_alias_topology\", \"computed_and_external_state\"], \"created\": [], \"removed\": [], \"changed\": [], \"equal\": [], \"unobserved\": [], \"inventory_gaps\": [], \"omitted_counts\": {}}}]}}\nSemantic receiver decision from checked evidence:\n{\"code\": \"semantic_epoch:ready\", \"action\": \"repair\", \"evidence\": {\"source\": \"da39cba1f4d606c8af76c29397ca2e87c3662c16ebe91342786621cab076f9b6\", \"basis\": \"8ac99e27160caa954809bf835e045c7f72a1ebbd8c5b9f72e7b149f3dd3cab76\", \"observer\": \"0e77ee4d5de06f4e847919fb9c326f7ff83d5168a48156262e05cd8ffd62cca6\", \"reason\": \"contradicted_behavior\", \"obligations\": [\"history:0:0\", \"history:0:1\", \"history:0:2\", \"history:0:3\"], \"gained\": [], \"lost\": [], \"adopted\": \"da39cba1f4d606c8af76c29397ca2e87c3662c16ebe91342786621cab076f9b6\"}}\n\nAST construction identity:\n{\"source_sha256\": \"da39cba1f4d606c8af76c29397ca2e87c3662c16ebe91342786621cab076f9b6\", \"behavior_basis\": \"1b0adb8f2ca88db476d7e29344b36bf538f9723f4eee63acc1866c66fd73878a\", \"scope\": [\"__init__\", \"dial\", \"read_card\", \"shown\", \"saved\"], \"site\": null}\nWithin the supplied receiver histories, the minimum teaching-set size has standing exact (bounds 1 to 1). Examples covering the measured contradictions in this scope: [\"history:0\"]. At history:0:0, shown([], {}) must produce {'return': 5}; the observer recorded {'raises': 'NotImplementedError'} on selected source da39cba1f4d606c8af76c29397ca2e87c3662c16ebe91342786621cab076f9b6.\nSubmit the typed slots for GaugeNotebook."
+        }
+      ],
+      "stream": true,
+      "options": {
+        "temperature": 0,
+        "num_ctx": 32768,
+        "num_predict": 16384
+      },
+      "format": {
+        "type": "object",
+        "properties": {
+          "bodies": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "__init__": {
+                "$ref": "#/$defs/suite"
+              },
+              "dial": {
+                "$ref": "#/$defs/suite"
+              },
+              "read_card": {
+                "$ref": "#/$defs/suite"
+              },
+              "shown": {
+                "$ref": "#/$defs/suite"
+              },
+              "saved": {
+                "$ref": "#/$defs/suite"
+              }
+            }
+          },
+          "imports": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 4096
+            }
+          },
+          "helpers": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "def": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 4096
+                },
+                "body": {
+                  "$ref": "#/$defs/suite"
+                },
+                "decorators": {
+                  "type": "array",
+                  "items": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 4096
+                  }
+                },
+                "type_comment": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 4096
+                }
+              },
+              "required": [
+                "def",
+                "body"
+              ],
+              "additionalProperties": false
+            },
+            "minItems": 1
+          }
+        },
+        "required": [
+          "bodies"
+        ],
+        "additionalProperties": false,
+        "$defs": {
+          "suite": {
+            "type": "array",
+            "items": {
+              "$ref": "#/$defs/statement"
+            },
+            "minItems": 1
+          },
+          "statement": {
+            "anyOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "line": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 4096
+                  }
+                },
+                "required": [
+                  "line"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "if": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 4096
+                  },
+                  "body": {
+                    "$ref": "#/$defs/suite"
+                  },
+                  "else": {
+                    "$ref": "#/$defs/suite"
+                  }
+                },
+                "required": [
+                  "if",
+                  "body"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "while": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 4096
+                  },
+                  "body": {
+                    "$ref": "#/$defs/suite"
+                  },
+                  "else": {
+                    "$ref": "#/$defs/suite"
+                  }
+                },
+                "required": [
+                  "while",
+                  "body"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "for": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 4096
+                  },
+                  "body": {
+                    "$ref": "#/$defs/suite"
+                  },
+                  "else": {
+                    "$ref": "#/$defs/suite"
+                  },
+                  "type_comment": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 4096
+                  }
+                },
+                "required": [
+                  "for",
+                  "body"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "async for": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 4096
+                  },
+                  "body": {
+                    "$ref": "#/$defs/suite"
+                  },
+                  "else": {
+                    "$ref": "#/$defs/suite"
+                  },
+                  "type_comment": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 4096
+                  }
+                },
+                "required": [
+                  "async for",
+                  "body"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "with": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 4096
+                  },
+                  "body": {
+                    "$ref": "#/$defs/suite"
+                  },
+                  "type_comment": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 4096
+                  }
+                },
+                "required": [
+                  "with",
+                  "body"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "async with": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 4096
+                  },
+                  "body": {
+                    "$ref": "#/$defs/suite"
+                  },
+                  "type_comment": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 4096
+                  }
+                },
+                "required": [
+                  "async with",
+                  "body"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "def": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 4096
+                  },
+                  "body": {
+                    "$ref": "#/$defs/suite"
+                  },
+                  "decorators": {
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 4096
+                    }
+                  },
+                  "type_comment": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 4096
+                  }
+                },
+                "required": [
+                  "def",
+                  "body"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "async def": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 4096
+                  },
+                  "body": {
+                    "$ref": "#/$defs/suite"
+                  },
+                  "decorators": {
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 4096
+                    }
+                  },
+                  "type_comment": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 4096
+                  }
+                },
+                "required": [
+                  "async def",
+                  "body"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "try": {
+                    "$ref": "#/$defs/suite"
+                  },
+                  "handlers": {
+                    "type": "array",
+                    "items": {
+                      "$ref": "#/$defs/handler"
+                    },
+                    "minItems": 1
+                  },
+                  "else": {
+                    "$ref": "#/$defs/suite"
+                  },
+                  "finally": {
+                    "$ref": "#/$defs/suite"
+                  }
+                },
+                "required": [
+                  "try",
+                  "handlers"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "try*": {
+                    "$ref": "#/$defs/suite"
+                  },
+                  "handlers": {
+                    "type": "array",
+                    "items": {
+                      "$ref": "#/$defs/handler"
+                    },
+                    "minItems": 1
+                  },
+                  "else": {
+                    "$ref": "#/$defs/suite"
+                  },
+                  "finally": {
+                    "$ref": "#/$defs/suite"
+                  }
+                },
+                "required": [
+                  "try*",
+                  "handlers"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "match": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 4096
+                  },
+                  "cases": {
+                    "type": "array",
+                    "items": {
+                      "$ref": "#/$defs/case"
+                    },
+                    "minItems": 1
+                  }
+                },
+                "required": [
+                  "match",
+                  "cases"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "try": {
+                    "$ref": "#/$defs/suite"
+                  },
+                  "finally": {
+                    "$ref": "#/$defs/suite"
+                  }
+                },
+                "required": [
+                  "try",
+                  "finally"
+                ],
+                "additionalProperties": false
+              }
+            ]
+          },
+          "handler": {
+            "type": "object",
+            "properties": {
+              "except": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 4096
+                  },
+                  {
+                    "const": null
+                  }
+                ]
+              },
+              "body": {
+                "$ref": "#/$defs/suite"
+              }
+            },
+            "required": [
+              "except",
+              "body"
+            ],
+            "additionalProperties": false
+          },
+          "case": {
+            "type": "object",
+            "properties": {
+              "case": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 4096
+              },
+              "body": {
+                "$ref": "#/$defs/suite"
+              }
+            },
+            "required": [
+              "case",
+              "body"
+            ],
+            "additionalProperties": false
+          }
+        }
+      },
+      "think": false,
+      "keep_alive": "5m"
+    },
+    "reply": "{\"bodies\": {\"__init__\": [{\"line\": \"self._shown = 5\"}, {\"line\": \"self._saved = 2\"}], \"dial\": [{\"line\": \"self._shown = reading\"}], \"read_card\": [{\"line\": \"self._saved = self._shown\"}, {\"line\": \"return self._shown\"}], \"shown\": [{\"line\": \"return self._shown\"}], \"saved\": [{\"line\": \"return self._saved\"}]}}",
+    "standing": "prepared_first_reply"
+  }
+]

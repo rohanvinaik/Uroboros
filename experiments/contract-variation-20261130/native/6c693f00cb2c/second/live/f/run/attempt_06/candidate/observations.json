@@ -1,0 +1,182 @@
+{
+ "code": "interface:observed",
+ "rows": [
+  {
+   "id": "history:0:0",
+   "step": {
+    "method": "color",
+    "args": [
+     "plate-1"
+    ],
+    "kwargs": {},
+    "source": {
+     "line": 7,
+     "text": "color(\"plate-1\") returns None"
+    },
+    "expect": {
+     "return": null
+    }
+   },
+   "prefix_length": 1,
+   "observed": {
+    "return": null
+   },
+   "status": "passed",
+   "receiver_change": {
+    "code": "receiver:compared",
+    "scope": "stored_attributes_builtin_values",
+    "comparison": "tagged_sha256",
+    "excluded": [
+     "identity_and_alias_topology",
+     "computed_and_external_state"
+    ],
+    "created": [],
+    "removed": [],
+    "changed": [],
+    "equal": [
+     "markings"
+    ],
+    "unobserved": [],
+    "inventory_gaps": [],
+    "omitted_counts": {}
+   }
+  },
+  {
+   "id": "history:0:1",
+   "step": {
+    "method": "mark",
+    "args": [
+     "plate-1",
+     "cobalt"
+    ],
+    "kwargs": {},
+    "source": {
+     "line": 8,
+     "text": "mark(\"plate-1\", \"cobalt\") returns True"
+    },
+    "expect": {
+     "return": true
+    }
+   },
+   "prefix_length": 2,
+   "observed": {
+    "return": true
+   },
+   "status": "passed",
+   "receiver_change": {
+    "code": "receiver:compared",
+    "scope": "stored_attributes_builtin_values",
+    "comparison": "tagged_sha256",
+    "excluded": [
+     "identity_and_alias_topology",
+     "computed_and_external_state"
+    ],
+    "created": [],
+    "removed": [],
+    "changed": [
+     "markings"
+    ],
+    "equal": [],
+    "unobserved": [],
+    "inventory_gaps": [],
+    "omitted_counts": {}
+   }
+  },
+  {
+   "id": "history:0:2",
+   "step": {
+    "method": "color",
+    "args": [
+     "plate-1"
+    ],
+    "kwargs": {},
+    "source": {
+     "line": 9,
+     "text": "color(\"plate-1\") returns \"cobalt\""
+    },
+    "expect": {
+     "return": "cobalt"
+    }
+   },
+   "prefix_length": 3,
+   "observed": {
+    "return": "cobalt"
+   },
+   "status": "passed",
+   "receiver_change": {
+    "code": "receiver:compared",
+    "scope": "stored_attributes_builtin_values",
+    "comparison": "tagged_sha256",
+    "excluded": [
+     "identity_and_alias_topology",
+     "computed_and_external_state"
+    ],
+    "created": [],
+    "removed": [],
+    "changed": [],
+    "equal": [
+     "markings"
+    ],
+    "unobserved": [],
+    "inventory_gaps": [],
+    "omitted_counts": {}
+   }
+  },
+  {
+   "id": "history:0:3",
+   "step": {
+    "method": "color",
+    "args": [
+     "plate-2"
+    ],
+    "kwargs": {},
+    "source": {
+     "line": 10,
+     "text": "color(\"plate-2\") returns None"
+    },
+    "expect": {
+     "return": null
+    }
+   },
+   "prefix_length": 4,
+   "observed": {
+    "return": null
+   },
+   "status": "passed",
+   "receiver_change": {
+    "code": "receiver:compared",
+    "scope": "stored_attributes_builtin_values",
+    "comparison": "tagged_sha256",
+    "excluded": [
+     "identity_and_alias_topology",
+     "computed_and_external_state"
+    ],
+    "created": [],
+    "removed": [],
+    "changed": [],
+    "equal": [
+     "markings"
+    ],
+    "unobserved": [],
+    "inventory_gaps": [],
+    "omitted_counts": {}
+   }
+  }
+ ],
+ "test_inventory": [],
+ "receiver_execution": {
+  "source_sha256": "6a0916a17586e136da4f1c2724dba80d0064843553430cf315db1ee4c9f3a147",
+  "observer_sha256": {
+   "interface_observer.py": "e769703d7e4c85bb7713c1d67fdcb8f5db160be2992a0af605a31fb58330f14d",
+   "receiver_changes.py": "5be5bd3fad25b7249ccdbe9981cd95e8a11e8184c3d5c0b1c0710c33595cc49d"
+  },
+  "histories_sha256": "bbd3dec73010897c5a0b048ef40fe63b7bd14cc4a0cbe016fecb01c4c81e4c82",
+  "histories_format": "receiver_histories/2"
+ },
+ "semantic_execution": {
+  "source": "6a0916a17586e136da4f1c2724dba80d0064843553430cf315db1ee4c9f3a147",
+  "observer": "2169338e1c9f3b0ac5797c375f4ad91aeef5b0bc3794042fa4f2095bb5b1d0f9",
+  "behavior_basis": "c3286811a766d336c2abf0ab60ffa19cbc3aa6e27a4b1b8a453738e4b80592cb",
+  "histories": "8e2dab0042d1a22e77bc87f2c611cace907b8a1336da50d6430a5de1948ae08f"
+ }
+}

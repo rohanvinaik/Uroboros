@@ -1,0 +1,153 @@
+{
+ "interface": {
+  "outcome": "ready",
+  "code": "interface:ready",
+  "class_name": "Dial",
+  "base_name": "Dial",
+  "all_signatures": {
+   "__init__": "def __init__(self):",
+   "advance": "def advance(self, offset: int) -> int:",
+   "reading": "def reading(self) -> int:",
+   "mark": "def mark(self) -> None:",
+   "marked": "def marked(self) -> bool:"
+  },
+  "signatures": {
+   "__init__": "def __init__(self):",
+   "advance": "def advance(self, offset: int) -> int:",
+   "reading": "def reading(self) -> int:",
+   "mark": "def mark(self) -> None:",
+   "marked": "def marked(self) -> bool:"
+  }
+ },
+ "semantics": {
+  "outcome": "ready",
+  "code": "state_contract:ready",
+  "scope": "specified_receiver_histories",
+  "basis": "25fd0cc3c527ca89dd591e7c4e262a7c7fbb45886f79e63a0243e15af2147ee4",
+  "histories": [
+   {
+    "steps": [
+     {
+      "method": "advance",
+      "args": [
+       0
+      ],
+      "kwargs": {},
+      "source": {
+       "line": 7,
+       "text": "advance(0) returns 4"
+      },
+      "expect": {
+       "return": 4
+      }
+     },
+     {
+      "method": "reading",
+      "args": [],
+      "kwargs": {},
+      "source": {
+       "line": 8,
+       "text": "reading() returns 4"
+      },
+      "expect": {
+       "return": 4
+      }
+     },
+     {
+      "method": "mark",
+      "args": [],
+      "kwargs": {},
+      "source": {
+       "line": 9,
+       "text": "mark() returns None"
+      },
+      "expect": {
+       "return": null
+      }
+     },
+     {
+      "method": "marked",
+      "args": [],
+      "kwargs": {},
+      "source": {
+       "line": 10,
+       "text": "marked() returns True"
+      },
+      "expect": {
+       "return": true
+      }
+     }
+    ]
+   }
+  ],
+  "methods": {
+   "__init__": {
+    "signature": "def __init__(self):",
+    "outcomes": [],
+    "later_observations": []
+   },
+   "advance": {
+    "signature": "def advance(self, offset: int) -> int:",
+    "outcomes": [
+     {
+      "history": 0,
+      "step": 0
+     }
+    ],
+    "later_observations": [
+     {
+      "history": 0,
+      "step": 1
+     }
+    ]
+   },
+   "reading": {
+    "signature": "def reading(self) -> int:",
+    "outcomes": [
+     {
+      "history": 0,
+      "step": 1
+     }
+    ],
+    "later_observations": [
+     {
+      "history": 0,
+      "step": 2
+     }
+    ]
+   },
+   "mark": {
+    "signature": "def mark(self) -> None:",
+    "outcomes": [
+     {
+      "history": 0,
+      "step": 2
+     }
+    ],
+    "later_observations": [
+     {
+      "history": 0,
+      "step": 3
+     }
+    ]
+   },
+   "marked": {
+    "signature": "def marked(self) -> bool:",
+    "outcomes": [
+     {
+      "history": 0,
+      "step": 3
+     }
+    ],
+    "later_observations": []
+   }
+  },
+  "distinguishable_histories": [],
+  "observable_effects": [],
+  "effect_search": {
+   "standing": "examined",
+   "comparisons": 0,
+   "long_prefixes_omitted": 0
+  }
+ }
+}

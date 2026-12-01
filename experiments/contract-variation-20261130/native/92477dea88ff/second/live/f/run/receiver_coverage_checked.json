@@ -1,0 +1,22 @@
+{
+ "code": "receiver_coverage:ready",
+ "basis": "a6dc4ac2d90ec22061004b88a50f5beb131aa484904f9247ffd892528d867f2f",
+ "legacy_plan": {
+  "code": "receiver_inquiry:missing_premise",
+  "checks": []
+ },
+ "residual": null,
+ "reviewed_checks": [],
+ "checked_scope": {
+  "source_sha256": "cbeba8a9e4796e89e5a669a0d7841fa7568b6076baec20a602f50e0fe9644196",
+  "behavior_basis": "fe7d7363b17e9e3a3415c532284c0efbe37cf3e53ef30c51fbb4da0fc79e6f6e",
+  "path": "/Users/rohanvinaik/tools/Uroboros/experiments/.sealed-contract-variation-20261130.60j2XoJF/measurements/92477dea88ff/second/live/f-20261130175649461803/bundle.capture/run/attempt_04/candidate/enamel.py",
+  "passed_ids": [
+   "history:0:0",
+   "history:0:1",
+   "history:0:2",
+   "history:0:3"
+  ]
+ },
+ "repeated_key_guards": []
+}

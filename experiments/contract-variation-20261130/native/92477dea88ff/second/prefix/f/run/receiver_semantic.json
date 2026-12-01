@@ -1,0 +1,364 @@
+{
+ "code": "receiver_semantic:ready",
+ "seated": {
+  "code": "semantic_seat:ready",
+  "validated": {
+   "code": "semantic_contract:ready",
+   "contract": {
+    "format": "semantic.contract/1",
+    "id": "ordinary_public_histories",
+    "roles": {
+     "event": {
+      "sort": "public_prefix",
+      "domain": [
+       "71bfb1378fca51af0c537a24e4d2806964106f1a8054850407aa23f017687a20",
+       "20575690efb64801a9348c69ee742c8c7d7fd8e424b5a0f08d48366b959aa3d6",
+       "8f11756aea79268ddd2d5c95f43addf04d8d1de1597783205c2a419b50f0a601",
+       "2c58c9d3ceeb3b0209407adb6f09053ddd5e297c07d05d1506d417dc105e5897"
+      ]
+     },
+     "result_null": {
+      "sort": "null",
+      "domain": [
+       null
+      ]
+     },
+     "result_bool": {
+      "sort": "bool",
+      "domain": [
+       true
+      ]
+     },
+     "result_str": {
+      "sort": "str",
+      "domain": [
+       "cobalt"
+      ]
+     }
+    },
+    "definitions": {},
+    "obligations": [
+     {
+      "id": "outcome:71bfb1378fca51af0c537a24e4d2806964106f1a8054850407aa23f017687a20",
+      "predicate": {
+       "op": "implies",
+       "args": [
+        {
+         "op": "eq",
+         "args": [
+          {
+           "ref": "event"
+          },
+          {
+           "literal": "71bfb1378fca51af0c537a24e4d2806964106f1a8054850407aa23f017687a20"
+          }
+         ]
+        },
+        {
+         "op": "eq",
+         "args": [
+          {
+           "ref": "result_null"
+          },
+          {
+           "literal": null
+          }
+         ]
+        }
+       ]
+      },
+      "source": "[{\"line\":7,\"text\":\"color(\\\"plate-1\\\") returns None\"}]"
+     },
+     {
+      "id": "outcome:20575690efb64801a9348c69ee742c8c7d7fd8e424b5a0f08d48366b959aa3d6",
+      "predicate": {
+       "op": "implies",
+       "args": [
+        {
+         "op": "eq",
+         "args": [
+          {
+           "ref": "event"
+          },
+          {
+           "literal": "20575690efb64801a9348c69ee742c8c7d7fd8e424b5a0f08d48366b959aa3d6"
+          }
+         ]
+        },
+        {
+         "op": "eq",
+         "args": [
+          {
+           "ref": "result_bool"
+          },
+          {
+           "literal": true
+          }
+         ]
+        }
+       ]
+      },
+      "source": "[{\"line\":8,\"text\":\"mark(\\\"plate-1\\\", \\\"cobalt\\\") returns True\"}]"
+     },
+     {
+      "id": "outcome:8f11756aea79268ddd2d5c95f43addf04d8d1de1597783205c2a419b50f0a601",
+      "predicate": {
+       "op": "implies",
+       "args": [
+        {
+         "op": "eq",
+         "args": [
+          {
+           "ref": "event"
+          },
+          {
+           "literal": "8f11756aea79268ddd2d5c95f43addf04d8d1de1597783205c2a419b50f0a601"
+          }
+         ]
+        },
+        {
+         "op": "eq",
+         "args": [
+          {
+           "ref": "result_str"
+          },
+          {
+           "literal": "cobalt"
+          }
+         ]
+        }
+       ]
+      },
+      "source": "[{\"line\":9,\"text\":\"color(\\\"plate-1\\\") returns \\\"cobalt\\\"\"}]"
+     },
+     {
+      "id": "outcome:2c58c9d3ceeb3b0209407adb6f09053ddd5e297c07d05d1506d417dc105e5897",
+      "predicate": {
+       "op": "implies",
+       "args": [
+        {
+         "op": "eq",
+         "args": [
+          {
+           "ref": "event"
+          },
+          {
+           "literal": "2c58c9d3ceeb3b0209407adb6f09053ddd5e297c07d05d1506d417dc105e5897"
+          }
+         ]
+        },
+        {
+         "op": "eq",
+         "args": [
+          {
+           "ref": "result_null"
+          },
+          {
+           "literal": null
+          }
+         ]
+        }
+       ]
+      },
+      "source": "[{\"line\":10,\"text\":\"color(\\\"plate-2\\\") returns None\"}]"
+     }
+    ]
+   },
+   "basis": "c4739077c2b1f59f1ff3eb69644460ef158c2ba35ca011f4d4e3ca7adf3407e4",
+   "meaning": "f3e31312a57b08c4b3485844573fbecd2d6b6d05f5bac1e220d4eab6e2100a80"
+  },
+  "basis": "3306f94fdef0f1d27c0d587513789009638b9f201d9e4cd6533cb1d3ef45463d",
+  "authority": {
+   "kind": "authored",
+   "source": "checked_receiver_histories:a6dc4ac2d90ec22061004b88a50f5beb131aa484904f9247ffd892528d867f2f"
+  },
+  "declarations": {
+   "__init__": "def __init__(self):",
+   "mark": "def mark(self, plate: str, color: str) -> bool:",
+   "color": "def color(self, plate: str) -> str | None:"
+  },
+  "probes": [
+   {
+    "id": "literal:71bfb1378fca51af0c537a24e4d2806964106f1a8054850407aa23f017687a20",
+    "mode": "receiver",
+    "bind": {
+     "event": "71bfb1378fca51af0c537a24e4d2806964106f1a8054850407aa23f017687a20",
+     "result_bool": true,
+     "result_str": "cobalt"
+    },
+    "output": "result_null",
+    "execution": {
+     "history": {
+      "steps": [
+       {
+        "method": "color",
+        "args": [
+         "plate-1"
+        ],
+        "kwargs": {},
+        "expect": {
+         "return": null
+        }
+       }
+      ]
+     },
+     "point": 0
+    }
+   },
+   {
+    "id": "literal:20575690efb64801a9348c69ee742c8c7d7fd8e424b5a0f08d48366b959aa3d6",
+    "mode": "receiver",
+    "bind": {
+     "event": "20575690efb64801a9348c69ee742c8c7d7fd8e424b5a0f08d48366b959aa3d6",
+     "result_null": null,
+     "result_str": "cobalt"
+    },
+    "output": "result_bool",
+    "execution": {
+     "history": {
+      "steps": [
+       {
+        "method": "color",
+        "args": [
+         "plate-1"
+        ],
+        "kwargs": {},
+        "expect": {
+         "return": null
+        }
+       },
+       {
+        "method": "mark",
+        "args": [
+         "plate-1",
+         "cobalt"
+        ],
+        "kwargs": {},
+        "expect": {
+         "return": true
+        }
+       }
+      ]
+     },
+     "point": 1
+    }
+   },
+   {
+    "id": "literal:8f11756aea79268ddd2d5c95f43addf04d8d1de1597783205c2a419b50f0a601",
+    "mode": "receiver",
+    "bind": {
+     "event": "8f11756aea79268ddd2d5c95f43addf04d8d1de1597783205c2a419b50f0a601",
+     "result_null": null,
+     "result_bool": true
+    },
+    "output": "result_str",
+    "execution": {
+     "history": {
+      "steps": [
+       {
+        "method": "color",
+        "args": [
+         "plate-1"
+        ],
+        "kwargs": {},
+        "expect": {
+         "return": null
+        }
+       },
+       {
+        "method": "mark",
+        "args": [
+         "plate-1",
+         "cobalt"
+        ],
+        "kwargs": {},
+        "expect": {
+         "return": true
+        }
+       },
+       {
+        "method": "color",
+        "args": [
+         "plate-1"
+        ],
+        "kwargs": {},
+        "expect": {
+         "return": "cobalt"
+        }
+       }
+      ]
+     },
+     "point": 2
+    }
+   },
+   {
+    "id": "literal:2c58c9d3ceeb3b0209407adb6f09053ddd5e297c07d05d1506d417dc105e5897",
+    "mode": "receiver",
+    "bind": {
+     "event": "2c58c9d3ceeb3b0209407adb6f09053ddd5e297c07d05d1506d417dc105e5897",
+     "result_bool": true,
+     "result_str": "cobalt"
+    },
+    "output": "result_null",
+    "execution": {
+     "history": {
+      "steps": [
+       {
+        "method": "color",
+        "args": [
+         "plate-1"
+        ],
+        "kwargs": {},
+        "expect": {
+         "return": null
+        }
+       },
+       {
+        "method": "mark",
+        "args": [
+         "plate-1",
+         "cobalt"
+        ],
+        "kwargs": {},
+        "expect": {
+         "return": true
+        }
+       },
+       {
+        "method": "color",
+        "args": [
+         "plate-1"
+        ],
+        "kwargs": {},
+        "expect": {
+         "return": "cobalt"
+        }
+       },
+       {
+        "method": "color",
+        "args": [
+         "plate-2"
+        ],
+        "kwargs": {},
+        "expect": {
+         "return": null
+        }
+       }
+      ]
+     },
+     "point": 3
+    }
+   }
+  ],
+  "policy": {
+   "format": "semantic.policy/1",
+   "sites": []
+  }
+ },
+ "family": {
+  "code": "semantic_variants:ready",
+  "basis": "c4739077c2b1f59f1ff3eb69644460ef158c2ba35ca011f4d4e3ca7adf3407e4",
+  "variants": [],
+  "residuals": []
+ }
+}

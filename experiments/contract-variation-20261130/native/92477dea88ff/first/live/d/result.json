@@ -1,0 +1,132 @@
+{
+  "mode": "live",
+  "cell": "d",
+  "revision": "92477dea88ff4b5da1f27a13c7e751441bceb367",
+  "record_sha256": "ae5285f1844b79282030dcd2a6ab39e99b94648b63c60f9b1696263e21ce35a9",
+  "elapsed_s": 11.963,
+  "exit_code": 1,
+  "outcome": "refused",
+  "residuals": [
+    {
+      "code": "receiver_roles:intake_open",
+      "detail": {
+        "decision": "open",
+        "reason": "The provided source code snippets are incomplete and lack the necessary logic to determine specific line numbers for behavior. The `__init__` method is defined as an empty function body, making it impossible to identify a specific line where the pitch offset of 2 is initialized. Similarly, the `set_offset` and `offset` methods have no implementation details in the declarations, preventing the assignment of source lines for validation logic or return values."
+      }
+    }
+  ],
+  "attempts": 1,
+  "compiled_opening": null,
+  "compiled_repairs": null,
+  "costs": {
+    "writer_request_count": 1,
+    "writer_observed_reply_count": 1,
+    "writer_calls_measured": 1,
+    "writer_prompt_tokens_observed": 1453,
+    "writer_output_tokens_observed": 96,
+    "build_call_records": 0
+  },
+  "wire": [
+    {
+      "path": "attempt_01/request.json",
+      "sha256": "3e3fd12f91fd5d73cd0e997dcc431fa6020f943597e7575357aab207dd2c794b",
+      "schema_properties": [
+        "bodies",
+        "imports",
+        "helpers"
+      ],
+      "bodies": [
+        "__init__",
+        "set_offset",
+        "offset"
+      ]
+    }
+  ],
+  "grade": {
+    "standing": "no_checked_delivery"
+  },
+  "raw_bundle_local_locator": "experiments/.sealed-contract-variation-20261130.60j2XoJF/measurements/92477dea88ff/live/d-20261130175617075795/bundle",
+  "evidence_members": {
+    "invocation.json": {
+      "native_member": "invocation.json",
+      "bytes": 9747,
+      "sha256": "323fd462355092364bbd39803de5e2e7adc72fcdc0ba6c6caea5dfb67f04a5b3"
+    },
+    "run/attempt_01/budget.json": {
+      "native_member": "run/attempt_01/budget.json",
+      "bytes": 11108,
+      "sha256": "330b4ca828c7e87dd240de5e16dd08c4095727894baa734fa3ba64fea4daaf6f"
+    },
+    "run/attempt_01/candidate/bell.py.txt": {
+      "native_member": "run/attempt_01/candidate/bell.py",
+      "bytes": 325,
+      "sha256": "7263e2aa621f0ec69d67196ed62baa5c6106c973daef5c973a75cb051b610cce"
+    },
+    "run/attempt_01/candidate/observations.json": {
+      "native_member": "run/attempt_01/candidate/observations.json",
+      "bytes": 4659,
+      "sha256": "d61862c34aa887d4755c89cf88db40a02323b2b975c2753d5ea9bf0054b04397"
+    },
+    "run/attempt_01/decision.json": {
+      "native_member": "run/attempt_01/decision.json",
+      "bytes": 68359,
+      "sha256": "d1c5a901746fb137e346b794e4e99a02ae7e908c31823d3d1589817fa1e2bddb"
+    },
+    "run/attempt_01/request.json": {
+      "native_member": "run/attempt_01/request.json",
+      "bytes": 13001,
+      "sha256": "3e3fd12f91fd5d73cd0e997dcc431fa6020f943597e7575357aab207dd2c794b"
+    },
+    "run/baseline/observations.json": {
+      "native_member": "run/baseline/observations.json",
+      "bytes": 4108,
+      "sha256": "09f24ffc0a1f761e5cb27552573b7c68388e4f59c431077bb4fcfd089d299811"
+    },
+    "run/build.json": {
+      "native_member": "run/build.json",
+      "bytes": 78284,
+      "sha256": "e8cc23e65285fe8c7e27d449a70f2c940cda5cf3787e5bff0c67981a5147aaba"
+    },
+    "run/receiver_contract.json": {
+      "native_member": "run/receiver_contract.json",
+      "bytes": 2329,
+      "sha256": "c0381426d689598c65d6722f60eeb6db0c949f9b71489beee3be3c2fce1d77ac"
+    },
+    "run/receiver_coverage.json": {
+      "native_member": "run/receiver_coverage.json",
+      "bytes": 16950,
+      "sha256": "a90162759a78368dc095016291642b356b442bbe7f1f20f414e36b6c0ec26641"
+    },
+    "run/receiver_coverage_checked.json": {
+      "native_member": "run/receiver_coverage_checked.json",
+      "bytes": 751,
+      "sha256": "b0776e7c5206d05b530b22fe6562be32f69611963c917e352a007407cd11e235"
+    },
+    "run/receiver_inquiry.json": {
+      "native_member": "run/receiver_inquiry.json",
+      "bytes": 823,
+      "sha256": "b48f7e50208b044795ed3096cfbc0fab63342f623e03b6f798c97900ec720202"
+    },
+    "run/receiver_norms.json": {
+      "native_member": "run/receiver_norms.json",
+      "bytes": 1140,
+      "sha256": "795befcb05f37990987855e6da9cbf33342a80072e92c8113299b53da8cf1655"
+    },
+    "run/receiver_roles.json": {
+      "native_member": "run/receiver_roles.json",
+      "bytes": 57193,
+      "sha256": "66bd190bff953dd9067f9bd441077758d26ff82dc0b90b42f88075007a3233f4"
+    },
+    "run/receiver_semantic.json": {
+      "native_member": "run/receiver_semantic.json",
+      "bytes": 14503,
+      "sha256": "6645be1ebdaeaa81a130cbab006531baf39354a031ca47c44473f4506d5fb9f3"
+    },
+    "run/semantic_baseline.json": {
+      "native_member": "run/semantic_baseline.json",
+      "bytes": 33819,
+      "sha256": "ee31431d57a7598d7c9e306781705a9bbfc46617ef858929c44732b711f5bce4"
+    }
+  },
+  "native_artifact_count": 35
+}

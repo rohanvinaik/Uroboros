@@ -1,0 +1,12 @@
+# Sealed matched public receiver evaluation
+
+Rohan, 2026-11-30, “Show that changing the contract changes what it derives, tests, and repairs on an unseen variation. The 51 are the sanity check.”
+
+“Preserve each stage’s evidence and authority.”
+
+1. Derivation requires an authorized typed relation for the changed clause. Preserve authority, opening scope, and applicability established before the first writer request. Record any source-linked unsupported residual separately. Compare the paraphrase using its public signature bijection.
+2. Testing requires the selected and executed history with fixed public inputs. Compare the readings at the changed observation. A repeated mutation call has the same return in both duplicate arms, followed by a distinct membership observation. Zero either updates or raises and preserves state. Match source digest, authority, exact calls, basis, expected outcome and actual outcome. Public examples share a prefix and state neither changed boundary answer.
+3. The blinded replay supplies original public inputs and at most one prepared reply encoded from the same trial on each matching interface. Bind to the first genuine bodies schema and withhold every subsequent reply and independent grade. An executable shared trial should keep the baseline compatible. The other arm should witness the wrong result and compile and adopt a correction or send a different actual successor request with a reason grounded in the witnessed law. A verified opening may stand in for a later compiled correction if it explicitly runs the same comparison source. Preserve independent passing checks. Recommendations and actual sends receive separate standing. A deliberate transport stop has replay-cut standing.
+4. Live evaluation uses separate, fresh installed runs with the stock model and controller budgets, public plain prose and supplied interface, and capture through the stock launcher. Supply no grader, private trial, authored semantic contract, or derived-semantics flag. Score exact native checked delivery bytes with the independent grader in a separate staging directory. Verify each v3 bundle before and after grading. For matching signature pairs cross-grade selected bytes under the other contract. Preserve no-source, no-measurement, failing grade and success distinctly.
+
+After freezing the seal, compare names with the original corpus only to audit family independence. No case edits after freeze. No grade data enter generation.

@@ -1,0 +1,188 @@
+{
+  "interface": {
+    "module": null,
+    "semantic": {
+      "authority": {
+        "kind": "authored",
+        "source": "Dial finite public behavior control"
+      },
+      "contract": {
+        "definitions": {},
+        "format": "semantic.contract/1",
+        "id": "dial_phase",
+        "obligations": [
+          {
+            "id": "advance_result",
+            "predicate": {
+              "args": [
+                {
+                  "ref": "reported"
+                },
+                {
+                  "ref": "origin"
+                }
+              ],
+              "op": "eq"
+            },
+            "source": "Advance reports the phase set in this contract."
+          },
+          {
+            "id": "position_change",
+            "predicate": {
+              "args": [
+                {
+                  "ref": "position"
+                },
+                {
+                  "args": [
+                    {
+                      "ref": "origin"
+                    },
+                    {
+                      "ref": "offset"
+                    }
+                  ],
+                  "op": "add"
+                }
+              ],
+              "op": "eq"
+            },
+            "source": "Advance adds the signed offset to the present reading."
+          }
+        ],
+        "roles": {
+          "offset": {
+            "domain": [
+              -3,
+              5
+            ],
+            "sort": "int"
+          },
+          "origin": {
+            "domain": [
+              4
+            ],
+            "sort": "int"
+          },
+          "position": {
+            "domain": [
+              1,
+              4,
+              9
+            ],
+            "sort": "int"
+          },
+          "reported": {
+            "domain": [
+              1,
+              4,
+              9
+            ],
+            "sort": "int"
+          }
+        }
+      },
+      "experiments": [
+        {
+          "actions": [
+            {
+              "args": [],
+              "expect": {
+                "return": null
+              },
+              "id": "tag",
+              "method": "mark",
+              "requires": []
+            },
+            {
+              "args": [
+                {
+                  "ref": "offset"
+                }
+              ],
+              "id": "move",
+              "method": "advance",
+              "requires": [
+                "tag"
+              ]
+            }
+          ],
+          "id": "phase_after_mark",
+          "observe": "move",
+          "output": "reported",
+          "roles": [
+            "origin",
+            "offset"
+          ]
+        },
+        {
+          "actions": [
+            {
+              "args": [
+                {
+                  "ref": "offset"
+                }
+              ],
+              "id": "move",
+              "method": "advance",
+              "requires": []
+            },
+            {
+              "args": [],
+              "id": "read",
+              "method": "reading",
+              "requires": [
+                "move"
+              ]
+            }
+          ],
+          "id": "position_after_move",
+          "observe": "read",
+          "output": "position",
+          "roles": [
+            "origin",
+            "offset"
+          ]
+        }
+      ],
+      "policy": {
+        "format": "semantic.policy/1",
+        "sites": [
+          {
+            "alternatives": [
+              {
+                "args": [
+                  {
+                    "ref": "reported"
+                  },
+                  {
+                    "args": [
+                      {
+                        "ref": "origin"
+                      },
+                      {
+                        "ref": "offset"
+                      }
+                    ],
+                    "op": "add"
+                  }
+                ],
+                "op": "eq"
+              }
+            ],
+            "id": "phase_alternative",
+            "name": "advance_result",
+            "operator": "replace_relation",
+            "owner": "obligation",
+            "path": []
+          }
+        ]
+      },
+      "probes": []
+    },
+    "source": "class Dial:\n    def __init__(self):\n        self.position = 4\n        self.tagged = False\n\n    def advance(self, offset: int) -> int:\n        self.position += offset\n        return self.position if offset == 0 else 0\n\n    def reading(self) -> int:\n        return self.position\n\n    def mark(self) -> None:\n        self.tagged = True\n\n    def marked(self) -> bool:\n        return self.tagged\n",
+    "starter": "class Dial:\n    def __init__(self):\n        self.position = 4\n        self.tagged = False\n\n    def advance(self, offset: int) -> int:\n        self.position += offset\n        return self.position if offset == 0 else 0\n\n    def reading(self) -> int:\n        return self.position\n\n    def mark(self) -> None:\n        self.tagged = True\n\n    def marked(self) -> bool:\n        return self.tagged\n"
+  },
+  "path": "dial.py",
+  "prose": "A fresh dial begins at position 4 and is unmarked.\nAdvance moves the dial by the signed offset and reports the phase defined in the attached contract.\nReading reports the current position. Mark sets the marker. Marked tells whether the marker has been set.\nMovement must preserve the marker. Marking must preserve the position.\n\nWorked examples:\nadvance(0) returns 4\nreading() returns 4\nmark() returns None\nmarked() returns True\n"
+}

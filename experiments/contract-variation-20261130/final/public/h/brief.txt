@@ -1,0 +1,8 @@
+I need the supplied PrintRollCounter to count printed labels. Each new counter starts at zero. Every time a label prints, call printed to increment the count by one. That call returns None. The total method reads the count without changing it.
+
+When a new roll is installed, the switch_roll method should give back the number that was showing just before the switch.
+Start the counter back at zero for the new roll.
+
+total() returns 0
+printed() returns None
+total() returns 1

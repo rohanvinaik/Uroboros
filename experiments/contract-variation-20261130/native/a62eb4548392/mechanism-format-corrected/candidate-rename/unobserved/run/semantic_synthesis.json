@@ -1,0 +1,57 @@
+{
+ "code": "semantic_synthesis:ready",
+ "probes": [
+  {
+   "id": "outward_phase:094ac635a427ce31b94f988fb672e07ecfdeba9de4b3d79f79cab3163750c5d9",
+   "mode": "receiver",
+   "bind": {
+    "prior": 6,
+    "requested": 6
+   },
+   "output": "reported",
+   "execution": {
+    "history": {
+     "steps": [
+      {
+       "method": "tune",
+       "args": [
+        6
+       ],
+       "kwargs": {}
+      }
+     ]
+    },
+    "point": 0
+   }
+  },
+  {
+   "id": "updated_state:094ac635a427ce31b94f988fb672e07ecfdeba9de4b3d79f79cab3163750c5d9",
+   "mode": "receiver",
+   "bind": {
+    "prior": 6,
+    "requested": 6
+   },
+   "output": "seen",
+   "execution": {
+    "history": {
+     "steps": [
+      {
+       "method": "tune",
+       "args": [
+        6
+       ],
+       "kwargs": {}
+      },
+      {
+       "method": "strength",
+       "args": [],
+       "kwargs": {}
+      }
+     ]
+    },
+    "point": 1
+   }
+  }
+ ],
+ "residuals": []
+}

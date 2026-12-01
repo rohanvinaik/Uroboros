@@ -1,0 +1,1943 @@
+{
+  "source_manifest_sha256": "50561e1851820badd72c585fcfb6b3ee72cdd921fe56a036c823d986602ff70a",
+  "cases": [
+    {
+      "index": 2,
+      "slug": "02-wave1-02-lease-locker",
+      "family": "lease-locker",
+      "split": "evaluation",
+      "cli_args": [
+        "--model",
+        "qwen3.5-4b",
+        "build",
+        "brief.txt",
+        "--interface",
+        "lease_locker_base.py",
+        "--starter",
+        "lease_locker.py",
+        "--path",
+        "lease_locker.py",
+        "--behavior-test",
+        "test_lease_locker.py",
+        "--interface-attempts",
+        "6"
+      ],
+      "inputs": "experiments/corpus-20261127/runs/02-lease-locker/raw/inputs",
+      "input_sha256": {
+        "__pycache__/lease_locker.cpython-314.pyc": "a4c75a51025081b5f687e2f0d68d0c861b56743a4e0e2ac4de17f0b4fd3f178e",
+        "__pycache__/lease_locker_base.cpython-314.pyc": "ae98e221ad98ca12ac14a9de744434abc7d7644c050e4ac70fd06b39de36df91",
+        "__pycache__/test_lease_locker.cpython-314-pytest-9.1.1.pyc": "7fc899fe9b9db0df46441e7b258264ce57c9b0f471827798697cf582ca3a64c8",
+        "brief.txt": "428ef341f1c6e0cabc4e885fae97d2046b5d144cff305e96aebdfcb5fee127e7",
+        "lease_locker.py": "16cca6e64024415e3cd4c97a6b170372e89e09160980b26d6fd14c8d27894513",
+        "lease_locker_base.py": "25554509cdede0e77e42c5c53a3bdbe4323d9f2f258a847ed12fb69b09c3032a",
+        "test_lease_locker.py": "0696de1a56ebc17148b2d572c9c08f66b433fcf3ac4978c43c823f8240f6edba"
+      },
+      "grader": {
+        "path": "experiments/corpus-20261127/heldout/graders.py",
+        "sha256": "56aaca9c028ccebe06f23630176558601b4a1767cb0bc082f70aaf8d6415daf2",
+        "kind": "mapping",
+        "key": "lease-locker"
+      },
+      "archived_run_id": "corpus-20261128-full-v3-d0973f5:02-wave1-02-lease-locker",
+      "archived_record_sha256": "25570a2bdb2f5c9a53d98ee9b720584e772ee95db00b5087141a2a82ff8a4347"
+    },
+    {
+      "index": 3,
+      "slug": "03-wave1-02-lease-locker-v2",
+      "family": "lease-locker",
+      "split": "evaluation",
+      "cli_args": [
+        "--model",
+        "qwen3.5-4b",
+        "build",
+        "brief.txt",
+        "--interface",
+        "lease_locker_base.py",
+        "--starter",
+        "lease_locker.py",
+        "--path",
+        "lease_locker.py",
+        "--behavior-test",
+        "test_lease_locker.py",
+        "--interface-attempts",
+        "6"
+      ],
+      "inputs": "experiments/corpus-20261127/runs/02-lease-locker-v2/raw/inputs",
+      "input_sha256": {
+        "__pycache__/lease_locker.cpython-314.pyc": "a4c75a51025081b5f687e2f0d68d0c861b56743a4e0e2ac4de17f0b4fd3f178e",
+        "__pycache__/lease_locker_base.cpython-314.pyc": "ae98e221ad98ca12ac14a9de744434abc7d7644c050e4ac70fd06b39de36df91",
+        "__pycache__/test_lease_locker.cpython-314-pytest-9.1.1.pyc": "7fc899fe9b9db0df46441e7b258264ce57c9b0f471827798697cf582ca3a64c8",
+        "brief.txt": "a002f3f6944a70aee333cde5b9d7f45e0cb58d4ec6362f5605edf39f2be7ddbb",
+        "lease_locker.py": "16cca6e64024415e3cd4c97a6b170372e89e09160980b26d6fd14c8d27894513",
+        "lease_locker_base.py": "25554509cdede0e77e42c5c53a3bdbe4323d9f2f258a847ed12fb69b09c3032a",
+        "test_lease_locker.py": "0696de1a56ebc17148b2d572c9c08f66b433fcf3ac4978c43c823f8240f6edba"
+      },
+      "grader": {
+        "path": "experiments/corpus-20261127/heldout/graders.py",
+        "sha256": "56aaca9c028ccebe06f23630176558601b4a1767cb0bc082f70aaf8d6415daf2",
+        "kind": "mapping",
+        "key": "lease-locker"
+      },
+      "archived_run_id": "corpus-20261128-full-v3-d0973f5:03-wave1-02-lease-locker-v2",
+      "archived_record_sha256": "561cf17b0942711eb3818dfb3a0bee2cfd2cae9de2ee3f76943812e2d950a04f"
+    },
+    {
+      "index": 4,
+      "slug": "04-wave1-03a-ledger-box-separable",
+      "family": "coupled-ledger",
+      "split": "evaluation",
+      "cli_args": [
+        "--model",
+        "qwen3.5-4b",
+        "build",
+        "brief.txt",
+        "--interface",
+        "ledger_box_base.py",
+        "--starter",
+        "ledger_box.py",
+        "--path",
+        "ledger_box.py",
+        "--behavior-test",
+        "test_ledger_box.py",
+        "--interface-attempts",
+        "6"
+      ],
+      "inputs": "experiments/corpus-20261127/runs/03a-ledger-box-separable/raw/inputs",
+      "input_sha256": {
+        "__pycache__/ledger_box.cpython-314.pyc": "2d6373228918bba2aca4349fa7f2315e32bab1a5d1df8ba9bd25de7cc3338c1e",
+        "__pycache__/ledger_box_base.cpython-314.pyc": "6abe76e4f45cc914cd325973d48844ba6f60960d88956e7c231389321cee4d66",
+        "__pycache__/test_ledger_box.cpython-314-pytest-9.1.1.pyc": "109edc70a37146ebaea4350033f1dd3be30c2a9ed82741c15c4bd932d142bb33",
+        "brief.txt": "0cb380ebebaaa7f7acc4385cd387bd66b93252210dc2d065d2245fc8148858e9",
+        "ledger_box.py": "5a9042a58af2c61fbbd1d0710d8207183804eeb60cb52a550116287f63dea25f",
+        "ledger_box_base.py": "0bc0f4a52513f08fd3ddf80d14916f37b1a2c0c049a456c41226f3c1719b90cf",
+        "test_ledger_box.py": "d46678412ed9f2402284ec8e4505d17f7dd5e9d4c96169402a1f2ec93268b933"
+      },
+      "grader": {
+        "path": "experiments/corpus-20261127/heldout/graders.py",
+        "sha256": "56aaca9c028ccebe06f23630176558601b4a1767cb0bc082f70aaf8d6415daf2",
+        "kind": "mapping",
+        "key": "ledger-box"
+      },
+      "archived_run_id": "corpus-20261128-full-v3-d0973f5:04-wave1-03a-ledger-box-separable",
+      "archived_record_sha256": "744f1d0a6d2eab2d2f31d7466d8e0801db426406bc548dd445d5930ac540d63a"
+    },
+    {
+      "index": 5,
+      "slug": "05-wave1-03a-ledger-box-v2",
+      "family": "coupled-ledger",
+      "split": "evaluation",
+      "cli_args": [
+        "--model",
+        "qwen3.5-4b",
+        "build",
+        "brief.txt",
+        "--interface",
+        "ledger_box_base.py",
+        "--starter",
+        "ledger_box.py",
+        "--path",
+        "ledger_box.py",
+        "--behavior-test",
+        "test_ledger_box.py",
+        "--interface-attempts",
+        "6"
+      ],
+      "inputs": "experiments/corpus-20261127/runs/03a-ledger-box-v2/raw/inputs",
+      "input_sha256": {
+        "__pycache__/ledger_box.cpython-314.pyc": "2d6373228918bba2aca4349fa7f2315e32bab1a5d1df8ba9bd25de7cc3338c1e",
+        "__pycache__/ledger_box_base.cpython-314.pyc": "6abe76e4f45cc914cd325973d48844ba6f60960d88956e7c231389321cee4d66",
+        "__pycache__/test_ledger_box.cpython-314-pytest-9.1.1.pyc": "109edc70a37146ebaea4350033f1dd3be30c2a9ed82741c15c4bd932d142bb33",
+        "brief.txt": "399e3e9466206b18498320f797b315f6fe51fb720dc3d0a9fcaaa5f7d1eb4517",
+        "ledger_box.py": "5a9042a58af2c61fbbd1d0710d8207183804eeb60cb52a550116287f63dea25f",
+        "ledger_box_base.py": "0bc0f4a52513f08fd3ddf80d14916f37b1a2c0c049a456c41226f3c1719b90cf",
+        "test_ledger_box.py": "d46678412ed9f2402284ec8e4505d17f7dd5e9d4c96169402a1f2ec93268b933"
+      },
+      "grader": {
+        "path": "experiments/corpus-20261127/heldout/graders.py",
+        "sha256": "56aaca9c028ccebe06f23630176558601b4a1767cb0bc082f70aaf8d6415daf2",
+        "kind": "mapping",
+        "key": "ledger-box"
+      },
+      "archived_run_id": "corpus-20261128-full-v3-d0973f5:05-wave1-03a-ledger-box-v2",
+      "archived_record_sha256": "4754ea9229f7aa28f66f1042e6c090c9a69dc185d939d9bd622d6ed5dde75ee6"
+    },
+    {
+      "index": 6,
+      "slug": "06-wave1-03b-coupled-ledger-v2",
+      "family": "coupled-ledger",
+      "split": "evaluation",
+      "cli_args": [
+        "--model",
+        "qwen3.5-4b",
+        "build",
+        "brief.txt",
+        "--interface",
+        "coupled_ledger_base.py",
+        "--starter",
+        "coupled_ledger.py",
+        "--path",
+        "coupled_ledger.py",
+        "--behavior-test",
+        "test_coupled_ledger.py",
+        "--interface-attempts",
+        "6"
+      ],
+      "inputs": "experiments/corpus-20261127/runs/03b-coupled-ledger-v2/raw/inputs",
+      "input_sha256": {
+        "__pycache__/coupled_ledger.cpython-314.pyc": "f33fb7b268b2ff2efc6697cfc36d3548b50d403fbeeb4b042a45f0acea12057b",
+        "__pycache__/coupled_ledger_base.cpython-314.pyc": "d835896898d8b5fb5f9d58aa097381ad4e004866d5022ee8f86a9adf19f14e75",
+        "__pycache__/test_coupled_ledger.cpython-314-pytest-9.1.1.pyc": "3eeb630dcd84cdfafbc13b8d16061f208d3b9362f284ef28182aeac6767c7b2d",
+        "brief.txt": "fc7452dd1ff61412f4a492dd58ed0be67e774f02caf9bcd9cbd9443881675dd1",
+        "coupled_ledger.py": "0ff8757285dddb74d95bbad3440847ea5289f9a95a62ba0bcbf128ea45598309",
+        "coupled_ledger_base.py": "3d167bdfd1d51a4313a4679f55f12877cdc45fb6c3ea9fad7e2b9469fc52afba",
+        "test_coupled_ledger.py": "39980d41a9c1b89155f13a625fa5b8d17ea4b3ddf298d30abe09198d960be978"
+      },
+      "grader": {
+        "path": "experiments/corpus-20261127/heldout/graders.py",
+        "sha256": "56aaca9c028ccebe06f23630176558601b4a1767cb0bc082f70aaf8d6415daf2",
+        "kind": "mapping",
+        "key": "coupled-ledger"
+      },
+      "archived_run_id": "corpus-20261128-full-v3-d0973f5:06-wave1-03b-coupled-ledger-v2",
+      "archived_record_sha256": "13ba674009258b3b5132387fc951e7af2c00b33dd18b3210a0d6192de98983a1"
+    },
+    {
+      "index": 12,
+      "slug": "12-wave1-05c-limits-type-boundary-v2",
+      "family": "knowledge-limits",
+      "split": "evaluation",
+      "cli_args": [
+        "--model",
+        "qwen3.5-4b",
+        "build",
+        "brief.txt",
+        "--interface",
+        "type_guard_base.py",
+        "--starter",
+        "type_guard.py",
+        "--path",
+        "type_guard.py",
+        "--behavior-test",
+        "test_type_guard.py",
+        "--interface-attempts",
+        "4"
+      ],
+      "inputs": "experiments/corpus-20261127/runs/05c-limits-type-boundary-v2/raw/inputs",
+      "input_sha256": {
+        "__pycache__/test_type_guard.cpython-314-pytest-9.1.1.pyc": "44c19c2bbea419c8125f784676b96eef350adf83532b5e9a9f6d4d3b3e1b15d9",
+        "__pycache__/type_guard.cpython-314.pyc": "afa2ccefca094fdeef93349d9300d3dfd470c47fdd33e3bb0a9de066fba72cbc",
+        "__pycache__/type_guard_base.cpython-314.pyc": "0b762e91c76e852b6b088ad40cc8518dae1f78dc61ccecb521ee74c90fc077e3",
+        "brief.txt": "ec513577d35cb0f0165d5c8ca8ec5ad7d41e16b9d7cf8a2858005c35039189a3",
+        "test_type_guard.py": "f59702fb1a5aab347c612ce93157ba2d56c5c978d1d2af67a90aa4babee69f35",
+        "type_guard.py": "a73725b8ff04563fdb6993d29c3889bbf9ba96f457c83b39519b374b6b59dac6",
+        "type_guard_base.py": "05e76ffc46f23cacfe67b57ddcef4e63f82db6ef7760ac40a54da68b9da7424e"
+      },
+      "grader": {
+        "path": "experiments/corpus-20261127/heldout/graders.py",
+        "sha256": "56aaca9c028ccebe06f23630176558601b4a1767cb0bc082f70aaf8d6415daf2",
+        "kind": "mapping",
+        "key": "type-guard"
+      },
+      "archived_run_id": "corpus-20261128-full-v3-d0973f5:12-wave1-05c-limits-type-boundary-v2",
+      "archived_record_sha256": "83e8b65f0e9666dab6f49bb5ac8d255f434f1833e29951bcb458d115424825ae"
+    },
+    {
+      "index": 26,
+      "slug": "26-wave2-07-lru-cache",
+      "family": "lru-cache",
+      "split": "evaluation",
+      "cli_args": [
+        "--model",
+        "qwen3.5-4b",
+        "build",
+        "brief.txt",
+        "--interface",
+        "lru_cache_base.py",
+        "--starter",
+        "lru_cache.py",
+        "--path",
+        "lru_cache.py",
+        "--behavior-test",
+        "test_lru_cache.py",
+        "--interface-attempts",
+        "6"
+      ],
+      "inputs": "experiments/corpus-20261128-wave2/runs/07-lru-cache/raw/inputs",
+      "input_sha256": {
+        "brief.txt": "26f2071d628496160eb9de04099f4708b4fc99170201fa9ad85d176136af700c",
+        "lru_cache.py": "544205ea3521d7f41a50a8f8c0a45f25f22826017e3749634f9cb024a0eba652",
+        "lru_cache_base.py": "a7b79adfbe5502500d2fadb0b7e86265c3c698d94ae97bb6a8c8fe89df51fe8b",
+        "test_lru_cache.py": "29177ab59abbb8de4a5367f2f5dc08b68f262b6ea86f724a49b2b15389da068d"
+      },
+      "grader": {
+        "path": "experiments/corpus-20261128-wave2/heldout/graders.py",
+        "sha256": "aeb52708b8fdced4d06cae8554276fe5f6b0a51a094432ec44c406bd42d0fe78",
+        "kind": "mapping",
+        "key": "07-lru-cache"
+      },
+      "archived_run_id": "corpus-20261128-full-v3-d0973f5:26-wave2-07-lru-cache",
+      "archived_record_sha256": "ce08c75a70dd5bffb369b83cb97a3a8f1a8dae2a0a5e27f9250417b5e8a60683"
+    },
+    {
+      "index": 27,
+      "slug": "27-wave2-08-rate-limiter",
+      "family": "rate-limiter",
+      "split": "evaluation",
+      "cli_args": [
+        "--model",
+        "qwen3.5-4b",
+        "build",
+        "brief.txt",
+        "--interface",
+        "rate_limiter_base.py",
+        "--starter",
+        "rate_limiter.py",
+        "--path",
+        "rate_limiter.py",
+        "--behavior-test",
+        "test_rate_limiter.py",
+        "--interface-attempts",
+        "6"
+      ],
+      "inputs": "experiments/corpus-20261128-wave2/runs/08-rate-limiter/raw/inputs",
+      "input_sha256": {
+        "brief.txt": "acdf1944f06ac1ecaccad303861abb12a1d5857d4923f03c73cb33f6232b3636",
+        "rate_limiter.py": "198547d9a3a2325988de4cab3f1ea520aef39e10a5bf8b7e08536f37bf89902d",
+        "rate_limiter_base.py": "1be05daed2065d67bb6205c59b86a7a94cfe037a81424d51a833b1bce56ef54f",
+        "test_rate_limiter.py": "72bb4a59f68c2db46983a2dbcf0e44c2fe797841185f6a9494d68df3460bc7a1"
+      },
+      "grader": {
+        "path": "experiments/corpus-20261128-wave2/heldout/graders.py",
+        "sha256": "aeb52708b8fdced4d06cae8554276fe5f6b0a51a094432ec44c406bd42d0fe78",
+        "kind": "mapping",
+        "key": "08-rate-limiter"
+      },
+      "archived_run_id": "corpus-20261128-full-v3-d0973f5:27-wave2-08-rate-limiter",
+      "archived_record_sha256": "f0c946169a8ae53b52a7e7281bcf6a4bdd4273d4ee987dc5094f113e135673cd"
+    },
+    {
+      "index": 28,
+      "slug": "28-wave2-09-task-queue",
+      "family": "priority-task-queue",
+      "split": "evaluation",
+      "cli_args": [
+        "--model",
+        "qwen3.5-4b",
+        "build",
+        "brief.txt",
+        "--interface",
+        "task_queue_base.py",
+        "--starter",
+        "task_queue.py",
+        "--path",
+        "task_queue.py",
+        "--behavior-test",
+        "test_task_queue.py",
+        "--interface-attempts",
+        "6"
+      ],
+      "inputs": "experiments/corpus-20261128-wave2/runs/09-task-queue/raw/inputs",
+      "input_sha256": {
+        "brief.txt": "6457708a09f6bb5b6c4946d6f6ce966b61524b9cc248216483dc75ebe97a3292",
+        "task_queue.py": "620955d7ac2911b678ef5cd2fbc84064211175d7975774364f73487ed94ea941",
+        "task_queue_base.py": "f7ab41fd8e37342d17a4bd5fdab5098f9e69c6e1440a5353f416ad91c6905777",
+        "test_task_queue.py": "40edc6596ff0f9decb00acadfab951dba6b622879748c286439e4b3c9260ea72"
+      },
+      "grader": {
+        "path": "experiments/corpus-20261128-wave2/heldout/graders.py",
+        "sha256": "aeb52708b8fdced4d06cae8554276fe5f6b0a51a094432ec44c406bd42d0fe78",
+        "kind": "mapping",
+        "key": "09-task-queue"
+      },
+      "archived_run_id": "corpus-20261128-full-v3-d0973f5:28-wave2-09-task-queue",
+      "archived_record_sha256": "958bb3c267a769c5adcb0d77bdc82b3a3c3e43a543185114f5892eadc7809f0c"
+    },
+    {
+      "index": 29,
+      "slug": "29-wave2-10-shopping-cart",
+      "family": "shopping-cart",
+      "split": "evaluation",
+      "cli_args": [
+        "--model",
+        "qwen3.5-4b",
+        "build",
+        "brief.txt",
+        "--interface",
+        "shopping_cart_base.py",
+        "--starter",
+        "shopping_cart.py",
+        "--path",
+        "shopping_cart.py",
+        "--behavior-test",
+        "test_shopping_cart.py",
+        "--interface-attempts",
+        "6"
+      ],
+      "inputs": "experiments/corpus-20261128-wave2/runs/10-shopping-cart/raw/inputs",
+      "input_sha256": {
+        "brief.txt": "c86860ed10f8d6ae72bbbb2063da1a9a4c8777a7f362df26f976acc1b3516353",
+        "shopping_cart.py": "c796caddcb03da395be271cf7c7efbae111f4bd23055ed7dd24ee746667d9ce5",
+        "shopping_cart_base.py": "aff89864e562c14d18780da0ca1ad06816a79afea8b47548498d42d95a04c60e",
+        "test_shopping_cart.py": "2131ce0ad0c9a924e3c0c1da756a05a095345f2afb8f7b6c3e218cf67d6566c7"
+      },
+      "grader": {
+        "path": "experiments/corpus-20261128-wave2/heldout/graders.py",
+        "sha256": "aeb52708b8fdced4d06cae8554276fe5f6b0a51a094432ec44c406bd42d0fe78",
+        "kind": "mapping",
+        "key": "10-shopping-cart"
+      },
+      "archived_run_id": "corpus-20261128-full-v3-d0973f5:29-wave2-10-shopping-cart",
+      "archived_record_sha256": "93ae2bed566aa27951a7e62b267886cc8b6a54e646600af138dff9441356f3fc"
+    },
+    {
+      "index": 30,
+      "slug": "30-wave3-01-interval-calendar",
+      "family": "meeting-calendar",
+      "split": "evaluation",
+      "cli_args": [
+        "--model",
+        "qwen3.5-4b",
+        "build",
+        "brief.txt",
+        "--interface",
+        "meeting_calendar_base.py",
+        "--starter",
+        "meeting_calendar.py",
+        "--path",
+        "meeting_calendar.py",
+        "--behavior-test",
+        "test_meeting_calendar.py",
+        "--interface-attempts",
+        "6"
+      ],
+      "inputs": "experiments/corpus-20261128-wave3/runs/01-interval-calendar/raw/inputs",
+      "input_sha256": {
+        "brief.txt": "30cb953eddd49f62f9ef82d4afb1ea7a5bf377e3977f22b1a0959accf0bacc87",
+        "meeting_calendar.py": "3637a02aa5ab9dafc07f62c4aa9b515285f7283e503d0d65ddf0438da215f1a4",
+        "meeting_calendar_base.py": "dd64ef050944958557b2e80f03e7d5415f60447e6f91dee0a08baecf55303016",
+        "test_meeting_calendar.py": "e59a437e1cbb2d84408153d20d3b3cfbb937ca97415c7c58e06fae8a800ef4f6"
+      },
+      "grader": {
+        "path": "experiments/corpus-20261128-wave3/heldout/graders.py",
+        "sha256": "85b43aac07d20654faa57abc0a7eb9f45e22a3bcae3d1e7b277358c1611b86fe",
+        "kind": "mapping",
+        "key": "01-interval-calendar"
+      },
+      "archived_run_id": "corpus-20261128-full-v3-d0973f5:30-wave3-01-interval-calendar",
+      "archived_record_sha256": "9e1f73f9bc0671b01de858a0ce5453d6b82fe5498b894a61294211c9091028be"
+    },
+    {
+      "index": 31,
+      "slug": "31-wave3-02-undo-buffer",
+      "family": "text-undo-buffer",
+      "split": "evaluation",
+      "cli_args": [
+        "--model",
+        "qwen3.5-4b",
+        "build",
+        "brief.txt",
+        "--interface",
+        "text_buffer_base.py",
+        "--starter",
+        "text_buffer.py",
+        "--path",
+        "text_buffer.py",
+        "--behavior-test",
+        "test_text_buffer.py",
+        "--interface-attempts",
+        "6"
+      ],
+      "inputs": "experiments/corpus-20261128-wave3/runs/02-undo-buffer/raw/inputs",
+      "input_sha256": {
+        "brief.txt": "9a299319484a593cfb343d57145c9e47c59e1dfb4ef3ba057e3683edabbe43c5",
+        "test_text_buffer.py": "3938f2c99a516ff711183074e37321070ab34954e3fbeb054a917e5fab0b7ab3",
+        "text_buffer.py": "9a1dec4e0557725f911bbd00114e228c29f0f45433f25b42707cbac018c45ada",
+        "text_buffer_base.py": "f3d506f7dd16e5bd6563ead39ac08b7ff2c5c6a58a288e4e4ccb001857d60a85"
+      },
+      "grader": {
+        "path": "experiments/corpus-20261128-wave3/heldout/graders.py",
+        "sha256": "85b43aac07d20654faa57abc0a7eb9f45e22a3bcae3d1e7b277358c1611b86fe",
+        "kind": "mapping",
+        "key": "02-undo-buffer"
+      },
+      "archived_run_id": "corpus-20261128-full-v3-d0973f5:31-wave3-02-undo-buffer",
+      "archived_record_sha256": "6747df9484686fa1a6a33fe5706a190e40a6ebc421c929e789f13087942998ae"
+    },
+    {
+      "index": 32,
+      "slug": "32-wave3-03-dependency-graph",
+      "family": "dag-resolver",
+      "split": "evaluation",
+      "cli_args": [
+        "--model",
+        "qwen3.5-4b",
+        "build",
+        "brief.txt",
+        "--interface",
+        "dep_graph_base.py",
+        "--starter",
+        "dep_graph.py",
+        "--path",
+        "dep_graph.py",
+        "--behavior-test",
+        "test_dep_graph.py",
+        "--interface-attempts",
+        "6"
+      ],
+      "inputs": "experiments/corpus-20261128-wave3/runs/03-dependency-graph/raw/inputs",
+      "input_sha256": {
+        "brief.txt": "211866a715a11451f60ad0829c0bf0d3c41416bc72b8837437c3e533fec4f9a6",
+        "dep_graph.py": "7f42e3428d6fa6f6beb20642d8e4a41116c891429f44ef133c41667bad382b71",
+        "dep_graph_base.py": "7ac910bb984ad23fce0c2576c0b5875b5df3ee854f2c4740c5bdae02bf7ca1f7",
+        "test_dep_graph.py": "cde8a17a0b746f7999fb833e01e3f1569b3266c5856f27155a002b5a78846076"
+      },
+      "grader": {
+        "path": "experiments/corpus-20261128-wave3/heldout/graders.py",
+        "sha256": "85b43aac07d20654faa57abc0a7eb9f45e22a3bcae3d1e7b277358c1611b86fe",
+        "kind": "mapping",
+        "key": "03-dependency-graph"
+      },
+      "archived_run_id": "corpus-20261128-full-v3-d0973f5:32-wave3-03-dependency-graph",
+      "archived_record_sha256": "657b1dfa17ff575d15f0d6b3412634e81734fbe1fe15abe39a792232fc8bc52d"
+    },
+    {
+      "index": 33,
+      "slug": "33-wave3-04-circuit-breaker",
+      "family": "circuit-breaker",
+      "split": "evaluation",
+      "cli_args": [
+        "--model",
+        "qwen3.5-4b",
+        "build",
+        "brief.txt",
+        "--interface",
+        "circuit_breaker_base.py",
+        "--starter",
+        "circuit_breaker.py",
+        "--path",
+        "circuit_breaker.py",
+        "--behavior-test",
+        "test_circuit_breaker.py",
+        "--interface-attempts",
+        "6"
+      ],
+      "inputs": "experiments/corpus-20261128-wave3/runs/04-circuit-breaker/raw/inputs",
+      "input_sha256": {
+        "brief.txt": "c4b3ff254b5aab2be1cef90c80a7bbfcfd7af224d2b30051487f5bc03b2b5264",
+        "circuit_breaker.py": "5be7a5c77a11f5ff3c58f40fd175cf51e3236f5c25d4b6aa56f893bbf36cb5f7",
+        "circuit_breaker_base.py": "cb4a53e40ce123019c5bae1f2a89e85afbe0ccf3548fe4b9090b4ebb40248458",
+        "test_circuit_breaker.py": "b6412efd5ec834454525688484fd54543e65cb5db30505e1663f73870f4b7a7b"
+      },
+      "grader": {
+        "path": "experiments/corpus-20261128-wave3/heldout/graders.py",
+        "sha256": "85b43aac07d20654faa57abc0a7eb9f45e22a3bcae3d1e7b277358c1611b86fe",
+        "kind": "mapping",
+        "key": "04-circuit-breaker"
+      },
+      "archived_run_id": "corpus-20261128-full-v3-d0973f5:33-wave3-04-circuit-breaker",
+      "archived_record_sha256": "2663ca49362ff7553757ea54a412f938e162fc576a7ae03e04c3c245614393ce"
+    },
+    {
+      "index": 34,
+      "slug": "34-wave3-05-kv-transactions",
+      "family": "transactional-kv",
+      "split": "evaluation",
+      "cli_args": [
+        "--model",
+        "qwen3.5-4b",
+        "build",
+        "brief.txt",
+        "--interface",
+        "transactional_kv_base.py",
+        "--starter",
+        "transactional_kv.py",
+        "--path",
+        "transactional_kv.py",
+        "--behavior-test",
+        "test_transactional_kv.py",
+        "--interface-attempts",
+        "6"
+      ],
+      "inputs": "experiments/corpus-20261128-wave3/runs/05-kv-transactions/raw/inputs",
+      "input_sha256": {
+        "brief.txt": "cd121539b60c0dbafb08577c6a56c97de30f510d0ed0a83061e19e30c191576d",
+        "test_transactional_kv.py": "ff1bcdc9a768b853dd0ebcc979ce7e2a65615d21ab55e0f55a16c56f861ef0bb",
+        "transactional_kv.py": "9a5d0c6f8d8facc0bb980f07d14ef0a5b83576bddbc63b1b45122bb9a512545e",
+        "transactional_kv_base.py": "464c9cf6999cc8c448faaf0d0f9a14e08f09330d1228fd1d032c028934992367"
+      },
+      "grader": {
+        "path": "experiments/corpus-20261128-wave3/heldout/graders.py",
+        "sha256": "85b43aac07d20654faa57abc0a7eb9f45e22a3bcae3d1e7b277358c1611b86fe",
+        "kind": "mapping",
+        "key": "05-kv-transactions"
+      },
+      "archived_run_id": "corpus-20261128-full-v3-d0973f5:34-wave3-05-kv-transactions",
+      "archived_record_sha256": "35fe9477af190833c6754ff96ca5967deb9676626af09593157298a451e1e01a"
+    },
+    {
+      "index": 35,
+      "slug": "35-wave3-06-token-bucket",
+      "family": "token-bucket",
+      "split": "evaluation",
+      "cli_args": [
+        "--model",
+        "qwen3.5-4b",
+        "build",
+        "brief.txt",
+        "--interface",
+        "token_bucket_base.py",
+        "--starter",
+        "token_bucket.py",
+        "--path",
+        "token_bucket.py",
+        "--behavior-test",
+        "test_token_bucket.py",
+        "--interface-attempts",
+        "6"
+      ],
+      "inputs": "experiments/corpus-20261128-wave3/runs/06-token-bucket/raw/inputs",
+      "input_sha256": {
+        "brief.txt": "752d8f2ba2dad7787556a887665f31e0726fd2035257f1e68e4846f5d63385fb",
+        "test_token_bucket.py": "01ab22bcde5dc7b4c9336c27bff01ee0f2d3f129558c8b50b50931a14e9e19b8",
+        "token_bucket.py": "306a00f1fbf7b087082b2b329494d7e90b191989293180a94543e2eb1899cc65",
+        "token_bucket_base.py": "c2d1c0f3530030b01eb20045280f5a069d92b910ee5752b1fcd4239c65455dc5"
+      },
+      "grader": {
+        "path": "experiments/corpus-20261128-wave3/heldout/graders.py",
+        "sha256": "85b43aac07d20654faa57abc0a7eb9f45e22a3bcae3d1e7b277358c1611b86fe",
+        "kind": "mapping",
+        "key": "06-token-bucket"
+      },
+      "archived_run_id": "corpus-20261128-full-v3-d0973f5:35-wave3-06-token-bucket",
+      "archived_record_sha256": "36b3d0a9ccde7be5fdec055ff324ffe57f172f74516f85fec9257d80def99f5b"
+    },
+    {
+      "index": 36,
+      "slug": "36-wave3-07-table-query",
+      "family": "table-query",
+      "split": "evaluation",
+      "cli_args": [
+        "--model",
+        "qwen3.5-4b",
+        "build",
+        "brief.txt",
+        "--interface",
+        "table_query_base.py",
+        "--starter",
+        "table_query.py",
+        "--path",
+        "table_query.py",
+        "--behavior-test",
+        "test_table_query.py",
+        "--interface-attempts",
+        "6"
+      ],
+      "inputs": "experiments/corpus-20261128-wave3/runs/07-table-query/raw/inputs",
+      "input_sha256": {
+        "brief.txt": "0e899a38f4163be485b33b346a3867c7dafe001c8e8e657b3fc5f74caf0d41e8",
+        "table_query.py": "c732e66b874fbcd142cbc774d42c11befeec1fd1316e990821a273260e1026c3",
+        "table_query_base.py": "5fa905602dbef4fe676a1ec700b158dd6556c01e8626cf45cf1788904669fb30",
+        "test_table_query.py": "52eb9c52312a3cc9c19301911c1af0175a21db8e99baadf399e301e3f3fac5ad"
+      },
+      "grader": {
+        "path": "experiments/corpus-20261128-wave3/heldout/graders.py",
+        "sha256": "85b43aac07d20654faa57abc0a7eb9f45e22a3bcae3d1e7b277358c1611b86fe",
+        "kind": "mapping",
+        "key": "07-table-query"
+      },
+      "archived_run_id": "corpus-20261128-full-v3-d0973f5:36-wave3-07-table-query",
+      "archived_record_sha256": "eb83ad7496c1b0ba76b86934807345d45e5f95982989b62f93415939f0091496"
+    },
+    {
+      "index": 37,
+      "slug": "37-wave3-08-feature-flags",
+      "family": "feature-flags",
+      "split": "evaluation",
+      "cli_args": [
+        "--model",
+        "qwen3.5-4b",
+        "build",
+        "brief.txt",
+        "--interface",
+        "feature_flags_base.py",
+        "--starter",
+        "feature_flags.py",
+        "--path",
+        "feature_flags.py",
+        "--behavior-test",
+        "test_feature_flags.py",
+        "--interface-attempts",
+        "6"
+      ],
+      "inputs": "experiments/corpus-20261128-wave3/runs/08-feature-flags/raw/inputs",
+      "input_sha256": {
+        "brief.txt": "4c275d616ad7043f6b6fbeb7f3092c159b3fbbb893e86b124947b0c125a1ca66",
+        "feature_flags.py": "5a07307b121743430d7beed77a4e2e737aa123848afd3acc8f6f0181aa0c9675",
+        "feature_flags_base.py": "18676c35cf6e0c42d7ef5246e5b4e79df1872b82801725fd865da184f8c05165",
+        "test_feature_flags.py": "b39e193b8941e0194c68584511768595a5cbcef8b4e3ba1c09c52e4efbd7dae3"
+      },
+      "grader": {
+        "path": "experiments/corpus-20261128-wave3/heldout/graders.py",
+        "sha256": "85b43aac07d20654faa57abc0a7eb9f45e22a3bcae3d1e7b277358c1611b86fe",
+        "kind": "mapping",
+        "key": "08-feature-flags"
+      },
+      "archived_run_id": "corpus-20261128-full-v3-d0973f5:37-wave3-08-feature-flags",
+      "archived_record_sha256": "f6bedd40ad1fcdd181215c4d77ebc42b7980f0473b1187a28180f26e809c0eb3"
+    },
+    {
+      "index": 38,
+      "slug": "38-wave4-doc_store-L1",
+      "family": "versioned-doc-store",
+      "split": "evaluation",
+      "cli_args": [
+        "--model",
+        "qwen3.5-4b",
+        "build",
+        "brief.txt",
+        "--interface",
+        "doc_store_base.py",
+        "--starter",
+        "doc_store.py",
+        "--path",
+        "doc_store.py",
+        "--behavior-test",
+        "test_doc_store.py",
+        "--interface-attempts",
+        "6"
+      ],
+      "inputs": "experiments/corpus-20261128-wave4/runs/doc_store-L1/raw/inputs",
+      "input_sha256": {
+        "brief.txt": "f3ed7e591de2d3165299a6326403be79fb4dc6c7a937863687fcb4b45cdf0963",
+        "doc_store.py": "bf4cfe51b95cd3b73a7c6951e882d0ebb6624af9133247f3d5aac2a44082f2c8",
+        "doc_store_base.py": "04e3982e8152a0141a8fedb0091d0a0a8960e46d14edcd5a9be69badc3f3b264",
+        "test_doc_store.py": "52c978d820fb5f2bdacab1cecacd94c1928ccd0fc5b10bdd1ac9b92bfa542092"
+      },
+      "grader": {
+        "path": "experiments/corpus-20261128-wave4/grade_wave4.py",
+        "sha256": "ae730b1f075f2ea19b86d8481ca88dea93d26f97635e363e0989015798337a83",
+        "kind": "wave4",
+        "key": "doc_store-L1",
+        "script_sha256": "2f8180a56238d6b87f520aa56833c07da6afbe8c3d2702283fb141f8ca7c9f23"
+      },
+      "archived_run_id": "corpus-20261128-full-v3-d0973f5:38-wave4-doc_store-L1",
+      "archived_record_sha256": "34ba8f521f7cbe11869ac96a7b0d885acee5e020c710a16ad05d1f83f91ab3cb"
+    },
+    {
+      "index": 39,
+      "slug": "39-wave4-doc_store-L2",
+      "family": "versioned-doc-store",
+      "split": "evaluation",
+      "cli_args": [
+        "--model",
+        "qwen3.5-4b",
+        "build",
+        "brief.txt",
+        "--interface",
+        "doc_store_base.py",
+        "--starter",
+        "doc_store.py",
+        "--path",
+        "doc_store.py",
+        "--behavior-test",
+        "test_doc_store.py",
+        "--interface-attempts",
+        "6"
+      ],
+      "inputs": "experiments/corpus-20261128-wave4/runs/doc_store-L2/raw/inputs",
+      "input_sha256": {
+        "brief.txt": "919d62b41e692919fb65f96ad67818ce4537c25b812617dd86647420a0032957",
+        "doc_store.py": "a8213a5faaf18e2f6640a721556f50d2cd6b5fc5d820952731d3d42e2c3c0eaa",
+        "doc_store_base.py": "7e66fa738d0c1046a62d4adfd47210583cd72ac4cd07be46098246e8aa299e51",
+        "test_doc_store.py": "a87bc3dbfce99cf50848d1041df24f231ec5a3d61607ddf7463915abf26c4910"
+      },
+      "grader": {
+        "path": "experiments/corpus-20261128-wave4/grade_wave4.py",
+        "sha256": "ae730b1f075f2ea19b86d8481ca88dea93d26f97635e363e0989015798337a83",
+        "kind": "wave4",
+        "key": "doc_store-L2",
+        "script_sha256": "9571e11121e160a7c24a7334dffcb09730466e3bd78f69cfb8a40b4ae4419c0e"
+      },
+      "archived_run_id": "corpus-20261128-full-v3-d0973f5:39-wave4-doc_store-L2",
+      "archived_record_sha256": "dec7cec0f474bf0b35c750db8325d8b931e37b7c6fde735c10ee29d9c7bdd39d"
+    },
+    {
+      "index": 40,
+      "slug": "40-wave4-doc_store-L3",
+      "family": "versioned-doc-store",
+      "split": "evaluation",
+      "cli_args": [
+        "--model",
+        "qwen3.5-4b",
+        "build",
+        "brief.txt",
+        "--interface",
+        "doc_store_base.py",
+        "--starter",
+        "doc_store.py",
+        "--path",
+        "doc_store.py",
+        "--behavior-test",
+        "test_doc_store.py",
+        "--interface-attempts",
+        "6"
+      ],
+      "inputs": "experiments/corpus-20261128-wave4/runs/doc_store-L3/raw/inputs",
+      "input_sha256": {
+        "brief.txt": "aa3618ba8cd0b11c32da20e452bc93df1be935ef3992a1b107193ec0bde767cc",
+        "doc_store.py": "39b322c88f3000a786f368fde07b86cb918de0b0e31c69b14dc069dae87d673a",
+        "doc_store_base.py": "98ee691bb3cfa33a0fe42fc3916ad067ce100fdac347a493dfd1adf0072a6414",
+        "test_doc_store.py": "9734561be8dcc6407dde95db2d7317ad27a33b94a631434f9ea826002d09addd"
+      },
+      "grader": {
+        "path": "experiments/corpus-20261128-wave4/grade_wave4.py",
+        "sha256": "ae730b1f075f2ea19b86d8481ca88dea93d26f97635e363e0989015798337a83",
+        "kind": "wave4",
+        "key": "doc_store-L3",
+        "script_sha256": "a959f5adb19c3c63d3413ea94c95e93799c3789df8e8af5e0519429257cbb5a3"
+      },
+      "archived_run_id": "corpus-20261128-full-v3-d0973f5:40-wave4-doc_store-L3",
+      "archived_record_sha256": "a8e7f07bdd498dcaa12e62e739c7095326b965a406987250e5a8a33d6969989f"
+    },
+    {
+      "index": 41,
+      "slug": "41-wave4-doc_store-L4",
+      "family": "versioned-doc-store",
+      "split": "evaluation",
+      "cli_args": [
+        "--model",
+        "qwen3.5-4b",
+        "build",
+        "brief.txt",
+        "--interface",
+        "doc_store_base.py",
+        "--starter",
+        "doc_store.py",
+        "--path",
+        "doc_store.py",
+        "--behavior-test",
+        "test_doc_store.py",
+        "--interface-attempts",
+        "6"
+      ],
+      "inputs": "experiments/corpus-20261128-wave4/runs/doc_store-L4/raw/inputs",
+      "input_sha256": {
+        "brief.txt": "9111349ed7581971e77b8ff6d250784db82e7215c24d5781f91728cced815925",
+        "doc_store.py": "42281b78ea79677996ef185182ebe53fbbdce7ec0c7c420891004c5aa361c4bf",
+        "doc_store_base.py": "4f1e84b4947cf681df10b9173675268c4b987424ebe82e7f11cf95c0bf0f0546",
+        "test_doc_store.py": "4fd7d5e08217ac7237d6aa629e9357b2c813be677dfd931f3d93f3f76665603d"
+      },
+      "grader": {
+        "path": "experiments/corpus-20261128-wave4/grade_wave4.py",
+        "sha256": "ae730b1f075f2ea19b86d8481ca88dea93d26f97635e363e0989015798337a83",
+        "kind": "wave4",
+        "key": "doc_store-L4",
+        "standing": "original_grader_unavailable"
+      },
+      "archived_run_id": "corpus-20261128-full-v3-d0973f5:41-wave4-doc_store-L4",
+      "archived_record_sha256": "060ee5f21f9f779566741c295e5eb7f3e4186710e2e4fef5270c8aaceabe48a7"
+    },
+    {
+      "index": 42,
+      "slug": "42-wave4-job_scheduler-L1",
+      "family": "job-scheduler",
+      "split": "evaluation",
+      "cli_args": [
+        "--model",
+        "qwen3.5-4b",
+        "build",
+        "brief.txt",
+        "--interface",
+        "job_scheduler_base.py",
+        "--starter",
+        "job_scheduler.py",
+        "--path",
+        "job_scheduler.py",
+        "--behavior-test",
+        "test_job_scheduler.py",
+        "--interface-attempts",
+        "6"
+      ],
+      "inputs": "experiments/corpus-20261128-wave4/runs/job_scheduler-L1/raw/inputs",
+      "input_sha256": {
+        "brief.txt": "e3100e0cb76169d17ee5b80b91fea6c8ffc8c79eb9991cde7a5145fd798f06c7",
+        "job_scheduler.py": "2fb45b6e5f06dc9a1c079b57578c583e66aa27f95ae1e69b9bf1d4f3cc0b48ca",
+        "job_scheduler_base.py": "220531f692bdb2d2608536d725d6e674909028ca1147d970cc6d6c1ef5c145e7",
+        "test_job_scheduler.py": "8acc2c825f2907f28f041a58714604a8a4a71ea32a1fd293674e46075ec23ec5"
+      },
+      "grader": {
+        "path": "experiments/corpus-20261128-wave4/grade_wave4.py",
+        "sha256": "ae730b1f075f2ea19b86d8481ca88dea93d26f97635e363e0989015798337a83",
+        "kind": "wave4",
+        "key": "job_scheduler-L1",
+        "script_sha256": "8e9fa51f148afcd0b9978366d7bba9415ba1d443fc3f016cd0e9e76d8436ecbf"
+      },
+      "archived_run_id": "corpus-20261128-full-v3-d0973f5:42-wave4-job_scheduler-L1",
+      "archived_record_sha256": "c465047ed9ea8b69aa852baf902969e20eaa9c68167e1d3cd0432a729c50b731"
+    },
+    {
+      "index": 43,
+      "slug": "43-wave4-job_scheduler-L2",
+      "family": "job-scheduler",
+      "split": "evaluation",
+      "cli_args": [
+        "--model",
+        "qwen3.5-4b",
+        "build",
+        "brief.txt",
+        "--interface",
+        "job_scheduler_base.py",
+        "--starter",
+        "job_scheduler.py",
+        "--path",
+        "job_scheduler.py",
+        "--behavior-test",
+        "test_job_scheduler.py",
+        "--interface-attempts",
+        "6"
+      ],
+      "inputs": "experiments/corpus-20261128-wave4/runs/job_scheduler-L2/raw/inputs",
+      "input_sha256": {
+        "brief.txt": "1e4118699aedcd2fe3ac77b1097efc3e14ab8afd6e4a425f3542e06bf618cb79",
+        "job_scheduler.py": "a6d554e51efc64ab33727d3049d501b02275dfb1b6b5c9cc54887c1758146324",
+        "job_scheduler_base.py": "fa9d5db16962b3ef86e876b57134e76b3fab12d1b40f9b3e6f95640f55e24c44",
+        "test_job_scheduler.py": "31b8f3877953ead082054b93f6f84f3b844125f7669089078e23dd679263068d"
+      },
+      "grader": {
+        "path": "experiments/corpus-20261128-wave4/grade_wave4.py",
+        "sha256": "ae730b1f075f2ea19b86d8481ca88dea93d26f97635e363e0989015798337a83",
+        "kind": "wave4",
+        "key": "job_scheduler-L2",
+        "script_sha256": "06ca2b4d6ed72f4bbc8c7dad1c3bbef8516b0383c481a650b368d3f314435a4f"
+      },
+      "archived_run_id": "corpus-20261128-full-v3-d0973f5:43-wave4-job_scheduler-L2",
+      "archived_record_sha256": "2586f6aa3b15010d49b0a466ed2fc746f8a98e1a7e3c36c69b530186fe225952"
+    },
+    {
+      "index": 44,
+      "slug": "44-wave4-job_scheduler-L3",
+      "family": "job-scheduler",
+      "split": "evaluation",
+      "cli_args": [
+        "--model",
+        "qwen3.5-4b",
+        "build",
+        "brief.txt",
+        "--interface",
+        "job_scheduler_base.py",
+        "--starter",
+        "job_scheduler.py",
+        "--path",
+        "job_scheduler.py",
+        "--behavior-test",
+        "test_job_scheduler.py",
+        "--interface-attempts",
+        "6"
+      ],
+      "inputs": "experiments/corpus-20261128-wave4/runs/job_scheduler-L3/raw/inputs",
+      "input_sha256": {
+        "brief.txt": "35cfdd675a1ba0d5d68fdfbe7d1377f3f54b032ee041994799069f18483d3c54",
+        "job_scheduler.py": "344ff29d0c479a6110fde2d5bcd128151c1676a6d278351a59b48ab8d6ca45a0",
+        "job_scheduler_base.py": "7f9c62aeff4e363ad2f9a15dc134618120f57599f491cdadf1152bc3b60aa064",
+        "test_job_scheduler.py": "489e03862c17f25023943e9126842a3802912029e1aaaf2770febcaa9729e1a8"
+      },
+      "grader": {
+        "path": "experiments/corpus-20261128-wave4/grade_wave4.py",
+        "sha256": "ae730b1f075f2ea19b86d8481ca88dea93d26f97635e363e0989015798337a83",
+        "kind": "wave4",
+        "key": "job_scheduler-L3",
+        "script_sha256": "02e2f6132508ea00ceee201ad6ebe1ae449788f4174cd99ef25a269f03ed5a88"
+      },
+      "archived_run_id": "corpus-20261128-full-v3-d0973f5:44-wave4-job_scheduler-L3",
+      "archived_record_sha256": "953d818b6ebee809d76abd17f77ed06dc122ffc73270c33c50ba1cfea9501ac9"
+    },
+    {
+      "index": 45,
+      "slug": "45-wave4-job_scheduler-L4",
+      "family": "job-scheduler",
+      "split": "evaluation",
+      "cli_args": [
+        "--model",
+        "qwen3.5-4b",
+        "build",
+        "brief.txt",
+        "--interface",
+        "job_scheduler_base.py",
+        "--starter",
+        "job_scheduler.py",
+        "--path",
+        "job_scheduler.py",
+        "--behavior-test",
+        "test_job_scheduler.py",
+        "--interface-attempts",
+        "6"
+      ],
+      "inputs": "experiments/corpus-20261128-wave4/runs/job_scheduler-L4/raw/inputs",
+      "input_sha256": {
+        "brief.txt": "732d48749551608baa5a2c8c54f3316aa877c9ab22fa655a88f0e10ebab0671f",
+        "job_scheduler.py": "c40d43c551d561ae2d07cdf385ecb07dd16362475899ddd84c0609b3bb155e59",
+        "job_scheduler_base.py": "5867f64f389b41ac9a26fbb02fa55973a973f5bf422fcef03f003f823bc97796",
+        "test_job_scheduler.py": "8c5e08ec9554ede25a4a7445be17ad6c62d684920b763edc41c580a887d74c10"
+      },
+      "grader": {
+        "path": "experiments/corpus-20261128-wave4/grade_wave4.py",
+        "sha256": "ae730b1f075f2ea19b86d8481ca88dea93d26f97635e363e0989015798337a83",
+        "kind": "wave4",
+        "key": "job_scheduler-L4",
+        "script_sha256": "60319c516eb7281f8232b4fa37725136bcb0259d9057c1c57ad1d6a3c2641701"
+      },
+      "archived_run_id": "corpus-20261128-full-v3-d0973f5:45-wave4-job_scheduler-L4",
+      "archived_record_sha256": "242547f31f7d08c1b2e73dde2a8ed956d9c50c8feaa778e5ac90222f2f14d198"
+    },
+    {
+      "index": 46,
+      "slug": "46-wave5-01-acl-policy",
+      "family": "rbac-acl",
+      "split": "evaluation",
+      "cli_args": [
+        "--model",
+        "qwen3.5-4b",
+        "build",
+        "brief.txt",
+        "--interface",
+        "acl_policy_base.py",
+        "--starter",
+        "acl_policy.py",
+        "--path",
+        "acl_policy.py",
+        "--behavior-test",
+        "test_acl_policy.py",
+        "--interface-attempts",
+        "6"
+      ],
+      "inputs": "experiments/corpus-20261128-wave5/runs/01-acl-policy/raw/inputs",
+      "input_sha256": {
+        "acl_policy.py": "c465cdf53d5e113a65bffc2ad21bc331e876dd504211992e0fdde4240f4060cc",
+        "acl_policy_base.py": "709dabb94bf6e5bd7f722dca32218b7a717024d9d817b492214b7719224636f6",
+        "brief.txt": "42c9e878ff2714a9cc188bef911dea5e0130690080a212ea8f7ec20460c461aa",
+        "test_acl_policy.py": "07934e797b76bf9206ad0bebfdbd87c85ed7ceaea994f39febd545de18478897"
+      },
+      "grader": {
+        "path": "experiments/corpus-20261128-wave5/wave5.py",
+        "sha256": "59265c7fd39fdc8f3959fc4883f2257bb5c52c016bcfeba8336c426dd406f9db",
+        "kind": "script",
+        "key": "01-acl-policy",
+        "script_sha256": "21a0a5ce7c3281e1a8b59406340240ede3ea3caa330ee7dcd0ff38cb050b81de"
+      },
+      "archived_run_id": "corpus-20261128-full-v3-d0973f5:46-wave5-01-acl-policy",
+      "archived_record_sha256": "a18625162aa8f6b8928737e2afddb933e7e088018e0f07ddd73304d8e9d16428"
+    },
+    {
+      "index": 47,
+      "slug": "47-wave5-02-url-router",
+      "family": "http-url-router",
+      "split": "evaluation",
+      "cli_args": [
+        "--model",
+        "qwen3.5-4b",
+        "build",
+        "brief.txt",
+        "--interface",
+        "url_router_base.py",
+        "--starter",
+        "url_router.py",
+        "--path",
+        "url_router.py",
+        "--behavior-test",
+        "test_url_router.py",
+        "--interface-attempts",
+        "6"
+      ],
+      "inputs": "experiments/corpus-20261128-wave5/runs/02-url-router/raw/inputs",
+      "input_sha256": {
+        "brief.txt": "4d4ab1be81f141b02d1de4cbc96b9a68316c68338ad0487fd3ad1e24f888c10c",
+        "test_url_router.py": "03ae4223ca0437ee7dd13255ae068c8763c65108618a8d729521a8ad6d4fc596",
+        "url_router.py": "33fea25a1d1628b9f4a5fcdba6b2c14e467f6eceef5c0ed8770e3af2b1c0fa9a",
+        "url_router_base.py": "4728a9bfa76335689a9bb2d533c162d28702c72f69adf9741f5a93905f7b30b7"
+      },
+      "grader": {
+        "path": "experiments/corpus-20261128-wave5/wave5.py",
+        "sha256": "59265c7fd39fdc8f3959fc4883f2257bb5c52c016bcfeba8336c426dd406f9db",
+        "kind": "script",
+        "key": "02-url-router",
+        "script_sha256": "cc5fcb08b568d0f90c964424d4ec7090ec320e61ce29f88e9d5d14c6993f09bb"
+      },
+      "archived_run_id": "corpus-20261128-full-v3-d0973f5:47-wave5-02-url-router",
+      "archived_record_sha256": "a2cf4f845bc5478135f5ab3d71b60498b9145cfce3e4c037781f43bc5732c55e"
+    },
+    {
+      "index": 48,
+      "slug": "48-wave5-03-trie-autocomplete",
+      "family": "trie-autocomplete",
+      "split": "evaluation",
+      "cli_args": [
+        "--model",
+        "qwen3.5-4b",
+        "build",
+        "brief.txt",
+        "--interface",
+        "autocomplete_base.py",
+        "--starter",
+        "autocomplete.py",
+        "--path",
+        "autocomplete.py",
+        "--behavior-test",
+        "test_autocomplete.py",
+        "--interface-attempts",
+        "6"
+      ],
+      "inputs": "experiments/corpus-20261128-wave5/runs/03-trie-autocomplete/raw/inputs",
+      "input_sha256": {
+        "autocomplete.py": "5b056758b23db6f58d5b7c9f3c94edb5549747b7a7d4d554b561e3f065da216b",
+        "autocomplete_base.py": "e0d7685f67534b465be9942b470251cf3c7706bbcd87c4443f049155fdff9c1e",
+        "brief.txt": "64d2e0bf03d8fc62c04ed4fad314ca2a7d3b2a8d62096ac371d35c2c0cc3b3e5",
+        "test_autocomplete.py": "79f3ad6ef2bb91490cd4aec58b291551a9b6c67f81c4b3c6b0ac83988716a6e0"
+      },
+      "grader": {
+        "path": "experiments/corpus-20261128-wave5/wave5.py",
+        "sha256": "59265c7fd39fdc8f3959fc4883f2257bb5c52c016bcfeba8336c426dd406f9db",
+        "kind": "script",
+        "key": "03-trie-autocomplete",
+        "script_sha256": "3f89f88b4928e9d82b696c148c174cf606795d7b88c3dcf11e5d7ad0e371935c"
+      },
+      "archived_run_id": "corpus-20261128-full-v3-d0973f5:48-wave5-03-trie-autocomplete",
+      "archived_record_sha256": "341718ff4a88151c3d6139a735bdf8f1834f4bc0369b233674082bc9c599859a"
+    },
+    {
+      "index": 49,
+      "slug": "49-wave5-04-semver-registry",
+      "family": "semver-registry",
+      "split": "evaluation",
+      "cli_args": [
+        "--model",
+        "qwen3.5-4b",
+        "build",
+        "brief.txt",
+        "--interface",
+        "semver_registry_base.py",
+        "--starter",
+        "semver_registry.py",
+        "--path",
+        "semver_registry.py",
+        "--behavior-test",
+        "test_semver_registry.py",
+        "--interface-attempts",
+        "6"
+      ],
+      "inputs": "experiments/corpus-20261128-wave5/runs/04-semver-registry/raw/inputs",
+      "input_sha256": {
+        "brief.txt": "e0906316a538b59f9d6a1515a075cc4b677580fdcdc26333931f6dc8d0847359",
+        "semver_registry.py": "07c66dae5f5cb12c3d2533d9cc6d4711db5b063c1e4ecdec9708e2515cfcb3f9",
+        "semver_registry_base.py": "a124e2885912a06819815ad3b6123d2a17d68ce096a092e1849fae4af223f176",
+        "test_semver_registry.py": "81049d31f38f284123cf836cc2e1a058285a98728d92a0b48b109786b1a350ac"
+      },
+      "grader": {
+        "path": "experiments/corpus-20261128-wave5/wave5.py",
+        "sha256": "59265c7fd39fdc8f3959fc4883f2257bb5c52c016bcfeba8336c426dd406f9db",
+        "kind": "script",
+        "key": "04-semver-registry",
+        "script_sha256": "3841fea4f9f9f8b48350e2eda0a938a1bdbb78bdae9af026ca8de66dff204fa0"
+      },
+      "archived_run_id": "corpus-20261128-full-v3-d0973f5:49-wave5-04-semver-registry",
+      "archived_record_sha256": "b537917ae2bc70d82f00e3e74be340398be76c74911b07dbc4c4e3d200da4867"
+    },
+    {
+      "index": 50,
+      "slug": "50-wave5-05-ledger-transfer",
+      "family": "double-entry-ledger",
+      "split": "evaluation",
+      "cli_args": [
+        "--model",
+        "qwen3.5-4b",
+        "build",
+        "brief.txt",
+        "--interface",
+        "transfer_ledger_base.py",
+        "--starter",
+        "transfer_ledger.py",
+        "--path",
+        "transfer_ledger.py",
+        "--behavior-test",
+        "test_transfer_ledger.py",
+        "--interface-attempts",
+        "6"
+      ],
+      "inputs": "experiments/corpus-20261128-wave5/runs/05-ledger-transfer/raw/inputs",
+      "input_sha256": {
+        "brief.txt": "8bbf728ba42355832c47bfb6238405bb15d17ca7cf9f00dc9dea8c5fadc88605",
+        "test_transfer_ledger.py": "cce2aca379436fdba8f5eb56af2fc8a73a179a72aa3c8261adb371f63b4d2e5a",
+        "transfer_ledger.py": "96a2d7f6cd7eeb1bafb77bebefc51cb8efea83d47796aa6164c1ee287eaa77a3",
+        "transfer_ledger_base.py": "13bde0577fcc231211408fb9c3464c2f57c422ad51c138db733ce369d7a509d2"
+      },
+      "grader": {
+        "path": "experiments/corpus-20261128-wave5/wave5.py",
+        "sha256": "59265c7fd39fdc8f3959fc4883f2257bb5c52c016bcfeba8336c426dd406f9db",
+        "kind": "script",
+        "key": "05-ledger-transfer",
+        "script_sha256": "0abad057bb2e9f7f28de102df27899845a6e1c334e85b53df779a6675fe7e0bd"
+      },
+      "archived_run_id": "corpus-20261128-full-v3-d0973f5:50-wave5-05-ledger-transfer",
+      "archived_record_sha256": "03f3cf0bbec3fa4725125a55ebe35ba1452fbafc7791866300c68c54fbb063d9"
+    },
+    {
+      "index": 51,
+      "slug": "51-wave5-06-event-deduper",
+      "family": "event-deduper",
+      "split": "evaluation",
+      "cli_args": [
+        "--model",
+        "qwen3.5-4b",
+        "build",
+        "brief.txt",
+        "--interface",
+        "event_deduper_base.py",
+        "--starter",
+        "event_deduper.py",
+        "--path",
+        "event_deduper.py",
+        "--behavior-test",
+        "test_event_deduper.py",
+        "--interface-attempts",
+        "6"
+      ],
+      "inputs": "experiments/corpus-20261128-wave5/runs/06-event-deduper/raw/inputs",
+      "input_sha256": {
+        "brief.txt": "1b9129776b675c1ad02e8893cf49bf89c7c28ba8d7a9719541b9c2d597ba17f0",
+        "event_deduper.py": "843b793b97505ac24bd56be717a54be79a06acd001d6b9b4b5b930c87b30e451",
+        "event_deduper_base.py": "383a9bf403143255e9c2bc4f73b316a9854d17897477ee8a54d031cb73ae3569",
+        "test_event_deduper.py": "ed77773fbcbd393d69d73919753cfb3f7ca333cf3c43a6c63fc5e3a07dcad8b7"
+      },
+      "grader": {
+        "path": "experiments/corpus-20261128-wave5/wave5.py",
+        "sha256": "59265c7fd39fdc8f3959fc4883f2257bb5c52c016bcfeba8336c426dd406f9db",
+        "kind": "script",
+        "key": "06-event-deduper",
+        "script_sha256": "3068e4339380eaac4ceeae8464802ed28efd2a3fa9780d7c06dba81928c9d30a"
+      },
+      "archived_run_id": "corpus-20261128-full-v3-d0973f5:51-wave5-06-event-deduper",
+      "archived_record_sha256": "9135e7811a17d7868a8b05ba805bc824d0fb3ee64399a1a605b0d65c43fe1b1b"
+    },
+    {
+      "index": 52,
+      "slug": "52-wave6-freaky-01-bytecode-vm",
+      "family": "bytecode-vm",
+      "split": "evaluation",
+      "cli_args": [
+        "--model",
+        "qwen3.5-4b",
+        "build",
+        "brief.txt",
+        "--interface",
+        "mini_vm_base.py",
+        "--starter",
+        "mini_vm.py",
+        "--path",
+        "mini_vm.py",
+        "--behavior-test",
+        "test_mini_vm.py",
+        "--interface-attempts",
+        "6"
+      ],
+      "inputs": "experiments/corpus-20261128-wave6-freaky/runs/01-bytecode-vm/raw/inputs",
+      "input_sha256": {
+        "brief.txt": "2f2cc512e1b51215c0539f3b95d6612b33944424077e17d0dbd26d0be7afb985",
+        "mini_vm.py": "b6b39708d433069c72c08231e36d7c8eb7522519f1a4a12838d88d6250701141",
+        "mini_vm_base.py": "29cff56b249712de2ed875fccb2eacdc2d7ab691cf0bdb7d77f136c000072c32",
+        "test_mini_vm.py": "d3e127909fc6a9ad4d2b1c3409d5b4fa5fe6b68db74fa5a717e58cd8eb9b25b0"
+      },
+      "grader": {
+        "path": "experiments/corpus-20261128-wave6-freaky/wave6.py",
+        "sha256": "82e8c7dbde293f3d99518b2d3daa44290fcfe8a7ddf65e32b3f6d723f1c472c5",
+        "kind": "script",
+        "key": "01-bytecode-vm",
+        "script_sha256": "e8c80bcb73d116461c07c9930671f7cba6e8c644edaf50ecfec13d4158a2f7b4"
+      },
+      "archived_run_id": "corpus-20261128-full-v3-d0973f5:52-wave6-freaky-01-bytecode-vm",
+      "archived_record_sha256": "cca7f64552371da9b39b9364b5deb9d30526fb44ecda97c0e601d85ea99f1790"
+    },
+    {
+      "index": 53,
+      "slug": "53-wave6-freaky-02-crdt-lww-map",
+      "family": "crdt-lww-map",
+      "split": "evaluation",
+      "cli_args": [
+        "--model",
+        "qwen3.5-4b",
+        "build",
+        "brief.txt",
+        "--interface",
+        "lww_map_base.py",
+        "--starter",
+        "lww_map.py",
+        "--path",
+        "lww_map.py",
+        "--behavior-test",
+        "test_lww_map.py",
+        "--interface-attempts",
+        "6"
+      ],
+      "inputs": "experiments/corpus-20261128-wave6-freaky/runs/02-crdt-lww-map/raw/inputs",
+      "input_sha256": {
+        "brief.txt": "ece35921273e94b1faf787b0bed6fc14a7e694dd43f8c3ca90eceba5ba1a0345",
+        "lww_map.py": "bf7e64a8b3013e2866b9dc8d6b49e5ead1b17fffe92918175d90e2acf6d7b53f",
+        "lww_map_base.py": "d90f79019b2c169962fc6aef3e9bd4e987c2908af2726e2f3c73a81124f110de",
+        "test_lww_map.py": "21d60de4b3c7e5928f036902de0f7fc9af95c9def06753d7c6b89cf9c4450002"
+      },
+      "grader": {
+        "path": "experiments/corpus-20261128-wave6-freaky/wave6.py",
+        "sha256": "82e8c7dbde293f3d99518b2d3daa44290fcfe8a7ddf65e32b3f6d723f1c472c5",
+        "kind": "script",
+        "key": "02-crdt-lww-map",
+        "script_sha256": "943b5627fdde8e2554c8be33db367d6392876a3c08816ea9e02a5d34fb812557"
+      },
+      "archived_run_id": "corpus-20261128-full-v3-d0973f5:53-wave6-freaky-02-crdt-lww-map",
+      "archived_record_sha256": "2ec1ecae50893b59f0f7f7e8c4f6989a264878c2ee51872e4b1c4b23eb4c5e25"
+    },
+    {
+      "index": 54,
+      "slug": "54-wave6-freaky-03-wildcard-matcher",
+      "family": "wildcard-matcher",
+      "split": "evaluation",
+      "cli_args": [
+        "--model",
+        "qwen3.5-4b",
+        "build",
+        "brief.txt",
+        "--interface",
+        "glob_matcher_base.py",
+        "--starter",
+        "glob_matcher.py",
+        "--path",
+        "glob_matcher.py",
+        "--behavior-test",
+        "test_glob_matcher.py",
+        "--interface-attempts",
+        "6"
+      ],
+      "inputs": "experiments/corpus-20261128-wave6-freaky/runs/03-wildcard-matcher/raw/inputs",
+      "input_sha256": {
+        "brief.txt": "4043df9afad291ffb9dd0601c04916a8d8df98a7867c8a454c681071920dc507",
+        "glob_matcher.py": "c7073014dd9fcb41b15201338a001611ac2eb133457e9ddab35e36170fbfb636",
+        "glob_matcher_base.py": "b91888af5909f0d525d46e51ee0166a22bdb5f5876e7955c91b61750c76bb429",
+        "test_glob_matcher.py": "e2c3292d9339d89f502d1776fd82b384322875af151682afd2a5bb160e0beb67"
+      },
+      "grader": {
+        "path": "experiments/corpus-20261128-wave6-freaky/wave6.py",
+        "sha256": "82e8c7dbde293f3d99518b2d3daa44290fcfe8a7ddf65e32b3f6d723f1c472c5",
+        "kind": "script",
+        "key": "03-wildcard-matcher",
+        "script_sha256": "9b56d872c1a4af282daa58cf659bf623c023461b5a30b1e834243a844570dd07"
+      },
+      "archived_run_id": "corpus-20261128-full-v3-d0973f5:54-wave6-freaky-03-wildcard-matcher",
+      "archived_record_sha256": "0a376d5f70820cb9be59e1831680b7d9394299021b76e35f77ec027dd62815d1"
+    },
+    {
+      "index": 55,
+      "slug": "55-wave6-freaky-04-elevator-scan",
+      "family": "elevator-fsm",
+      "split": "evaluation",
+      "cli_args": [
+        "--model",
+        "qwen3.5-4b",
+        "build",
+        "brief.txt",
+        "--interface",
+        "elevator_base.py",
+        "--starter",
+        "elevator.py",
+        "--path",
+        "elevator.py",
+        "--behavior-test",
+        "test_elevator.py",
+        "--interface-attempts",
+        "6"
+      ],
+      "inputs": "experiments/corpus-20261128-wave6-freaky/runs/04-elevator-scan/raw/inputs",
+      "input_sha256": {
+        "brief.txt": "59b3d85a5ca5323284cc09b9d524dadbddd1fe8cccc5955ba0b109f5e47514aa",
+        "elevator.py": "f317a0e4907e643bae85d24a7daf8c623235fc9b385602da52d80e5363db51b4",
+        "elevator_base.py": "672455ea8422c2ca9b0360c0820db58019672d4239350d7f57bc726be74ac499",
+        "test_elevator.py": "1de2b0ee43a8765de38503b36441331cc16e1380dfa98513e41b10c4541552ad"
+      },
+      "grader": {
+        "path": "experiments/corpus-20261128-wave6-freaky/wave6.py",
+        "sha256": "82e8c7dbde293f3d99518b2d3daa44290fcfe8a7ddf65e32b3f6d723f1c472c5",
+        "kind": "script",
+        "key": "04-elevator-scan",
+        "script_sha256": "32dfe037361522b91e760ef4c6c09d475a6d19ba9b38ccb3c669f3fe5a9ec859"
+      },
+      "archived_run_id": "corpus-20261128-full-v3-d0973f5:55-wave6-freaky-04-elevator-scan",
+      "archived_record_sha256": "4ec0e5d9a734c211545e0d601925fcd578c6a153f57ea94c9ee187508d768ad2"
+    },
+    {
+      "index": 56,
+      "slug": "56-wave6-freaky-05-spreadsheet-dag",
+      "family": "spreadsheet-engine",
+      "split": "evaluation",
+      "cli_args": [
+        "--model",
+        "qwen3.5-4b",
+        "build",
+        "brief.txt",
+        "--interface",
+        "sheet_base.py",
+        "--starter",
+        "sheet.py",
+        "--path",
+        "sheet.py",
+        "--behavior-test",
+        "test_sheet.py",
+        "--interface-attempts",
+        "6"
+      ],
+      "inputs": "experiments/corpus-20261128-wave6-freaky/runs/05-spreadsheet-dag/raw/inputs",
+      "input_sha256": {
+        "brief.txt": "b66c126c2309a420e96eac581563be1ca306719997c92a227a68caafb8c6da2c",
+        "sheet.py": "b5404f0a374e3ea4e255396a4a24eec8eba812a8b91332b4dafb8a99e3b9ec41",
+        "sheet_base.py": "6f38dd011efbdf9e29e4ec63fec96c290201aec539fbdb3f6585cd56674bbe76",
+        "test_sheet.py": "910744e57095385ea8d40124d74d2360704480355c7aeede730d3f0159e8f589"
+      },
+      "grader": {
+        "path": "experiments/corpus-20261128-wave6-freaky/wave6.py",
+        "sha256": "82e8c7dbde293f3d99518b2d3daa44290fcfe8a7ddf65e32b3f6d723f1c472c5",
+        "kind": "script",
+        "key": "05-spreadsheet-dag",
+        "script_sha256": "27af24734f02a4a21346dbfaf9009be4948aeb930d09b26e2e0320d4de133af5"
+      },
+      "archived_run_id": "corpus-20261128-full-v3-d0973f5:56-wave6-freaky-05-spreadsheet-dag",
+      "archived_record_sha256": "919ca1ae3fad80683f6f4af9db4873b0b7167426906e463680a506aa44ed8406"
+    },
+    {
+      "index": 57,
+      "slug": "57-wave6-freaky-06-bitemporal-store",
+      "family": "bitemporal-store",
+      "split": "evaluation",
+      "cli_args": [
+        "--model",
+        "qwen3.5-4b",
+        "build",
+        "brief.txt",
+        "--interface",
+        "bitemporal_base.py",
+        "--starter",
+        "bitemporal.py",
+        "--path",
+        "bitemporal.py",
+        "--behavior-test",
+        "test_bitemporal.py",
+        "--interface-attempts",
+        "6"
+      ],
+      "inputs": "experiments/corpus-20261128-wave6-freaky/runs/06-bitemporal-store/raw/inputs",
+      "input_sha256": {
+        "bitemporal.py": "4e67e3088c35b1eb9e073e09e0a2bdb03cc2f68f43ac1f1771748652a7e04983",
+        "bitemporal_base.py": "2751ec3893b979b0be92832c47e23189b4848602376d4e3a924b2ff99b42b063",
+        "brief.txt": "3d2a143994dcd72d3e3256ce5d6cabbfe2f6c7ab6da4349da3786ba411a5b95a",
+        "test_bitemporal.py": "612ac49dc537cf1ef1a018d7af405f011da9b32b389c3229d58ee3406fc8c368"
+      },
+      "grader": {
+        "path": "experiments/corpus-20261128-wave6-freaky/wave6.py",
+        "sha256": "82e8c7dbde293f3d99518b2d3daa44290fcfe8a7ddf65e32b3f6d723f1c472c5",
+        "kind": "script",
+        "key": "06-bitemporal-store",
+        "script_sha256": "44632fcf85d5dbf31a185721da8cbd2ad340bf995bf737d2a8239005114c7a74"
+      },
+      "archived_run_id": "corpus-20261128-full-v3-d0973f5:57-wave6-freaky-06-bitemporal-store",
+      "archived_record_sha256": "a1902e10a4701c6d6793741e37cb0a5069e153c7f2d4d644df4ee4ba2503395c"
+    },
+    {
+      "index": 58,
+      "slug": "58-wave6-freaky-07-graph-scc",
+      "family": "graph-scc-engine",
+      "split": "evaluation",
+      "cli_args": [
+        "--model",
+        "qwen3.5-4b",
+        "build",
+        "brief.txt",
+        "--interface",
+        "scc_graph_base.py",
+        "--starter",
+        "scc_graph.py",
+        "--path",
+        "scc_graph.py",
+        "--behavior-test",
+        "test_scc_graph.py",
+        "--interface-attempts",
+        "6"
+      ],
+      "inputs": "experiments/corpus-20261128-wave6-freaky/runs/07-graph-scc/raw/inputs",
+      "input_sha256": {
+        "brief.txt": "27edac8481ab56ab80ca00951406e543a378d592056688b549bc54a89c791f4a",
+        "scc_graph.py": "56a325ca6ad7c628a650bf2646e9fe56aa8c5c0c4ef1b8c5fa21740ebd7acf21",
+        "scc_graph_base.py": "1e7e9b1ec7a543d482c905b13dd34fd54704f1e207d4966ca95a841fe3bceb87",
+        "test_scc_graph.py": "5ef04922a840ebfa68af9fcb1377636e8ca17d7c0f95739c63f197e0af45e155"
+      },
+      "grader": {
+        "path": "experiments/corpus-20261128-wave6-freaky/wave6.py",
+        "sha256": "82e8c7dbde293f3d99518b2d3daa44290fcfe8a7ddf65e32b3f6d723f1c472c5",
+        "kind": "script",
+        "key": "07-graph-scc",
+        "script_sha256": "5fd729a4d50e0c93977e7d113e544a9f769dd487dc99b9383405b2bf639b8735"
+      },
+      "archived_run_id": "corpus-20261128-full-v3-d0973f5:58-wave6-freaky-07-graph-scc",
+      "archived_record_sha256": "e5c11ea34e7e3ecf447b99c3972410414fc45fa9a7e7adb617e1c7f9c0802ee2"
+    },
+    {
+      "index": 59,
+      "slug": "59-wave6-freaky-08-limit-orderbook",
+      "family": "limit-orderbook",
+      "split": "evaluation",
+      "cli_args": [
+        "--model",
+        "qwen3.5-4b",
+        "build",
+        "brief.txt",
+        "--interface",
+        "orderbook_base.py",
+        "--starter",
+        "orderbook.py",
+        "--path",
+        "orderbook.py",
+        "--behavior-test",
+        "test_orderbook.py",
+        "--interface-attempts",
+        "6"
+      ],
+      "inputs": "experiments/corpus-20261128-wave6-freaky/runs/08-limit-orderbook/raw/inputs",
+      "input_sha256": {
+        "brief.txt": "ecd1c95e89c40848f8f3845fd754a4fcb7d1457036a9e337b01fc7cc29b7a28f",
+        "orderbook.py": "77474bd8f52671df7d61176f7a81e19530e22d055aa3a8bced6d415ca4ec6daa",
+        "orderbook_base.py": "f1da3ba0a00ec884a4cc78922a7b3bb82442aabc3c5aee23c18f1cc7f7db470b",
+        "test_orderbook.py": "a2146fd20659c38a257d4f68a460341b3b48535a63878c29b8d7641c186c9f46"
+      },
+      "grader": {
+        "path": "experiments/corpus-20261128-wave6-freaky/wave6.py",
+        "sha256": "82e8c7dbde293f3d99518b2d3daa44290fcfe8a7ddf65e32b3f6d723f1c472c5",
+        "kind": "script",
+        "key": "08-limit-orderbook",
+        "script_sha256": "82b34241925ea71a63a80890882b21993c6d8d5e2edd53fb4e7620d9f664b699"
+      },
+      "archived_run_id": "corpus-20261128-full-v3-d0973f5:59-wave6-freaky-08-limit-orderbook",
+      "archived_record_sha256": "bbc4fe2857f1994b770c8378d833f1de4369ec660b1ee278acd968ea507aa435"
+    },
+    {
+      "index": 60,
+      "slug": "60-wave7-archetypes-01-union-find",
+      "family": "disjoint-set-union",
+      "split": "evaluation",
+      "cli_args": [
+        "--model",
+        "qwen3.5-4b",
+        "build",
+        "brief.txt",
+        "--interface",
+        "union_find_base.py",
+        "--starter",
+        "union_find.py",
+        "--path",
+        "union_find.py",
+        "--behavior-test",
+        "test_union_find.py",
+        "--interface-attempts",
+        "6"
+      ],
+      "inputs": "experiments/corpus-20261128-wave7-archetypes/runs/01-union-find/raw/inputs",
+      "input_sha256": {
+        "brief.txt": "731bb55d38f5afc37e2570d93a945f334cca5e4cdd18e54fffda76f6eb5e36c3",
+        "test_union_find.py": "14c100050c95ce733ba6d875ca7666e095f8aa03fa28b0c8994417941b336987",
+        "union_find.py": "216ee7a3723d441bd6582c231b8d3da11671608d914d8f307d68696e02f80da0",
+        "union_find_base.py": "1808d94310d691bc51f7db9a9f83f5e7a1cea7d0e7cf6bc5d03d604417b14ca3"
+      },
+      "grader": {
+        "path": "experiments/corpus-20261128-wave7-archetypes/wave7.py",
+        "sha256": "5a2a17f60123ec3fa6aaf46dd7a7906c32d18606b6d24756749723e98f7e6b74",
+        "kind": "script",
+        "key": "01-union-find",
+        "script_sha256": "dfbb6afc80ff2a540d5860dced5a3b07482b794e441073c0e373f0b23d9f698a"
+      },
+      "archived_run_id": "corpus-20261128-full-v3-d0973f5:60-wave7-archetypes-01-union-find",
+      "archived_record_sha256": "e9fc50467698ae4674c2daab30c721d19d3ecd6b593889e5903813aa386b0b9f"
+    },
+    {
+      "index": 61,
+      "slug": "61-wave7-archetypes-02-rpn-calc",
+      "family": "stack-evaluator",
+      "split": "evaluation",
+      "cli_args": [
+        "--model",
+        "qwen3.5-4b",
+        "build",
+        "brief.txt",
+        "--interface",
+        "rpn_calc_base.py",
+        "--starter",
+        "rpn_calc.py",
+        "--path",
+        "rpn_calc.py",
+        "--behavior-test",
+        "test_rpn_calc.py",
+        "--interface-attempts",
+        "6"
+      ],
+      "inputs": "experiments/corpus-20261128-wave7-archetypes/runs/02-rpn-calc/raw/inputs",
+      "input_sha256": {
+        "brief.txt": "6e560b6a3e2a5df9abb17b060bfa31c1b57d4b86fde70d69a0bbc28eb45d1d8b",
+        "rpn_calc.py": "10ba90562133f48e4af4a5c738fb614bc6a049a8ae1e7d66757ac15f9dba717f",
+        "rpn_calc_base.py": "07569018e8f1b31dc8a233d8f6dcf03c27bdffe242d8592acffc6ef24c3240a2",
+        "test_rpn_calc.py": "cea6c195a12ba71817f39115d2b21b4a32c028d25449a0fb9ee215be73829b10"
+      },
+      "grader": {
+        "path": "experiments/corpus-20261128-wave7-archetypes/wave7.py",
+        "sha256": "5a2a17f60123ec3fa6aaf46dd7a7906c32d18606b6d24756749723e98f7e6b74",
+        "kind": "script",
+        "key": "02-rpn-calc",
+        "script_sha256": "3069030b17e81fbad40a70c47695d55ccd78f98d113d3a29cef4ad128c946867"
+      },
+      "archived_run_id": "corpus-20261128-full-v3-d0973f5:61-wave7-archetypes-02-rpn-calc",
+      "archived_record_sha256": "54541a6a0aed09a0eb79b189e6e4d9b4afcb227d9fbf59367e914a7258fa8378"
+    },
+    {
+      "index": 62,
+      "slug": "62-wave7-archetypes-03-dijkstra-path",
+      "family": "weighted-shortest-path",
+      "split": "evaluation",
+      "cli_args": [
+        "--model",
+        "qwen3.5-4b",
+        "build",
+        "brief.txt",
+        "--interface",
+        "weighted_graph_base.py",
+        "--starter",
+        "weighted_graph.py",
+        "--path",
+        "weighted_graph.py",
+        "--behavior-test",
+        "test_weighted_graph.py",
+        "--interface-attempts",
+        "6"
+      ],
+      "inputs": "experiments/corpus-20261128-wave7-archetypes/runs/03-dijkstra-path/raw/inputs",
+      "input_sha256": {
+        "brief.txt": "760530079f71657bdc491eb8a37a99e571b7ed83fecf1fa6897df8e6562e89fc",
+        "test_weighted_graph.py": "e6b4e7ca3d3586d9d218e2d9402c2121e606d929d986277ec7d8697545439ea4",
+        "weighted_graph.py": "870fb46e56d7826c658cddc20d09046dc4e89a60928c4b1f6ffc05bca4bc3ffb",
+        "weighted_graph_base.py": "043ba565b3e165b0f7526a3e2d562a2191f0a0a77043e42cbb3de82e87900ea8"
+      },
+      "grader": {
+        "path": "experiments/corpus-20261128-wave7-archetypes/wave7.py",
+        "sha256": "5a2a17f60123ec3fa6aaf46dd7a7906c32d18606b6d24756749723e98f7e6b74",
+        "kind": "script",
+        "key": "03-dijkstra-path",
+        "script_sha256": "006aa43e6c9d8d75468004aa665588b9e7409965e8d2349ca2c9dd73ea8f38c3"
+      },
+      "archived_run_id": "corpus-20261128-full-v3-d0973f5:62-wave7-archetypes-03-dijkstra-path",
+      "archived_record_sha256": "add306e80ca6df9568ab719c26388a5cfaf935ae72593e9c35df27715cd58f21"
+    },
+    {
+      "index": 63,
+      "slug": "63-wave7-archetypes-04-knapsack-dp",
+      "family": "dynamic-programming",
+      "split": "evaluation",
+      "cli_args": [
+        "--model",
+        "qwen3.5-4b",
+        "build",
+        "brief.txt",
+        "--interface",
+        "budget_planner_base.py",
+        "--starter",
+        "budget_planner.py",
+        "--path",
+        "budget_planner.py",
+        "--behavior-test",
+        "test_budget_planner.py",
+        "--interface-attempts",
+        "6"
+      ],
+      "inputs": "experiments/corpus-20261128-wave7-archetypes/runs/04-knapsack-dp/raw/inputs",
+      "input_sha256": {
+        "brief.txt": "145f5567f14bbdff8ea85defe4f0f9f73c620d228033e456290a6bd81cd74eee",
+        "budget_planner.py": "d0defff9756bf391d3ff0059dfc610d6cfb6ef11acc445f3aa2ecdd92062bb5f",
+        "budget_planner_base.py": "977d2af69d7963208e4e2ddfa1cc327d0064d697af306011a35a0fa6145fb668",
+        "test_budget_planner.py": "caabea0ec5ee868d8c41bbf2107295a0df0532378b216164f9241e6d627b9463"
+      },
+      "grader": {
+        "path": "experiments/corpus-20261128-wave7-archetypes/wave7.py",
+        "sha256": "5a2a17f60123ec3fa6aaf46dd7a7906c32d18606b6d24756749723e98f7e6b74",
+        "kind": "script",
+        "key": "04-knapsack-dp",
+        "script_sha256": "92585954b8a14e352eb5766b84c64e2bbd411e64fe177d0e897b49a20f293d40"
+      },
+      "archived_run_id": "corpus-20261128-full-v3-d0973f5:63-wave7-archetypes-04-knapsack-dp",
+      "archived_record_sha256": "9b96765f222dbb55e4117078df05661e40d05870c007f75857d6c063b55cb4ea"
+    },
+    {
+      "index": 64,
+      "slug": "64-wave7-archetypes-05-count-min-sketch",
+      "family": "counting-sketch",
+      "split": "evaluation",
+      "cli_args": [
+        "--model",
+        "qwen3.5-4b",
+        "build",
+        "brief.txt",
+        "--interface",
+        "cms_base.py",
+        "--starter",
+        "cms.py",
+        "--path",
+        "cms.py",
+        "--behavior-test",
+        "test_cms.py",
+        "--interface-attempts",
+        "6"
+      ],
+      "inputs": "experiments/corpus-20261128-wave7-archetypes/runs/05-count-min-sketch/raw/inputs",
+      "input_sha256": {
+        "brief.txt": "b5361dd21e6574ff1eeea1236d82259f7dc5f2e499123beea8061086a75b885d",
+        "cms.py": "a2600492b67abe51c6fd7a62d4fc98a1a47ea6dbd57d4703774c39ad503c4f89",
+        "cms_base.py": "8c8b8ef1b49ff60feff4c06ad4d352578b169d25322b291a4c455cfdfcc62ed2",
+        "test_cms.py": "aa2e6e7374c959579357878df34064d79a180d2f71118c19f7a8fa8bb745d3e3"
+      },
+      "grader": {
+        "path": "experiments/corpus-20261128-wave7-archetypes/wave7.py",
+        "sha256": "5a2a17f60123ec3fa6aaf46dd7a7906c32d18606b6d24756749723e98f7e6b74",
+        "kind": "script",
+        "key": "05-count-min-sketch",
+        "script_sha256": "12184d05de012cefe16ef7f0252652d4f74e2339f1007813a45e7419c21bd3b8"
+      },
+      "archived_run_id": "corpus-20261128-full-v3-d0973f5:64-wave7-archetypes-05-count-min-sketch",
+      "archived_record_sha256": "764a69cb0c4acb0e054a82b90eb0cec9340f4963a1ebe8a1fa4ebb0ae0b7d75f"
+    },
+    {
+      "index": 65,
+      "slug": "65-wave7-archetypes-06-sweep-line",
+      "family": "sweep-line-geometry",
+      "split": "evaluation",
+      "cli_args": [
+        "--model",
+        "qwen3.5-4b",
+        "build",
+        "brief.txt",
+        "--interface",
+        "overlap_analyzer_base.py",
+        "--starter",
+        "overlap_analyzer.py",
+        "--path",
+        "overlap_analyzer.py",
+        "--behavior-test",
+        "test_overlap_analyzer.py",
+        "--interface-attempts",
+        "6"
+      ],
+      "inputs": "experiments/corpus-20261128-wave7-archetypes/runs/06-sweep-line/raw/inputs",
+      "input_sha256": {
+        "brief.txt": "cf9045a1a62c744ea34ab2cf1dbb22e21ec9f9653c0c0d7aef0ed3e81321d48b",
+        "overlap_analyzer.py": "bb43bc1bba5abf710f9abfd45ee394d9c2507df1b450406622dd878427cc6a06",
+        "overlap_analyzer_base.py": "c2e0d4eddf21a61a2c57d0e8f36ab247d85962231b433c36b86b9586ae65d68b",
+        "test_overlap_analyzer.py": "b34c7689c4d1d7f741b265fceba447f25f96f4e91debb8b658fde400c4470d29"
+      },
+      "grader": {
+        "path": "experiments/corpus-20261128-wave7-archetypes/wave7.py",
+        "sha256": "5a2a17f60123ec3fa6aaf46dd7a7906c32d18606b6d24756749723e98f7e6b74",
+        "kind": "script",
+        "key": "06-sweep-line",
+        "script_sha256": "ba6644858b9d28ef3b1af58ae178da1787c4c15e9d740f0fa21f5ee3a54bfdca"
+      },
+      "archived_run_id": "corpus-20261128-full-v3-d0973f5:65-wave7-archetypes-06-sweep-line",
+      "archived_record_sha256": "1c088a27e6014a87d685f9d04351a5d736b0650b552b616acb6af7228c93502d"
+    },
+    {
+      "index": 66,
+      "slug": "66-wave7-archetypes-07-latin-backtrack",
+      "family": "constraint-backtracking",
+      "split": "evaluation",
+      "cli_args": [
+        "--model",
+        "qwen3.5-4b",
+        "build",
+        "brief.txt",
+        "--interface",
+        "latin_solver_base.py",
+        "--starter",
+        "latin_solver.py",
+        "--path",
+        "latin_solver.py",
+        "--behavior-test",
+        "test_latin_solver.py",
+        "--interface-attempts",
+        "6"
+      ],
+      "inputs": "experiments/corpus-20261128-wave7-archetypes/runs/07-latin-backtrack/raw/inputs",
+      "input_sha256": {
+        "brief.txt": "d65570c0916d8154aa3eff7c33bea20b247cca98315876bdc3bdb7ba5050e565",
+        "latin_solver.py": "a7006758d178b6f847f0514fb11ff0946473444da2d1d15cba3d23d379fe23a3",
+        "latin_solver_base.py": "5106b1c85e4e6cd544af21059eae9f2c232c0dd3dcfb7000d34ad9382b34c89c",
+        "test_latin_solver.py": "7dd85bf3784239630684ecfc1e9d3adf94ca930f4cb7aeb421dc7b37fda03a8d"
+      },
+      "grader": {
+        "path": "experiments/corpus-20261128-wave7-archetypes/wave7.py",
+        "sha256": "5a2a17f60123ec3fa6aaf46dd7a7906c32d18606b6d24756749723e98f7e6b74",
+        "kind": "script",
+        "key": "07-latin-backtrack",
+        "script_sha256": "5e7a1b2899ac9ffe57a372acf7c904076f25dfbebc6c0e64097316a1392293fc"
+      },
+      "archived_run_id": "corpus-20261128-full-v3-d0973f5:66-wave7-archetypes-07-latin-backtrack",
+      "archived_record_sha256": "b86a1e9ea320d8995c2ec96f893761612f798a5c2db685e09c555fdfcfede389"
+    },
+    {
+      "index": 67,
+      "slug": "67-wave7-archetypes-08-lcs-diff",
+      "family": "string-dp-diff",
+      "split": "evaluation",
+      "cli_args": [
+        "--model",
+        "qwen3.5-4b",
+        "build",
+        "brief.txt",
+        "--interface",
+        "line_diff_base.py",
+        "--starter",
+        "line_diff.py",
+        "--path",
+        "line_diff.py",
+        "--behavior-test",
+        "test_line_diff.py",
+        "--interface-attempts",
+        "6"
+      ],
+      "inputs": "experiments/corpus-20261128-wave7-archetypes/runs/08-lcs-diff/raw/inputs",
+      "input_sha256": {
+        "brief.txt": "87f852223132a39efabf06b2ad5d14d605997c5533b40161b66f2813247ab90d",
+        "line_diff.py": "d37fd91ef18b433fa4e502580bd2effd92734059384a80676afea56338dc8df1",
+        "line_diff_base.py": "41c744c798eef70586a67c724c49ff2c68e2ffda1a13aebe5cb8bc73b2be57ad",
+        "test_line_diff.py": "34c1ac6a70178f13c6e3783d627b73fa4868bbdded49f0300ce8e427c85b44fe"
+      },
+      "grader": {
+        "path": "experiments/corpus-20261128-wave7-archetypes/wave7.py",
+        "sha256": "5a2a17f60123ec3fa6aaf46dd7a7906c32d18606b6d24756749723e98f7e6b74",
+        "kind": "script",
+        "key": "08-lcs-diff",
+        "script_sha256": "9c53bf6ec7b5897ff41e2b8e466e7cc190f2340db1223f843df311190242c45b"
+      },
+      "archived_run_id": "corpus-20261128-full-v3-d0973f5:67-wave7-archetypes-08-lcs-diff",
+      "archived_record_sha256": "fb4fa54d3eeb092f7fe0fe855283431f3b96d85461132025e8cb5449ddd9f30f"
+    },
+    {
+      "index": 68,
+      "slug": "68-wave8-logic-sets-01-poset-lattice",
+      "family": "poset-lattice",
+      "split": "evaluation",
+      "cli_args": [
+        "--model",
+        "qwen3.5-4b",
+        "build",
+        "brief.txt",
+        "--interface",
+        "poset_base.py",
+        "--starter",
+        "poset.py",
+        "--path",
+        "poset.py",
+        "--behavior-test",
+        "test_poset.py",
+        "--interface-attempts",
+        "6"
+      ],
+      "inputs": "experiments/corpus-20261128-wave8-logic-sets/runs/01-poset-lattice/raw/inputs",
+      "input_sha256": {
+        "brief.txt": "072b13120d93ccf1e31a391f61692598cd19ea24160784f0c66a25d42bf54bec",
+        "poset.py": "b8e52bbb92da31d47656220f9cc082658ff15b97e505d93942127ff30c5e1fbc",
+        "poset_base.py": "ab2e9b7e290ac6ad75612aaa4f5f16e9551696977de70d4cb5e585c96a4976de",
+        "test_poset.py": "54c0967d804b76825c0bb12dd637845e7d1f765b0153aacdecae2df40b0f4b2e"
+      },
+      "grader": {
+        "path": "experiments/corpus-20261128-wave8-logic-sets/wave8.py",
+        "sha256": "bb2c03358facc01a2cf8113200714ff3aff7c0610e48199ac6055f32a5871b8a",
+        "kind": "script",
+        "key": "01-poset-lattice",
+        "script_sha256": "8adfbe2364174e2e45cbf0ba690bb34630091d1dc097db3a66936cb36135a34f"
+      },
+      "archived_run_id": "corpus-20261128-full-v3-d0973f5:68-wave8-logic-sets-01-poset-lattice",
+      "archived_record_sha256": "f3e964c61372b75c5fbcce2657391127227ef7c0e3d8d48b9a1727ca3c7f4010"
+    },
+    {
+      "index": 69,
+      "slug": "69-wave8-logic-sets-02-horn-sat",
+      "family": "horn-sat-solver",
+      "split": "evaluation",
+      "cli_args": [
+        "--model",
+        "qwen3.5-4b",
+        "build",
+        "brief.txt",
+        "--interface",
+        "horn_sat_base.py",
+        "--starter",
+        "horn_sat.py",
+        "--path",
+        "horn_sat.py",
+        "--behavior-test",
+        "test_horn_sat.py",
+        "--interface-attempts",
+        "6"
+      ],
+      "inputs": "experiments/corpus-20261128-wave8-logic-sets/runs/02-horn-sat/raw/inputs",
+      "input_sha256": {
+        "brief.txt": "5f59920f041858ebc214c0c3dc5d470f001aa2f284c6804054651833de611138",
+        "horn_sat.py": "0bf558b64e84a9f2c49d057bb7eb26256cb8a8e2c3ff386254d8102bd20a22fe",
+        "horn_sat_base.py": "b3ba1abb0b18c4cd3627d6236e602d111145512dff29cafebefa7bb279f310e3",
+        "test_horn_sat.py": "c67eb15d660c46a47c7232498f3dcd0e8bcbeea4c063db78e944ec3207f9bb78"
+      },
+      "grader": {
+        "path": "experiments/corpus-20261128-wave8-logic-sets/wave8.py",
+        "sha256": "bb2c03358facc01a2cf8113200714ff3aff7c0610e48199ac6055f32a5871b8a",
+        "kind": "script",
+        "key": "02-horn-sat",
+        "script_sha256": "e95a4b3e41bd1174cfe7921ac6f583b047e4b79952e141893480840d3cac718e"
+      },
+      "archived_run_id": "corpus-20261128-full-v3-d0973f5:69-wave8-logic-sets-02-horn-sat",
+      "archived_record_sha256": "03706f8c9f01db784201ed08de18d465992dc3f2984030e6a1a266d4dee63b05"
+    },
+    {
+      "index": 70,
+      "slug": "70-wave8-logic-sets-03-dfa-machine",
+      "family": "finite-automaton",
+      "split": "evaluation",
+      "cli_args": [
+        "--model",
+        "qwen3.5-4b",
+        "build",
+        "brief.txt",
+        "--interface",
+        "dfa_base.py",
+        "--starter",
+        "dfa.py",
+        "--path",
+        "dfa.py",
+        "--behavior-test",
+        "test_dfa.py",
+        "--interface-attempts",
+        "6"
+      ],
+      "inputs": "experiments/corpus-20261128-wave8-logic-sets/runs/03-dfa-machine/raw/inputs",
+      "input_sha256": {
+        "brief.txt": "d489211fed242833582e748e35d2f3e4aa3155a547828b44c4651cbfca97cff6",
+        "dfa.py": "08de67fbd4e3fc91446531aa9edf3b94657b45170649caa30fa02e3174d5f0c1",
+        "dfa_base.py": "75eaf626da8a01ef8cf21acfae2794133d1b998b8ab0a808eb302aa617a4c711",
+        "test_dfa.py": "fa077f4eab40b7c384d4560fccbb19f753bf0763b1a0a4fa5d0e7c0154032baf"
+      },
+      "grader": {
+        "path": "experiments/corpus-20261128-wave8-logic-sets/wave8.py",
+        "sha256": "bb2c03358facc01a2cf8113200714ff3aff7c0610e48199ac6055f32a5871b8a",
+        "kind": "script",
+        "key": "03-dfa-machine",
+        "script_sha256": "954d30938b34907bfeb0c4f7d5f6465fd6be8dc1c7cf99745621a65424457230"
+      },
+      "archived_run_id": "corpus-20261128-full-v3-d0973f5:70-wave8-logic-sets-03-dfa-machine",
+      "archived_record_sha256": "a6de019b1420d4dde208dee7788857804ffacc018017e681682ad712b6be4a43"
+    }
+  ]
+}

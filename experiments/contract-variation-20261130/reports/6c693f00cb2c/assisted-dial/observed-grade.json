@@ -1,0 +1,2920 @@
+{
+  "after": {
+    "capture_exit": 0,
+    "independent_grade_histories": [
+      {
+        "steps": [
+          {
+            "args": [],
+            "expect": {
+              "return": 4
+            },
+            "kwargs": {},
+            "method": "reading"
+          },
+          {
+            "args": [],
+            "expect": {
+              "return": false
+            },
+            "kwargs": {},
+            "method": "marked"
+          },
+          {
+            "args": [],
+            "expect": {
+              "return": null
+            },
+            "kwargs": {},
+            "method": "mark"
+          },
+          {
+            "args": [
+              -3
+            ],
+            "expect": {
+              "return": 1
+            },
+            "kwargs": {},
+            "method": "advance"
+          },
+          {
+            "args": [],
+            "expect": {
+              "return": true
+            },
+            "kwargs": {},
+            "method": "marked"
+          },
+          {
+            "args": [],
+            "expect": {
+              "return": 1
+            },
+            "kwargs": {},
+            "method": "reading"
+          }
+        ]
+      },
+      {
+        "steps": [
+          {
+            "args": [
+              -3
+            ],
+            "expect": {
+              "return": 1
+            },
+            "kwargs": {},
+            "method": "advance"
+          },
+          {
+            "args": [],
+            "expect": {
+              "return": false
+            },
+            "kwargs": {},
+            "method": "marked"
+          },
+          {
+            "args": [],
+            "expect": {
+              "return": null
+            },
+            "kwargs": {},
+            "method": "mark"
+          },
+          {
+            "args": [],
+            "expect": {
+              "return": 1
+            },
+            "kwargs": {},
+            "method": "reading"
+          }
+        ]
+      },
+      {
+        "steps": [
+          {
+            "args": [],
+            "expect": {
+              "return": 4
+            },
+            "kwargs": {},
+            "method": "reading"
+          },
+          {
+            "args": [],
+            "expect": {
+              "return": false
+            },
+            "kwargs": {},
+            "method": "marked"
+          },
+          {
+            "args": [],
+            "expect": {
+              "return": null
+            },
+            "kwargs": {},
+            "method": "mark"
+          },
+          {
+            "args": [
+              5
+            ],
+            "expect": {
+              "return": 9
+            },
+            "kwargs": {},
+            "method": "advance"
+          },
+          {
+            "args": [],
+            "expect": {
+              "return": true
+            },
+            "kwargs": {},
+            "method": "marked"
+          },
+          {
+            "args": [],
+            "expect": {
+              "return": 9
+            },
+            "kwargs": {},
+            "method": "reading"
+          }
+        ]
+      },
+      {
+        "steps": [
+          {
+            "args": [
+              5
+            ],
+            "expect": {
+              "return": 9
+            },
+            "kwargs": {},
+            "method": "advance"
+          },
+          {
+            "args": [],
+            "expect": {
+              "return": false
+            },
+            "kwargs": {},
+            "method": "marked"
+          },
+          {
+            "args": [],
+            "expect": {
+              "return": null
+            },
+            "kwargs": {},
+            "method": "mark"
+          },
+          {
+            "args": [],
+            "expect": {
+              "return": 9
+            },
+            "kwargs": {},
+            "method": "reading"
+          }
+        ]
+      },
+      {
+        "steps": [
+          {
+            "args": [
+              5
+            ],
+            "expect": {
+              "return": 9
+            },
+            "kwargs": {},
+            "method": "advance"
+          },
+          {
+            "args": [
+              -3
+            ],
+            "expect": {
+              "return": 6
+            },
+            "kwargs": {},
+            "method": "advance"
+          },
+          {
+            "args": [],
+            "expect": {
+              "return": 6
+            },
+            "kwargs": {},
+            "method": "reading"
+          },
+          {
+            "args": [],
+            "expect": {
+              "return": false
+            },
+            "kwargs": {},
+            "method": "marked"
+          }
+        ]
+      }
+    ],
+    "independent_grade_measurement": {
+      "code": "interface:observed",
+      "rows": [
+        {
+          "id": "history:0:0",
+          "method_position": {
+            "line": 11,
+            "path": "/private/tmp/uroboros-assisted-dial.i4wKoE/local-after.capture/run/semantic_observations_02/dial.py",
+            "qualname": "Dial.reading"
+          },
+          "observed": {
+            "return": 4
+          },
+          "prefix_length": 1,
+          "receiver_change": {
+            "changed": [],
+            "code": "receiver:compared",
+            "comparison": "tagged_sha256",
+            "created": [],
+            "equal": [
+              "position",
+              "tagged"
+            ],
+            "excluded": [
+              "identity_and_alias_topology",
+              "computed_and_external_state"
+            ],
+            "inventory_gaps": [],
+            "omitted_counts": {},
+            "removed": [],
+            "scope": "stored_attributes_builtin_values",
+            "unobserved": []
+          },
+          "scalar_state": {
+            "after": {
+              "position": "1c7e5c8a6d3b635254f35be48bb014258745cd6dd3e80b6e5a378d4921a69db4",
+              "tagged": "2b8dd698b84dc269ebc9d893935fd3c71cd21f8551e4e5e2f577c2a164ade3c5"
+            },
+            "before": {
+              "position": "1c7e5c8a6d3b635254f35be48bb014258745cd6dd3e80b6e5a378d4921a69db4",
+              "tagged": "2b8dd698b84dc269ebc9d893935fd3c71cd21f8551e4e5e2f577c2a164ade3c5"
+            }
+          },
+          "status": "passed",
+          "step": {
+            "args": [],
+            "expect": {
+              "return": 4
+            },
+            "kwargs": {},
+            "method": "reading"
+          }
+        },
+        {
+          "id": "history:0:1",
+          "method_position": {
+            "line": 17,
+            "path": "/private/tmp/uroboros-assisted-dial.i4wKoE/local-after.capture/run/semantic_observations_02/dial.py",
+            "qualname": "Dial.marked"
+          },
+          "observed": {
+            "return": false
+          },
+          "prefix_length": 2,
+          "receiver_change": {
+            "changed": [],
+            "code": "receiver:compared",
+            "comparison": "tagged_sha256",
+            "created": [],
+            "equal": [
+              "position",
+              "tagged"
+            ],
+            "excluded": [
+              "identity_and_alias_topology",
+              "computed_and_external_state"
+            ],
+            "inventory_gaps": [],
+            "omitted_counts": {},
+            "removed": [],
+            "scope": "stored_attributes_builtin_values",
+            "unobserved": []
+          },
+          "scalar_state": {
+            "after": {
+              "position": "1c7e5c8a6d3b635254f35be48bb014258745cd6dd3e80b6e5a378d4921a69db4",
+              "tagged": "2b8dd698b84dc269ebc9d893935fd3c71cd21f8551e4e5e2f577c2a164ade3c5"
+            },
+            "before": {
+              "position": "1c7e5c8a6d3b635254f35be48bb014258745cd6dd3e80b6e5a378d4921a69db4",
+              "tagged": "2b8dd698b84dc269ebc9d893935fd3c71cd21f8551e4e5e2f577c2a164ade3c5"
+            }
+          },
+          "status": "passed",
+          "step": {
+            "args": [],
+            "expect": {
+              "return": false
+            },
+            "kwargs": {},
+            "method": "marked"
+          }
+        },
+        {
+          "id": "history:0:2",
+          "method_position": {
+            "line": 14,
+            "path": "/private/tmp/uroboros-assisted-dial.i4wKoE/local-after.capture/run/semantic_observations_02/dial.py",
+            "qualname": "Dial.mark"
+          },
+          "observed": {
+            "return": null
+          },
+          "prefix_length": 3,
+          "receiver_change": {
+            "changed": [
+              "tagged"
+            ],
+            "code": "receiver:compared",
+            "comparison": "tagged_sha256",
+            "created": [],
+            "equal": [
+              "position"
+            ],
+            "excluded": [
+              "identity_and_alias_topology",
+              "computed_and_external_state"
+            ],
+            "inventory_gaps": [],
+            "omitted_counts": {},
+            "removed": [],
+            "scope": "stored_attributes_builtin_values",
+            "unobserved": []
+          },
+          "scalar_state": {
+            "after": {
+              "position": "1c7e5c8a6d3b635254f35be48bb014258745cd6dd3e80b6e5a378d4921a69db4",
+              "tagged": "be1c539491080cd7eb29608e59dd68e7b74d2f5668195f06d42a91ff4f9da037"
+            },
+            "before": {
+              "position": "1c7e5c8a6d3b635254f35be48bb014258745cd6dd3e80b6e5a378d4921a69db4",
+              "tagged": "2b8dd698b84dc269ebc9d893935fd3c71cd21f8551e4e5e2f577c2a164ade3c5"
+            }
+          },
+          "status": "passed",
+          "step": {
+            "args": [],
+            "expect": {
+              "return": null
+            },
+            "kwargs": {},
+            "method": "mark"
+          }
+        },
+        {
+          "id": "history:0:3",
+          "method_position": {
+            "line": 7,
+            "path": "/private/tmp/uroboros-assisted-dial.i4wKoE/local-after.capture/run/semantic_observations_02/dial.py",
+            "qualname": "Dial.advance"
+          },
+          "observed": {
+            "return": 1
+          },
+          "prefix_length": 4,
+          "receiver_change": {
+            "changed": [
+              "position"
+            ],
+            "code": "receiver:compared",
+            "comparison": "tagged_sha256",
+            "created": [],
+            "equal": [
+              "tagged"
+            ],
+            "excluded": [
+              "identity_and_alias_topology",
+              "computed_and_external_state"
+            ],
+            "inventory_gaps": [],
+            "omitted_counts": {},
+            "removed": [],
+            "scope": "stored_attributes_builtin_values",
+            "unobserved": []
+          },
+          "scalar_state": {
+            "after": {
+              "position": "111d5635642da7b524f56453c993eabc4b50d08552d8d20698a769a6f3dfc255",
+              "tagged": "be1c539491080cd7eb29608e59dd68e7b74d2f5668195f06d42a91ff4f9da037"
+            },
+            "before": {
+              "position": "1c7e5c8a6d3b635254f35be48bb014258745cd6dd3e80b6e5a378d4921a69db4",
+              "tagged": "be1c539491080cd7eb29608e59dd68e7b74d2f5668195f06d42a91ff4f9da037"
+            }
+          },
+          "status": "passed",
+          "step": {
+            "args": [
+              -3
+            ],
+            "expect": {
+              "return": 1
+            },
+            "kwargs": {},
+            "method": "advance"
+          }
+        },
+        {
+          "id": "history:0:4",
+          "method_position": {
+            "line": 17,
+            "path": "/private/tmp/uroboros-assisted-dial.i4wKoE/local-after.capture/run/semantic_observations_02/dial.py",
+            "qualname": "Dial.marked"
+          },
+          "observed": {
+            "return": true
+          },
+          "prefix_length": 5,
+          "receiver_change": {
+            "changed": [],
+            "code": "receiver:compared",
+            "comparison": "tagged_sha256",
+            "created": [],
+            "equal": [
+              "position",
+              "tagged"
+            ],
+            "excluded": [
+              "identity_and_alias_topology",
+              "computed_and_external_state"
+            ],
+            "inventory_gaps": [],
+            "omitted_counts": {},
+            "removed": [],
+            "scope": "stored_attributes_builtin_values",
+            "unobserved": []
+          },
+          "scalar_state": {
+            "after": {
+              "position": "111d5635642da7b524f56453c993eabc4b50d08552d8d20698a769a6f3dfc255",
+              "tagged": "be1c539491080cd7eb29608e59dd68e7b74d2f5668195f06d42a91ff4f9da037"
+            },
+            "before": {
+              "position": "111d5635642da7b524f56453c993eabc4b50d08552d8d20698a769a6f3dfc255",
+              "tagged": "be1c539491080cd7eb29608e59dd68e7b74d2f5668195f06d42a91ff4f9da037"
+            }
+          },
+          "status": "passed",
+          "step": {
+            "args": [],
+            "expect": {
+              "return": true
+            },
+            "kwargs": {},
+            "method": "marked"
+          }
+        },
+        {
+          "id": "history:0:5",
+          "method_position": {
+            "line": 11,
+            "path": "/private/tmp/uroboros-assisted-dial.i4wKoE/local-after.capture/run/semantic_observations_02/dial.py",
+            "qualname": "Dial.reading"
+          },
+          "observed": {
+            "return": 1
+          },
+          "prefix_length": 6,
+          "receiver_change": {
+            "changed": [],
+            "code": "receiver:compared",
+            "comparison": "tagged_sha256",
+            "created": [],
+            "equal": [
+              "position",
+              "tagged"
+            ],
+            "excluded": [
+              "identity_and_alias_topology",
+              "computed_and_external_state"
+            ],
+            "inventory_gaps": [],
+            "omitted_counts": {},
+            "removed": [],
+            "scope": "stored_attributes_builtin_values",
+            "unobserved": []
+          },
+          "scalar_state": {
+            "after": {
+              "position": "111d5635642da7b524f56453c993eabc4b50d08552d8d20698a769a6f3dfc255",
+              "tagged": "be1c539491080cd7eb29608e59dd68e7b74d2f5668195f06d42a91ff4f9da037"
+            },
+            "before": {
+              "position": "111d5635642da7b524f56453c993eabc4b50d08552d8d20698a769a6f3dfc255",
+              "tagged": "be1c539491080cd7eb29608e59dd68e7b74d2f5668195f06d42a91ff4f9da037"
+            }
+          },
+          "status": "passed",
+          "step": {
+            "args": [],
+            "expect": {
+              "return": 1
+            },
+            "kwargs": {},
+            "method": "reading"
+          }
+        },
+        {
+          "id": "history:1:0",
+          "method_position": {
+            "line": 7,
+            "path": "/private/tmp/uroboros-assisted-dial.i4wKoE/local-after.capture/run/semantic_observations_02/dial.py",
+            "qualname": "Dial.advance"
+          },
+          "observed": {
+            "return": 1
+          },
+          "prefix_length": 1,
+          "receiver_change": {
+            "changed": [
+              "position"
+            ],
+            "code": "receiver:compared",
+            "comparison": "tagged_sha256",
+            "created": [],
+            "equal": [
+              "tagged"
+            ],
+            "excluded": [
+              "identity_and_alias_topology",
+              "computed_and_external_state"
+            ],
+            "inventory_gaps": [],
+            "omitted_counts": {},
+            "removed": [],
+            "scope": "stored_attributes_builtin_values",
+            "unobserved": []
+          },
+          "scalar_state": {
+            "after": {
+              "position": "111d5635642da7b524f56453c993eabc4b50d08552d8d20698a769a6f3dfc255",
+              "tagged": "2b8dd698b84dc269ebc9d893935fd3c71cd21f8551e4e5e2f577c2a164ade3c5"
+            },
+            "before": {
+              "position": "1c7e5c8a6d3b635254f35be48bb014258745cd6dd3e80b6e5a378d4921a69db4",
+              "tagged": "2b8dd698b84dc269ebc9d893935fd3c71cd21f8551e4e5e2f577c2a164ade3c5"
+            }
+          },
+          "status": "passed",
+          "step": {
+            "args": [
+              -3
+            ],
+            "expect": {
+              "return": 1
+            },
+            "kwargs": {},
+            "method": "advance"
+          }
+        },
+        {
+          "id": "history:1:1",
+          "method_position": {
+            "line": 17,
+            "path": "/private/tmp/uroboros-assisted-dial.i4wKoE/local-after.capture/run/semantic_observations_02/dial.py",
+            "qualname": "Dial.marked"
+          },
+          "observed": {
+            "return": false
+          },
+          "prefix_length": 2,
+          "receiver_change": {
+            "changed": [],
+            "code": "receiver:compared",
+            "comparison": "tagged_sha256",
+            "created": [],
+            "equal": [
+              "position",
+              "tagged"
+            ],
+            "excluded": [
+              "identity_and_alias_topology",
+              "computed_and_external_state"
+            ],
+            "inventory_gaps": [],
+            "omitted_counts": {},
+            "removed": [],
+            "scope": "stored_attributes_builtin_values",
+            "unobserved": []
+          },
+          "scalar_state": {
+            "after": {
+              "position": "111d5635642da7b524f56453c993eabc4b50d08552d8d20698a769a6f3dfc255",
+              "tagged": "2b8dd698b84dc269ebc9d893935fd3c71cd21f8551e4e5e2f577c2a164ade3c5"
+            },
+            "before": {
+              "position": "111d5635642da7b524f56453c993eabc4b50d08552d8d20698a769a6f3dfc255",
+              "tagged": "2b8dd698b84dc269ebc9d893935fd3c71cd21f8551e4e5e2f577c2a164ade3c5"
+            }
+          },
+          "status": "passed",
+          "step": {
+            "args": [],
+            "expect": {
+              "return": false
+            },
+            "kwargs": {},
+            "method": "marked"
+          }
+        },
+        {
+          "id": "history:1:2",
+          "method_position": {
+            "line": 14,
+            "path": "/private/tmp/uroboros-assisted-dial.i4wKoE/local-after.capture/run/semantic_observations_02/dial.py",
+            "qualname": "Dial.mark"
+          },
+          "observed": {
+            "return": null
+          },
+          "prefix_length": 3,
+          "receiver_change": {
+            "changed": [
+              "tagged"
+            ],
+            "code": "receiver:compared",
+            "comparison": "tagged_sha256",
+            "created": [],
+            "equal": [
+              "position"
+            ],
+            "excluded": [
+              "identity_and_alias_topology",
+              "computed_and_external_state"
+            ],
+            "inventory_gaps": [],
+            "omitted_counts": {},
+            "removed": [],
+            "scope": "stored_attributes_builtin_values",
+            "unobserved": []
+          },
+          "scalar_state": {
+            "after": {
+              "position": "111d5635642da7b524f56453c993eabc4b50d08552d8d20698a769a6f3dfc255",
+              "tagged": "be1c539491080cd7eb29608e59dd68e7b74d2f5668195f06d42a91ff4f9da037"
+            },
+            "before": {
+              "position": "111d5635642da7b524f56453c993eabc4b50d08552d8d20698a769a6f3dfc255",
+              "tagged": "2b8dd698b84dc269ebc9d893935fd3c71cd21f8551e4e5e2f577c2a164ade3c5"
+            }
+          },
+          "status": "passed",
+          "step": {
+            "args": [],
+            "expect": {
+              "return": null
+            },
+            "kwargs": {},
+            "method": "mark"
+          }
+        },
+        {
+          "id": "history:1:3",
+          "method_position": {
+            "line": 11,
+            "path": "/private/tmp/uroboros-assisted-dial.i4wKoE/local-after.capture/run/semantic_observations_02/dial.py",
+            "qualname": "Dial.reading"
+          },
+          "observed": {
+            "return": 1
+          },
+          "prefix_length": 4,
+          "receiver_change": {
+            "changed": [],
+            "code": "receiver:compared",
+            "comparison": "tagged_sha256",
+            "created": [],
+            "equal": [
+              "position",
+              "tagged"
+            ],
+            "excluded": [
+              "identity_and_alias_topology",
+              "computed_and_external_state"
+            ],
+            "inventory_gaps": [],
+            "omitted_counts": {},
+            "removed": [],
+            "scope": "stored_attributes_builtin_values",
+            "unobserved": []
+          },
+          "scalar_state": {
+            "after": {
+              "position": "111d5635642da7b524f56453c993eabc4b50d08552d8d20698a769a6f3dfc255",
+              "tagged": "be1c539491080cd7eb29608e59dd68e7b74d2f5668195f06d42a91ff4f9da037"
+            },
+            "before": {
+              "position": "111d5635642da7b524f56453c993eabc4b50d08552d8d20698a769a6f3dfc255",
+              "tagged": "be1c539491080cd7eb29608e59dd68e7b74d2f5668195f06d42a91ff4f9da037"
+            }
+          },
+          "status": "passed",
+          "step": {
+            "args": [],
+            "expect": {
+              "return": 1
+            },
+            "kwargs": {},
+            "method": "reading"
+          }
+        },
+        {
+          "id": "history:2:0",
+          "method_position": {
+            "line": 11,
+            "path": "/private/tmp/uroboros-assisted-dial.i4wKoE/local-after.capture/run/semantic_observations_02/dial.py",
+            "qualname": "Dial.reading"
+          },
+          "observed": {
+            "return": 4
+          },
+          "prefix_length": 1,
+          "receiver_change": {
+            "changed": [],
+            "code": "receiver:compared",
+            "comparison": "tagged_sha256",
+            "created": [],
+            "equal": [
+              "position",
+              "tagged"
+            ],
+            "excluded": [
+              "identity_and_alias_topology",
+              "computed_and_external_state"
+            ],
+            "inventory_gaps": [],
+            "omitted_counts": {},
+            "removed": [],
+            "scope": "stored_attributes_builtin_values",
+            "unobserved": []
+          },
+          "scalar_state": {
+            "after": {
+              "position": "1c7e5c8a6d3b635254f35be48bb014258745cd6dd3e80b6e5a378d4921a69db4",
+              "tagged": "2b8dd698b84dc269ebc9d893935fd3c71cd21f8551e4e5e2f577c2a164ade3c5"
+            },
+            "before": {
+              "position": "1c7e5c8a6d3b635254f35be48bb014258745cd6dd3e80b6e5a378d4921a69db4",
+              "tagged": "2b8dd698b84dc269ebc9d893935fd3c71cd21f8551e4e5e2f577c2a164ade3c5"
+            }
+          },
+          "status": "passed",
+          "step": {
+            "args": [],
+            "expect": {
+              "return": 4
+            },
+            "kwargs": {},
+            "method": "reading"
+          }
+        },
+        {
+          "id": "history:2:1",
+          "method_position": {
+            "line": 17,
+            "path": "/private/tmp/uroboros-assisted-dial.i4wKoE/local-after.capture/run/semantic_observations_02/dial.py",
+            "qualname": "Dial.marked"
+          },
+          "observed": {
+            "return": false
+          },
+          "prefix_length": 2,
+          "receiver_change": {
+            "changed": [],
+            "code": "receiver:compared",
+            "comparison": "tagged_sha256",
+            "created": [],
+            "equal": [
+              "position",
+              "tagged"
+            ],
+            "excluded": [
+              "identity_and_alias_topology",
+              "computed_and_external_state"
+            ],
+            "inventory_gaps": [],
+            "omitted_counts": {},
+            "removed": [],
+            "scope": "stored_attributes_builtin_values",
+            "unobserved": []
+          },
+          "scalar_state": {
+            "after": {
+              "position": "1c7e5c8a6d3b635254f35be48bb014258745cd6dd3e80b6e5a378d4921a69db4",
+              "tagged": "2b8dd698b84dc269ebc9d893935fd3c71cd21f8551e4e5e2f577c2a164ade3c5"
+            },
+            "before": {
+              "position": "1c7e5c8a6d3b635254f35be48bb014258745cd6dd3e80b6e5a378d4921a69db4",
+              "tagged": "2b8dd698b84dc269ebc9d893935fd3c71cd21f8551e4e5e2f577c2a164ade3c5"
+            }
+          },
+          "status": "passed",
+          "step": {
+            "args": [],
+            "expect": {
+              "return": false
+            },
+            "kwargs": {},
+            "method": "marked"
+          }
+        },
+        {
+          "id": "history:2:2",
+          "method_position": {
+            "line": 14,
+            "path": "/private/tmp/uroboros-assisted-dial.i4wKoE/local-after.capture/run/semantic_observations_02/dial.py",
+            "qualname": "Dial.mark"
+          },
+          "observed": {
+            "return": null
+          },
+          "prefix_length": 3,
+          "receiver_change": {
+            "changed": [
+              "tagged"
+            ],
+            "code": "receiver:compared",
+            "comparison": "tagged_sha256",
+            "created": [],
+            "equal": [
+              "position"
+            ],
+            "excluded": [
+              "identity_and_alias_topology",
+              "computed_and_external_state"
+            ],
+            "inventory_gaps": [],
+            "omitted_counts": {},
+            "removed": [],
+            "scope": "stored_attributes_builtin_values",
+            "unobserved": []
+          },
+          "scalar_state": {
+            "after": {
+              "position": "1c7e5c8a6d3b635254f35be48bb014258745cd6dd3e80b6e5a378d4921a69db4",
+              "tagged": "be1c539491080cd7eb29608e59dd68e7b74d2f5668195f06d42a91ff4f9da037"
+            },
+            "before": {
+              "position": "1c7e5c8a6d3b635254f35be48bb014258745cd6dd3e80b6e5a378d4921a69db4",
+              "tagged": "2b8dd698b84dc269ebc9d893935fd3c71cd21f8551e4e5e2f577c2a164ade3c5"
+            }
+          },
+          "status": "passed",
+          "step": {
+            "args": [],
+            "expect": {
+              "return": null
+            },
+            "kwargs": {},
+            "method": "mark"
+          }
+        },
+        {
+          "id": "history:2:3",
+          "method_position": {
+            "line": 7,
+            "path": "/private/tmp/uroboros-assisted-dial.i4wKoE/local-after.capture/run/semantic_observations_02/dial.py",
+            "qualname": "Dial.advance"
+          },
+          "observed": {
+            "return": 9
+          },
+          "prefix_length": 4,
+          "receiver_change": {
+            "changed": [
+              "position"
+            ],
+            "code": "receiver:compared",
+            "comparison": "tagged_sha256",
+            "created": [],
+            "equal": [
+              "tagged"
+            ],
+            "excluded": [
+              "identity_and_alias_topology",
+              "computed_and_external_state"
+            ],
+            "inventory_gaps": [],
+            "omitted_counts": {},
+            "removed": [],
+            "scope": "stored_attributes_builtin_values",
+            "unobserved": []
+          },
+          "scalar_state": {
+            "after": {
+              "position": "d22d60e4fe64e5f66b7b428842de9555256b14544febd02feee82423ceeebacb",
+              "tagged": "be1c539491080cd7eb29608e59dd68e7b74d2f5668195f06d42a91ff4f9da037"
+            },
+            "before": {
+              "position": "1c7e5c8a6d3b635254f35be48bb014258745cd6dd3e80b6e5a378d4921a69db4",
+              "tagged": "be1c539491080cd7eb29608e59dd68e7b74d2f5668195f06d42a91ff4f9da037"
+            }
+          },
+          "status": "passed",
+          "step": {
+            "args": [
+              5
+            ],
+            "expect": {
+              "return": 9
+            },
+            "kwargs": {},
+            "method": "advance"
+          }
+        },
+        {
+          "id": "history:2:4",
+          "method_position": {
+            "line": 17,
+            "path": "/private/tmp/uroboros-assisted-dial.i4wKoE/local-after.capture/run/semantic_observations_02/dial.py",
+            "qualname": "Dial.marked"
+          },
+          "observed": {
+            "return": true
+          },
+          "prefix_length": 5,
+          "receiver_change": {
+            "changed": [],
+            "code": "receiver:compared",
+            "comparison": "tagged_sha256",
+            "created": [],
+            "equal": [
+              "position",
+              "tagged"
+            ],
+            "excluded": [
+              "identity_and_alias_topology",
+              "computed_and_external_state"
+            ],
+            "inventory_gaps": [],
+            "omitted_counts": {},
+            "removed": [],
+            "scope": "stored_attributes_builtin_values",
+            "unobserved": []
+          },
+          "scalar_state": {
+            "after": {
+              "position": "d22d60e4fe64e5f66b7b428842de9555256b14544febd02feee82423ceeebacb",
+              "tagged": "be1c539491080cd7eb29608e59dd68e7b74d2f5668195f06d42a91ff4f9da037"
+            },
+            "before": {
+              "position": "d22d60e4fe64e5f66b7b428842de9555256b14544febd02feee82423ceeebacb",
+              "tagged": "be1c539491080cd7eb29608e59dd68e7b74d2f5668195f06d42a91ff4f9da037"
+            }
+          },
+          "status": "passed",
+          "step": {
+            "args": [],
+            "expect": {
+              "return": true
+            },
+            "kwargs": {},
+            "method": "marked"
+          }
+        },
+        {
+          "id": "history:2:5",
+          "method_position": {
+            "line": 11,
+            "path": "/private/tmp/uroboros-assisted-dial.i4wKoE/local-after.capture/run/semantic_observations_02/dial.py",
+            "qualname": "Dial.reading"
+          },
+          "observed": {
+            "return": 9
+          },
+          "prefix_length": 6,
+          "receiver_change": {
+            "changed": [],
+            "code": "receiver:compared",
+            "comparison": "tagged_sha256",
+            "created": [],
+            "equal": [
+              "position",
+              "tagged"
+            ],
+            "excluded": [
+              "identity_and_alias_topology",
+              "computed_and_external_state"
+            ],
+            "inventory_gaps": [],
+            "omitted_counts": {},
+            "removed": [],
+            "scope": "stored_attributes_builtin_values",
+            "unobserved": []
+          },
+          "scalar_state": {
+            "after": {
+              "position": "d22d60e4fe64e5f66b7b428842de9555256b14544febd02feee82423ceeebacb",
+              "tagged": "be1c539491080cd7eb29608e59dd68e7b74d2f5668195f06d42a91ff4f9da037"
+            },
+            "before": {
+              "position": "d22d60e4fe64e5f66b7b428842de9555256b14544febd02feee82423ceeebacb",
+              "tagged": "be1c539491080cd7eb29608e59dd68e7b74d2f5668195f06d42a91ff4f9da037"
+            }
+          },
+          "status": "passed",
+          "step": {
+            "args": [],
+            "expect": {
+              "return": 9
+            },
+            "kwargs": {},
+            "method": "reading"
+          }
+        },
+        {
+          "id": "history:3:0",
+          "method_position": {
+            "line": 7,
+            "path": "/private/tmp/uroboros-assisted-dial.i4wKoE/local-after.capture/run/semantic_observations_02/dial.py",
+            "qualname": "Dial.advance"
+          },
+          "observed": {
+            "return": 9
+          },
+          "prefix_length": 1,
+          "receiver_change": {
+            "changed": [
+              "position"
+            ],
+            "code": "receiver:compared",
+            "comparison": "tagged_sha256",
+            "created": [],
+            "equal": [
+              "tagged"
+            ],
+            "excluded": [
+              "identity_and_alias_topology",
+              "computed_and_external_state"
+            ],
+            "inventory_gaps": [],
+            "omitted_counts": {},
+            "removed": [],
+            "scope": "stored_attributes_builtin_values",
+            "unobserved": []
+          },
+          "scalar_state": {
+            "after": {
+              "position": "d22d60e4fe64e5f66b7b428842de9555256b14544febd02feee82423ceeebacb",
+              "tagged": "2b8dd698b84dc269ebc9d893935fd3c71cd21f8551e4e5e2f577c2a164ade3c5"
+            },
+            "before": {
+              "position": "1c7e5c8a6d3b635254f35be48bb014258745cd6dd3e80b6e5a378d4921a69db4",
+              "tagged": "2b8dd698b84dc269ebc9d893935fd3c71cd21f8551e4e5e2f577c2a164ade3c5"
+            }
+          },
+          "status": "passed",
+          "step": {
+            "args": [
+              5
+            ],
+            "expect": {
+              "return": 9
+            },
+            "kwargs": {},
+            "method": "advance"
+          }
+        },
+        {
+          "id": "history:3:1",
+          "method_position": {
+            "line": 17,
+            "path": "/private/tmp/uroboros-assisted-dial.i4wKoE/local-after.capture/run/semantic_observations_02/dial.py",
+            "qualname": "Dial.marked"
+          },
+          "observed": {
+            "return": false
+          },
+          "prefix_length": 2,
+          "receiver_change": {
+            "changed": [],
+            "code": "receiver:compared",
+            "comparison": "tagged_sha256",
+            "created": [],
+            "equal": [
+              "position",
+              "tagged"
+            ],
+            "excluded": [
+              "identity_and_alias_topology",
+              "computed_and_external_state"
+            ],
+            "inventory_gaps": [],
+            "omitted_counts": {},
+            "removed": [],
+            "scope": "stored_attributes_builtin_values",
+            "unobserved": []
+          },
+          "scalar_state": {
+            "after": {
+              "position": "d22d60e4fe64e5f66b7b428842de9555256b14544febd02feee82423ceeebacb",
+              "tagged": "2b8dd698b84dc269ebc9d893935fd3c71cd21f8551e4e5e2f577c2a164ade3c5"
+            },
+            "before": {
+              "position": "d22d60e4fe64e5f66b7b428842de9555256b14544febd02feee82423ceeebacb",
+              "tagged": "2b8dd698b84dc269ebc9d893935fd3c71cd21f8551e4e5e2f577c2a164ade3c5"
+            }
+          },
+          "status": "passed",
+          "step": {
+            "args": [],
+            "expect": {
+              "return": false
+            },
+            "kwargs": {},
+            "method": "marked"
+          }
+        },
+        {
+          "id": "history:3:2",
+          "method_position": {
+            "line": 14,
+            "path": "/private/tmp/uroboros-assisted-dial.i4wKoE/local-after.capture/run/semantic_observations_02/dial.py",
+            "qualname": "Dial.mark"
+          },
+          "observed": {
+            "return": null
+          },
+          "prefix_length": 3,
+          "receiver_change": {
+            "changed": [
+              "tagged"
+            ],
+            "code": "receiver:compared",
+            "comparison": "tagged_sha256",
+            "created": [],
+            "equal": [
+              "position"
+            ],
+            "excluded": [
+              "identity_and_alias_topology",
+              "computed_and_external_state"
+            ],
+            "inventory_gaps": [],
+            "omitted_counts": {},
+            "removed": [],
+            "scope": "stored_attributes_builtin_values",
+            "unobserved": []
+          },
+          "scalar_state": {
+            "after": {
+              "position": "d22d60e4fe64e5f66b7b428842de9555256b14544febd02feee82423ceeebacb",
+              "tagged": "be1c539491080cd7eb29608e59dd68e7b74d2f5668195f06d42a91ff4f9da037"
+            },
+            "before": {
+              "position": "d22d60e4fe64e5f66b7b428842de9555256b14544febd02feee82423ceeebacb",
+              "tagged": "2b8dd698b84dc269ebc9d893935fd3c71cd21f8551e4e5e2f577c2a164ade3c5"
+            }
+          },
+          "status": "passed",
+          "step": {
+            "args": [],
+            "expect": {
+              "return": null
+            },
+            "kwargs": {},
+            "method": "mark"
+          }
+        },
+        {
+          "id": "history:3:3",
+          "method_position": {
+            "line": 11,
+            "path": "/private/tmp/uroboros-assisted-dial.i4wKoE/local-after.capture/run/semantic_observations_02/dial.py",
+            "qualname": "Dial.reading"
+          },
+          "observed": {
+            "return": 9
+          },
+          "prefix_length": 4,
+          "receiver_change": {
+            "changed": [],
+            "code": "receiver:compared",
+            "comparison": "tagged_sha256",
+            "created": [],
+            "equal": [
+              "position",
+              "tagged"
+            ],
+            "excluded": [
+              "identity_and_alias_topology",
+              "computed_and_external_state"
+            ],
+            "inventory_gaps": [],
+            "omitted_counts": {},
+            "removed": [],
+            "scope": "stored_attributes_builtin_values",
+            "unobserved": []
+          },
+          "scalar_state": {
+            "after": {
+              "position": "d22d60e4fe64e5f66b7b428842de9555256b14544febd02feee82423ceeebacb",
+              "tagged": "be1c539491080cd7eb29608e59dd68e7b74d2f5668195f06d42a91ff4f9da037"
+            },
+            "before": {
+              "position": "d22d60e4fe64e5f66b7b428842de9555256b14544febd02feee82423ceeebacb",
+              "tagged": "be1c539491080cd7eb29608e59dd68e7b74d2f5668195f06d42a91ff4f9da037"
+            }
+          },
+          "status": "passed",
+          "step": {
+            "args": [],
+            "expect": {
+              "return": 9
+            },
+            "kwargs": {},
+            "method": "reading"
+          }
+        },
+        {
+          "id": "history:4:0",
+          "method_position": {
+            "line": 7,
+            "path": "/private/tmp/uroboros-assisted-dial.i4wKoE/local-after.capture/run/semantic_observations_02/dial.py",
+            "qualname": "Dial.advance"
+          },
+          "observed": {
+            "return": 9
+          },
+          "prefix_length": 1,
+          "receiver_change": {
+            "changed": [
+              "position"
+            ],
+            "code": "receiver:compared",
+            "comparison": "tagged_sha256",
+            "created": [],
+            "equal": [
+              "tagged"
+            ],
+            "excluded": [
+              "identity_and_alias_topology",
+              "computed_and_external_state"
+            ],
+            "inventory_gaps": [],
+            "omitted_counts": {},
+            "removed": [],
+            "scope": "stored_attributes_builtin_values",
+            "unobserved": []
+          },
+          "scalar_state": {
+            "after": {
+              "position": "d22d60e4fe64e5f66b7b428842de9555256b14544febd02feee82423ceeebacb",
+              "tagged": "2b8dd698b84dc269ebc9d893935fd3c71cd21f8551e4e5e2f577c2a164ade3c5"
+            },
+            "before": {
+              "position": "1c7e5c8a6d3b635254f35be48bb014258745cd6dd3e80b6e5a378d4921a69db4",
+              "tagged": "2b8dd698b84dc269ebc9d893935fd3c71cd21f8551e4e5e2f577c2a164ade3c5"
+            }
+          },
+          "status": "passed",
+          "step": {
+            "args": [
+              5
+            ],
+            "expect": {
+              "return": 9
+            },
+            "kwargs": {},
+            "method": "advance"
+          }
+        },
+        {
+          "id": "history:4:1",
+          "method_position": {
+            "line": 7,
+            "path": "/private/tmp/uroboros-assisted-dial.i4wKoE/local-after.capture/run/semantic_observations_02/dial.py",
+            "qualname": "Dial.advance"
+          },
+          "observed": {
+            "return": 6
+          },
+          "prefix_length": 2,
+          "receiver_change": {
+            "changed": [
+              "position"
+            ],
+            "code": "receiver:compared",
+            "comparison": "tagged_sha256",
+            "created": [],
+            "equal": [
+              "tagged"
+            ],
+            "excluded": [
+              "identity_and_alias_topology",
+              "computed_and_external_state"
+            ],
+            "inventory_gaps": [],
+            "omitted_counts": {},
+            "removed": [],
+            "scope": "stored_attributes_builtin_values",
+            "unobserved": []
+          },
+          "scalar_state": {
+            "after": {
+              "position": "147575cc569d8e4d026af5d6b171342b5c6966d419cde7b9c3c5b9a80b10f581",
+              "tagged": "2b8dd698b84dc269ebc9d893935fd3c71cd21f8551e4e5e2f577c2a164ade3c5"
+            },
+            "before": {
+              "position": "d22d60e4fe64e5f66b7b428842de9555256b14544febd02feee82423ceeebacb",
+              "tagged": "2b8dd698b84dc269ebc9d893935fd3c71cd21f8551e4e5e2f577c2a164ade3c5"
+            }
+          },
+          "status": "passed",
+          "step": {
+            "args": [
+              -3
+            ],
+            "expect": {
+              "return": 6
+            },
+            "kwargs": {},
+            "method": "advance"
+          }
+        },
+        {
+          "id": "history:4:2",
+          "method_position": {
+            "line": 11,
+            "path": "/private/tmp/uroboros-assisted-dial.i4wKoE/local-after.capture/run/semantic_observations_02/dial.py",
+            "qualname": "Dial.reading"
+          },
+          "observed": {
+            "return": 6
+          },
+          "prefix_length": 3,
+          "receiver_change": {
+            "changed": [],
+            "code": "receiver:compared",
+            "comparison": "tagged_sha256",
+            "created": [],
+            "equal": [
+              "position",
+              "tagged"
+            ],
+            "excluded": [
+              "identity_and_alias_topology",
+              "computed_and_external_state"
+            ],
+            "inventory_gaps": [],
+            "omitted_counts": {},
+            "removed": [],
+            "scope": "stored_attributes_builtin_values",
+            "unobserved": []
+          },
+          "scalar_state": {
+            "after": {
+              "position": "147575cc569d8e4d026af5d6b171342b5c6966d419cde7b9c3c5b9a80b10f581",
+              "tagged": "2b8dd698b84dc269ebc9d893935fd3c71cd21f8551e4e5e2f577c2a164ade3c5"
+            },
+            "before": {
+              "position": "147575cc569d8e4d026af5d6b171342b5c6966d419cde7b9c3c5b9a80b10f581",
+              "tagged": "2b8dd698b84dc269ebc9d893935fd3c71cd21f8551e4e5e2f577c2a164ade3c5"
+            }
+          },
+          "status": "passed",
+          "step": {
+            "args": [],
+            "expect": {
+              "return": 6
+            },
+            "kwargs": {},
+            "method": "reading"
+          }
+        },
+        {
+          "id": "history:4:3",
+          "method_position": {
+            "line": 17,
+            "path": "/private/tmp/uroboros-assisted-dial.i4wKoE/local-after.capture/run/semantic_observations_02/dial.py",
+            "qualname": "Dial.marked"
+          },
+          "observed": {
+            "return": false
+          },
+          "prefix_length": 4,
+          "receiver_change": {
+            "changed": [],
+            "code": "receiver:compared",
+            "comparison": "tagged_sha256",
+            "created": [],
+            "equal": [
+              "position",
+              "tagged"
+            ],
+            "excluded": [
+              "identity_and_alias_topology",
+              "computed_and_external_state"
+            ],
+            "inventory_gaps": [],
+            "omitted_counts": {},
+            "removed": [],
+            "scope": "stored_attributes_builtin_values",
+            "unobserved": []
+          },
+          "scalar_state": {
+            "after": {
+              "position": "147575cc569d8e4d026af5d6b171342b5c6966d419cde7b9c3c5b9a80b10f581",
+              "tagged": "2b8dd698b84dc269ebc9d893935fd3c71cd21f8551e4e5e2f577c2a164ade3c5"
+            },
+            "before": {
+              "position": "147575cc569d8e4d026af5d6b171342b5c6966d419cde7b9c3c5b9a80b10f581",
+              "tagged": "2b8dd698b84dc269ebc9d893935fd3c71cd21f8551e4e5e2f577c2a164ade3c5"
+            }
+          },
+          "status": "passed",
+          "step": {
+            "args": [],
+            "expect": {
+              "return": false
+            },
+            "kwargs": {},
+            "method": "marked"
+          }
+        }
+      ],
+      "test_inventory": []
+    },
+    "outcome": "checked_histories",
+    "verified_v3": "uroboros-run-record-v3"
+  },
+  "before": {
+    "capture_exit": 1,
+    "independent_grade_histories": [
+      {
+        "steps": [
+          {
+            "args": [],
+            "expect": {
+              "return": 4
+            },
+            "kwargs": {},
+            "method": "reading"
+          },
+          {
+            "args": [],
+            "expect": {
+              "return": false
+            },
+            "kwargs": {},
+            "method": "marked"
+          },
+          {
+            "args": [],
+            "expect": {
+              "return": null
+            },
+            "kwargs": {},
+            "method": "mark"
+          },
+          {
+            "args": [
+              -3
+            ],
+            "expect": {
+              "return": 4
+            },
+            "kwargs": {},
+            "method": "advance"
+          },
+          {
+            "args": [],
+            "expect": {
+              "return": true
+            },
+            "kwargs": {},
+            "method": "marked"
+          },
+          {
+            "args": [],
+            "expect": {
+              "return": 1
+            },
+            "kwargs": {},
+            "method": "reading"
+          }
+        ]
+      },
+      {
+        "steps": [
+          {
+            "args": [
+              -3
+            ],
+            "expect": {
+              "return": 4
+            },
+            "kwargs": {},
+            "method": "advance"
+          },
+          {
+            "args": [],
+            "expect": {
+              "return": false
+            },
+            "kwargs": {},
+            "method": "marked"
+          },
+          {
+            "args": [],
+            "expect": {
+              "return": null
+            },
+            "kwargs": {},
+            "method": "mark"
+          },
+          {
+            "args": [],
+            "expect": {
+              "return": 1
+            },
+            "kwargs": {},
+            "method": "reading"
+          }
+        ]
+      },
+      {
+        "steps": [
+          {
+            "args": [],
+            "expect": {
+              "return": 4
+            },
+            "kwargs": {},
+            "method": "reading"
+          },
+          {
+            "args": [],
+            "expect": {
+              "return": false
+            },
+            "kwargs": {},
+            "method": "marked"
+          },
+          {
+            "args": [],
+            "expect": {
+              "return": null
+            },
+            "kwargs": {},
+            "method": "mark"
+          },
+          {
+            "args": [
+              5
+            ],
+            "expect": {
+              "return": 4
+            },
+            "kwargs": {},
+            "method": "advance"
+          },
+          {
+            "args": [],
+            "expect": {
+              "return": true
+            },
+            "kwargs": {},
+            "method": "marked"
+          },
+          {
+            "args": [],
+            "expect": {
+              "return": 9
+            },
+            "kwargs": {},
+            "method": "reading"
+          }
+        ]
+      },
+      {
+        "steps": [
+          {
+            "args": [
+              5
+            ],
+            "expect": {
+              "return": 4
+            },
+            "kwargs": {},
+            "method": "advance"
+          },
+          {
+            "args": [],
+            "expect": {
+              "return": false
+            },
+            "kwargs": {},
+            "method": "marked"
+          },
+          {
+            "args": [],
+            "expect": {
+              "return": null
+            },
+            "kwargs": {},
+            "method": "mark"
+          },
+          {
+            "args": [],
+            "expect": {
+              "return": 9
+            },
+            "kwargs": {},
+            "method": "reading"
+          }
+        ]
+      },
+      {
+        "steps": [
+          {
+            "args": [
+              5
+            ],
+            "expect": {
+              "return": 4
+            },
+            "kwargs": {},
+            "method": "advance"
+          },
+          {
+            "args": [
+              -3
+            ],
+            "expect": {
+              "return": 9
+            },
+            "kwargs": {},
+            "method": "advance"
+          },
+          {
+            "args": [],
+            "expect": {
+              "return": 6
+            },
+            "kwargs": {},
+            "method": "reading"
+          },
+          {
+            "args": [],
+            "expect": {
+              "return": false
+            },
+            "kwargs": {},
+            "method": "marked"
+          }
+        ]
+      }
+    ],
+    "independent_grade_measurement": {
+      "code": "interface:observed",
+      "rows": [
+        {
+          "id": "history:0:0",
+          "method_position": {
+            "line": 11,
+            "path": "/private/tmp/uroboros-assisted-dial.i4wKoE/local-before/raw/run/attempt_01/candidate/dial.py",
+            "qualname": "Dial.reading"
+          },
+          "observed": {
+            "return": 4
+          },
+          "prefix_length": 1,
+          "receiver_change": {
+            "changed": [],
+            "code": "receiver:compared",
+            "comparison": "tagged_sha256",
+            "created": [],
+            "equal": [
+              "position",
+              "tagged"
+            ],
+            "excluded": [
+              "identity_and_alias_topology",
+              "computed_and_external_state"
+            ],
+            "inventory_gaps": [],
+            "omitted_counts": {},
+            "removed": [],
+            "scope": "stored_attributes_builtin_values",
+            "unobserved": []
+          },
+          "scalar_state": {
+            "after": {
+              "position": "1c7e5c8a6d3b635254f35be48bb014258745cd6dd3e80b6e5a378d4921a69db4",
+              "tagged": "2b8dd698b84dc269ebc9d893935fd3c71cd21f8551e4e5e2f577c2a164ade3c5"
+            },
+            "before": {
+              "position": "1c7e5c8a6d3b635254f35be48bb014258745cd6dd3e80b6e5a378d4921a69db4",
+              "tagged": "2b8dd698b84dc269ebc9d893935fd3c71cd21f8551e4e5e2f577c2a164ade3c5"
+            }
+          },
+          "status": "passed",
+          "step": {
+            "args": [],
+            "expect": {
+              "return": 4
+            },
+            "kwargs": {},
+            "method": "reading"
+          }
+        },
+        {
+          "id": "history:0:1",
+          "method_position": {
+            "line": 17,
+            "path": "/private/tmp/uroboros-assisted-dial.i4wKoE/local-before/raw/run/attempt_01/candidate/dial.py",
+            "qualname": "Dial.marked"
+          },
+          "observed": {
+            "return": false
+          },
+          "prefix_length": 2,
+          "receiver_change": {
+            "changed": [],
+            "code": "receiver:compared",
+            "comparison": "tagged_sha256",
+            "created": [],
+            "equal": [
+              "position",
+              "tagged"
+            ],
+            "excluded": [
+              "identity_and_alias_topology",
+              "computed_and_external_state"
+            ],
+            "inventory_gaps": [],
+            "omitted_counts": {},
+            "removed": [],
+            "scope": "stored_attributes_builtin_values",
+            "unobserved": []
+          },
+          "scalar_state": {
+            "after": {
+              "position": "1c7e5c8a6d3b635254f35be48bb014258745cd6dd3e80b6e5a378d4921a69db4",
+              "tagged": "2b8dd698b84dc269ebc9d893935fd3c71cd21f8551e4e5e2f577c2a164ade3c5"
+            },
+            "before": {
+              "position": "1c7e5c8a6d3b635254f35be48bb014258745cd6dd3e80b6e5a378d4921a69db4",
+              "tagged": "2b8dd698b84dc269ebc9d893935fd3c71cd21f8551e4e5e2f577c2a164ade3c5"
+            }
+          },
+          "status": "passed",
+          "step": {
+            "args": [],
+            "expect": {
+              "return": false
+            },
+            "kwargs": {},
+            "method": "marked"
+          }
+        },
+        {
+          "id": "history:0:2",
+          "method_position": {
+            "line": 14,
+            "path": "/private/tmp/uroboros-assisted-dial.i4wKoE/local-before/raw/run/attempt_01/candidate/dial.py",
+            "qualname": "Dial.mark"
+          },
+          "observed": {
+            "return": null
+          },
+          "prefix_length": 3,
+          "receiver_change": {
+            "changed": [
+              "tagged"
+            ],
+            "code": "receiver:compared",
+            "comparison": "tagged_sha256",
+            "created": [],
+            "equal": [
+              "position"
+            ],
+            "excluded": [
+              "identity_and_alias_topology",
+              "computed_and_external_state"
+            ],
+            "inventory_gaps": [],
+            "omitted_counts": {},
+            "removed": [],
+            "scope": "stored_attributes_builtin_values",
+            "unobserved": []
+          },
+          "scalar_state": {
+            "after": {
+              "position": "1c7e5c8a6d3b635254f35be48bb014258745cd6dd3e80b6e5a378d4921a69db4",
+              "tagged": "be1c539491080cd7eb29608e59dd68e7b74d2f5668195f06d42a91ff4f9da037"
+            },
+            "before": {
+              "position": "1c7e5c8a6d3b635254f35be48bb014258745cd6dd3e80b6e5a378d4921a69db4",
+              "tagged": "2b8dd698b84dc269ebc9d893935fd3c71cd21f8551e4e5e2f577c2a164ade3c5"
+            }
+          },
+          "status": "passed",
+          "step": {
+            "args": [],
+            "expect": {
+              "return": null
+            },
+            "kwargs": {},
+            "method": "mark"
+          }
+        },
+        {
+          "id": "history:0:3",
+          "method_position": {
+            "line": 7,
+            "path": "/private/tmp/uroboros-assisted-dial.i4wKoE/local-before/raw/run/attempt_01/candidate/dial.py",
+            "qualname": "Dial.advance"
+          },
+          "observed": {
+            "return": 1
+          },
+          "prefix_length": 4,
+          "receiver_change": {
+            "changed": [
+              "position"
+            ],
+            "code": "receiver:compared",
+            "comparison": "tagged_sha256",
+            "created": [],
+            "equal": [
+              "tagged"
+            ],
+            "excluded": [
+              "identity_and_alias_topology",
+              "computed_and_external_state"
+            ],
+            "inventory_gaps": [],
+            "omitted_counts": {},
+            "removed": [],
+            "scope": "stored_attributes_builtin_values",
+            "unobserved": []
+          },
+          "scalar_state": {
+            "after": {
+              "position": "111d5635642da7b524f56453c993eabc4b50d08552d8d20698a769a6f3dfc255",
+              "tagged": "be1c539491080cd7eb29608e59dd68e7b74d2f5668195f06d42a91ff4f9da037"
+            },
+            "before": {
+              "position": "1c7e5c8a6d3b635254f35be48bb014258745cd6dd3e80b6e5a378d4921a69db4",
+              "tagged": "be1c539491080cd7eb29608e59dd68e7b74d2f5668195f06d42a91ff4f9da037"
+            }
+          },
+          "status": "contradicted",
+          "step": {
+            "args": [
+              -3
+            ],
+            "expect": {
+              "return": 4
+            },
+            "kwargs": {},
+            "method": "advance"
+          }
+        },
+        {
+          "id": "history:0:4",
+          "method_position": {
+            "line": 17,
+            "path": "/private/tmp/uroboros-assisted-dial.i4wKoE/local-before/raw/run/attempt_01/candidate/dial.py",
+            "qualname": "Dial.marked"
+          },
+          "observed": {
+            "return": true
+          },
+          "prefix_length": 5,
+          "receiver_change": {
+            "changed": [],
+            "code": "receiver:compared",
+            "comparison": "tagged_sha256",
+            "created": [],
+            "equal": [
+              "position",
+              "tagged"
+            ],
+            "excluded": [
+              "identity_and_alias_topology",
+              "computed_and_external_state"
+            ],
+            "inventory_gaps": [],
+            "omitted_counts": {},
+            "removed": [],
+            "scope": "stored_attributes_builtin_values",
+            "unobserved": []
+          },
+          "scalar_state": {
+            "after": {
+              "position": "111d5635642da7b524f56453c993eabc4b50d08552d8d20698a769a6f3dfc255",
+              "tagged": "be1c539491080cd7eb29608e59dd68e7b74d2f5668195f06d42a91ff4f9da037"
+            },
+            "before": {
+              "position": "111d5635642da7b524f56453c993eabc4b50d08552d8d20698a769a6f3dfc255",
+              "tagged": "be1c539491080cd7eb29608e59dd68e7b74d2f5668195f06d42a91ff4f9da037"
+            }
+          },
+          "status": "passed",
+          "step": {
+            "args": [],
+            "expect": {
+              "return": true
+            },
+            "kwargs": {},
+            "method": "marked"
+          }
+        },
+        {
+          "id": "history:0:5",
+          "method_position": {
+            "line": 11,
+            "path": "/private/tmp/uroboros-assisted-dial.i4wKoE/local-before/raw/run/attempt_01/candidate/dial.py",
+            "qualname": "Dial.reading"
+          },
+          "observed": {
+            "return": 1
+          },
+          "prefix_length": 6,
+          "receiver_change": {
+            "changed": [],
+            "code": "receiver:compared",
+            "comparison": "tagged_sha256",
+            "created": [],
+            "equal": [
+              "position",
+              "tagged"
+            ],
+            "excluded": [
+              "identity_and_alias_topology",
+              "computed_and_external_state"
+            ],
+            "inventory_gaps": [],
+            "omitted_counts": {},
+            "removed": [],
+            "scope": "stored_attributes_builtin_values",
+            "unobserved": []
+          },
+          "scalar_state": {
+            "after": {
+              "position": "111d5635642da7b524f56453c993eabc4b50d08552d8d20698a769a6f3dfc255",
+              "tagged": "be1c539491080cd7eb29608e59dd68e7b74d2f5668195f06d42a91ff4f9da037"
+            },
+            "before": {
+              "position": "111d5635642da7b524f56453c993eabc4b50d08552d8d20698a769a6f3dfc255",
+              "tagged": "be1c539491080cd7eb29608e59dd68e7b74d2f5668195f06d42a91ff4f9da037"
+            }
+          },
+          "status": "passed",
+          "step": {
+            "args": [],
+            "expect": {
+              "return": 1
+            },
+            "kwargs": {},
+            "method": "reading"
+          }
+        },
+        {
+          "id": "history:1:0",
+          "method_position": {
+            "line": 7,
+            "path": "/private/tmp/uroboros-assisted-dial.i4wKoE/local-before/raw/run/attempt_01/candidate/dial.py",
+            "qualname": "Dial.advance"
+          },
+          "observed": {
+            "return": 1
+          },
+          "prefix_length": 1,
+          "receiver_change": {
+            "changed": [
+              "position"
+            ],
+            "code": "receiver:compared",
+            "comparison": "tagged_sha256",
+            "created": [],
+            "equal": [
+              "tagged"
+            ],
+            "excluded": [
+              "identity_and_alias_topology",
+              "computed_and_external_state"
+            ],
+            "inventory_gaps": [],
+            "omitted_counts": {},
+            "removed": [],
+            "scope": "stored_attributes_builtin_values",
+            "unobserved": []
+          },
+          "scalar_state": {
+            "after": {
+              "position": "111d5635642da7b524f56453c993eabc4b50d08552d8d20698a769a6f3dfc255",
+              "tagged": "2b8dd698b84dc269ebc9d893935fd3c71cd21f8551e4e5e2f577c2a164ade3c5"
+            },
+            "before": {
+              "position": "1c7e5c8a6d3b635254f35be48bb014258745cd6dd3e80b6e5a378d4921a69db4",
+              "tagged": "2b8dd698b84dc269ebc9d893935fd3c71cd21f8551e4e5e2f577c2a164ade3c5"
+            }
+          },
+          "status": "contradicted",
+          "step": {
+            "args": [
+              -3
+            ],
+            "expect": {
+              "return": 4
+            },
+            "kwargs": {},
+            "method": "advance"
+          }
+        },
+        {
+          "id": "history:1:1",
+          "method_position": {
+            "line": 17,
+            "path": "/private/tmp/uroboros-assisted-dial.i4wKoE/local-before/raw/run/attempt_01/candidate/dial.py",
+            "qualname": "Dial.marked"
+          },
+          "observed": {
+            "return": false
+          },
+          "prefix_length": 2,
+          "receiver_change": {
+            "changed": [],
+            "code": "receiver:compared",
+            "comparison": "tagged_sha256",
+            "created": [],
+            "equal": [
+              "position",
+              "tagged"
+            ],
+            "excluded": [
+              "identity_and_alias_topology",
+              "computed_and_external_state"
+            ],
+            "inventory_gaps": [],
+            "omitted_counts": {},
+            "removed": [],
+            "scope": "stored_attributes_builtin_values",
+            "unobserved": []
+          },
+          "scalar_state": {
+            "after": {
+              "position": "111d5635642da7b524f56453c993eabc4b50d08552d8d20698a769a6f3dfc255",
+              "tagged": "2b8dd698b84dc269ebc9d893935fd3c71cd21f8551e4e5e2f577c2a164ade3c5"
+            },
+            "before": {
+              "position": "111d5635642da7b524f56453c993eabc4b50d08552d8d20698a769a6f3dfc255",
+              "tagged": "2b8dd698b84dc269ebc9d893935fd3c71cd21f8551e4e5e2f577c2a164ade3c5"
+            }
+          },
+          "status": "passed",
+          "step": {
+            "args": [],
+            "expect": {
+              "return": false
+            },
+            "kwargs": {},
+            "method": "marked"
+          }
+        },
+        {
+          "id": "history:1:2",
+          "method_position": {
+            "line": 14,
+            "path": "/private/tmp/uroboros-assisted-dial.i4wKoE/local-before/raw/run/attempt_01/candidate/dial.py",
+            "qualname": "Dial.mark"
+          },
+          "observed": {
+            "return": null
+          },
+          "prefix_length": 3,
+          "receiver_change": {
+            "changed": [
+              "tagged"
+            ],
+            "code": "receiver:compared",
+            "comparison": "tagged_sha256",
+            "created": [],
+            "equal": [
+              "position"
+            ],
+            "excluded": [
+              "identity_and_alias_topology",
+              "computed_and_external_state"
+            ],
+            "inventory_gaps": [],
+            "omitted_counts": {},
+            "removed": [],
+            "scope": "stored_attributes_builtin_values",
+            "unobserved": []
+          },
+          "scalar_state": {
+            "after": {
+              "position": "111d5635642da7b524f56453c993eabc4b50d08552d8d20698a769a6f3dfc255",
+              "tagged": "be1c539491080cd7eb29608e59dd68e7b74d2f5668195f06d42a91ff4f9da037"
+            },
+            "before": {
+              "position": "111d5635642da7b524f56453c993eabc4b50d08552d8d20698a769a6f3dfc255",
+              "tagged": "2b8dd698b84dc269ebc9d893935fd3c71cd21f8551e4e5e2f577c2a164ade3c5"
+            }
+          },
+          "status": "passed",
+          "step": {
+            "args": [],
+            "expect": {
+              "return": null
+            },
+            "kwargs": {},
+            "method": "mark"
+          }
+        },
+        {
+          "id": "history:1:3",
+          "method_position": {
+            "line": 11,
+            "path": "/private/tmp/uroboros-assisted-dial.i4wKoE/local-before/raw/run/attempt_01/candidate/dial.py",
+            "qualname": "Dial.reading"
+          },
+          "observed": {
+            "return": 1
+          },
+          "prefix_length": 4,
+          "receiver_change": {
+            "changed": [],
+            "code": "receiver:compared",
+            "comparison": "tagged_sha256",
+            "created": [],
+            "equal": [
+              "position",
+              "tagged"
+            ],
+            "excluded": [
+              "identity_and_alias_topology",
+              "computed_and_external_state"
+            ],
+            "inventory_gaps": [],
+            "omitted_counts": {},
+            "removed": [],
+            "scope": "stored_attributes_builtin_values",
+            "unobserved": []
+          },
+          "scalar_state": {
+            "after": {
+              "position": "111d5635642da7b524f56453c993eabc4b50d08552d8d20698a769a6f3dfc255",
+              "tagged": "be1c539491080cd7eb29608e59dd68e7b74d2f5668195f06d42a91ff4f9da037"
+            },
+            "before": {
+              "position": "111d5635642da7b524f56453c993eabc4b50d08552d8d20698a769a6f3dfc255",
+              "tagged": "be1c539491080cd7eb29608e59dd68e7b74d2f5668195f06d42a91ff4f9da037"
+            }
+          },
+          "status": "passed",
+          "step": {
+            "args": [],
+            "expect": {
+              "return": 1
+            },
+            "kwargs": {},
+            "method": "reading"
+          }
+        },
+        {
+          "id": "history:2:0",
+          "method_position": {
+            "line": 11,
+            "path": "/private/tmp/uroboros-assisted-dial.i4wKoE/local-before/raw/run/attempt_01/candidate/dial.py",
+            "qualname": "Dial.reading"
+          },
+          "observed": {
+            "return": 4
+          },
+          "prefix_length": 1,
+          "receiver_change": {
+            "changed": [],
+            "code": "receiver:compared",
+            "comparison": "tagged_sha256",
+            "created": [],
+            "equal": [
+              "position",
+              "tagged"
+            ],
+            "excluded": [
+              "identity_and_alias_topology",
+              "computed_and_external_state"
+            ],
+            "inventory_gaps": [],
+            "omitted_counts": {},
+            "removed": [],
+            "scope": "stored_attributes_builtin_values",
+            "unobserved": []
+          },
+          "scalar_state": {
+            "after": {
+              "position": "1c7e5c8a6d3b635254f35be48bb014258745cd6dd3e80b6e5a378d4921a69db4",
+              "tagged": "2b8dd698b84dc269ebc9d893935fd3c71cd21f8551e4e5e2f577c2a164ade3c5"
+            },
+            "before": {
+              "position": "1c7e5c8a6d3b635254f35be48bb014258745cd6dd3e80b6e5a378d4921a69db4",
+              "tagged": "2b8dd698b84dc269ebc9d893935fd3c71cd21f8551e4e5e2f577c2a164ade3c5"
+            }
+          },
+          "status": "passed",
+          "step": {
+            "args": [],
+            "expect": {
+              "return": 4
+            },
+            "kwargs": {},
+            "method": "reading"
+          }
+        },
+        {
+          "id": "history:2:1",
+          "method_position": {
+            "line": 17,
+            "path": "/private/tmp/uroboros-assisted-dial.i4wKoE/local-before/raw/run/attempt_01/candidate/dial.py",
+            "qualname": "Dial.marked"
+          },
+          "observed": {
+            "return": false
+          },
+          "prefix_length": 2,
+          "receiver_change": {
+            "changed": [],
+            "code": "receiver:compared",
+            "comparison": "tagged_sha256",
+            "created": [],
+            "equal": [
+              "position",
+              "tagged"
+            ],
+            "excluded": [
+              "identity_and_alias_topology",
+              "computed_and_external_state"
+            ],
+            "inventory_gaps": [],
+            "omitted_counts": {},
+            "removed": [],
+            "scope": "stored_attributes_builtin_values",
+            "unobserved": []
+          },
+          "scalar_state": {
+            "after": {
+              "position": "1c7e5c8a6d3b635254f35be48bb014258745cd6dd3e80b6e5a378d4921a69db4",
+              "tagged": "2b8dd698b84dc269ebc9d893935fd3c71cd21f8551e4e5e2f577c2a164ade3c5"
+            },
+            "before": {
+              "position": "1c7e5c8a6d3b635254f35be48bb014258745cd6dd3e80b6e5a378d4921a69db4",
+              "tagged": "2b8dd698b84dc269ebc9d893935fd3c71cd21f8551e4e5e2f577c2a164ade3c5"
+            }
+          },
+          "status": "passed",
+          "step": {
+            "args": [],
+            "expect": {
+              "return": false
+            },
+            "kwargs": {},
+            "method": "marked"
+          }
+        },
+        {
+          "id": "history:2:2",
+          "method_position": {
+            "line": 14,
+            "path": "/private/tmp/uroboros-assisted-dial.i4wKoE/local-before/raw/run/attempt_01/candidate/dial.py",
+            "qualname": "Dial.mark"
+          },
+          "observed": {
+            "return": null
+          },
+          "prefix_length": 3,
+          "receiver_change": {
+            "changed": [
+              "tagged"
+            ],
+            "code": "receiver:compared",
+            "comparison": "tagged_sha256",
+            "created": [],
+            "equal": [
+              "position"
+            ],
+            "excluded": [
+              "identity_and_alias_topology",
+              "computed_and_external_state"
+            ],
+            "inventory_gaps": [],
+            "omitted_counts": {},
+            "removed": [],
+            "scope": "stored_attributes_builtin_values",
+            "unobserved": []
+          },
+          "scalar_state": {
+            "after": {
+              "position": "1c7e5c8a6d3b635254f35be48bb014258745cd6dd3e80b6e5a378d4921a69db4",
+              "tagged": "be1c539491080cd7eb29608e59dd68e7b74d2f5668195f06d42a91ff4f9da037"
+            },
+            "before": {
+              "position": "1c7e5c8a6d3b635254f35be48bb014258745cd6dd3e80b6e5a378d4921a69db4",
+              "tagged": "2b8dd698b84dc269ebc9d893935fd3c71cd21f8551e4e5e2f577c2a164ade3c5"
+            }
+          },
+          "status": "passed",
+          "step": {
+            "args": [],
+            "expect": {
+              "return": null
+            },
+            "kwargs": {},
+            "method": "mark"
+          }
+        },
+        {
+          "id": "history:2:3",
+          "method_position": {
+            "line": 7,
+            "path": "/private/tmp/uroboros-assisted-dial.i4wKoE/local-before/raw/run/attempt_01/candidate/dial.py",
+            "qualname": "Dial.advance"
+          },
+          "observed": {
+            "return": 9
+          },
+          "prefix_length": 4,
+          "receiver_change": {
+            "changed": [
+              "position"
+            ],
+            "code": "receiver:compared",
+            "comparison": "tagged_sha256",
+            "created": [],
+            "equal": [
+              "tagged"
+            ],
+            "excluded": [
+              "identity_and_alias_topology",
+              "computed_and_external_state"
+            ],
+            "inventory_gaps": [],
+            "omitted_counts": {},
+            "removed": [],
+            "scope": "stored_attributes_builtin_values",
+            "unobserved": []
+          },
+          "scalar_state": {
+            "after": {
+              "position": "d22d60e4fe64e5f66b7b428842de9555256b14544febd02feee82423ceeebacb",
+              "tagged": "be1c539491080cd7eb29608e59dd68e7b74d2f5668195f06d42a91ff4f9da037"
+            },
+            "before": {
+              "position": "1c7e5c8a6d3b635254f35be48bb014258745cd6dd3e80b6e5a378d4921a69db4",
+              "tagged": "be1c539491080cd7eb29608e59dd68e7b74d2f5668195f06d42a91ff4f9da037"
+            }
+          },
+          "status": "contradicted",
+          "step": {
+            "args": [
+              5
+            ],
+            "expect": {
+              "return": 4
+            },
+            "kwargs": {},
+            "method": "advance"
+          }
+        },
+        {
+          "id": "history:2:4",
+          "method_position": {
+            "line": 17,
+            "path": "/private/tmp/uroboros-assisted-dial.i4wKoE/local-before/raw/run/attempt_01/candidate/dial.py",
+            "qualname": "Dial.marked"
+          },
+          "observed": {
+            "return": true
+          },
+          "prefix_length": 5,
+          "receiver_change": {
+            "changed": [],
+            "code": "receiver:compared",
+            "comparison": "tagged_sha256",
+            "created": [],
+            "equal": [
+              "position",
+              "tagged"
+            ],
+            "excluded": [
+              "identity_and_alias_topology",
+              "computed_and_external_state"
+            ],
+            "inventory_gaps": [],
+            "omitted_counts": {},
+            "removed": [],
+            "scope": "stored_attributes_builtin_values",
+            "unobserved": []
+          },
+          "scalar_state": {
+            "after": {
+              "position": "d22d60e4fe64e5f66b7b428842de9555256b14544febd02feee82423ceeebacb",
+              "tagged": "be1c539491080cd7eb29608e59dd68e7b74d2f5668195f06d42a91ff4f9da037"
+            },
+            "before": {
+              "position": "d22d60e4fe64e5f66b7b428842de9555256b14544febd02feee82423ceeebacb",
+              "tagged": "be1c539491080cd7eb29608e59dd68e7b74d2f5668195f06d42a91ff4f9da037"
+            }
+          },
+          "status": "passed",
+          "step": {
+            "args": [],
+            "expect": {
+              "return": true
+            },
+            "kwargs": {},
+            "method": "marked"
+          }
+        },
+        {
+          "id": "history:2:5",
+          "method_position": {
+            "line": 11,
+            "path": "/private/tmp/uroboros-assisted-dial.i4wKoE/local-before/raw/run/attempt_01/candidate/dial.py",
+            "qualname": "Dial.reading"
+          },
+          "observed": {
+            "return": 9
+          },
+          "prefix_length": 6,
+          "receiver_change": {
+            "changed": [],
+            "code": "receiver:compared",
+            "comparison": "tagged_sha256",
+            "created": [],
+            "equal": [
+              "position",
+              "tagged"
+            ],
+            "excluded": [
+              "identity_and_alias_topology",
+              "computed_and_external_state"
+            ],
+            "inventory_gaps": [],
+            "omitted_counts": {},
+            "removed": [],
+            "scope": "stored_attributes_builtin_values",
+            "unobserved": []
+          },
+          "scalar_state": {
+            "after": {
+              "position": "d22d60e4fe64e5f66b7b428842de9555256b14544febd02feee82423ceeebacb",
+              "tagged": "be1c539491080cd7eb29608e59dd68e7b74d2f5668195f06d42a91ff4f9da037"
+            },
+            "before": {
+              "position": "d22d60e4fe64e5f66b7b428842de9555256b14544febd02feee82423ceeebacb",
+              "tagged": "be1c539491080cd7eb29608e59dd68e7b74d2f5668195f06d42a91ff4f9da037"
+            }
+          },
+          "status": "passed",
+          "step": {
+            "args": [],
+            "expect": {
+              "return": 9
+            },
+            "kwargs": {},
+            "method": "reading"
+          }
+        },
+        {
+          "id": "history:3:0",
+          "method_position": {
+            "line": 7,
+            "path": "/private/tmp/uroboros-assisted-dial.i4wKoE/local-before/raw/run/attempt_01/candidate/dial.py",
+            "qualname": "Dial.advance"
+          },
+          "observed": {
+            "return": 9
+          },
+          "prefix_length": 1,
+          "receiver_change": {
+            "changed": [
+              "position"
+            ],
+            "code": "receiver:compared",
+            "comparison": "tagged_sha256",
+            "created": [],
+            "equal": [
+              "tagged"
+            ],
+            "excluded": [
+              "identity_and_alias_topology",
+              "computed_and_external_state"
+            ],
+            "inventory_gaps": [],
+            "omitted_counts": {},
+            "removed": [],
+            "scope": "stored_attributes_builtin_values",
+            "unobserved": []
+          },
+          "scalar_state": {
+            "after": {
+              "position": "d22d60e4fe64e5f66b7b428842de9555256b14544febd02feee82423ceeebacb",
+              "tagged": "2b8dd698b84dc269ebc9d893935fd3c71cd21f8551e4e5e2f577c2a164ade3c5"
+            },
+            "before": {
+              "position": "1c7e5c8a6d3b635254f35be48bb014258745cd6dd3e80b6e5a378d4921a69db4",
+              "tagged": "2b8dd698b84dc269ebc9d893935fd3c71cd21f8551e4e5e2f577c2a164ade3c5"
+            }
+          },
+          "status": "contradicted",
+          "step": {
+            "args": [
+              5
+            ],
+            "expect": {
+              "return": 4
+            },
+            "kwargs": {},
+            "method": "advance"
+          }
+        },
+        {
+          "id": "history:3:1",
+          "method_position": {
+            "line": 17,
+            "path": "/private/tmp/uroboros-assisted-dial.i4wKoE/local-before/raw/run/attempt_01/candidate/dial.py",
+            "qualname": "Dial.marked"
+          },
+          "observed": {
+            "return": false
+          },
+          "prefix_length": 2,
+          "receiver_change": {
+            "changed": [],
+            "code": "receiver:compared",
+            "comparison": "tagged_sha256",
+            "created": [],
+            "equal": [
+              "position",
+              "tagged"
+            ],
+            "excluded": [
+              "identity_and_alias_topology",
+              "computed_and_external_state"
+            ],
+            "inventory_gaps": [],
+            "omitted_counts": {},
+            "removed": [],
+            "scope": "stored_attributes_builtin_values",
+            "unobserved": []
+          },
+          "scalar_state": {
+            "after": {
+              "position": "d22d60e4fe64e5f66b7b428842de9555256b14544febd02feee82423ceeebacb",
+              "tagged": "2b8dd698b84dc269ebc9d893935fd3c71cd21f8551e4e5e2f577c2a164ade3c5"
+            },
+            "before": {
+              "position": "d22d60e4fe64e5f66b7b428842de9555256b14544febd02feee82423ceeebacb",
+              "tagged": "2b8dd698b84dc269ebc9d893935fd3c71cd21f8551e4e5e2f577c2a164ade3c5"
+            }
+          },
+          "status": "passed",
+          "step": {
+            "args": [],
+            "expect": {
+              "return": false
+            },
+            "kwargs": {},
+            "method": "marked"
+          }
+        },
+        {
+          "id": "history:3:2",
+          "method_position": {
+            "line": 14,
+            "path": "/private/tmp/uroboros-assisted-dial.i4wKoE/local-before/raw/run/attempt_01/candidate/dial.py",
+            "qualname": "Dial.mark"
+          },
+          "observed": {
+            "return": null
+          },
+          "prefix_length": 3,
+          "receiver_change": {
+            "changed": [
+              "tagged"
+            ],
+            "code": "receiver:compared",
+            "comparison": "tagged_sha256",
+            "created": [],
+            "equal": [
+              "position"
+            ],
+            "excluded": [
+              "identity_and_alias_topology",
+              "computed_and_external_state"
+            ],
+            "inventory_gaps": [],
+            "omitted_counts": {},
+            "removed": [],
+            "scope": "stored_attributes_builtin_values",
+            "unobserved": []
+          },
+          "scalar_state": {
+            "after": {
+              "position": "d22d60e4fe64e5f66b7b428842de9555256b14544febd02feee82423ceeebacb",
+              "tagged": "be1c539491080cd7eb29608e59dd68e7b74d2f5668195f06d42a91ff4f9da037"
+            },
+            "before": {
+              "position": "d22d60e4fe64e5f66b7b428842de9555256b14544febd02feee82423ceeebacb",
+              "tagged": "2b8dd698b84dc269ebc9d893935fd3c71cd21f8551e4e5e2f577c2a164ade3c5"
+            }
+          },
+          "status": "passed",
+          "step": {
+            "args": [],
+            "expect": {
+              "return": null
+            },
+            "kwargs": {},
+            "method": "mark"
+          }
+        },
+        {
+          "id": "history:3:3",
+          "method_position": {
+            "line": 11,
+            "path": "/private/tmp/uroboros-assisted-dial.i4wKoE/local-before/raw/run/attempt_01/candidate/dial.py",
+            "qualname": "Dial.reading"
+          },
+          "observed": {
+            "return": 9
+          },
+          "prefix_length": 4,
+          "receiver_change": {
+            "changed": [],
+            "code": "receiver:compared",
+            "comparison": "tagged_sha256",
+            "created": [],
+            "equal": [
+              "position",
+              "tagged"
+            ],
+            "excluded": [
+              "identity_and_alias_topology",
+              "computed_and_external_state"
+            ],
+            "inventory_gaps": [],
+            "omitted_counts": {},
+            "removed": [],
+            "scope": "stored_attributes_builtin_values",
+            "unobserved": []
+          },
+          "scalar_state": {
+            "after": {
+              "position": "d22d60e4fe64e5f66b7b428842de9555256b14544febd02feee82423ceeebacb",
+              "tagged": "be1c539491080cd7eb29608e59dd68e7b74d2f5668195f06d42a91ff4f9da037"
+            },
+            "before": {
+              "position": "d22d60e4fe64e5f66b7b428842de9555256b14544febd02feee82423ceeebacb",
+              "tagged": "be1c539491080cd7eb29608e59dd68e7b74d2f5668195f06d42a91ff4f9da037"
+            }
+          },
+          "status": "passed",
+          "step": {
+            "args": [],
+            "expect": {
+              "return": 9
+            },
+            "kwargs": {},
+            "method": "reading"
+          }
+        },
+        {
+          "id": "history:4:0",
+          "method_position": {
+            "line": 7,
+            "path": "/private/tmp/uroboros-assisted-dial.i4wKoE/local-before/raw/run/attempt_01/candidate/dial.py",
+            "qualname": "Dial.advance"
+          },
+          "observed": {
+            "return": 9
+          },
+          "prefix_length": 1,
+          "receiver_change": {
+            "changed": [
+              "position"
+            ],
+            "code": "receiver:compared",
+            "comparison": "tagged_sha256",
+            "created": [],
+            "equal": [
+              "tagged"
+            ],
+            "excluded": [
+              "identity_and_alias_topology",
+              "computed_and_external_state"
+            ],
+            "inventory_gaps": [],
+            "omitted_counts": {},
+            "removed": [],
+            "scope": "stored_attributes_builtin_values",
+            "unobserved": []
+          },
+          "scalar_state": {
+            "after": {
+              "position": "d22d60e4fe64e5f66b7b428842de9555256b14544febd02feee82423ceeebacb",
+              "tagged": "2b8dd698b84dc269ebc9d893935fd3c71cd21f8551e4e5e2f577c2a164ade3c5"
+            },
+            "before": {
+              "position": "1c7e5c8a6d3b635254f35be48bb014258745cd6dd3e80b6e5a378d4921a69db4",
+              "tagged": "2b8dd698b84dc269ebc9d893935fd3c71cd21f8551e4e5e2f577c2a164ade3c5"
+            }
+          },
+          "status": "contradicted",
+          "step": {
+            "args": [
+              5
+            ],
+            "expect": {
+              "return": 4
+            },
+            "kwargs": {},
+            "method": "advance"
+          }
+        },
+        {
+          "id": "history:4:1",
+          "method_position": {
+            "line": 7,
+            "path": "/private/tmp/uroboros-assisted-dial.i4wKoE/local-before/raw/run/attempt_01/candidate/dial.py",
+            "qualname": "Dial.advance"
+          },
+          "observed": {
+            "return": 6
+          },
+          "prefix_length": 2,
+          "receiver_change": {
+            "changed": [
+              "position"
+            ],
+            "code": "receiver:compared",
+            "comparison": "tagged_sha256",
+            "created": [],
+            "equal": [
+              "tagged"
+            ],
+            "excluded": [
+              "identity_and_alias_topology",
+              "computed_and_external_state"
+            ],
+            "inventory_gaps": [],
+            "omitted_counts": {},
+            "removed": [],
+            "scope": "stored_attributes_builtin_values",
+            "unobserved": []
+          },
+          "scalar_state": {
+            "after": {
+              "position": "147575cc569d8e4d026af5d6b171342b5c6966d419cde7b9c3c5b9a80b10f581",
+              "tagged": "2b8dd698b84dc269ebc9d893935fd3c71cd21f8551e4e5e2f577c2a164ade3c5"
+            },
+            "before": {
+              "position": "d22d60e4fe64e5f66b7b428842de9555256b14544febd02feee82423ceeebacb",
+              "tagged": "2b8dd698b84dc269ebc9d893935fd3c71cd21f8551e4e5e2f577c2a164ade3c5"
+            }
+          },
+          "status": "contradicted",
+          "step": {
+            "args": [
+              -3
+            ],
+            "expect": {
+              "return": 9
+            },
+            "kwargs": {},
+            "method": "advance"
+          }
+        },
+        {
+          "id": "history:4:2",
+          "method_position": {
+            "line": 11,
+            "path": "/private/tmp/uroboros-assisted-dial.i4wKoE/local-before/raw/run/attempt_01/candidate/dial.py",
+            "qualname": "Dial.reading"
+          },
+          "observed": {
+            "return": 6
+          },
+          "prefix_length": 3,
+          "receiver_change": {
+            "changed": [],
+            "code": "receiver:compared",
+            "comparison": "tagged_sha256",
+            "created": [],
+            "equal": [
+              "position",
+              "tagged"
+            ],
+            "excluded": [
+              "identity_and_alias_topology",
+              "computed_and_external_state"
+            ],
+            "inventory_gaps": [],
+            "omitted_counts": {},
+            "removed": [],
+            "scope": "stored_attributes_builtin_values",
+            "unobserved": []
+          },
+          "scalar_state": {
+            "after": {
+              "position": "147575cc569d8e4d026af5d6b171342b5c6966d419cde7b9c3c5b9a80b10f581",
+              "tagged": "2b8dd698b84dc269ebc9d893935fd3c71cd21f8551e4e5e2f577c2a164ade3c5"
+            },
+            "before": {
+              "position": "147575cc569d8e4d026af5d6b171342b5c6966d419cde7b9c3c5b9a80b10f581",
+              "tagged": "2b8dd698b84dc269ebc9d893935fd3c71cd21f8551e4e5e2f577c2a164ade3c5"
+            }
+          },
+          "status": "passed",
+          "step": {
+            "args": [],
+            "expect": {
+              "return": 6
+            },
+            "kwargs": {},
+            "method": "reading"
+          }
+        },
+        {
+          "id": "history:4:3",
+          "method_position": {
+            "line": 17,
+            "path": "/private/tmp/uroboros-assisted-dial.i4wKoE/local-before/raw/run/attempt_01/candidate/dial.py",
+            "qualname": "Dial.marked"
+          },
+          "observed": {
+            "return": false
+          },
+          "prefix_length": 4,
+          "receiver_change": {
+            "changed": [],
+            "code": "receiver:compared",
+            "comparison": "tagged_sha256",
+            "created": [],
+            "equal": [
+              "position",
+              "tagged"
+            ],
+            "excluded": [
+              "identity_and_alias_topology",
+              "computed_and_external_state"
+            ],
+            "inventory_gaps": [],
+            "omitted_counts": {},
+            "removed": [],
+            "scope": "stored_attributes_builtin_values",
+            "unobserved": []
+          },
+          "scalar_state": {
+            "after": {
+              "position": "147575cc569d8e4d026af5d6b171342b5c6966d419cde7b9c3c5b9a80b10f581",
+              "tagged": "2b8dd698b84dc269ebc9d893935fd3c71cd21f8551e4e5e2f577c2a164ade3c5"
+            },
+            "before": {
+              "position": "147575cc569d8e4d026af5d6b171342b5c6966d419cde7b9c3c5b9a80b10f581",
+              "tagged": "2b8dd698b84dc269ebc9d893935fd3c71cd21f8551e4e5e2f577c2a164ade3c5"
+            }
+          },
+          "status": "passed",
+          "step": {
+            "args": [],
+            "expect": {
+              "return": false
+            },
+            "kwargs": {},
+            "method": "marked"
+          }
+        }
+      ],
+      "test_inventory": []
+    },
+    "outcome": "refused",
+    "verified_v3": "uroboros-run-record-v3"
+  }
+}

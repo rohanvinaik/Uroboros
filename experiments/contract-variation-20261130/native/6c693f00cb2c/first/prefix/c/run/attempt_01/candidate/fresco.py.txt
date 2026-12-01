@@ -1,0 +1,13 @@
+class FrescoStencil:
+
+    def __init__(self):
+        self._pieces = set()
+
+    def fit(self, piece: str) -> bool:
+        if piece in self._pieces:
+            return False
+        self._pieces.add(piece)
+        return True
+
+    def fitted(self, piece: str) -> bool:
+        return piece in self._pieces

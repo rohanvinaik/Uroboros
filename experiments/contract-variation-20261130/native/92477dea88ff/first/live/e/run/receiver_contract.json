@@ -1,0 +1,128 @@
+{
+ "interface": {
+  "outcome": "ready",
+  "code": "interface:ready",
+  "class_name": "BellDraft",
+  "base_name": "BellDraft",
+  "all_signatures": {
+   "__init__": "def __init__(self):",
+   "set_offset": "def set_offset(self, offset: int) -> None:",
+   "offset": "def offset(self) -> int:"
+  },
+  "signatures": {
+   "__init__": "def __init__(self):",
+   "set_offset": "def set_offset(self, offset: int) -> None:",
+   "offset": "def offset(self) -> int:"
+  }
+ },
+ "semantics": {
+  "outcome": "ready",
+  "code": "state_contract:ready",
+  "scope": "specified_receiver_histories",
+  "basis": "a9eeaa822ffa4d05f79768552b15fb08e85b21b05ff04c519b97bdd8c474c059",
+  "histories": [
+   {
+    "steps": [
+     {
+      "method": "offset",
+      "args": [],
+      "kwargs": {},
+      "source": {
+       "line": 7,
+       "text": "offset() returns 2"
+      },
+      "expect": {
+       "return": 2
+      }
+     },
+     {
+      "method": "set_offset",
+      "args": [
+       7
+      ],
+      "kwargs": {},
+      "source": {
+       "line": 8,
+       "text": "set_offset(7) returns None"
+      },
+      "expect": {
+       "return": null
+      }
+     },
+     {
+      "method": "offset",
+      "args": [],
+      "kwargs": {},
+      "source": {
+       "line": 9,
+       "text": "offset() returns 7"
+      },
+      "expect": {
+       "return": 7
+      }
+     }
+    ]
+   }
+  ],
+  "methods": {
+   "__init__": {
+    "signature": "def __init__(self):",
+    "outcomes": [],
+    "later_observations": []
+   },
+   "set_offset": {
+    "signature": "def set_offset(self, offset: int) -> None:",
+    "outcomes": [
+     {
+      "history": 0,
+      "step": 1
+     }
+    ],
+    "later_observations": [
+     {
+      "history": 0,
+      "step": 2
+     }
+    ]
+   },
+   "offset": {
+    "signature": "def offset(self) -> int:",
+    "outcomes": [
+     {
+      "history": 0,
+      "step": 0
+     },
+     {
+      "history": 0,
+      "step": 2
+     }
+    ],
+    "later_observations": [
+     {
+      "history": 0,
+      "step": 1
+     }
+    ]
+   }
+  },
+  "distinguishable_histories": [
+   {
+    "observer": "offset",
+    "first": {
+     "history": 0,
+     "step": 0
+    },
+    "second": {
+     "history": 0,
+     "step": 2
+    }
+   }
+  ],
+  "observable_effects": [],
+  "effect_search": {
+   "standing": "examined",
+   "comparisons": 0,
+   "long_prefixes_omitted": 0
+  }
+ }
+}

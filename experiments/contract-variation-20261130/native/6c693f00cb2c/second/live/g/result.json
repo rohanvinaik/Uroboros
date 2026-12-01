@@ -1,0 +1,264 @@
+{
+  "mode": "live",
+  "cell": "g",
+  "revision": "6c693f00cb2c1f15a2cab579efb1f93006b4be65",
+  "record_sha256": "7ff03ca5256468b7aa1f086ad5be1b95787a9c3660402798e75d2d2024def521",
+  "elapsed_s": 44.111,
+  "exit_code": 1,
+  "outcome": "refused",
+  "residuals": [
+    {
+      "code": "interface:construction_refusal_exhausted",
+      "detail": {
+        "refusal": {
+          "code": "construction:statement_role",
+          "detail": "Put the block in a statement array. Form: {\"if\": \"if condition:\", \"body\": [{\"line\": \"action()\"}]}. Fill its child suite with statement cells.",
+          "site": {
+            "method": "mark",
+            "cell": "$.bodies.mark",
+            "path": "$.bodies.mark[0].line",
+            "selector": "if",
+            "remedy": {
+              "if": "if condition:",
+              "body": [
+                {
+                  "line": "action()"
+                }
+              ]
+            }
+          },
+          "proposal_sha256": "a51eb05ae3b047b1727d7c94909e459c706354bc9052d9c31a6ecb7913a10857",
+          "behavior_basis": "292a1e2086623d6ed440c7ba12aec2564234034a4988df7bb88f3a6a5f81ea7a",
+          "source_sha256": "4e9a4ade90500abb858a93feede22b83cf2d562a57f4025ee89cb330da187950",
+          "scope": [
+            "mark"
+          ],
+          "slot": null,
+          "schema_sha256": "4ca8c84a7f214acdd3ee255ceddf84a8ac34f3208b9ea425d28c9cdc5d26262f",
+          "standing": "checked_construction_only",
+          "attempt": 8
+        },
+        "reason": "reply_budget"
+      }
+    }
+  ],
+  "attempts": 8,
+  "compiled_opening": null,
+  "compiled_repairs": null,
+  "costs": {
+    "writer_request_count": 8,
+    "writer_observed_reply_count": 8,
+    "writer_calls_measured": 8,
+    "writer_prompt_tokens_observed": 19257,
+    "writer_output_tokens_observed": 860,
+    "build_call_records": 0
+  },
+  "wire": [
+    {
+      "path": "attempt_01/request.json",
+      "sha256": "924c349b1da41355a8490eecb56f5e9b42e36d0d0edd897b9582b442bf165d4a",
+      "schema_properties": [
+        "bodies",
+        "imports",
+        "helpers"
+      ],
+      "bodies": [
+        "__init__",
+        "mark",
+        "color"
+      ]
+    },
+    {
+      "path": "attempt_02/request.json",
+      "sha256": "b5e52b838631685aeea66e78446999f021e2cf9eb28a4667347fe9fdb2fc64b2",
+      "schema_properties": [
+        "bodies",
+        "imports",
+        "helpers"
+      ],
+      "bodies": [
+        "__init__",
+        "mark",
+        "color"
+      ]
+    },
+    {
+      "path": "attempt_03/request.json",
+      "sha256": "32258153212ef8de5f414cc03e70370cce3d6231baf255b67091a57e718cab53",
+      "schema_properties": [
+        "bodies",
+        "imports",
+        "helpers"
+      ],
+      "bodies": [
+        "__init__",
+        "mark",
+        "color"
+      ]
+    },
+    {
+      "path": "attempt_04/request.json",
+      "sha256": "d23f1de3a6c2d294a1f441f1217216c23065606db3064c64798fc8756534dfa2",
+      "schema_properties": [
+        "bodies",
+        "imports",
+        "helpers"
+      ],
+      "bodies": [
+        "__init__",
+        "mark",
+        "color"
+      ]
+    },
+    {
+      "path": "attempt_05/request.json",
+      "sha256": "09a586210d0c13c0de4190135612be248b86441c85ee44065340cdaa030fd789",
+      "schema_properties": [
+        "bodies",
+        "imports",
+        "helpers"
+      ],
+      "bodies": [
+        "__init__",
+        "mark",
+        "color"
+      ]
+    },
+    {
+      "path": "attempt_06/request.json",
+      "sha256": "90aa32f3ec877998c248bb7e54bd07858120b6b9690ea0f9ac76fc805ad41c17",
+      "schema_properties": [
+        "bodies",
+        "imports",
+        "helpers"
+      ],
+      "bodies": [
+        "__init__",
+        "mark",
+        "color"
+      ]
+    },
+    {
+      "path": "attempt_07/request.json",
+      "sha256": "657038d4aba076bf46ed4539e437ef60c95c1fb73e3fe8661caaabd4d3376349",
+      "schema_properties": [
+        "bodies",
+        "imports",
+        "helpers"
+      ],
+      "bodies": [
+        "__init__",
+        "mark",
+        "color"
+      ]
+    },
+    {
+      "path": "attempt_08/request.json",
+      "sha256": "75dc689baae6a409699e18449fa6d5ba3080e067a9fb30586e387591230ab214",
+      "schema_properties": [
+        "bodies",
+        "imports"
+      ],
+      "bodies": [
+        "mark"
+      ]
+    }
+  ],
+  "grade": {
+    "standing": "no_checked_delivery"
+  },
+  "raw_bundle_local_locator": "experiments/.sealed-contract-variation-20261130.60j2XoJF/measurements/6c693f00cb2c/second/live/g-20261130181732392691/bundle",
+  "evidence_members": {
+    "invocation.json": {
+      "native_member": "invocation.json",
+      "bytes": 9745,
+      "sha256": "5b6899fdd75ff24cd70281d7253fcd6f3e1ecf52750deb84232049e8e8de32df"
+    },
+    "run/attempt_01/budget.json": {
+      "native_member": "run/attempt_01/budget.json",
+      "bytes": 11094,
+      "sha256": "b9164cf651abb98b47b5ff94b0092478f95e2db919eb1578eacabdd21fc92bb4"
+    },
+    "run/attempt_01/candidate/enamel.py.txt": {
+      "native_member": "run/attempt_01/candidate/enamel.py",
+      "bytes": 311,
+      "sha256": "4e9a4ade90500abb858a93feede22b83cf2d562a57f4025ee89cb330da187950"
+    },
+    "run/attempt_01/candidate/observations.json": {
+      "native_member": "run/attempt_01/candidate/observations.json",
+      "bytes": 3985,
+      "sha256": "102924c8f236d7d302129fde80c1d687357c48d3f289156aec45f3ed30a7b618"
+    },
+    "run/attempt_01/decision.json": {
+      "native_member": "run/attempt_01/decision.json",
+      "bytes": 84361,
+      "sha256": "6e392d5527a7b47a9a57c0bd911dad7e7938e0516baa6c809221f94fa2ef88ef"
+    },
+    "run/attempt_01/request.json": {
+      "native_member": "run/attempt_01/request.json",
+      "bytes": 13515,
+      "sha256": "924c349b1da41355a8490eecb56f5e9b42e36d0d0edd897b9582b442bf165d4a"
+    },
+    "run/attempt_02/budget.json": {
+      "native_member": "run/attempt_02/budget.json",
+      "bytes": 11097,
+      "sha256": "87e6063262fd9be9c7c75ecc744d705a00b06fd695e443079cd621d534dfff4b"
+    },
+    "run/attempt_02/decision.json": {
+      "native_member": "run/attempt_02/decision.json",
+      "bytes": 17323,
+      "sha256": "a32ab511383d8cd948f62eb18f5d2a18a8921ba8a5bdc88b3e44368615496c41"
+    },
+    "run/attempt_02/request.json": {
+      "native_member": "run/attempt_02/request.json",
+      "bytes": 14357,
+      "sha256": "b5e52b838631685aeea66e78446999f021e2cf9eb28a4667347fe9fdb2fc64b2"
+    },
+    "run/attempt_08/budget.json": {
+      "native_member": "run/attempt_08/budget.json",
+      "bytes": 10306,
+      "sha256": "040722990d8c664ba2a5edd5ef1cfa49a21c9c19b5be828edeca3a809d789eb7"
+    },
+    "run/attempt_08/decision.json": {
+      "native_member": "run/attempt_08/decision.json",
+      "bytes": 20146,
+      "sha256": "d9f62e5a6a3e6e6509ce0462eee3ea718d8aa53608e34bbd71081719866300e4"
+    },
+    "run/attempt_08/request.json": {
+      "native_member": "run/attempt_08/request.json",
+      "bytes": 15710,
+      "sha256": "75dc689baae6a409699e18449fa6d5ba3080e067a9fb30586e387591230ab214"
+    },
+    "run/baseline/observations.json": {
+      "native_member": "run/baseline/observations.json",
+      "bytes": 5351,
+      "sha256": "c1cf70ecca836de791886386759de9713041ab58c7f753b0c9b0f8fddb5d9b40"
+    },
+    "run/build.json": {
+      "native_member": "run/build.json",
+      "bytes": 236811,
+      "sha256": "033b670b281897e0986621425e362142a4180ee944b7eda76bd3578d626796bf"
+    },
+    "run/receiver_contract.json": {
+      "native_member": "run/receiver_contract.json",
+      "bytes": 2917,
+      "sha256": "4c455330d1f3f721d1b0398d06f71bfb6b1a59b0520bf3dfefd785aa0e33008a"
+    },
+    "run/receiver_coverage.json": {
+      "native_member": "run/receiver_coverage.json",
+      "bytes": 10630,
+      "sha256": "3e3e4087d68cad53d2ea30cc311cef3ac1a8e965b3e3cab686b61b79de826a9d"
+    },
+    "run/receiver_semantic.json": {
+      "native_member": "run/receiver_semantic.json",
+      "bytes": 7897,
+      "sha256": "7015a11eba759196d52464be78dbb155efcf52bece201a9e0f29597e58f7bd39"
+    },
+    "run/semantic_baseline.json": {
+      "native_member": "run/semantic_baseline.json",
+      "bytes": 45871,
+      "sha256": "86d9126f4b32cde254e2e4912d7238913c28bc4524665604f2aee0f80d352798"
+    }
+  },
+  "native_artifact_count": 61
+}

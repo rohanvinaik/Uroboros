@@ -1,0 +1,77 @@
+{
+  "a": {
+    "family": "fresco-stencil",
+    "split": "evaluation",
+    "module": "fresco.py",
+    "cli_args": [
+      "--model",
+      "qwen3.5-4b",
+      "build",
+      "brief.txt",
+      "--interface",
+      "fresco.py",
+      "--path",
+      "fresco.py"
+    ]
+  },
+  "b": {
+    "family": "fresco-stencil",
+    "split": "evaluation",
+    "module": "fresco.py",
+    "cli_args": [
+      "--model",
+      "qwen3.5-4b",
+      "build",
+      "brief.txt",
+      "--interface",
+      "fresco.py",
+      "--path",
+      "fresco.py"
+    ]
+  },
+  "c": {
+    "family": "fresco-stencil",
+    "split": "evaluation",
+    "module": "fresco.py",
+    "cli_args": [
+      "--model",
+      "qwen3.5-4b",
+      "build",
+      "brief.txt",
+      "--interface",
+      "fresco.py",
+      "--path",
+      "fresco.py"
+    ]
+  },
+  "d": {
+    "family": "bell-draft",
+    "split": "evaluation",
+    "module": "bell.py",
+    "cli_args": [
+      "--model",
+      "qwen3.5-4b",
+      "build",
+      "brief.txt",
+      "--interface",
+      "bell.py",
+      "--path",
+      "bell.py"
+    ]
+  },
+  "e": {
+    "family": "bell-draft",
+    "split": "evaluation",
+    "module": "bell.py",
+    "cli_args": [
+      "--model",
+      "qwen3.5-4b",
+      "build",
+      "brief.txt",
+      "--interface",
+      "bell.py",
+      "--path",
+      "bell.py"
+    ]
+  }
+}

@@ -1,0 +1,181 @@
+{
+ "code": "interface:observed",
+ "rows": [
+  {
+   "id": "history:0:0",
+   "step": {
+    "method": "fitted",
+    "args": [
+     "linen"
+    ],
+    "kwargs": {},
+    "source": {
+     "line": 8,
+     "text": "fitted(\"linen\") returns False"
+    },
+    "expect": {
+     "return": false
+    }
+   },
+   "prefix_length": 1,
+   "observed": {
+    "return": false
+   },
+   "status": "passed",
+   "receiver_change": {
+    "code": "receiver:compared",
+    "scope": "stored_attributes_builtin_values",
+    "comparison": "tagged_sha256",
+    "excluded": [
+     "identity_and_alias_topology",
+     "computed_and_external_state"
+    ],
+    "created": [],
+    "removed": [],
+    "changed": [],
+    "equal": [
+     "_pieces"
+    ],
+    "unobserved": [],
+    "inventory_gaps": [],
+    "omitted_counts": {}
+   }
+  },
+  {
+   "id": "history:0:1",
+   "step": {
+    "method": "fit",
+    "args": [
+     "linen"
+    ],
+    "kwargs": {},
+    "source": {
+     "line": 9,
+     "text": "fit(\"linen\") returns True"
+    },
+    "expect": {
+     "return": true
+    }
+   },
+   "prefix_length": 2,
+   "observed": {
+    "return": true
+   },
+   "status": "passed",
+   "receiver_change": {
+    "code": "receiver:compared",
+    "scope": "stored_attributes_builtin_values",
+    "comparison": "tagged_sha256",
+    "excluded": [
+     "identity_and_alias_topology",
+     "computed_and_external_state"
+    ],
+    "created": [],
+    "removed": [],
+    "changed": [
+     "_pieces"
+    ],
+    "equal": [],
+    "unobserved": [],
+    "inventory_gaps": [],
+    "omitted_counts": {}
+   }
+  },
+  {
+   "id": "history:0:2",
+   "step": {
+    "method": "fitted",
+    "args": [
+     "linen"
+    ],
+    "kwargs": {},
+    "source": {
+     "line": 10,
+     "text": "fitted(\"linen\") returns True"
+    },
+    "expect": {
+     "return": true
+    }
+   },
+   "prefix_length": 3,
+   "observed": {
+    "return": true
+   },
+   "status": "passed",
+   "receiver_change": {
+    "code": "receiver:compared",
+    "scope": "stored_attributes_builtin_values",
+    "comparison": "tagged_sha256",
+    "excluded": [
+     "identity_and_alias_topology",
+     "computed_and_external_state"
+    ],
+    "created": [],
+    "removed": [],
+    "changed": [],
+    "equal": [
+     "_pieces"
+    ],
+    "unobserved": [],
+    "inventory_gaps": [],
+    "omitted_counts": {}
+   }
+  },
+  {
+   "id": "history:0:3",
+   "step": {
+    "method": "fitted",
+    "args": [
+     "ash"
+    ],
+    "kwargs": {},
+    "source": {
+     "line": 11,
+     "text": "fitted(\"ash\") returns False"
+    },
+    "expect": {
+     "return": false
+    }
+   },
+   "prefix_length": 4,
+   "observed": {
+    "return": false
+   },
+   "status": "passed",
+   "receiver_change": {
+    "code": "receiver:compared",
+    "scope": "stored_attributes_builtin_values",
+    "comparison": "tagged_sha256",
+    "excluded": [
+     "identity_and_alias_topology",
+     "computed_and_external_state"
+    ],
+    "created": [],
+    "removed": [],
+    "changed": [],
+    "equal": [
+     "_pieces"
+    ],
+    "unobserved": [],
+    "inventory_gaps": [],
+    "omitted_counts": {}
+   }
+  }
+ ],
+ "test_inventory": [],
+ "receiver_execution": {
+  "source_sha256": "efab2478b300048c1b1106d32dbcf891a674becb452f6f36785ec7513046460f",
+  "observer_sha256": {
+   "interface_observer.py": "e769703d7e4c85bb7713c1d67fdcb8f5db160be2992a0af605a31fb58330f14d",
+   "receiver_changes.py": "5be5bd3fad25b7249ccdbe9981cd95e8a11e8184c3d5c0b1c0710c33595cc49d"
+  },
+  "histories_sha256": "34284e452bba5d3b2ef7f002e67d9c5a94aca506e841b45aed659fc2bb9c5559",
+  "histories_format": "receiver_histories/2"
+ },
+ "semantic_execution": {
+  "source": "efab2478b300048c1b1106d32dbcf891a674becb452f6f36785ec7513046460f",
+  "observer": "7746585f7106148f7b40fd75f7bdec9492c37432c2286e6de38adce180adc5c2",
+  "behavior_basis": "a06f009fbd9ac7f48b1555d75b306b2953349c1d64af238102ee75e07bbe9e37",
+  "histories": "bc0e2912c1a815ac5f85ae8175f27a1f9dfdcd6b29c4d3e8cfd0c2ad990ee152"
+ }
+}

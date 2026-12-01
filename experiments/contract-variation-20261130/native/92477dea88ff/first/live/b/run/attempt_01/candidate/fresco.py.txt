@@ -1,0 +1,16 @@
+class FrescoStencil:
+
+    def __init__(self):
+        self._attached = {}
+        return None
+
+    def attach(self, tile: str) -> bool:
+        if tile in self._attached:
+            del self._attached[tile]
+            return False
+        if tile not in self._attached:
+            self._attached[tile] = True
+            return True
+
+    def attached(self, tile: str) -> bool:
+        return tile in self._attached

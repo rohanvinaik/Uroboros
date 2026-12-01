@@ -1,0 +1,804 @@
+{
+  "source": "d0973f5",
+  "standing": "original baseline with original graders rerun on exact archived selections",
+  "cohort_sha256": "8382bcfe7e7aa69c8d247ae24c861f57e1f06bcec76bd95abc347441813dd3fb",
+  "counts": {
+    "checked_delivery": 37,
+    "independent_passed": 32
+  },
+  "cases": [
+    {
+      "index": 2,
+      "case": "02-wave1-02-lease-locker",
+      "checked_delivery": false,
+      "archived_record_sha256": "25570a2bdb2f5c9a53d98ee9b720584e772ee95db00b5087141a2a82ff8a4347",
+      "selected_sha256": null,
+      "independent_standing": "no_checked_delivery",
+      "independent_passed": null,
+      "independent_checks": null
+    },
+    {
+      "index": 3,
+      "case": "03-wave1-02-lease-locker-v2",
+      "checked_delivery": false,
+      "archived_record_sha256": "561cf17b0942711eb3818dfb3a0bee2cfd2cae9de2ee3f76943812e2d950a04f",
+      "selected_sha256": null,
+      "independent_standing": "no_checked_delivery",
+      "independent_passed": null,
+      "independent_checks": null
+    },
+    {
+      "index": 4,
+      "case": "04-wave1-03a-ledger-box-separable",
+      "checked_delivery": false,
+      "archived_record_sha256": "744f1d0a6d2eab2d2f31d7466d8e0801db426406bc548dd445d5930ac540d63a",
+      "selected_sha256": null,
+      "independent_standing": "no_checked_delivery",
+      "independent_passed": null,
+      "independent_checks": null
+    },
+    {
+      "index": 5,
+      "case": "05-wave1-03a-ledger-box-v2",
+      "checked_delivery": true,
+      "archived_record_sha256": "4754ea9229f7aa28f66f1042e6c090c9a69dc185d939d9bd622d6ed5dde75ee6",
+      "selected_sha256": "dfa34d310c8f70b2e2647b73e434d78743eabb894f5d28a27321c0ed4edfa4bd",
+      "independent_standing": "graded",
+      "independent_passed": true,
+      "independent_checks": 10
+    },
+    {
+      "index": 6,
+      "case": "06-wave1-03b-coupled-ledger-v2",
+      "checked_delivery": true,
+      "archived_record_sha256": "13ba674009258b3b5132387fc951e7af2c00b33dd18b3210a0d6192de98983a1",
+      "selected_sha256": "026ac02e7f1c9cc810672412b6cff18c99665a0ab597eb1760ca8fc56f871da6",
+      "independent_standing": "graded",
+      "independent_passed": true,
+      "independent_checks": 8
+    },
+    {
+      "index": 12,
+      "case": "12-wave1-05c-limits-type-boundary-v2",
+      "checked_delivery": false,
+      "archived_record_sha256": "83e8b65f0e9666dab6f49bb5ac8d255f434f1833e29951bcb458d115424825ae",
+      "selected_sha256": null,
+      "independent_standing": "no_checked_delivery",
+      "independent_passed": null,
+      "independent_checks": null
+    },
+    {
+      "index": 26,
+      "case": "26-wave2-07-lru-cache",
+      "checked_delivery": true,
+      "archived_record_sha256": "ce08c75a70dd5bffb369b83cb97a3a8f1a8dae2a0a5e27f9250417b5e8a60683",
+      "selected_sha256": "eb511f536185e046105ab8226b2cc6f2e0f53d38a882ec64295cc4642655d60d",
+      "independent_standing": "graded",
+      "independent_passed": true,
+      "independent_checks": 13
+    },
+    {
+      "index": 27,
+      "case": "27-wave2-08-rate-limiter",
+      "checked_delivery": true,
+      "archived_record_sha256": "f0c946169a8ae53b52a7e7281bcf6a4bdd4273d4ee987dc5094f113e135673cd",
+      "selected_sha256": "1b2ef5aa644dff87575b8b706a9b417ec32d2ca8ac64946e5bfef423c97c095e",
+      "independent_standing": "graded",
+      "independent_passed": true,
+      "independent_checks": 10
+    },
+    {
+      "index": 28,
+      "case": "28-wave2-09-task-queue",
+      "checked_delivery": true,
+      "archived_record_sha256": "958bb3c267a769c5adcb0d77bdc82b3a3c3e43a543185114f5892eadc7809f0c",
+      "selected_sha256": "018a2dbb62f8af97d857e185a15190ba0965128d15c2217574fb88fde8de7413",
+      "independent_standing": "graded",
+      "independent_passed": true,
+      "independent_checks": 11
+    },
+    {
+      "index": 29,
+      "case": "29-wave2-10-shopping-cart",
+      "checked_delivery": true,
+      "archived_record_sha256": "93ae2bed566aa27951a7e62b267886cc8b6a54e646600af138dff9441356f3fc",
+      "selected_sha256": "102d6162475db9ac1a464b7870578f8596583dac6e07dda8f172d95cb3550e87",
+      "independent_standing": "graded",
+      "independent_passed": true,
+      "independent_checks": 11
+    },
+    {
+      "index": 30,
+      "case": "30-wave3-01-interval-calendar",
+      "checked_delivery": true,
+      "archived_record_sha256": "9e1f73f9bc0671b01de858a0ce5453d6b82fe5498b894a61294211c9091028be",
+      "selected_sha256": "df0f393218701769ef83ea1d638ad3122e091c5e0f1d7789e95233c229bb4339",
+      "independent_standing": "graded",
+      "independent_passed": true,
+      "independent_checks": 13
+    },
+    {
+      "index": 31,
+      "case": "31-wave3-02-undo-buffer",
+      "checked_delivery": true,
+      "archived_record_sha256": "6747df9484686fa1a6a33fe5706a190e40a6ebc421c929e789f13087942998ae",
+      "selected_sha256": "b4f37e5c5cdc77d07d303a3877d7593df933789a45ae9691bb687f82a7909347",
+      "independent_standing": "graded",
+      "independent_passed": true,
+      "independent_checks": 12
+    },
+    {
+      "index": 32,
+      "case": "32-wave3-03-dependency-graph",
+      "checked_delivery": true,
+      "archived_record_sha256": "657b1dfa17ff575d15f0d6b3412634e81734fbe1fe15abe39a792232fc8bc52d",
+      "selected_sha256": "f5f0f202b26374c87bc781ac79cc9a8f8b73e4461140944cfcacbeb338cf37d0",
+      "independent_standing": "graded",
+      "independent_passed": true,
+      "independent_checks": 5
+    },
+    {
+      "index": 33,
+      "case": "33-wave3-04-circuit-breaker",
+      "checked_delivery": true,
+      "archived_record_sha256": "2663ca49362ff7553757ea54a412f938e162fc576a7ae03e04c3c245614393ce",
+      "selected_sha256": "4de3941b651190dd226e90c1ae23e32cb46d44e379ff88b8f5a8dec5ec74b9a5",
+      "independent_standing": "graded",
+      "independent_passed": true,
+      "independent_checks": 7
+    },
+    {
+      "index": 34,
+      "case": "34-wave3-05-kv-transactions",
+      "checked_delivery": false,
+      "archived_record_sha256": "35fe9477af190833c6754ff96ca5967deb9676626af09593157298a451e1e01a",
+      "selected_sha256": null,
+      "independent_standing": "no_checked_delivery",
+      "independent_passed": null,
+      "independent_checks": null
+    },
+    {
+      "index": 35,
+      "case": "35-wave3-06-token-bucket",
+      "checked_delivery": false,
+      "archived_record_sha256": "36b3d0a9ccde7be5fdec055ff324ffe57f172f74516f85fec9257d80def99f5b",
+      "selected_sha256": null,
+      "independent_standing": "no_checked_delivery",
+      "independent_passed": null,
+      "independent_checks": null
+    },
+    {
+      "index": 36,
+      "case": "36-wave3-07-table-query",
+      "checked_delivery": true,
+      "archived_record_sha256": "eb83ad7496c1b0ba76b86934807345d45e5f95982989b62f93415939f0091496",
+      "selected_sha256": "5aa06332de51ef7756f4150a7a77571d1dd3386e624cdb5de42c25a13fdb21d0",
+      "independent_standing": "graded",
+      "independent_passed": true,
+      "independent_checks": 7
+    },
+    {
+      "index": 37,
+      "case": "37-wave3-08-feature-flags",
+      "checked_delivery": true,
+      "archived_record_sha256": "f6bedd40ad1fcdd181215c4d77ebc42b7980f0473b1187a28180f26e809c0eb3",
+      "selected_sha256": "ced8fd0d0c0af85b77679aacab2d53499eeb41050a5a186e8a1fa06c729d69cb",
+      "independent_standing": "graded",
+      "independent_passed": true,
+      "independent_checks": 9
+    },
+    {
+      "index": 38,
+      "case": "38-wave4-doc_store-L1",
+      "checked_delivery": true,
+      "archived_record_sha256": "34ba8f521f7cbe11869ac96a7b0d885acee5e020c710a16ad05d1f83f91ab3cb",
+      "selected_sha256": "a8213a5faaf18e2f6640a721556f50d2cd6b5fc5d820952731d3d42e2c3c0eaa",
+      "independent_standing": "graded",
+      "independent_passed": true,
+      "independent_checks": 5
+    },
+    {
+      "index": 39,
+      "case": "39-wave4-doc_store-L2",
+      "checked_delivery": true,
+      "archived_record_sha256": "dec7cec0f474bf0b35c750db8325d8b931e37b7c6fde735c10ee29d9c7bdd39d",
+      "selected_sha256": "39b322c88f3000a786f368fde07b86cb918de0b0e31c69b14dc069dae87d673a",
+      "independent_standing": "graded",
+      "independent_passed": true,
+      "independent_checks": 6
+    },
+    {
+      "index": 40,
+      "case": "40-wave4-doc_store-L3",
+      "checked_delivery": true,
+      "archived_record_sha256": "a8e7f07bdd498dcaa12e62e739c7095326b965a406987250e5a8a33d6969989f",
+      "selected_sha256": "797c60023cb42fb0cffa178b8959d35d9247905bdf6a68cdf8c255c18514eda3",
+      "independent_standing": "graded",
+      "independent_passed": true,
+      "independent_checks": 8
+    },
+    {
+      "index": 41,
+      "case": "41-wave4-doc_store-L4",
+      "checked_delivery": false,
+      "archived_record_sha256": "060ee5f21f9f779566741c295e5eb7f3e4186710e2e4fef5270c8aaceabe48a7",
+      "selected_sha256": null,
+      "independent_standing": "no_checked_delivery",
+      "independent_passed": null,
+      "independent_checks": null
+    },
+    {
+      "index": 42,
+      "case": "42-wave4-job_scheduler-L1",
+      "checked_delivery": true,
+      "archived_record_sha256": "c465047ed9ea8b69aa852baf902969e20eaa9c68167e1d3cd0432a729c50b731",
+      "selected_sha256": "a6d554e51efc64ab33727d3049d501b02275dfb1b6b5c9cc54887c1758146324",
+      "independent_standing": "graded",
+      "independent_passed": true,
+      "independent_checks": 7
+    },
+    {
+      "index": 43,
+      "case": "43-wave4-job_scheduler-L2",
+      "checked_delivery": true,
+      "archived_record_sha256": "2586f6aa3b15010d49b0a466ed2fc746f8a98e1a7e3c36c69b530186fe225952",
+      "selected_sha256": "b3421099f04d4914bdf683451073f6092a0c07497d8ed441026dbcffa24ea232",
+      "independent_standing": "graded",
+      "independent_passed": true,
+      "independent_checks": 5
+    },
+    {
+      "index": 44,
+      "case": "44-wave4-job_scheduler-L3",
+      "checked_delivery": true,
+      "archived_record_sha256": "953d818b6ebee809d76abd17f77ed06dc122ffc73270c33c50ba1cfea9501ac9",
+      "selected_sha256": "19b50cd4c1844621b810687715af7765a49e6d5166accb213adbc66e04e952f8",
+      "independent_standing": "graded",
+      "independent_passed": true,
+      "independent_checks": 6
+    },
+    {
+      "index": 45,
+      "case": "45-wave4-job_scheduler-L4",
+      "checked_delivery": false,
+      "archived_record_sha256": "242547f31f7d08c1b2e73dde2a8ed956d9c50c8feaa778e5ac90222f2f14d198",
+      "selected_sha256": null,
+      "independent_standing": "no_checked_delivery",
+      "independent_passed": null,
+      "independent_checks": null
+    },
+    {
+      "index": 46,
+      "case": "46-wave5-01-acl-policy",
+      "checked_delivery": true,
+      "archived_record_sha256": "a18625162aa8f6b8928737e2afddb933e7e088018e0f07ddd73304d8e9d16428",
+      "selected_sha256": "52f00282fa51f3573d71132e563fa779b5677ec54500f6190d35ad219b6a8781",
+      "independent_standing": "graded",
+      "independent_passed": true,
+      "independent_checks": 5
+    },
+    {
+      "index": 47,
+      "case": "47-wave5-02-url-router",
+      "checked_delivery": true,
+      "archived_record_sha256": "a2cf4f845bc5478135f5ab3d71b60498b9145cfce3e4c037781f43bc5732c55e",
+      "selected_sha256": "b0293077cb642c3c48dfd3301c575a6089be9e3145df8d8407de8bf26dad5667",
+      "independent_standing": "graded",
+      "independent_passed": false,
+      "independent_checks": 6
+    },
+    {
+      "index": 48,
+      "case": "48-wave5-03-trie-autocomplete",
+      "checked_delivery": true,
+      "archived_record_sha256": "341718ff4a88151c3d6139a735bdf8f1834f4bc0369b233674082bc9c599859a",
+      "selected_sha256": "0e212cecce1608b6e6722e421069de74c5b19d374c3f13cac91be80e66583709",
+      "independent_standing": "graded",
+      "independent_passed": false,
+      "independent_checks": 8
+    },
+    {
+      "index": 49,
+      "case": "49-wave5-04-semver-registry",
+      "checked_delivery": true,
+      "archived_record_sha256": "b537917ae2bc70d82f00e3e74be340398be76c74911b07dbc4c4e3d200da4867",
+      "selected_sha256": "509516119f9687182c7af387e18130c38f862596c404f7a759d6c99352c4be04",
+      "independent_standing": "graded",
+      "independent_passed": false,
+      "independent_checks": 9
+    },
+    {
+      "index": 50,
+      "case": "50-wave5-05-ledger-transfer",
+      "checked_delivery": true,
+      "archived_record_sha256": "03f3cf0bbec3fa4725125a55ebe35ba1452fbafc7791866300c68c54fbb063d9",
+      "selected_sha256": "14b10c7e5765482d72b460a01db88e5d9aade6da12b5069c65bdd7ba8d11f566",
+      "independent_standing": "graded",
+      "independent_passed": true,
+      "independent_checks": 9
+    },
+    {
+      "index": 51,
+      "case": "51-wave5-06-event-deduper",
+      "checked_delivery": true,
+      "archived_record_sha256": "9135e7811a17d7868a8b05ba805bc824d0fb3ee64399a1a605b0d65c43fe1b1b",
+      "selected_sha256": "c9518cbd24b019f47e1c3938d13a58c0aa68884df91b377cde916bd49b73287f",
+      "independent_standing": "graded",
+      "independent_passed": true,
+      "independent_checks": 6
+    },
+    {
+      "index": 52,
+      "case": "52-wave6-freaky-01-bytecode-vm",
+      "checked_delivery": false,
+      "archived_record_sha256": "cca7f64552371da9b39b9364b5deb9d30526fb44ecda97c0e601d85ea99f1790",
+      "selected_sha256": null,
+      "independent_standing": "no_checked_delivery",
+      "independent_passed": null,
+      "independent_checks": null
+    },
+    {
+      "index": 53,
+      "case": "53-wave6-freaky-02-crdt-lww-map",
+      "checked_delivery": true,
+      "archived_record_sha256": "2ec1ecae50893b59f0f7f7e8c4f6989a264878c2ee51872e4b1c4b23eb4c5e25",
+      "selected_sha256": "bb6c9a922ee1f54392745367c00bd9ee209db0094fb67052eefa465e2b33966d",
+      "independent_standing": "graded",
+      "independent_passed": true,
+      "independent_checks": 5
+    },
+    {
+      "index": 54,
+      "case": "54-wave6-freaky-03-wildcard-matcher",
+      "checked_delivery": false,
+      "archived_record_sha256": "0a376d5f70820cb9be59e1831680b7d9394299021b76e35f77ec027dd62815d1",
+      "selected_sha256": null,
+      "independent_standing": "no_checked_delivery",
+      "independent_passed": null,
+      "independent_checks": null
+    },
+    {
+      "index": 55,
+      "case": "55-wave6-freaky-04-elevator-scan",
+      "checked_delivery": true,
+      "archived_record_sha256": "4ec0e5d9a734c211545e0d601925fcd578c6a153f57ea94c9ee187508d768ad2",
+      "selected_sha256": "fdad4859075d0406c972eeb825a28119b0054ff46c735e639c48a9f6122dbf22",
+      "independent_standing": "graded",
+      "independent_passed": true,
+      "independent_checks": 8
+    },
+    {
+      "index": 56,
+      "case": "56-wave6-freaky-05-spreadsheet-dag",
+      "checked_delivery": false,
+      "archived_record_sha256": "919ca1ae3fad80683f6f4af9db4873b0b7167426906e463680a506aa44ed8406",
+      "selected_sha256": null,
+      "independent_standing": "no_checked_delivery",
+      "independent_passed": null,
+      "independent_checks": null
+    },
+    {
+      "index": 57,
+      "case": "57-wave6-freaky-06-bitemporal-store",
+      "checked_delivery": true,
+      "archived_record_sha256": "a1902e10a4701c6d6793741e37cb0a5069e153c7f2d4d644df4ee4ba2503395c",
+      "selected_sha256": "488679811b1ff4a0e3a56c82b1c3e0977f866d8e59bfc90eec45e9b986172735",
+      "independent_standing": "graded",
+      "independent_passed": true,
+      "independent_checks": 7
+    },
+    {
+      "index": 58,
+      "case": "58-wave6-freaky-07-graph-scc",
+      "checked_delivery": true,
+      "archived_record_sha256": "e5c11ea34e7e3ecf447b99c3972410414fc45fa9a7e7adb617e1c7f9c0802ee2",
+      "selected_sha256": "5788aa7b259bce1203156d159d328dba1ad0322334d67a6abffc958821ce83c8",
+      "independent_standing": "graded",
+      "independent_passed": true,
+      "independent_checks": 5
+    },
+    {
+      "index": 59,
+      "case": "59-wave6-freaky-08-limit-orderbook",
+      "checked_delivery": true,
+      "archived_record_sha256": "bbc4fe2857f1994b770c8378d833f1de4369ec660b1ee278acd968ea507aa435",
+      "selected_sha256": "70d6e8e80e3c740f039d964fcdb56c0c90a9bd43c787315516802d2bbfabd7cb",
+      "independent_standing": "grader_execution_failure",
+      "independent_passed": null,
+      "independent_checks": null
+    },
+    {
+      "index": 60,
+      "case": "60-wave7-archetypes-01-union-find",
+      "checked_delivery": true,
+      "archived_record_sha256": "e9fc50467698ae4674c2daab30c721d19d3ecd6b593889e5903813aa386b0b9f",
+      "selected_sha256": "6eb5218a6a485139ae0a0cb2ded7128045877be7e13b0f99a56eea474dc48aca",
+      "independent_standing": "graded",
+      "independent_passed": true,
+      "independent_checks": 5
+    },
+    {
+      "index": 61,
+      "case": "61-wave7-archetypes-02-rpn-calc",
+      "checked_delivery": true,
+      "archived_record_sha256": "54541a6a0aed09a0eb79b189e6e4d9b4afcb227d9fbf59367e914a7258fa8378",
+      "selected_sha256": "2300090f100543d0dcd5f519c1e825e77738ac02decfa19b7c080d55f9984276",
+      "independent_standing": "graded",
+      "independent_passed": true,
+      "independent_checks": 9
+    },
+    {
+      "index": 62,
+      "case": "62-wave7-archetypes-03-dijkstra-path",
+      "checked_delivery": true,
+      "archived_record_sha256": "add306e80ca6df9568ab719c26388a5cfaf935ae72593e9c35df27715cd58f21",
+      "selected_sha256": "6307b69383efc21fa063f2440f432bcd7dd62602eaf47aba3385081023d5b8d9",
+      "independent_standing": "graded",
+      "independent_passed": true,
+      "independent_checks": 5
+    },
+    {
+      "index": 63,
+      "case": "63-wave7-archetypes-04-knapsack-dp",
+      "checked_delivery": false,
+      "archived_record_sha256": "9b96765f222dbb55e4117078df05661e40d05870c007f75857d6c063b55cb4ea",
+      "selected_sha256": null,
+      "independent_standing": "no_checked_delivery",
+      "independent_passed": null,
+      "independent_checks": null
+    },
+    {
+      "index": 64,
+      "case": "64-wave7-archetypes-05-count-min-sketch",
+      "checked_delivery": true,
+      "archived_record_sha256": "764a69cb0c4acb0e054a82b90eb0cec9340f4963a1ebe8a1fa4ebb0ae0b7d75f",
+      "selected_sha256": "ab654a5653b75cce4044eadbf5957fdb8dabb4d4a9a062abe442620e5fa9aaae",
+      "independent_standing": "graded",
+      "independent_passed": true,
+      "independent_checks": 6
+    },
+    {
+      "index": 65,
+      "case": "65-wave7-archetypes-06-sweep-line",
+      "checked_delivery": false,
+      "archived_record_sha256": "1c088a27e6014a87d685f9d04351a5d736b0650b552b616acb6af7228c93502d",
+      "selected_sha256": null,
+      "independent_standing": "no_checked_delivery",
+      "independent_passed": null,
+      "independent_checks": null
+    },
+    {
+      "index": 66,
+      "case": "66-wave7-archetypes-07-latin-backtrack",
+      "checked_delivery": false,
+      "archived_record_sha256": "b86a1e9ea320d8995c2ec96f893761612f798a5c2db685e09c555fdfcfede389",
+      "selected_sha256": null,
+      "independent_standing": "no_checked_delivery",
+      "independent_passed": null,
+      "independent_checks": null
+    },
+    {
+      "index": 67,
+      "case": "67-wave7-archetypes-08-lcs-diff",
+      "checked_delivery": true,
+      "archived_record_sha256": "fb4fa54d3eeb092f7fe0fe855283431f3b96d85461132025e8cb5449ddd9f30f",
+      "selected_sha256": "4c770ef022a0a98becca9f4fd1c278036a5b092818bac2532c9ad76ace8d1f9f",
+      "independent_standing": "graded",
+      "independent_passed": true,
+      "independent_checks": 3
+    },
+    {
+      "index": 68,
+      "case": "68-wave8-logic-sets-01-poset-lattice",
+      "checked_delivery": true,
+      "archived_record_sha256": "f3e964c61372b75c5fbcce2657391127227ef7c0e3d8d48b9a1727ca3c7f4010",
+      "selected_sha256": "3f73ea294fa8a41be5b165bc0aa14ae27d2a892ee071ad9468ea1500a341325d",
+      "independent_standing": "graded",
+      "independent_passed": false,
+      "independent_checks": 6
+    },
+    {
+      "index": 69,
+      "case": "69-wave8-logic-sets-02-horn-sat",
+      "checked_delivery": true,
+      "archived_record_sha256": "03706f8c9f01db784201ed08de18d465992dc3f2984030e6a1a266d4dee63b05",
+      "selected_sha256": "f7c255ee5e44c1943c5f7168e344c077cbff1ca8781a8e3fcf3373a89f89cfd7",
+      "independent_standing": "graded",
+      "independent_passed": true,
+      "independent_checks": 3
+    },
+    {
+      "index": 70,
+      "case": "70-wave8-logic-sets-03-dfa-machine",
+      "checked_delivery": true,
+      "archived_record_sha256": "a6de019b1420d4dde208dee7788857804ffacc018017e681682ad712b6be4a43",
+      "selected_sha256": "16092f229e23d01606d139f080aad06b748d6d91b618d8cec340b1c85518c580",
+      "independent_standing": "graded",
+      "independent_passed": true,
+      "independent_checks": 5
+    }
+  ],
+  "independently_reobserved_aggregate_counts": [
+    32,
+    33,
+    33
+  ],
+  "failing_archived_cases_rechecked": [
+    {
+      "index": 47,
+      "source_sha256": "b0293077cb642c3c48dfd3301c575a6089be9e3145df8d8407de8bf26dad5667",
+      "checker": {
+        "path": "experiments/corpus-20261128-wave5/wave5.py",
+        "sha256": "59265c7fd39fdc8f3959fc4883f2257bb5c52c016bcfeba8336c426dd406f9db",
+        "kind": "script",
+        "key": "02-url-router",
+        "script_sha256": "cc5fcb08b568d0f90c964424d4ec7090ec320e61ce29f88e9d5d14c6993f09bb"
+      },
+      "rechecks": [
+        {
+          "standing": "graded",
+          "passed": false,
+          "cases_checked": 6,
+          "errors": null,
+          "failures": [
+            "root"
+          ]
+        },
+        {
+          "standing": "graded",
+          "passed": false,
+          "cases_checked": 6,
+          "errors": null,
+          "failures": [
+            "root"
+          ]
+        },
+        {
+          "standing": "graded",
+          "passed": false,
+          "cases_checked": 6,
+          "errors": null,
+          "failures": [
+            "root"
+          ]
+        },
+        {
+          "standing": "graded",
+          "passed": false,
+          "cases_checked": 6,
+          "errors": null,
+          "failures": [
+            "root"
+          ]
+        },
+        {
+          "standing": "graded",
+          "passed": false,
+          "cases_checked": 6,
+          "errors": null,
+          "failures": [
+            "root"
+          ]
+        }
+      ]
+    },
+    {
+      "index": 48,
+      "source_sha256": "0e212cecce1608b6e6722e421069de74c5b19d374c3f13cac91be80e66583709",
+      "checker": {
+        "path": "experiments/corpus-20261128-wave5/wave5.py",
+        "sha256": "59265c7fd39fdc8f3959fc4883f2257bb5c52c016bcfeba8336c426dd406f9db",
+        "kind": "script",
+        "key": "03-trie-autocomplete",
+        "script_sha256": "3f89f88b4928e9d82b696c148c174cf606795d7b88c3dcf11e5d7ad0e371935c"
+      },
+      "rechecks": [
+        {
+          "standing": "graded",
+          "passed": false,
+          "cases_checked": 8,
+          "errors": null,
+          "failures": [
+            "bad_val"
+          ]
+        },
+        {
+          "standing": "graded",
+          "passed": false,
+          "cases_checked": 8,
+          "errors": null,
+          "failures": [
+            "bad_val"
+          ]
+        },
+        {
+          "standing": "graded",
+          "passed": false,
+          "cases_checked": 8,
+          "errors": null,
+          "failures": [
+            "bad_val"
+          ]
+        },
+        {
+          "standing": "graded",
+          "passed": false,
+          "cases_checked": 8,
+          "errors": null,
+          "failures": [
+            "bad_val"
+          ]
+        },
+        {
+          "standing": "graded",
+          "passed": false,
+          "cases_checked": 8,
+          "errors": null,
+          "failures": [
+            "bad_val"
+          ]
+        }
+      ]
+    },
+    {
+      "index": 49,
+      "source_sha256": "509516119f9687182c7af387e18130c38f862596c404f7a759d6c99352c4be04",
+      "checker": {
+        "path": "experiments/corpus-20261128-wave5/wave5.py",
+        "sha256": "59265c7fd39fdc8f3959fc4883f2257bb5c52c016bcfeba8336c426dd406f9db",
+        "kind": "script",
+        "key": "04-semver-registry",
+        "script_sha256": "3841fea4f9f9f8b48350e2eda0a938a1bdbb78bdae9af026ca8de66dff204fa0"
+      },
+      "rechecks": [
+        {
+          "standing": "graded",
+          "passed": false,
+          "cases_checked": 9,
+          "errors": null,
+          "failures": [
+            "bad_'1.-1.0'"
+          ]
+        },
+        {
+          "standing": "graded",
+          "passed": false,
+          "cases_checked": 9,
+          "errors": null,
+          "failures": [
+            "bad_'1.-1.0'"
+          ]
+        },
+        {
+          "standing": "graded",
+          "passed": false,
+          "cases_checked": 9,
+          "errors": null,
+          "failures": [
+            "bad_'1.-1.0'"
+          ]
+        },
+        {
+          "standing": "graded",
+          "passed": false,
+          "cases_checked": 9,
+          "errors": null,
+          "failures": [
+            "bad_'1.-1.0'"
+          ]
+        },
+        {
+          "standing": "graded",
+          "passed": false,
+          "cases_checked": 9,
+          "errors": null,
+          "failures": [
+            "bad_'1.-1.0'"
+          ]
+        }
+      ]
+    },
+    {
+      "index": 59,
+      "source_sha256": "70d6e8e80e3c740f039d964fcdb56c0c90a9bd43c787315516802d2bbfabd7cb",
+      "checker": {
+        "path": "experiments/corpus-20261128-wave6-freaky/wave6.py",
+        "sha256": "82e8c7dbde293f3d99518b2d3daa44290fcfe8a7ddf65e32b3f6d723f1c472c5",
+        "kind": "script",
+        "key": "08-limit-orderbook",
+        "script_sha256": "82b34241925ea71a63a80890882b21993c6d8d5e2edd53fb4e7620d9f664b699"
+      },
+      "rechecks": [
+        {
+          "standing": "grader_execution_failure",
+          "passed": null,
+          "cases_checked": null,
+          "errors": "Traceback (most recent call last):\n  File \"<string>\", line 20, in <module>\n    t2 = ob.add_order(\"s4\", \"sell\", 98, 3)\n  File \"/var/folders/y3/9hy3l65d7xvdl89kh19dnlf40000gp/T/matched-sanity-grade-qg4ijija/orderbook.py\", line 59, in add_order\n    self._bids.remove(new_order)\n    ~~~~~~~~~~~~~~~~~^^^^^^^^^^^\nValueError: list.remove(x): x not in list\n",
+          "failures": null
+        },
+        {
+          "standing": "grader_execution_failure",
+          "passed": null,
+          "cases_checked": null,
+          "errors": "Traceback (most recent call last):\n  File \"<string>\", line 20, in <module>\n    t2 = ob.add_order(\"s4\", \"sell\", 98, 3)\n  File \"/var/folders/y3/9hy3l65d7xvdl89kh19dnlf40000gp/T/matched-sanity-grade-vz28h_h5/orderbook.py\", line 59, in add_order\n    self._bids.remove(new_order)\n    ~~~~~~~~~~~~~~~~~^^^^^^^^^^^\nValueError: list.remove(x): x not in list\n",
+          "failures": null
+        },
+        {
+          "standing": "grader_execution_failure",
+          "passed": null,
+          "cases_checked": null,
+          "errors": "Traceback (most recent call last):\n  File \"<string>\", line 20, in <module>\n    t2 = ob.add_order(\"s4\", \"sell\", 98, 3)\n  File \"/var/folders/y3/9hy3l65d7xvdl89kh19dnlf40000gp/T/matched-sanity-grade-olxpfv92/orderbook.py\", line 59, in add_order\n    self._bids.remove(new_order)\n    ~~~~~~~~~~~~~~~~~^^^^^^^^^^^\nValueError: list.remove(x): x not in list\n",
+          "failures": null
+        },
+        {
+          "standing": "grader_execution_failure",
+          "passed": null,
+          "cases_checked": null,
+          "errors": "Traceback (most recent call last):\n  File \"<string>\", line 20, in <module>\n    t2 = ob.add_order(\"s4\", \"sell\", 98, 3)\n  File \"/var/folders/y3/9hy3l65d7xvdl89kh19dnlf40000gp/T/matched-sanity-grade-n2sr791a/orderbook.py\", line 59, in add_order\n    self._bids.remove(new_order)\n    ~~~~~~~~~~~~~~~~~^^^^^^^^^^^\nValueError: list.remove(x): x not in list\n",
+          "failures": null
+        },
+        {
+          "standing": "grader_execution_failure",
+          "passed": null,
+          "cases_checked": null,
+          "errors": "Traceback (most recent call last):\n  File \"<string>\", line 20, in <module>\n    t2 = ob.add_order(\"s4\", \"sell\", 98, 3)\n  File \"/var/folders/y3/9hy3l65d7xvdl89kh19dnlf40000gp/T/matched-sanity-grade-5tjchebx/orderbook.py\", line 59, in add_order\n    self._bids.remove(new_order)\n    ~~~~~~~~~~~~~~~~~^^^^^^^^^^^\nValueError: list.remove(x): x not in list\n",
+          "failures": null
+        }
+      ]
+    },
+    {
+      "index": 68,
+      "source_sha256": "3f73ea294fa8a41be5b165bc0aa14ae27d2a892ee071ad9468ea1500a341325d",
+      "checker": {
+        "path": "experiments/corpus-20261128-wave8-logic-sets/wave8.py",
+        "sha256": "bb2c03358facc01a2cf8113200714ff3aff7c0610e48199ac6055f32a5871b8a",
+        "kind": "script",
+        "key": "01-poset-lattice",
+        "script_sha256": "8adfbe2364174e2e45cbf0ba690bb34630091d1dc097db3a66936cb36135a34f"
+      },
+      "rechecks": [
+        {
+          "standing": "graded",
+          "passed": false,
+          "cases_checked": 6,
+          "errors": null,
+          "failures": [
+            "lub"
+          ]
+        },
+        {
+          "standing": "graded",
+          "passed": false,
+          "cases_checked": 6,
+          "errors": null,
+          "failures": [
+            "lub"
+          ]
+        },
+        {
+          "standing": "graded",
+          "passed": false,
+          "cases_checked": 6,
+          "errors": null,
+          "failures": [
+            "lub"
+          ]
+        },
+        {
+          "standing": "graded",
+          "passed": true,
+          "cases_checked": 6,
+          "errors": null,
+          "failures": []
+        },
+        {
+          "standing": "graded",
+          "passed": true,
+          "cases_checked": 6,
+          "errors": null,
+          "failures": []
+        }
+      ]
+    }
+  ]
+}

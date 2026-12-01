@@ -12,6 +12,7 @@ to determine today's behavior.
 |---|---|
 | Can checked receiver evidence determine the next question and construction? | [Shelf and nested rollback replay](../experiments/naive-workflows-20261128/README.md#replay-an-evidence-driven-decision). The shelf reuses the first live reply and withholds later replies and the grader. It tests the controller's actual next request under an authored finite frame and an unmatched-history control. |
 | Can ordinary receiver builds change their next move from checked evidence? | [Blinded full-corpus decisions](#blinded-full-corpus-decisions). These four cases retain the original public input and withhold later replies and independent grading at the decision cut. |
+| How did the final receiver build fare on matched contract variations and the original 51? | [Final variation and sanity evidence](../experiments/contract-variation-20261130/README.md) records the fresh stock and authored controls, exact checked receipts and independent cohort outcomes. |
 | Does a changed source clause alter first construction and its scoped successor? | [Ordinary relational opening](#ordinary-relational-opening-2026-11-30) records paired controller checks on one implementation and v3 archive integrity controls. |
 | When can a receiver guard or matching tail return affect selection? | [Repeated-key coverage and candidate selection](#repeated-key-coverage-and-candidate-selection-2026-11-30) records original public checks and replayed selection evidence. |
 | What did typed receiver construction change, and where did fresh local runs stop? | [Typed receiver construction and evidence](#typed-receiver-construction-and-evidence-2026-11-29). The packet ties the native grammar probe, blinded controller checks and fresh local outcomes to their recorded conditions. |
@@ -88,7 +89,7 @@ under the after contract. The before arm selected a compiler trial that captured
 before the mutation (`7da302db…`) and preserved the protected checks. The
 after arm accepted the live writer candidate. Both passed 24 of 24 independent
 checks and both v3 bundles verified. The operator supplied the authored finite
-contracts for this pair.
+contracts for this pair. [Fresh authored inputs, exact replies and grade](../experiments/contract-variation-20261130/reports/a62eb4548392/assisted-dial/README.md).
 
 A scripted receiver check now reaches a typed replacement from the first
 measured rejected body in both directions. The trial gains the triggering
@@ -117,7 +118,7 @@ starter and worked examples fixed. The selected sequence was `read_card()`,
 The copy contract required 9, 9 and 9. Its reviewer identified the differing
 saved value but abstained. The preserve arm also abstained. Both stopped
 without an approved runtime separator or a scoped semantic repair. The four
-live and prefix v3 bundles verified.
+live and prefix v3 bundles verified. [Final stock comparison and receipts](../experiments/contract-variation-20261130/reports/a62eb4548392/STOCK_PROSE.md).
 
 ## Unexercised public operations, 2026-11-30
 

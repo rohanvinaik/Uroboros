@@ -1,0 +1,12 @@
+{
+  "seed": "Show that changing the contract changes what it derives, tests, and repairs on an unseen variation. The 51 are the sanity check.",
+  "sha256": "5d7d498b2a795e8593c533879c58464844f3ae732151ea9d38954ac7e85aee64",
+  "rule": "first 16 hex digits modulo 4",
+  "ordered_candidates": [
+    "rolling back an editing cursor",
+    "copying the current value into a saved gauge reading",
+    "transferring a waiting item between two public slots",
+    "advancing a publicly visible punctuation window"
+  ],
+  "selected_index": 1
+}

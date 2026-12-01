@@ -1,0 +1,4785 @@
+{
+ "calls": [
+  {
+   "operation": "receiver_roles_propose",
+   "outcome": "failed",
+   "reason": "stop_budget",
+   "value": null,
+   "identity": {
+    "kind": "model",
+    "model": "qwen3.5:4b",
+    "call": "receiver_roles_propose:d6ce0d1d0fb14feb9fac37c5c51fe60f"
+   },
+   "request": {
+    "cassette": "receiver_roles_propose",
+    "verdict": "ok",
+    "invocation": "ok",
+    "missing_evidence": [],
+    "missing_vocabulary": [],
+    "api": "ollama",
+    "endpoint": "http://localhost:11434",
+    "ignored_options": [],
+    "payload": {
+     "model": "qwen3.5:4b",
+     "messages": [
+      {
+       "role": "user",
+       "content": "{\"instructions\": \"Bind the stated roles to methods and numbered requirements from the customer's request. Numbers in a lines field are the numeric parts of the requirement IDs, such as 3 for R3. Prefer decision=program for a complete state program. Choose scalar with a literal initial value, or keyed for an initially empty map with typed keys and values. Fill the operations map at every named public method. Each method has its own branch array. Use one always branch per method unless the brief explicitly states a condition that changes the effect or result. A parameter annotation alone never authorizes an invalid-input branch. Do not invent validation or an exception. When a guard is stated, put it before the unconditional last branch. Pick its effect separately from its outward outcome. identity preserves state, assign updates a scalar, store or erase updates the selected key. Return may be a literal, an argument or a typed state read. previous/item read before the effect, current/new_item read after. member reads before and size reads after. A nullary scalar read uses identity effect and returns the current term. For a scalar int, add/subtract combines the previous state with the named int argument. invalid_exact_int rejects bool and values below limit. invalid_int uses the ordinary int type and limit. A named exception alone never grants permission to assert the post-state. Use open for an unsettled branch. For a standalone refusal without a whole state program, decision=propose can bind integer_guard on its operand; exact excludes bool and preserves needs explicit authority. Use non_normative only for metadata. Use open for any significant clause beyond the language or unresolved choice. You supply no examples, expected results, candidate code, or alternative policies.\", \"declarations\": {\"__init__\": \"def __init__(self):\", \"printed\": \"def printed(self) -> None:\", \"switch_roll\": \"def switch_roll(self) -> int:\", \"total\": \"def total(self) -> int:\"}, \"catalog\": {\"code\": \"receiver_norms:ready\", \"format\": \"receiver_norms/3\", \"excluded\": [], \"clauses\": [{\"line\": 1, \"text\": \"I need the supplied PrintRollCounter to count printed labels. Each new counter starts at zero. Every time a label prints, call printed to increment the count by one. That call returns None. The total method reads the count without changing it.\", \"method\": null, \"formals\": [], \"required\": false}, {\"line\": 3, \"text\": \"When a new roll is installed, the switch_roll method should give back the number that was showing just before the switch.\", \"method\": null, \"formals\": [], \"required\": false}, {\"line\": 4, \"text\": \"Start the counter back at zero for the new roll.\", \"method\": null, \"formals\": [], \"required\": false}]}, \"customer_requirements\": {\"R1\": \"I need the supplied PrintRollCounter to count printed labels. Each new counter starts at zero. Every time a label prints, call printed to increment the count by one. That call returns None. The total method reads the count without changing it.\", \"R3\": \"When a new roll is installed, the switch_roll method should give back the number that was showing just before the switch.\", \"R4\": \"Start the counter back at zero for the new roll.\"}, \"literal_histories\": [{\"steps\": [{\"method\": \"total\", \"args\": [], \"kwargs\": {}, \"source\": {\"line\": 6, \"text\": \"total() returns 0\"}, \"expect\": {\"return\": 0}}, {\"method\": \"printed\", \"args\": [], \"kwargs\": {}, \"source\": {\"line\": 7, \"text\": \"printed() returns None\"}, \"expect\": {\"return\": null}}, {\"method\": \"total\", \"args\": [], \"kwargs\": {}, \"source\": {\"line\": 8, \"text\": \"total() returns 1\"}, \"expect\": {\"return\": 1}}]}], \"prospective_evidence\": {\"format\": \"receiver_intake/1\", \"histories_sha256\": \"edb5609bb3ad7c487f6aa87062686860474763fc502ec08dc2a1f3cae9baba07\", \"different_arguments\": []}}"
+      }
+     ],
+     "stream": false,
+     "options": {
+      "temperature": 0,
+      "num_ctx": 16384,
+      "num_predict": 4096
+     },
+     "format": {
+      "type": "object",
+      "properties": {
+       "answer": {
+        "anyOf": [
+         {
+          "type": "object",
+          "properties": {
+           "decision": {
+            "enum": [
+             "propose"
+            ]
+           },
+           "bindings": {
+            "type": "array",
+            "minItems": 1,
+            "maxItems": 11,
+            "items": {
+             "anyOf": [
+              {
+               "type": "object",
+               "properties": {
+                "effect": {
+                 "enum": [
+                  "empty"
+                 ]
+                },
+                "method": {
+                 "enum": [
+                  "__init__"
+                 ]
+                },
+                "lines": {
+                 "type": "array",
+                 "minItems": 1,
+                 "maxItems": 8,
+                 "items": {
+                  "type": "integer",
+                  "enum": [
+                   1,
+                   3,
+                   4
+                  ]
+                 }
+                }
+               },
+               "required": [
+                "effect",
+                "method",
+                "lines"
+               ],
+               "additionalProperties": false
+              },
+              {
+               "type": "object",
+               "properties": {
+                "effect": {
+                 "enum": [
+                  "write"
+                 ]
+                },
+                "method": {
+                 "enum": [
+                  "printed",
+                  "switch_roll",
+                  "total"
+                 ]
+                },
+                "lines": {
+                 "type": "array",
+                 "minItems": 1,
+                 "maxItems": 8,
+                 "items": {
+                  "type": "integer",
+                  "enum": [
+                   1,
+                   3,
+                   4
+                  ]
+                 }
+                },
+                "key": {
+                 "type": "string",
+                 "enum": []
+                },
+                "value": {
+                 "anyOf": [
+                  {
+                   "type": "string",
+                   "enum": []
+                  },
+                  {
+                   "type": "null"
+                  }
+                 ]
+                }
+               },
+               "required": [
+                "effect",
+                "method",
+                "lines",
+                "key",
+                "value"
+               ],
+               "additionalProperties": false
+              },
+              {
+               "type": "object",
+               "properties": {
+                "effect": {
+                 "enum": [
+                  "replace"
+                 ]
+                },
+                "method": {
+                 "enum": [
+                  "printed",
+                  "switch_roll",
+                  "total"
+                 ]
+                },
+                "lines": {
+                 "type": "array",
+                 "minItems": 1,
+                 "maxItems": 8,
+                 "items": {
+                  "type": "integer",
+                  "enum": [
+                   1,
+                   3,
+                   4
+                  ]
+                 }
+                },
+                "key": {
+                 "type": "string",
+                 "enum": []
+                }
+               },
+               "required": [
+                "effect",
+                "method",
+                "lines",
+                "key"
+               ],
+               "additionalProperties": false
+              },
+              {
+               "type": "object",
+               "properties": {
+                "effect": {
+                 "enum": [
+                  "preserve"
+                 ]
+                },
+                "method": {
+                 "enum": [
+                  "printed",
+                  "switch_roll",
+                  "total"
+                 ]
+                },
+                "lines": {
+                 "type": "array",
+                 "minItems": 1,
+                 "maxItems": 8,
+                 "items": {
+                  "type": "integer",
+                  "enum": [
+                   1,
+                   3,
+                   4
+                  ]
+                 }
+                },
+                "key": {
+                 "type": "string",
+                 "enum": []
+                }
+               },
+               "required": [
+                "effect",
+                "method",
+                "lines",
+                "key"
+               ],
+               "additionalProperties": false
+              },
+              {
+               "type": "object",
+               "properties": {
+                "effect": {
+                 "enum": [
+                  "refuse"
+                 ]
+                },
+                "method": {
+                 "enum": [
+                  "printed",
+                  "switch_roll",
+                  "total"
+                 ]
+                },
+                "lines": {
+                 "type": "array",
+                 "minItems": 1,
+                 "maxItems": 8,
+                 "items": {
+                  "type": "integer",
+                  "enum": [
+                   1,
+                   3,
+                   4
+                  ]
+                 }
+                },
+                "key": {
+                 "type": "string",
+                 "enum": []
+                },
+                "exception": {
+                 "type": "string",
+                 "maxLength": 80
+                }
+               },
+               "required": [
+                "effect",
+                "method",
+                "lines",
+                "key",
+                "exception"
+               ],
+               "additionalProperties": false
+              },
+              {
+               "type": "object",
+               "properties": {
+                "effect": {
+                 "enum": [
+                  "invalid"
+                 ]
+                },
+                "method": {
+                 "enum": [
+                  "printed",
+                  "switch_roll",
+                  "total"
+                 ]
+                },
+                "lines": {
+                 "type": "array",
+                 "minItems": 1,
+                 "maxItems": 8,
+                 "items": {
+                  "type": "integer",
+                  "enum": [
+                   1,
+                   3,
+                   4
+                  ]
+                 }
+                },
+                "key": {
+                 "type": "string",
+                 "enum": []
+                },
+                "exception": {
+                 "type": "string",
+                 "maxLength": 80
+                }
+               },
+               "required": [
+                "effect",
+                "method",
+                "lines",
+                "key",
+                "exception"
+               ],
+               "additionalProperties": false
+              },
+              {
+               "type": "object",
+               "properties": {
+                "effect": {
+                 "enum": [
+                  "integer_guard"
+                 ]
+                },
+                "method": {
+                 "enum": [
+                  "printed",
+                  "switch_roll",
+                  "total"
+                 ]
+                },
+                "lines": {
+                 "type": "array",
+                 "minItems": 1,
+                 "maxItems": 8,
+                 "items": {
+                  "type": "integer",
+                  "enum": [
+                   1,
+                   3,
+                   4
+                  ]
+                 }
+                },
+                "key": {
+                 "type": "string",
+                 "enum": []
+                },
+                "exception": {
+                 "type": "string",
+                 "maxLength": 80
+                },
+                "boundary": {
+                 "enum": [
+                  "positive",
+                  "nonnegative"
+                 ]
+                },
+                "exact": {
+                 "type": "boolean"
+                },
+                "preserves": {
+                 "type": "boolean"
+                }
+               },
+               "required": [
+                "effect",
+                "method",
+                "lines",
+                "key",
+                "exception",
+                "boundary",
+                "exact",
+                "preserves"
+               ],
+               "additionalProperties": false
+              },
+              {
+               "type": "object",
+               "properties": {
+                "effect": {
+                 "enum": [
+                  "member"
+                 ]
+                },
+                "method": {
+                 "enum": [
+                  "printed",
+                  "switch_roll",
+                  "total"
+                 ]
+                },
+                "lines": {
+                 "type": "array",
+                 "minItems": 1,
+                 "maxItems": 8,
+                 "items": {
+                  "type": "integer",
+                  "enum": [
+                   1,
+                   3,
+                   4
+                  ]
+                 }
+                },
+                "key": {
+                 "type": "string",
+                 "enum": []
+                }
+               },
+               "required": [
+                "effect",
+                "method",
+                "lines",
+                "key"
+               ],
+               "additionalProperties": false
+              },
+              {
+               "type": "object",
+               "properties": {
+                "effect": {
+                 "enum": [
+                  "count"
+                 ]
+                },
+                "method": {
+                 "enum": [
+                  "printed",
+                  "switch_roll",
+                  "total"
+                 ]
+                },
+                "lines": {
+                 "type": "array",
+                 "minItems": 1,
+                 "maxItems": 8,
+                 "items": {
+                  "type": "integer",
+                  "enum": [
+                   1,
+                   3,
+                   4
+                  ]
+                 }
+                }
+               },
+               "required": [
+                "effect",
+                "method",
+                "lines"
+               ],
+               "additionalProperties": false
+              },
+              {
+               "type": "object",
+               "properties": {
+                "effect": {
+                 "enum": [
+                  "value"
+                 ]
+                },
+                "method": {
+                 "enum": [
+                  "printed",
+                  "switch_roll",
+                  "total"
+                 ]
+                },
+                "lines": {
+                 "type": "array",
+                 "minItems": 1,
+                 "maxItems": 8,
+                 "items": {
+                  "type": "integer",
+                  "enum": [
+                   1,
+                   3,
+                   4
+                  ]
+                 }
+                },
+                "key": {
+                 "type": "string",
+                 "enum": []
+                }
+               },
+               "required": [
+                "effect",
+                "method",
+                "lines",
+                "key"
+               ],
+               "additionalProperties": false
+              },
+              {
+               "type": "object",
+               "properties": {
+                "effect": {
+                 "enum": [
+                  "absent"
+                 ]
+                },
+                "method": {
+                 "enum": [
+                  "printed",
+                  "switch_roll",
+                  "total"
+                 ]
+                },
+                "lines": {
+                 "type": "array",
+                 "minItems": 1,
+                 "maxItems": 8,
+                 "items": {
+                  "type": "integer",
+                  "enum": [
+                   1,
+                   3,
+                   4
+                  ]
+                 }
+                },
+                "key": {
+                 "type": "string",
+                 "enum": []
+                },
+                "exception": {
+                 "type": "string",
+                 "maxLength": 80
+                }
+               },
+               "required": [
+                "effect",
+                "method",
+                "lines",
+                "key",
+                "exception"
+               ],
+               "additionalProperties": false
+              }
+             ]
+            }
+           },
+           "non_normative": {
+            "type": "array",
+            "maxItems": 400,
+            "items": {
+             "type": "integer",
+             "enum": [
+              1,
+              3,
+              4
+             ]
+            }
+           },
+           "open": {
+            "type": "array",
+            "maxItems": 400,
+            "items": {
+             "type": "object",
+             "properties": {
+              "line": {
+               "type": "integer",
+               "enum": [
+                1,
+                3,
+                4
+               ]
+              },
+              "reason": {
+               "type": "string",
+               "minLength": 1,
+               "maxLength": 1500
+              }
+             },
+             "required": [
+              "line",
+              "reason"
+             ],
+             "additionalProperties": false
+            }
+           }
+          },
+          "required": [
+           "decision",
+           "bindings",
+           "non_normative",
+           "open"
+          ],
+          "additionalProperties": false
+         },
+         {
+          "anyOf": [
+           {
+            "type": "object",
+            "properties": {
+             "decision": {
+              "enum": [
+               "program"
+              ]
+             },
+             "state": {
+              "type": "object",
+              "properties": {
+               "kind": {
+                "enum": [
+                 "scalar"
+                ]
+               },
+               "sort": {
+                "enum": [
+                 "int",
+                 "str",
+                 "bool",
+                 "null"
+                ]
+               },
+               "lines": {
+                "type": "array",
+                "minItems": 1,
+                "maxItems": 8,
+                "items": {
+                 "type": "integer",
+                 "enum": [
+                  1,
+                  3,
+                  4
+                 ]
+                }
+               },
+               "initial": {
+                "anyOf": [
+                 {
+                  "type": "integer"
+                 },
+                 {
+                  "type": "string"
+                 },
+                 {
+                  "type": "boolean"
+                 },
+                 {
+                  "type": "null"
+                 }
+                ]
+               }
+              },
+              "required": [
+               "kind",
+               "sort",
+               "lines",
+               "initial"
+              ],
+              "additionalProperties": false
+             },
+             "operations": {
+              "type": "object",
+              "properties": {
+               "printed": {
+                "type": "array",
+                "minItems": 1,
+                "maxItems": 6,
+                "items": {
+                 "type": "object",
+                 "properties": {
+                  "when": {
+                   "anyOf": [
+                    {
+                     "type": "object",
+                     "properties": {
+                      "op": {
+                       "enum": [
+                        "always"
+                       ]
+                      }
+                     },
+                     "required": [
+                      "op"
+                     ],
+                     "additionalProperties": false
+                    }
+                   ]
+                  },
+                  "effect": {
+                   "anyOf": [
+                    {
+                     "type": "object",
+                     "properties": {
+                      "op": {
+                       "enum": [
+                        "identity"
+                       ]
+                      }
+                     },
+                     "required": [
+                      "op"
+                     ],
+                     "additionalProperties": false
+                    },
+                    {
+                     "type": "object",
+                     "properties": {
+                      "op": {
+                       "enum": [
+                        "assign"
+                       ]
+                      },
+                      "value": {
+                       "anyOf": [
+                        {
+                         "type": "object",
+                         "properties": {
+                          "op": {
+                           "enum": [
+                            "literal"
+                           ]
+                          },
+                          "value": {
+                           "anyOf": [
+                            {
+                             "type": "integer"
+                            },
+                            {
+                             "type": "string"
+                            },
+                            {
+                             "type": "boolean"
+                            },
+                            {
+                             "type": "null"
+                            }
+                           ]
+                          }
+                         },
+                         "required": [
+                          "op",
+                          "value"
+                         ],
+                         "additionalProperties": false
+                        },
+                        {
+                         "type": "object",
+                         "properties": {
+                          "op": {
+                           "enum": [
+                            "previous"
+                           ]
+                          }
+                         },
+                         "required": [
+                          "op"
+                         ],
+                         "additionalProperties": false
+                        },
+                        {
+                         "type": "object",
+                         "properties": {
+                          "op": {
+                           "enum": [
+                            "current"
+                           ]
+                          }
+                         },
+                         "required": [
+                          "op"
+                         ],
+                         "additionalProperties": false
+                        },
+                        {
+                         "type": "object",
+                         "properties": {
+                          "op": {
+                           "enum": [
+                            "add"
+                           ]
+                          },
+                          "value": {
+                           "type": "integer"
+                          }
+                         },
+                         "required": [
+                          "op",
+                          "value"
+                         ],
+                         "additionalProperties": false
+                        },
+                        {
+                         "type": "object",
+                         "properties": {
+                          "op": {
+                           "enum": [
+                            "subtract"
+                           ]
+                          },
+                          "value": {
+                           "type": "integer"
+                          }
+                         },
+                         "required": [
+                          "op",
+                          "value"
+                         ],
+                         "additionalProperties": false
+                        }
+                       ]
+                      }
+                     },
+                     "required": [
+                      "op",
+                      "value"
+                     ],
+                     "additionalProperties": false
+                    }
+                   ]
+                  },
+                  "outcome": {
+                   "anyOf": [
+                    {
+                     "type": "object",
+                     "properties": {
+                      "op": {
+                       "enum": [
+                        "return"
+                       ]
+                      },
+                      "value": {
+                       "anyOf": [
+                        {
+                         "type": "object",
+                         "properties": {
+                          "op": {
+                           "enum": [
+                            "literal"
+                           ]
+                          },
+                          "value": {
+                           "anyOf": [
+                            {
+                             "type": "integer"
+                            },
+                            {
+                             "type": "string"
+                            },
+                            {
+                             "type": "boolean"
+                            },
+                            {
+                             "type": "null"
+                            }
+                           ]
+                          }
+                         },
+                         "required": [
+                          "op",
+                          "value"
+                         ],
+                         "additionalProperties": false
+                        },
+                        {
+                         "type": "object",
+                         "properties": {
+                          "op": {
+                           "enum": [
+                            "previous"
+                           ]
+                          }
+                         },
+                         "required": [
+                          "op"
+                         ],
+                         "additionalProperties": false
+                        },
+                        {
+                         "type": "object",
+                         "properties": {
+                          "op": {
+                           "enum": [
+                            "current"
+                           ]
+                          }
+                         },
+                         "required": [
+                          "op"
+                         ],
+                         "additionalProperties": false
+                        },
+                        {
+                         "type": "object",
+                         "properties": {
+                          "op": {
+                           "enum": [
+                            "add"
+                           ]
+                          },
+                          "value": {
+                           "type": "integer"
+                          }
+                         },
+                         "required": [
+                          "op",
+                          "value"
+                         ],
+                         "additionalProperties": false
+                        },
+                        {
+                         "type": "object",
+                         "properties": {
+                          "op": {
+                           "enum": [
+                            "subtract"
+                           ]
+                          },
+                          "value": {
+                           "type": "integer"
+                          }
+                         },
+                         "required": [
+                          "op",
+                          "value"
+                         ],
+                         "additionalProperties": false
+                        }
+                       ]
+                      }
+                     },
+                     "required": [
+                      "op",
+                      "value"
+                     ],
+                     "additionalProperties": false
+                    },
+                    {
+                     "type": "object",
+                     "properties": {
+                      "op": {
+                       "enum": [
+                        "raise"
+                       ]
+                      },
+                      "exception": {
+                       "type": "string",
+                       "maxLength": 80
+                      }
+                     },
+                     "required": [
+                      "op",
+                      "exception"
+                     ],
+                     "additionalProperties": false
+                    },
+                    {
+                     "type": "object",
+                     "properties": {
+                      "op": {
+                       "enum": [
+                        "open"
+                       ]
+                      }
+                     },
+                     "required": [
+                      "op"
+                     ],
+                     "additionalProperties": false
+                    }
+                   ]
+                  },
+                  "lines": {
+                   "type": "array",
+                   "minItems": 1,
+                   "maxItems": 8,
+                   "items": {
+                    "type": "integer",
+                    "enum": [
+                     1,
+                     3,
+                     4
+                    ]
+                   }
+                  }
+                 },
+                 "required": [
+                  "when",
+                  "effect",
+                  "outcome",
+                  "lines"
+                 ],
+                 "additionalProperties": false
+                }
+               },
+               "switch_roll": {
+                "type": "array",
+                "minItems": 1,
+                "maxItems": 6,
+                "items": {
+                 "type": "object",
+                 "properties": {
+                  "when": {
+                   "anyOf": [
+                    {
+                     "type": "object",
+                     "properties": {
+                      "op": {
+                       "enum": [
+                        "always"
+                       ]
+                      }
+                     },
+                     "required": [
+                      "op"
+                     ],
+                     "additionalProperties": false
+                    }
+                   ]
+                  },
+                  "effect": {
+                   "anyOf": [
+                    {
+                     "type": "object",
+                     "properties": {
+                      "op": {
+                       "enum": [
+                        "identity"
+                       ]
+                      }
+                     },
+                     "required": [
+                      "op"
+                     ],
+                     "additionalProperties": false
+                    },
+                    {
+                     "type": "object",
+                     "properties": {
+                      "op": {
+                       "enum": [
+                        "assign"
+                       ]
+                      },
+                      "value": {
+                       "anyOf": [
+                        {
+                         "type": "object",
+                         "properties": {
+                          "op": {
+                           "enum": [
+                            "literal"
+                           ]
+                          },
+                          "value": {
+                           "anyOf": [
+                            {
+                             "type": "integer"
+                            },
+                            {
+                             "type": "string"
+                            },
+                            {
+                             "type": "boolean"
+                            },
+                            {
+                             "type": "null"
+                            }
+                           ]
+                          }
+                         },
+                         "required": [
+                          "op",
+                          "value"
+                         ],
+                         "additionalProperties": false
+                        },
+                        {
+                         "type": "object",
+                         "properties": {
+                          "op": {
+                           "enum": [
+                            "previous"
+                           ]
+                          }
+                         },
+                         "required": [
+                          "op"
+                         ],
+                         "additionalProperties": false
+                        },
+                        {
+                         "type": "object",
+                         "properties": {
+                          "op": {
+                           "enum": [
+                            "current"
+                           ]
+                          }
+                         },
+                         "required": [
+                          "op"
+                         ],
+                         "additionalProperties": false
+                        },
+                        {
+                         "type": "object",
+                         "properties": {
+                          "op": {
+                           "enum": [
+                            "add"
+                           ]
+                          },
+                          "value": {
+                           "type": "integer"
+                          }
+                         },
+                         "required": [
+                          "op",
+                          "value"
+                         ],
+                         "additionalProperties": false
+                        },
+                        {
+                         "type": "object",
+                         "properties": {
+                          "op": {
+                           "enum": [
+                            "subtract"
+                           ]
+                          },
+                          "value": {
+                           "type": "integer"
+                          }
+                         },
+                         "required": [
+                          "op",
+                          "value"
+                         ],
+                         "additionalProperties": false
+                        }
+                       ]
+                      }
+                     },
+                     "required": [
+                      "op",
+                      "value"
+                     ],
+                     "additionalProperties": false
+                    }
+                   ]
+                  },
+                  "outcome": {
+                   "anyOf": [
+                    {
+                     "type": "object",
+                     "properties": {
+                      "op": {
+                       "enum": [
+                        "return"
+                       ]
+                      },
+                      "value": {
+                       "anyOf": [
+                        {
+                         "type": "object",
+                         "properties": {
+                          "op": {
+                           "enum": [
+                            "literal"
+                           ]
+                          },
+                          "value": {
+                           "anyOf": [
+                            {
+                             "type": "integer"
+                            },
+                            {
+                             "type": "string"
+                            },
+                            {
+                             "type": "boolean"
+                            },
+                            {
+                             "type": "null"
+                            }
+                           ]
+                          }
+                         },
+                         "required": [
+                          "op",
+                          "value"
+                         ],
+                         "additionalProperties": false
+                        },
+                        {
+                         "type": "object",
+                         "properties": {
+                          "op": {
+                           "enum": [
+                            "previous"
+                           ]
+                          }
+                         },
+                         "required": [
+                          "op"
+                         ],
+                         "additionalProperties": false
+                        },
+                        {
+                         "type": "object",
+                         "properties": {
+                          "op": {
+                           "enum": [
+                            "current"
+                           ]
+                          }
+                         },
+                         "required": [
+                          "op"
+                         ],
+                         "additionalProperties": false
+                        },
+                        {
+                         "type": "object",
+                         "properties": {
+                          "op": {
+                           "enum": [
+                            "add"
+                           ]
+                          },
+                          "value": {
+                           "type": "integer"
+                          }
+                         },
+                         "required": [
+                          "op",
+                          "value"
+                         ],
+                         "additionalProperties": false
+                        },
+                        {
+                         "type": "object",
+                         "properties": {
+                          "op": {
+                           "enum": [
+                            "subtract"
+                           ]
+                          },
+                          "value": {
+                           "type": "integer"
+                          }
+                         },
+                         "required": [
+                          "op",
+                          "value"
+                         ],
+                         "additionalProperties": false
+                        }
+                       ]
+                      }
+                     },
+                     "required": [
+                      "op",
+                      "value"
+                     ],
+                     "additionalProperties": false
+                    },
+                    {
+                     "type": "object",
+                     "properties": {
+                      "op": {
+                       "enum": [
+                        "raise"
+                       ]
+                      },
+                      "exception": {
+                       "type": "string",
+                       "maxLength": 80
+                      }
+                     },
+                     "required": [
+                      "op",
+                      "exception"
+                     ],
+                     "additionalProperties": false
+                    },
+                    {
+                     "type": "object",
+                     "properties": {
+                      "op": {
+                       "enum": [
+                        "open"
+                       ]
+                      }
+                     },
+                     "required": [
+                      "op"
+                     ],
+                     "additionalProperties": false
+                    }
+                   ]
+                  },
+                  "lines": {
+                   "type": "array",
+                   "minItems": 1,
+                   "maxItems": 8,
+                   "items": {
+                    "type": "integer",
+                    "enum": [
+                     1,
+                     3,
+                     4
+                    ]
+                   }
+                  }
+                 },
+                 "required": [
+                  "when",
+                  "effect",
+                  "outcome",
+                  "lines"
+                 ],
+                 "additionalProperties": false
+                }
+               },
+               "total": {
+                "type": "array",
+                "minItems": 1,
+                "maxItems": 6,
+                "items": {
+                 "type": "object",
+                 "properties": {
+                  "when": {
+                   "anyOf": [
+                    {
+                     "type": "object",
+                     "properties": {
+                      "op": {
+                       "enum": [
+                        "always"
+                       ]
+                      }
+                     },
+                     "required": [
+                      "op"
+                     ],
+                     "additionalProperties": false
+                    }
+                   ]
+                  },
+                  "effect": {
+                   "anyOf": [
+                    {
+                     "type": "object",
+                     "properties": {
+                      "op": {
+                       "enum": [
+                        "identity"
+                       ]
+                      }
+                     },
+                     "required": [
+                      "op"
+                     ],
+                     "additionalProperties": false
+                    },
+                    {
+                     "type": "object",
+                     "properties": {
+                      "op": {
+                       "enum": [
+                        "assign"
+                       ]
+                      },
+                      "value": {
+                       "anyOf": [
+                        {
+                         "type": "object",
+                         "properties": {
+                          "op": {
+                           "enum": [
+                            "literal"
+                           ]
+                          },
+                          "value": {
+                           "anyOf": [
+                            {
+                             "type": "integer"
+                            },
+                            {
+                             "type": "string"
+                            },
+                            {
+                             "type": "boolean"
+                            },
+                            {
+                             "type": "null"
+                            }
+                           ]
+                          }
+                         },
+                         "required": [
+                          "op",
+                          "value"
+                         ],
+                         "additionalProperties": false
+                        },
+                        {
+                         "type": "object",
+                         "properties": {
+                          "op": {
+                           "enum": [
+                            "previous"
+                           ]
+                          }
+                         },
+                         "required": [
+                          "op"
+                         ],
+                         "additionalProperties": false
+                        },
+                        {
+                         "type": "object",
+                         "properties": {
+                          "op": {
+                           "enum": [
+                            "current"
+                           ]
+                          }
+                         },
+                         "required": [
+                          "op"
+                         ],
+                         "additionalProperties": false
+                        },
+                        {
+                         "type": "object",
+                         "properties": {
+                          "op": {
+                           "enum": [
+                            "add"
+                           ]
+                          },
+                          "value": {
+                           "type": "integer"
+                          }
+                         },
+                         "required": [
+                          "op",
+                          "value"
+                         ],
+                         "additionalProperties": false
+                        },
+                        {
+                         "type": "object",
+                         "properties": {
+                          "op": {
+                           "enum": [
+                            "subtract"
+                           ]
+                          },
+                          "value": {
+                           "type": "integer"
+                          }
+                         },
+                         "required": [
+                          "op",
+                          "value"
+                         ],
+                         "additionalProperties": false
+                        }
+                       ]
+                      }
+                     },
+                     "required": [
+                      "op",
+                      "value"
+                     ],
+                     "additionalProperties": false
+                    }
+                   ]
+                  },
+                  "outcome": {
+                   "anyOf": [
+                    {
+                     "type": "object",
+                     "properties": {
+                      "op": {
+                       "enum": [
+                        "return"
+                       ]
+                      },
+                      "value": {
+                       "anyOf": [
+                        {
+                         "type": "object",
+                         "properties": {
+                          "op": {
+                           "enum": [
+                            "literal"
+                           ]
+                          },
+                          "value": {
+                           "anyOf": [
+                            {
+                             "type": "integer"
+                            },
+                            {
+                             "type": "string"
+                            },
+                            {
+                             "type": "boolean"
+                            },
+                            {
+                             "type": "null"
+                            }
+                           ]
+                          }
+                         },
+                         "required": [
+                          "op",
+                          "value"
+                         ],
+                         "additionalProperties": false
+                        },
+                        {
+                         "type": "object",
+                         "properties": {
+                          "op": {
+                           "enum": [
+                            "previous"
+                           ]
+                          }
+                         },
+                         "required": [
+                          "op"
+                         ],
+                         "additionalProperties": false
+                        },
+                        {
+                         "type": "object",
+                         "properties": {
+                          "op": {
+                           "enum": [
+                            "current"
+                           ]
+                          }
+                         },
+                         "required": [
+                          "op"
+                         ],
+                         "additionalProperties": false
+                        },
+                        {
+                         "type": "object",
+                         "properties": {
+                          "op": {
+                           "enum": [
+                            "add"
+                           ]
+                          },
+                          "value": {
+                           "type": "integer"
+                          }
+                         },
+                         "required": [
+                          "op",
+                          "value"
+                         ],
+                         "additionalProperties": false
+                        },
+                        {
+                         "type": "object",
+                         "properties": {
+                          "op": {
+                           "enum": [
+                            "subtract"
+                           ]
+                          },
+                          "value": {
+                           "type": "integer"
+                          }
+                         },
+                         "required": [
+                          "op",
+                          "value"
+                         ],
+                         "additionalProperties": false
+                        }
+                       ]
+                      }
+                     },
+                     "required": [
+                      "op",
+                      "value"
+                     ],
+                     "additionalProperties": false
+                    },
+                    {
+                     "type": "object",
+                     "properties": {
+                      "op": {
+                       "enum": [
+                        "raise"
+                       ]
+                      },
+                      "exception": {
+                       "type": "string",
+                       "maxLength": 80
+                      }
+                     },
+                     "required": [
+                      "op",
+                      "exception"
+                     ],
+                     "additionalProperties": false
+                    },
+                    {
+                     "type": "object",
+                     "properties": {
+                      "op": {
+                       "enum": [
+                        "open"
+                       ]
+                      }
+                     },
+                     "required": [
+                      "op"
+                     ],
+                     "additionalProperties": false
+                    }
+                   ]
+                  },
+                  "lines": {
+                   "type": "array",
+                   "minItems": 1,
+                   "maxItems": 8,
+                   "items": {
+                    "type": "integer",
+                    "enum": [
+                     1,
+                     3,
+                     4
+                    ]
+                   }
+                  }
+                 },
+                 "required": [
+                  "when",
+                  "effect",
+                  "outcome",
+                  "lines"
+                 ],
+                 "additionalProperties": false
+                }
+               }
+              },
+              "required": [
+               "printed",
+               "switch_roll",
+               "total"
+              ],
+              "additionalProperties": false
+             },
+             "non_normative": {
+              "type": "array",
+              "items": {
+               "type": "integer",
+               "enum": [
+                1,
+                3,
+                4
+               ]
+              },
+              "maxItems": 400
+             },
+             "open": {
+              "type": "array",
+              "maxItems": 400,
+              "items": {
+               "type": "object",
+               "properties": {
+                "line": {
+                 "type": "integer",
+                 "enum": [
+                  1,
+                  3,
+                  4
+                 ]
+                },
+                "reason": {
+                 "type": "string"
+                }
+               },
+               "required": [
+                "line",
+                "reason"
+               ],
+               "additionalProperties": false
+              }
+             }
+            },
+            "required": [
+             "decision",
+             "state",
+             "operations",
+             "non_normative",
+             "open"
+            ],
+            "additionalProperties": false
+           },
+           {
+            "type": "object",
+            "properties": {
+             "decision": {
+              "enum": [
+               "program"
+              ]
+             },
+             "state": {
+              "type": "object",
+              "properties": {
+               "kind": {
+                "enum": [
+                 "keyed"
+                ]
+               },
+               "sort": {
+                "enum": [
+                 "int",
+                 "str",
+                 "bool",
+                 "null"
+                ]
+               },
+               "lines": {
+                "type": "array",
+                "minItems": 1,
+                "maxItems": 8,
+                "items": {
+                 "type": "integer",
+                 "enum": [
+                  1,
+                  3,
+                  4
+                 ]
+                }
+               },
+               "key_sort": {
+                "enum": [
+                 "int",
+                 "str"
+                ]
+               }
+              },
+              "required": [
+               "kind",
+               "sort",
+               "lines",
+               "key_sort"
+              ],
+              "additionalProperties": false
+             },
+             "operations": {
+              "type": "object",
+              "properties": {
+               "printed": {
+                "type": "array",
+                "minItems": 1,
+                "maxItems": 6,
+                "items": {
+                 "type": "object",
+                 "properties": {
+                  "when": {
+                   "anyOf": [
+                    {
+                     "type": "object",
+                     "properties": {
+                      "op": {
+                       "enum": [
+                        "always"
+                       ]
+                      }
+                     },
+                     "required": [
+                      "op"
+                     ],
+                     "additionalProperties": false
+                    }
+                   ]
+                  },
+                  "effect": {
+                   "anyOf": [
+                    {
+                     "type": "object",
+                     "properties": {
+                      "op": {
+                       "enum": [
+                        "identity"
+                       ]
+                      }
+                     },
+                     "required": [
+                      "op"
+                     ],
+                     "additionalProperties": false
+                    }
+                   ]
+                  },
+                  "outcome": {
+                   "anyOf": [
+                    {
+                     "type": "object",
+                     "properties": {
+                      "op": {
+                       "enum": [
+                        "return"
+                       ]
+                      },
+                      "value": {
+                       "anyOf": [
+                        {
+                         "type": "object",
+                         "properties": {
+                          "op": {
+                           "enum": [
+                            "literal"
+                           ]
+                          },
+                          "value": {
+                           "anyOf": [
+                            {
+                             "type": "integer"
+                            },
+                            {
+                             "type": "string"
+                            },
+                            {
+                             "type": "boolean"
+                            },
+                            {
+                             "type": "null"
+                            }
+                           ]
+                          }
+                         },
+                         "required": [
+                          "op",
+                          "value"
+                         ],
+                         "additionalProperties": false
+                        },
+                        {
+                         "type": "object",
+                         "properties": {
+                          "op": {
+                           "enum": [
+                            "size"
+                           ]
+                          }
+                         },
+                         "required": [
+                          "op"
+                         ],
+                         "additionalProperties": false
+                        }
+                       ]
+                      }
+                     },
+                     "required": [
+                      "op",
+                      "value"
+                     ],
+                     "additionalProperties": false
+                    },
+                    {
+                     "type": "object",
+                     "properties": {
+                      "op": {
+                       "enum": [
+                        "raise"
+                       ]
+                      },
+                      "exception": {
+                       "type": "string",
+                       "maxLength": 80
+                      }
+                     },
+                     "required": [
+                      "op",
+                      "exception"
+                     ],
+                     "additionalProperties": false
+                    },
+                    {
+                     "type": "object",
+                     "properties": {
+                      "op": {
+                       "enum": [
+                        "open"
+                       ]
+                      }
+                     },
+                     "required": [
+                      "op"
+                     ],
+                     "additionalProperties": false
+                    }
+                   ]
+                  },
+                  "lines": {
+                   "type": "array",
+                   "minItems": 1,
+                   "maxItems": 8,
+                   "items": {
+                    "type": "integer",
+                    "enum": [
+                     1,
+                     3,
+                     4
+                    ]
+                   }
+                  }
+                 },
+                 "required": [
+                  "when",
+                  "effect",
+                  "outcome",
+                  "lines"
+                 ],
+                 "additionalProperties": false
+                }
+               },
+               "switch_roll": {
+                "type": "array",
+                "minItems": 1,
+                "maxItems": 6,
+                "items": {
+                 "type": "object",
+                 "properties": {
+                  "when": {
+                   "anyOf": [
+                    {
+                     "type": "object",
+                     "properties": {
+                      "op": {
+                       "enum": [
+                        "always"
+                       ]
+                      }
+                     },
+                     "required": [
+                      "op"
+                     ],
+                     "additionalProperties": false
+                    }
+                   ]
+                  },
+                  "effect": {
+                   "anyOf": [
+                    {
+                     "type": "object",
+                     "properties": {
+                      "op": {
+                       "enum": [
+                        "identity"
+                       ]
+                      }
+                     },
+                     "required": [
+                      "op"
+                     ],
+                     "additionalProperties": false
+                    }
+                   ]
+                  },
+                  "outcome": {
+                   "anyOf": [
+                    {
+                     "type": "object",
+                     "properties": {
+                      "op": {
+                       "enum": [
+                        "return"
+                       ]
+                      },
+                      "value": {
+                       "anyOf": [
+                        {
+                         "type": "object",
+                         "properties": {
+                          "op": {
+                           "enum": [
+                            "literal"
+                           ]
+                          },
+                          "value": {
+                           "anyOf": [
+                            {
+                             "type": "integer"
+                            },
+                            {
+                             "type": "string"
+                            },
+                            {
+                             "type": "boolean"
+                            },
+                            {
+                             "type": "null"
+                            }
+                           ]
+                          }
+                         },
+                         "required": [
+                          "op",
+                          "value"
+                         ],
+                         "additionalProperties": false
+                        },
+                        {
+                         "type": "object",
+                         "properties": {
+                          "op": {
+                           "enum": [
+                            "size"
+                           ]
+                          }
+                         },
+                         "required": [
+                          "op"
+                         ],
+                         "additionalProperties": false
+                        }
+                       ]
+                      }
+                     },
+                     "required": [
+                      "op",
+                      "value"
+                     ],
+                     "additionalProperties": false
+                    },
+                    {
+                     "type": "object",
+                     "properties": {
+                      "op": {
+                       "enum": [
+                        "raise"
+                       ]
+                      },
+                      "exception": {
+                       "type": "string",
+                       "maxLength": 80
+                      }
+                     },
+                     "required": [
+                      "op",
+                      "exception"
+                     ],
+                     "additionalProperties": false
+                    },
+                    {
+                     "type": "object",
+                     "properties": {
+                      "op": {
+                       "enum": [
+                        "open"
+                       ]
+                      }
+                     },
+                     "required": [
+                      "op"
+                     ],
+                     "additionalProperties": false
+                    }
+                   ]
+                  },
+                  "lines": {
+                   "type": "array",
+                   "minItems": 1,
+                   "maxItems": 8,
+                   "items": {
+                    "type": "integer",
+                    "enum": [
+                     1,
+                     3,
+                     4
+                    ]
+                   }
+                  }
+                 },
+                 "required": [
+                  "when",
+                  "effect",
+                  "outcome",
+                  "lines"
+                 ],
+                 "additionalProperties": false
+                }
+               },
+               "total": {
+                "type": "array",
+                "minItems": 1,
+                "maxItems": 6,
+                "items": {
+                 "type": "object",
+                 "properties": {
+                  "when": {
+                   "anyOf": [
+                    {
+                     "type": "object",
+                     "properties": {
+                      "op": {
+                       "enum": [
+                        "always"
+                       ]
+                      }
+                     },
+                     "required": [
+                      "op"
+                     ],
+                     "additionalProperties": false
+                    }
+                   ]
+                  },
+                  "effect": {
+                   "anyOf": [
+                    {
+                     "type": "object",
+                     "properties": {
+                      "op": {
+                       "enum": [
+                        "identity"
+                       ]
+                      }
+                     },
+                     "required": [
+                      "op"
+                     ],
+                     "additionalProperties": false
+                    }
+                   ]
+                  },
+                  "outcome": {
+                   "anyOf": [
+                    {
+                     "type": "object",
+                     "properties": {
+                      "op": {
+                       "enum": [
+                        "return"
+                       ]
+                      },
+                      "value": {
+                       "anyOf": [
+                        {
+                         "type": "object",
+                         "properties": {
+                          "op": {
+                           "enum": [
+                            "literal"
+                           ]
+                          },
+                          "value": {
+                           "anyOf": [
+                            {
+                             "type": "integer"
+                            },
+                            {
+                             "type": "string"
+                            },
+                            {
+                             "type": "boolean"
+                            },
+                            {
+                             "type": "null"
+                            }
+                           ]
+                          }
+                         },
+                         "required": [
+                          "op",
+                          "value"
+                         ],
+                         "additionalProperties": false
+                        },
+                        {
+                         "type": "object",
+                         "properties": {
+                          "op": {
+                           "enum": [
+                            "size"
+                           ]
+                          }
+                         },
+                         "required": [
+                          "op"
+                         ],
+                         "additionalProperties": false
+                        }
+                       ]
+                      }
+                     },
+                     "required": [
+                      "op",
+                      "value"
+                     ],
+                     "additionalProperties": false
+                    },
+                    {
+                     "type": "object",
+                     "properties": {
+                      "op": {
+                       "enum": [
+                        "raise"
+                       ]
+                      },
+                      "exception": {
+                       "type": "string",
+                       "maxLength": 80
+                      }
+                     },
+                     "required": [
+                      "op",
+                      "exception"
+                     ],
+                     "additionalProperties": false
+                    },
+                    {
+                     "type": "object",
+                     "properties": {
+                      "op": {
+                       "enum": [
+                        "open"
+                       ]
+                      }
+                     },
+                     "required": [
+                      "op"
+                     ],
+                     "additionalProperties": false
+                    }
+                   ]
+                  },
+                  "lines": {
+                   "type": "array",
+                   "minItems": 1,
+                   "maxItems": 8,
+                   "items": {
+                    "type": "integer",
+                    "enum": [
+                     1,
+                     3,
+                     4
+                    ]
+                   }
+                  }
+                 },
+                 "required": [
+                  "when",
+                  "effect",
+                  "outcome",
+                  "lines"
+                 ],
+                 "additionalProperties": false
+                }
+               }
+              },
+              "required": [
+               "printed",
+               "switch_roll",
+               "total"
+              ],
+              "additionalProperties": false
+             },
+             "non_normative": {
+              "type": "array",
+              "items": {
+               "type": "integer",
+               "enum": [
+                1,
+                3,
+                4
+               ]
+              },
+              "maxItems": 400
+             },
+             "open": {
+              "type": "array",
+              "maxItems": 400,
+              "items": {
+               "type": "object",
+               "properties": {
+                "line": {
+                 "type": "integer",
+                 "enum": [
+                  1,
+                  3,
+                  4
+                 ]
+                },
+                "reason": {
+                 "type": "string"
+                }
+               },
+               "required": [
+                "line",
+                "reason"
+               ],
+               "additionalProperties": false
+              }
+             }
+            },
+            "required": [
+             "decision",
+             "state",
+             "operations",
+             "non_normative",
+             "open"
+            ],
+            "additionalProperties": false
+           }
+          ]
+         },
+         {
+          "type": "object",
+          "properties": {
+           "decision": {
+            "enum": [
+             "abstain"
+            ]
+           },
+           "reason": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 1500
+           }
+          },
+          "required": [
+           "decision",
+           "reason"
+          ],
+          "additionalProperties": false
+         }
+        ]
+       }
+      },
+      "required": [
+       "answer"
+      ],
+      "additionalProperties": false
+     },
+     "think": false,
+     "keep_alive": "5m"
+    },
+    "slots": [
+     {
+      "name": "answer",
+      "kind": "form",
+      "role": "value",
+      "vocabulary": [],
+      "allow_abstain": false,
+      "max_items": 1,
+      "params": [],
+      "description": "",
+      "shape": {},
+      "pattern": "",
+      "max_chars": 0,
+      "form": {
+       "anyOf": [
+        {
+         "type": "object",
+         "properties": {
+          "decision": {
+           "enum": [
+            "propose"
+           ]
+          },
+          "bindings": {
+           "type": "array",
+           "minItems": 1,
+           "maxItems": 11,
+           "items": {
+            "anyOf": [
+             {
+              "type": "object",
+              "properties": {
+               "effect": {
+                "enum": [
+                 "empty"
+                ]
+               },
+               "method": {
+                "enum": [
+                 "__init__"
+                ]
+               },
+               "lines": {
+                "type": "array",
+                "minItems": 1,
+                "maxItems": 8,
+                "items": {
+                 "type": "integer",
+                 "enum": [
+                  1,
+                  3,
+                  4
+                 ]
+                }
+               }
+              },
+              "required": [
+               "effect",
+               "method",
+               "lines"
+              ],
+              "additionalProperties": false
+             },
+             {
+              "type": "object",
+              "properties": {
+               "effect": {
+                "enum": [
+                 "write"
+                ]
+               },
+               "method": {
+                "enum": [
+                 "printed",
+                 "switch_roll",
+                 "total"
+                ]
+               },
+               "lines": {
+                "type": "array",
+                "minItems": 1,
+                "maxItems": 8,
+                "items": {
+                 "type": "integer",
+                 "enum": [
+                  1,
+                  3,
+                  4
+                 ]
+                }
+               },
+               "key": {
+                "type": "string",
+                "enum": []
+               },
+               "value": {
+                "anyOf": [
+                 {
+                  "type": "string",
+                  "enum": []
+                 },
+                 {
+                  "type": "null"
+                 }
+                ]
+               }
+              },
+              "required": [
+               "effect",
+               "method",
+               "lines",
+               "key",
+               "value"
+              ],
+              "additionalProperties": false
+             },
+             {
+              "type": "object",
+              "properties": {
+               "effect": {
+                "enum": [
+                 "replace"
+                ]
+               },
+               "method": {
+                "enum": [
+                 "printed",
+                 "switch_roll",
+                 "total"
+                ]
+               },
+               "lines": {
+                "type": "array",
+                "minItems": 1,
+                "maxItems": 8,
+                "items": {
+                 "type": "integer",
+                 "enum": [
+                  1,
+                  3,
+                  4
+                 ]
+                }
+               },
+               "key": {
+                "type": "string",
+                "enum": []
+               }
+              },
+              "required": [
+               "effect",
+               "method",
+               "lines",
+               "key"
+              ],
+              "additionalProperties": false
+             },
+             {
+              "type": "object",
+              "properties": {
+               "effect": {
+                "enum": [
+                 "preserve"
+                ]
+               },
+               "method": {
+                "enum": [
+                 "printed",
+                 "switch_roll",
+                 "total"
+                ]
+               },
+               "lines": {
+                "type": "array",
+                "minItems": 1,
+                "maxItems": 8,
+                "items": {
+                 "type": "integer",
+                 "enum": [
+                  1,
+                  3,
+                  4
+                 ]
+                }
+               },
+               "key": {
+                "type": "string",
+                "enum": []
+               }
+              },
+              "required": [
+               "effect",
+               "method",
+               "lines",
+               "key"
+              ],
+              "additionalProperties": false
+             },
+             {
+              "type": "object",
+              "properties": {
+               "effect": {
+                "enum": [
+                 "refuse"
+                ]
+               },
+               "method": {
+                "enum": [
+                 "printed",
+                 "switch_roll",
+                 "total"
+                ]
+               },
+               "lines": {
+                "type": "array",
+                "minItems": 1,
+                "maxItems": 8,
+                "items": {
+                 "type": "integer",
+                 "enum": [
+                  1,
+                  3,
+                  4
+                 ]
+                }
+               },
+               "key": {
+                "type": "string",
+                "enum": []
+               },
+               "exception": {
+                "type": "string",
+                "maxLength": 80
+               }
+              },
+              "required": [
+               "effect",
+               "method",
+               "lines",
+               "key",
+               "exception"
+              ],
+              "additionalProperties": false
+             },
+             {
+              "type": "object",
+              "properties": {
+               "effect": {
+                "enum": [
+                 "invalid"
+                ]
+               },
+               "method": {
+                "enum": [
+                 "printed",
+                 "switch_roll",
+                 "total"
+                ]
+               },
+               "lines": {
+                "type": "array",
+                "minItems": 1,
+                "maxItems": 8,
+                "items": {
+                 "type": "integer",
+                 "enum": [
+                  1,
+                  3,
+                  4
+                 ]
+                }
+               },
+               "key": {
+                "type": "string",
+                "enum": []
+               },
+               "exception": {
+                "type": "string",
+                "maxLength": 80
+               }
+              },
+              "required": [
+               "effect",
+               "method",
+               "lines",
+               "key",
+               "exception"
+              ],
+              "additionalProperties": false
+             },
+             {
+              "type": "object",
+              "properties": {
+               "effect": {
+                "enum": [
+                 "integer_guard"
+                ]
+               },
+               "method": {
+                "enum": [
+                 "printed",
+                 "switch_roll",
+                 "total"
+                ]
+               },
+               "lines": {
+                "type": "array",
+                "minItems": 1,
+                "maxItems": 8,
+                "items": {
+                 "type": "integer",
+                 "enum": [
+                  1,
+                  3,
+                  4
+                 ]
+                }
+               },
+               "key": {
+                "type": "string",
+                "enum": []
+               },
+               "exception": {
+                "type": "string",
+                "maxLength": 80
+               },
+               "boundary": {
+                "enum": [
+                 "positive",
+                 "nonnegative"
+                ]
+               },
+               "exact": {
+                "type": "boolean"
+               },
+               "preserves": {
+                "type": "boolean"
+               }
+              },
+              "required": [
+               "effect",
+               "method",
+               "lines",
+               "key",
+               "exception",
+               "boundary",
+               "exact",
+               "preserves"
+              ],
+              "additionalProperties": false
+             },
+             {
+              "type": "object",
+              "properties": {
+               "effect": {
+                "enum": [
+                 "member"
+                ]
+               },
+               "method": {
+                "enum": [
+                 "printed",
+                 "switch_roll",
+                 "total"
+                ]
+               },
+               "lines": {
+                "type": "array",
+                "minItems": 1,
+                "maxItems": 8,
+                "items": {
+                 "type": "integer",
+                 "enum": [
+                  1,
+                  3,
+                  4
+                 ]
+                }
+               },
+               "key": {
+                "type": "string",
+                "enum": []
+               }
+              },
+              "required": [
+               "effect",
+               "method",
+               "lines",
+               "key"
+              ],
+              "additionalProperties": false
+             },
+             {
+              "type": "object",
+              "properties": {
+               "effect": {
+                "enum": [
+                 "count"
+                ]
+               },
+               "method": {
+                "enum": [
+                 "printed",
+                 "switch_roll",
+                 "total"
+                ]
+               },
+               "lines": {
+                "type": "array",
+                "minItems": 1,
+                "maxItems": 8,
+                "items": {
+                 "type": "integer",
+                 "enum": [
+                  1,
+                  3,
+                  4
+                 ]
+                }
+               }
+              },
+              "required": [
+               "effect",
+               "method",
+               "lines"
+              ],
+              "additionalProperties": false
+             },
+             {
+              "type": "object",
+              "properties": {
+               "effect": {
+                "enum": [
+                 "value"
+                ]
+               },
+               "method": {
+                "enum": [
+                 "printed",
+                 "switch_roll",
+                 "total"
+                ]
+               },
+               "lines": {
+                "type": "array",
+                "minItems": 1,
+                "maxItems": 8,
+                "items": {
+                 "type": "integer",
+                 "enum": [
+                  1,
+                  3,
+                  4
+                 ]
+                }
+               },
+               "key": {
+                "type": "string",
+                "enum": []
+               }
+              },
+              "required": [
+               "effect",
+               "method",
+               "lines",
+               "key"
+              ],
+              "additionalProperties": false
+             },
+             {
+              "type": "object",
+              "properties": {
+               "effect": {
+                "enum": [
+                 "absent"
+                ]
+               },
+               "method": {
+                "enum": [
+                 "printed",
+                 "switch_roll",
+                 "total"
+                ]
+               },
+               "lines": {
+                "type": "array",
+                "minItems": 1,
+                "maxItems": 8,
+                "items": {
+                 "type": "integer",
+                 "enum": [
+                  1,
+                  3,
+                  4
+                 ]
+                }
+               },
+               "key": {
+                "type": "string",
+                "enum": []
+               },
+               "exception": {
+                "type": "string",
+                "maxLength": 80
+               }
+              },
+              "required": [
+               "effect",
+               "method",
+               "lines",
+               "key",
+               "exception"
+              ],
+              "additionalProperties": false
+             }
+            ]
+           }
+          },
+          "non_normative": {
+           "type": "array",
+           "maxItems": 400,
+           "items": {
+            "type": "integer",
+            "enum": [
+             1,
+             3,
+             4
+            ]
+           }
+          },
+          "open": {
+           "type": "array",
+           "maxItems": 400,
+           "items": {
+            "type": "object",
+            "properties": {
+             "line": {
+              "type": "integer",
+              "enum": [
+               1,
+               3,
+               4
+              ]
+             },
+             "reason": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 1500
+             }
+            },
+            "required": [
+             "line",
+             "reason"
+            ],
+            "additionalProperties": false
+           }
+          }
+         },
+         "required": [
+          "decision",
+          "bindings",
+          "non_normative",
+          "open"
+         ],
+         "additionalProperties": false
+        },
+        {
+         "anyOf": [
+          {
+           "type": "object",
+           "properties": {
+            "decision": {
+             "enum": [
+              "program"
+             ]
+            },
+            "state": {
+             "type": "object",
+             "properties": {
+              "kind": {
+               "enum": [
+                "scalar"
+               ]
+              },
+              "sort": {
+               "enum": [
+                "int",
+                "str",
+                "bool",
+                "null"
+               ]
+              },
+              "lines": {
+               "type": "array",
+               "minItems": 1,
+               "maxItems": 8,
+               "items": {
+                "type": "integer",
+                "enum": [
+                 1,
+                 3,
+                 4
+                ]
+               }
+              },
+              "initial": {
+               "anyOf": [
+                {
+                 "type": "integer"
+                },
+                {
+                 "type": "string"
+                },
+                {
+                 "type": "boolean"
+                },
+                {
+                 "type": "null"
+                }
+               ]
+              }
+             },
+             "required": [
+              "kind",
+              "sort",
+              "lines",
+              "initial"
+             ],
+             "additionalProperties": false
+            },
+            "operations": {
+             "type": "object",
+             "properties": {
+              "printed": {
+               "type": "array",
+               "minItems": 1,
+               "maxItems": 6,
+               "items": {
+                "type": "object",
+                "properties": {
+                 "when": {
+                  "anyOf": [
+                   {
+                    "type": "object",
+                    "properties": {
+                     "op": {
+                      "enum": [
+                       "always"
+                      ]
+                     }
+                    },
+                    "required": [
+                     "op"
+                    ],
+                    "additionalProperties": false
+                   }
+                  ]
+                 },
+                 "effect": {
+                  "anyOf": [
+                   {
+                    "type": "object",
+                    "properties": {
+                     "op": {
+                      "enum": [
+                       "identity"
+                      ]
+                     }
+                    },
+                    "required": [
+                     "op"
+                    ],
+                    "additionalProperties": false
+                   },
+                   {
+                    "type": "object",
+                    "properties": {
+                     "op": {
+                      "enum": [
+                       "assign"
+                      ]
+                     },
+                     "value": {
+                      "anyOf": [
+                       {
+                        "type": "object",
+                        "properties": {
+                         "op": {
+                          "enum": [
+                           "literal"
+                          ]
+                         },
+                         "value": {
+                          "anyOf": [
+                           {
+                            "type": "integer"
+                           },
+                           {
+                            "type": "string"
+                           },
+                           {
+                            "type": "boolean"
+                           },
+                           {
+                            "type": "null"
+                           }
+                          ]
+                         }
+                        },
+                        "required": [
+                         "op",
+                         "value"
+                        ],
+                        "additionalProperties": false
+                       },
+                       {
+                        "type": "object",
+                        "properties": {
+                         "op": {
+                          "enum": [
+                           "previous"
+                          ]
+                         }
+                        },
+                        "required": [
+                         "op"
+                        ],
+                        "additionalProperties": false
+                       },
+                       {
+                        "type": "object",
+                        "properties": {
+                         "op": {
+                          "enum": [
+                           "current"
+                          ]
+                         }
+                        },
+                        "required": [
+                         "op"
+                        ],
+                        "additionalProperties": false
+                       },
+                       {
+                        "type": "object",
+                        "properties": {
+                         "op": {
+                          "enum": [
+                           "add"
+                          ]
+                         },
+                         "value": {
+                          "type": "integer"
+                         }
+                        },
+                        "required": [
+                         "op",
+                         "value"
+                        ],
+                        "additionalProperties": false
+                       },
+                       {
+                        "type": "object",
+                        "properties": {
+                         "op": {
+                          "enum": [
+                           "subtract"
+                          ]
+                         },
+                         "value": {
+                          "type": "integer"
+                         }
+                        },
+                        "required": [
+                         "op",
+                         "value"
+                        ],
+                        "additionalProperties": false
+                       }
+                      ]
+                     }
+                    },
+                    "required": [
+                     "op",
+                     "value"
+                    ],
+                    "additionalProperties": false
+                   }
+                  ]
+                 },
+                 "outcome": {
+                  "anyOf": [
+                   {
+                    "type": "object",
+                    "properties": {
+                     "op": {
+                      "enum": [
+                       "return"
+                      ]
+                     },
+                     "value": {
+                      "anyOf": [
+                       {
+                        "type": "object",
+                        "properties": {
+                         "op": {
+                          "enum": [
+                           "literal"
+                          ]
+                         },
+                         "value": {
+                          "anyOf": [
+                           {
+                            "type": "integer"
+                           },
+                           {
+                            "type": "string"
+                           },
+                           {
+                            "type": "boolean"
+                           },
+                           {
+                            "type": "null"
+                           }
+                          ]
+                         }
+                        },
+                        "required": [
+                         "op",
+                         "value"
+                        ],
+                        "additionalProperties": false
+                       },
+                       {
+                        "type": "object",
+                        "properties": {
+                         "op": {
+                          "enum": [
+                           "previous"
+                          ]
+                         }
+                        },
+                        "required": [
+                         "op"
+                        ],
+                        "additionalProperties": false
+                       },
+                       {
+                        "type": "object",
+                        "properties": {
+                         "op": {
+                          "enum": [
+                           "current"
+                          ]
+                         }
+                        },
+                        "required": [
+                         "op"
+                        ],
+                        "additionalProperties": false
+                       },
+                       {
+                        "type": "object",
+                        "properties": {
+                         "op": {
+                          "enum": [
+                           "add"
+                          ]
+                         },
+                         "value": {
+                          "type": "integer"
+                         }
+                        },
+                        "required": [
+                         "op",
+                         "value"
+                        ],
+                        "additionalProperties": false
+                       },
+                       {
+                        "type": "object",
+                        "properties": {
+                         "op": {
+                          "enum": [
+                           "subtract"
+                          ]
+                         },
+                         "value": {
+                          "type": "integer"
+                         }
+                        },
+                        "required": [
+                         "op",
+                         "value"
+                        ],
+                        "additionalProperties": false
+                       }
+                      ]
+                     }
+                    },
+                    "required": [
+                     "op",
+                     "value"
+                    ],
+                    "additionalProperties": false
+                   },
+                   {
+                    "type": "object",
+                    "properties": {
+                     "op": {
+                      "enum": [
+                       "raise"
+                      ]
+                     },
+                     "exception": {
+                      "type": "string",
+                      "maxLength": 80
+                     }
+                    },
+                    "required": [
+                     "op",
+                     "exception"
+                    ],
+                    "additionalProperties": false
+                   },
+                   {
+                    "type": "object",
+                    "properties": {
+                     "op": {
+                      "enum": [
+                       "open"
+                      ]
+                     }
+                    },
+                    "required": [
+                     "op"
+                    ],
+                    "additionalProperties": false
+                   }
+                  ]
+                 },
+                 "lines": {
+                  "type": "array",
+                  "minItems": 1,
+                  "maxItems": 8,
+                  "items": {
+                   "type": "integer",
+                   "enum": [
+                    1,
+                    3,
+                    4
+                   ]
+                  }
+                 }
+                },
+                "required": [
+                 "when",
+                 "effect",
+                 "outcome",
+                 "lines"
+                ],
+                "additionalProperties": false
+               }
+              },
+              "switch_roll": {
+               "type": "array",
+               "minItems": 1,
+               "maxItems": 6,
+               "items": {
+                "type": "object",
+                "properties": {
+                 "when": {
+                  "anyOf": [
+                   {
+                    "type": "object",
+                    "properties": {
+                     "op": {
+                      "enum": [
+                       "always"
+                      ]
+                     }
+                    },
+                    "required": [
+                     "op"
+                    ],
+                    "additionalProperties": false
+                   }
+                  ]
+                 },
+                 "effect": {
+                  "anyOf": [
+                   {
+                    "type": "object",
+                    "properties": {
+                     "op": {
+                      "enum": [
+                       "identity"
+                      ]
+                     }
+                    },
+                    "required": [
+                     "op"
+                    ],
+                    "additionalProperties": false
+                   },
+                   {
+                    "type": "object",
+                    "properties": {
+                     "op": {
+                      "enum": [
+                       "assign"
+                      ]
+                     },
+                     "value": {
+                      "anyOf": [
+                       {
+                        "type": "object",
+                        "properties": {
+                         "op": {
+                          "enum": [
+                           "literal"
+                          ]
+                         },
+                         "value": {
+                          "anyOf": [
+                           {
+                            "type": "integer"
+                           },
+                           {
+                            "type": "string"
+                           },
+                           {
+                            "type": "boolean"
+                           },
+                           {
+                            "type": "null"
+                           }
+                          ]
+                         }
+                        },
+                        "required": [
+                         "op",
+                         "value"
+                        ],
+                        "additionalProperties": false
+                       },
+                       {
+                        "type": "object",
+                        "properties": {
+                         "op": {
+                          "enum": [
+                           "previous"
+                          ]
+                         }
+                        },
+                        "required": [
+                         "op"
+                        ],
+                        "additionalProperties": false
+                       },
+                       {
+                        "type": "object",
+                        "properties": {
+                         "op": {
+                          "enum": [
+                           "current"
+                          ]
+                         }
+                        },
+                        "required": [
+                         "op"
+                        ],
+                        "additionalProperties": false
+                       },
+                       {
+                        "type": "object",
+                        "properties": {
+                         "op": {
+                          "enum": [
+                           "add"
+                          ]
+                         },
+                         "value": {
+                          "type": "integer"
+                         }
+                        },
+                        "required": [
+                         "op",
+                         "value"
+                        ],
+                        "additionalProperties": false
+                       },
+                       {
+                        "type": "object",
+                        "properties": {
+                         "op": {
+                          "enum": [
+                           "subtract"
+                          ]
+                         },
+                         "value": {
+                          "type": "integer"
+                         }
+                        },
+                        "required": [
+                         "op",
+                         "value"
+                        ],
+                        "additionalProperties": false
+                       }
+                      ]
+                     }
+                    },
+                    "required": [
+                     "op",
+                     "value"
+                    ],
+                    "additionalProperties": false
+                   }
+                  ]
+                 },
+                 "outcome": {
+                  "anyOf": [
+                   {
+                    "type": "object",
+                    "properties": {
+                     "op": {
+                      "enum": [
+                       "return"
+                      ]
+                     },
+                     "value": {
+                      "anyOf": [
+                       {
+                        "type": "object",
+                        "properties": {
+                         "op": {
+                          "enum": [
+                           "literal"
+                          ]
+                         },
+                         "value": {
+                          "anyOf": [
+                           {
+                            "type": "integer"
+                           },
+                           {
+                            "type": "string"
+                           },
+                           {
+                            "type": "boolean"
+                           },
+                           {
+                            "type": "null"
+                           }
+                          ]
+                         }
+                        },
+                        "required": [
+                         "op",
+                         "value"
+                        ],
+                        "additionalProperties": false
+                       },
+                       {
+                        "type": "object",
+                        "properties": {
+                         "op": {
+                          "enum": [
+                           "previous"
+                          ]
+                         }
+                        },
+                        "required": [
+                         "op"
+                        ],
+                        "additionalProperties": false
+                       },
+                       {
+                        "type": "object",
+                        "properties": {
+                         "op": {
+                          "enum": [
+                           "current"
+                          ]
+                         }
+                        },
+                        "required": [
+                         "op"
+                        ],
+                        "additionalProperties": false
+                       },
+                       {
+                        "type": "object",
+                        "properties": {
+                         "op": {
+                          "enum": [
+                           "add"
+                          ]
+                         },
+                         "value": {
+                          "type": "integer"
+                         }
+                        },
+                        "required": [
+                         "op",
+                         "value"
+                        ],
+                        "additionalProperties": false
+                       },
+                       {
+                        "type": "object",
+                        "properties": {
+                         "op": {
+                          "enum": [
+                           "subtract"
+                          ]
+                         },
+                         "value": {
+                          "type": "integer"
+                         }
+                        },
+                        "required": [
+                         "op",
+                         "value"
+                        ],
+                        "additionalProperties": false
+                       }
+                      ]
+                     }
+                    },
+                    "required": [
+                     "op",
+                     "value"
+                    ],
+                    "additionalProperties": false
+                   },
+                   {
+                    "type": "object",
+                    "properties": {
+                     "op": {
+                      "enum": [
+                       "raise"
+                      ]
+                     },
+                     "exception": {
+                      "type": "string",
+                      "maxLength": 80
+                     }
+                    },
+                    "required": [
+                     "op",
+                     "exception"
+                    ],
+                    "additionalProperties": false
+                   },
+                   {
+                    "type": "object",
+                    "properties": {
+                     "op": {
+                      "enum": [
+                       "open"
+                      ]
+                     }
+                    },
+                    "required": [
+                     "op"
+                    ],
+                    "additionalProperties": false
+                   }
+                  ]
+                 },
+                 "lines": {
+                  "type": "array",
+                  "minItems": 1,
+                  "maxItems": 8,
+                  "items": {
+                   "type": "integer",
+                   "enum": [
+                    1,
+                    3,
+                    4
+                   ]
+                  }
+                 }
+                },
+                "required": [
+                 "when",
+                 "effect",
+                 "outcome",
+                 "lines"
+                ],
+                "additionalProperties": false
+               }
+              },
+              "total": {
+               "type": "array",
+               "minItems": 1,
+               "maxItems": 6,
+               "items": {
+                "type": "object",
+                "properties": {
+                 "when": {
+                  "anyOf": [
+                   {
+                    "type": "object",
+                    "properties": {
+                     "op": {
+                      "enum": [
+                       "always"
+                      ]
+                     }
+                    },
+                    "required": [
+                     "op"
+                    ],
+                    "additionalProperties": false
+                   }
+                  ]
+                 },
+                 "effect": {
+                  "anyOf": [
+                   {
+                    "type": "object",
+                    "properties": {
+                     "op": {
+                      "enum": [
+                       "identity"
+                      ]
+                     }
+                    },
+                    "required": [
+                     "op"
+                    ],
+                    "additionalProperties": false
+                   },
+                   {
+                    "type": "object",
+                    "properties": {
+                     "op": {
+                      "enum": [
+                       "assign"
+                      ]
+                     },
+                     "value": {
+                      "anyOf": [
+                       {
+                        "type": "object",
+                        "properties": {
+                         "op": {
+                          "enum": [
+                           "literal"
+                          ]
+                         },
+                         "value": {
+                          "anyOf": [
+                           {
+                            "type": "integer"
+                           },
+                           {
+                            "type": "string"
+                           },
+                           {
+                            "type": "boolean"
+                           },
+                           {
+                            "type": "null"
+                           }
+                          ]
+                         }
+                        },
+                        "required": [
+                         "op",
+                         "value"
+                        ],
+                        "additionalProperties": false
+                       },
+                       {
+                        "type": "object",
+                        "properties": {
+                         "op": {
+                          "enum": [
+                           "previous"
+                          ]
+                         }
+                        },
+                        "required": [
+                         "op"
+                        ],
+                        "additionalProperties": false
+                       },
+                       {
+                        "type": "object",
+                        "properties": {
+                         "op": {
+                          "enum": [
+                           "current"
+                          ]
+                         }
+                        },
+                        "required": [
+                         "op"
+                        ],
+                        "additionalProperties": false
+                       },
+                       {
+                        "type": "object",
+                        "properties": {
+                         "op": {
+                          "enum": [
+                           "add"
+                          ]
+                         },
+                         "value": {
+                          "type": "integer"
+                         }
+                        },
+                        "required": [
+                         "op",
+                         "value"
+                        ],
+                        "additionalProperties": false
+                       },
+                       {
+                        "type": "object",
+                        "properties": {
+                         "op": {
+                          "enum": [
+                           "subtract"
+                          ]
+                         },
+                         "value": {
+                          "type": "integer"
+                         }
+                        },
+                        "required": [
+                         "op",
+                         "value"
+                        ],
+                        "additionalProperties": false
+                       }
+                      ]
+                     }
+                    },
+                    "required": [
+                     "op",
+                     "value"
+                    ],
+                    "additionalProperties": false
+                   }
+                  ]
+                 },
+                 "outcome": {
+                  "anyOf": [
+                   {
+                    "type": "object",
+                    "properties": {
+                     "op": {
+                      "enum": [
+                       "return"
+                      ]
+                     },
+                     "value": {
+                      "anyOf": [
+                       {
+                        "type": "object",
+                        "properties": {
+                         "op": {
+                          "enum": [
+                           "literal"
+                          ]
+                         },
+                         "value": {
+                          "anyOf": [
+                           {
+                            "type": "integer"
+                           },
+                           {
+                            "type": "string"
+                           },
+                           {
+                            "type": "boolean"
+                           },
+                           {
+                            "type": "null"
+                           }
+                          ]
+                         }
+                        },
+                        "required": [
+                         "op",
+                         "value"
+                        ],
+                        "additionalProperties": false
+                       },
+                       {
+                        "type": "object",
+                        "properties": {
+                         "op": {
+                          "enum": [
+                           "previous"
+                          ]
+                         }
+                        },
+                        "required": [
+                         "op"
+                        ],
+                        "additionalProperties": false
+                       },
+                       {
+                        "type": "object",
+                        "properties": {
+                         "op": {
+                          "enum": [
+                           "current"
+                          ]
+                         }
+                        },
+                        "required": [
+                         "op"
+                        ],
+                        "additionalProperties": false
+                       },
+                       {
+                        "type": "object",
+                        "properties": {
+                         "op": {
+                          "enum": [
+                           "add"
+                          ]
+                         },
+                         "value": {
+                          "type": "integer"
+                         }
+                        },
+                        "required": [
+                         "op",
+                         "value"
+                        ],
+                        "additionalProperties": false
+                       },
+                       {
+                        "type": "object",
+                        "properties": {
+                         "op": {
+                          "enum": [
+                           "subtract"
+                          ]
+                         },
+                         "value": {
+                          "type": "integer"
+                         }
+                        },
+                        "required": [
+                         "op",
+                         "value"
+                        ],
+                        "additionalProperties": false
+                       }
+                      ]
+                     }
+                    },
+                    "required": [
+                     "op",
+                     "value"
+                    ],
+                    "additionalProperties": false
+                   },
+                   {
+                    "type": "object",
+                    "properties": {
+                     "op": {
+                      "enum": [
+                       "raise"
+                      ]
+                     },
+                     "exception": {
+                      "type": "string",
+                      "maxLength": 80
+                     }
+                    },
+                    "required": [
+                     "op",
+                     "exception"
+                    ],
+                    "additionalProperties": false
+                   },
+                   {
+                    "type": "object",
+                    "properties": {
+                     "op": {
+                      "enum": [
+                       "open"
+                      ]
+                     }
+                    },
+                    "required": [
+                     "op"
+                    ],
+                    "additionalProperties": false
+                   }
+                  ]
+                 },
+                 "lines": {
+                  "type": "array",
+                  "minItems": 1,
+                  "maxItems": 8,
+                  "items": {
+                   "type": "integer",
+                   "enum": [
+                    1,
+                    3,
+                    4
+                   ]
+                  }
+                 }
+                },
+                "required": [
+                 "when",
+                 "effect",
+                 "outcome",
+                 "lines"
+                ],
+                "additionalProperties": false
+               }
+              }
+             },
+             "required": [
+              "printed",
+              "switch_roll",
+              "total"
+             ],
+             "additionalProperties": false
+            },
+            "non_normative": {
+             "type": "array",
+             "items": {
+              "type": "integer",
+              "enum": [
+               1,
+               3,
+               4
+              ]
+             },
+             "maxItems": 400
+            },
+            "open": {
+             "type": "array",
+             "maxItems": 400,
+             "items": {
+              "type": "object",
+              "properties": {
+               "line": {
+                "type": "integer",
+                "enum": [
+                 1,
+                 3,
+                 4
+                ]
+               },
+               "reason": {
+                "type": "string"
+               }
+              },
+              "required": [
+               "line",
+               "reason"
+              ],
+              "additionalProperties": false
+             }
+            }
+           },
+           "required": [
+            "decision",
+            "state",
+            "operations",
+            "non_normative",
+            "open"
+           ],
+           "additionalProperties": false
+          },
+          {
+           "type": "object",
+           "properties": {
+            "decision": {
+             "enum": [
+              "program"
+             ]
+            },
+            "state": {
+             "type": "object",
+             "properties": {
+              "kind": {
+               "enum": [
+                "keyed"
+               ]
+              },
+              "sort": {
+               "enum": [
+                "int",
+                "str",
+                "bool",
+                "null"
+               ]
+              },
+              "lines": {
+               "type": "array",
+               "minItems": 1,
+               "maxItems": 8,
+               "items": {
+                "type": "integer",
+                "enum": [
+                 1,
+                 3,
+                 4
+                ]
+               }
+              },
+              "key_sort": {
+               "enum": [
+                "int",
+                "str"
+               ]
+              }
+             },
+             "required": [
+              "kind",
+              "sort",
+              "lines",
+              "key_sort"
+             ],
+             "additionalProperties": false
+            },
+            "operations": {
+             "type": "object",
+             "properties": {
+              "printed": {
+               "type": "array",
+               "minItems": 1,
+               "maxItems": 6,
+               "items": {
+                "type": "object",
+                "properties": {
+                 "when": {
+                  "anyOf": [
+                   {
+                    "type": "object",
+                    "properties": {
+                     "op": {
+                      "enum": [
+                       "always"
+                      ]
+                     }
+                    },
+                    "required": [
+                     "op"
+                    ],
+                    "additionalProperties": false
+                   }
+                  ]
+                 },
+                 "effect": {
+                  "anyOf": [
+                   {
+                    "type": "object",
+                    "properties": {
+                     "op": {
+                      "enum": [
+                       "identity"
+                      ]
+                     }
+                    },
+                    "required": [
+                     "op"
+                    ],
+                    "additionalProperties": false
+                   }
+                  ]
+                 },
+                 "outcome": {
+                  "anyOf": [
+                   {
+                    "type": "object",
+                    "properties": {
+                     "op": {
+                      "enum": [
+                       "return"
+                      ]
+                     },
+                     "value": {
+                      "anyOf": [
+                       {
+                        "type": "object",
+                        "properties": {
+                         "op": {
+                          "enum": [
+                           "literal"
+                          ]
+                         },
+                         "value": {
+                          "anyOf": [
+                           {
+                            "type": "integer"
+                           },
+                           {
+                            "type": "string"
+                           },
+                           {
+                            "type": "boolean"
+                           },
+                           {
+                            "type": "null"
+                           }
+                          ]
+                         }
+                        },
+                        "required": [
+                         "op",
+                         "value"
+                        ],
+                        "additionalProperties": false
+                       },
+                       {
+                        "type": "object",
+                        "properties": {
+                         "op": {
+                          "enum": [
+                           "size"
+                          ]
+                         }
+                        },
+                        "required": [
+                         "op"
+                        ],
+                        "additionalProperties": false
+                       }
+                      ]
+                     }
+                    },
+                    "required": [
+                     "op",
+                     "value"
+                    ],
+                    "additionalProperties": false
+                   },
+                   {
+                    "type": "object",
+                    "properties": {
+                     "op": {
+                      "enum": [
+                       "raise"
+                      ]
+                     },
+                     "exception": {
+                      "type": "string",
+                      "maxLength": 80
+                     }
+                    },
+                    "required": [
+                     "op",
+                     "exception"
+                    ],
+                    "additionalProperties": false
+                   },
+                   {
+                    "type": "object",
+                    "properties": {
+                     "op": {
+                      "enum": [
+                       "open"
+                      ]
+                     }
+                    },
+                    "required": [
+                     "op"
+                    ],
+                    "additionalProperties": false
+                   }
+                  ]
+                 },
+                 "lines": {
+                  "type": "array",
+                  "minItems": 1,
+                  "maxItems": 8,
+                  "items": {
+                   "type": "integer",
+                   "enum": [
+                    1,
+                    3,
+                    4
+                   ]
+                  }
+                 }
+                },
+                "required": [
+                 "when",
+                 "effect",
+                 "outcome",
+                 "lines"
+                ],
+                "additionalProperties": false
+               }
+              },
+              "switch_roll": {
+               "type": "array",
+               "minItems": 1,
+               "maxItems": 6,
+               "items": {
+                "type": "object",
+                "properties": {
+                 "when": {
+                  "anyOf": [
+                   {
+                    "type": "object",
+                    "properties": {
+                     "op": {
+                      "enum": [
+                       "always"
+                      ]
+                     }
+                    },
+                    "required": [
+                     "op"
+                    ],
+                    "additionalProperties": false
+                   }
+                  ]
+                 },
+                 "effect": {
+                  "anyOf": [
+                   {
+                    "type": "object",
+                    "properties": {
+                     "op": {
+                      "enum": [
+                       "identity"
+                      ]
+                     }
+                    },
+                    "required": [
+                     "op"
+                    ],
+                    "additionalProperties": false
+                   }
+                  ]
+                 },
+                 "outcome": {
+                  "anyOf": [
+                   {
+                    "type": "object",
+                    "properties": {
+                     "op": {
+                      "enum": [
+                       "return"
+                      ]
+                     },
+                     "value": {
+                      "anyOf": [
+                       {
+                        "type": "object",
+                        "properties": {
+                         "op": {
+                          "enum": [
+                           "literal"
+                          ]
+                         },
+                         "value": {
+                          "anyOf": [
+                           {
+                            "type": "integer"
+                           },
+                           {
+                            "type": "string"
+                           },
+                           {
+                            "type": "boolean"
+                           },
+                           {
+                            "type": "null"
+                           }
+                          ]
+                         }
+                        },
+                        "required": [
+                         "op",
+                         "value"
+                        ],
+                        "additionalProperties": false
+                       },
+                       {
+                        "type": "object",
+                        "properties": {
+                         "op": {
+                          "enum": [
+                           "size"
+                          ]
+                         }
+                        },
+                        "required": [
+                         "op"
+                        ],
+                        "additionalProperties": false
+                       }
+                      ]
+                     }
+                    },
+                    "required": [
+                     "op",
+                     "value"
+                    ],
+                    "additionalProperties": false
+                   },
+                   {
+                    "type": "object",
+                    "properties": {
+                     "op": {
+                      "enum": [
+                       "raise"
+                      ]
+                     },
+                     "exception": {
+                      "type": "string",
+                      "maxLength": 80
+                     }
+                    },
+                    "required": [
+                     "op",
+                     "exception"
+                    ],
+                    "additionalProperties": false
+                   },
+                   {
+                    "type": "object",
+                    "properties": {
+                     "op": {
+                      "enum": [
+                       "open"
+                      ]
+                     }
+                    },
+                    "required": [
+                     "op"
+                    ],
+                    "additionalProperties": false
+                   }
+                  ]
+                 },
+                 "lines": {
+                  "type": "array",
+                  "minItems": 1,
+                  "maxItems": 8,
+                  "items": {
+                   "type": "integer",
+                   "enum": [
+                    1,
+                    3,
+                    4
+                   ]
+                  }
+                 }
+                },
+                "required": [
+                 "when",
+                 "effect",
+                 "outcome",
+                 "lines"
+                ],
+                "additionalProperties": false
+               }
+              },
+              "total": {
+               "type": "array",
+               "minItems": 1,
+               "maxItems": 6,
+               "items": {
+                "type": "object",
+                "properties": {
+                 "when": {
+                  "anyOf": [
+                   {
+                    "type": "object",
+                    "properties": {
+                     "op": {
+                      "enum": [
+                       "always"
+                      ]
+                     }
+                    },
+                    "required": [
+                     "op"
+                    ],
+                    "additionalProperties": false
+                   }
+                  ]
+                 },
+                 "effect": {
+                  "anyOf": [
+                   {
+                    "type": "object",
+                    "properties": {
+                     "op": {
+                      "enum": [
+                       "identity"
+                      ]
+                     }
+                    },
+                    "required": [
+                     "op"
+                    ],
+                    "additionalProperties": false
+                   }
+                  ]
+                 },
+                 "outcome": {
+                  "anyOf": [
+                   {
+                    "type": "object",
+                    "properties": {
+                     "op": {
+                      "enum": [
+                       "return"
+                      ]
+                     },
+                     "value": {
+                      "anyOf": [
+                       {
+                        "type": "object",
+                        "properties": {
+                         "op": {
+                          "enum": [
+                           "literal"
+                          ]
+                         },
+                         "value": {
+                          "anyOf": [
+                           {
+                            "type": "integer"
+                           },
+                           {
+                            "type": "string"
+                           },
+                           {
+                            "type": "boolean"
+                           },
+                           {
+                            "type": "null"
+                           }
+                          ]
+                         }
+                        },
+                        "required": [
+                         "op",
+                         "value"
+                        ],
+                        "additionalProperties": false
+                       },
+                       {
+                        "type": "object",
+                        "properties": {
+                         "op": {
+                          "enum": [
+                           "size"
+                          ]
+                         }
+                        },
+                        "required": [
+                         "op"
+                        ],
+                        "additionalProperties": false
+                       }
+                      ]
+                     }
+                    },
+                    "required": [
+                     "op",
+                     "value"
+                    ],
+                    "additionalProperties": false
+                   },
+                   {
+                    "type": "object",
+                    "properties": {
+                     "op": {
+                      "enum": [
+                       "raise"
+                      ]
+                     },
+                     "exception": {
+                      "type": "string",
+                      "maxLength": 80
+                     }
+                    },
+                    "required": [
+                     "op",
+                     "exception"
+                    ],
+                    "additionalProperties": false
+                   },
+                   {
+                    "type": "object",
+                    "properties": {
+                     "op": {
+                      "enum": [
+                       "open"
+                      ]
+                     }
+                    },
+                    "required": [
+                     "op"
+                    ],
+                    "additionalProperties": false
+                   }
+                  ]
+                 },
+                 "lines": {
+                  "type": "array",
+                  "minItems": 1,
+                  "maxItems": 8,
+                  "items": {
+                   "type": "integer",
+                   "enum": [
+                    1,
+                    3,
+                    4
+                   ]
+                  }
+                 }
+                },
+                "required": [
+                 "when",
+                 "effect",
+                 "outcome",
+                 "lines"
+                ],
+                "additionalProperties": false
+               }
+              }
+             },
+             "required": [
+              "printed",
+              "switch_roll",
+              "total"
+             ],
+             "additionalProperties": false
+            },
+            "non_normative": {
+             "type": "array",
+             "items": {
+              "type": "integer",
+              "enum": [
+               1,
+               3,
+               4
+              ]
+             },
+             "maxItems": 400
+            },
+            "open": {
+             "type": "array",
+             "maxItems": 400,
+             "items": {
+              "type": "object",
+              "properties": {
+               "line": {
+                "type": "integer",
+                "enum": [
+                 1,
+                 3,
+                 4
+                ]
+               },
+               "reason": {
+                "type": "string"
+               }
+              },
+              "required": [
+               "line",
+               "reason"
+              ],
+              "additionalProperties": false
+             }
+            }
+           },
+           "required": [
+            "decision",
+            "state",
+            "operations",
+            "non_normative",
+            "open"
+           ],
+           "additionalProperties": false
+          }
+         ]
+        },
+        {
+         "type": "object",
+         "properties": {
+          "decision": {
+           "enum": [
+            "abstain"
+           ]
+          },
+          "reason": {
+           "type": "string",
+           "minLength": 1,
+           "maxLength": 1500
+          }
+         },
+         "required": [
+          "decision",
+          "reason"
+         ],
+         "additionalProperties": false
+        }
+       ]
+      }
+     }
+    ],
+    "context": {
+     "prompt_bytes": 3783,
+     "reply_tokens": 4096,
+     "minimum": 16384,
+     "maximum": 262144,
+     "num_ctx": 16384
+    },
+    "reply_allowance": {
+     "policy": "qwen3.5-4b-output-headroom/v1",
+     "factor": 2,
+     "original": 2048,
+     "effective": 4096,
+     "applied": true,
+     "deadline_reference": 2048,
+     "wanted": 4096,
+     "available": 257337,
+     "limited_by": null
+    },
+    "timeout_s": 360,
+    "transport_deadline": {
+     "seconds": 360,
+     "basis": "profile_timeout_scaled_to_allowance",
+     "base_seconds": 180.0,
+     "reference_allowance": 2048,
+     "allowance": 4096
+    }
+   },
+   "records": {
+    "cassette": "receiver_roles_propose",
+    "category": "correctness",
+    "seat": "typed_hole",
+    "status": "failed",
+    "reason": "stop_budget",
+    "warrant": "The caller checks the returned selection against its explicit contract.",
+    "discharge": "downstream",
+    "model": "qwen3.5:4b",
+    "api": "ollama",
+    "endpoint": "http://localhost:11434",
+    "values": {},
+    "proposals": {},
+    "rendered": [],
+    "abstained_slots": [],
+    "hand_back": "",
+    "records": [
+     {
+      "pass_index": 0,
+      "content": "",
+      "telemetry": {
+       "context": {
+        "prompt_bytes": 3783,
+        "reply_tokens": 4096,
+        "minimum": 16384,
+        "maximum": 262144,
+        "num_ctx": 16384
+       },
+       "reply_allowance": {
+        "policy": "qwen3.5-4b-output-headroom/v1",
+        "factor": 2,
+        "original": 2048,
+        "effective": 4096,
+        "applied": true,
+        "deadline_reference": 2048,
+        "wanted": 4096,
+        "available": 257337,
+        "limited_by": null
+       },
+       "transport_deadline": {
+        "seconds": 360,
+        "basis": "profile_timeout_scaled_to_allowance",
+        "base_seconds": 180.0,
+        "reference_allowance": 2048,
+        "allowance": 4096
+       }
+      },
+      "admission": "transport_error",
+      "move": "stop_budget",
+      "error": "http_400: {\"error\":\"Field 'json_schema': \\\"json_schema\\\": JSON schema conversion failed:\\nJSON schema error at #/properties/answer/anyOf/0/properties/bindings/items/anyOf/1/properties/key: enum must be a non-empty array\"}"
+     }
+    ]
+   }
+  }
+ ],
+ "basis_intake": {
+  "format": "receiver_basis/3",
+  "basis": "5ef703d98e58919dfb87697430a42279ff45b6b106a87b18cf61450a08b2945a",
+  "candidates": {},
+  "work": 21,
+  "capped": false,
+  "unexamined": [
+   "switch_roll"
+  ],
+  "source_sites": {
+   "linked": {
+    "__init__": [
+     1,
+     3,
+     4
+    ],
+    "printed": [],
+    "switch_roll": [],
+    "total": []
+   },
+   "contextual": [],
+   "unassigned": [],
+   "missing": [
+    "printed",
+    "switch_roll",
+    "total"
+   ],
+   "shared": []
+  },
+  "dimensions": {},
+  "standing": "no_survivor"
+ },
+ "code": "receiver_roles:refused",
+ "detail": "('call:failed', 'stop_budget')"
+}

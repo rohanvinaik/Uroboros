@@ -1,0 +1,138 @@
+{
+ "interface": {
+  "outcome": "ready",
+  "code": "interface:ready",
+  "class_name": "PrintRollCounter",
+  "base_name": "PrintRollCounter",
+  "all_signatures": {
+   "__init__": "def __init__(self):",
+   "printed": "def printed(self) -> None:",
+   "switch_roll": "def switch_roll(self) -> int:",
+   "total": "def total(self) -> int:"
+  },
+  "signatures": {
+   "__init__": "def __init__(self):",
+   "printed": "def printed(self) -> None:",
+   "switch_roll": "def switch_roll(self) -> int:",
+   "total": "def total(self) -> int:"
+  }
+ },
+ "semantics": {
+  "outcome": "ready",
+  "code": "state_contract:ready",
+  "scope": "specified_receiver_histories",
+  "basis": "7d90aadba64777c58cf3e61206b1ec0b168bcc2c1e1ef2a9634c2cea7e3c9b39",
+  "histories": [
+   {
+    "steps": [
+     {
+      "method": "total",
+      "args": [],
+      "kwargs": {},
+      "source": {
+       "line": 6,
+       "text": "total() returns 0"
+      },
+      "expect": {
+       "return": 0
+      }
+     },
+     {
+      "method": "printed",
+      "args": [],
+      "kwargs": {},
+      "source": {
+       "line": 7,
+       "text": "printed() returns None"
+      },
+      "expect": {
+       "return": null
+      }
+     },
+     {
+      "method": "total",
+      "args": [],
+      "kwargs": {},
+      "source": {
+       "line": 8,
+       "text": "total() returns 1"
+      },
+      "expect": {
+       "return": 1
+      }
+     }
+    ]
+   }
+  ],
+  "methods": {
+   "__init__": {
+    "signature": "def __init__(self):",
+    "outcomes": [],
+    "later_observations": []
+   },
+   "printed": {
+    "signature": "def printed(self) -> None:",
+    "outcomes": [
+     {
+      "history": 0,
+      "step": 1
+     }
+    ],
+    "later_observations": [
+     {
+      "history": 0,
+      "step": 2
+     }
+    ]
+   },
+   "switch_roll": {
+    "signature": "def switch_roll(self) -> int:",
+    "outcomes": [],
+    "later_observations": []
+   },
+   "total": {
+    "signature": "def total(self) -> int:",
+    "outcomes": [
+     {
+      "history": 0,
+      "step": 0
+     },
+     {
+      "history": 0,
+      "step": 2
+     }
+    ],
+    "later_observations": [
+     {
+      "history": 0,
+      "step": 1
+     }
+    ]
+   }
+  },
+  "distinguishable_histories": [
+   {
+    "observer": "total",
+    "first": {
+     "history": 0,
+     "step": 0
+    },
+    "second": {
+     "history": 0,
+     "step": 2
+    }
+   }
+  ],
+  "observable_effects": [],
+  "effect_search": {
+   "standing": "examined",
+   "comparisons": 0,
+   "long_prefixes_omitted": 0
+  }
+ },
+ "method_disposition": {
+  "printed": "given",
+  "switch_roll": "unexamined",
+  "total": "given"
+ }
+}

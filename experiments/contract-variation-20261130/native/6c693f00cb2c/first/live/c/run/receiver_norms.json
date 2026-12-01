@@ -1,0 +1,70 @@
+{
+ "code": "receiver_norms:ready",
+ "format": "receiver_norms/2",
+ "excluded": [
+  3,
+  4,
+  5
+ ],
+ "clauses": [
+  {
+   "line": 1,
+   "text": "Implement the supplied FrescoStencil class. A newly constructed stencil has no pieces fitted.",
+   "method": null,
+   "formals": [],
+   "required": false
+  },
+  {
+   "line": 2,
+   "text": "Pieces are labelled by strings. All strings are allowed as labels.",
+   "method": null,
+   "formals": [],
+   "required": false
+  },
+  {
+   "line": 3,
+   "text": "When fit(piece) is called for a piece that is already fitted, return False and keep the piece fitted.",
+   "method": null,
+   "formals": [],
+   "required": true,
+   "references": {
+    "fit": [
+     "piece"
+    ]
+   }
+  },
+  {
+   "line": 4,
+   "text": "When fit(piece) is called for a piece that is currently absent, fit it and return True.",
+   "method": null,
+   "formals": [],
+   "required": true,
+   "references": {
+    "fit": [
+     "piece"
+    ]
+   }
+  },
+  {
+   "line": 5,
+   "text": "fitted(piece) reports whether the piece is fitted and makes no changes.",
+   "method": "fitted",
+   "formals": [
+    "piece"
+   ],
+   "required": true,
+   "references": {
+    "fitted": [
+     "piece"
+    ]
+   }
+  },
+  {
+   "line": 6,
+   "text": "Working with one piece leaves every other piece alone.",
+   "method": null,
+   "formals": [],
+   "required": false
+  }
+ ]
+}

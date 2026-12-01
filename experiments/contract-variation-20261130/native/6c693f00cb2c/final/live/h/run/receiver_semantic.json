@@ -1,0 +1,637 @@
+{
+ "code": "receiver_semantic:ready",
+ "seated": {
+  "code": "semantic_seat:ready",
+  "validated": {
+   "code": "semantic_contract:ready",
+   "contract": {
+    "format": "semantic.contract/1",
+    "id": "ordinary_public_histories",
+    "roles": {
+     "event": {
+      "sort": "public_prefix",
+      "domain": [
+       "d15ccf168778095613b909f6fecc8915055b466fdc516ea1b32a6711193ede23",
+       "1d520a20077aee38b4010c456e3f9d2be30918b366a57ceece6e5e0926316d12",
+       "e195047e3b8274bd3e884c396040e942a8cdd6014b58ed11f57484f5766faaae"
+      ]
+     },
+     "result_int": {
+      "sort": "int",
+      "domain": [
+       0,
+       1
+      ]
+     },
+     "result_null": {
+      "sort": "null",
+      "domain": [
+       null
+      ]
+     }
+    },
+    "definitions": {},
+    "obligations": [
+     {
+      "id": "outcome:d15ccf168778095613b909f6fecc8915055b466fdc516ea1b32a6711193ede23",
+      "predicate": {
+       "op": "implies",
+       "args": [
+        {
+         "op": "eq",
+         "args": [
+          {
+           "ref": "event"
+          },
+          {
+           "literal": "d15ccf168778095613b909f6fecc8915055b466fdc516ea1b32a6711193ede23"
+          }
+         ]
+        },
+        {
+         "op": "eq",
+         "args": [
+          {
+           "ref": "result_int"
+          },
+          {
+           "literal": 0
+          }
+         ]
+        }
+       ]
+      },
+      "source": "[{\"line\":6,\"text\":\"total() returns 0\"}]"
+     },
+     {
+      "id": "outcome:1d520a20077aee38b4010c456e3f9d2be30918b366a57ceece6e5e0926316d12",
+      "predicate": {
+       "op": "implies",
+       "args": [
+        {
+         "op": "eq",
+         "args": [
+          {
+           "ref": "event"
+          },
+          {
+           "literal": "1d520a20077aee38b4010c456e3f9d2be30918b366a57ceece6e5e0926316d12"
+          }
+         ]
+        },
+        {
+         "op": "eq",
+         "args": [
+          {
+           "ref": "result_null"
+          },
+          {
+           "literal": null
+          }
+         ]
+        }
+       ]
+      },
+      "source": "[{\"line\":7,\"text\":\"printed() returns None\"}]"
+     },
+     {
+      "id": "outcome:e195047e3b8274bd3e884c396040e942a8cdd6014b58ed11f57484f5766faaae",
+      "predicate": {
+       "op": "implies",
+       "args": [
+        {
+         "op": "eq",
+         "args": [
+          {
+           "ref": "event"
+          },
+          {
+           "literal": "e195047e3b8274bd3e884c396040e942a8cdd6014b58ed11f57484f5766faaae"
+          }
+         ]
+        },
+        {
+         "op": "eq",
+         "args": [
+          {
+           "ref": "result_int"
+          },
+          {
+           "literal": 1
+          }
+         ]
+        }
+       ]
+      },
+      "source": "[{\"line\":8,\"text\":\"total() returns 1\"}]"
+     }
+    ]
+   },
+   "basis": "b90b5f9bd37bd9bd47d05d37d06e55652f3053b1b57842f35bbc69ca09751924",
+   "meaning": "ee1a75ea74f1c534f89d7d20186fe8fc5972869814c4429121ac03f132014dbd"
+  },
+  "basis": "f90874e27a325579ea7864b8aa5d5db3fe167a448a7e2565286046712c6d8f21",
+  "authority": {
+   "kind": "authored",
+   "source": "checked_receiver_histories:492ab1f3fc93a12d11dbb3a511227b0aea8a5b54016153961ab68badf04f756e"
+  },
+  "declarations": {
+   "__init__": "def __init__(self):",
+   "printed": "def printed(self) -> None:",
+   "switch_roll": "def switch_roll(self) -> int:",
+   "total": "def total(self) -> int:"
+  },
+  "probes": [
+   {
+    "id": "literal:d15ccf168778095613b909f6fecc8915055b466fdc516ea1b32a6711193ede23",
+    "mode": "receiver",
+    "bind": {
+     "event": "d15ccf168778095613b909f6fecc8915055b466fdc516ea1b32a6711193ede23",
+     "result_null": null
+    },
+    "output": "result_int",
+    "execution": {
+     "history": {
+      "steps": [
+       {
+        "method": "total",
+        "args": [],
+        "kwargs": {},
+        "expect": {
+         "return": 0
+        }
+       }
+      ]
+     },
+     "point": 0
+    }
+   },
+   {
+    "id": "literal:1d520a20077aee38b4010c456e3f9d2be30918b366a57ceece6e5e0926316d12",
+    "mode": "receiver",
+    "bind": {
+     "event": "1d520a20077aee38b4010c456e3f9d2be30918b366a57ceece6e5e0926316d12",
+     "result_int": 0
+    },
+    "output": "result_null",
+    "execution": {
+     "history": {
+      "steps": [
+       {
+        "method": "total",
+        "args": [],
+        "kwargs": {},
+        "expect": {
+         "return": 0
+        }
+       },
+       {
+        "method": "printed",
+        "args": [],
+        "kwargs": {},
+        "expect": {
+         "return": null
+        }
+       }
+      ]
+     },
+     "point": 1
+    }
+   },
+   {
+    "id": "literal:e195047e3b8274bd3e884c396040e942a8cdd6014b58ed11f57484f5766faaae",
+    "mode": "receiver",
+    "bind": {
+     "event": "e195047e3b8274bd3e884c396040e942a8cdd6014b58ed11f57484f5766faaae",
+     "result_null": null
+    },
+    "output": "result_int",
+    "execution": {
+     "history": {
+      "steps": [
+       {
+        "method": "total",
+        "args": [],
+        "kwargs": {},
+        "expect": {
+         "return": 0
+        }
+       },
+       {
+        "method": "printed",
+        "args": [],
+        "kwargs": {},
+        "expect": {
+         "return": null
+        }
+       },
+       {
+        "method": "total",
+        "args": [],
+        "kwargs": {},
+        "expect": {
+         "return": 1
+        }
+       }
+      ]
+     },
+     "point": 2
+    }
+   }
+  ],
+  "policy": {
+   "format": "semantic.policy/1",
+   "sites": [
+    {
+     "id": "other_event:outcome:d15ccf168778095613b909f6fecc8915055b466fdc516ea1b32a6711193ede23",
+     "operator": "replace_relation",
+     "owner": "obligation",
+     "name": "outcome:d15ccf168778095613b909f6fecc8915055b466fdc516ea1b32a6711193ede23",
+     "path": [
+      "args",
+      1
+     ],
+     "alternatives": [
+      {
+       "op": "eq",
+       "args": [
+        {
+         "ref": "result_int"
+        },
+        {
+         "literal": 1
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "id": "other_event:outcome:e195047e3b8274bd3e884c396040e942a8cdd6014b58ed11f57484f5766faaae",
+     "operator": "replace_relation",
+     "owner": "obligation",
+     "name": "outcome:e195047e3b8274bd3e884c396040e942a8cdd6014b58ed11f57484f5766faaae",
+     "path": [
+      "args",
+      1
+     ],
+     "alternatives": [
+      {
+       "op": "eq",
+       "args": [
+        {
+         "ref": "result_int"
+        },
+        {
+         "literal": 0
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  }
+ },
+ "family": {
+  "code": "semantic_variants:ready",
+  "basis": "b90b5f9bd37bd9bd47d05d37d06e55652f3053b1b57842f35bbc69ca09751924",
+  "variants": [
+   {
+    "id": "ed5a069e05e16a6bef767ea5e7577871f8788a630c7da77254ddb95c183b7ecb",
+    "site": "other_event:outcome:d15ccf168778095613b909f6fecc8915055b466fdc516ea1b32a6711193ede23",
+    "operator": "replace_relation",
+    "operator_version": 1,
+    "change": {
+     "owner": "obligation",
+     "name": "outcome:d15ccf168778095613b909f6fecc8915055b466fdc516ea1b32a6711193ede23",
+     "path": [
+      "args",
+      1
+     ],
+     "before": {
+      "op": "eq",
+      "args": [
+       {
+        "ref": "result_int"
+       },
+       {
+        "literal": 0
+       }
+      ]
+     },
+     "after": {
+      "op": "eq",
+      "args": [
+       {
+        "ref": "result_int"
+       },
+       {
+        "literal": 1
+       }
+      ]
+     }
+    },
+    "separator": {
+     "kind": "output_membership",
+     "binding": "same_probe"
+    },
+    "contract": {
+     "code": "semantic_contract:ready",
+     "contract": {
+      "format": "semantic.contract/1",
+      "id": "ordinary_public_histories",
+      "roles": {
+       "event": {
+        "sort": "public_prefix",
+        "domain": [
+         "d15ccf168778095613b909f6fecc8915055b466fdc516ea1b32a6711193ede23",
+         "1d520a20077aee38b4010c456e3f9d2be30918b366a57ceece6e5e0926316d12",
+         "e195047e3b8274bd3e884c396040e942a8cdd6014b58ed11f57484f5766faaae"
+        ]
+       },
+       "result_int": {
+        "sort": "int",
+        "domain": [
+         0,
+         1
+        ]
+       },
+       "result_null": {
+        "sort": "null",
+        "domain": [
+         null
+        ]
+       }
+      },
+      "definitions": {},
+      "obligations": [
+       {
+        "id": "outcome:d15ccf168778095613b909f6fecc8915055b466fdc516ea1b32a6711193ede23",
+        "predicate": {
+         "op": "implies",
+         "args": [
+          {
+           "op": "eq",
+           "args": [
+            {
+             "ref": "event"
+            },
+            {
+             "literal": "d15ccf168778095613b909f6fecc8915055b466fdc516ea1b32a6711193ede23"
+            }
+           ]
+          },
+          {
+           "op": "eq",
+           "args": [
+            {
+             "ref": "result_int"
+            },
+            {
+             "literal": 1
+            }
+           ]
+          }
+         ]
+        },
+        "source": "[{\"line\":6,\"text\":\"total() returns 0\"}]"
+       },
+       {
+        "id": "outcome:1d520a20077aee38b4010c456e3f9d2be30918b366a57ceece6e5e0926316d12",
+        "predicate": {
+         "op": "implies",
+         "args": [
+          {
+           "op": "eq",
+           "args": [
+            {
+             "ref": "event"
+            },
+            {
+             "literal": "1d520a20077aee38b4010c456e3f9d2be30918b366a57ceece6e5e0926316d12"
+            }
+           ]
+          },
+          {
+           "op": "eq",
+           "args": [
+            {
+             "ref": "result_null"
+            },
+            {
+             "literal": null
+            }
+           ]
+          }
+         ]
+        },
+        "source": "[{\"line\":7,\"text\":\"printed() returns None\"}]"
+       },
+       {
+        "id": "outcome:e195047e3b8274bd3e884c396040e942a8cdd6014b58ed11f57484f5766faaae",
+        "predicate": {
+         "op": "implies",
+         "args": [
+          {
+           "op": "eq",
+           "args": [
+            {
+             "ref": "event"
+            },
+            {
+             "literal": "e195047e3b8274bd3e884c396040e942a8cdd6014b58ed11f57484f5766faaae"
+            }
+           ]
+          },
+          {
+           "op": "eq",
+           "args": [
+            {
+             "ref": "result_int"
+            },
+            {
+             "literal": 1
+            }
+           ]
+          }
+         ]
+        },
+        "source": "[{\"line\":8,\"text\":\"total() returns 1\"}]"
+       }
+      ]
+     },
+     "basis": "d52cec3cdef2f2708bb93f532a168718a350342f5544d384852b8f1214b1f5e0",
+     "meaning": "e7cc2621ec140a76347dd4fc9af2b0f87751d9e00667ec336c8a5e3dd00e0771"
+    }
+   },
+   {
+    "id": "a7903bcfdb1ff2cb36ef397f52102adb9bfbbad08e09e6fe0e9f87ab05e028f4",
+    "site": "other_event:outcome:e195047e3b8274bd3e884c396040e942a8cdd6014b58ed11f57484f5766faaae",
+    "operator": "replace_relation",
+    "operator_version": 1,
+    "change": {
+     "owner": "obligation",
+     "name": "outcome:e195047e3b8274bd3e884c396040e942a8cdd6014b58ed11f57484f5766faaae",
+     "path": [
+      "args",
+      1
+     ],
+     "before": {
+      "op": "eq",
+      "args": [
+       {
+        "ref": "result_int"
+       },
+       {
+        "literal": 1
+       }
+      ]
+     },
+     "after": {
+      "op": "eq",
+      "args": [
+       {
+        "ref": "result_int"
+       },
+       {
+        "literal": 0
+       }
+      ]
+     }
+    },
+    "separator": {
+     "kind": "output_membership",
+     "binding": "same_probe"
+    },
+    "contract": {
+     "code": "semantic_contract:ready",
+     "contract": {
+      "format": "semantic.contract/1",
+      "id": "ordinary_public_histories",
+      "roles": {
+       "event": {
+        "sort": "public_prefix",
+        "domain": [
+         "d15ccf168778095613b909f6fecc8915055b466fdc516ea1b32a6711193ede23",
+         "1d520a20077aee38b4010c456e3f9d2be30918b366a57ceece6e5e0926316d12",
+         "e195047e3b8274bd3e884c396040e942a8cdd6014b58ed11f57484f5766faaae"
+        ]
+       },
+       "result_int": {
+        "sort": "int",
+        "domain": [
+         0,
+         1
+        ]
+       },
+       "result_null": {
+        "sort": "null",
+        "domain": [
+         null
+        ]
+       }
+      },
+      "definitions": {},
+      "obligations": [
+       {
+        "id": "outcome:d15ccf168778095613b909f6fecc8915055b466fdc516ea1b32a6711193ede23",
+        "predicate": {
+         "op": "implies",
+         "args": [
+          {
+           "op": "eq",
+           "args": [
+            {
+             "ref": "event"
+            },
+            {
+             "literal": "d15ccf168778095613b909f6fecc8915055b466fdc516ea1b32a6711193ede23"
+            }
+           ]
+          },
+          {
+           "op": "eq",
+           "args": [
+            {
+             "ref": "result_int"
+            },
+            {
+             "literal": 0
+            }
+           ]
+          }
+         ]
+        },
+        "source": "[{\"line\":6,\"text\":\"total() returns 0\"}]"
+       },
+       {
+        "id": "outcome:1d520a20077aee38b4010c456e3f9d2be30918b366a57ceece6e5e0926316d12",
+        "predicate": {
+         "op": "implies",
+         "args": [
+          {
+           "op": "eq",
+           "args": [
+            {
+             "ref": "event"
+            },
+            {
+             "literal": "1d520a20077aee38b4010c456e3f9d2be30918b366a57ceece6e5e0926316d12"
+            }
+           ]
+          },
+          {
+           "op": "eq",
+           "args": [
+            {
+             "ref": "result_null"
+            },
+            {
+             "literal": null
+            }
+           ]
+          }
+         ]
+        },
+        "source": "[{\"line\":7,\"text\":\"printed() returns None\"}]"
+       },
+       {
+        "id": "outcome:e195047e3b8274bd3e884c396040e942a8cdd6014b58ed11f57484f5766faaae",
+        "predicate": {
+         "op": "implies",
+         "args": [
+          {
+           "op": "eq",
+           "args": [
+            {
+             "ref": "event"
+            },
+            {
+             "literal": "e195047e3b8274bd3e884c396040e942a8cdd6014b58ed11f57484f5766faaae"
+            }
+           ]
+          },
+          {
+           "op": "eq",
+           "args": [
+            {
+             "ref": "result_int"
+            },
+            {
+             "literal": 0
+            }
+           ]
+          }
+         ]
+        },
+        "source": "[{\"line\":8,\"text\":\"total() returns 1\"}]"
+       }
+      ]
+     },
+     "basis": "8b3f6a8dcd33ca1214b100a7db896329edb57b6c74eefbf12aa60624eeed16ad",
+     "meaning": "d8a51109f3f67790fe9854dbfcd261b79a9774f9dce78843d4bb482896de327b"
+    }
+   }
+  ],
+  "residuals": []
+ }
+}

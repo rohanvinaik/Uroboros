@@ -1,0 +1,468 @@
+{
+  "mode": "live",
+  "cell": "i",
+  "revision": "92477dea88ff4b5da1f27a13c7e751441bceb367",
+  "record_sha256": "259c7b0e43cfa4956e3d68d9e29f74c5454e6f8adbac1bf806f417ce6cb01bf7",
+  "elapsed_s": 6.748,
+  "exit_code": 0,
+  "outcome": "checked_histories",
+  "residuals": [],
+  "attempts": 1,
+  "compiled_opening": null,
+  "compiled_repairs": null,
+  "costs": {
+    "writer_request_count": 1,
+    "writer_observed_reply_count": 1,
+    "writer_calls_measured": 1,
+    "writer_prompt_tokens_observed": 1469,
+    "writer_output_tokens_observed": 105,
+    "build_call_records": 0
+  },
+  "wire": [
+    {
+      "path": "attempt_01/request.json",
+      "sha256": "01a534077d3d0e4895c880e870203cfd1620060dbb07f37fa1aa864b1b8f0f81",
+      "schema_properties": [
+        "bodies",
+        "imports",
+        "helpers"
+      ],
+      "bodies": [
+        "__init__",
+        "printed",
+        "switch_roll",
+        "total"
+      ]
+    }
+  ],
+  "selected_sha256": "cf28cff053736d5b86b55caf5dd39607f6b6a0055d07d77d5f22fe73c4afca44",
+  "grade": {
+    "cell": "i",
+    "selected_sha256": "cf28cff053736d5b86b55caf5dd39607f6b6a0055d07d77d5f22fe73c4afca44",
+    "checks": [
+      {
+        "check": "initial",
+        "observed": {
+          "return": 0,
+          "type": "int"
+        },
+        "expected": {
+          "return": 0,
+          "type": "int"
+        },
+        "passed": true
+      },
+      {
+        "check": "empty roll return",
+        "observed": {
+          "return": null,
+          "type": "NoneType"
+        },
+        "expected": {
+          "return": 0,
+          "type": "int"
+        },
+        "passed": false
+      },
+      {
+        "check": "empty roll effect",
+        "observed": {
+          "return": 0,
+          "type": "int"
+        },
+        "expected": {
+          "return": 0,
+          "type": "int"
+        },
+        "passed": true
+      },
+      {
+        "check": "first print return",
+        "observed": {
+          "return": null,
+          "type": "NoneType"
+        },
+        "expected": {
+          "return": null,
+          "type": "NoneType"
+        },
+        "passed": true
+      },
+      {
+        "check": "second print return",
+        "observed": {
+          "return": null,
+          "type": "NoneType"
+        },
+        "expected": {
+          "return": null,
+          "type": "NoneType"
+        },
+        "passed": true
+      },
+      {
+        "check": "count across prints",
+        "observed": {
+          "return": 2,
+          "type": "int"
+        },
+        "expected": {
+          "return": 2,
+          "type": "int"
+        },
+        "passed": true
+      },
+      {
+        "check": "off-selector receiver",
+        "observed": {
+          "return": 0,
+          "type": "int"
+        },
+        "expected": {
+          "return": 0,
+          "type": "int"
+        },
+        "passed": true
+      },
+      {
+        "check": "nonempty roll return",
+        "observed": {
+          "return": null,
+          "type": "NoneType"
+        },
+        "expected": {
+          "return": 2,
+          "type": "int"
+        },
+        "passed": false
+      },
+      {
+        "check": "first nonempty roll effect",
+        "observed": {
+          "return": 2,
+          "type": "int"
+        },
+        "expected": {
+          "return": 2,
+          "type": "int"
+        },
+        "passed": true
+      },
+      {
+        "check": "print on next roll return",
+        "observed": {
+          "return": null,
+          "type": "NoneType"
+        },
+        "expected": {
+          "return": null,
+          "type": "NoneType"
+        },
+        "passed": true
+      },
+      {
+        "check": "print on next roll count",
+        "observed": {
+          "return": 3,
+          "type": "int"
+        },
+        "expected": {
+          "return": 3,
+          "type": "int"
+        },
+        "passed": true
+      },
+      {
+        "check": "second nonempty roll return",
+        "observed": {
+          "return": null,
+          "type": "NoneType"
+        },
+        "expected": {
+          "return": 3,
+          "type": "int"
+        },
+        "passed": false
+      },
+      {
+        "check": "second nonempty roll effect",
+        "observed": {
+          "return": 3,
+          "type": "int"
+        },
+        "expected": {
+          "return": 3,
+          "type": "int"
+        },
+        "passed": true
+      },
+      {
+        "check": "read remains stable",
+        "observed": {
+          "return": 3,
+          "type": "int"
+        },
+        "expected": {
+          "return": 3,
+          "type": "int"
+        },
+        "passed": true
+      }
+    ],
+    "passed": false
+  },
+  "cross_grade": {
+    "cell": "h",
+    "selected_sha256": "cf28cff053736d5b86b55caf5dd39607f6b6a0055d07d77d5f22fe73c4afca44",
+    "checks": [
+      {
+        "check": "initial",
+        "observed": {
+          "return": 0,
+          "type": "int"
+        },
+        "expected": {
+          "return": 0,
+          "type": "int"
+        },
+        "passed": true
+      },
+      {
+        "check": "empty roll return",
+        "observed": {
+          "return": null,
+          "type": "NoneType"
+        },
+        "expected": {
+          "return": 0,
+          "type": "int"
+        },
+        "passed": false
+      },
+      {
+        "check": "empty roll effect",
+        "observed": {
+          "return": 0,
+          "type": "int"
+        },
+        "expected": {
+          "return": 0,
+          "type": "int"
+        },
+        "passed": true
+      },
+      {
+        "check": "first print return",
+        "observed": {
+          "return": null,
+          "type": "NoneType"
+        },
+        "expected": {
+          "return": null,
+          "type": "NoneType"
+        },
+        "passed": true
+      },
+      {
+        "check": "second print return",
+        "observed": {
+          "return": null,
+          "type": "NoneType"
+        },
+        "expected": {
+          "return": null,
+          "type": "NoneType"
+        },
+        "passed": true
+      },
+      {
+        "check": "count across prints",
+        "observed": {
+          "return": 2,
+          "type": "int"
+        },
+        "expected": {
+          "return": 2,
+          "type": "int"
+        },
+        "passed": true
+      },
+      {
+        "check": "off-selector receiver",
+        "observed": {
+          "return": 0,
+          "type": "int"
+        },
+        "expected": {
+          "return": 0,
+          "type": "int"
+        },
+        "passed": true
+      },
+      {
+        "check": "nonempty roll return",
+        "observed": {
+          "return": null,
+          "type": "NoneType"
+        },
+        "expected": {
+          "return": 2,
+          "type": "int"
+        },
+        "passed": false
+      },
+      {
+        "check": "first nonempty roll effect",
+        "observed": {
+          "return": 2,
+          "type": "int"
+        },
+        "expected": {
+          "return": 0,
+          "type": "int"
+        },
+        "passed": false
+      },
+      {
+        "check": "print on next roll return",
+        "observed": {
+          "return": null,
+          "type": "NoneType"
+        },
+        "expected": {
+          "return": null,
+          "type": "NoneType"
+        },
+        "passed": true
+      },
+      {
+        "check": "print on next roll count",
+        "observed": {
+          "return": 3,
+          "type": "int"
+        },
+        "expected": {
+          "return": 1,
+          "type": "int"
+        },
+        "passed": false
+      },
+      {
+        "check": "second nonempty roll return",
+        "observed": {
+          "return": null,
+          "type": "NoneType"
+        },
+        "expected": {
+          "return": 1,
+          "type": "int"
+        },
+        "passed": false
+      },
+      {
+        "check": "second nonempty roll effect",
+        "observed": {
+          "return": 3,
+          "type": "int"
+        },
+        "expected": {
+          "return": 0,
+          "type": "int"
+        },
+        "passed": false
+      },
+      {
+        "check": "read remains stable",
+        "observed": {
+          "return": 3,
+          "type": "int"
+        },
+        "expected": {
+          "return": 0,
+          "type": "int"
+        },
+        "passed": false
+      }
+    ],
+    "passed": false
+  },
+  "graded_bundle": {
+    "record_sha256": "bcf0fa8de70967a6a1084208f0021f4ae3fed7059911622ac0574ae8528bb8dc",
+    "local_locator": "experiments/.sealed-contract-variation-20261130.60j2XoJF/measurements/92477dea88ff/final/live/i-20261130175425804676/graded-bundle"
+  },
+  "raw_bundle_local_locator": "experiments/.sealed-contract-variation-20261130.60j2XoJF/measurements/92477dea88ff/final/live/i-20261130175425804676/bundle",
+  "native_selected_member": "run/attempt_01/candidate/roll.py",
+  "evidence_members": {
+    "invocation.json": {
+      "native_member": "invocation.json",
+      "bytes": 9753,
+      "sha256": "aca6b5c1b1a6f6158427ac4d548191f916d2cdc6b5a3b956bd9c7f4da03eb27a"
+    },
+    "run/attempt_01/budget.json": {
+      "native_member": "run/attempt_01/budget.json",
+      "bytes": 11181,
+      "sha256": "209698db2439e2d06e1c647ba3d80ee3181ed1fe5bafbff2429d9cb5f7c54ea5"
+    },
+    "run/attempt_01/candidate/observations.json": {
+      "native_member": "run/attempt_01/candidate/observations.json",
+      "bytes": 5271,
+      "sha256": "daac04c5f7225eabc204e7058dfc7d975fbaf1af39859be32adfae2790caeceb"
+    },
+    "run/attempt_01/candidate/roll.py.txt": {
+      "native_member": "run/attempt_01/candidate/roll.py",
+      "bytes": 381,
+      "sha256": "cf28cff053736d5b86b55caf5dd39607f6b6a0055d07d77d5f22fe73c4afca44"
+    },
+    "run/attempt_01/decision.json": {
+      "native_member": "run/attempt_01/decision.json",
+      "bytes": 68954,
+      "sha256": "6a139dd86a850aa6c2d61839384af022e0501929dcdd8697eae424c08bfd2fe9"
+    },
+    "run/attempt_01/request.json": {
+      "native_member": "run/attempt_01/request.json",
+      "bytes": 13169,
+      "sha256": "01a534077d3d0e4895c880e870203cfd1620060dbb07f37fa1aa864b1b8f0f81"
+    },
+    "run/baseline/observations.json": {
+      "native_member": "run/baseline/observations.json",
+      "bytes": 4121,
+      "sha256": "e772ba088c45f0c016e6bb97df60e4b12847b38388ee63b45cf5f0838913ce2a"
+    },
+    "run/build.json": {
+      "native_member": "run/build.json",
+      "bytes": 78445,
+      "sha256": "09b6e5d592bbdfae849b323b9b32604cb0ac11fb63bde802e96ffd2fe631c8f6"
+    },
+    "run/receiver_contract.json": {
+      "native_member": "run/receiver_contract.json",
+      "bytes": 2479,
+      "sha256": "c487dee90bba660dba85933ab481be0b2a283833907870c143cde3df7bcb5aef"
+    },
+    "run/receiver_coverage.json": {
+      "native_member": "run/receiver_coverage.json",
+      "bytes": 16898,
+      "sha256": "2820d5e3a5c20fbe1d8b676fbb279c1a0de039051e6c2b764ce0d6b228202809"
+    },
+    "run/receiver_coverage_checked.json": {
+      "native_member": "run/receiver_coverage_checked.json",
+      "bytes": 757,
+      "sha256": "001eeebbbfdd04bffbe8b226e85b0546eca74b6a49f7b62af717c96ef7892456"
+    },
+    "run/receiver_inquiry.json": {
+      "native_member": "run/receiver_inquiry.json",
+      "bytes": 823,
+      "sha256": "cff2959656a432c88087ed311aa26b1ad9eca59acf7adefc8bdc8706adfa53b6"
+    },
+    "run/receiver_semantic.json": {
+      "native_member": "run/receiver_semantic.json",
+      "bytes": 14465,
+      "sha256": "b8bba3df130f358e53bcb55de0e4f1ca4e37f23a4b399995ede7c7a1f975e653"
+    },
+    "run/semantic_baseline.json": {
+      "native_member": "run/semantic_baseline.json",
+      "bytes": 33747,
+      "sha256": "309fc641e29030c6d56f7747c768322bdcef0291052d4a235ac359b95c1ecb41"
+    }
+  },
+  "native_artifact_count": 33
+}

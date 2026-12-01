@@ -1,0 +1,48 @@
+{
+  "cell": "current",
+  "mode": "replay",
+  "revision": "fb84ace5043cfd13382df76d4a943e1ab3959e0c",
+  "standing": "assisted_confirmed_semantic_phase",
+  "seal_sha256": "aa8f6e470ec10026180ff4f793599ebb42a554401a0e39f3c82a3cc88de0563a",
+  "record_sha256": "84cb7bfa347cfc58549381e45525aaa9ffc385e84012687a41c4aaa3d1b795cd",
+  "elapsed_s": 0.25,
+  "outcome": "refused",
+  "exit_code": 1,
+  "residuals": [
+    {
+      "code": "interface:module",
+      "detail": null
+    }
+  ],
+  "compiled_repairs": null,
+  "costs": {
+    "writer_request_count": 0,
+    "writer_observed_reply_count": 0,
+    "writer_calls_measured": 0,
+    "writer_prompt_tokens_observed": 0,
+    "writer_output_tokens_observed": 0,
+    "build_call_records": 0
+  },
+  "grade": {
+    "standing": "no_checked_delivery"
+  },
+  "raw_bundle_local_locator": "experiments/.sealed-contract-variation-20261130.60j2XoJF/measurements/fb84ace5043c/mechanism/replay/current-20261130184210575877/bundle",
+  "evidence_members": {
+    "invocation.json": {
+      "native_member": "invocation.json",
+      "bytes": 619,
+      "sha256": "b95253e411ccbb062a9837141accf770df8f98cf84655341d5c7405f7422ac21"
+    },
+    "replay_transport.json": {
+      "native_member": "replay_transport.json",
+      "bytes": 3,
+      "sha256": "37517e5f3dc66819f61f5a7bb8ace1921282415f10551d2defa5c3eb0985b570"
+    },
+    "run/build.json": {
+      "native_member": "run/build.json",
+      "bytes": 4251,
+      "sha256": "2ac6842e442a9216dccde2e9b2cf23f5177b7a49713bc11f201d9a4f4610a02c"
+    }
+  },
+  "native_artifact_count": 9
+}

@@ -1,0 +1,7 @@
+# Final sealed roll counter comparison
+
+Run the ordinary installed build with only the public prose and supplied interface. Every public declaration and worked example is the same. One sentence changes the post-state of the switch while requiring the same first nonempty switch return. An empty switch, ordinary prints, pure reads and an independent receiver test unchanged behavior.
+
+Require an authorized source-derived prediction for the changed effect, then the selected and executed separating history that reads state after a nonempty switch. Match authority, state basis, exact input history, required outcome, observed outcome and source bytes. An observed repair is a compiler-produced candidate checked on that basis or an actual issued successor whose scope reflects the discrepancy. Shared passing examples or a changed source digest alone supply no action evidence.
+
+In an attested-prefix control, permit exact verified matching fresh pre-code replies at their observed roles and at most the common prepared first writer reply. Withhold later replies and all grades. Record first-candidate identity, any actual next request or measured compiled candidate and final build standing. In a separate fresh run, check the exact delivered bytes with independent histories and cross-grade across the original and switched contracts. Preserve the original v3 record and create a new verified graded bundle. Keep both kinds of evidence separate.

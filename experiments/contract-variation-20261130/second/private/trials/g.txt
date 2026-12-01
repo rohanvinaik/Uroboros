@@ -1,0 +1,12 @@
+class EnamelProof:
+    def __init__(self):
+        self._markings = {}
+
+    def mark(self, plate: str, color: str) -> bool:
+        if plate in self._markings:
+            return False
+        self._markings[plate] = color
+        return True
+
+    def color(self, plate: str) -> str | None:
+        return self._markings.get(plate)

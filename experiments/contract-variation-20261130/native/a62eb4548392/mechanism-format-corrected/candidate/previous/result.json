@@ -1,0 +1,93 @@
+{
+  "cell": "previous",
+  "mode": "candidate",
+  "revision": "a62eb45483921d5ca7aac71a393256ea4e2bf8bf",
+  "standing": "assisted_confirmed_semantic_phase",
+  "seal_sha256": "f466e59250f139ef9e0ead8d02641c17a7828c224d1eaeb8e46bc627706b8756",
+  "record_sha256": "4eeb13430c24264d52c8cb3a5c5d4f669046d2df86ee9d350ff4cdaf7a5c81c5",
+  "elapsed_s": 2.32,
+  "outcome": "refused",
+  "exit_code": 1,
+  "residuals": [
+    {
+      "code": "interface:repair_stalled",
+      "detail": {
+        "last_baseline": "/Users/rohanvinaik/tools/Uroboros/experiments/.sealed-contract-variation-20261130.60j2XoJF/measurements/a62eb4548392/mechanism-format-corrected/candidate/previous-20261130185308613789/source-cut/run/baseline/knob.py",
+        "source_sha256": "cde537a3ad9d1290d98b7c6243a8a5cef50b08a2c0af1531545bbe458842b50b",
+        "behavior_basis": "3b9786266debdb7a63b6a65811d71d696f6be3d5a0bfd1fb501aabb55d5638b7",
+        "remaining": []
+      }
+    }
+  ],
+  "compiled_repairs": null,
+  "costs": {
+    "writer_request_count": 1,
+    "writer_observed_reply_count": 1,
+    "writer_calls_measured": 0,
+    "writer_prompt_tokens_observed": 0,
+    "writer_output_tokens_observed": 0,
+    "build_call_records": 0
+  },
+  "grade": {
+    "standing": "no_checked_delivery"
+  },
+  "raw_bundle_local_locator": "experiments/.sealed-contract-variation-20261130.60j2XoJF/measurements/a62eb4548392/mechanism-format-corrected/candidate/previous-20261130185308613789/bundle",
+  "evidence_members": {
+    "invocation.json": {
+      "native_member": "invocation.json",
+      "bytes": 764,
+      "sha256": "9bf86c22e99379882b14fe3fba4e22ddfa2c60206e7df7c137d22b8fda1ea403"
+    },
+    "replay_transport.json": {
+      "native_member": "replay_transport.json",
+      "bytes": 21093,
+      "sha256": "3fa0ddef8c128e8b2e4da641d56e519f78b623f89fb671175727050f41c55fa9"
+    },
+    "run/attempt_01/budget.json": {
+      "native_member": "run/attempt_01/budget.json",
+      "bytes": 10306,
+      "sha256": "43dedf9e4ca700e8e0f8da8c2937dd2ee567b2b6fc1ae0153351402ecf45ce07"
+    },
+    "run/attempt_01/decision.json": {
+      "native_member": "run/attempt_01/decision.json",
+      "bytes": 18758,
+      "sha256": "178996208fb5b1567de70ff7cf06387bfeb357d386dfd5370dfe55f6685dfe2e"
+    },
+    "run/attempt_01/request.json": {
+      "native_member": "run/attempt_01/request.json",
+      "bytes": 16710,
+      "sha256": "9629bfb827a7c1c8d39f12a99cd3e4036d9fbc2384a42c4fb493f2c345a1e791"
+    },
+    "run/baseline/observations.json": {
+      "native_member": "run/baseline/observations.json",
+      "bytes": 9844,
+      "sha256": "0d7e3efa02a3a25f7b00cc8121b140a2f459107fc1aa931f786ac823a512f2b1"
+    },
+    "run/build.json": {
+      "native_member": "run/build.json",
+      "bytes": 27004,
+      "sha256": "f2587a3faad7a63f580165b963b51caf9d27900f30b955d57ddc757dfa1b2bd5"
+    },
+    "run/receiver_contract.json": {
+      "native_member": "run/receiver_contract.json",
+      "bytes": 4410,
+      "sha256": "2ec9e8da58f8d3061eba52e93ec90441de6bab50d4a969a2f0f3cec19d288312"
+    },
+    "run/receiver_semantic.json": {
+      "native_member": "run/receiver_semantic.json",
+      "bytes": 8314,
+      "sha256": "fc69983f493ed1ecc9581123a5807870eb8ebae16bbe8d3c862cdedf81e13f43"
+    },
+    "run/semantic_baseline.json": {
+      "native_member": "run/semantic_baseline.json",
+      "bytes": 38236,
+      "sha256": "2742eb1cabc81d1f8a498e04c5ad19aa41ae2e7612220a249b3818ba97c6e723"
+    },
+    "run/semantic_synthesis.json": {
+      "native_member": "run/semantic_synthesis.json",
+      "bytes": 1780,
+      "sha256": "e35a56c6194f4197bbd7251743c6f92d6f412032d2bc83167567dc36dac9a41c"
+    }
+  },
+  "native_artifact_count": 26
+}

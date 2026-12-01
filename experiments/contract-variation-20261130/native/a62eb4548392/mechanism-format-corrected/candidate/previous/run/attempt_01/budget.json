@@ -1,0 +1,509 @@
+{
+ "outcome": "ready",
+ "code": "interface:budget_ready",
+ "program_sigma": {
+  "sigma": null,
+  "regime": null,
+  "why": "receiver_histories:no_admissible_program_reference"
+ },
+ "sigma": {
+  "standing": "exact",
+  "sigma": 4,
+  "lower": 4,
+  "upper": 4,
+  "distinctions": 4,
+  "regime": "declared_receiver_point_outcome_v1",
+  "basis_sha256": "1c072edd2cd43f0e35ec3ab8903bc50adc6f41779aba4a68970c3e02cd745c96",
+  "scope_method": "tune"
+ },
+ "residual_sigma": {
+  "standing": "exact",
+  "sigma": 2,
+  "lower": 2,
+  "upper": 2,
+  "distinctions": 2,
+  "regime": "declared_receiver_point_outcome_v1",
+  "basis_sha256": "1c072edd2cd43f0e35ec3ab8903bc50adc6f41779aba4a68970c3e02cd745c96",
+  "scope_method": "tune",
+  "source_sha256": "cde537a3ad9d1290d98b7c6243a8a5cef50b08a2c0af1531545bbe458842b50b",
+  "observation_counts": {
+   "passed": 2,
+   "contradicted": 2,
+   "unknown": 0
+  }
+ },
+ "routing": {
+  "move": "call",
+  "basis": "finite_receiver_sigma",
+  "model": "qwen3.5-4b",
+  "form": "receiver:scoped-ast-v5",
+  "thinking": false,
+  "sigma_regime": "declared_receiver_point_outcome_v1",
+  "rows": 0,
+  "eligible_rows": 0
+ },
+ "write_budget": {
+  "basis": "receiver-contract-structure-v1",
+  "basis_sha256": "32056a1ec1be15df5f2e545a09e23e71249cf5595a3593693f2b9dde14c96e91",
+  "score": 90,
+  "parts": {
+   "json": 68,
+   "tests": 1,
+   "below": 21,
+   "intents": 0
+  },
+  "form": "receiver:scoped-ast-v5",
+  "thinking": false,
+  "prompt_chars": 13100,
+  "prompt_bytes": 13100,
+  "schema_included": true,
+  "conditioning": "profile_no_same_form_success",
+  "matching_successes": 0,
+  "same_form_successes": 0,
+  "sigma_reference": 4,
+  "sigma_regime": "declared_receiver_point_outcome_v1",
+  "source": "profile",
+  "reason": "uncalibrated",
+  "num_predict": 16384,
+  "scope_methods": [
+   "tune"
+  ],
+  "schema": {
+   "type": "object",
+   "properties": {
+    "bodies": {
+     "type": "object",
+     "minProperties": 1,
+     "additionalProperties": false,
+     "properties": {
+      "tune": {
+       "$ref": "#/$defs/suite"
+      }
+     }
+    },
+    "imports": {
+     "type": "array",
+     "items": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 4096
+     }
+    }
+   },
+   "required": [
+    "bodies"
+   ],
+   "additionalProperties": false,
+   "$defs": {
+    "suite": {
+     "type": "array",
+     "items": {
+      "$ref": "#/$defs/statement"
+     },
+     "minItems": 1
+    },
+    "statement": {
+     "anyOf": [
+      {
+       "type": "object",
+       "properties": {
+        "line": {
+         "type": "string",
+         "minLength": 1,
+         "maxLength": 4096
+        }
+       },
+       "required": [
+        "line"
+       ],
+       "additionalProperties": false
+      },
+      {
+       "type": "object",
+       "properties": {
+        "if": {
+         "type": "string",
+         "minLength": 1,
+         "maxLength": 4096
+        },
+        "body": {
+         "$ref": "#/$defs/suite"
+        },
+        "else": {
+         "$ref": "#/$defs/suite"
+        }
+       },
+       "required": [
+        "if",
+        "body"
+       ],
+       "additionalProperties": false
+      },
+      {
+       "type": "object",
+       "properties": {
+        "while": {
+         "type": "string",
+         "minLength": 1,
+         "maxLength": 4096
+        },
+        "body": {
+         "$ref": "#/$defs/suite"
+        },
+        "else": {
+         "$ref": "#/$defs/suite"
+        }
+       },
+       "required": [
+        "while",
+        "body"
+       ],
+       "additionalProperties": false
+      },
+      {
+       "type": "object",
+       "properties": {
+        "for": {
+         "type": "string",
+         "minLength": 1,
+         "maxLength": 4096
+        },
+        "body": {
+         "$ref": "#/$defs/suite"
+        },
+        "else": {
+         "$ref": "#/$defs/suite"
+        },
+        "type_comment": {
+         "type": "string",
+         "minLength": 1,
+         "maxLength": 4096
+        }
+       },
+       "required": [
+        "for",
+        "body"
+       ],
+       "additionalProperties": false
+      },
+      {
+       "type": "object",
+       "properties": {
+        "async for": {
+         "type": "string",
+         "minLength": 1,
+         "maxLength": 4096
+        },
+        "body": {
+         "$ref": "#/$defs/suite"
+        },
+        "else": {
+         "$ref": "#/$defs/suite"
+        },
+        "type_comment": {
+         "type": "string",
+         "minLength": 1,
+         "maxLength": 4096
+        }
+       },
+       "required": [
+        "async for",
+        "body"
+       ],
+       "additionalProperties": false
+      },
+      {
+       "type": "object",
+       "properties": {
+        "with": {
+         "type": "string",
+         "minLength": 1,
+         "maxLength": 4096
+        },
+        "body": {
+         "$ref": "#/$defs/suite"
+        },
+        "type_comment": {
+         "type": "string",
+         "minLength": 1,
+         "maxLength": 4096
+        }
+       },
+       "required": [
+        "with",
+        "body"
+       ],
+       "additionalProperties": false
+      },
+      {
+       "type": "object",
+       "properties": {
+        "async with": {
+         "type": "string",
+         "minLength": 1,
+         "maxLength": 4096
+        },
+        "body": {
+         "$ref": "#/$defs/suite"
+        },
+        "type_comment": {
+         "type": "string",
+         "minLength": 1,
+         "maxLength": 4096
+        }
+       },
+       "required": [
+        "async with",
+        "body"
+       ],
+       "additionalProperties": false
+      },
+      {
+       "type": "object",
+       "properties": {
+        "def": {
+         "type": "string",
+         "minLength": 1,
+         "maxLength": 4096
+        },
+        "body": {
+         "$ref": "#/$defs/suite"
+        },
+        "decorators": {
+         "type": "array",
+         "items": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 4096
+         }
+        },
+        "type_comment": {
+         "type": "string",
+         "minLength": 1,
+         "maxLength": 4096
+        }
+       },
+       "required": [
+        "def",
+        "body"
+       ],
+       "additionalProperties": false
+      },
+      {
+       "type": "object",
+       "properties": {
+        "async def": {
+         "type": "string",
+         "minLength": 1,
+         "maxLength": 4096
+        },
+        "body": {
+         "$ref": "#/$defs/suite"
+        },
+        "decorators": {
+         "type": "array",
+         "items": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 4096
+         }
+        },
+        "type_comment": {
+         "type": "string",
+         "minLength": 1,
+         "maxLength": 4096
+        }
+       },
+       "required": [
+        "async def",
+        "body"
+       ],
+       "additionalProperties": false
+      },
+      {
+       "type": "object",
+       "properties": {
+        "try": {
+         "$ref": "#/$defs/suite"
+        },
+        "handlers": {
+         "type": "array",
+         "items": {
+          "$ref": "#/$defs/handler"
+         },
+         "minItems": 1
+        },
+        "else": {
+         "$ref": "#/$defs/suite"
+        },
+        "finally": {
+         "$ref": "#/$defs/suite"
+        }
+       },
+       "required": [
+        "try",
+        "handlers"
+       ],
+       "additionalProperties": false
+      },
+      {
+       "type": "object",
+       "properties": {
+        "try*": {
+         "$ref": "#/$defs/suite"
+        },
+        "handlers": {
+         "type": "array",
+         "items": {
+          "$ref": "#/$defs/handler"
+         },
+         "minItems": 1
+        },
+        "else": {
+         "$ref": "#/$defs/suite"
+        },
+        "finally": {
+         "$ref": "#/$defs/suite"
+        }
+       },
+       "required": [
+        "try*",
+        "handlers"
+       ],
+       "additionalProperties": false
+      },
+      {
+       "type": "object",
+       "properties": {
+        "match": {
+         "type": "string",
+         "minLength": 1,
+         "maxLength": 4096
+        },
+        "cases": {
+         "type": "array",
+         "items": {
+          "$ref": "#/$defs/case"
+         },
+         "minItems": 1
+        }
+       },
+       "required": [
+        "match",
+        "cases"
+       ],
+       "additionalProperties": false
+      },
+      {
+       "type": "object",
+       "properties": {
+        "try": {
+         "$ref": "#/$defs/suite"
+        },
+        "finally": {
+         "$ref": "#/$defs/suite"
+        }
+       },
+       "required": [
+        "try",
+        "finally"
+       ],
+       "additionalProperties": false
+      }
+     ]
+    },
+    "handler": {
+     "type": "object",
+     "properties": {
+      "except": {
+       "anyOf": [
+        {
+         "type": "string",
+         "minLength": 1,
+         "maxLength": 4096
+        },
+        {
+         "const": null
+        }
+       ]
+      },
+      "body": {
+       "$ref": "#/$defs/suite"
+      }
+     },
+     "required": [
+      "except",
+      "body"
+     ],
+     "additionalProperties": false
+    },
+    "case": {
+     "type": "object",
+     "properties": {
+      "case": {
+       "type": "string",
+       "minLength": 1,
+       "maxLength": 4096
+      },
+      "body": {
+       "$ref": "#/$defs/suite"
+      }
+     },
+     "required": [
+      "case",
+      "body"
+     ],
+     "additionalProperties": false
+    }
+   }
+  },
+  "schema_bytes": 4372,
+  "standing": "uncalibrated_ast_profile",
+  "receiver_reply_floor": {
+   "estimate": 2048,
+   "floor": 8192,
+   "applied_floor": 8192,
+   "source": "profile",
+   "allowance": 8192,
+   "applied": true,
+   "limited_by": null
+  },
+  "reply_allowance": {
+   "policy": "qwen3.5-4b-output-headroom/v1",
+   "factor": 2,
+   "original": 8192,
+   "effective": 16384,
+   "applied": true,
+   "deadline_reference": 2048,
+   "wanted": 16384,
+   "available": 248020,
+   "limited_by": null
+  },
+  "length_relaxation": {
+   "base": 16384,
+   "ceiling": 32768,
+   "context_room": 248020,
+   "maximum": 32768
+  }
+ },
+ "context": {
+  "prompt_bytes": 13100,
+  "reply_tokens": 16384,
+  "minimum": 16384,
+  "maximum": 262144,
+  "num_ctx": 32768
+ },
+ "options": {
+  "temperature": 0,
+  "num_ctx": 32768,
+  "num_predict": 16384
+ },
+ "timeout_seconds": 3360,
+ "transport_deadline": {
+  "seconds": 3360,
+  "basis": "profile_timeout_scaled_to_allowance",
+  "base_seconds": 420,
+  "reference_allowance": 2048,
+  "allowance": 16384
+ }
+}

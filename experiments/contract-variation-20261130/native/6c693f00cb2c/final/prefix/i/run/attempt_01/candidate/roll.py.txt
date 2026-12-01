@@ -1,0 +1,15 @@
+class PrintRollCounter:
+
+    def __init__(self):
+        self._count = 0
+
+    def printed(self) -> None:
+        self._count += 1
+
+    def switch_roll(self) -> int:
+        prior = self._count
+        self._count = 0
+        return prior
+
+    def total(self) -> int:
+        return self._count

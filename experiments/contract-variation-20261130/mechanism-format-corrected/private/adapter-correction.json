@@ -1,0 +1,9 @@
+{
+  "revision": "adapter-only",
+  "original_seal_sha256": "aa8f6e470ec10026180ff4f793599ebb42a554401a0e39f3c82a3cc88de0563a",
+  "observed_failure": "interface:module",
+  "changed_field": "interface.module",
+  "original": "knob.py",
+  "corrected": null,
+  "reason": "Concrete classes in a framed build use the same file with no imported interface module."
+}

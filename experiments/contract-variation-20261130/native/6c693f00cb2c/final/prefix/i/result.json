@@ -1,0 +1,146 @@
+{
+  "mode": "prefix",
+  "cell": "i",
+  "revision": "6c693f00cb2c1f15a2cab579efb1f93006b4be65",
+  "record_sha256": "dcbda0a0a5fc53a89b27bf02cf3561c021f787dbfdcaea9ac47f443414de890e",
+  "elapsed_s": 0.663,
+  "exit_code": 1,
+  "outcome": "refused",
+  "residuals": [
+    {
+      "code": "receiver_roles:refused",
+      "detail": "('call:failed', 'stop_budget')"
+    }
+  ],
+  "attempts": 1,
+  "compiled_opening": null,
+  "compiled_repairs": null,
+  "costs": {
+    "writer_request_count": 1,
+    "writer_observed_reply_count": 1,
+    "writer_calls_measured": 0,
+    "writer_prompt_tokens_observed": 0,
+    "writer_output_tokens_observed": 0,
+    "build_call_records": 0
+  },
+  "wire": [
+    {
+      "path": "attempt_01/request.json",
+      "sha256": "d1d665c23959fed0751ce15f6b56fcf040870b87032a4f1c64079f1bf1dc04a5",
+      "schema_properties": [
+        "bodies",
+        "imports",
+        "helpers"
+      ],
+      "bodies": [
+        "__init__",
+        "printed",
+        "switch_roll",
+        "total"
+      ]
+    }
+  ],
+  "attested_precode_basis": {
+    "live_record_sha256": "4e36c059e4762b7d4513881f200fc8f6c9ae3f4c2354b886b9404e0dcb27220d",
+    "role_receipt_sha256": "42eec8fff8c22bf52a6583dcddb81b71a4cbc8322a82e368242c1693d9c01fd1"
+  },
+  "attested_responses_consumed": 1,
+  "attested_responses_available": 1,
+  "prepared_writer_reply_consumed": true,
+  "candidates": [
+    {
+      "file": "attempt_01/candidate/roll.py",
+      "sha256": "1b22899d78e769a76d4800b465c8505d6925234f9774b9e49cf63da087b4c779",
+      "matches_prepared_ast": true
+    }
+  ],
+  "raw_bundle_local_locator": "experiments/.sealed-contract-variation-20261130.60j2XoJF/measurements/6c693f00cb2c/final/prefix/i-20261130182052463406/bundle",
+  "evidence_members": {
+    "invocation.json": {
+      "native_member": "invocation.json",
+      "bytes": 5288,
+      "sha256": "86bea1d50b8905804b1b75d78e7806833e687d223c90529d5bd092e84d2fef43"
+    },
+    "replay_transport.json": {
+      "native_member": "replay_transport.json",
+      "bytes": 129048,
+      "sha256": "a004435684c69b4d307a7785f4baca148b84c565c36489d7d4aade281a34b83c"
+    },
+    "run/attempt_01/budget.json": {
+      "native_member": "run/attempt_01/budget.json",
+      "bytes": 11181,
+      "sha256": "209698db2439e2d06e1c647ba3d80ee3181ed1fe5bafbff2429d9cb5f7c54ea5"
+    },
+    "run/attempt_01/candidate/observations.json": {
+      "native_member": "run/attempt_01/candidate/observations.json",
+      "bytes": 4634,
+      "sha256": "53786af4d17448f84c6909f34ba0c732762d5659e3adebee8b00dfcc7cdbd110"
+    },
+    "run/attempt_01/candidate/roll.py.txt": {
+      "native_member": "run/attempt_01/candidate/roll.py",
+      "bytes": 294,
+      "sha256": "1b22899d78e769a76d4800b465c8505d6925234f9774b9e49cf63da087b4c779"
+    },
+    "run/attempt_01/decision.json": {
+      "native_member": "run/attempt_01/decision.json",
+      "bytes": 68021,
+      "sha256": "8ac768784dc8eb2b2022aea30f526bfcc5cc998416d9197886cf3ce827005a58"
+    },
+    "run/attempt_01/request.json": {
+      "native_member": "run/attempt_01/request.json",
+      "bytes": 13169,
+      "sha256": "d1d665c23959fed0751ce15f6b56fcf040870b87032a4f1c64079f1bf1dc04a5"
+    },
+    "run/baseline/observations.json": {
+      "native_member": "run/baseline/observations.json",
+      "bytes": 4094,
+      "sha256": "f2d17c4ded26e2075182a4999a2126643249220e9a1dddb67295e8f83cebefe4"
+    },
+    "run/build.json": {
+      "native_member": "run/build.json",
+      "bytes": 77519,
+      "sha256": "48f69685c6a5b2f42b036578c74b8701338566bbd31c4ca6d36695b7f7f2da89"
+    },
+    "run/receiver_contract.json": {
+      "native_member": "run/receiver_contract.json",
+      "bytes": 2580,
+      "sha256": "6ea6f4429125460abb156b5488b95aa3d8136f6d1c5d98b07da6124107d97b6d"
+    },
+    "run/receiver_coverage.json": {
+      "native_member": "run/receiver_coverage.json",
+      "bytes": 16898,
+      "sha256": "2820d5e3a5c20fbe1d8b676fbb279c1a0de039051e6c2b764ce0d6b228202809"
+    },
+    "run/receiver_coverage_checked.json": {
+      "native_member": "run/receiver_coverage_checked.json",
+      "bytes": 748,
+      "sha256": "6bd0d0c476bba8c6539d3a4c0d61a53f7191363c45db286c2c927d18de6a1fa2"
+    },
+    "run/receiver_inquiry.json": {
+      "native_member": "run/receiver_inquiry.json",
+      "bytes": 823,
+      "sha256": "9ce25694de4eb765ba73de0f80e5fcb872341ba420366cac343182dc6bdfc34f"
+    },
+    "run/receiver_norms.json": {
+      "native_member": "run/receiver_norms.json",
+      "bytes": 823,
+      "sha256": "bde175dd8d9e7b06c951b2d3c685f98e67c617f0c4b49e2dac54f556d303fdd8"
+    },
+    "run/receiver_roles.json": {
+      "native_member": "run/receiver_roles.json",
+      "bytes": 142005,
+      "sha256": "93aecf1f346ce3297a4b119c2ba96468390e9810d4c5f0845dedbdfe2cc7afc3"
+    },
+    "run/receiver_semantic.json": {
+      "native_member": "run/receiver_semantic.json",
+      "bytes": 14465,
+      "sha256": "b8bba3df130f358e53bcb55de0e4f1ca4e37f23a4b399995ede7c7a1f975e653"
+    },
+    "run/semantic_baseline.json": {
+      "native_member": "run/semantic_baseline.json",
+      "bytes": 33666,
+      "sha256": "2b06a6c5b5bba11762efe2a1e95f05b5a9ace9405792bfcfd53b295313c25aae"
+    }
+  },
+  "native_artifact_count": 34
+}

@@ -1,0 +1,14 @@
+class FrescoStencil:
+
+    def __init__(self):
+        pass
+
+    def fit(self, piece: str) -> bool:
+        raise NotImplementedError
+
+    def fitted(self, piece: str) -> bool:
+        return piece in self._pieces
+        if piece not in self._pieces:
+            self._pieces.add(piece)
+            return True
+        return False

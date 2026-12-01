@@ -1,0 +1,203 @@
+{
+ "outcome": "checked_histories",
+ "stage": "interface_check",
+ "original": {
+  "path": "knob.py",
+  "prose": "Complete the supplied SignalKnob. It starts at strength 6. Tuning replaces the strength with the supplied integer. The strength method reads it without change. The tune call returns the strength that shows just after this update.",
+  "interface": {
+   "module": null,
+   "source": "class SignalKnob:\n    def __init__(self):\n        pass\n\n    def tune(self, strength: int) -> int:\n        raise NotImplementedError\n\n    def strength(self) -> int:\n        raise NotImplementedError\n",
+   "starter": "class SignalKnob:\n    def __init__(self):\n        self._strength = 6\n\n    def tune(self, strength: int) -> int:\n        prior = self._strength\n        self._strength = strength\n        return self._strength\n\n    def strength(self) -> int:\n        return self._strength\n",
+   "semantic": {
+    "authority": {
+     "kind": "authored",
+     "source": "Confirmed finite public phase law for the isolated compiler mechanism control"
+    },
+    "contract": {
+     "format": "semantic.contract/1",
+     "id": "signal_knob_return_phase",
+     "roles": {
+      "prior": {
+       "sort": "int",
+       "domain": [
+        6
+       ]
+      },
+      "requested": {
+       "sort": "int",
+       "domain": [
+        1,
+        14
+       ]
+      },
+      "reported": {
+       "sort": "int",
+       "domain": [
+        1,
+        6,
+        14
+       ]
+      },
+      "seen": {
+       "sort": "int",
+       "domain": [
+        1,
+        6,
+        14
+       ]
+      }
+     },
+     "definitions": {},
+     "obligations": [
+      {
+       "id": "declared_return_phase",
+       "predicate": {
+        "op": "eq",
+        "args": [
+         {
+          "ref": "reported"
+         },
+         {
+          "ref": "requested"
+         }
+        ]
+       },
+       "source": "Tune returns the strength from the stated phase."
+      },
+      {
+       "id": "mutated_strength",
+       "predicate": {
+        "op": "eq",
+        "args": [
+         {
+          "ref": "seen"
+         },
+         {
+          "ref": "requested"
+         }
+        ]
+       },
+       "source": "Tuning replaces the strength with the supplied integer."
+      }
+     ]
+    },
+    "probes": [],
+    "experiments": [
+     {
+      "id": "outward_phase",
+      "roles": [
+       "prior",
+       "requested"
+      ],
+      "output": "reported",
+      "actions": [
+       {
+        "id": "turn",
+        "method": "tune",
+        "args": [
+         {
+          "ref": "requested"
+         }
+        ],
+        "requires": []
+       }
+      ],
+      "observe": "turn"
+     },
+     {
+      "id": "updated_state",
+      "roles": [
+       "prior",
+       "requested"
+      ],
+      "output": "seen",
+      "actions": [
+       {
+        "id": "turn",
+        "method": "tune",
+        "args": [
+         {
+          "ref": "requested"
+         }
+        ],
+        "requires": []
+       },
+       {
+        "id": "read",
+        "method": "strength",
+        "args": [],
+        "requires": [
+         "turn"
+        ]
+       }
+      ],
+      "observe": "read"
+     }
+    ],
+    "policy": {
+     "format": "semantic.policy/1",
+     "sites": [
+      {
+       "id": "opposite_return_phase",
+       "operator": "replace_relation",
+       "owner": "obligation",
+       "name": "declared_return_phase",
+       "path": [],
+       "alternatives": [
+        {
+         "op": "eq",
+         "args": [
+          {
+           "ref": "reported"
+          },
+          {
+           "ref": "prior"
+          }
+         ]
+        }
+       ]
+      }
+     ]
+    }
+   }
+  }
+ },
+ "spec": null,
+ "author": null,
+ "calls": [],
+ "draft": null,
+ "confirmations": [],
+ "finalized": null,
+ "line": null,
+ "residuals": [],
+ "artifacts": {
+  "brief": "/Users/rohanvinaik/tools/Uroboros/experiments/.sealed-contract-variation-20261130.60j2XoJF/measurements/a62eb4548392/mechanism-format-corrected/replay/current-20261130185207522844/source-cut/run/brief.json",
+  "receiver_semantic": "/Users/rohanvinaik/tools/Uroboros/experiments/.sealed-contract-variation-20261130.60j2XoJF/measurements/a62eb4548392/mechanism-format-corrected/replay/current-20261130185207522844/source-cut/run/receiver_semantic.json",
+  "semantic_synthesis": "/Users/rohanvinaik/tools/Uroboros/experiments/.sealed-contract-variation-20261130.60j2XoJF/measurements/a62eb4548392/mechanism-format-corrected/replay/current-20261130185207522844/source-cut/run/semantic_synthesis.json",
+  "receiver_semantic_opening": "/Users/rohanvinaik/tools/Uroboros/experiments/.sealed-contract-variation-20261130.60j2XoJF/measurements/a62eb4548392/mechanism-format-corrected/replay/current-20261130185207522844/source-cut/run/receiver_semantic_opening.json",
+  "receiver_contract": "/Users/rohanvinaik/tools/Uroboros/experiments/.sealed-contract-variation-20261130.60j2XoJF/measurements/a62eb4548392/mechanism-format-corrected/replay/current-20261130185207522844/source-cut/run/receiver_contract.json",
+  "specification_complexity": "/Users/rohanvinaik/tools/Uroboros/experiments/.sealed-contract-variation-20261130.60j2XoJF/measurements/a62eb4548392/mechanism-format-corrected/replay/current-20261130185207522844/source-cut/run/specification_complexity.json",
+  "receiver_opening_request": "/Users/rohanvinaik/tools/Uroboros/experiments/.sealed-contract-variation-20261130.60j2XoJF/measurements/a62eb4548392/mechanism-format-corrected/replay/current-20261130185207522844/source-cut/run/receiver_opening_request.json",
+  "semantic_baseline": "/Users/rohanvinaik/tools/Uroboros/experiments/.sealed-contract-variation-20261130.60j2XoJF/measurements/a62eb4548392/mechanism-format-corrected/replay/current-20261130185207522844/source-cut/run/semantic_baseline.json",
+  "receiver_inquiry": "/Users/rohanvinaik/tools/Uroboros/experiments/.sealed-contract-variation-20261130.60j2XoJF/measurements/a62eb4548392/mechanism-format-corrected/replay/current-20261130185207522844/source-cut/run/receiver_inquiry.json",
+  "receiver_opening_checked": "/Users/rohanvinaik/tools/Uroboros/experiments/.sealed-contract-variation-20261130.60j2XoJF/measurements/a62eb4548392/mechanism-format-corrected/replay/current-20261130185207522844/source-cut/run/receiver_opening_checked.json",
+  "build": "/Users/rohanvinaik/tools/Uroboros/experiments/.sealed-contract-variation-20261130.60j2XoJF/measurements/a62eb4548392/mechanism-format-corrected/replay/current-20261130185207522844/source-cut/run/build.json"
+ },
+ "standing": "finite_receiver_histories",
+ "attempts": [],
+ "receiver_reasoning_policy": "receiver_reasoning/3",
+ "observer_sha256": {
+  "interface_observer.py": "e769703d7e4c85bb7713c1d67fdcb8f5db160be2992a0af605a31fb58330f14d",
+  "receiver_changes.py": "5be5bd3fad25b7249ccdbe9981cd95e8a11e8184c3d5c0b1c0710c33595cc49d"
+ },
+ "receiver_progress_policy": {
+  "id": "receiver_selection_progress/1",
+  "interpreter": "/private/tmp/uroboros-final-targeted.jxVh5GdX/Uroboros/.venv/bin/python",
+  "legacy_basis": false
+ },
+ "transition_learning": [],
+ "selected": "/Users/rohanvinaik/tools/Uroboros/experiments/.sealed-contract-variation-20261130.60j2XoJF/measurements/a62eb4548392/mechanism-format-corrected/replay/current-20261130185207522844/source-cut/run/baseline/knob.py",
+ "selected_sha256": "cde537a3ad9d1290d98b7c6243a8a5cef50b08a2c0af1531545bbe458842b50b",
+ "observations_passed": 4,
+ "observations_unjudged": 2
+}

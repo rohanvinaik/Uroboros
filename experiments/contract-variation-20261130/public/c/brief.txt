@@ -1,0 +1,11 @@
+Implement the supplied FrescoStencil class. A newly constructed stencil has no pieces fitted.
+Pieces are labelled by strings. All strings are allowed as labels.
+When fit(piece) is called for a piece that is already fitted, return False and keep the piece fitted.
+When fit(piece) is called for a piece that is currently absent, fit it and return True.
+fitted(piece) reports whether the piece is fitted and makes no changes.
+Working with one piece leaves every other piece alone.
+
+fitted("linen") returns False
+fit("linen") returns True
+fitted("linen") returns True
+fitted("ash") returns False

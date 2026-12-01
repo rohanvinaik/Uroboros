@@ -1,0 +1,21 @@
+{
+ "code": "receiver_coverage:ready",
+ "basis": "492ab1f3fc93a12d11dbb3a511227b0aea8a5b54016153961ab68badf04f756e",
+ "legacy_plan": {
+  "code": "receiver_inquiry:missing_premise",
+  "checks": []
+ },
+ "residual": null,
+ "reviewed_checks": [],
+ "checked_scope": {
+  "source_sha256": "1b22899d78e769a76d4800b465c8505d6925234f9774b9e49cf63da087b4c779",
+  "behavior_basis": "06d2ab2809e5dd99ab22be80ae5fec1da06dc93a996229e4c34c78c2f02474bb",
+  "path": "/Users/rohanvinaik/tools/Uroboros/experiments/.sealed-contract-variation-20261130.60j2XoJF/measurements/6c693f00cb2c/final/prefix/h-20261130182050983062/raw/run/attempt_01/candidate/roll.py",
+  "passed_ids": [
+   "history:0:0",
+   "history:0:1",
+   "history:0:2"
+  ]
+ },
+ "repeated_key_guards": []
+}

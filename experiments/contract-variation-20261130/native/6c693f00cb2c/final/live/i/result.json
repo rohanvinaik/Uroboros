@@ -1,0 +1,130 @@
+{
+  "mode": "live",
+  "cell": "i",
+  "revision": "6c693f00cb2c1f15a2cab579efb1f93006b4be65",
+  "record_sha256": "4e36c059e4762b7d4513881f200fc8f6c9ae3f4c2354b886b9404e0dcb27220d",
+  "elapsed_s": 8.797,
+  "exit_code": 1,
+  "outcome": "refused",
+  "residuals": [
+    {
+      "code": "receiver_roles:refused",
+      "detail": "('call:failed', 'stop_budget')"
+    }
+  ],
+  "attempts": 1,
+  "compiled_opening": null,
+  "compiled_repairs": null,
+  "costs": {
+    "writer_request_count": 1,
+    "writer_observed_reply_count": 1,
+    "writer_calls_measured": 1,
+    "writer_prompt_tokens_observed": 1474,
+    "writer_output_tokens_observed": 114,
+    "build_call_records": 0
+  },
+  "wire": [
+    {
+      "path": "attempt_01/request.json",
+      "sha256": "d1d665c23959fed0751ce15f6b56fcf040870b87032a4f1c64079f1bf1dc04a5",
+      "schema_properties": [
+        "bodies",
+        "imports",
+        "helpers"
+      ],
+      "bodies": [
+        "__init__",
+        "printed",
+        "switch_roll",
+        "total"
+      ]
+    }
+  ],
+  "grade": {
+    "standing": "no_checked_delivery"
+  },
+  "raw_bundle_local_locator": "experiments/.sealed-contract-variation-20261130.60j2XoJF/measurements/6c693f00cb2c/final/live/i-20261130181839481382/bundle",
+  "evidence_members": {
+    "invocation.json": {
+      "native_member": "invocation.json",
+      "bytes": 9738,
+      "sha256": "eaf105a43194900093c28c4eccbd4360528dc9f332a0043a33ab7b9c4c9a07b0"
+    },
+    "run/attempt_01/budget.json": {
+      "native_member": "run/attempt_01/budget.json",
+      "bytes": 11181,
+      "sha256": "209698db2439e2d06e1c647ba3d80ee3181ed1fe5bafbff2429d9cb5f7c54ea5"
+    },
+    "run/attempt_01/candidate/observations.json": {
+      "native_member": "run/attempt_01/candidate/observations.json",
+      "bytes": 5886,
+      "sha256": "973d923db3656f498b0e544bac84cceedb299f181fc40c9d1de9f39affd16af1"
+    },
+    "run/attempt_01/candidate/roll.py.txt": {
+      "native_member": "run/attempt_01/candidate/roll.py",
+      "bytes": 398,
+      "sha256": "4ccf6fe5083fe2dc9480d6f23d8aac983e810860741f92b873d3d491455ae528"
+    },
+    "run/attempt_01/decision.json": {
+      "native_member": "run/attempt_01/decision.json",
+      "bytes": 69587,
+      "sha256": "e91120381cb3ecdb6fe3c1d4e35beac6237d1ec90c5deeee17a2274d7324cebd"
+    },
+    "run/attempt_01/request.json": {
+      "native_member": "run/attempt_01/request.json",
+      "bytes": 13169,
+      "sha256": "d1d665c23959fed0751ce15f6b56fcf040870b87032a4f1c64079f1bf1dc04a5"
+    },
+    "run/baseline/observations.json": {
+      "native_member": "run/baseline/observations.json",
+      "bytes": 4121,
+      "sha256": "9502bd5a2e755f0c658b291f5082a0f617ed9abb6d4bf85ff21db025320dea8b"
+    },
+    "run/build.json": {
+      "native_member": "run/build.json",
+      "bytes": 79243,
+      "sha256": "d553eb7a97b56ee41d7861eec71f892bb3db4f2befa7838e2e0da2aa283c0abc"
+    },
+    "run/receiver_contract.json": {
+      "native_member": "run/receiver_contract.json",
+      "bytes": 2580,
+      "sha256": "6ea6f4429125460abb156b5488b95aa3d8136f6d1c5d98b07da6124107d97b6d"
+    },
+    "run/receiver_coverage.json": {
+      "native_member": "run/receiver_coverage.json",
+      "bytes": 16898,
+      "sha256": "2820d5e3a5c20fbe1d8b676fbb279c1a0de039051e6c2b764ce0d6b228202809"
+    },
+    "run/receiver_coverage_checked.json": {
+      "native_member": "run/receiver_coverage_checked.json",
+      "bytes": 757,
+      "sha256": "903ca97287f5cf3c99d8c47dd7f80c7f79eab4ece8d81273a05fe1d747005abe"
+    },
+    "run/receiver_inquiry.json": {
+      "native_member": "run/receiver_inquiry.json",
+      "bytes": 823,
+      "sha256": "8d9e170ab65ea7943dd2cf1c7982b09c39ed90eee4130858873cafb5611fad06"
+    },
+    "run/receiver_norms.json": {
+      "native_member": "run/receiver_norms.json",
+      "bytes": 823,
+      "sha256": "bde175dd8d9e7b06c951b2d3c685f98e67c617f0c4b49e2dac54f556d303fdd8"
+    },
+    "run/receiver_roles.json": {
+      "native_member": "run/receiver_roles.json",
+      "bytes": 142005,
+      "sha256": "42eec8fff8c22bf52a6583dcddb81b71a4cbc8322a82e368242c1693d9c01fd1"
+    },
+    "run/receiver_semantic.json": {
+      "native_member": "run/receiver_semantic.json",
+      "bytes": 14465,
+      "sha256": "b8bba3df130f358e53bcb55de0e4f1ca4e37f23a4b399995ede7c7a1f975e653"
+    },
+    "run/semantic_baseline.json": {
+      "native_member": "run/semantic_baseline.json",
+      "bytes": 33747,
+      "sha256": "da3ffbccc6e530006d396b8fc6abc87308b4678d4b4702589b0e4ee48a20d401"
+    }
+  },
+  "native_artifact_count": 35
+}

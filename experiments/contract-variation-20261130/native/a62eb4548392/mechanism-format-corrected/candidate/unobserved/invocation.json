@@ -1,0 +1,22 @@
+{
+  "status": "exited",
+  "exit_code": 0,
+  "argv": [
+    "--model",
+    "qwen3.5-4b",
+    "build",
+    "brief.json",
+    "--interface-attempts",
+    "2",
+    "--out",
+    "/Users/rohanvinaik/tools/Uroboros/experiments/.sealed-contract-variation-20261130.60j2XoJF/measurements/a62eb4548392/mechanism-format-corrected/candidate/unobserved-20261130185314841953/source-cut/run"
+  ],
+  "start_utc": "2026-11-30T23:53:14.843319+00:00",
+  "end_utc": "2026-11-30T23:53:14.958345+00:00",
+  "revision": "a62eb45483921d5ca7aac71a393256ea4e2bf8bf",
+  "mode": "replay",
+  "control": "assisted_confirmed_semantic_phase",
+  "model_inference": "withheld",
+  "prepared_initial_candidate": false,
+  "trial_sha256": "cde537a3ad9d1290d98b7c6243a8a5cef50b08a2c0af1531545bbe458842b50b"
+}

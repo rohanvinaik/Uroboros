@@ -1,0 +1,120 @@
+{
+  "artifacts": {
+    "case.json": {
+      "bytes": 354,
+      "sha256": "e545a5d587f4fb37cc8642a31d0c2c07470225c148e00c68a2b0f418830056f2"
+    },
+    "cli.log": {
+      "bytes": 385,
+      "sha256": "ebf1a986ae827aa3a0c2ee3b80585a6c5b9307a7dfb4d214df77f9319d9ceac9"
+    },
+    "inputs/brief.json": {
+      "bytes": 4236,
+      "sha256": "180ad5d5f1f47100276b5728a8da2e184935a38a67552a250e09dc16b574ff05"
+    },
+    "invocation.json": {
+      "bytes": 639,
+      "sha256": "ea8df4a1fbdc74fbaa1c8461b429b62b66ac3abd656cb0f2a3af0cda9623c3dd"
+    },
+    "replay_transport.json": {
+      "bytes": 3,
+      "sha256": "37517e5f3dc66819f61f5a7bb8ace1921282415f10551d2defa5c3eb0985b570"
+    },
+    "run.invocations/20261130T234308945679Z-c6c42bad/inputs/input": {
+      "bytes": 4236,
+      "sha256": "180ad5d5f1f47100276b5728a8da2e184935a38a67552a250e09dc16b574ff05"
+    },
+    "run.invocations/20261130T234308945679Z-c6c42bad/invocation.json": {
+      "bytes": 1289,
+      "sha256": "7223566bb60efbed6d42db81b502014c0de35f695ff35035295071d43920087c"
+    },
+    "run/brief.json": {
+      "bytes": 3342,
+      "sha256": "027c652736a9506f5bbf1b3d12cafdfadd8cbcbe74ad93a79007d7c24325e02e"
+    },
+    "run/build.json": {
+      "bytes": 5076,
+      "sha256": "0651f0c3f34c19134a7236040f1d464122f3ecfed1c002c768f2103fefaf21bb"
+    },
+    "run/receiver_semantic.json": {
+      "bytes": 6386,
+      "sha256": "3c4302fc9315a4dd33055b41f27b1660fc700cba11fceaf1d9785f3f9b0a8b09"
+    },
+    "run/receiver_semantic_opening.json": {
+      "bytes": 1536,
+      "sha256": "3ab7b3e6544fbbec6d5d4e8a954ba4886e6ad535aa297492268acc7df6861653"
+    },
+    "run/semantic_synthesis.json": {
+      "bytes": 925,
+      "sha256": "e0437c96c9da05b7ba701060bc1041f6e233fa967a79eccda464c73eb725c390"
+    }
+  },
+  "case": {
+    "entrypoint": "build",
+    "execution_roots": [
+      "run"
+    ],
+    "family_id": "signal-knob-phase",
+    "inputs": [
+      "inputs/brief.json"
+    ],
+    "mode": "replay",
+    "project_id": "Uroboros",
+    "provenance": "invocation.json",
+    "run_id": "phase-mechanism-format-corrected-fb84ace5043c-replay-unobserved-20261130184308939278",
+    "split": "development"
+  },
+  "format": "uroboros-run-record-v3",
+  "iterations": [],
+  "semantic": {
+    "episodes": [
+      {
+        "evidence": {
+          "grounding": [
+            {
+              "artifact": "run/receiver_semantic.json"
+            },
+            {
+              "artifact": "run/receiver_semantic_opening.json"
+            },
+            {
+              "artifact": "run/semantic_synthesis.json"
+            }
+          ]
+        },
+        "kind": "receiver",
+        "scope": "run"
+      }
+    ]
+  },
+  "trajectory": {
+    "channels": {
+      "admission": [],
+      "contract": [],
+      "implementation_measurement": [],
+      "independent_evaluation": [],
+      "inquiry": [],
+      "model_effort": [],
+      "organization": [],
+      "placement": [],
+      "precode_and_residual_complexity": [],
+      "retained_learning": [],
+      "static_guidance": [],
+      "taste": []
+    },
+    "endings": [
+      {
+        "outcome": "refused",
+        "receipt": {
+          "artifact": "run/build.json"
+        },
+        "stage": "interface_contract"
+      }
+    ],
+    "learning_plans": [],
+    "provenance": {
+      "artifact": "invocation.json"
+    },
+    "steps": []
+  }
+}

@@ -1,0 +1,63 @@
+{
+  "cell": "previous",
+  "mode": "replay",
+  "revision": "fb84ace5043cfd13382df76d4a943e1ab3959e0c",
+  "standing": "assisted_confirmed_semantic_phase",
+  "seal_sha256": "f466e59250f139ef9e0ead8d02641c17a7828c224d1eaeb8e46bc627706b8756",
+  "record_sha256": "92114fcb1db6e8d1a88e0a9a94ccbffd3204c43e77e069e914e40193eaaef37d",
+  "elapsed_s": 0.902,
+  "outcome": "refused",
+  "exit_code": 1,
+  "residuals": [
+    {
+      "code": "state_contract:no_cross_call_observation",
+      "detail": "No specified outcome follows an earlier call on the same receiver"
+    }
+  ],
+  "compiled_repairs": null,
+  "costs": {
+    "writer_request_count": 0,
+    "writer_observed_reply_count": 0,
+    "writer_calls_measured": 0,
+    "writer_prompt_tokens_observed": 0,
+    "writer_output_tokens_observed": 0,
+    "build_call_records": 0
+  },
+  "grade": {
+    "standing": "no_checked_delivery"
+  },
+  "raw_bundle_local_locator": "experiments/.sealed-contract-variation-20261130.60j2XoJF/measurements/fb84ace5043c/mechanism-format-corrected/replay/previous-20261130184306669976/bundle",
+  "evidence_members": {
+    "invocation.json": {
+      "native_member": "invocation.json",
+      "bytes": 637,
+      "sha256": "de0afa66ed1e9679bdc365f659e37be5fed4772c3fc417c009975d7ebf579bdc"
+    },
+    "replay_transport.json": {
+      "native_member": "replay_transport.json",
+      "bytes": 3,
+      "sha256": "37517e5f3dc66819f61f5a7bb8ace1921282415f10551d2defa5c3eb0985b570"
+    },
+    "run/build.json": {
+      "native_member": "run/build.json",
+      "bytes": 5114,
+      "sha256": "c5874fb8e6b2688bcf5ec835c7347fda9ff87d362ca05a8f9cff229e73b53ab1"
+    },
+    "run/receiver_semantic.json": {
+      "native_member": "run/receiver_semantic.json",
+      "bytes": 8314,
+      "sha256": "fc69983f493ed1ecc9581123a5807870eb8ebae16bbe8d3c862cdedf81e13f43"
+    },
+    "run/semantic_question_01.json": {
+      "native_member": "run/semantic_question_01.json",
+      "bytes": 4229,
+      "sha256": "df1d1900b329e23dc432ec71e867c5d9a044189f080f5ce0f2def0e277789f2e"
+    },
+    "run/semantic_synthesis.json": {
+      "native_member": "run/semantic_synthesis.json",
+      "bytes": 1780,
+      "sha256": "e35a56c6194f4197bbd7251743c6f92d6f412032d2bc83167567dc36dac9a41c"
+    }
+  },
+  "native_artifact_count": 12
+}

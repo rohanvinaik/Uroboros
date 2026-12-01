@@ -1,0 +1,1652 @@
+{
+  "artifacts": {
+    "case.json": {
+      "bytes": 432,
+      "sha256": "ae60bbe1aee6d8570b47b80f8c1db480c830f52486dd9e9d4e9854151e500ec6"
+    },
+    "inputs/brief.txt": {
+      "bytes": 1574,
+      "sha256": "ecd1c95e89c40848f8f3845fd754a4fcb7d1457036a9e337b01fc7cc29b7a28f"
+    },
+    "inputs/orderbook.py": {
+      "bytes": 559,
+      "sha256": "77474bd8f52671df7d61176f7a81e19530e22d055aa3a8bced6d415ca4ec6daa"
+    },
+    "inputs/orderbook_base.py": {
+      "bytes": 365,
+      "sha256": "f1da3ba0a00ec884a4cc78922a7b3bb82442aabc3c5aee23c18f1cc7f7db470b"
+    },
+    "inputs/test_orderbook.py": {
+      "bytes": 578,
+      "sha256": "a2146fd20659c38a257d4f68a460341b3b48535a63878c29b8d7641c186c9f46"
+    },
+    "invocation.json": {
+      "bytes": 9994,
+      "sha256": "37df23a48cc7fa8079df95bac751eaf95e5158b2f9203cf32741666c618ebbc6"
+    },
+    "run.invocations/20261201T015730938485Z-fcadf37d/inputs/behavior_test.0": {
+      "bytes": 578,
+      "sha256": "a2146fd20659c38a257d4f68a460341b3b48535a63878c29b8d7641c186c9f46"
+    },
+    "run.invocations/20261201T015730938485Z-fcadf37d/inputs/input": {
+      "bytes": 1574,
+      "sha256": "ecd1c95e89c40848f8f3845fd754a4fcb7d1457036a9e337b01fc7cc29b7a28f"
+    },
+    "run.invocations/20261201T015730938485Z-fcadf37d/inputs/interface": {
+      "bytes": 365,
+      "sha256": "f1da3ba0a00ec884a4cc78922a7b3bb82442aabc3c5aee23c18f1cc7f7db470b"
+    },
+    "run.invocations/20261201T015730938485Z-fcadf37d/inputs/starter": {
+      "bytes": 559,
+      "sha256": "77474bd8f52671df7d61176f7a81e19530e22d055aa3a8bced6d415ca4ec6daa"
+    },
+    "run.invocations/20261201T015730938485Z-fcadf37d/invocation.json": {
+      "bytes": 1779,
+      "sha256": "d6552df3fafeb79ece32271d30db1f2332ccd1cdc80f2989c5012fee0d3db0fd"
+    },
+    "run/attempt_01/budget.json": {
+      "bytes": 11262,
+      "sha256": "7c165ba7122df7328a87a1c07e9f2436f8cde201b64b3deec15d97c7de73d918"
+    },
+    "run/attempt_01/candidate/observations.json": {
+      "bytes": 9206,
+      "sha256": "67b30efc9dfe5e7e5c62ad1b724b88ef81c5a7767407b250373fbaf00683ca8f"
+    },
+    "run/attempt_01/candidate/orderbook.py": {
+      "bytes": 1686,
+      "sha256": "e3d6cd278ddafd5b44974208053a9e66b625f1f85b1d31041ad9256139f795a0"
+    },
+    "run/attempt_01/candidate/orderbook_base.py": {
+      "bytes": 365,
+      "sha256": "f1da3ba0a00ec884a4cc78922a7b3bb82442aabc3c5aee23c18f1cc7f7db470b"
+    },
+    "run/attempt_01/candidate/repair_guidance.json": {
+      "bytes": 3157,
+      "sha256": "a3ecc8d2e2dc0c1aeacd1e2b55009cba44565a7d0044bbc923d81f8f1c3c2061"
+    },
+    "run/attempt_01/candidate/tests/test_orderbook.py": {
+      "bytes": 578,
+      "sha256": "a2146fd20659c38a257d4f68a460341b3b48535a63878c29b8d7641c186c9f46"
+    },
+    "run/attempt_01/decision.json": {
+      "bytes": 13676,
+      "sha256": "fd4062faed1db04824cc0a7b0d115da411874f50f1a251873474b07443ee9d45"
+    },
+    "run/attempt_01/normalized_reply.json": {
+      "bytes": 1591,
+      "sha256": "a5736a6fea815345f69fd324ef3887157db309d1ba4aa2c7fd7ae4aa348c2e56"
+    },
+    "run/attempt_01/reply.txt": {
+      "bytes": 1495,
+      "sha256": "69bd4d2319bccfbcefe9641743a340a7b2545c35c07ddca0652b5b45055e1e9b"
+    },
+    "run/attempt_01/request.json": {
+      "bytes": 16516,
+      "sha256": "10784959b325b3f29226c9476218b3d073838712cf8afcddc7a93185c77722d8"
+    },
+    "run/attempt_02/budget.json": {
+      "bytes": 10329,
+      "sha256": "21ab241eb59fc9204162cb4f83dbbb77a56071fee88ca99aec1868009a6c6ece"
+    },
+    "run/attempt_02/decision.json": {
+      "bytes": 3629,
+      "sha256": "364ce66c615269da7f47c4d232b9da3afa54919fee65a23c92da6118be2064d0"
+    },
+    "run/attempt_02/reply.txt": {
+      "bytes": 2092,
+      "sha256": "5ae68f521aab42e75f9a45529a74e1dfebc0eeb6260d95866511e66642cb865c"
+    },
+    "run/attempt_02/request.json": {
+      "bytes": 15889,
+      "sha256": "e3e7ec6aafaa57f3f0eab16083b44b199228d9c6fa5b77e7ede802f065035930"
+    },
+    "run/attempt_03/budget.json": {
+      "bytes": 10329,
+      "sha256": "12554f7e05ed44ef6ca88c703b05a3577d5a6a4cf102f9e391679b76d5aac85a"
+    },
+    "run/attempt_03/candidate/observations.json": {
+      "bytes": 7701,
+      "sha256": "6bcf2abb86bfd5f2f9e487107bb5370909514ba01aa071b1115cfd6c10880ae9"
+    },
+    "run/attempt_03/candidate/orderbook.py": {
+      "bytes": 688,
+      "sha256": "71c6baa65dc987df77a34ea0b95b1c0fac20e9c42be1a6c5f6326585e3d2c55f"
+    },
+    "run/attempt_03/candidate/orderbook_base.py": {
+      "bytes": 365,
+      "sha256": "f1da3ba0a00ec884a4cc78922a7b3bb82442aabc3c5aee23c18f1cc7f7db470b"
+    },
+    "run/attempt_03/candidate/repair_guidance.json": {
+      "bytes": 1665,
+      "sha256": "1dca65e7614888d5bf514db6334f6d8f41dff48ab1171c33930135c572934add"
+    },
+    "run/attempt_03/candidate/tests/test_orderbook.py": {
+      "bytes": 578,
+      "sha256": "a2146fd20659c38a257d4f68a460341b3b48535a63878c29b8d7641c186c9f46"
+    },
+    "run/attempt_03/decision.json": {
+      "bytes": 10963,
+      "sha256": "ac41b29f576db5ba450151fc7fd9c3ba61927989bd122b65262e9a187f60ad74"
+    },
+    "run/attempt_03/reply.txt": {
+      "bytes": 194,
+      "sha256": "04ad9901634eab7f3fe566538679f5d03e681c5b60fc56aa1f0e78bb91dc72f8"
+    },
+    "run/attempt_03/request.json": {
+      "bytes": 16733,
+      "sha256": "dd2ae2ec83a14e9be823e4bed4eaac8cc932cc54673a963838b88f17b6d4614b"
+    },
+    "run/attempt_04/budget.json": {
+      "bytes": 11262,
+      "sha256": "4627cfa602deb09cb3f357510d78240ba65e2e6ab124cf1d63ec1aaad9472ba7"
+    },
+    "run/attempt_04/candidate/observations.json": {
+      "bytes": 7627,
+      "sha256": "19a2d83b318394bb68d3778effc142d57db9a10bdd06ff5c13b03829f366b433"
+    },
+    "run/attempt_04/candidate/orderbook.py": {
+      "bytes": 1221,
+      "sha256": "e2ea76543c3a64477029d1ef1cad4caa9c99ffd0dc9d4cad0f832af2dab0c362"
+    },
+    "run/attempt_04/candidate/orderbook_base.py": {
+      "bytes": 365,
+      "sha256": "f1da3ba0a00ec884a4cc78922a7b3bb82442aabc3c5aee23c18f1cc7f7db470b"
+    },
+    "run/attempt_04/candidate/repair_guidance.json": {
+      "bytes": 5268,
+      "sha256": "9c813cdffea9ffd72f84e0b1e8191e805b75959ad7ca746f8ccf12cb67138d5c"
+    },
+    "run/attempt_04/candidate/tests/test_orderbook.py": {
+      "bytes": 578,
+      "sha256": "a2146fd20659c38a257d4f68a460341b3b48535a63878c29b8d7641c186c9f46"
+    },
+    "run/attempt_04/decision.json": {
+      "bytes": 17174,
+      "sha256": "ff53d026358a69424fdf414e1a8449df10f48bcc6933df2257e8c043aefa1136"
+    },
+    "run/attempt_04/normalized_reply.json": {
+      "bytes": 1088,
+      "sha256": "ae2a8248a9fae2bebd9137788fda0be352f194c7d440c5056f90d40225ad27e3"
+    },
+    "run/attempt_04/reply.txt": {
+      "bytes": 993,
+      "sha256": "42005adbf0c635ef700daa4ba31fc5de5bce859c9cf2f2271002e0165e225c8e"
+    },
+    "run/attempt_04/request.json": {
+      "bytes": 17624,
+      "sha256": "0512b81fa0e898ff3d785070863a305afe8242136d5fd8fe1e8accecc2aa416b"
+    },
+    "run/attempt_05/budget.json": {
+      "bytes": 11262,
+      "sha256": "67cc71baa0eed46ce0baff180a38438629ca174684b8ab5c8b384f2c84f728dd"
+    },
+    "run/attempt_05/decision.json": {
+      "bytes": 6745,
+      "sha256": "f83c86882b13212ef9ce342d54888e94c1cacef9b3cd0891d58916efd368c28c"
+    },
+    "run/attempt_05/reply.txt": {
+      "bytes": 1759,
+      "sha256": "8441eea68392082197d2ba31ef472c8316f1270a3b0a53e1a9fcaf8f4f9e60a8"
+    },
+    "run/attempt_05/request.json": {
+      "bytes": 17690,
+      "sha256": "991dacea6c4d4016d059eb3802b131284b11f9ade2700ac50e3b19f5dda4a441"
+    },
+    "run/attempt_06/budget.json": {
+      "bytes": 11262,
+      "sha256": "6435c94c1c4ca20f2460c2adc26fb2046057308c253755802cc03da3b41ba743"
+    },
+    "run/attempt_06/candidate/observations.json": {
+      "bytes": 7628,
+      "sha256": "7d28338e38a7bc5313083c0ee582a764203eb9c875e29a78ca9b224e9cb0b2f7"
+    },
+    "run/attempt_06/candidate/orderbook.py": {
+      "bytes": 1055,
+      "sha256": "800a88c618c6bb23b7579873ab25ebf4c2db54cedc89c6ed7042ce6b0d39dc18"
+    },
+    "run/attempt_06/candidate/orderbook_base.py": {
+      "bytes": 365,
+      "sha256": "f1da3ba0a00ec884a4cc78922a7b3bb82442aabc3c5aee23c18f1cc7f7db470b"
+    },
+    "run/attempt_06/candidate/repair_guidance.json": {
+      "bytes": 2794,
+      "sha256": "4b0cbd61881697b74a255a77d1a7b5eecc6f7064aa48b095cbcb3194f9b101f7"
+    },
+    "run/attempt_06/candidate/tests/test_orderbook.py": {
+      "bytes": 578,
+      "sha256": "a2146fd20659c38a257d4f68a460341b3b48535a63878c29b8d7641c186c9f46"
+    },
+    "run/attempt_06/decision.json": {
+      "bytes": 18112,
+      "sha256": "ccdbbaa9fc10212ff239b651179973835a059530e5b39b2e7c5eb0b2b00936d4"
+    },
+    "run/attempt_06/reply.txt": {
+      "bytes": 925,
+      "sha256": "d677e7028fb64d7cb2a895061a4eb99bafe2808ad5aab23cc254956b419f7b77"
+    },
+    "run/attempt_06/request.json": {
+      "bytes": 18876,
+      "sha256": "e127b003bb04359626042e685645d27ada7fe4482c06c63ae632ceb33d4bb720"
+    },
+    "run/baseline/observations.json": {
+      "bytes": 8010,
+      "sha256": "99114785506070d813c7670dce119594d365690dd3dbdcbe7970cc19938275ae"
+    },
+    "run/baseline/orderbook.py": {
+      "bytes": 559,
+      "sha256": "77474bd8f52671df7d61176f7a81e19530e22d055aa3a8bced6d415ca4ec6daa"
+    },
+    "run/baseline/orderbook_base.py": {
+      "bytes": 365,
+      "sha256": "f1da3ba0a00ec884a4cc78922a7b3bb82442aabc3c5aee23c18f1cc7f7db470b"
+    },
+    "run/baseline/repair_guidance.json": {
+      "bytes": 1249,
+      "sha256": "8cfccdb805655d900df5c4fb299945fea0e924261eabeba58c061526ae73908d"
+    },
+    "run/baseline/specification_complexity.json": {
+      "bytes": 12407,
+      "sha256": "75590849baeaaff988afd134e4e988e6690e4886ad25b13a2a361e8e3d88b1e6"
+    },
+    "run/baseline/tests/test_orderbook.py": {
+      "bytes": 578,
+      "sha256": "a2146fd20659c38a257d4f68a460341b3b48535a63878c29b8d7641c186c9f46"
+    },
+    "run/brief.json": {
+      "bytes": 3388,
+      "sha256": "5759d0f50dbe4091d404caa2d1559b770ae135ee68f2a2c7291a52e50ce197d6"
+    },
+    "run/build.json": {
+      "bytes": 81185,
+      "sha256": "b22344616e8a00d805d0bbe8be357c7a95734ac06a2939bba38ccb29d56abb2c"
+    },
+    "run/observer/interface_observer.py": {
+      "bytes": 20301,
+      "sha256": "e769703d7e4c85bb7713c1d67fdcb8f5db160be2992a0af605a31fb58330f14d"
+    },
+    "run/observer/receiver_changes.py": {
+      "bytes": 16011,
+      "sha256": "5be5bd3fad25b7249ccdbe9981cd95e8a11e8184c3d5c0b1c0710c33595cc49d"
+    },
+    "run/receiver_contract.json": {
+      "bytes": 5057,
+      "sha256": "c1adce777a24d6639ad3cf5ceeb2bb452ba1c19af32603aab0c202c625c73c74"
+    },
+    "run/receiver_coverage.json": {
+      "bytes": 88961,
+      "sha256": "3f6be3c258bf630d369a7250ccc85a3ddd171a312fe9ea38328ba34de0022239"
+    },
+    "run/receiver_norms.json": {
+      "bytes": 2064,
+      "sha256": "ce3a6e8140003db3d14811035fe35422992b7220dfcfb28cbac5dcc6eed98bdf"
+    },
+    "run/receiver_roles.json": {
+      "bytes": 38707,
+      "sha256": "f6bf208feca17d68096cb566baaad6d8a922fbbb8a13711df103006a18c4ba00"
+    },
+    "run/receiver_semantic_authoring.json": {
+      "bytes": 87923,
+      "sha256": "9bf2cc31fbbdab313bdc85b35196d4907a3130ae077fb0f9c0554ad2e8169e41"
+    },
+    "run/specification_complexity.json": {
+      "bytes": 11260,
+      "sha256": "0f39149371c1af67bd8682292ecf2246b51471635e7f5c178515749c2d409825"
+    },
+    "run/test_preflight/observations.json": {
+      "bytes": 2114,
+      "sha256": "49bcd2e713fb77b170b70c1ecc58fe7888fcffcdaf555b0cb26c36cdd6fd1d39"
+    },
+    "run/test_preflight/orderbook.py": {
+      "bytes": 559,
+      "sha256": "77474bd8f52671df7d61176f7a81e19530e22d055aa3a8bced6d415ca4ec6daa"
+    },
+    "run/test_preflight/orderbook_base.py": {
+      "bytes": 365,
+      "sha256": "f1da3ba0a00ec884a4cc78922a7b3bb82442aabc3c5aee23c18f1cc7f7db470b"
+    },
+    "run/test_preflight/tests/test_orderbook.py": {
+      "bytes": 578,
+      "sha256": "a2146fd20659c38a257d4f68a460341b3b48535a63878c29b8d7641c186c9f46"
+    },
+    "stderr.log": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "stdout.log": {
+      "bytes": 571,
+      "sha256": "37711bc8c784bfcfbb3f6468c62ff009a6480ebbbe741714d4f9e855c2739a78"
+    },
+    "study.json": {
+      "bytes": 489,
+      "sha256": "8a0fa1459d0ed867efdd23097ea3b299650002cc48bd13af4f4a15b0d3192711"
+    }
+  },
+  "case": {
+    "entrypoint": "build",
+    "execution_roots": [
+      "run"
+    ],
+    "family_id": "limit-orderbook",
+    "inputs": [
+      "inputs/brief.txt",
+      "inputs/orderbook.py",
+      "inputs/orderbook_base.py",
+      "inputs/test_orderbook.py"
+    ],
+    "mode": "live",
+    "project_id": "Uroboros",
+    "provenance": "invocation.json",
+    "run_id": "sanity51-a62eb4548392-59-wave6-freaky-08-limit-orderbook-20261130205730598687",
+    "split": "evaluation"
+  },
+  "format": "uroboros-run-record-v3",
+  "iterations": [
+    {
+      "evidence": {
+        "baseline_guidance": [
+          {
+            "artifact": "run/baseline/repair_guidance.json"
+          }
+        ],
+        "baseline_observation": [
+          {
+            "artifact": "run/baseline/observations.json"
+          }
+        ],
+        "baseline_sigma": [
+          {
+            "artifact": "run/baseline/specification_complexity.json"
+          }
+        ],
+        "baseline_source": [
+          {
+            "artifact": "run/baseline/orderbook.py"
+          }
+        ],
+        "budget": [
+          {
+            "artifact": "run/attempt_01/budget.json"
+          }
+        ],
+        "build_decision": [
+          {
+            "artifact": "run/build.json",
+            "pointer": "/attempts/0"
+          }
+        ],
+        "candidate_file": [
+          {
+            "artifact": "run/attempt_01/candidate/orderbook.py"
+          },
+          {
+            "artifact": "run/attempt_01/candidate/orderbook_base.py"
+          }
+        ],
+        "candidate_guidance": [
+          {
+            "artifact": "run/attempt_01/candidate/repair_guidance.json"
+          }
+        ],
+        "candidate_observation": [
+          {
+            "artifact": "run/attempt_01/candidate/observations.json"
+          }
+        ],
+        "candidate_source": [
+          {
+            "artifact": "run/attempt_01/candidate/orderbook.py"
+          }
+        ],
+        "contract": [
+          {
+            "artifact": "run/receiver_contract.json"
+          }
+        ],
+        "decision": [
+          {
+            "artifact": "run/attempt_01/decision.json"
+          }
+        ],
+        "decomposition": [
+          {
+            "artifact": "run/attempt_01/budget.json",
+            "pointer": "/routing"
+          }
+        ],
+        "inline_normalization": [
+          {
+            "artifact": "run/attempt_01/decision.json",
+            "pointer": "/inline_normalization"
+          }
+        ],
+        "normalized_reply": [
+          {
+            "artifact": "run/attempt_01/normalized_reply.json"
+          }
+        ],
+        "observation": [
+          {
+            "artifact": "run/attempt_01/candidate/observations.json"
+          }
+        ],
+        "observer": [
+          {
+            "artifact": "run/observer/interface_observer.py"
+          },
+          {
+            "artifact": "run/observer/receiver_changes.py"
+          }
+        ],
+        "precode_sigma": [
+          {
+            "artifact": "run/specification_complexity.json"
+          }
+        ],
+        "reasoning_observation": [],
+        "receiver_progress": [
+          {
+            "artifact": "run/attempt_01/decision.json",
+            "pointer": "/receiver_progress"
+          }
+        ],
+        "receiver_progress_next_request": [
+          {
+            "artifact": "run/attempt_02/request.json"
+          }
+        ],
+        "receiver_reasoning": [
+          {
+            "artifact": "run/attempt_01/decision.json",
+            "pointer": "/receiver_reasoning"
+          }
+        ],
+        "reply": [
+          {
+            "artifact": "run/attempt_01/reply.txt"
+          }
+        ],
+        "request": [
+          {
+            "artifact": "run/attempt_01/request.json"
+          }
+        ],
+        "selected_source": [
+          {
+            "artifact": "run/baseline/orderbook.py"
+          }
+        ],
+        "wire_construction": [
+          {
+            "artifact": "run/attempt_01/decision.json",
+            "pointer": "/wire_construction"
+          }
+        ]
+      },
+      "id": "run:receiver_attempt:1",
+      "kind": "receiver_attempt",
+      "ordinal": 1,
+      "scope": "run",
+      "successor": "run:receiver_attempt:2"
+    },
+    {
+      "evidence": {
+        "baseline_guidance": [
+          {
+            "artifact": "run/baseline/repair_guidance.json"
+          }
+        ],
+        "baseline_observation": [
+          {
+            "artifact": "run/baseline/observations.json"
+          }
+        ],
+        "baseline_sigma": [
+          {
+            "artifact": "run/baseline/specification_complexity.json"
+          }
+        ],
+        "baseline_source": [
+          {
+            "artifact": "run/baseline/orderbook.py"
+          }
+        ],
+        "budget": [
+          {
+            "artifact": "run/attempt_02/budget.json"
+          }
+        ],
+        "build_decision": [
+          {
+            "artifact": "run/build.json",
+            "pointer": "/attempts/1"
+          }
+        ],
+        "contract": [
+          {
+            "artifact": "run/receiver_contract.json"
+          }
+        ],
+        "decision": [
+          {
+            "artifact": "run/attempt_02/decision.json"
+          }
+        ],
+        "decomposition": [
+          {
+            "artifact": "run/attempt_02/budget.json",
+            "pointer": "/routing"
+          }
+        ],
+        "next_request": [
+          {
+            "artifact": "run/attempt_03/request.json"
+          }
+        ],
+        "precode_sigma": [
+          {
+            "artifact": "run/specification_complexity.json"
+          }
+        ],
+        "refusal": [
+          {
+            "artifact": "run/attempt_02/decision.json",
+            "pointer": "/construction_refusal"
+          }
+        ],
+        "reply": [
+          {
+            "artifact": "run/attempt_02/reply.txt"
+          }
+        ],
+        "request": [
+          {
+            "artifact": "run/attempt_02/request.json"
+          }
+        ],
+        "wire_construction": [
+          {
+            "artifact": "run/attempt_02/decision.json",
+            "pointer": "/wire_construction"
+          }
+        ]
+      },
+      "id": "run:receiver_attempt:2",
+      "kind": "receiver_attempt",
+      "ordinal": 2,
+      "scope": "run",
+      "successor": "run:receiver_attempt:3"
+    },
+    {
+      "evidence": {
+        "baseline_guidance": [
+          {
+            "artifact": "run/baseline/repair_guidance.json"
+          }
+        ],
+        "baseline_observation": [
+          {
+            "artifact": "run/baseline/observations.json"
+          }
+        ],
+        "baseline_sigma": [
+          {
+            "artifact": "run/baseline/specification_complexity.json"
+          }
+        ],
+        "baseline_source": [
+          {
+            "artifact": "run/baseline/orderbook.py"
+          }
+        ],
+        "budget": [
+          {
+            "artifact": "run/attempt_03/budget.json"
+          }
+        ],
+        "build_decision": [
+          {
+            "artifact": "run/build.json",
+            "pointer": "/attempts/2"
+          }
+        ],
+        "candidate_file": [
+          {
+            "artifact": "run/attempt_03/candidate/orderbook.py"
+          },
+          {
+            "artifact": "run/attempt_03/candidate/orderbook_base.py"
+          }
+        ],
+        "candidate_guidance": [
+          {
+            "artifact": "run/attempt_03/candidate/repair_guidance.json"
+          }
+        ],
+        "candidate_observation": [
+          {
+            "artifact": "run/attempt_03/candidate/observations.json"
+          }
+        ],
+        "candidate_source": [
+          {
+            "artifact": "run/attempt_03/candidate/orderbook.py"
+          }
+        ],
+        "checked_refusals": [
+          {
+            "artifact": "run/attempt_03/decision.json",
+            "pointer": "/checked_refusals/0"
+          }
+        ],
+        "contract": [
+          {
+            "artifact": "run/receiver_contract.json"
+          }
+        ],
+        "decision": [
+          {
+            "artifact": "run/attempt_03/decision.json"
+          }
+        ],
+        "decomposition": [
+          {
+            "artifact": "run/attempt_03/budget.json",
+            "pointer": "/routing"
+          }
+        ],
+        "observation": [
+          {
+            "artifact": "run/attempt_03/candidate/observations.json"
+          }
+        ],
+        "observer": [
+          {
+            "artifact": "run/observer/interface_observer.py"
+          },
+          {
+            "artifact": "run/observer/receiver_changes.py"
+          }
+        ],
+        "precode_sigma": [
+          {
+            "artifact": "run/specification_complexity.json"
+          }
+        ],
+        "reasoning_observation": [],
+        "receiver_progress": [
+          {
+            "artifact": "run/attempt_03/decision.json",
+            "pointer": "/receiver_progress"
+          }
+        ],
+        "receiver_progress_next_request": [
+          {
+            "artifact": "run/attempt_04/request.json"
+          }
+        ],
+        "receiver_reasoning": [
+          {
+            "artifact": "run/attempt_03/decision.json",
+            "pointer": "/receiver_reasoning"
+          }
+        ],
+        "reply": [
+          {
+            "artifact": "run/attempt_03/reply.txt"
+          }
+        ],
+        "request": [
+          {
+            "artifact": "run/attempt_03/request.json"
+          }
+        ],
+        "selected_source": [
+          {
+            "artifact": "run/baseline/orderbook.py"
+          }
+        ],
+        "wire_construction": [
+          {
+            "artifact": "run/attempt_03/decision.json",
+            "pointer": "/wire_construction"
+          }
+        ]
+      },
+      "id": "run:receiver_attempt:3",
+      "kind": "receiver_attempt",
+      "ordinal": 3,
+      "scope": "run",
+      "successor": "run:receiver_attempt:4"
+    },
+    {
+      "evidence": {
+        "baseline_guidance": [
+          {
+            "artifact": "run/baseline/repair_guidance.json"
+          }
+        ],
+        "baseline_observation": [
+          {
+            "artifact": "run/baseline/observations.json"
+          }
+        ],
+        "baseline_sigma": [
+          {
+            "artifact": "run/baseline/specification_complexity.json"
+          }
+        ],
+        "baseline_source": [
+          {
+            "artifact": "run/baseline/orderbook.py"
+          }
+        ],
+        "budget": [
+          {
+            "artifact": "run/attempt_04/budget.json"
+          }
+        ],
+        "build_decision": [
+          {
+            "artifact": "run/build.json",
+            "pointer": "/attempts/3"
+          }
+        ],
+        "candidate_file": [
+          {
+            "artifact": "run/attempt_04/candidate/orderbook.py"
+          },
+          {
+            "artifact": "run/attempt_04/candidate/orderbook_base.py"
+          }
+        ],
+        "candidate_guidance": [
+          {
+            "artifact": "run/attempt_04/candidate/repair_guidance.json"
+          }
+        ],
+        "candidate_observation": [
+          {
+            "artifact": "run/attempt_04/candidate/observations.json"
+          }
+        ],
+        "candidate_source": [
+          {
+            "artifact": "run/attempt_04/candidate/orderbook.py"
+          }
+        ],
+        "contract": [
+          {
+            "artifact": "run/receiver_contract.json"
+          }
+        ],
+        "decision": [
+          {
+            "artifact": "run/attempt_04/decision.json"
+          }
+        ],
+        "decomposition": [
+          {
+            "artifact": "run/attempt_04/budget.json",
+            "pointer": "/routing"
+          }
+        ],
+        "inline_normalization": [
+          {
+            "artifact": "run/attempt_04/decision.json",
+            "pointer": "/inline_normalization"
+          }
+        ],
+        "normalized_reply": [
+          {
+            "artifact": "run/attempt_04/normalized_reply.json"
+          }
+        ],
+        "observation": [
+          {
+            "artifact": "run/attempt_04/candidate/observations.json"
+          }
+        ],
+        "observer": [
+          {
+            "artifact": "run/observer/interface_observer.py"
+          },
+          {
+            "artifact": "run/observer/receiver_changes.py"
+          }
+        ],
+        "precode_sigma": [
+          {
+            "artifact": "run/specification_complexity.json"
+          }
+        ],
+        "reasoning_observation": [],
+        "receiver_progress": [
+          {
+            "artifact": "run/attempt_04/decision.json",
+            "pointer": "/receiver_progress"
+          }
+        ],
+        "receiver_progress_next_request": [
+          {
+            "artifact": "run/attempt_05/request.json"
+          }
+        ],
+        "receiver_reasoning": [
+          {
+            "artifact": "run/attempt_04/decision.json",
+            "pointer": "/receiver_reasoning"
+          }
+        ],
+        "reply": [
+          {
+            "artifact": "run/attempt_04/reply.txt"
+          }
+        ],
+        "request": [
+          {
+            "artifact": "run/attempt_04/request.json"
+          }
+        ],
+        "selected_source": [
+          {
+            "artifact": "run/baseline/orderbook.py"
+          }
+        ],
+        "wire_construction": [
+          {
+            "artifact": "run/attempt_04/decision.json",
+            "pointer": "/wire_construction"
+          }
+        ]
+      },
+      "id": "run:receiver_attempt:4",
+      "kind": "receiver_attempt",
+      "ordinal": 4,
+      "scope": "run",
+      "successor": "run:receiver_attempt:5"
+    },
+    {
+      "evidence": {
+        "baseline_guidance": [
+          {
+            "artifact": "run/baseline/repair_guidance.json"
+          }
+        ],
+        "baseline_observation": [
+          {
+            "artifact": "run/baseline/observations.json"
+          }
+        ],
+        "baseline_sigma": [
+          {
+            "artifact": "run/baseline/specification_complexity.json"
+          }
+        ],
+        "baseline_source": [
+          {
+            "artifact": "run/baseline/orderbook.py"
+          }
+        ],
+        "budget": [
+          {
+            "artifact": "run/attempt_05/budget.json"
+          }
+        ],
+        "build_decision": [
+          {
+            "artifact": "run/build.json",
+            "pointer": "/attempts/4"
+          }
+        ],
+        "contract": [
+          {
+            "artifact": "run/receiver_contract.json"
+          }
+        ],
+        "decision": [
+          {
+            "artifact": "run/attempt_05/decision.json"
+          }
+        ],
+        "decomposition": [
+          {
+            "artifact": "run/attempt_05/budget.json",
+            "pointer": "/routing"
+          }
+        ],
+        "next_request": [
+          {
+            "artifact": "run/attempt_06/request.json"
+          }
+        ],
+        "precode_sigma": [
+          {
+            "artifact": "run/specification_complexity.json"
+          }
+        ],
+        "refusal": [
+          {
+            "artifact": "run/attempt_05/decision.json",
+            "pointer": "/construction_refusal"
+          }
+        ],
+        "reply": [
+          {
+            "artifact": "run/attempt_05/reply.txt"
+          }
+        ],
+        "request": [
+          {
+            "artifact": "run/attempt_05/request.json"
+          }
+        ],
+        "wire_construction": [
+          {
+            "artifact": "run/attempt_05/decision.json",
+            "pointer": "/wire_construction"
+          }
+        ]
+      },
+      "id": "run:receiver_attempt:5",
+      "kind": "receiver_attempt",
+      "ordinal": 5,
+      "scope": "run",
+      "successor": "run:receiver_attempt:6"
+    },
+    {
+      "evidence": {
+        "baseline_guidance": [
+          {
+            "artifact": "run/baseline/repair_guidance.json"
+          }
+        ],
+        "baseline_observation": [
+          {
+            "artifact": "run/baseline/observations.json"
+          }
+        ],
+        "baseline_sigma": [
+          {
+            "artifact": "run/baseline/specification_complexity.json"
+          }
+        ],
+        "baseline_source": [
+          {
+            "artifact": "run/baseline/orderbook.py"
+          }
+        ],
+        "budget": [
+          {
+            "artifact": "run/attempt_06/budget.json"
+          }
+        ],
+        "build_decision": [
+          {
+            "artifact": "run/build.json",
+            "pointer": "/attempts/5"
+          }
+        ],
+        "candidate_file": [
+          {
+            "artifact": "run/attempt_06/candidate/orderbook.py"
+          },
+          {
+            "artifact": "run/attempt_06/candidate/orderbook_base.py"
+          }
+        ],
+        "candidate_guidance": [
+          {
+            "artifact": "run/attempt_06/candidate/repair_guidance.json"
+          }
+        ],
+        "candidate_observation": [
+          {
+            "artifact": "run/attempt_06/candidate/observations.json"
+          }
+        ],
+        "candidate_source": [
+          {
+            "artifact": "run/attempt_06/candidate/orderbook.py"
+          }
+        ],
+        "checked_refusals": [
+          {
+            "artifact": "run/attempt_06/decision.json",
+            "pointer": "/checked_refusals/1"
+          }
+        ],
+        "contract": [
+          {
+            "artifact": "run/receiver_contract.json"
+          }
+        ],
+        "decision": [
+          {
+            "artifact": "run/attempt_06/decision.json"
+          }
+        ],
+        "decomposition": [
+          {
+            "artifact": "run/attempt_06/budget.json",
+            "pointer": "/routing"
+          }
+        ],
+        "observation": [
+          {
+            "artifact": "run/attempt_06/candidate/observations.json"
+          }
+        ],
+        "observer": [
+          {
+            "artifact": "run/observer/interface_observer.py"
+          },
+          {
+            "artifact": "run/observer/receiver_changes.py"
+          }
+        ],
+        "precode_sigma": [
+          {
+            "artifact": "run/specification_complexity.json"
+          }
+        ],
+        "reasoning_observation": [],
+        "receiver_progress": [
+          {
+            "artifact": "run/attempt_06/decision.json",
+            "pointer": "/receiver_progress"
+          }
+        ],
+        "receiver_reasoning": [
+          {
+            "artifact": "run/attempt_06/decision.json",
+            "pointer": "/receiver_reasoning"
+          }
+        ],
+        "reply": [
+          {
+            "artifact": "run/attempt_06/reply.txt"
+          }
+        ],
+        "request": [
+          {
+            "artifact": "run/attempt_06/request.json"
+          }
+        ],
+        "selected_source": [
+          {
+            "artifact": "run/baseline/orderbook.py"
+          }
+        ],
+        "wire_construction": [
+          {
+            "artifact": "run/attempt_06/decision.json",
+            "pointer": "/wire_construction"
+          }
+        ]
+      },
+      "id": "run:receiver_attempt:6",
+      "kind": "receiver_attempt",
+      "ordinal": 6,
+      "scope": "run",
+      "successor": null
+    }
+  ],
+  "semantic": {
+    "episodes": [
+      {
+        "evidence": {
+          "contract": [
+            {
+              "artifact": "run/receiver_contract.json"
+            }
+          ],
+          "grounding": [
+            {
+              "artifact": "run/receiver_semantic_authoring.json"
+            },
+            {
+              "artifact": "run/receiver_norms.json"
+            },
+            {
+              "artifact": "run/receiver_roles.json"
+            }
+          ]
+        },
+        "kind": "receiver",
+        "scope": "run"
+      },
+      {
+        "evidence": {
+          "coverage": [
+            {
+              "artifact": "run/receiver_coverage.json"
+            }
+          ]
+        },
+        "kind": "receiver",
+        "scope": "run"
+      }
+    ],
+    "receiver_projection": "receiver-progress/1"
+  },
+  "trajectory": {
+    "channels": {
+      "admission": [],
+      "contract": [
+        {
+          "artifact": "run/receiver_contract.json"
+        }
+      ],
+      "implementation_measurement": [
+        {
+          "artifact": "run/attempt_01/candidate/observations.json"
+        },
+        {
+          "artifact": "run/attempt_03/candidate/observations.json"
+        },
+        {
+          "artifact": "run/attempt_04/candidate/observations.json"
+        },
+        {
+          "artifact": "run/attempt_06/candidate/observations.json"
+        }
+      ],
+      "independent_evaluation": [],
+      "inquiry": [],
+      "model_effort": [
+        {
+          "artifact": "run/attempt_01/decision.json",
+          "pointer": "/telemetry"
+        },
+        {
+          "artifact": "run/attempt_01/budget.json"
+        },
+        {
+          "artifact": "run/attempt_02/decision.json",
+          "pointer": "/telemetry"
+        },
+        {
+          "artifact": "run/attempt_02/budget.json"
+        },
+        {
+          "artifact": "run/attempt_03/decision.json",
+          "pointer": "/telemetry"
+        },
+        {
+          "artifact": "run/attempt_03/budget.json"
+        },
+        {
+          "artifact": "run/attempt_04/decision.json",
+          "pointer": "/telemetry"
+        },
+        {
+          "artifact": "run/attempt_04/budget.json"
+        },
+        {
+          "artifact": "run/attempt_05/decision.json",
+          "pointer": "/telemetry"
+        },
+        {
+          "artifact": "run/attempt_05/budget.json"
+        },
+        {
+          "artifact": "run/attempt_06/decision.json",
+          "pointer": "/telemetry"
+        },
+        {
+          "artifact": "run/attempt_06/budget.json"
+        }
+      ],
+      "organization": [],
+      "placement": [],
+      "precode_and_residual_complexity": [
+        {
+          "artifact": "run/specification_complexity.json"
+        },
+        {
+          "artifact": "run/baseline/specification_complexity.json"
+        }
+      ],
+      "retained_learning": [
+        {
+          "artifact": "run/attempt_01/decision.json",
+          "pointer": "/receiver_progress"
+        },
+        {
+          "artifact": "run/attempt_03/decision.json",
+          "pointer": "/receiver_progress"
+        },
+        {
+          "artifact": "run/attempt_04/decision.json",
+          "pointer": "/receiver_progress"
+        },
+        {
+          "artifact": "run/attempt_06/decision.json",
+          "pointer": "/receiver_progress"
+        }
+      ],
+      "static_guidance": [
+        {
+          "artifact": "run/baseline/repair_guidance.json",
+          "pointer": "/static"
+        },
+        {
+          "artifact": "run/attempt_01/candidate/repair_guidance.json",
+          "pointer": "/static"
+        },
+        {
+          "artifact": "run/attempt_03/candidate/repair_guidance.json",
+          "pointer": "/static"
+        },
+        {
+          "artifact": "run/attempt_04/candidate/repair_guidance.json",
+          "pointer": "/static"
+        },
+        {
+          "artifact": "run/attempt_06/candidate/repair_guidance.json",
+          "pointer": "/static"
+        }
+      ],
+      "taste": []
+    },
+    "endings": [
+      {
+        "outcome": "refused",
+        "receipt": {
+          "artifact": "run/build.json"
+        },
+        "stage": "interface_check"
+      }
+    ],
+    "learning_plans": [],
+    "provenance": {
+      "artifact": "invocation.json"
+    },
+    "steps": [
+      {
+        "baseline": "77474bd8f52671df7d61176f7a81e19530e22d055aa3a8bced6d415ca4ec6daa",
+        "candidate": "e3d6cd278ddafd5b44974208053a9e66b625f1f85b1d31041ad9256139f795a0",
+        "code": "interface:observed",
+        "comparison": {
+          "baseline": "77474bd8f52671df7d61176f7a81e19530e22d055aa3a8bced6d415ca4ec6daa",
+          "baseline_observation": "b6b00d9fa4bfd0e3ab8fb2456e46d7ece459461d92dd4d40764c1154d4a03a0c",
+          "basis": "95e9d2fbd339686df28f12816340650478cc31d73ffc493a1cc76184778b72ce",
+          "candidate": "e3d6cd278ddafd5b44974208053a9e66b625f1f85b1d31041ad9256139f795a0",
+          "candidate_basis": "95e9d2fbd339686df28f12816340650478cc31d73ffc493a1cc76184778b72ce",
+          "candidate_observation": "95bb497fce6c38b9ed6406a5002e03311e25aa11deec169cb1dd5b642b55da89",
+          "code": "interface:probe_gain",
+          "gained": [
+            "history:0:4",
+            "history:0:5"
+          ],
+          "lost": [],
+          "next_action": "check_preservation",
+          "scope": [
+            "__init__",
+            "add_order",
+            "cancel",
+            "best_bid",
+            "best_ask"
+          ],
+          "unavailable": [
+            {
+              "after": "error",
+              "before": "error",
+              "id": "test:test_orderbook.py:1:supplied_test_orderbook.TestOrderBook.test_price_time_matching_and_cancel",
+              "original_after": "error",
+              "original_before": "error"
+            }
+          ]
+        },
+        "decision_receipt": {
+          "artifact": "run/attempt_01/decision.json"
+        },
+        "event": "run:receiver_attempt:1",
+        "incumbent_after": {
+          "artifact": "run/baseline/orderbook.py",
+          "sha256": "77474bd8f52671df7d61176f7a81e19530e22d055aa3a8bced6d415ca4ec6daa"
+        },
+        "kind": "receiver_attempt",
+        "methods": [
+          "__init__",
+          "add_order",
+          "cancel",
+          "best_bid",
+          "best_ask"
+        ],
+        "model": "qwen3.5:4b",
+        "next_action": "construct_scoped_repair",
+        "next_baseline_match": {
+          "event": "run:receiver_attempt:2",
+          "request": [
+            {
+              "artifact": "run/attempt_02/request.json"
+            }
+          ],
+          "sha256": "77474bd8f52671df7d61176f7a81e19530e22d055aa3a8bced6d415ca4ec6daa"
+        },
+        "next_in_scope": "run:receiver_attempt:2",
+        "repeated": false,
+        "scope": "run",
+        "selection_progress": {
+          "artifact": "run/attempt_01/decision.json",
+          "pointer": "/receiver_progress"
+        },
+        "telemetry": {
+          "api": "ollama",
+          "done_reason": "stop",
+          "eval_ms": 12065.0,
+          "load_ms": 1909.3,
+          "output_tokens": 454,
+          "prompt_tokens": 2449,
+          "total_ms": 16928.2
+        },
+        "writer_proposal_selected": false
+      },
+      {
+        "baseline": "77474bd8f52671df7d61176f7a81e19530e22d055aa3a8bced6d415ca4ec6daa",
+        "code": "construction:declaration",
+        "construction": {
+          "method": "add_order",
+          "scope": [
+            "add_order"
+          ],
+          "source_sha256": "77474bd8f52671df7d61176f7a81e19530e22d055aa3a8bced6d415ca4ec6daa",
+          "warrant": {
+            "bound": {
+              "max_scope": 6,
+              "scope_size": 1
+            },
+            "failed": "history:0:0",
+            "failed_ids": [
+              "history:0:0"
+            ],
+            "standing": "advisory",
+            "uncertainty": "Linked evidence is a projection; cause is not asserted.",
+            "witnesses": []
+          }
+        },
+        "decision_receipt": {
+          "artifact": "run/attempt_02/decision.json"
+        },
+        "event": "run:receiver_attempt:2",
+        "kind": "receiver_attempt",
+        "model": "qwen3.5:4b",
+        "next_action": "revise_typed_fill",
+        "next_in_scope": "run:receiver_attempt:3",
+        "scope": "run",
+        "telemetry": {
+          "api": "ollama",
+          "done_reason": "stop",
+          "eval_ms": 22051.5,
+          "load_ms": 9.9,
+          "output_tokens": 673,
+          "prompt_tokens": 2535,
+          "total_ms": 25165.8
+        },
+        "writer_proposal_selected": null
+      },
+      {
+        "baseline": "77474bd8f52671df7d61176f7a81e19530e22d055aa3a8bced6d415ca4ec6daa",
+        "candidate": "71c6baa65dc987df77a34ea0b95b1c0fac20e9c42be1a6c5f6326585e3d2c55f",
+        "code": "interface:observed",
+        "comparison": {
+          "baseline": "77474bd8f52671df7d61176f7a81e19530e22d055aa3a8bced6d415ca4ec6daa",
+          "baseline_observation": "b6b00d9fa4bfd0e3ab8fb2456e46d7ece459461d92dd4d40764c1154d4a03a0c",
+          "basis": "95e9d2fbd339686df28f12816340650478cc31d73ffc493a1cc76184778b72ce",
+          "candidate": "71c6baa65dc987df77a34ea0b95b1c0fac20e9c42be1a6c5f6326585e3d2c55f",
+          "candidate_basis": "95e9d2fbd339686df28f12816340650478cc31d73ffc493a1cc76184778b72ce",
+          "candidate_observation": "e65f9ac98be8cf96bf623ae49044b65bd596bf4c1e02fb49cfba7f09df6545cc",
+          "code": "interface:probe_no_change",
+          "gained": [],
+          "lost": [],
+          "next_action": "reconsider_transition",
+          "scope": [
+            "add_order"
+          ],
+          "unavailable": [
+            {
+              "after": "contradicted",
+              "before": "error",
+              "id": "test:test_orderbook.py:1:supplied_test_orderbook.TestOrderBook.test_price_time_matching_and_cancel",
+              "original_after": "contradicted",
+              "original_before": "error"
+            }
+          ]
+        },
+        "construction": {
+          "method": "add_order",
+          "scope": [
+            "add_order"
+          ],
+          "source_sha256": "77474bd8f52671df7d61176f7a81e19530e22d055aa3a8bced6d415ca4ec6daa",
+          "warrant": {
+            "bound": {
+              "max_scope": 6,
+              "scope_size": 1
+            },
+            "failed": "history:0:0",
+            "failed_ids": [
+              "history:0:0"
+            ],
+            "standing": "advisory",
+            "uncertainty": "Linked evidence is a projection; cause is not asserted.",
+            "witnesses": []
+          }
+        },
+        "decision_receipt": {
+          "artifact": "run/attempt_03/decision.json"
+        },
+        "event": "run:receiver_attempt:3",
+        "incumbent_after": {
+          "artifact": "run/baseline/orderbook.py",
+          "sha256": "77474bd8f52671df7d61176f7a81e19530e22d055aa3a8bced6d415ca4ec6daa"
+        },
+        "kind": "receiver_attempt",
+        "methods": [
+          "add_order"
+        ],
+        "model": "qwen3.5:4b",
+        "next_action": "reconsider_transition",
+        "next_baseline_match": {
+          "event": "run:receiver_attempt:4",
+          "request": [
+            {
+              "artifact": "run/attempt_04/request.json"
+            }
+          ],
+          "sha256": "77474bd8f52671df7d61176f7a81e19530e22d055aa3a8bced6d415ca4ec6daa"
+        },
+        "next_in_scope": "run:receiver_attempt:4",
+        "repeated": false,
+        "scope": "run",
+        "selection_progress": {
+          "artifact": "run/attempt_03/decision.json",
+          "pointer": "/receiver_progress"
+        },
+        "telemetry": {
+          "api": "ollama",
+          "done_reason": "stop",
+          "eval_ms": 1618.0,
+          "load_ms": 5.7,
+          "output_tokens": 59,
+          "prompt_tokens": 2911,
+          "total_ms": 3411.8
+        },
+        "writer_proposal_selected": false
+      },
+      {
+        "baseline": "77474bd8f52671df7d61176f7a81e19530e22d055aa3a8bced6d415ca4ec6daa",
+        "candidate": "e2ea76543c3a64477029d1ef1cad4caa9c99ffd0dc9d4cad0f832af2dab0c362",
+        "code": "interface:observed",
+        "comparison": {
+          "baseline": "77474bd8f52671df7d61176f7a81e19530e22d055aa3a8bced6d415ca4ec6daa",
+          "baseline_observation": "b6b00d9fa4bfd0e3ab8fb2456e46d7ece459461d92dd4d40764c1154d4a03a0c",
+          "basis": "95e9d2fbd339686df28f12816340650478cc31d73ffc493a1cc76184778b72ce",
+          "candidate": "e2ea76543c3a64477029d1ef1cad4caa9c99ffd0dc9d4cad0f832af2dab0c362",
+          "candidate_basis": "95e9d2fbd339686df28f12816340650478cc31d73ffc493a1cc76184778b72ce",
+          "candidate_observation": "b1fa88bbbf4239f868ee69406e3287770108935ad41d6819ecd8d4e291a2babd",
+          "code": "interface:probe_gain",
+          "gained": [
+            "history:0:6"
+          ],
+          "lost": [],
+          "next_action": "check_preservation",
+          "scope": [
+            "__init__",
+            "add_order",
+            "cancel",
+            "best_bid",
+            "best_ask"
+          ],
+          "unavailable": [
+            {
+              "after": "contradicted",
+              "before": "error",
+              "id": "test:test_orderbook.py:1:supplied_test_orderbook.TestOrderBook.test_price_time_matching_and_cancel",
+              "original_after": "contradicted",
+              "original_before": "error"
+            }
+          ]
+        },
+        "decision_receipt": {
+          "artifact": "run/attempt_04/decision.json"
+        },
+        "event": "run:receiver_attempt:4",
+        "incumbent_after": {
+          "artifact": "run/baseline/orderbook.py",
+          "sha256": "77474bd8f52671df7d61176f7a81e19530e22d055aa3a8bced6d415ca4ec6daa"
+        },
+        "kind": "receiver_attempt",
+        "methods": [
+          "__init__",
+          "add_order",
+          "cancel",
+          "best_bid",
+          "best_ask"
+        ],
+        "model": "qwen3.5:4b",
+        "next_action": "reconsider_transition",
+        "next_baseline_match": {
+          "event": "run:receiver_attempt:5",
+          "request": [
+            {
+              "artifact": "run/attempt_05/request.json"
+            }
+          ],
+          "sha256": "77474bd8f52671df7d61176f7a81e19530e22d055aa3a8bced6d415ca4ec6daa"
+        },
+        "next_in_scope": "run:receiver_attempt:5",
+        "repeated": false,
+        "scope": "run",
+        "selection_progress": {
+          "artifact": "run/attempt_04/decision.json",
+          "pointer": "/receiver_progress"
+        },
+        "telemetry": {
+          "api": "ollama",
+          "done_reason": "stop",
+          "eval_ms": 8369.9,
+          "load_ms": 7.1,
+          "output_tokens": 305,
+          "prompt_tokens": 2965,
+          "total_ms": 12167.9
+        },
+        "writer_proposal_selected": false
+      },
+      {
+        "baseline": "77474bd8f52671df7d61176f7a81e19530e22d055aa3a8bced6d415ca4ec6daa",
+        "code": "construction:statement_role",
+        "decision_receipt": {
+          "artifact": "run/attempt_05/decision.json"
+        },
+        "event": "run:receiver_attempt:5",
+        "kind": "receiver_attempt",
+        "model": "qwen3.5:4b",
+        "next_action": "revise_typed_fill",
+        "next_in_scope": "run:receiver_attempt:6",
+        "scope": "run",
+        "telemetry": {
+          "api": "ollama",
+          "done_reason": "stop",
+          "eval_ms": 19079.5,
+          "load_ms": 7.9,
+          "output_tokens": 615,
+          "prompt_tokens": 3023,
+          "total_ms": 22743.9
+        },
+        "writer_proposal_selected": null
+      },
+      {
+        "baseline": "77474bd8f52671df7d61176f7a81e19530e22d055aa3a8bced6d415ca4ec6daa",
+        "candidate": "800a88c618c6bb23b7579873ab25ebf4c2db54cedc89c6ed7042ce6b0d39dc18",
+        "code": "interface:observed",
+        "comparison": {
+          "baseline": "77474bd8f52671df7d61176f7a81e19530e22d055aa3a8bced6d415ca4ec6daa",
+          "baseline_observation": "b6b00d9fa4bfd0e3ab8fb2456e46d7ece459461d92dd4d40764c1154d4a03a0c",
+          "basis": "95e9d2fbd339686df28f12816340650478cc31d73ffc493a1cc76184778b72ce",
+          "candidate": "800a88c618c6bb23b7579873ab25ebf4c2db54cedc89c6ed7042ce6b0d39dc18",
+          "candidate_basis": "95e9d2fbd339686df28f12816340650478cc31d73ffc493a1cc76184778b72ce",
+          "candidate_observation": "72f76a2c08ba804ae8a16c0709ddf06cc3faa464e6bc2fbbe6c501f77981242e",
+          "code": "interface:probe_gain",
+          "gained": [
+            "history:0:6"
+          ],
+          "lost": [],
+          "next_action": "check_preservation",
+          "scope": [
+            "__init__",
+            "add_order",
+            "cancel",
+            "best_bid",
+            "best_ask"
+          ],
+          "unavailable": [
+            {
+              "after": "contradicted",
+              "before": "error",
+              "id": "test:test_orderbook.py:1:supplied_test_orderbook.TestOrderBook.test_price_time_matching_and_cancel",
+              "original_after": "contradicted",
+              "original_before": "error"
+            }
+          ]
+        },
+        "decision_receipt": {
+          "artifact": "run/attempt_06/decision.json"
+        },
+        "event": "run:receiver_attempt:6",
+        "incumbent_after": {
+          "artifact": "run/baseline/orderbook.py",
+          "sha256": "77474bd8f52671df7d61176f7a81e19530e22d055aa3a8bced6d415ca4ec6daa"
+        },
+        "kind": "receiver_attempt",
+        "methods": [
+          "__init__",
+          "add_order",
+          "cancel",
+          "best_bid",
+          "best_ask"
+        ],
+        "model": "qwen3.5:4b",
+        "next_action": "reconsider_transition",
+        "next_in_scope": null,
+        "repeated": false,
+        "scope": "run",
+        "selection_progress": {
+          "artifact": "run/attempt_06/decision.json",
+          "pointer": "/receiver_progress"
+        },
+        "telemetry": {
+          "api": "ollama",
+          "done_reason": "stop",
+          "eval_ms": 9930.0,
+          "load_ms": 8.9,
+          "output_tokens": 310,
+          "prompt_tokens": 3507,
+          "total_ms": 11956.8
+        },
+        "writer_proposal_selected": false
+      }
+    ]
+  }
+}

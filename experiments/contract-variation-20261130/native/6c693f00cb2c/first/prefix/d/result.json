@@ -1,0 +1,148 @@
+{
+  "mode": "prefix",
+  "cell": "d",
+  "revision": "6c693f00cb2c1f15a2cab579efb1f93006b4be65",
+  "record_sha256": "741a17eef00703d079e16c145999069d39e84f0d4c2455faf4a2e09fbe1c0c45",
+  "elapsed_s": 0.852,
+  "exit_code": 1,
+  "outcome": "refused",
+  "residuals": [
+    {
+      "code": "receiver_roles:intake_open",
+      "detail": {
+        "decision": "open",
+        "reason": "The requirement R2 states a general property of offsets ('Offsets are integers') and mentions that a boundary specifies validity, but it does not explicitly describe a specific public operation (like 'set' or 'get') with its input/output behavior. While R4 describes the `set_offset` method in detail, R2 itself is a background constraint defining the data type and existence of a boundary, rather than a direct requirement for a specific named operation's behavior."
+      }
+    }
+  ],
+  "attempts": 1,
+  "compiled_opening": null,
+  "compiled_repairs": null,
+  "costs": {
+    "writer_request_count": 1,
+    "writer_observed_reply_count": 1,
+    "writer_calls_measured": 0,
+    "writer_prompt_tokens_observed": 0,
+    "writer_output_tokens_observed": 0,
+    "build_call_records": 0
+  },
+  "wire": [
+    {
+      "path": "attempt_01/request.json",
+      "sha256": "45be21150dd34d1b3cd582f195b0524fb97aaf979660dd163a2f60931c058210",
+      "schema_properties": [
+        "bodies",
+        "imports",
+        "helpers"
+      ],
+      "bodies": [
+        "__init__",
+        "set_offset",
+        "offset"
+      ]
+    }
+  ],
+  "attested_precode_basis": {
+    "live_record_sha256": "67571efc9da7b8a62e788803df5e7167a6973923f381a37628ae3e4bb37bc2df",
+    "role_receipt_sha256": "9ed21a07ff12b992ae953b15288f487c2f35521dd471fd26bf0b7fb98b0e8412"
+  },
+  "attested_responses_consumed": 1,
+  "attested_responses_available": 1,
+  "prepared_writer_reply_consumed": true,
+  "candidates": [
+    {
+      "file": "attempt_01/candidate/bell.py",
+      "sha256": "e6c63caaa7b3eb2d5fed938af8e3c1494024a4fb70bc8575864778bbdd246d76",
+      "matches_prepared_ast": true
+    }
+  ],
+  "raw_bundle_local_locator": "experiments/.sealed-contract-variation-20261130.60j2XoJF/measurements/6c693f00cb2c/prefix/d-20261130181659755170/bundle",
+  "evidence_members": {
+    "invocation.json": {
+      "native_member": "invocation.json",
+      "bytes": 5282,
+      "sha256": "d9c1b489b756620da4f1ebc2f896e65c1c960382354c5f3aed80c9743ef97d2e"
+    },
+    "replay_transport.json": {
+      "native_member": "replay_transport.json",
+      "bytes": 21739,
+      "sha256": "895fc0baf5e0388f647066f1f86b0920e1f45c03580d5c7c6fff6baa9e806cbf"
+    },
+    "run/attempt_01/budget.json": {
+      "native_member": "run/attempt_01/budget.json",
+      "bytes": 11108,
+      "sha256": "330b4ca828c7e87dd240de5e16dd08c4095727894baa734fa3ba64fea4daaf6f"
+    },
+    "run/attempt_01/candidate/bell.py.txt": {
+      "native_member": "run/attempt_01/candidate/bell.py",
+      "bytes": 255,
+      "sha256": "e6c63caaa7b3eb2d5fed938af8e3c1494024a4fb70bc8575864778bbdd246d76"
+    },
+    "run/attempt_01/candidate/observations.json": {
+      "native_member": "run/attempt_01/candidate/observations.json",
+      "bytes": 4632,
+      "sha256": "1e1a5550780053f875c70ff5960596e4b8d41a15fb2acb52caea9ceddc24d0b3"
+    },
+    "run/attempt_01/decision.json": {
+      "native_member": "run/attempt_01/decision.json",
+      "bytes": 68057,
+      "sha256": "2c8c82979bc41cb5a88f44f350c2237268e4715c2a5a38efc687a84396916dec"
+    },
+    "run/attempt_01/request.json": {
+      "native_member": "run/attempt_01/request.json",
+      "bytes": 13001,
+      "sha256": "45be21150dd34d1b3cd582f195b0524fb97aaf979660dd163a2f60931c058210"
+    },
+    "run/baseline/observations.json": {
+      "native_member": "run/baseline/observations.json",
+      "bytes": 4081,
+      "sha256": "2b001305382dc026f46395f84c32ea5321714bfad661eb02c37569c02d6d5141"
+    },
+    "run/build.json": {
+      "native_member": "run/build.json",
+      "bytes": 77864,
+      "sha256": "5d48ff2e946527c59fcdd67f7c0fd1847d0c85ed55b42196467a7f1d4f640e9c"
+    },
+    "run/receiver_contract.json": {
+      "native_member": "run/receiver_contract.json",
+      "bytes": 2403,
+      "sha256": "635a4012470a7099f4c6f6912b062f93cfd83ce585395282d6ba9414609e5dba"
+    },
+    "run/receiver_coverage.json": {
+      "native_member": "run/receiver_coverage.json",
+      "bytes": 16950,
+      "sha256": "a90162759a78368dc095016291642b356b442bbe7f1f20f414e36b6c0ec26641"
+    },
+    "run/receiver_coverage_checked.json": {
+      "native_member": "run/receiver_coverage_checked.json",
+      "bytes": 742,
+      "sha256": "e33eff03919008a37b0a14d66e0bb1e4b0c16708f352455f127944c2ff765c5f"
+    },
+    "run/receiver_inquiry.json": {
+      "native_member": "run/receiver_inquiry.json",
+      "bytes": 823,
+      "sha256": "382f1009598aed5d125a408599a5e837358b296342afa552f4b1dae0409ac0cb"
+    },
+    "run/receiver_norms.json": {
+      "native_member": "run/receiver_norms.json",
+      "bytes": 1140,
+      "sha256": "795befcb05f37990987855e6da9cbf33342a80072e92c8113299b53da8cf1655"
+    },
+    "run/receiver_roles.json": {
+      "native_member": "run/receiver_roles.json",
+      "bytes": 55406,
+      "sha256": "a076870f7433938287e874f6cc76358fb8327cd76fea672dc31d283c3e12b1ad"
+    },
+    "run/receiver_semantic.json": {
+      "native_member": "run/receiver_semantic.json",
+      "bytes": 14503,
+      "sha256": "6645be1ebdaeaa81a130cbab006531baf39354a031ca47c44473f4506d5fb9f3"
+    },
+    "run/semantic_baseline.json": {
+      "native_member": "run/semantic_baseline.json",
+      "bytes": 33738,
+      "sha256": "23bddcbe6b50de88cb81b445d3df08ae7d4c1342bceceb5a5228132d76e3f585"
+    }
+  },
+  "native_artifact_count": 34
+}

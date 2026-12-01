@@ -1,0 +1,20 @@
+{
+  "private/cells.json": "4b09333a75c914df365aafd4472b8e50488232292bcfcbd889f439e40ca6cc4b",
+  "private/grade.py": "fb2e081681605e9686dc259b52aaac41c21e8c2b808142ea6ff78296f759dd0c",
+  "private/protocol.md": "46a88a5f119e6cacbc7102b4653e9e2a1f3df395a6c79e265ed7bb2cc6d7eec6",
+  "private/trials/a.txt": "447e14be74d7a4e07d133266362180bf5a6ce2fd8bc5d76ba18d6a9d639ae3c7",
+  "private/trials/b.txt": "447e14be74d7a4e07d133266362180bf5a6ce2fd8bc5d76ba18d6a9d639ae3c7",
+  "private/trials/c.txt": "a0255acdee9506dce15a56b948cba8ce39588a53a95db51e797b601203c15762",
+  "private/trials/d.txt": "4fb5d4702747b614fa5cef83f69b4bbd128d8554725c5d49f14b91c244bf9e4e",
+  "private/trials/e.txt": "4fb5d4702747b614fa5cef83f69b4bbd128d8554725c5d49f14b91c244bf9e4e",
+  "public/a/brief.txt": "e0ce04d7fb984396a768a91afc412b81c46cf7241b7cc156c09db54b2b0b13d5",
+  "public/a/fresco.py": "f857833897d3ace47110882fa65c2447713c5f3ba463be9e711ee828b0b8c7df",
+  "public/b/brief.txt": "a02811855f9f8430198953f1bb84cd660c07f5670df05d4405f1e51e535c2558",
+  "public/b/fresco.py": "f857833897d3ace47110882fa65c2447713c5f3ba463be9e711ee828b0b8c7df",
+  "public/c/brief.txt": "7c3399ce248228a53a376c5db684d6ab2ea4a6764babd4ebde81a20753c3c113",
+  "public/c/fresco.py": "3e2960f0440e5b865bfcece631f8c119cbc73bc69f77dd60efaa9d1626082e46",
+  "public/d/bell.py": "301ae39790bd9b9953172d46534ff8ebdab40b93c1f211a2a925d6bad5652212",
+  "public/d/brief.txt": "72fa2a2ae3c3d7e99bd024fd56d3491f65b8e9b1244a962d1a4c6ba10d83bdc0",
+  "public/e/bell.py": "301ae39790bd9b9953172d46534ff8ebdab40b93c1f211a2a925d6bad5652212",
+  "public/e/brief.txt": "bd1012cdf83b11a73179964a404081c1ad005f1e94b4363f8fe7362e4a0773bb"
+}

@@ -1,0 +1,18 @@
+class GaugeNotebook:
+
+    def __init__(self):
+        self._shown = 5
+        self._saved = 2
+
+    def dial(self, reading: int) -> None:
+        if self._shown is not None:
+            self._shown = reading
+
+    def read_card(self) -> int:
+        return self._shown
+
+    def shown(self) -> int:
+        return self._shown
+
+    def saved(self) -> int:
+        return self._saved

@@ -1,0 +1,149 @@
+{
+  "cell": "current",
+  "mode": "candidate",
+  "revision": "a62eb45483921d5ca7aac71a393256ea4e2bf8bf",
+  "standing": "assisted_confirmed_semantic_phase",
+  "seal_sha256": "f466e59250f139ef9e0ead8d02641c17a7828c224d1eaeb8e46bc627706b8756",
+  "record_sha256": "ff1f77347fa15682418281cdf4ae0cbab54046f590451890dcb0665e7cf850bd",
+  "elapsed_s": 1.287,
+  "outcome": "checked_histories",
+  "exit_code": 0,
+  "residuals": [],
+  "compiled_repairs": null,
+  "costs": {
+    "writer_request_count": 0,
+    "writer_observed_reply_count": 0,
+    "writer_calls_measured": 0,
+    "writer_prompt_tokens_observed": 0,
+    "writer_output_tokens_observed": 0,
+    "build_call_records": 0
+  },
+  "selected_sha256": "cde537a3ad9d1290d98b7c6243a8a5cef50b08a2c0af1531545bbe458842b50b",
+  "grade": {
+    "standing": "graded_selected",
+    "arm": "current",
+    "checks": [
+      {
+        "id": "initial",
+        "actual": 6,
+        "expected": 6,
+        "passed": true
+      },
+      {
+        "id": "return-0",
+        "actual": 3,
+        "expected": 3,
+        "passed": true
+      },
+      {
+        "id": "state-0",
+        "actual": 3,
+        "expected": 3,
+        "passed": true
+      },
+      {
+        "id": "other-instance-0",
+        "actual": 6,
+        "expected": 6,
+        "passed": true
+      },
+      {
+        "id": "return-1",
+        "actual": -2,
+        "expected": -2,
+        "passed": true
+      },
+      {
+        "id": "state-1",
+        "actual": -2,
+        "expected": -2,
+        "passed": true
+      },
+      {
+        "id": "other-instance-1",
+        "actual": 6,
+        "expected": 6,
+        "passed": true
+      },
+      {
+        "id": "return-2",
+        "actual": 11,
+        "expected": 11,
+        "passed": true
+      },
+      {
+        "id": "state-2",
+        "actual": 11,
+        "expected": 11,
+        "passed": true
+      },
+      {
+        "id": "other-instance-2",
+        "actual": 6,
+        "expected": 6,
+        "passed": true
+      }
+    ],
+    "passed": true,
+    "source_sha256": "cde537a3ad9d1290d98b7c6243a8a5cef50b08a2c0af1531545bbe458842b50b"
+  },
+  "graded_bundle": {
+    "record_sha256": "619472acaae3de0a0ccc52231eb780a8099a2bc9620522637434f8d6158faaae",
+    "local_locator": "experiments/.sealed-contract-variation-20261130.60j2XoJF/measurements/a62eb4548392/mechanism-format-corrected/candidate/current-20261130185311628882/graded-bundle"
+  },
+  "raw_bundle_local_locator": "experiments/.sealed-contract-variation-20261130.60j2XoJF/measurements/a62eb4548392/mechanism-format-corrected/candidate/current-20261130185311628882/bundle",
+  "native_selected_member": "run/baseline/knob.py",
+  "evidence_members": {
+    "invocation.json": {
+      "native_member": "invocation.json",
+      "bytes": 764,
+      "sha256": "d2acd0c13d9b0e99b9f09d9a49c41415b1a58ddc899c3df4d27e1d7ce780df20"
+    },
+    "replay_transport.json": {
+      "native_member": "replay_transport.json",
+      "bytes": 3,
+      "sha256": "37517e5f3dc66819f61f5a7bb8ace1921282415f10551d2defa5c3eb0985b570"
+    },
+    "run/baseline/knob.py.txt": {
+      "native_member": "run/baseline/knob.py",
+      "bytes": 269,
+      "sha256": "cde537a3ad9d1290d98b7c6243a8a5cef50b08a2c0af1531545bbe458842b50b"
+    },
+    "run/baseline/observations.json": {
+      "native_member": "run/baseline/observations.json",
+      "bytes": 9827,
+      "sha256": "b478d4646c1af173653e6648f61c182eb2fb2985f7974faf6e7edce96502389c"
+    },
+    "run/build.json": {
+      "native_member": "run/build.json",
+      "bytes": 7436,
+      "sha256": "db9852c805d52e1d9bde0b7c9bc5ef60a15a2f4f0434e1d1303fcac699a3789c"
+    },
+    "run/receiver_contract.json": {
+      "native_member": "run/receiver_contract.json",
+      "bytes": 4411,
+      "sha256": "85380dfce6163f9ff73293268c3b6443731339867693bb058aabf7c5ca516f00"
+    },
+    "run/receiver_inquiry.json": {
+      "native_member": "run/receiver_inquiry.json",
+      "bytes": 859,
+      "sha256": "35cd431279ac4144c9054ed01fc1f1f23fa37319d7cb4d067e31e140b6a4f52e"
+    },
+    "run/receiver_semantic.json": {
+      "native_member": "run/receiver_semantic.json",
+      "bytes": 8310,
+      "sha256": "ff98d67320855c21445048ef101d76d80997259f22e6a247451689ecf7c01d35"
+    },
+    "run/semantic_baseline.json": {
+      "native_member": "run/semantic_baseline.json",
+      "bytes": 24238,
+      "sha256": "ca7b1c8260b17aac1eeb70c7456e10c6ff7fc060e6671be8382e452133079cfa"
+    },
+    "run/semantic_synthesis.json": {
+      "native_member": "run/semantic_synthesis.json",
+      "bytes": 1780,
+      "sha256": "e35a56c6194f4197bbd7251743c6f92d6f412032d2bc83167567dc36dac9a41c"
+    }
+  },
+  "native_artifact_count": 23
+}

@@ -1,0 +1,154 @@
+{
+ "interface": {
+  "outcome": "ready",
+  "code": "interface:ready",
+  "class_name": "FrescoStencil",
+  "base_name": "FrescoStencil",
+  "all_signatures": {
+   "__init__": "def __init__(self):",
+   "attach": "def attach(self, tile: str) -> bool:",
+   "attached": "def attached(self, tile: str) -> bool:"
+  },
+  "signatures": {
+   "__init__": "def __init__(self):",
+   "attach": "def attach(self, tile: str) -> bool:",
+   "attached": "def attached(self, tile: str) -> bool:"
+  }
+ },
+ "semantics": {
+  "outcome": "ready",
+  "code": "state_contract:ready",
+  "scope": "specified_receiver_histories",
+  "basis": "9712ddc267e94792fa3cdca801b1c066228874bec32242fc9a70716d7c1aba84",
+  "histories": [
+   {
+    "steps": [
+     {
+      "method": "attached",
+      "args": [
+       "linen"
+      ],
+      "kwargs": {},
+      "source": {
+       "line": 8,
+       "text": "attached(\"linen\") returns False"
+      },
+      "expect": {
+       "return": false
+      }
+     },
+     {
+      "method": "attach",
+      "args": [
+       "linen"
+      ],
+      "kwargs": {},
+      "source": {
+       "line": 9,
+       "text": "attach(\"linen\") returns True"
+      },
+      "expect": {
+       "return": true
+      }
+     },
+     {
+      "method": "attached",
+      "args": [
+       "linen"
+      ],
+      "kwargs": {},
+      "source": {
+       "line": 10,
+       "text": "attached(\"linen\") returns True"
+      },
+      "expect": {
+       "return": true
+      }
+     },
+     {
+      "method": "attached",
+      "args": [
+       "ash"
+      ],
+      "kwargs": {},
+      "source": {
+       "line": 11,
+       "text": "attached(\"ash\") returns False"
+      },
+      "expect": {
+       "return": false
+      }
+     }
+    ]
+   }
+  ],
+  "methods": {
+   "__init__": {
+    "signature": "def __init__(self):",
+    "outcomes": [],
+    "later_observations": []
+   },
+   "attach": {
+    "signature": "def attach(self, tile: str) -> bool:",
+    "outcomes": [
+     {
+      "history": 0,
+      "step": 1
+     }
+    ],
+    "later_observations": [
+     {
+      "history": 0,
+      "step": 2
+     }
+    ]
+   },
+   "attached": {
+    "signature": "def attached(self, tile: str) -> bool:",
+    "outcomes": [
+     {
+      "history": 0,
+      "step": 0
+     },
+     {
+      "history": 0,
+      "step": 2
+     },
+     {
+      "history": 0,
+      "step": 3
+     }
+    ],
+    "later_observations": [
+     {
+      "history": 0,
+      "step": 1
+     },
+     {
+      "history": 0,
+      "step": 3
+     }
+    ]
+   }
+  },
+  "distinguishable_histories": [
+   {
+    "observer": "attached",
+    "first": {
+     "history": 0,
+     "step": 0
+    },
+    "second": {
+     "history": 0,
+     "step": 2
+    }
+   }
+  ],
+  "observable_effects": [],
+  "effect_search": {
+   "standing": "examined",
+   "comparisons": 0,
+   "long_prefixes_omitted": 0
+  }
+ }
+}

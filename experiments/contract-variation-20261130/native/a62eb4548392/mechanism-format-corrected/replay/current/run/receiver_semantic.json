@@ -1,0 +1,443 @@
+{
+ "code": "receiver_semantic:ready",
+ "seated": {
+  "code": "semantic_seat:ready",
+  "validated": {
+   "code": "semantic_contract:ready",
+   "contract": {
+    "format": "semantic.contract/1",
+    "id": "signal_knob_return_phase",
+    "roles": {
+     "prior": {
+      "sort": "int",
+      "domain": [
+       6
+      ]
+     },
+     "requested": {
+      "sort": "int",
+      "domain": [
+       1,
+       14
+      ]
+     },
+     "reported": {
+      "sort": "int",
+      "domain": [
+       1,
+       6,
+       14
+      ]
+     },
+     "seen": {
+      "sort": "int",
+      "domain": [
+       1,
+       6,
+       14
+      ]
+     }
+    },
+    "definitions": {},
+    "obligations": [
+     {
+      "id": "declared_return_phase",
+      "predicate": {
+       "op": "eq",
+       "args": [
+        {
+         "ref": "reported"
+        },
+        {
+         "ref": "requested"
+        }
+       ]
+      },
+      "source": "Tune returns the strength from the stated phase."
+     },
+     {
+      "id": "mutated_strength",
+      "predicate": {
+       "op": "eq",
+       "args": [
+        {
+         "ref": "seen"
+        },
+        {
+         "ref": "requested"
+        }
+       ]
+      },
+      "source": "Tuning replaces the strength with the supplied integer."
+     }
+    ]
+   },
+   "basis": "42297b2607cd36317ff8c1f78235626642f07595548a66915d71da4d5fcf85ca",
+   "meaning": "c2015d2f62b9771b38dc65a3dbe182bd2188e244fc12953150b69cb985e2fc03"
+  },
+  "basis": "a11b06a01250e360deacb9fd0e51cfb2f67f737b7774c560e4d37f179be42532",
+  "authority": {
+   "kind": "authored",
+   "source": "Confirmed finite public phase law for the isolated compiler mechanism control"
+  },
+  "declarations": {
+   "__init__": "def __init__(self):",
+   "tune": "def tune(self, strength: int) -> int:",
+   "strength": "def strength(self) -> int:"
+  },
+  "probes": [
+   {
+    "id": "outward_phase:41d0fe3014a282221306d40dfe649ac33efad7b9d352a7720f824aa23de39bad",
+    "mode": "receiver",
+    "bind": {
+     "prior": 6,
+     "requested": 1
+    },
+    "output": "reported",
+    "execution": {
+     "history": {
+      "steps": [
+       {
+        "method": "tune",
+        "args": [
+         1
+        ],
+        "kwargs": {}
+       }
+      ]
+     },
+     "point": 0
+    }
+   },
+   {
+    "id": "outward_phase:e55139683e6c57b76592efcbcdaf8582facba48768f943f88e5c39a158e0ddb6",
+    "mode": "receiver",
+    "bind": {
+     "prior": 6,
+     "requested": 14
+    },
+    "output": "reported",
+    "execution": {
+     "history": {
+      "steps": [
+       {
+        "method": "tune",
+        "args": [
+         14
+        ],
+        "kwargs": {}
+       }
+      ]
+     },
+     "point": 0
+    }
+   },
+   {
+    "id": "updated_state:41d0fe3014a282221306d40dfe649ac33efad7b9d352a7720f824aa23de39bad",
+    "mode": "receiver",
+    "bind": {
+     "prior": 6,
+     "requested": 1
+    },
+    "output": "seen",
+    "execution": {
+     "history": {
+      "steps": [
+       {
+        "method": "tune",
+        "args": [
+         1
+        ],
+        "kwargs": {}
+       },
+       {
+        "method": "strength",
+        "args": [],
+        "kwargs": {}
+       }
+      ]
+     },
+     "point": 1
+    }
+   },
+   {
+    "id": "updated_state:e55139683e6c57b76592efcbcdaf8582facba48768f943f88e5c39a158e0ddb6",
+    "mode": "receiver",
+    "bind": {
+     "prior": 6,
+     "requested": 14
+    },
+    "output": "seen",
+    "execution": {
+     "history": {
+      "steps": [
+       {
+        "method": "tune",
+        "args": [
+         14
+        ],
+        "kwargs": {}
+       },
+       {
+        "method": "strength",
+        "args": [],
+        "kwargs": {}
+       }
+      ]
+     },
+     "point": 1
+    }
+   }
+  ],
+  "policy": {
+   "format": "semantic.policy/1",
+   "sites": [
+    {
+     "id": "opposite_return_phase",
+     "operator": "replace_relation",
+     "owner": "obligation",
+     "name": "declared_return_phase",
+     "path": [],
+     "alternatives": [
+      {
+       "op": "eq",
+       "args": [
+        {
+         "ref": "reported"
+        },
+        {
+         "ref": "prior"
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  }
+ },
+ "family": {
+  "code": "semantic_variants:ready",
+  "basis": "42297b2607cd36317ff8c1f78235626642f07595548a66915d71da4d5fcf85ca",
+  "variants": [
+   {
+    "id": "4c86d1108d076ce3c9b3afcc23c5833e4c416f877fad9bb08a386f77c00a1e54",
+    "site": "opposite_return_phase",
+    "operator": "replace_relation",
+    "operator_version": 1,
+    "change": {
+     "owner": "obligation",
+     "name": "declared_return_phase",
+     "path": [],
+     "before": {
+      "op": "eq",
+      "args": [
+       {
+        "ref": "reported"
+       },
+       {
+        "ref": "requested"
+       }
+      ]
+     },
+     "after": {
+      "op": "eq",
+      "args": [
+       {
+        "ref": "reported"
+       },
+       {
+        "ref": "prior"
+       }
+      ]
+     }
+    },
+    "separator": {
+     "kind": "output_membership",
+     "binding": "same_probe"
+    },
+    "contract": {
+     "code": "semantic_contract:ready",
+     "contract": {
+      "format": "semantic.contract/1",
+      "id": "signal_knob_return_phase",
+      "roles": {
+       "prior": {
+        "sort": "int",
+        "domain": [
+         6
+        ]
+       },
+       "requested": {
+        "sort": "int",
+        "domain": [
+         1,
+         14
+        ]
+       },
+       "reported": {
+        "sort": "int",
+        "domain": [
+         1,
+         6,
+         14
+        ]
+       },
+       "seen": {
+        "sort": "int",
+        "domain": [
+         1,
+         6,
+         14
+        ]
+       }
+      },
+      "definitions": {},
+      "obligations": [
+       {
+        "id": "declared_return_phase",
+        "predicate": {
+         "op": "eq",
+         "args": [
+          {
+           "ref": "reported"
+          },
+          {
+           "ref": "prior"
+          }
+         ]
+        },
+        "source": "Tune returns the strength from the stated phase."
+       },
+       {
+        "id": "mutated_strength",
+        "predicate": {
+         "op": "eq",
+         "args": [
+          {
+           "ref": "seen"
+          },
+          {
+           "ref": "requested"
+          }
+         ]
+        },
+        "source": "Tuning replaces the strength with the supplied integer."
+       }
+      ]
+     },
+     "basis": "b62dfac336b0aec286e31f91382bfe843531f0fc4e4d36c3c7969448e111545d",
+     "meaning": "4177201114aba29c34c9fa4fc4ef8f107b996bd9c19e827b97641799567fea07"
+    }
+   }
+  ],
+  "residuals": []
+ },
+ "synthesis": {
+  "code": "semantic_synthesis:ready",
+  "probes": [
+   {
+    "id": "outward_phase:41d0fe3014a282221306d40dfe649ac33efad7b9d352a7720f824aa23de39bad",
+    "mode": "receiver",
+    "bind": {
+     "prior": 6,
+     "requested": 1
+    },
+    "output": "reported",
+    "execution": {
+     "history": {
+      "steps": [
+       {
+        "method": "tune",
+        "args": [
+         1
+        ],
+        "kwargs": {}
+       }
+      ]
+     },
+     "point": 0
+    }
+   },
+   {
+    "id": "outward_phase:e55139683e6c57b76592efcbcdaf8582facba48768f943f88e5c39a158e0ddb6",
+    "mode": "receiver",
+    "bind": {
+     "prior": 6,
+     "requested": 14
+    },
+    "output": "reported",
+    "execution": {
+     "history": {
+      "steps": [
+       {
+        "method": "tune",
+        "args": [
+         14
+        ],
+        "kwargs": {}
+       }
+      ]
+     },
+     "point": 0
+    }
+   },
+   {
+    "id": "updated_state:41d0fe3014a282221306d40dfe649ac33efad7b9d352a7720f824aa23de39bad",
+    "mode": "receiver",
+    "bind": {
+     "prior": 6,
+     "requested": 1
+    },
+    "output": "seen",
+    "execution": {
+     "history": {
+      "steps": [
+       {
+        "method": "tune",
+        "args": [
+         1
+        ],
+        "kwargs": {}
+       },
+       {
+        "method": "strength",
+        "args": [],
+        "kwargs": {}
+       }
+      ]
+     },
+     "point": 1
+    }
+   },
+   {
+    "id": "updated_state:e55139683e6c57b76592efcbcdaf8582facba48768f943f88e5c39a158e0ddb6",
+    "mode": "receiver",
+    "bind": {
+     "prior": 6,
+     "requested": 14
+    },
+    "output": "seen",
+    "execution": {
+     "history": {
+      "steps": [
+       {
+        "method": "tune",
+        "args": [
+         14
+        ],
+        "kwargs": {}
+       },
+       {
+        "method": "strength",
+        "args": [],
+        "kwargs": {}
+       }
+      ]
+     },
+     "point": 1
+    }
+   }
+  ],
+  "residuals": []
+ }
+}

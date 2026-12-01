@@ -1,0 +1,193 @@
+{
+ "code": "interface:observed",
+ "rows": [
+  {
+   "id": "history:0:0",
+   "step": {
+    "method": "total",
+    "args": [],
+    "kwargs": {},
+    "source": {
+     "line": 6,
+     "text": "total() returns 0"
+    },
+    "expect": {
+     "return": 0
+    }
+   },
+   "prefix_length": 1,
+   "method_position": {
+    "qualname": "PrintRollCounter.total",
+    "path": "/Users/rohanvinaik/tools/Uroboros/experiments/.sealed-contract-variation-20261130.60j2XoJF/measurements/6c693f00cb2c/final/live/i-20261130181839481382/bundle.capture/run/attempt_01/candidate/roll.py",
+    "line": 17
+   },
+   "scalar_state": {
+    "before": {
+     "_count": "b229c027f1bc7c4528c61e632d4c2fd077330da0e6dd784c4f49c522302bdd11",
+     "_current_roll": "140bedbf9c3f6d56a9846d2ba7088798683f4da0c248231336e6a05679e4fdfe",
+     "_previous_roll": "140bedbf9c3f6d56a9846d2ba7088798683f4da0c248231336e6a05679e4fdfe"
+    },
+    "after": {
+     "_count": "b229c027f1bc7c4528c61e632d4c2fd077330da0e6dd784c4f49c522302bdd11",
+     "_current_roll": "140bedbf9c3f6d56a9846d2ba7088798683f4da0c248231336e6a05679e4fdfe",
+     "_previous_roll": "140bedbf9c3f6d56a9846d2ba7088798683f4da0c248231336e6a05679e4fdfe"
+    }
+   },
+   "observed": {
+    "return": 0
+   },
+   "status": "passed",
+   "receiver_change": {
+    "code": "receiver:compared",
+    "scope": "stored_attributes_builtin_values",
+    "comparison": "tagged_sha256",
+    "excluded": [
+     "identity_and_alias_topology",
+     "computed_and_external_state"
+    ],
+    "created": [],
+    "removed": [],
+    "changed": [],
+    "equal": [
+     "_count",
+     "_current_roll",
+     "_previous_roll"
+    ],
+    "unobserved": [],
+    "inventory_gaps": [],
+    "omitted_counts": {}
+   }
+  },
+  {
+   "id": "history:0:1",
+   "step": {
+    "method": "printed",
+    "args": [],
+    "kwargs": {},
+    "source": {
+     "line": 7,
+     "text": "printed() returns None"
+    },
+    "expect": {
+     "return": null
+    }
+   },
+   "prefix_length": 2,
+   "method_position": {
+    "qualname": "PrintRollCounter.printed",
+    "path": "/Users/rohanvinaik/tools/Uroboros/experiments/.sealed-contract-variation-20261130.60j2XoJF/measurements/6c693f00cb2c/final/live/i-20261130181839481382/bundle.capture/run/attempt_01/candidate/roll.py",
+    "line": 8
+   },
+   "scalar_state": {
+    "before": {
+     "_count": "b229c027f1bc7c4528c61e632d4c2fd077330da0e6dd784c4f49c522302bdd11",
+     "_current_roll": "140bedbf9c3f6d56a9846d2ba7088798683f4da0c248231336e6a05679e4fdfe",
+     "_previous_roll": "140bedbf9c3f6d56a9846d2ba7088798683f4da0c248231336e6a05679e4fdfe"
+    },
+    "after": {
+     "_count": "111d5635642da7b524f56453c993eabc4b50d08552d8d20698a769a6f3dfc255",
+     "_current_roll": "140bedbf9c3f6d56a9846d2ba7088798683f4da0c248231336e6a05679e4fdfe",
+     "_previous_roll": "140bedbf9c3f6d56a9846d2ba7088798683f4da0c248231336e6a05679e4fdfe"
+    }
+   },
+   "observed": {
+    "return": null
+   },
+   "status": "passed",
+   "receiver_change": {
+    "code": "receiver:compared",
+    "scope": "stored_attributes_builtin_values",
+    "comparison": "tagged_sha256",
+    "excluded": [
+     "identity_and_alias_topology",
+     "computed_and_external_state"
+    ],
+    "created": [],
+    "removed": [],
+    "changed": [
+     "_count"
+    ],
+    "equal": [
+     "_current_roll",
+     "_previous_roll"
+    ],
+    "unobserved": [],
+    "inventory_gaps": [],
+    "omitted_counts": {}
+   }
+  },
+  {
+   "id": "history:0:2",
+   "step": {
+    "method": "total",
+    "args": [],
+    "kwargs": {},
+    "source": {
+     "line": 8,
+     "text": "total() returns 1"
+    },
+    "expect": {
+     "return": 1
+    }
+   },
+   "prefix_length": 3,
+   "method_position": {
+    "qualname": "PrintRollCounter.total",
+    "path": "/Users/rohanvinaik/tools/Uroboros/experiments/.sealed-contract-variation-20261130.60j2XoJF/measurements/6c693f00cb2c/final/live/i-20261130181839481382/bundle.capture/run/attempt_01/candidate/roll.py",
+    "line": 17
+   },
+   "scalar_state": {
+    "before": {
+     "_count": "111d5635642da7b524f56453c993eabc4b50d08552d8d20698a769a6f3dfc255",
+     "_current_roll": "140bedbf9c3f6d56a9846d2ba7088798683f4da0c248231336e6a05679e4fdfe",
+     "_previous_roll": "140bedbf9c3f6d56a9846d2ba7088798683f4da0c248231336e6a05679e4fdfe"
+    },
+    "after": {
+     "_count": "111d5635642da7b524f56453c993eabc4b50d08552d8d20698a769a6f3dfc255",
+     "_current_roll": "140bedbf9c3f6d56a9846d2ba7088798683f4da0c248231336e6a05679e4fdfe",
+     "_previous_roll": "140bedbf9c3f6d56a9846d2ba7088798683f4da0c248231336e6a05679e4fdfe"
+    }
+   },
+   "observed": {
+    "return": 1
+   },
+   "status": "passed",
+   "receiver_change": {
+    "code": "receiver:compared",
+    "scope": "stored_attributes_builtin_values",
+    "comparison": "tagged_sha256",
+    "excluded": [
+     "identity_and_alias_topology",
+     "computed_and_external_state"
+    ],
+    "created": [],
+    "removed": [],
+    "changed": [],
+    "equal": [
+     "_count",
+     "_current_roll",
+     "_previous_roll"
+    ],
+    "unobserved": [],
+    "inventory_gaps": [],
+    "omitted_counts": {}
+   }
+  }
+ ],
+ "test_inventory": [],
+ "receiver_execution": {
+  "source_sha256": "4ccf6fe5083fe2dc9480d6f23d8aac983e810860741f92b873d3d491455ae528",
+  "observer_sha256": {
+   "interface_observer.py": "e769703d7e4c85bb7713c1d67fdcb8f5db160be2992a0af605a31fb58330f14d",
+   "receiver_changes.py": "5be5bd3fad25b7249ccdbe9981cd95e8a11e8184c3d5c0b1c0710c33595cc49d"
+  },
+  "histories_sha256": "88ad083c61b3e4fa63b807efbd94bfc55b013b8546ef4f28458414630ea67ca1",
+  "histories_format": "receiver_histories/2"
+ },
+ "semantic_execution": {
+  "source": "4ccf6fe5083fe2dc9480d6f23d8aac983e810860741f92b873d3d491455ae528",
+  "observer": "39b58fcb1530499d61f6425b28c6702cec16976e3f04abe3a82e05d51b74f0dc",
+  "behavior_basis": "709b84e9dfc44714a4a12c8f779a6c2938d1d8b4228289e65419c5b3f0a4d6d7",
+  "histories": "edb5609bb3ad7c487f6aa87062686860474763fc502ec08dc2a1f3cae9baba07"
+ }
+}

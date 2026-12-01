@@ -1,0 +1,883 @@
+{
+ "code": "receiver_coverage:ready",
+ "scope": "finite_public_receiver_specifications",
+ "obligations": [
+  {
+   "id": "literal:680c169be4a90483e075f5ff7e85ab20570c2ae88bbd4622fecb1caa5600f510",
+   "kind": "literal_history",
+   "authority": "checked_history_specification",
+   "method": "attached",
+   "expect": {
+    "return": false
+   },
+   "source": [
+    {
+     "line": 8,
+     "text": "attached(\"linen\") returns False"
+    }
+   ],
+   "witnesses": [
+    {
+     "history": 0,
+     "step": 0
+    }
+   ],
+   "standing": "represented",
+   "prefix": "680c169be4a90483e075f5ff7e85ab20570c2ae88bbd4622fecb1caa5600f510"
+  },
+  {
+   "id": "literal:9b0e81b291648ebd02629c106e0814dc2fce60af8f870da4179660c136c36448",
+   "kind": "literal_history",
+   "authority": "checked_history_specification",
+   "method": "attach",
+   "expect": {
+    "return": true
+   },
+   "source": [
+    {
+     "line": 9,
+     "text": "attach(\"linen\") returns True"
+    }
+   ],
+   "witnesses": [
+    {
+     "history": 0,
+     "step": 1
+    }
+   ],
+   "standing": "represented",
+   "prefix": "9b0e81b291648ebd02629c106e0814dc2fce60af8f870da4179660c136c36448"
+  },
+  {
+   "id": "literal:bb3a391a01d1e16b86cf7decb20b9709ff9cf5899adc32e71921b8c5a5a1c300",
+   "kind": "literal_history",
+   "authority": "checked_history_specification",
+   "method": "attached",
+   "expect": {
+    "return": true
+   },
+   "source": [
+    {
+     "line": 10,
+     "text": "attached(\"linen\") returns True"
+    }
+   ],
+   "witnesses": [
+    {
+     "history": 0,
+     "step": 2
+    }
+   ],
+   "standing": "represented",
+   "prefix": "bb3a391a01d1e16b86cf7decb20b9709ff9cf5899adc32e71921b8c5a5a1c300"
+  },
+  {
+   "id": "literal:05292c86ffb9890c4dce9b0f09b240c671fcf5f37e4f777e97f8fe7d0966f328",
+   "kind": "literal_history",
+   "authority": "checked_history_specification",
+   "method": "attached",
+   "expect": {
+    "return": false
+   },
+   "source": [
+    {
+     "line": 11,
+     "text": "attached(\"ash\") returns False"
+    }
+   ],
+   "witnesses": [
+    {
+     "history": 0,
+     "step": 3
+    }
+   ],
+   "standing": "represented",
+   "prefix": "05292c86ffb9890c4dce9b0f09b240c671fcf5f37e4f777e97f8fe7d0966f328"
+  }
+ ],
+ "limits": [
+  {
+   "code": "receiver_coverage:unrepresented_behavior",
+   "standing": "open"
+  }
+ ],
+ "basis": "2dcf2b98500826e86be06cdf6299f415014dcec133f558a8a62eb41ad1a5905c",
+ "prepared": {
+  "code": "receiver_semantic:ready",
+  "seated": {
+   "code": "semantic_seat:ready",
+   "validated": {
+    "code": "semantic_contract:ready",
+    "contract": {
+     "format": "semantic.contract/1",
+     "id": "ordinary_public_histories",
+     "roles": {
+      "event": {
+       "sort": "public_prefix",
+       "domain": [
+        "680c169be4a90483e075f5ff7e85ab20570c2ae88bbd4622fecb1caa5600f510",
+        "9b0e81b291648ebd02629c106e0814dc2fce60af8f870da4179660c136c36448",
+        "bb3a391a01d1e16b86cf7decb20b9709ff9cf5899adc32e71921b8c5a5a1c300",
+        "05292c86ffb9890c4dce9b0f09b240c671fcf5f37e4f777e97f8fe7d0966f328"
+       ]
+      },
+      "result_bool": {
+       "sort": "bool",
+       "domain": [
+        false,
+        true
+       ]
+      }
+     },
+     "definitions": {},
+     "obligations": [
+      {
+       "id": "outcome:680c169be4a90483e075f5ff7e85ab20570c2ae88bbd4622fecb1caa5600f510",
+       "predicate": {
+        "op": "implies",
+        "args": [
+         {
+          "op": "eq",
+          "args": [
+           {
+            "ref": "event"
+           },
+           {
+            "literal": "680c169be4a90483e075f5ff7e85ab20570c2ae88bbd4622fecb1caa5600f510"
+           }
+          ]
+         },
+         {
+          "op": "eq",
+          "args": [
+           {
+            "ref": "result_bool"
+           },
+           {
+            "literal": false
+           }
+          ]
+         }
+        ]
+       },
+       "source": "[{\"line\":8,\"text\":\"attached(\\\"linen\\\") returns False\"}]"
+      },
+      {
+       "id": "outcome:9b0e81b291648ebd02629c106e0814dc2fce60af8f870da4179660c136c36448",
+       "predicate": {
+        "op": "implies",
+        "args": [
+         {
+          "op": "eq",
+          "args": [
+           {
+            "ref": "event"
+           },
+           {
+            "literal": "9b0e81b291648ebd02629c106e0814dc2fce60af8f870da4179660c136c36448"
+           }
+          ]
+         },
+         {
+          "op": "eq",
+          "args": [
+           {
+            "ref": "result_bool"
+           },
+           {
+            "literal": true
+           }
+          ]
+         }
+        ]
+       },
+       "source": "[{\"line\":9,\"text\":\"attach(\\\"linen\\\") returns True\"}]"
+      },
+      {
+       "id": "outcome:bb3a391a01d1e16b86cf7decb20b9709ff9cf5899adc32e71921b8c5a5a1c300",
+       "predicate": {
+        "op": "implies",
+        "args": [
+         {
+          "op": "eq",
+          "args": [
+           {
+            "ref": "event"
+           },
+           {
+            "literal": "bb3a391a01d1e16b86cf7decb20b9709ff9cf5899adc32e71921b8c5a5a1c300"
+           }
+          ]
+         },
+         {
+          "op": "eq",
+          "args": [
+           {
+            "ref": "result_bool"
+           },
+           {
+            "literal": true
+           }
+          ]
+         }
+        ]
+       },
+       "source": "[{\"line\":10,\"text\":\"attached(\\\"linen\\\") returns True\"}]"
+      },
+      {
+       "id": "outcome:05292c86ffb9890c4dce9b0f09b240c671fcf5f37e4f777e97f8fe7d0966f328",
+       "predicate": {
+        "op": "implies",
+        "args": [
+         {
+          "op": "eq",
+          "args": [
+           {
+            "ref": "event"
+           },
+           {
+            "literal": "05292c86ffb9890c4dce9b0f09b240c671fcf5f37e4f777e97f8fe7d0966f328"
+           }
+          ]
+         },
+         {
+          "op": "eq",
+          "args": [
+           {
+            "ref": "result_bool"
+           },
+           {
+            "literal": false
+           }
+          ]
+         }
+        ]
+       },
+       "source": "[{\"line\":11,\"text\":\"attached(\\\"ash\\\") returns False\"}]"
+      }
+     ]
+    },
+    "basis": "aa134fb78e12a439ee2a9738b3be1410fcd437a19eb3a8f78187b5f1a227464f",
+    "meaning": "026825874cf6467935a04cf7dced60bce0566cf82b2df234b61edb79f60a693e"
+   },
+   "basis": "176daaff403b49a756ed523e78330a93c72f52ca5ec0a73497930102475336de",
+   "authority": {
+    "kind": "authored",
+    "source": "checked_receiver_histories:2dcf2b98500826e86be06cdf6299f415014dcec133f558a8a62eb41ad1a5905c"
+   },
+   "declarations": {
+    "__init__": "def __init__(self):",
+    "attach": "def attach(self, tile: str) -> bool:",
+    "attached": "def attached(self, tile: str) -> bool:"
+   },
+   "probes": [
+    {
+     "id": "literal:680c169be4a90483e075f5ff7e85ab20570c2ae88bbd4622fecb1caa5600f510",
+     "mode": "receiver",
+     "bind": {
+      "event": "680c169be4a90483e075f5ff7e85ab20570c2ae88bbd4622fecb1caa5600f510"
+     },
+     "output": "result_bool",
+     "execution": {
+      "history": {
+       "steps": [
+        {
+         "method": "attached",
+         "args": [
+          "linen"
+         ],
+         "kwargs": {},
+         "expect": {
+          "return": false
+         }
+        }
+       ]
+      },
+      "point": 0
+     }
+    },
+    {
+     "id": "literal:9b0e81b291648ebd02629c106e0814dc2fce60af8f870da4179660c136c36448",
+     "mode": "receiver",
+     "bind": {
+      "event": "9b0e81b291648ebd02629c106e0814dc2fce60af8f870da4179660c136c36448"
+     },
+     "output": "result_bool",
+     "execution": {
+      "history": {
+       "steps": [
+        {
+         "method": "attached",
+         "args": [
+          "linen"
+         ],
+         "kwargs": {},
+         "expect": {
+          "return": false
+         }
+        },
+        {
+         "method": "attach",
+         "args": [
+          "linen"
+         ],
+         "kwargs": {},
+         "expect": {
+          "return": true
+         }
+        }
+       ]
+      },
+      "point": 1
+     }
+    },
+    {
+     "id": "literal:bb3a391a01d1e16b86cf7decb20b9709ff9cf5899adc32e71921b8c5a5a1c300",
+     "mode": "receiver",
+     "bind": {
+      "event": "bb3a391a01d1e16b86cf7decb20b9709ff9cf5899adc32e71921b8c5a5a1c300"
+     },
+     "output": "result_bool",
+     "execution": {
+      "history": {
+       "steps": [
+        {
+         "method": "attached",
+         "args": [
+          "linen"
+         ],
+         "kwargs": {},
+         "expect": {
+          "return": false
+         }
+        },
+        {
+         "method": "attach",
+         "args": [
+          "linen"
+         ],
+         "kwargs": {},
+         "expect": {
+          "return": true
+         }
+        },
+        {
+         "method": "attached",
+         "args": [
+          "linen"
+         ],
+         "kwargs": {},
+         "expect": {
+          "return": true
+         }
+        }
+       ]
+      },
+      "point": 2
+     }
+    },
+    {
+     "id": "literal:05292c86ffb9890c4dce9b0f09b240c671fcf5f37e4f777e97f8fe7d0966f328",
+     "mode": "receiver",
+     "bind": {
+      "event": "05292c86ffb9890c4dce9b0f09b240c671fcf5f37e4f777e97f8fe7d0966f328"
+     },
+     "output": "result_bool",
+     "execution": {
+      "history": {
+       "steps": [
+        {
+         "method": "attached",
+         "args": [
+          "linen"
+         ],
+         "kwargs": {},
+         "expect": {
+          "return": false
+         }
+        },
+        {
+         "method": "attach",
+         "args": [
+          "linen"
+         ],
+         "kwargs": {},
+         "expect": {
+          "return": true
+         }
+        },
+        {
+         "method": "attached",
+         "args": [
+          "linen"
+         ],
+         "kwargs": {},
+         "expect": {
+          "return": true
+         }
+        },
+        {
+         "method": "attached",
+         "args": [
+          "ash"
+         ],
+         "kwargs": {},
+         "expect": {
+          "return": false
+         }
+        }
+       ]
+      },
+      "point": 3
+     }
+    }
+   ],
+   "policy": {
+    "format": "semantic.policy/1",
+    "sites": [
+     {
+      "id": "other_event:outcome:680c169be4a90483e075f5ff7e85ab20570c2ae88bbd4622fecb1caa5600f510",
+      "operator": "replace_relation",
+      "owner": "obligation",
+      "name": "outcome:680c169be4a90483e075f5ff7e85ab20570c2ae88bbd4622fecb1caa5600f510",
+      "path": [
+       "args",
+       1
+      ],
+      "alternatives": [
+       {
+        "op": "eq",
+        "args": [
+         {
+          "ref": "result_bool"
+         },
+         {
+          "literal": true
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "id": "other_event:outcome:bb3a391a01d1e16b86cf7decb20b9709ff9cf5899adc32e71921b8c5a5a1c300",
+      "operator": "replace_relation",
+      "owner": "obligation",
+      "name": "outcome:bb3a391a01d1e16b86cf7decb20b9709ff9cf5899adc32e71921b8c5a5a1c300",
+      "path": [
+       "args",
+       1
+      ],
+      "alternatives": [
+       {
+        "op": "eq",
+        "args": [
+         {
+          "ref": "result_bool"
+         },
+         {
+          "literal": false
+         }
+        ]
+       }
+      ]
+     }
+    ]
+   }
+  },
+  "family": {
+   "code": "semantic_variants:ready",
+   "basis": "aa134fb78e12a439ee2a9738b3be1410fcd437a19eb3a8f78187b5f1a227464f",
+   "variants": [
+    {
+     "id": "4cfedf53099630bce4e03d12f70f3c211a220d7e8c13aa91a6e072033f0de937",
+     "site": "other_event:outcome:680c169be4a90483e075f5ff7e85ab20570c2ae88bbd4622fecb1caa5600f510",
+     "operator": "replace_relation",
+     "operator_version": 1,
+     "change": {
+      "owner": "obligation",
+      "name": "outcome:680c169be4a90483e075f5ff7e85ab20570c2ae88bbd4622fecb1caa5600f510",
+      "path": [
+       "args",
+       1
+      ],
+      "before": {
+       "op": "eq",
+       "args": [
+        {
+         "ref": "result_bool"
+        },
+        {
+         "literal": false
+        }
+       ]
+      },
+      "after": {
+       "op": "eq",
+       "args": [
+        {
+         "ref": "result_bool"
+        },
+        {
+         "literal": true
+        }
+       ]
+      }
+     },
+     "separator": {
+      "kind": "output_membership",
+      "binding": "same_probe"
+     },
+     "contract": {
+      "code": "semantic_contract:ready",
+      "contract": {
+       "format": "semantic.contract/1",
+       "id": "ordinary_public_histories",
+       "roles": {
+        "event": {
+         "sort": "public_prefix",
+         "domain": [
+          "680c169be4a90483e075f5ff7e85ab20570c2ae88bbd4622fecb1caa5600f510",
+          "9b0e81b291648ebd02629c106e0814dc2fce60af8f870da4179660c136c36448",
+          "bb3a391a01d1e16b86cf7decb20b9709ff9cf5899adc32e71921b8c5a5a1c300",
+          "05292c86ffb9890c4dce9b0f09b240c671fcf5f37e4f777e97f8fe7d0966f328"
+         ]
+        },
+        "result_bool": {
+         "sort": "bool",
+         "domain": [
+          false,
+          true
+         ]
+        }
+       },
+       "definitions": {},
+       "obligations": [
+        {
+         "id": "outcome:680c169be4a90483e075f5ff7e85ab20570c2ae88bbd4622fecb1caa5600f510",
+         "predicate": {
+          "op": "implies",
+          "args": [
+           {
+            "op": "eq",
+            "args": [
+             {
+              "ref": "event"
+             },
+             {
+              "literal": "680c169be4a90483e075f5ff7e85ab20570c2ae88bbd4622fecb1caa5600f510"
+             }
+            ]
+           },
+           {
+            "op": "eq",
+            "args": [
+             {
+              "ref": "result_bool"
+             },
+             {
+              "literal": true
+             }
+            ]
+           }
+          ]
+         },
+         "source": "[{\"line\":8,\"text\":\"attached(\\\"linen\\\") returns False\"}]"
+        },
+        {
+         "id": "outcome:9b0e81b291648ebd02629c106e0814dc2fce60af8f870da4179660c136c36448",
+         "predicate": {
+          "op": "implies",
+          "args": [
+           {
+            "op": "eq",
+            "args": [
+             {
+              "ref": "event"
+             },
+             {
+              "literal": "9b0e81b291648ebd02629c106e0814dc2fce60af8f870da4179660c136c36448"
+             }
+            ]
+           },
+           {
+            "op": "eq",
+            "args": [
+             {
+              "ref": "result_bool"
+             },
+             {
+              "literal": true
+             }
+            ]
+           }
+          ]
+         },
+         "source": "[{\"line\":9,\"text\":\"attach(\\\"linen\\\") returns True\"}]"
+        },
+        {
+         "id": "outcome:bb3a391a01d1e16b86cf7decb20b9709ff9cf5899adc32e71921b8c5a5a1c300",
+         "predicate": {
+          "op": "implies",
+          "args": [
+           {
+            "op": "eq",
+            "args": [
+             {
+              "ref": "event"
+             },
+             {
+              "literal": "bb3a391a01d1e16b86cf7decb20b9709ff9cf5899adc32e71921b8c5a5a1c300"
+             }
+            ]
+           },
+           {
+            "op": "eq",
+            "args": [
+             {
+              "ref": "result_bool"
+             },
+             {
+              "literal": true
+             }
+            ]
+           }
+          ]
+         },
+         "source": "[{\"line\":10,\"text\":\"attached(\\\"linen\\\") returns True\"}]"
+        },
+        {
+         "id": "outcome:05292c86ffb9890c4dce9b0f09b240c671fcf5f37e4f777e97f8fe7d0966f328",
+         "predicate": {
+          "op": "implies",
+          "args": [
+           {
+            "op": "eq",
+            "args": [
+             {
+              "ref": "event"
+             },
+             {
+              "literal": "05292c86ffb9890c4dce9b0f09b240c671fcf5f37e4f777e97f8fe7d0966f328"
+             }
+            ]
+           },
+           {
+            "op": "eq",
+            "args": [
+             {
+              "ref": "result_bool"
+             },
+             {
+              "literal": false
+             }
+            ]
+           }
+          ]
+         },
+         "source": "[{\"line\":11,\"text\":\"attached(\\\"ash\\\") returns False\"}]"
+        }
+       ]
+      },
+      "basis": "28a9279ce31e02365d7269c716c163efd29c32bb14fce714ad84f531f7f83bfd",
+      "meaning": "632edb283cfa5050c0340b44371797ca3c826874ac8188ee927caac7a585d833"
+     }
+    },
+    {
+     "id": "b4d67c8a2353086c76ea1cfc1fbb754368fa45fa78540ba0ccc4c7bd40f6287b",
+     "site": "other_event:outcome:bb3a391a01d1e16b86cf7decb20b9709ff9cf5899adc32e71921b8c5a5a1c300",
+     "operator": "replace_relation",
+     "operator_version": 1,
+     "change": {
+      "owner": "obligation",
+      "name": "outcome:bb3a391a01d1e16b86cf7decb20b9709ff9cf5899adc32e71921b8c5a5a1c300",
+      "path": [
+       "args",
+       1
+      ],
+      "before": {
+       "op": "eq",
+       "args": [
+        {
+         "ref": "result_bool"
+        },
+        {
+         "literal": true
+        }
+       ]
+      },
+      "after": {
+       "op": "eq",
+       "args": [
+        {
+         "ref": "result_bool"
+        },
+        {
+         "literal": false
+        }
+       ]
+      }
+     },
+     "separator": {
+      "kind": "output_membership",
+      "binding": "same_probe"
+     },
+     "contract": {
+      "code": "semantic_contract:ready",
+      "contract": {
+       "format": "semantic.contract/1",
+       "id": "ordinary_public_histories",
+       "roles": {
+        "event": {
+         "sort": "public_prefix",
+         "domain": [
+          "680c169be4a90483e075f5ff7e85ab20570c2ae88bbd4622fecb1caa5600f510",
+          "9b0e81b291648ebd02629c106e0814dc2fce60af8f870da4179660c136c36448",
+          "bb3a391a01d1e16b86cf7decb20b9709ff9cf5899adc32e71921b8c5a5a1c300",
+          "05292c86ffb9890c4dce9b0f09b240c671fcf5f37e4f777e97f8fe7d0966f328"
+         ]
+        },
+        "result_bool": {
+         "sort": "bool",
+         "domain": [
+          false,
+          true
+         ]
+        }
+       },
+       "definitions": {},
+       "obligations": [
+        {
+         "id": "outcome:680c169be4a90483e075f5ff7e85ab20570c2ae88bbd4622fecb1caa5600f510",
+         "predicate": {
+          "op": "implies",
+          "args": [
+           {
+            "op": "eq",
+            "args": [
+             {
+              "ref": "event"
+             },
+             {
+              "literal": "680c169be4a90483e075f5ff7e85ab20570c2ae88bbd4622fecb1caa5600f510"
+             }
+            ]
+           },
+           {
+            "op": "eq",
+            "args": [
+             {
+              "ref": "result_bool"
+             },
+             {
+              "literal": false
+             }
+            ]
+           }
+          ]
+         },
+         "source": "[{\"line\":8,\"text\":\"attached(\\\"linen\\\") returns False\"}]"
+        },
+        {
+         "id": "outcome:9b0e81b291648ebd02629c106e0814dc2fce60af8f870da4179660c136c36448",
+         "predicate": {
+          "op": "implies",
+          "args": [
+           {
+            "op": "eq",
+            "args": [
+             {
+              "ref": "event"
+             },
+             {
+              "literal": "9b0e81b291648ebd02629c106e0814dc2fce60af8f870da4179660c136c36448"
+             }
+            ]
+           },
+           {
+            "op": "eq",
+            "args": [
+             {
+              "ref": "result_bool"
+             },
+             {
+              "literal": true
+             }
+            ]
+           }
+          ]
+         },
+         "source": "[{\"line\":9,\"text\":\"attach(\\\"linen\\\") returns True\"}]"
+        },
+        {
+         "id": "outcome:bb3a391a01d1e16b86cf7decb20b9709ff9cf5899adc32e71921b8c5a5a1c300",
+         "predicate": {
+          "op": "implies",
+          "args": [
+           {
+            "op": "eq",
+            "args": [
+             {
+              "ref": "event"
+             },
+             {
+              "literal": "bb3a391a01d1e16b86cf7decb20b9709ff9cf5899adc32e71921b8c5a5a1c300"
+             }
+            ]
+           },
+           {
+            "op": "eq",
+            "args": [
+             {
+              "ref": "result_bool"
+             },
+             {
+              "literal": false
+             }
+            ]
+           }
+          ]
+         },
+         "source": "[{\"line\":10,\"text\":\"attached(\\\"linen\\\") returns True\"}]"
+        },
+        {
+         "id": "outcome:05292c86ffb9890c4dce9b0f09b240c671fcf5f37e4f777e97f8fe7d0966f328",
+         "predicate": {
+          "op": "implies",
+          "args": [
+           {
+            "op": "eq",
+            "args": [
+             {
+              "ref": "event"
+             },
+             {
+              "literal": "05292c86ffb9890c4dce9b0f09b240c671fcf5f37e4f777e97f8fe7d0966f328"
+             }
+            ]
+           },
+           {
+            "op": "eq",
+            "args": [
+             {
+              "ref": "result_bool"
+             },
+             {
+              "literal": false
+             }
+            ]
+           }
+          ]
+         },
+         "source": "[{\"line\":11,\"text\":\"attached(\\\"ash\\\") returns False\"}]"
+        }
+       ]
+      },
+      "basis": "9b05c4484d7dfb62e47f96f99eb98dd84e21f9c07955769093b3207bd61b87b8",
+      "meaning": "6951bb3b44127b18423a8e44b12c3723f118be83523bd587d3f38a8b94de5b81"
+     }
+    }
+   ],
+   "residuals": []
+  }
+ }
+}

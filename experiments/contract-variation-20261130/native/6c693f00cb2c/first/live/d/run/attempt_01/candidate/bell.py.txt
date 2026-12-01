@@ -1,0 +1,12 @@
+class BellDraft:
+
+    def __init__(self):
+        self._offset = 2
+        return None
+        return self._offset
+
+    def set_offset(self, offset: int) -> None:
+        raise NotImplementedError
+
+    def offset(self) -> int:
+        raise NotImplementedError

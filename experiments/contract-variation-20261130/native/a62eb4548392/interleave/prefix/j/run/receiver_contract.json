@@ -1,0 +1,169 @@
+{
+ "interface": {
+  "outcome": "ready",
+  "code": "interface:ready",
+  "class_name": "GaugeNotebook",
+  "base_name": "GaugeNotebook",
+  "all_signatures": {
+   "__init__": "def __init__(self):",
+   "dial": "def dial(self, reading: int) -> None:",
+   "read_card": "def read_card(self) -> int:",
+   "shown": "def shown(self) -> int:",
+   "saved": "def saved(self) -> int:"
+  },
+  "signatures": {
+   "__init__": "def __init__(self):",
+   "dial": "def dial(self, reading: int) -> None:",
+   "read_card": "def read_card(self) -> int:",
+   "shown": "def shown(self) -> int:",
+   "saved": "def saved(self) -> int:"
+  }
+ },
+ "semantics": {
+  "outcome": "ready",
+  "code": "state_contract:ready",
+  "scope": "specified_receiver_histories",
+  "basis": "dade079e093035590b5cd2508bd7d2ef3d2e2f421d3638a13789fb4dfc3be86a",
+  "histories": [
+   {
+    "steps": [
+     {
+      "method": "shown",
+      "args": [],
+      "kwargs": {},
+      "source": {
+       "line": 6,
+       "text": "shown() returns 5"
+      },
+      "expect": {
+       "return": 5
+      }
+     },
+     {
+      "method": "dial",
+      "args": [
+       9
+      ],
+      "kwargs": {},
+      "source": {
+       "line": 7,
+       "text": "dial(9) returns None"
+      },
+      "expect": {
+       "return": null
+      }
+     },
+     {
+      "method": "shown",
+      "args": [],
+      "kwargs": {},
+      "source": {
+       "line": 8,
+       "text": "shown() returns 9"
+      },
+      "expect": {
+       "return": 9
+      }
+     },
+     {
+      "method": "saved",
+      "args": [],
+      "kwargs": {},
+      "source": {
+       "line": 9,
+       "text": "saved() returns 2"
+      },
+      "expect": {
+       "return": 2
+      }
+     }
+    ]
+   }
+  ],
+  "methods": {
+   "__init__": {
+    "signature": "def __init__(self):",
+    "outcomes": [],
+    "later_observations": []
+   },
+   "dial": {
+    "signature": "def dial(self, reading: int) -> None:",
+    "outcomes": [
+     {
+      "history": 0,
+      "step": 1
+     }
+    ],
+    "later_observations": [
+     {
+      "history": 0,
+      "step": 2
+     }
+    ]
+   },
+   "read_card": {
+    "signature": "def read_card(self) -> int:",
+    "outcomes": [],
+    "later_observations": []
+   },
+   "shown": {
+    "signature": "def shown(self) -> int:",
+    "outcomes": [
+     {
+      "history": 0,
+      "step": 0
+     },
+     {
+      "history": 0,
+      "step": 2
+     }
+    ],
+    "later_observations": [
+     {
+      "history": 0,
+      "step": 1
+     },
+     {
+      "history": 0,
+      "step": 3
+     }
+    ]
+   },
+   "saved": {
+    "signature": "def saved(self) -> int:",
+    "outcomes": [
+     {
+      "history": 0,
+      "step": 3
+     }
+    ],
+    "later_observations": []
+   }
+  },
+  "distinguishable_histories": [
+   {
+    "observer": "shown",
+    "first": {
+     "history": 0,
+     "step": 0
+    },
+    "second": {
+     "history": 0,
+     "step": 2
+    }
+   }
+  ],
+  "observable_effects": [],
+  "effect_search": {
+   "standing": "examined",
+   "comparisons": 0,
+   "long_prefixes_omitted": 0
+  }
+ },
+ "method_disposition": {
+  "dial": "given",
+  "read_card": "unexamined",
+  "shown": "given",
+  "saved": "given"
+ }
+}

@@ -1,0 +1,351 @@
+{
+ "code": "interface:observed",
+ "rows": [
+  {
+   "id": "history:0:0",
+   "step": {
+    "method": "tune",
+    "args": [
+     1
+    ],
+    "kwargs": {},
+    "source": {
+     "kind": "semantic_probe",
+     "probe": "outward_phase:41d0fe3014a282221306d40dfe649ac33efad7b9d352a7720f824aa23de39bad",
+     "basis": "a11b06a01250e360deacb9fd0e51cfb2f67f737b7774c560e4d37f179be42532",
+     "separates": [
+      "4c86d1108d076ce3c9b3afcc23c5833e4c416f877fad9bb08a386f77c00a1e54"
+     ],
+     "step": 0
+    },
+    "expect": {
+     "return": 1
+    }
+   },
+   "prefix_length": 1,
+   "method_position": {
+    "qualname": "SignalKnob.tune",
+    "path": "/Users/rohanvinaik/tools/Uroboros/experiments/.sealed-contract-variation-20261130.60j2XoJF/measurements/a62eb4548392/mechanism-format-corrected/candidate/current-20261130185311628882/source-cut/run/baseline/knob.py",
+    "line": 5
+   },
+   "scalar_state": {
+    "before": {
+     "_strength": "147575cc569d8e4d026af5d6b171342b5c6966d419cde7b9c3c5b9a80b10f581"
+    },
+    "after": {
+     "_strength": "111d5635642da7b524f56453c993eabc4b50d08552d8d20698a769a6f3dfc255"
+    }
+   },
+   "observed": {
+    "return": 1
+   },
+   "status": "passed",
+   "receiver_change": {
+    "code": "receiver:compared",
+    "scope": "stored_attributes_builtin_values",
+    "comparison": "tagged_sha256",
+    "excluded": [
+     "identity_and_alias_topology",
+     "computed_and_external_state"
+    ],
+    "created": [],
+    "removed": [],
+    "changed": [
+     "_strength"
+    ],
+    "equal": [],
+    "unobserved": [],
+    "inventory_gaps": [],
+    "omitted_counts": {}
+   }
+  },
+  {
+   "id": "history:1:0",
+   "step": {
+    "method": "tune",
+    "args": [
+     14
+    ],
+    "kwargs": {},
+    "source": {
+     "kind": "semantic_probe",
+     "probe": "outward_phase:e55139683e6c57b76592efcbcdaf8582facba48768f943f88e5c39a158e0ddb6",
+     "basis": "a11b06a01250e360deacb9fd0e51cfb2f67f737b7774c560e4d37f179be42532",
+     "separates": [
+      "4c86d1108d076ce3c9b3afcc23c5833e4c416f877fad9bb08a386f77c00a1e54"
+     ],
+     "step": 0
+    },
+    "expect": {
+     "return": 14
+    }
+   },
+   "prefix_length": 1,
+   "method_position": {
+    "qualname": "SignalKnob.tune",
+    "path": "/Users/rohanvinaik/tools/Uroboros/experiments/.sealed-contract-variation-20261130.60j2XoJF/measurements/a62eb4548392/mechanism-format-corrected/candidate/current-20261130185311628882/source-cut/run/baseline/knob.py",
+    "line": 5
+   },
+   "scalar_state": {
+    "before": {
+     "_strength": "147575cc569d8e4d026af5d6b171342b5c6966d419cde7b9c3c5b9a80b10f581"
+    },
+    "after": {
+     "_strength": "e195fd85ed9c6acb786624f247d8b3ee706a8cf68e47877b3e709a2570085dc1"
+    }
+   },
+   "observed": {
+    "return": 14
+   },
+   "status": "passed",
+   "receiver_change": {
+    "code": "receiver:compared",
+    "scope": "stored_attributes_builtin_values",
+    "comparison": "tagged_sha256",
+    "excluded": [
+     "identity_and_alias_topology",
+     "computed_and_external_state"
+    ],
+    "created": [],
+    "removed": [],
+    "changed": [
+     "_strength"
+    ],
+    "equal": [],
+    "unobserved": [],
+    "inventory_gaps": [],
+    "omitted_counts": {}
+   }
+  },
+  {
+   "id": "history:2:0",
+   "step": {
+    "method": "tune",
+    "args": [
+     1
+    ],
+    "kwargs": {},
+    "source": {
+     "kind": "semantic_probe",
+     "probe": "updated_state:41d0fe3014a282221306d40dfe649ac33efad7b9d352a7720f824aa23de39bad",
+     "basis": "a11b06a01250e360deacb9fd0e51cfb2f67f737b7774c560e4d37f179be42532",
+     "separates": [],
+     "step": 0
+    }
+   },
+   "prefix_length": 1,
+   "method_position": {
+    "qualname": "SignalKnob.tune",
+    "path": "/Users/rohanvinaik/tools/Uroboros/experiments/.sealed-contract-variation-20261130.60j2XoJF/measurements/a62eb4548392/mechanism-format-corrected/candidate/current-20261130185311628882/source-cut/run/baseline/knob.py",
+    "line": 5
+   },
+   "scalar_state": {
+    "before": {
+     "_strength": "147575cc569d8e4d026af5d6b171342b5c6966d419cde7b9c3c5b9a80b10f581"
+    },
+    "after": {
+     "_strength": "111d5635642da7b524f56453c993eabc4b50d08552d8d20698a769a6f3dfc255"
+    }
+   },
+   "observed": {
+    "return": 1
+   },
+   "status": "unjudged",
+   "receiver_change": {
+    "code": "receiver:compared",
+    "scope": "stored_attributes_builtin_values",
+    "comparison": "tagged_sha256",
+    "excluded": [
+     "identity_and_alias_topology",
+     "computed_and_external_state"
+    ],
+    "created": [],
+    "removed": [],
+    "changed": [
+     "_strength"
+    ],
+    "equal": [],
+    "unobserved": [],
+    "inventory_gaps": [],
+    "omitted_counts": {}
+   }
+  },
+  {
+   "id": "history:2:1",
+   "step": {
+    "method": "strength",
+    "args": [],
+    "kwargs": {},
+    "source": {
+     "kind": "semantic_probe",
+     "probe": "updated_state:41d0fe3014a282221306d40dfe649ac33efad7b9d352a7720f824aa23de39bad",
+     "basis": "a11b06a01250e360deacb9fd0e51cfb2f67f737b7774c560e4d37f179be42532",
+     "separates": [],
+     "step": 1
+    },
+    "expect": {
+     "return": 1
+    }
+   },
+   "prefix_length": 2,
+   "method_position": {
+    "qualname": "SignalKnob.strength",
+    "path": "/Users/rohanvinaik/tools/Uroboros/experiments/.sealed-contract-variation-20261130.60j2XoJF/measurements/a62eb4548392/mechanism-format-corrected/candidate/current-20261130185311628882/source-cut/run/baseline/knob.py",
+    "line": 10
+   },
+   "scalar_state": {
+    "before": {
+     "_strength": "111d5635642da7b524f56453c993eabc4b50d08552d8d20698a769a6f3dfc255"
+    },
+    "after": {
+     "_strength": "111d5635642da7b524f56453c993eabc4b50d08552d8d20698a769a6f3dfc255"
+    }
+   },
+   "observed": {
+    "return": 1
+   },
+   "status": "passed",
+   "receiver_change": {
+    "code": "receiver:compared",
+    "scope": "stored_attributes_builtin_values",
+    "comparison": "tagged_sha256",
+    "excluded": [
+     "identity_and_alias_topology",
+     "computed_and_external_state"
+    ],
+    "created": [],
+    "removed": [],
+    "changed": [],
+    "equal": [
+     "_strength"
+    ],
+    "unobserved": [],
+    "inventory_gaps": [],
+    "omitted_counts": {}
+   }
+  },
+  {
+   "id": "history:3:0",
+   "step": {
+    "method": "tune",
+    "args": [
+     14
+    ],
+    "kwargs": {},
+    "source": {
+     "kind": "semantic_probe",
+     "probe": "updated_state:e55139683e6c57b76592efcbcdaf8582facba48768f943f88e5c39a158e0ddb6",
+     "basis": "a11b06a01250e360deacb9fd0e51cfb2f67f737b7774c560e4d37f179be42532",
+     "separates": [],
+     "step": 0
+    }
+   },
+   "prefix_length": 1,
+   "method_position": {
+    "qualname": "SignalKnob.tune",
+    "path": "/Users/rohanvinaik/tools/Uroboros/experiments/.sealed-contract-variation-20261130.60j2XoJF/measurements/a62eb4548392/mechanism-format-corrected/candidate/current-20261130185311628882/source-cut/run/baseline/knob.py",
+    "line": 5
+   },
+   "scalar_state": {
+    "before": {
+     "_strength": "147575cc569d8e4d026af5d6b171342b5c6966d419cde7b9c3c5b9a80b10f581"
+    },
+    "after": {
+     "_strength": "e195fd85ed9c6acb786624f247d8b3ee706a8cf68e47877b3e709a2570085dc1"
+    }
+   },
+   "observed": {
+    "return": 14
+   },
+   "status": "unjudged",
+   "receiver_change": {
+    "code": "receiver:compared",
+    "scope": "stored_attributes_builtin_values",
+    "comparison": "tagged_sha256",
+    "excluded": [
+     "identity_and_alias_topology",
+     "computed_and_external_state"
+    ],
+    "created": [],
+    "removed": [],
+    "changed": [
+     "_strength"
+    ],
+    "equal": [],
+    "unobserved": [],
+    "inventory_gaps": [],
+    "omitted_counts": {}
+   }
+  },
+  {
+   "id": "history:3:1",
+   "step": {
+    "method": "strength",
+    "args": [],
+    "kwargs": {},
+    "source": {
+     "kind": "semantic_probe",
+     "probe": "updated_state:e55139683e6c57b76592efcbcdaf8582facba48768f943f88e5c39a158e0ddb6",
+     "basis": "a11b06a01250e360deacb9fd0e51cfb2f67f737b7774c560e4d37f179be42532",
+     "separates": [],
+     "step": 1
+    },
+    "expect": {
+     "return": 14
+    }
+   },
+   "prefix_length": 2,
+   "method_position": {
+    "qualname": "SignalKnob.strength",
+    "path": "/Users/rohanvinaik/tools/Uroboros/experiments/.sealed-contract-variation-20261130.60j2XoJF/measurements/a62eb4548392/mechanism-format-corrected/candidate/current-20261130185311628882/source-cut/run/baseline/knob.py",
+    "line": 10
+   },
+   "scalar_state": {
+    "before": {
+     "_strength": "e195fd85ed9c6acb786624f247d8b3ee706a8cf68e47877b3e709a2570085dc1"
+    },
+    "after": {
+     "_strength": "e195fd85ed9c6acb786624f247d8b3ee706a8cf68e47877b3e709a2570085dc1"
+    }
+   },
+   "observed": {
+    "return": 14
+   },
+   "status": "passed",
+   "receiver_change": {
+    "code": "receiver:compared",
+    "scope": "stored_attributes_builtin_values",
+    "comparison": "tagged_sha256",
+    "excluded": [
+     "identity_and_alias_topology",
+     "computed_and_external_state"
+    ],
+    "created": [],
+    "removed": [],
+    "changed": [],
+    "equal": [
+     "_strength"
+    ],
+    "unobserved": [],
+    "inventory_gaps": [],
+    "omitted_counts": {}
+   }
+  }
+ ],
+ "test_inventory": [],
+ "receiver_execution": {
+  "source_sha256": "cde537a3ad9d1290d98b7c6243a8a5cef50b08a2c0af1531545bbe458842b50b",
+  "observer_sha256": {
+   "interface_observer.py": "e769703d7e4c85bb7713c1d67fdcb8f5db160be2992a0af605a31fb58330f14d",
+   "receiver_changes.py": "5be5bd3fad25b7249ccdbe9981cd95e8a11e8184c3d5c0b1c0710c33595cc49d"
+  },
+  "histories_sha256": "2e36d7f6555dd5bd58bcae5b754c7c499b3e2b15ee1cab9b1c5ba58a17392681",
+  "histories_format": "receiver_histories/2"
+ },
+ "semantic_execution": {
+  "source": "cde537a3ad9d1290d98b7c6243a8a5cef50b08a2c0af1531545bbe458842b50b",
+  "observer": "54b3c8e140d22d56c9ff1bf16c9e4706785309e81d06d6069a8f9b7d25943883",
+  "behavior_basis": "c12bd1c5c9462b57f575ce8dbf667882017d8b72654dfedee6b0ec2c4022bd33",
+  "histories": "079cefd104aa165b535309cfd88d25ddf99e83d6f191f3d7855a88bce52984e3"
+ }
+}

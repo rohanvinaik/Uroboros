@@ -1,0 +1,156 @@
+{
+  "standing": "assisted authored semantic contract mechanism control",
+  "arms": {
+    "before": {
+      "outcome": "refused",
+      "selected_sha256": null,
+      "residuals": [
+        {
+          "code": "interface:construction_refusal_exhausted",
+          "detail": {
+            "refusal": {
+              "code": "construction:checked_rejected_ast",
+              "detail": "This fill reproduces the exact checked rejected source AST.",
+              "exclusion_ids": [
+                "e1d2655f7b87e100feabdb526c8cfdbf8d98df0bd811766631609136399a9ea8"
+              ],
+              "proposal_sha256": "b214ede8ce229a37f5931feefa4a956bca0a637cd114035387a1d4194d4d8971",
+              "behavior_basis": "fcb0c1f0eb348d1152f32d4f51182886d318af76b18c4756b8bf29af133b9e32",
+              "source_sha256": "663be2017c373c6d09c7c8618e64124bee47bac1247ed2391d8bb6e2523b1d4d",
+              "scope": [
+                "__init__",
+                "advance",
+                "reading",
+                "mark",
+                "marked"
+              ],
+              "slot": null,
+              "schema_sha256": "0f083764df22fe4d1042563fc33ed6c03998f84affbad78b0bff64e8e55071b2",
+              "standing": "checked_construction_only",
+              "attempt": 2
+            },
+            "reason": "reply_budget"
+          }
+        }
+      ],
+      "compiled_repairs": null,
+      "bundle_record_sha256": "8abbb322f41f71c188df114c991abd069787fa3e4cae8c405c0645677195c614",
+      "original_capture_locator": "/private/tmp/uroboros-assisted-dial.i4wKoE/local-before",
+      "members": {
+        "inputs/brief.json": "5b6aff7ecd48b08d74ea502e10c0a64038968e068442730dfd0e410474bad668",
+        "invocation.json": "bebb8a7e7c21158611280c9d9da146710f19069e0dc71db7ba6cdbb65b286035",
+        "run/attempt_01/candidate/dial.py.txt": "f86fd2449fe0cf32437b9b7486b20785fe1c3aac8c2c06d365e25fd96839a7fd",
+        "run/attempt_01/candidate/observations.json": "c32c660dda06e0b3c21a4e9cb837710867f1c04cc482738f77099952bb68e062",
+        "run/attempt_01/decision.json": "6ab5d6bb4def7e0ec476f381cae33c3a47ba5a5dfd32a348be306ef80ab28c6c",
+        "run/attempt_01/request.json": "6d32e31576ed69165d5fcc112c4b67e9eaafc5e9801afef5671787d1af25e994",
+        "run/attempt_02/decision.json": "afb2217bfcc8b621172bab9783bdd17d61c0519cc2ff85b2d6e70daa74614621",
+        "run/attempt_02/request.json": "1886c3d7969ef8ba40b33be57cfd0a7b37048204038aa642a9613c38fcceeba0",
+        "run/baseline/observations.json": "6faea8aec3dd3ccd13a0a22851fed8fde7c2e57f0ced6651905c60878df78f4f",
+        "run/build.json": "c1174aeabf110e57e20d285ef44d09f58b8b301f32af62eed605dd5b6eae82f9",
+        "run/receiver_contract.json": "9ad0803efc8aca6acc87e2a582814d650ef7a8a637deb72cf3decef3e5ff2670",
+        "run/semantic_observations_01/dial.py.txt": "663be2017c373c6d09c7c8618e64124bee47bac1247ed2391d8bb6e2523b1d4d",
+        "run/semantic_observations_01/observations.json": "db0dacb9bc9b898ab7fdbabe63fdc1eca4c7d3134ef5baa3b0f70aea66f06664",
+        "run/semantic_observations_01/repair_guidance.json": "9cd79bf39f5889f160c593f6db45783a615db1357262c1a9ba78388aebb89027",
+        "run/semantic_observations_01/semantic_remaining.json": "3df421c5958d557d2e35d2f36c77fea358955843f6a6bce3a265d1579c0f4b0e",
+        "run/semantic_observations_01/specification_complexity.json": "9121b945d6f2555660c78e2bcc60b0f0e6958970919b526332b0bd48c3613118",
+        "run/semantic_question_01.json": "55aca563e426fce040bc81a420a779d4147ff79026024417db0298d2c0816842",
+        "run/semantic_synthesis.json": "98ae255cd242567aa51535754fe03fb7eb71039639c4cb87c0e5123a84443d18"
+      },
+      "starter_sha256": "663be2017c373c6d09c7c8618e64124bee47bac1247ed2391d8bb6e2523b1d4d",
+      "expected": 4,
+      "observed": {
+        "return": 0
+      }
+    },
+    "after": {
+      "outcome": "checked_histories",
+      "selected_sha256": "f86fd2449fe0cf32437b9b7486b20785fe1c3aac8c2c06d365e25fd96839a7fd",
+      "residuals": [],
+      "compiled_repairs": null,
+      "bundle_record_sha256": "d1ca2e84f5edaf76a87bafdd1d2ef1d3b3c214fdeac45d34374afb0cf32073a0",
+      "original_capture_locator": "/private/tmp/uroboros-assisted-dial.i4wKoE/local-after",
+      "members": {
+        "inputs/brief.json": "a62b88305f23656f08e57481e5dfdc96e86b29e76564bcb2a386fe72b7a8485a",
+        "invocation.json": "482fd64b9340710af1dda7283f7c31313ef9ef453fc0a9f2692be0da0ab9699a",
+        "run/attempt_01/candidate/dial.py.txt": "f86fd2449fe0cf32437b9b7486b20785fe1c3aac8c2c06d365e25fd96839a7fd",
+        "run/attempt_01/candidate/observations.json": "718374b47cb8521317fc43178db76408cab6d6649ff070d0ed9dd2f26fbd6b3b",
+        "run/attempt_01/decision.json": "4901196c2360e50a60522eb6b4026927327f0617794f1f64aba0cbf4a84725b1",
+        "run/attempt_01/request.json": "d94681ddfe1f28116744abae8ae8cc1df6971a56660a5a0d63a51380cb63cc94",
+        "run/baseline/observations.json": "8c945cf6d0dbdc85231be500f90623f198fff38b044df9cab8a41e53d1340338",
+        "run/build.json": "736097b42ce990a29dabbb81f98e1e05e508b52ba60a95cf7267f13c027d14b7",
+        "run/receiver_contract.json": "9ad0803efc8aca6acc87e2a582814d650ef7a8a637deb72cf3decef3e5ff2670",
+        "run/semantic_observations_01/dial.py.txt": "663be2017c373c6d09c7c8618e64124bee47bac1247ed2391d8bb6e2523b1d4d",
+        "run/semantic_observations_01/observations.json": "67cb66d89b2cc90ff9888246e109d6df24416f66807fcf920d77e6c5b03d57c8",
+        "run/semantic_observations_01/repair_guidance.json": "d1dff4ca1ee1aa2a10eafc8096a178231ca14778efa5c9e0118b403c1629a026",
+        "run/semantic_observations_01/semantic_remaining.json": "1e6c049fd44819c78324c5361601c067261db11237b62596903dbd31078f3c5d",
+        "run/semantic_observations_01/specification_complexity.json": "c81ca8a62f3118e412d03fc71c763a1135f30ddd3c462779185d3dc3350a25af",
+        "run/semantic_observations_02/dial.py.txt": "f86fd2449fe0cf32437b9b7486b20785fe1c3aac8c2c06d365e25fd96839a7fd",
+        "run/semantic_observations_02/observations.json": "1c2e5b2029c6e6c73d5b61b6ee9dd451c1219866278bcbaec98c8778348b62fb",
+        "run/semantic_observations_02/specification_complexity.json": "484e0c64a84b9fc8f29b62c6b1b49c9e86a2c371f3629738d63b9224b815b7d6",
+        "run/semantic_question_01.json": "31bb63dfddaf105e1f1c902d11bb661adc0721399afd22943c42c203cdbbd64e",
+        "run/semantic_question_02.json": "52c4e6a22ed10d981e8e74913987b7ac655add63c6b33591b6594f558305327d",
+        "run/semantic_question_03.json": "5fe333e5b34ad5b02d9ab3efa6e973c61b2087597fd7b494266716b1802da584",
+        "run/semantic_synthesis.json": "98ae255cd242567aa51535754fe03fb7eb71039639c4cb87c0e5123a84443d18"
+      },
+      "starter_sha256": "663be2017c373c6d09c7c8618e64124bee47bac1247ed2391d8bb6e2523b1d4d",
+      "expected": 1,
+      "observed": {
+        "return": 0
+      }
+    }
+  },
+  "scripted": {
+    "initial_before": {
+      "outcome": "checked_histories",
+      "selected_sha256": "663be2017c373c6d09c7c8618e64124bee47bac1247ed2391d8bb6e2523b1d4d",
+      "residuals": [],
+      "compiled_repairs": null,
+      "scripted_observations_locator": "/private/tmp/uroboros-assisted-dial.i4wKoE/scripted-before",
+      "members": {
+        "build.json": "f4694aef73352f899672691a2d5f0cb927e8f1f1da3831df6bada406337ce63c",
+        "semantic_question_01.json": "860c6423de56f7296b3f8280aff360fc8a764caf6e0baa33b825a3695ec11223"
+      }
+    },
+    "boolean_site_before": {
+      "outcome": "checked_histories",
+      "selected_sha256": "efb74182e4299b8effbcf2f5ca2589bb5f2da6e39e0feea01f01b71cbdb3449a",
+      "residuals": [],
+      "compiled_repairs": null,
+      "scripted_observations_locator": "/private/tmp/uroboros-assisted-dial.i4wKoE/scripted-before-boolean-site",
+      "members": {
+        "build.json": "bda90cb2d5f0715efe4ea1d8b603716a473c6d47c5068c32c2810b0c8f600f58",
+        "semantic_question_01.json": "aca1d50dc23e51874d95c277540b0cd5f7ae6747106d43c85cd9a35b449490d4",
+        "semantic_question_02.json": "eaee16f67b23cac7febfb1581cdb3e6ce3464a8bf3734f1f05d6c83f1bf8104c",
+        "semantic_question_03.json": "8fbfb3168861025614dc92846c52844599108d55d95f8826e4ebfe9958e352d2",
+        "attempt_01/request.json": "7b4de62a6e7e029d4cd147921a43c3a8f869a4ec8ecfdc22cc2bc6a6146dfc14",
+        "attempt_01/decision.json": "3cc111d0ea84ba496527b45cf471c95d38b1fd70d720933e3b9c1a50f9f16f7c"
+      }
+    },
+    "initial_after": {
+      "outcome": "checked_histories",
+      "selected_sha256": "663be2017c373c6d09c7c8618e64124bee47bac1247ed2391d8bb6e2523b1d4d",
+      "residuals": [],
+      "compiled_repairs": null,
+      "scripted_observations_locator": "/private/tmp/uroboros-assisted-dial.i4wKoE/scripted-after",
+      "members": {
+        "build.json": "0c4b8f1093e0ec6d18c95d23773ab22285f4ffe96661d0137a3315e6be008292",
+        "semantic_question_01.json": "b4a635cb9e002bb5a81ed1c7319dec092ba67d3b01120e7fe739a74ecb19de9c"
+      }
+    },
+    "boolean_site_after": {
+      "outcome": "checked_histories",
+      "selected_sha256": "f86fd2449fe0cf32437b9b7486b20785fe1c3aac8c2c06d365e25fd96839a7fd",
+      "residuals": [],
+      "compiled_repairs": null,
+      "scripted_observations_locator": "/private/tmp/uroboros-assisted-dial.i4wKoE/scripted-after-boolean-site",
+      "members": {
+        "build.json": "9178774e8984fd694974d5e31059bf0399917141740323ba8d9d19238f25cf41",
+        "semantic_question_01.json": "a1c1ff9f024a4869c64cdb556d83eefdc512d1b7c416f4ebc20f5813ca95dd91",
+        "semantic_question_02.json": "b9b5f7cd93abaed4d370b9d5921ba873f6f9348e8e856675d88405646f803810",
+        "semantic_question_03.json": "d1d20e37a04f804cdfd6c4489be8163b42da4eab5514dd80a368362b20eccde2",
+        "attempt_01/request.json": "26e7e4310ada7f8cccace507b0c3d795c6e308109ad0ace04320b72e213c9ce6",
+        "attempt_01/decision.json": "594a75e1263010d1aa546184808a0865d483af679f054cb035965704f9cfed71"
+      }
+    }
+  }
+}

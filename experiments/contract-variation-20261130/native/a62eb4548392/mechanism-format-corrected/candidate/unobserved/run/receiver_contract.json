@@ -1,0 +1,119 @@
+{
+ "interface": {
+  "outcome": "ready",
+  "code": "interface:ready",
+  "class_name": "SignalKnob",
+  "base_name": "SignalKnob",
+  "all_signatures": {
+   "__init__": "def __init__(self):",
+   "tune": "def tune(self, strength: int) -> int:",
+   "strength": "def strength(self) -> int:"
+  },
+  "signatures": {
+   "__init__": "def __init__(self):",
+   "tune": "def tune(self, strength: int) -> int:",
+   "strength": "def strength(self) -> int:"
+  }
+ },
+ "semantics": {
+  "outcome": "ready",
+  "code": "state_contract:ready",
+  "detail": "No call had an explicit expected return or exception",
+  "histories": [
+   {
+    "steps": [
+     {
+      "method": "tune",
+      "args": [
+       6
+      ],
+      "kwargs": {},
+      "source": {
+       "kind": "semantic_probe",
+       "probe": "outward_phase:094ac635a427ce31b94f988fb672e07ecfdeba9de4b3d79f79cab3163750c5d9",
+       "basis": "f4592810927baab7f90f0ee2a5a25aed6dca2a3d13ee7c6dce98aa2a28df2907",
+       "separates": [],
+       "step": 0
+      },
+      "expect": {
+       "return": 6
+      }
+     }
+    ]
+   },
+   {
+    "steps": [
+     {
+      "method": "tune",
+      "args": [
+       6
+      ],
+      "kwargs": {},
+      "source": {
+       "kind": "semantic_probe",
+       "probe": "updated_state:094ac635a427ce31b94f988fb672e07ecfdeba9de4b3d79f79cab3163750c5d9",
+       "basis": "f4592810927baab7f90f0ee2a5a25aed6dca2a3d13ee7c6dce98aa2a28df2907",
+       "separates": [],
+       "step": 0
+      }
+     },
+     {
+      "method": "strength",
+      "args": [],
+      "kwargs": {},
+      "source": {
+       "kind": "semantic_probe",
+       "probe": "updated_state:094ac635a427ce31b94f988fb672e07ecfdeba9de4b3d79f79cab3163750c5d9",
+       "basis": "f4592810927baab7f90f0ee2a5a25aed6dca2a3d13ee7c6dce98aa2a28df2907",
+       "separates": [],
+       "step": 1
+      },
+      "expect": {
+       "return": 6
+      }
+     }
+    ]
+   }
+  ],
+  "methods": {
+   "__init__": {
+    "signature": "def __init__(self):",
+    "outcomes": [],
+    "later_observations": []
+   },
+   "tune": {
+    "signature": "def tune(self, strength: int) -> int:",
+    "outcomes": [
+     {
+      "history": 0,
+      "step": 0
+     }
+    ],
+    "later_observations": [
+     {
+      "history": 1,
+      "step": 1
+     }
+    ]
+   },
+   "strength": {
+    "signature": "def strength(self) -> int:",
+    "outcomes": [
+     {
+      "history": 1,
+      "step": 1
+     }
+    ],
+    "later_observations": []
+   }
+  },
+  "distinguishable_histories": [],
+  "observable_effects": [],
+  "effect_search": {
+   "standing": "examined",
+   "comparisons": 0,
+   "long_prefixes_omitted": 0
+  },
+  "basis": "d70bff1a78218c08d5aa4289d014763ddbb55c11a8c9b8b400b26282279a8316"
+ }
+}

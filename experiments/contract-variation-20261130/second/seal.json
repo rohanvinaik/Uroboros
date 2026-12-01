@@ -1,0 +1,11 @@
+{
+  "private/cells.json": "40c8da332d832451b11ded8cbe698e6d905068d0d78a579e7349db4e3c561f6c",
+  "private/grade.py": "e75554ade5bd52cf7db5926a1b04f1f5ec6fe86104da86cbf3ae36b0396cb41a",
+  "private/protocol.md": "dcdc02b9ce0d2f1dd63d16922b39e4926a7e24239ddc9bc9b98f776a793e4b4f",
+  "private/trials/f.txt": "7b74bf3b987958c7fa15e646ffe152f99c71fa7065ceb852204c27e683ba6021",
+  "private/trials/g.txt": "7b74bf3b987958c7fa15e646ffe152f99c71fa7065ceb852204c27e683ba6021",
+  "public/f/brief.txt": "4b76c4e54bd561a500dc5efb7035d742ab5061ebd668749ecbdc04c1cfe33cfd",
+  "public/f/enamel.py": "0f861a6575aedfeda744592110de41c193a41966f06c7f272debc56aecbbfd76",
+  "public/g/brief.txt": "731fed35194806e372fee3e04f215b164aebd4e0cf18269d0258b1e785b9255a",
+  "public/g/enamel.py": "0f861a6575aedfeda744592110de41c193a41966f06c7f272debc56aecbbfd76"
+}

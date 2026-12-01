@@ -1,0 +1,217 @@
+{
+  "mode": "live",
+  "cell": "k",
+  "revision": "6c693f00cb2c1f15a2cab579efb1f93006b4be65",
+  "record_sha256": "c02954e11800847e5fa623612669a1da120576d779bfc17df0c70d8b41f10bc1",
+  "elapsed_s": 83.303,
+  "exit_code": 1,
+  "outcome": "refused",
+  "residuals": [
+    {
+      "code": "receiver_roles:intake_open",
+      "detail": {
+        "decision": "open",
+        "reason": "The requirement text describes the initial state of a new object (showing 5, saving 2) and the behavior of methods (`dial`, `shown`, `saved`). However, it does not explicitly state a functional requirement for each operation in the format 'When I call [operation], I need it to...'. The phrase 'Please finish the supplied GaugeNotebook' is an instruction to complete the implementation based on the described behaviors, but without specific imperative requirements like 'I need dial to replace...', the strict rule of choosing several names only if wording states a requirement for each applies. Therefore, context is provided without explicit per-operation requirements."
+      }
+    }
+  ],
+  "attempts": 4,
+  "compiled_opening": null,
+  "compiled_repairs": null,
+  "costs": {
+    "writer_request_count": 4,
+    "writer_observed_reply_count": 4,
+    "writer_calls_measured": 3,
+    "writer_prompt_tokens_observed": 5379,
+    "writer_output_tokens_observed": 223,
+    "build_call_records": 0
+  },
+  "wire": [
+    {
+      "path": "attempt_01/request.json",
+      "sha256": "d56179daf66ca377c1bac7a6542376c0eabf13e814640400b45e1e58cf3d8112",
+      "schema_properties": [
+        "bodies",
+        "imports",
+        "helpers"
+      ],
+      "bodies": [
+        "__init__",
+        "dial",
+        "read_card",
+        "shown",
+        "saved"
+      ]
+    },
+    {
+      "path": "attempt_02/request.json",
+      "sha256": "e20538391c076afa573fdc1106e11dee9056bc4957478e5b32f20a79df08af8e",
+      "schema_properties": [
+        "bodies",
+        "imports"
+      ],
+      "bodies": [
+        "shown"
+      ]
+    },
+    {
+      "path": "attempt_03/request.json",
+      "sha256": "afbb35669017ad78611a27086bc7f421c2b7ac0b1722f424f7a35b8820a66907",
+      "schema_properties": [
+        "bodies",
+        "imports",
+        "helpers"
+      ],
+      "bodies": [
+        "__init__",
+        "dial",
+        "read_card",
+        "shown",
+        "saved"
+      ]
+    },
+    {
+      "path": "attempt_04/request.json",
+      "sha256": "b083b22194eebbfc133e92e4c21e646700eb396ca00614e4a4fd71697556579a",
+      "schema_properties": [
+        "bodies",
+        "imports",
+        "helpers"
+      ],
+      "bodies": [
+        "__init__",
+        "dial",
+        "read_card",
+        "shown",
+        "saved"
+      ]
+    }
+  ],
+  "grade": {
+    "standing": "no_checked_delivery"
+  },
+  "raw_bundle_local_locator": "experiments/.sealed-contract-variation-20261130.60j2XoJF/measurements/6c693f00cb2c/interleave/live/k-20261130181208730030/bundle",
+  "evidence_members": {
+    "invocation.json": {
+      "native_member": "invocation.json",
+      "bytes": 9746,
+      "sha256": "85f7af65cb190267584b8a39505b7805bf8135af5c45498cea9c60a9085746f7"
+    },
+    "run/attempt_01/budget.json": {
+      "native_member": "run/attempt_01/budget.json",
+      "bytes": 11240,
+      "sha256": "203238798f81d0aa4360cf5ed26a52a7a4c14e5f37626467a5673d6c2ff90f92"
+    },
+    "run/attempt_01/decision.json": {
+      "native_member": "run/attempt_01/decision.json",
+      "bytes": 18553,
+      "sha256": "d8a525dde631db8af41d25238cddaa71eb0017a5f3d2dd70fd7cd9009fcb48c4"
+    },
+    "run/attempt_01/request.json": {
+      "native_member": "run/attempt_01/request.json",
+      "bytes": 13498,
+      "sha256": "d56179daf66ca377c1bac7a6542376c0eabf13e814640400b45e1e58cf3d8112"
+    },
+    "run/attempt_02/budget.json": {
+      "native_member": "run/attempt_02/budget.json",
+      "bytes": 10307,
+      "sha256": "ea13fcefccba916bdc8222eb7ca3e632747925716a5b0169b394ca8c673789f5"
+    },
+    "run/attempt_02/candidate/gauge.py.txt": {
+      "native_member": "run/attempt_02/candidate/gauge.py",
+      "bytes": 312,
+      "sha256": "328fb197b6fd0bb711b691b7f7e4afb87483cac0d6beda1b2f075d556bcc2cb1"
+    },
+    "run/attempt_02/candidate/observations.json": {
+      "native_member": "run/attempt_02/candidate/observations.json",
+      "bytes": 5209,
+      "sha256": "ab869639715a2d39d15dcebea4fb205e5198db8e9df52e1985727285ca241508"
+    },
+    "run/attempt_02/decision.json": {
+      "native_member": "run/attempt_02/decision.json",
+      "bytes": 85545,
+      "sha256": "f14b97c0c85860665ee0a23e5d48c5f1221db8bcebb1d5e197c97552b55a9911"
+    },
+    "run/attempt_02/request.json": {
+      "native_member": "run/attempt_02/request.json",
+      "bytes": 12488,
+      "sha256": "e20538391c076afa573fdc1106e11dee9056bc4957478e5b32f20a79df08af8e"
+    },
+    "run/attempt_04/budget.json": {
+      "native_member": "run/attempt_04/budget.json",
+      "bytes": 11243,
+      "sha256": "1821e61012fb17bcf031cc1fe92613fca9f384a9223c21d8294b22c228af7966"
+    },
+    "run/attempt_04/candidate/gauge.py.txt": {
+      "native_member": "run/attempt_04/candidate/gauge.py",
+      "bytes": 399,
+      "sha256": "509fa60c967b5a7a77a294053a78f34370007507f98967bb4b5a1d9a29736cb9"
+    },
+    "run/attempt_04/candidate/observations.json": {
+      "native_member": "run/attempt_04/candidate/observations.json",
+      "bytes": 6654,
+      "sha256": "e81c16a3aabff3f723f8e616b144f37591d437d0eb281be2aec2283e027c07ae"
+    },
+    "run/attempt_04/decision.json": {
+      "native_member": "run/attempt_04/decision.json",
+      "bytes": 102123,
+      "sha256": "7ac4ac823cb034bcbb6c9150e55b647a0c8b34fa586be85c483566859196fed7"
+    },
+    "run/attempt_04/request.json": {
+      "native_member": "run/attempt_04/request.json",
+      "bytes": 15404,
+      "sha256": "b083b22194eebbfc133e92e4c21e646700eb396ca00614e4a4fd71697556579a"
+    },
+    "run/baseline/observations.json": {
+      "native_member": "run/baseline/observations.json",
+      "bytes": 5207,
+      "sha256": "df90ec6254629393ce89b74619a0c19cbb96ce1d4512e9a5272e84a7cf58dcba"
+    },
+    "run/build.json": {
+      "native_member": "run/build.json",
+      "bytes": 244618,
+      "sha256": "20580e0f51473e18f7d4b374ebd2a262f60d3808b176c004f2adc0d8869e1eab"
+    },
+    "run/receiver_contract.json": {
+      "native_member": "run/receiver_contract.json",
+      "bytes": 3112,
+      "sha256": "9103a64c64b3681c07c996784e63320fadbc6a20a67de1a575c34b179376bfa4"
+    },
+    "run/receiver_coverage.json": {
+      "native_member": "run/receiver_coverage.json",
+      "bytes": 20919,
+      "sha256": "87126a0826f743e107f593758ebed13907c64634fbbed4220eb7e22929305e87"
+    },
+    "run/receiver_coverage_checked.json": {
+      "native_member": "run/receiver_coverage_checked.json",
+      "bytes": 781,
+      "sha256": "dbf7607a520fc15ce1e5983844fcd39d050f0cb478b7beb80981854862d995d0"
+    },
+    "run/receiver_inquiry.json": {
+      "native_member": "run/receiver_inquiry.json",
+      "bytes": 859,
+      "sha256": "02d5cf5a70da38f1a073323718f5d57a69a5dc2979028966938498fc387f8fc3"
+    },
+    "run/receiver_norms.json": {
+      "native_member": "run/receiver_norms.json",
+      "bytes": 844,
+      "sha256": "7f006d0056b2c1268d68f793b1d83c8e64ea2b9aebf438454466e9caa87a42f8"
+    },
+    "run/receiver_roles.json": {
+      "native_member": "run/receiver_roles.json",
+      "bytes": 17783,
+      "sha256": "8027961b0bf41a55addb887675313813901ed7a1b2773acf8c8735ad81bda8a8"
+    },
+    "run/receiver_semantic.json": {
+      "native_member": "run/receiver_semantic.json",
+      "bytes": 17843,
+      "sha256": "3cbe4cf7b0f4cb353208c5aa189359cc89751837cab307d61e2c1a04485f5ed6"
+    },
+    "run/semantic_baseline.json": {
+      "native_member": "run/semantic_baseline.json",
+      "bytes": 45189,
+      "sha256": "3c2e6a578bc44373274b74885e35e10e1723048babedfa2ce0f0778998dbbb7d"
+    }
+  },
+  "native_artifact_count": 52
+}

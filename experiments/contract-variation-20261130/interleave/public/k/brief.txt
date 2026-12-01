@@ -1,0 +1,9 @@
+I am keeping two readings for each gauge. Please finish the supplied GaugeNotebook. A new notebook shows 5 and has 2 as its saved reading. Turning the knob through the dial method replaces the shown reading with the supplied integer and returns None. The shown and saved methods report their respective readings without changing them.
+
+When I call read_card, I need it to return the reading currently shown.
+Leave the saved slot alone when you read the card.
+
+shown() returns 5
+dial(9) returns None
+shown() returns 9
+saved() returns 2

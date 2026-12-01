@@ -1,0 +1,21 @@
+{
+  "original_capture": "/Users/rohanvinaik/tools/Uroboros/experiments/.sealed-contract-variation-20261130.60j2XoJF/measurements/a62eb4548392/sanity51/59-wave6-freaky-08-limit-orderbook-20261130205730598687/bundle.capture",
+  "runtime_commit": "a62eb45483921d5ca7aac71a393256ea4e2bf8bf",
+  "original_outcome": "refused",
+  "raw_file_count": 80,
+  "raw_inventory_sha256": "a7e622e82fee414ca571b3cc01ba04cc8bbee9735c75b56c315441b145520e12",
+  "recorder_projection_policy": "receiver-progress/1",
+  "recorder_source_sha256": {
+    "record_run.py": "e6db2e0f063f0c892fd90e56b1f1681e94267bc2a700d04b54f1d28a1a8a6715",
+    "semantic_arc.py": "be2ce1bb2886545b9b138d86baea2b1b61e688c762088b42bd8c5e62a8bdf4a1"
+  },
+  "verified_bundle": "/private/tmp/uroboros-case59-versioned-proof.2Nhc038W/bundle",
+  "record_sha256": "77b98cf69fb73864e72aefafa1722d17bad35c5bf71486b69ab6653bf6d6a35b",
+  "negative_controls": {
+    "stripped-policy": "Unbound inline normalization: run/attempt_04/decision.json",
+    "invalid-policy": "unknown receiver projection policy",
+    "normalized": "Unbound inline normalization: run/attempt_04/decision.json",
+    "forged-progress": "receiver progress differs from the checked observations: run/attempt_01/candidate/orderbook.py",
+    "missing-progress": "receiver progress differs from the checked observations: run/attempt_01/candidate/orderbook.py"
+  }
+}

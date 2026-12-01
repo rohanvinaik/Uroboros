@@ -1,0 +1,18 @@
+{
+  "run_id": "sanity51-a62eb4548392-65-wave7-archetypes-06-sweep-line-20261130213450985526",
+  "project_id": "Uroboros",
+  "family_id": "sweep-line-geometry",
+  "split": "evaluation",
+  "mode": "live",
+  "entrypoint": "build",
+  "inputs": [
+    "inputs/brief.txt",
+    "inputs/overlap_analyzer.py",
+    "inputs/overlap_analyzer_base.py",
+    "inputs/test_overlap_analyzer.py"
+  ],
+  "execution_roots": [
+    "run"
+  ],
+  "provenance": "invocation.json"
+}

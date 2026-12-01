@@ -1,0 +1,49 @@
+{
+  "standing": "retrospective verification of unchanged raw capture",
+  "native_execution_commit": "a62eb45483921d5ca7aac71a393256ea4e2bf8bf",
+  "native_outcome": "refused",
+  "native_exit_code": 1,
+  "original_recorder_refusal": "Unbound inline normalization: run/attempt_04/decision.json",
+  "original_recorder_log": "original-recorder.log",
+  "original_recorder_log_sha256": "494347acb01b51691fe6eeb659543712237df35261bd6e50f79b7daae6699869",
+  "raw_tree_sha256": "a7e622e82fee414ca571b3cc01ba04cc8bbee9735c75b56c315441b145520e12",
+  "raw_file_count": 80,
+  "retrospective_record": "retrospective-record.json",
+  "retrospective_record_sha256": "c497be69b4393b91030351309db4fd8f39fe602ef88fe03cc1c74b4971f34548",
+  "recorder_source_sha256": {
+    "record_run.py": "683223c2b89a0e6636b050e6f91497f7bb448dda7d211ede5393a732984e89f8",
+    "semantic_arc.py": "f6e89826b2e2ebe6042a8927b1df8f62cb07b8f5fa892b84e55a8ba8629f6549",
+    "session_arc.py": "498b543e438e050e6a4179bdc91863fa0828438ed0e6242e0a303b839939227f"
+  },
+  "verified_original_records_unchanged": true,
+  "negative_controls": {
+    "normalized": "Unbound inline normalization: run/attempt_04/decision.json",
+    "forged-progress": "receiver progress differs from the checked observations: run/attempt_01/candidate/orderbook.py",
+    "missing-progress": "receiver progress differs from the checked observations: run/attempt_01/candidate/orderbook.py"
+  },
+  "members": {
+    "native/invocation.json": {
+      "native_member": "invocation.json",
+      "sha256": "37df23a48cc7fa8079df95bac751eaf95e5158b2f9203cf32741666c618ebbc6"
+    },
+    "native/case.json": {
+      "native_member": "case.json",
+      "sha256": "ae60bbe1aee6d8570b47b80f8c1db480c830f52486dd9e9d4e9854151e500ec6"
+    },
+    "native/run/build.json": {
+      "native_member": "run/build.json",
+      "sha256": "b22344616e8a00d805d0bbe8be357c7a95734ac06a2939bba38ccb29d56abb2c"
+    },
+    "native/run/attempt_04/decision.json": {
+      "native_member": "run/attempt_04/decision.json",
+      "sha256": "ff53d026358a69424fdf414e1a8449df10f48bcc6933df2257e8c043aefa1136"
+    },
+    "native/run/attempt_04/request.json": {
+      "native_member": "run/attempt_04/request.json",
+      "sha256": "0512b81fa0e898ff3d785070863a305afe8242136d5fd8fe1e8accecc2aa416b"
+    }
+  },
+  "corrected_recorder_commit": "bc057dd0416afd22b87c335733108aa3ddd27de5",
+  "pinned_verifier_stdout": "pinned-verifier-stdout.json",
+  "pinned_verifier_stdout_sha256": "3bf38ff79af9de12b1c0f62df568d4152f83a27855fc9c8ae4fbe8236708e576"
+}

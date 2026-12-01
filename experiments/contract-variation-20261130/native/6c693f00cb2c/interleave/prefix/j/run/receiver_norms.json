@@ -1,0 +1,28 @@
+{
+ "code": "receiver_norms:ready",
+ "format": "receiver_norms/3",
+ "excluded": [],
+ "clauses": [
+  {
+   "line": 1,
+   "text": "I am keeping two readings for each gauge. Please finish the supplied GaugeNotebook. A new notebook shows 5 and has 2 as its saved reading. Turning the knob through the dial method replaces the shown reading with the supplied integer and returns None. The shown and saved methods report their respective readings without changing them.",
+   "method": null,
+   "formals": [],
+   "required": false
+  },
+  {
+   "line": 3,
+   "text": "When I call read_card, I need it to return the reading currently shown.",
+   "method": null,
+   "formals": [],
+   "required": false
+  },
+  {
+   "line": 4,
+   "text": "Put that reading in the saved slot when you read the card.",
+   "method": null,
+   "formals": [],
+   "required": false
+  }
+ ]
+}

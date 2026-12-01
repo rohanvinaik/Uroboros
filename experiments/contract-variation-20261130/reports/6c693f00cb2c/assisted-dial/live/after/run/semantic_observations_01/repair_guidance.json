@@ -1,0 +1,42 @@
+{
+ "source_sha256": "663be2017c373c6d09c7c8618e64124bee47bac1247ed2391d8bb6e2523b1d4d",
+ "source_path": "/private/tmp/uroboros-assisted-dial.i4wKoE/local-after.capture/run/semantic_observations_01/dial.py",
+ "static": {
+  "scope": "advisory_source_diagnostics",
+  "source_sha256": "663be2017c373c6d09c7c8618e64124bee47bac1247ed2391d8bb6e2523b1d4d",
+  "support_sha256": {},
+  "python_version": "3.14",
+  "rules": {
+   "ty": "defaults",
+   "ruff": "E4,E7,E9,F"
+  },
+  "tools": {
+   "ty": {
+    "standing": "clean",
+    "version": "0.0.102 (040d3da96 2026-11-12)",
+    "exit_code": 0,
+    "findings": [],
+    "omitted": 0
+   },
+   "ruff": {
+    "standing": "clean",
+    "version": "0.14.14",
+    "exit_code": 0,
+    "findings": [],
+    "omitted": 0
+   }
+  }
+ },
+ "supplied_test": {
+  "standing": "abstained",
+  "code": "test_guidance:no_linked_failure"
+ },
+ "contrast": {
+  "standing": "abstained",
+  "code": "focus:no_distinguishing_method"
+ },
+ "state_access": {
+  "standing": "abstained",
+  "code": "state_guidance:no_linked_access"
+ }
+}

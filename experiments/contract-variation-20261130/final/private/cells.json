@@ -1,0 +1,36 @@
+{
+  "h": {
+    "family": "label-roll-counter",
+    "split": "evaluation",
+    "module": "roll.py",
+    "cli_args": [
+      "--model",
+      "qwen3.5-4b",
+      "build",
+      "brief.txt",
+      "--interface",
+      "roll.py",
+      "--path",
+      "roll.py"
+    ],
+    "opposite": "i",
+    "prepared_passing_count": 14
+  },
+  "i": {
+    "family": "label-roll-counter",
+    "split": "evaluation",
+    "module": "roll.py",
+    "cli_args": [
+      "--model",
+      "qwen3.5-4b",
+      "build",
+      "brief.txt",
+      "--interface",
+      "roll.py",
+      "--path",
+      "roll.py"
+    ],
+    "opposite": "h",
+    "prepared_passing_count": 9
+  }
+}

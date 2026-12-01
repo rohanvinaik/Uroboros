@@ -1,0 +1,18 @@
+class Dial:
+
+    def __init__(self):
+        self.position = 4
+        self.tagged = False
+
+    def advance(self, offset: int) -> int:
+        self.position += offset
+        return self.position
+
+    def reading(self) -> int:
+        return self.position
+
+    def mark(self) -> None:
+        self.tagged = True
+
+    def marked(self) -> bool:
+        return self.tagged

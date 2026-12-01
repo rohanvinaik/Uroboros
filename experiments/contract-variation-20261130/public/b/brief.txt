@@ -1,0 +1,11 @@
+Implement the supplied FrescoStencil class. Each instance starts with no tiles attached.
+Attach and check tiles identified by strings. Every string is a valid tile name.
+When attach(tile) receives an already attached tile, return False and detach that tile.
+When attach(tile) receives a tile that is not attached, attach it and return True.
+attached(tile) returns whether that tile is attached, without changing any attachment.
+An operation on one tile leaves all other tiles alone.
+
+attached("linen") returns False
+attach("linen") returns True
+attached("linen") returns True
+attached("ash") returns False

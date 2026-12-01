@@ -1,0 +1,201 @@
+{
+ "interface": {
+  "outcome": "ready",
+  "code": "interface:ready",
+  "class_name": "SignalKnob",
+  "base_name": "SignalKnob",
+  "all_signatures": {
+   "__init__": "def __init__(self):",
+   "tune": "def tune(self, strength: int) -> int:",
+   "strength": "def strength(self) -> int:"
+  },
+  "signatures": {
+   "__init__": "def __init__(self):",
+   "tune": "def tune(self, strength: int) -> int:",
+   "strength": "def strength(self) -> int:"
+  }
+ },
+ "semantics": {
+  "outcome": "ready",
+  "code": "state_contract:ready",
+  "detail": "No call had an explicit expected return or exception",
+  "histories": [
+   {
+    "steps": [
+     {
+      "method": "tune",
+      "args": [
+       1
+      ],
+      "kwargs": {},
+      "source": {
+       "kind": "semantic_probe",
+       "probe": "outward_phase:41d0fe3014a282221306d40dfe649ac33efad7b9d352a7720f824aa23de39bad",
+       "basis": "a11b06a01250e360deacb9fd0e51cfb2f67f737b7774c560e4d37f179be42532",
+       "separates": [
+        "4c86d1108d076ce3c9b3afcc23c5833e4c416f877fad9bb08a386f77c00a1e54"
+       ],
+       "step": 0
+      },
+      "expect": {
+       "return": 1
+      }
+     }
+    ]
+   },
+   {
+    "steps": [
+     {
+      "method": "tune",
+      "args": [
+       14
+      ],
+      "kwargs": {},
+      "source": {
+       "kind": "semantic_probe",
+       "probe": "outward_phase:e55139683e6c57b76592efcbcdaf8582facba48768f943f88e5c39a158e0ddb6",
+       "basis": "a11b06a01250e360deacb9fd0e51cfb2f67f737b7774c560e4d37f179be42532",
+       "separates": [
+        "4c86d1108d076ce3c9b3afcc23c5833e4c416f877fad9bb08a386f77c00a1e54"
+       ],
+       "step": 0
+      },
+      "expect": {
+       "return": 14
+      }
+     }
+    ]
+   },
+   {
+    "steps": [
+     {
+      "method": "tune",
+      "args": [
+       1
+      ],
+      "kwargs": {},
+      "source": {
+       "kind": "semantic_probe",
+       "probe": "updated_state:41d0fe3014a282221306d40dfe649ac33efad7b9d352a7720f824aa23de39bad",
+       "basis": "a11b06a01250e360deacb9fd0e51cfb2f67f737b7774c560e4d37f179be42532",
+       "separates": [],
+       "step": 0
+      }
+     },
+     {
+      "method": "strength",
+      "args": [],
+      "kwargs": {},
+      "source": {
+       "kind": "semantic_probe",
+       "probe": "updated_state:41d0fe3014a282221306d40dfe649ac33efad7b9d352a7720f824aa23de39bad",
+       "basis": "a11b06a01250e360deacb9fd0e51cfb2f67f737b7774c560e4d37f179be42532",
+       "separates": [],
+       "step": 1
+      },
+      "expect": {
+       "return": 1
+      }
+     }
+    ]
+   },
+   {
+    "steps": [
+     {
+      "method": "tune",
+      "args": [
+       14
+      ],
+      "kwargs": {},
+      "source": {
+       "kind": "semantic_probe",
+       "probe": "updated_state:e55139683e6c57b76592efcbcdaf8582facba48768f943f88e5c39a158e0ddb6",
+       "basis": "a11b06a01250e360deacb9fd0e51cfb2f67f737b7774c560e4d37f179be42532",
+       "separates": [],
+       "step": 0
+      }
+     },
+     {
+      "method": "strength",
+      "args": [],
+      "kwargs": {},
+      "source": {
+       "kind": "semantic_probe",
+       "probe": "updated_state:e55139683e6c57b76592efcbcdaf8582facba48768f943f88e5c39a158e0ddb6",
+       "basis": "a11b06a01250e360deacb9fd0e51cfb2f67f737b7774c560e4d37f179be42532",
+       "separates": [],
+       "step": 1
+      },
+      "expect": {
+       "return": 14
+      }
+     }
+    ]
+   }
+  ],
+  "methods": {
+   "__init__": {
+    "signature": "def __init__(self):",
+    "outcomes": [],
+    "later_observations": []
+   },
+   "tune": {
+    "signature": "def tune(self, strength: int) -> int:",
+    "outcomes": [
+     {
+      "history": 0,
+      "step": 0
+     },
+     {
+      "history": 1,
+      "step": 0
+     }
+    ],
+    "later_observations": [
+     {
+      "history": 2,
+      "step": 1
+     },
+     {
+      "history": 3,
+      "step": 1
+     }
+    ]
+   },
+   "strength": {
+    "signature": "def strength(self) -> int:",
+    "outcomes": [
+     {
+      "history": 2,
+      "step": 1
+     },
+     {
+      "history": 3,
+      "step": 1
+     }
+    ],
+    "later_observations": []
+   }
+  },
+  "distinguishable_histories": [
+   {
+    "observer": "strength",
+    "first": {
+     "history": 2,
+     "step": 1
+    },
+    "second": {
+     "history": 3,
+     "step": 1
+    }
+   }
+  ],
+  "observable_effects": [],
+  "effect_search": {
+   "standing": "examined",
+   "comparisons": 0,
+   "long_prefixes_omitted": 0
+  },
+  "basis": "bf98ae8bdd1ca632aeaf52d7f8d36ee3e8b9e2f15bf73040d3824b38ab076c65"
+ }
+}

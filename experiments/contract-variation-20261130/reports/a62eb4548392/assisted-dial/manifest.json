@@ -1,0 +1,263 @@
+{
+  "standing": "assisted authored semantic contract mechanism control",
+  "revision": "a62eb45483921d5ca7aac71a393256ea4e2bf8bf",
+  "independent_observations": "independent-observations.json",
+  "independent_observations_sha256": "c9410a3889d173e1bf53b9cb747639141847222f4facfb58ee730e93fb55cb6b",
+  "checker_plan": "checker-plan.json",
+  "checker_plan_sha256": "caedb31466ad114c991463a2e582ee91f50074a50d0edbd13bddfe13c5202add",
+  "arms": {
+    "before": {
+      "outcome": "checked_histories",
+      "selected": "before/run/semantic_observations_02/dial.py.txt",
+      "selected_sha256": "7da302db4fcc262e468ff7cded5d6a184c33ac60070987229f75ed0b7fcd2ce7",
+      "actual_reply": "before/run/attempt_01/reply.txt",
+      "actual_reply_sha256": "fd89ed616d543b44a8255388bd9a7d7a0c60863d3b57ac53c08bfb413e360878",
+      "public_input": "before/inputs/brief.json",
+      "public_input_sha256": "5b6aff7ecd48b08d74ea502e10c0a64038968e068442730dfd0e410474bad668",
+      "record": "before/record.json",
+      "record_sha256": "e7b280bf2b35f40ef6e41b8de220b2d7a1bd2c0a8278f69b60195a5c902984f9",
+      "members": {
+        "inputs/brief.json": {
+          "native_member": "inputs/brief.json",
+          "sha256": "5b6aff7ecd48b08d74ea502e10c0a64038968e068442730dfd0e410474bad668"
+        },
+        "invocation.json": {
+          "native_member": "invocation.json",
+          "sha256": "5b24d3f4766fe303677910a2d8dae5909ea99abc0de9cce16cbb97b6cc32a750"
+        },
+        "run/attempt_01/budget.json": {
+          "native_member": "run/attempt_01/budget.json",
+          "sha256": "fd1034ee7f547ae3f7bb628ccfc3b7076ead074206d38647a5af7f3112ec0b37"
+        },
+        "run/attempt_01/candidate/dial.py.txt": {
+          "native_member": "run/attempt_01/candidate/dial.py",
+          "sha256": "f86fd2449fe0cf32437b9b7486b20785fe1c3aac8c2c06d365e25fd96839a7fd"
+        },
+        "run/attempt_01/candidate/observations.json": {
+          "native_member": "run/attempt_01/candidate/observations.json",
+          "sha256": "c912f435d2acb3606712963f09152f3efdeebe12fb86f480cefa34bb340fa372"
+        },
+        "run/attempt_01/decision.json": {
+          "native_member": "run/attempt_01/decision.json",
+          "sha256": "38e02c6937f165a8cea99056c6f0a52c069d14d17e53e3a8e8d63c7e18552db6"
+        },
+        "run/attempt_01/reply.txt": {
+          "native_member": "run/attempt_01/reply.txt",
+          "sha256": "fd89ed616d543b44a8255388bd9a7d7a0c60863d3b57ac53c08bfb413e360878"
+        },
+        "run/attempt_01/request.json": {
+          "native_member": "run/attempt_01/request.json",
+          "sha256": "6d32e31576ed69165d5fcc112c4b67e9eaafc5e9801afef5671787d1af25e994"
+        },
+        "run/baseline/observations.json": {
+          "native_member": "run/baseline/observations.json",
+          "sha256": "9fb7e1fc463a75ffad8f2073acc3087ec855047dce47132766de8db1f6155297"
+        },
+        "run/build.json": {
+          "native_member": "run/build.json",
+          "sha256": "01cfc5a6940fd4ea60bd8abcf18b6a6c46f6e03f131834fef1617cfb96682027"
+        },
+        "run/phase_trial_01/decision.json": {
+          "native_member": "run/phase_trial_01/decision.json",
+          "sha256": "7c74fd8a4d231f46408bb6943d610872626761a1ed5e1deb93785e4c2013cf82"
+        },
+        "run/phase_trial_01/dial.py.txt": {
+          "native_member": "run/phase_trial_01/dial.py",
+          "sha256": "7da302db4fcc262e468ff7cded5d6a184c33ac60070987229f75ed0b7fcd2ce7"
+        },
+        "run/phase_trial_01/observations.json": {
+          "native_member": "run/phase_trial_01/observations.json",
+          "sha256": "062ea6c3138fbddb4751170663885cc34dcfb6934ccfd414ff8963607b5f0a60"
+        },
+        "run/phase_trial_01/specification_complexity.json": {
+          "native_member": "run/phase_trial_01/specification_complexity.json",
+          "sha256": "f77de853ca2a14722bd65ebb518355158fb71b6ac4f3917c9208dd6691a90ab0"
+        },
+        "run/receiver_contract.json": {
+          "native_member": "run/receiver_contract.json",
+          "sha256": "9ad0803efc8aca6acc87e2a582814d650ef7a8a637deb72cf3decef3e5ff2670"
+        },
+        "run/semantic_observations_01/dial.py.txt": {
+          "native_member": "run/semantic_observations_01/dial.py",
+          "sha256": "663be2017c373c6d09c7c8618e64124bee47bac1247ed2391d8bb6e2523b1d4d"
+        },
+        "run/semantic_observations_01/observations.json": {
+          "native_member": "run/semantic_observations_01/observations.json",
+          "sha256": "392affa62c7eec2470fcf344def2293e8c7cdd9d54a49bc6bd6419c46dc3d6e6"
+        },
+        "run/semantic_observations_01/repair_guidance.json": {
+          "native_member": "run/semantic_observations_01/repair_guidance.json",
+          "sha256": "6ab1ce3e154ad5e890b9ba9a3ad34c15aeb8d97034654abded152f46c5e17724"
+        },
+        "run/semantic_observations_01/semantic_remaining.json": {
+          "native_member": "run/semantic_observations_01/semantic_remaining.json",
+          "sha256": "d9df10506c1c6cfae5c8501e1bf41f141172864f9affaea0ab0888ff4b320463"
+        },
+        "run/semantic_observations_01/specification_complexity.json": {
+          "native_member": "run/semantic_observations_01/specification_complexity.json",
+          "sha256": "9121b945d6f2555660c78e2bcc60b0f0e6958970919b526332b0bd48c3613118"
+        },
+        "run/semantic_observations_02/dial.py.txt": {
+          "native_member": "run/semantic_observations_02/dial.py",
+          "sha256": "7da302db4fcc262e468ff7cded5d6a184c33ac60070987229f75ed0b7fcd2ce7"
+        },
+        "run/semantic_observations_02/observations.json": {
+          "native_member": "run/semantic_observations_02/observations.json",
+          "sha256": "17a7f2d43f522dd8b910398f8354447b50aaae412a9c23c1ca428287234906e1"
+        },
+        "run/semantic_observations_02/specification_complexity.json": {
+          "native_member": "run/semantic_observations_02/specification_complexity.json",
+          "sha256": "7a3d30de499a68a5acfe6e88a1e6e6a195a93d2420d773ca8766aedfed093e61"
+        },
+        "run/semantic_question_01.json": {
+          "native_member": "run/semantic_question_01.json",
+          "sha256": "af82d6df81e19c7290606bff7298b1633265370280846b324f5a0dab1feef8ed"
+        },
+        "run/semantic_question_02.json": {
+          "native_member": "run/semantic_question_02.json",
+          "sha256": "12423612ff383dfc50bc0f76a71ceb654fe73434238cb2f5c3630a3e7292f927"
+        },
+        "run/semantic_question_03.json": {
+          "native_member": "run/semantic_question_03.json",
+          "sha256": "b86a2b62bd6d64d54ef58a85e0aa90527d8a04779bf84e032cf5096d54a1a8d7"
+        },
+        "run/semantic_synthesis.json": {
+          "native_member": "run/semantic_synthesis.json",
+          "sha256": "98ae255cd242567aa51535754fe03fb7eb71039639c4cb87c0e5123a84443d18"
+        }
+      },
+      "starter_sha256": "663be2017c373c6d09c7c8618e64124bee47bac1247ed2391d8bb6e2523b1d4d",
+      "first_expected": 4,
+      "first_observed": {
+        "return": 0
+      },
+      "compiled_phases": 1,
+      "independent_grade_fields": [
+        "counts",
+        "histories",
+        "observation"
+      ]
+    },
+    "after": {
+      "outcome": "checked_histories",
+      "selected": "after/run/semantic_observations_02/dial.py.txt",
+      "selected_sha256": "f86fd2449fe0cf32437b9b7486b20785fe1c3aac8c2c06d365e25fd96839a7fd",
+      "actual_reply": "after/run/attempt_01/reply.txt",
+      "actual_reply_sha256": "fd89ed616d543b44a8255388bd9a7d7a0c60863d3b57ac53c08bfb413e360878",
+      "public_input": "after/inputs/brief.json",
+      "public_input_sha256": "a62b88305f23656f08e57481e5dfdc96e86b29e76564bcb2a386fe72b7a8485a",
+      "record": "after/record.json",
+      "record_sha256": "118ec7ed21659742619096842556189de779360649eb7e584c630d0f57a40bbb",
+      "members": {
+        "inputs/brief.json": {
+          "native_member": "inputs/brief.json",
+          "sha256": "a62b88305f23656f08e57481e5dfdc96e86b29e76564bcb2a386fe72b7a8485a"
+        },
+        "invocation.json": {
+          "native_member": "invocation.json",
+          "sha256": "dbcb2752952d16fc2c61b268a9a6086c0fdb7aa0fbfa8bbd58d5c0a022c1e546"
+        },
+        "run/attempt_01/budget.json": {
+          "native_member": "run/attempt_01/budget.json",
+          "sha256": "4c1cde9d8ea7a8ca5301ba49210e2a09ecfc2a838a6ae7b9d5cc56b4b50ed3f4"
+        },
+        "run/attempt_01/candidate/dial.py.txt": {
+          "native_member": "run/attempt_01/candidate/dial.py",
+          "sha256": "f86fd2449fe0cf32437b9b7486b20785fe1c3aac8c2c06d365e25fd96839a7fd"
+        },
+        "run/attempt_01/candidate/observations.json": {
+          "native_member": "run/attempt_01/candidate/observations.json",
+          "sha256": "b2aa1b50705241bbc4ca47fe6e26930f30f19239ec49e81d23cd840b04c75d19"
+        },
+        "run/attempt_01/candidate/specification_complexity.json": {
+          "native_member": "run/attempt_01/candidate/specification_complexity.json",
+          "sha256": "5a45369244dc94b03ab4a2df974501237b3ebc351418842ddbb86b020d7f84ff"
+        },
+        "run/attempt_01/decision.json": {
+          "native_member": "run/attempt_01/decision.json",
+          "sha256": "9e73b3d06348e174645ee74f8f631b9059b951e764080be816584ce4c007571e"
+        },
+        "run/attempt_01/reply.txt": {
+          "native_member": "run/attempt_01/reply.txt",
+          "sha256": "fd89ed616d543b44a8255388bd9a7d7a0c60863d3b57ac53c08bfb413e360878"
+        },
+        "run/attempt_01/request.json": {
+          "native_member": "run/attempt_01/request.json",
+          "sha256": "d94681ddfe1f28116744abae8ae8cc1df6971a56660a5a0d63a51380cb63cc94"
+        },
+        "run/baseline/observations.json": {
+          "native_member": "run/baseline/observations.json",
+          "sha256": "33bb2814be6440da8644ea464f48cd7bdb521b04c3ffc6c00b7b68f9d8968ffc"
+        },
+        "run/build.json": {
+          "native_member": "run/build.json",
+          "sha256": "9aab2d5dffec6efd283e3345daac1ded52f3c4d41557f8f4f65c045879d779e4"
+        },
+        "run/receiver_contract.json": {
+          "native_member": "run/receiver_contract.json",
+          "sha256": "9ad0803efc8aca6acc87e2a582814d650ef7a8a637deb72cf3decef3e5ff2670"
+        },
+        "run/semantic_observations_01/dial.py.txt": {
+          "native_member": "run/semantic_observations_01/dial.py",
+          "sha256": "663be2017c373c6d09c7c8618e64124bee47bac1247ed2391d8bb6e2523b1d4d"
+        },
+        "run/semantic_observations_01/observations.json": {
+          "native_member": "run/semantic_observations_01/observations.json",
+          "sha256": "f4c7b169c20fd3203aaae6e3f8a98914ec899a6be66a5e94adb6a0932f51f27b"
+        },
+        "run/semantic_observations_01/repair_guidance.json": {
+          "native_member": "run/semantic_observations_01/repair_guidance.json",
+          "sha256": "f7698bbba9b95ca301f3a3df69ea6d4fc6133f9f3d9712391c6107a6b5eb0bc3"
+        },
+        "run/semantic_observations_01/semantic_remaining.json": {
+          "native_member": "run/semantic_observations_01/semantic_remaining.json",
+          "sha256": "437963443420d82233309bbf6fe9a599416a73ac3135a61e277a65812bff2752"
+        },
+        "run/semantic_observations_01/specification_complexity.json": {
+          "native_member": "run/semantic_observations_01/specification_complexity.json",
+          "sha256": "c81ca8a62f3118e412d03fc71c763a1135f30ddd3c462779185d3dc3350a25af"
+        },
+        "run/semantic_observations_02/dial.py.txt": {
+          "native_member": "run/semantic_observations_02/dial.py",
+          "sha256": "f86fd2449fe0cf32437b9b7486b20785fe1c3aac8c2c06d365e25fd96839a7fd"
+        },
+        "run/semantic_observations_02/observations.json": {
+          "native_member": "run/semantic_observations_02/observations.json",
+          "sha256": "41f45731ef6766322c3dc0bb531e867756a9381c7f5eac1fad4aa7af90f65b36"
+        },
+        "run/semantic_observations_02/specification_complexity.json": {
+          "native_member": "run/semantic_observations_02/specification_complexity.json",
+          "sha256": "484e0c64a84b9fc8f29b62c6b1b49c9e86a2c371f3629738d63b9224b815b7d6"
+        },
+        "run/semantic_question_01.json": {
+          "native_member": "run/semantic_question_01.json",
+          "sha256": "59213e5ebaa867cf75eee8d069593f84b134be22c9d24a87265ffdd19cf9c3e6"
+        },
+        "run/semantic_question_02.json": {
+          "native_member": "run/semantic_question_02.json",
+          "sha256": "b8dda681dcba5898719d3eb5639e944a9b6a760390f1991640c83f92f6f8c184"
+        },
+        "run/semantic_question_03.json": {
+          "native_member": "run/semantic_question_03.json",
+          "sha256": "dfd0b63168e7e35ab574552c514f2da5b145d1b3d9e80da07f61d866956903b9"
+        },
+        "run/semantic_synthesis.json": {
+          "native_member": "run/semantic_synthesis.json",
+          "sha256": "98ae255cd242567aa51535754fe03fb7eb71039639c4cb87c0e5123a84443d18"
+        }
+      },
+      "starter_sha256": "663be2017c373c6d09c7c8618e64124bee47bac1247ed2391d8bb6e2523b1d4d",
+      "first_expected": 1,
+      "first_observed": {
+        "return": 0
+      },
+      "compiled_phases": 0,
+      "independent_grade_fields": [
+        "counts",
+        "histories",
+        "observation"
+      ]
+    }
+  },
+  "identical_actual_reply_sha256": "fd89ed616d543b44a8255388bd9a7d7a0c60863d3b57ac53c08bfb413e360878"
+}

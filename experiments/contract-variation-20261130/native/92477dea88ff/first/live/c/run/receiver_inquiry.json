@@ -1,0 +1,35 @@
+{
+ "plan_code": "receiver_inquiry:missing_premise",
+ "checks": [],
+ "source_sha256": "7d6b7418915021c012c16b1e355fc1aa7a2bbd46aa49848ba288c6e96af4617a",
+ "history_count": {
+  "before": 1,
+  "after": 1
+ },
+ "passed_ids": {
+  "before": [
+   "history:0:0",
+   "history:0:1",
+   "history:0:2",
+   "history:0:3"
+  ],
+  "after": [
+   "history:0:0",
+   "history:0:1",
+   "history:0:2",
+   "history:0:3"
+  ]
+ },
+ "semantics_basis": {
+  "prior": "fd789be266445aa859be93d92526b33cb271fafeb5af24467aa38efefaf7d2fe",
+  "new": "fd789be266445aa859be93d92526b33cb271fafeb5af24467aa38efefaf7d2fe"
+ },
+ "standings": [],
+ "contradicted": [],
+ "status": "abstained",
+ "next_action": "deliver",
+ "behavior_basis": {
+  "prior": "157094a657767875f2e59c22c8f3d8b6607aa0dd894c0fccc5c7ad646789f23f",
+  "active": "157094a657767875f2e59c22c8f3d8b6607aa0dd894c0fccc5c7ad646789f23f"
+ }
+}

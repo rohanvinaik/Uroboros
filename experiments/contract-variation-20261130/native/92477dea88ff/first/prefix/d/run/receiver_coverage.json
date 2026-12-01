@@ -1,0 +1,722 @@
+{
+ "code": "receiver_coverage:ready",
+ "scope": "finite_public_receiver_specifications",
+ "obligations": [
+  {
+   "id": "literal:529087a13e6fcdf5948b98945db3cf51557fb3122985c9954940a2bfff9b50ae",
+   "kind": "literal_history",
+   "authority": "checked_history_specification",
+   "method": "offset",
+   "expect": {
+    "return": 2
+   },
+   "source": [
+    {
+     "line": 7,
+     "text": "offset() returns 2"
+    }
+   ],
+   "witnesses": [
+    {
+     "history": 0,
+     "step": 0
+    }
+   ],
+   "standing": "represented",
+   "prefix": "529087a13e6fcdf5948b98945db3cf51557fb3122985c9954940a2bfff9b50ae"
+  },
+  {
+   "id": "literal:8c4555826c4b8a8120bebc8c6cd23b845d2b31ff78b3fd2d7314f5d3ee3c8d6e",
+   "kind": "literal_history",
+   "authority": "checked_history_specification",
+   "method": "set_offset",
+   "expect": {
+    "return": null
+   },
+   "source": [
+    {
+     "line": 8,
+     "text": "set_offset(7) returns None"
+    }
+   ],
+   "witnesses": [
+    {
+     "history": 0,
+     "step": 1
+    }
+   ],
+   "standing": "represented",
+   "prefix": "8c4555826c4b8a8120bebc8c6cd23b845d2b31ff78b3fd2d7314f5d3ee3c8d6e"
+  },
+  {
+   "id": "literal:d7d497a570eb75a136c00ba67ad93269d2abb3f258b7ff2a48437601cfe66cd4",
+   "kind": "literal_history",
+   "authority": "checked_history_specification",
+   "method": "offset",
+   "expect": {
+    "return": 7
+   },
+   "source": [
+    {
+     "line": 9,
+     "text": "offset() returns 7"
+    }
+   ],
+   "witnesses": [
+    {
+     "history": 0,
+     "step": 2
+    }
+   ],
+   "standing": "represented",
+   "prefix": "d7d497a570eb75a136c00ba67ad93269d2abb3f258b7ff2a48437601cfe66cd4"
+  }
+ ],
+ "limits": [
+  {
+   "code": "receiver_coverage:unrepresented_behavior",
+   "standing": "open"
+  }
+ ],
+ "basis": "6d9ed9821984516e9f042b8dd508e1d6a3fd1a362c14111dd9dc82952371017a",
+ "prepared": {
+  "code": "receiver_semantic:ready",
+  "seated": {
+   "code": "semantic_seat:ready",
+   "validated": {
+    "code": "semantic_contract:ready",
+    "contract": {
+     "format": "semantic.contract/1",
+     "id": "ordinary_public_histories",
+     "roles": {
+      "event": {
+       "sort": "public_prefix",
+       "domain": [
+        "529087a13e6fcdf5948b98945db3cf51557fb3122985c9954940a2bfff9b50ae",
+        "8c4555826c4b8a8120bebc8c6cd23b845d2b31ff78b3fd2d7314f5d3ee3c8d6e",
+        "d7d497a570eb75a136c00ba67ad93269d2abb3f258b7ff2a48437601cfe66cd4"
+       ]
+      },
+      "result_int": {
+       "sort": "int",
+       "domain": [
+        2,
+        7
+       ]
+      },
+      "result_null": {
+       "sort": "null",
+       "domain": [
+        null
+       ]
+      }
+     },
+     "definitions": {},
+     "obligations": [
+      {
+       "id": "outcome:529087a13e6fcdf5948b98945db3cf51557fb3122985c9954940a2bfff9b50ae",
+       "predicate": {
+        "op": "implies",
+        "args": [
+         {
+          "op": "eq",
+          "args": [
+           {
+            "ref": "event"
+           },
+           {
+            "literal": "529087a13e6fcdf5948b98945db3cf51557fb3122985c9954940a2bfff9b50ae"
+           }
+          ]
+         },
+         {
+          "op": "eq",
+          "args": [
+           {
+            "ref": "result_int"
+           },
+           {
+            "literal": 2
+           }
+          ]
+         }
+        ]
+       },
+       "source": "[{\"line\":7,\"text\":\"offset() returns 2\"}]"
+      },
+      {
+       "id": "outcome:8c4555826c4b8a8120bebc8c6cd23b845d2b31ff78b3fd2d7314f5d3ee3c8d6e",
+       "predicate": {
+        "op": "implies",
+        "args": [
+         {
+          "op": "eq",
+          "args": [
+           {
+            "ref": "event"
+           },
+           {
+            "literal": "8c4555826c4b8a8120bebc8c6cd23b845d2b31ff78b3fd2d7314f5d3ee3c8d6e"
+           }
+          ]
+         },
+         {
+          "op": "eq",
+          "args": [
+           {
+            "ref": "result_null"
+           },
+           {
+            "literal": null
+           }
+          ]
+         }
+        ]
+       },
+       "source": "[{\"line\":8,\"text\":\"set_offset(7) returns None\"}]"
+      },
+      {
+       "id": "outcome:d7d497a570eb75a136c00ba67ad93269d2abb3f258b7ff2a48437601cfe66cd4",
+       "predicate": {
+        "op": "implies",
+        "args": [
+         {
+          "op": "eq",
+          "args": [
+           {
+            "ref": "event"
+           },
+           {
+            "literal": "d7d497a570eb75a136c00ba67ad93269d2abb3f258b7ff2a48437601cfe66cd4"
+           }
+          ]
+         },
+         {
+          "op": "eq",
+          "args": [
+           {
+            "ref": "result_int"
+           },
+           {
+            "literal": 7
+           }
+          ]
+         }
+        ]
+       },
+       "source": "[{\"line\":9,\"text\":\"offset() returns 7\"}]"
+      }
+     ]
+    },
+    "basis": "471f6f864fd0d64fc950352ffbf82c56dfc8e0b5abe59f934108a0ff0218789e",
+    "meaning": "bdbd024f40e7c8668b5ec65fca4b206c9fecafa989afa1fb6d16858ef5c8285d"
+   },
+   "basis": "8f9e445a038e8191ff8787d17c0d633d3fec856cef302f3370554e2e84a1be3f",
+   "authority": {
+    "kind": "authored",
+    "source": "checked_receiver_histories:6d9ed9821984516e9f042b8dd508e1d6a3fd1a362c14111dd9dc82952371017a"
+   },
+   "declarations": {
+    "__init__": "def __init__(self):",
+    "set_offset": "def set_offset(self, offset: int) -> None:",
+    "offset": "def offset(self) -> int:"
+   },
+   "probes": [
+    {
+     "id": "literal:529087a13e6fcdf5948b98945db3cf51557fb3122985c9954940a2bfff9b50ae",
+     "mode": "receiver",
+     "bind": {
+      "event": "529087a13e6fcdf5948b98945db3cf51557fb3122985c9954940a2bfff9b50ae",
+      "result_null": null
+     },
+     "output": "result_int",
+     "execution": {
+      "history": {
+       "steps": [
+        {
+         "method": "offset",
+         "args": [],
+         "kwargs": {},
+         "expect": {
+          "return": 2
+         }
+        }
+       ]
+      },
+      "point": 0
+     }
+    },
+    {
+     "id": "literal:8c4555826c4b8a8120bebc8c6cd23b845d2b31ff78b3fd2d7314f5d3ee3c8d6e",
+     "mode": "receiver",
+     "bind": {
+      "event": "8c4555826c4b8a8120bebc8c6cd23b845d2b31ff78b3fd2d7314f5d3ee3c8d6e",
+      "result_int": 2
+     },
+     "output": "result_null",
+     "execution": {
+      "history": {
+       "steps": [
+        {
+         "method": "offset",
+         "args": [],
+         "kwargs": {},
+         "expect": {
+          "return": 2
+         }
+        },
+        {
+         "method": "set_offset",
+         "args": [
+          7
+         ],
+         "kwargs": {},
+         "expect": {
+          "return": null
+         }
+        }
+       ]
+      },
+      "point": 1
+     }
+    },
+    {
+     "id": "literal:d7d497a570eb75a136c00ba67ad93269d2abb3f258b7ff2a48437601cfe66cd4",
+     "mode": "receiver",
+     "bind": {
+      "event": "d7d497a570eb75a136c00ba67ad93269d2abb3f258b7ff2a48437601cfe66cd4",
+      "result_null": null
+     },
+     "output": "result_int",
+     "execution": {
+      "history": {
+       "steps": [
+        {
+         "method": "offset",
+         "args": [],
+         "kwargs": {},
+         "expect": {
+          "return": 2
+         }
+        },
+        {
+         "method": "set_offset",
+         "args": [
+          7
+         ],
+         "kwargs": {},
+         "expect": {
+          "return": null
+         }
+        },
+        {
+         "method": "offset",
+         "args": [],
+         "kwargs": {},
+         "expect": {
+          "return": 7
+         }
+        }
+       ]
+      },
+      "point": 2
+     }
+    }
+   ],
+   "policy": {
+    "format": "semantic.policy/1",
+    "sites": [
+     {
+      "id": "other_event:outcome:529087a13e6fcdf5948b98945db3cf51557fb3122985c9954940a2bfff9b50ae",
+      "operator": "replace_relation",
+      "owner": "obligation",
+      "name": "outcome:529087a13e6fcdf5948b98945db3cf51557fb3122985c9954940a2bfff9b50ae",
+      "path": [
+       "args",
+       1
+      ],
+      "alternatives": [
+       {
+        "op": "eq",
+        "args": [
+         {
+          "ref": "result_int"
+         },
+         {
+          "literal": 7
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "id": "other_event:outcome:d7d497a570eb75a136c00ba67ad93269d2abb3f258b7ff2a48437601cfe66cd4",
+      "operator": "replace_relation",
+      "owner": "obligation",
+      "name": "outcome:d7d497a570eb75a136c00ba67ad93269d2abb3f258b7ff2a48437601cfe66cd4",
+      "path": [
+       "args",
+       1
+      ],
+      "alternatives": [
+       {
+        "op": "eq",
+        "args": [
+         {
+          "ref": "result_int"
+         },
+         {
+          "literal": 2
+         }
+        ]
+       }
+      ]
+     }
+    ]
+   }
+  },
+  "family": {
+   "code": "semantic_variants:ready",
+   "basis": "471f6f864fd0d64fc950352ffbf82c56dfc8e0b5abe59f934108a0ff0218789e",
+   "variants": [
+    {
+     "id": "8d0f09aea5c7659164c0c4f12d2a6e04c4486c61b4663562185136739d2e354e",
+     "site": "other_event:outcome:529087a13e6fcdf5948b98945db3cf51557fb3122985c9954940a2bfff9b50ae",
+     "operator": "replace_relation",
+     "operator_version": 1,
+     "change": {
+      "owner": "obligation",
+      "name": "outcome:529087a13e6fcdf5948b98945db3cf51557fb3122985c9954940a2bfff9b50ae",
+      "path": [
+       "args",
+       1
+      ],
+      "before": {
+       "op": "eq",
+       "args": [
+        {
+         "ref": "result_int"
+        },
+        {
+         "literal": 2
+        }
+       ]
+      },
+      "after": {
+       "op": "eq",
+       "args": [
+        {
+         "ref": "result_int"
+        },
+        {
+         "literal": 7
+        }
+       ]
+      }
+     },
+     "separator": {
+      "kind": "output_membership",
+      "binding": "same_probe"
+     },
+     "contract": {
+      "code": "semantic_contract:ready",
+      "contract": {
+       "format": "semantic.contract/1",
+       "id": "ordinary_public_histories",
+       "roles": {
+        "event": {
+         "sort": "public_prefix",
+         "domain": [
+          "529087a13e6fcdf5948b98945db3cf51557fb3122985c9954940a2bfff9b50ae",
+          "8c4555826c4b8a8120bebc8c6cd23b845d2b31ff78b3fd2d7314f5d3ee3c8d6e",
+          "d7d497a570eb75a136c00ba67ad93269d2abb3f258b7ff2a48437601cfe66cd4"
+         ]
+        },
+        "result_int": {
+         "sort": "int",
+         "domain": [
+          2,
+          7
+         ]
+        },
+        "result_null": {
+         "sort": "null",
+         "domain": [
+          null
+         ]
+        }
+       },
+       "definitions": {},
+       "obligations": [
+        {
+         "id": "outcome:529087a13e6fcdf5948b98945db3cf51557fb3122985c9954940a2bfff9b50ae",
+         "predicate": {
+          "op": "implies",
+          "args": [
+           {
+            "op": "eq",
+            "args": [
+             {
+              "ref": "event"
+             },
+             {
+              "literal": "529087a13e6fcdf5948b98945db3cf51557fb3122985c9954940a2bfff9b50ae"
+             }
+            ]
+           },
+           {
+            "op": "eq",
+            "args": [
+             {
+              "ref": "result_int"
+             },
+             {
+              "literal": 7
+             }
+            ]
+           }
+          ]
+         },
+         "source": "[{\"line\":7,\"text\":\"offset() returns 2\"}]"
+        },
+        {
+         "id": "outcome:8c4555826c4b8a8120bebc8c6cd23b845d2b31ff78b3fd2d7314f5d3ee3c8d6e",
+         "predicate": {
+          "op": "implies",
+          "args": [
+           {
+            "op": "eq",
+            "args": [
+             {
+              "ref": "event"
+             },
+             {
+              "literal": "8c4555826c4b8a8120bebc8c6cd23b845d2b31ff78b3fd2d7314f5d3ee3c8d6e"
+             }
+            ]
+           },
+           {
+            "op": "eq",
+            "args": [
+             {
+              "ref": "result_null"
+             },
+             {
+              "literal": null
+             }
+            ]
+           }
+          ]
+         },
+         "source": "[{\"line\":8,\"text\":\"set_offset(7) returns None\"}]"
+        },
+        {
+         "id": "outcome:d7d497a570eb75a136c00ba67ad93269d2abb3f258b7ff2a48437601cfe66cd4",
+         "predicate": {
+          "op": "implies",
+          "args": [
+           {
+            "op": "eq",
+            "args": [
+             {
+              "ref": "event"
+             },
+             {
+              "literal": "d7d497a570eb75a136c00ba67ad93269d2abb3f258b7ff2a48437601cfe66cd4"
+             }
+            ]
+           },
+           {
+            "op": "eq",
+            "args": [
+             {
+              "ref": "result_int"
+             },
+             {
+              "literal": 7
+             }
+            ]
+           }
+          ]
+         },
+         "source": "[{\"line\":9,\"text\":\"offset() returns 7\"}]"
+        }
+       ]
+      },
+      "basis": "f28f0c32ff5456e095d8aa33912e824b0752ac600fff04bdfa97cc0c7e1d6ced",
+      "meaning": "7be2d7f6f7aa22199ddae347966000613f7e9d19a4db410d624516bc252069e3"
+     }
+    },
+    {
+     "id": "46ee97bb6a0cff88bbce98a6e15bf2d6a98d6288ffc87e3f2d0270eefdd7d0b5",
+     "site": "other_event:outcome:d7d497a570eb75a136c00ba67ad93269d2abb3f258b7ff2a48437601cfe66cd4",
+     "operator": "replace_relation",
+     "operator_version": 1,
+     "change": {
+      "owner": "obligation",
+      "name": "outcome:d7d497a570eb75a136c00ba67ad93269d2abb3f258b7ff2a48437601cfe66cd4",
+      "path": [
+       "args",
+       1
+      ],
+      "before": {
+       "op": "eq",
+       "args": [
+        {
+         "ref": "result_int"
+        },
+        {
+         "literal": 7
+        }
+       ]
+      },
+      "after": {
+       "op": "eq",
+       "args": [
+        {
+         "ref": "result_int"
+        },
+        {
+         "literal": 2
+        }
+       ]
+      }
+     },
+     "separator": {
+      "kind": "output_membership",
+      "binding": "same_probe"
+     },
+     "contract": {
+      "code": "semantic_contract:ready",
+      "contract": {
+       "format": "semantic.contract/1",
+       "id": "ordinary_public_histories",
+       "roles": {
+        "event": {
+         "sort": "public_prefix",
+         "domain": [
+          "529087a13e6fcdf5948b98945db3cf51557fb3122985c9954940a2bfff9b50ae",
+          "8c4555826c4b8a8120bebc8c6cd23b845d2b31ff78b3fd2d7314f5d3ee3c8d6e",
+          "d7d497a570eb75a136c00ba67ad93269d2abb3f258b7ff2a48437601cfe66cd4"
+         ]
+        },
+        "result_int": {
+         "sort": "int",
+         "domain": [
+          2,
+          7
+         ]
+        },
+        "result_null": {
+         "sort": "null",
+         "domain": [
+          null
+         ]
+        }
+       },
+       "definitions": {},
+       "obligations": [
+        {
+         "id": "outcome:529087a13e6fcdf5948b98945db3cf51557fb3122985c9954940a2bfff9b50ae",
+         "predicate": {
+          "op": "implies",
+          "args": [
+           {
+            "op": "eq",
+            "args": [
+             {
+              "ref": "event"
+             },
+             {
+              "literal": "529087a13e6fcdf5948b98945db3cf51557fb3122985c9954940a2bfff9b50ae"
+             }
+            ]
+           },
+           {
+            "op": "eq",
+            "args": [
+             {
+              "ref": "result_int"
+             },
+             {
+              "literal": 2
+             }
+            ]
+           }
+          ]
+         },
+         "source": "[{\"line\":7,\"text\":\"offset() returns 2\"}]"
+        },
+        {
+         "id": "outcome:8c4555826c4b8a8120bebc8c6cd23b845d2b31ff78b3fd2d7314f5d3ee3c8d6e",
+         "predicate": {
+          "op": "implies",
+          "args": [
+           {
+            "op": "eq",
+            "args": [
+             {
+              "ref": "event"
+             },
+             {
+              "literal": "8c4555826c4b8a8120bebc8c6cd23b845d2b31ff78b3fd2d7314f5d3ee3c8d6e"
+             }
+            ]
+           },
+           {
+            "op": "eq",
+            "args": [
+             {
+              "ref": "result_null"
+             },
+             {
+              "literal": null
+             }
+            ]
+           }
+          ]
+         },
+         "source": "[{\"line\":8,\"text\":\"set_offset(7) returns None\"}]"
+        },
+        {
+         "id": "outcome:d7d497a570eb75a136c00ba67ad93269d2abb3f258b7ff2a48437601cfe66cd4",
+         "predicate": {
+          "op": "implies",
+          "args": [
+           {
+            "op": "eq",
+            "args": [
+             {
+              "ref": "event"
+             },
+             {
+              "literal": "d7d497a570eb75a136c00ba67ad93269d2abb3f258b7ff2a48437601cfe66cd4"
+             }
+            ]
+           },
+           {
+            "op": "eq",
+            "args": [
+             {
+              "ref": "result_int"
+             },
+             {
+              "literal": 2
+             }
+            ]
+           }
+          ]
+         },
+         "source": "[{\"line\":9,\"text\":\"offset() returns 7\"}]"
+        }
+       ]
+      },
+      "basis": "23c82892e0adf199e074e0c87d7ce24b134476c6f8eee299bd0732d637bfc97c",
+      "meaning": "204490d857ae949050c38cbf5b59476a4aa2ba381ccbff458bc96f435bfecbb3"
+     }
+    }
+   ],
+   "residuals": []
+  }
+ }
+}

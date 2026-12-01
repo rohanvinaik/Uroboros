@@ -1,0 +1,132 @@
+{
+  "mode": "live",
+  "cell": "e",
+  "revision": "6c693f00cb2c1f15a2cab579efb1f93006b4be65",
+  "record_sha256": "6c5db1aa0d1773e9a113a2a811a5e714f0cac4c07060d75c72455a72859878b9",
+  "elapsed_s": 12.28,
+  "exit_code": 1,
+  "outcome": "refused",
+  "residuals": [
+    {
+      "code": "receiver_roles:intake_open",
+      "detail": {
+        "decision": "open",
+        "reason": "The requirement text for R2 states a general property of offsets ('Offsets are integers') and mentions that a boundary specifies validity, but it does not explicitly describe a specific public operation (like 'set_offset' or 'offset') with its input parameters, return values, or side effects. While R4 describes the behavior of `set_offset`, the core requirement R2 itself is a declarative statement about data types and boundaries rather than a functional requirement for an operation. Therefore, based on the instruction to choose context for background without a clear requirement, this should be marked as open."
+      }
+    }
+  ],
+  "attempts": 1,
+  "compiled_opening": null,
+  "compiled_repairs": null,
+  "costs": {
+    "writer_request_count": 1,
+    "writer_observed_reply_count": 1,
+    "writer_calls_measured": 1,
+    "writer_prompt_tokens_observed": 1444,
+    "writer_output_tokens_observed": 71,
+    "build_call_records": 0
+  },
+  "wire": [
+    {
+      "path": "attempt_01/request.json",
+      "sha256": "bef53ac667354e681a71023ae944c87ed7707e1de1ea038afe44be60af757415",
+      "schema_properties": [
+        "bodies",
+        "imports",
+        "helpers"
+      ],
+      "bodies": [
+        "__init__",
+        "set_offset",
+        "offset"
+      ]
+    }
+  ],
+  "grade": {
+    "standing": "no_checked_delivery"
+  },
+  "raw_bundle_local_locator": "experiments/.sealed-contract-variation-20261130.60j2XoJF/measurements/6c693f00cb2c/live/e-20261130181635298052/bundle",
+  "evidence_members": {
+    "invocation.json": {
+      "native_member": "invocation.json",
+      "bytes": 9732,
+      "sha256": "ccddb48ccc5f2ec964160a1114c3da971d6c8ba5e56f93113b19effcc5699725"
+    },
+    "run/attempt_01/budget.json": {
+      "native_member": "run/attempt_01/budget.json",
+      "bytes": 11108,
+      "sha256": "9b155ec89cafcdf0bb50d89a266e8d14517810707c76b6bb55b51ca3253336dc"
+    },
+    "run/attempt_01/candidate/bell.py.txt": {
+      "native_member": "run/attempt_01/candidate/bell.py",
+      "bytes": 298,
+      "sha256": "c95f4b082b4d05e351d1020fa29d2a096f90a57505b1c4c48090de842ef26e6f"
+    },
+    "run/attempt_01/candidate/observations.json": {
+      "native_member": "run/attempt_01/candidate/observations.json",
+      "bytes": 4659,
+      "sha256": "27d68414b55ec66fd69699bb1caa82a8516aba8bd13021e45af5880b706fc099"
+    },
+    "run/attempt_01/decision.json": {
+      "native_member": "run/attempt_01/decision.json",
+      "bytes": 68359,
+      "sha256": "bc004ed2fc7c770430b443fef8942c528caac994653c70d3ea58fcffbffc44d6"
+    },
+    "run/attempt_01/request.json": {
+      "native_member": "run/attempt_01/request.json",
+      "bytes": 12989,
+      "sha256": "bef53ac667354e681a71023ae944c87ed7707e1de1ea038afe44be60af757415"
+    },
+    "run/baseline/observations.json": {
+      "native_member": "run/baseline/observations.json",
+      "bytes": 4108,
+      "sha256": "ddbae53b3dedcfec80936e89d5ce21db926ea5b91fdddacf06c8e05f125bc16e"
+    },
+    "run/build.json": {
+      "native_member": "run/build.json",
+      "bytes": 78424,
+      "sha256": "2c84a870e6d3b09aefa60ed9e5fa4f4fd87d91273d456fc97d18e583a3adb971"
+    },
+    "run/receiver_contract.json": {
+      "native_member": "run/receiver_contract.json",
+      "bytes": 2403,
+      "sha256": "8e5234fc9625ab7de6478c20c993c6f63d60be649751d87ce538a202c3e40768"
+    },
+    "run/receiver_coverage.json": {
+      "native_member": "run/receiver_coverage.json",
+      "bytes": 16950,
+      "sha256": "09ec8ac9cd654a029d84aec56cd247f337aefe530cbe6506182a31cbc1425454"
+    },
+    "run/receiver_coverage_checked.json": {
+      "native_member": "run/receiver_coverage_checked.json",
+      "bytes": 751,
+      "sha256": "dc7f4ce17cc9da358f07eb489359448d4fd633911ec03e73290d662329b66363"
+    },
+    "run/receiver_inquiry.json": {
+      "native_member": "run/receiver_inquiry.json",
+      "bytes": 823,
+      "sha256": "12f170fd4427c94c7d1db01f3eb729a73c172d4c1b649fd480a9aae684e5272e"
+    },
+    "run/receiver_norms.json": {
+      "native_member": "run/receiver_norms.json",
+      "bytes": 1128,
+      "sha256": "6ba8ffd66100b78a26afbac04ab20e7515756892b59620128312ca8cc1016dc1"
+    },
+    "run/receiver_roles.json": {
+      "native_member": "run/receiver_roles.json",
+      "bytes": 56014,
+      "sha256": "735d5068f49f25ea0e9bd6cbcdad538dbe9ade3607062bcbd5bc5bd77eab5b28"
+    },
+    "run/receiver_semantic.json": {
+      "native_member": "run/receiver_semantic.json",
+      "bytes": 14503,
+      "sha256": "e43e78bda838fa977669ef6ae1d9f4ba705ad072a3e5b20ad1cd9f484e15b031"
+    },
+    "run/semantic_baseline.json": {
+      "native_member": "run/semantic_baseline.json",
+      "bytes": 33819,
+      "sha256": "d9a9b9ca1c0ec19e61226abd7f50609d35e1d796589ecaafb7a8e85b08270124"
+    }
+  },
+  "native_artifact_count": 35
+}

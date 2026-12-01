@@ -1,0 +1,221 @@
+{
+  "mode": "live",
+  "cell": "d",
+  "revision": "6c693f00cb2c1f15a2cab579efb1f93006b4be65",
+  "record_sha256": "67571efc9da7b8a62e788803df5e7167a6973923f381a37628ae3e4bb37bc2df",
+  "elapsed_s": 23.87,
+  "exit_code": 1,
+  "outcome": "refused",
+  "residuals": [
+    {
+      "code": "receiver_roles:intake_open",
+      "detail": {
+        "decision": "open",
+        "reason": "The requirement R2 states a general property of offsets ('Offsets are integers') and mentions that a boundary specifies validity, but it does not explicitly describe a specific public operation (like 'set' or 'get') with its input/output behavior. While R4 describes the `set_offset` method in detail, R2 itself is a background constraint defining the data type and existence of a boundary, rather than a direct requirement for a specific named operation's behavior."
+      }
+    }
+  ],
+  "attempts": 4,
+  "compiled_opening": null,
+  "compiled_repairs": null,
+  "costs": {
+    "writer_request_count": 4,
+    "writer_observed_reply_count": 4,
+    "writer_calls_measured": 4,
+    "writer_prompt_tokens_observed": 6627,
+    "writer_output_tokens_observed": 249,
+    "build_call_records": 0
+  },
+  "wire": [
+    {
+      "path": "attempt_01/request.json",
+      "sha256": "45be21150dd34d1b3cd582f195b0524fb97aaf979660dd163a2f60931c058210",
+      "schema_properties": [
+        "bodies",
+        "imports",
+        "helpers"
+      ],
+      "bodies": [
+        "__init__",
+        "set_offset",
+        "offset"
+      ]
+    },
+    {
+      "path": "attempt_02/request.json",
+      "sha256": "46dd6f663d4765b78fb09d5dbf8c398a2749789fc4fe0ab2b8877832d525c6a3",
+      "schema_properties": [
+        "bodies",
+        "imports"
+      ],
+      "bodies": [
+        "offset"
+      ]
+    },
+    {
+      "path": "attempt_03/request.json",
+      "sha256": "5e990ff75e88b4bd73373d6e6d8ea9f0d81d58f60b5ee8761f2d1046c11d8a90",
+      "schema_properties": [
+        "bodies",
+        "imports",
+        "helpers"
+      ],
+      "bodies": [
+        "__init__",
+        "set_offset",
+        "offset"
+      ]
+    },
+    {
+      "path": "attempt_04/request.json",
+      "sha256": "b4f478caa3ca2d9b463c17aa684ca82dd93942a5e178e2c15ce1c51441a23534",
+      "schema_properties": [
+        "bodies",
+        "imports",
+        "helpers"
+      ],
+      "bodies": [
+        "__init__",
+        "set_offset",
+        "offset"
+      ]
+    }
+  ],
+  "grade": {
+    "standing": "no_checked_delivery"
+  },
+  "raw_bundle_local_locator": "experiments/.sealed-contract-variation-20261130.60j2XoJF/measurements/6c693f00cb2c/live/d-20261130181610864317/bundle",
+  "evidence_members": {
+    "invocation.json": {
+      "native_member": "invocation.json",
+      "bytes": 9732,
+      "sha256": "796724fe929b617ec2953f2cc4d255ff34378bbca62eb5c5ff0d52a260726ca2"
+    },
+    "run/attempt_01/budget.json": {
+      "native_member": "run/attempt_01/budget.json",
+      "bytes": 11108,
+      "sha256": "330b4ca828c7e87dd240de5e16dd08c4095727894baa734fa3ba64fea4daaf6f"
+    },
+    "run/attempt_01/candidate/bell.py.txt": {
+      "native_member": "run/attempt_01/candidate/bell.py",
+      "bytes": 261,
+      "sha256": "2cf334886de216a622a71bde92fbdd39bf5a731c76be8bb54dbfeeb67f63c2db"
+    },
+    "run/attempt_01/candidate/observations.json": {
+      "native_member": "run/attempt_01/candidate/observations.json",
+      "bytes": 4734,
+      "sha256": "ccb990b1ca9e7734585a78aaed924b33fcef1bdffab657b14c726777be378d2b"
+    },
+    "run/attempt_01/decision.json": {
+      "native_member": "run/attempt_01/decision.json",
+      "bytes": 66913,
+      "sha256": "f29db96b9142b2d8de723567129ca1da502d3c1736df1e905380e3e995859136"
+    },
+    "run/attempt_01/request.json": {
+      "native_member": "run/attempt_01/request.json",
+      "bytes": 13001,
+      "sha256": "45be21150dd34d1b3cd582f195b0524fb97aaf979660dd163a2f60931c058210"
+    },
+    "run/attempt_02/budget.json": {
+      "native_member": "run/attempt_02/budget.json",
+      "bytes": 10311,
+      "sha256": "7757c7efa4858c40ed71844c979ea0d909ddbceaf42913ef89783147a68f948a"
+    },
+    "run/attempt_02/candidate/bell.py.txt": {
+      "native_member": "run/attempt_02/candidate/bell.py",
+      "bytes": 184,
+      "sha256": "f86a8424c91393438f3e491007ea9012753a4fa57a9610dcf0218be9dd5ef000"
+    },
+    "run/attempt_02/candidate/observations.json": {
+      "native_member": "run/attempt_02/candidate/observations.json",
+      "bytes": 4098,
+      "sha256": "0528369bdc847452418cd36b68bbd42f57ef63dfe726e5e08309c9de1e749d93"
+    },
+    "run/attempt_02/decision.json": {
+      "native_member": "run/attempt_02/decision.json",
+      "bytes": 68270,
+      "sha256": "e4c3f2536c49ae842eb7e23960006d7a34896592ceefe6399a9697296c4b0da2"
+    },
+    "run/attempt_02/request.json": {
+      "native_member": "run/attempt_02/request.json",
+      "bytes": 12576,
+      "sha256": "46dd6f663d4765b78fb09d5dbf8c398a2749789fc4fe0ab2b8877832d525c6a3"
+    },
+    "run/attempt_04/budget.json": {
+      "native_member": "run/attempt_04/budget.json",
+      "bytes": 11111,
+      "sha256": "b1e348606c12da702e062cb8c95d5d72d21c3f9392051122de9c2c54f9c778e9"
+    },
+    "run/attempt_04/candidate/bell.py.txt": {
+      "native_member": "run/attempt_04/candidate/bell.py",
+      "bytes": 297,
+      "sha256": "4001754cbe3808bed067c2fab7b71a1f96f0748a2192db750670eecfa1093425"
+    },
+    "run/attempt_04/candidate/observations.json": {
+      "native_member": "run/attempt_04/candidate/observations.json",
+      "bytes": 4659,
+      "sha256": "34e27028a7e79c9e7aa3dc9a4ef8cf7d8524ca89b65f5651e4e59e8fc9520f97"
+    },
+    "run/attempt_04/decision.json": {
+      "native_member": "run/attempt_04/decision.json",
+      "bytes": 75309,
+      "sha256": "2e5edefd6dbae9fc5513f057936fb1314860a2fa017acfad829f9ff8a17cf79b"
+    },
+    "run/attempt_04/request.json": {
+      "native_member": "run/attempt_04/request.json",
+      "bytes": 14536,
+      "sha256": "b4f478caa3ca2d9b463c17aa684ca82dd93942a5e178e2c15ce1c51441a23534"
+    },
+    "run/baseline/observations.json": {
+      "native_member": "run/baseline/observations.json",
+      "bytes": 4108,
+      "sha256": "c21a402a5a6ac78081ac4f2a9cb76b0a37f26b550b4ca60d4204fe5b6f1fdb4a"
+    },
+    "run/build.json": {
+      "native_member": "run/build.json",
+      "bytes": 244075,
+      "sha256": "5fef58e9899fb30ca1fc7f2f291adc526bef9e000d68b8b9513ec2b582905a7a"
+    },
+    "run/receiver_contract.json": {
+      "native_member": "run/receiver_contract.json",
+      "bytes": 2403,
+      "sha256": "635a4012470a7099f4c6f6912b062f93cfd83ce585395282d6ba9414609e5dba"
+    },
+    "run/receiver_coverage.json": {
+      "native_member": "run/receiver_coverage.json",
+      "bytes": 16950,
+      "sha256": "a90162759a78368dc095016291642b356b442bbe7f1f20f414e36b6c0ec26641"
+    },
+    "run/receiver_coverage_checked.json": {
+      "native_member": "run/receiver_coverage_checked.json",
+      "bytes": 751,
+      "sha256": "5760643ad46a755e3545fef919f4b6ca1064e55fcde859bf5b6f4daed2003d1e"
+    },
+    "run/receiver_inquiry.json": {
+      "native_member": "run/receiver_inquiry.json",
+      "bytes": 823,
+      "sha256": "c404bada833fa58a4c678f726f2f178f56e063ef290d6308bb56d73206d98cd9"
+    },
+    "run/receiver_norms.json": {
+      "native_member": "run/receiver_norms.json",
+      "bytes": 1140,
+      "sha256": "795befcb05f37990987855e6da9cbf33342a80072e92c8113299b53da8cf1655"
+    },
+    "run/receiver_roles.json": {
+      "native_member": "run/receiver_roles.json",
+      "bytes": 55406,
+      "sha256": "9ed21a07ff12b992ae953b15288f487c2f35521dd471fd26bf0b7fb98b0e8412"
+    },
+    "run/receiver_semantic.json": {
+      "native_member": "run/receiver_semantic.json",
+      "bytes": 14503,
+      "sha256": "6645be1ebdaeaa81a130cbab006531baf39354a031ca47c44473f4506d5fb9f3"
+    },
+    "run/semantic_baseline.json": {
+      "native_member": "run/semantic_baseline.json",
+      "bytes": 33819,
+      "sha256": "4f8f5af47388409209e24343b2a6d40aa906a0b12ac879f769d8a0143d6e58d3"
+    }
+  },
+  "native_artifact_count": 55
+}

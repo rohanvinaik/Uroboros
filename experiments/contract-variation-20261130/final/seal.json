@@ -1,0 +1,11 @@
+{
+  "private/cells.json": "073d97f33b7e303a3ea32f2f0bae67ae2019ee5c2ae46e7842eaec52725b36f6",
+  "private/grade.py": "8925d443d78f31e1ad6e29f19e183c3d393e77f67965c7ba8260b90e48bfb94a",
+  "private/protocol.md": "4d6a8ab296014fdaff912903fdec920c57060c6b55580857cdc6676cbd4dea5c",
+  "private/trials/h.txt": "7360e54bd5e06e70d2ddb7f79a72ba76c1808ea7c05753e6922dfe28986beac0",
+  "private/trials/i.txt": "7360e54bd5e06e70d2ddb7f79a72ba76c1808ea7c05753e6922dfe28986beac0",
+  "public/h/brief.txt": "609784313d2d95a993c14259bcddc60527c61110169c5508e6cc9cb25643043f",
+  "public/h/roll.py": "e8ae717de91aedaffb39a0db6f92906a18832be217e6e6481c75675b234384b7",
+  "public/i/brief.txt": "abb97f59b00a4d8cb8f1bb08c844f107d0b1627cdcdbd390152a78d37c4b307d",
+  "public/i/roll.py": "e8ae717de91aedaffb39a0db6f92906a18832be217e6e6481c75675b234384b7"
+}

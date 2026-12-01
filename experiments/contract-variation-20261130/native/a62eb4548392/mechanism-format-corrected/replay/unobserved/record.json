@@ -1,0 +1,298 @@
+{
+  "artifacts": {
+    "case.json": {
+      "bytes": 354,
+      "sha256": "c14ddcc901babefc3eadedf7ee69e222f59a652d893efedd07d911156b6e9294"
+    },
+    "cli.log": {
+      "bytes": 260,
+      "sha256": "32389e9bc4b0b4e808ff7df69c542af6daa45707b8e9ffec706dd5ffe64b011e"
+    },
+    "inputs/brief.json": {
+      "bytes": 4236,
+      "sha256": "180ad5d5f1f47100276b5728a8da2e184935a38a67552a250e09dc16b574ff05"
+    },
+    "invocation.json": {
+      "bytes": 639,
+      "sha256": "d64181e660d3c40eb4c5de7fe5ac009aeaef8acf356f54ba2c7930a8199dfab5"
+    },
+    "replay_transport.json": {
+      "bytes": 3,
+      "sha256": "37517e5f3dc66819f61f5a7bb8ace1921282415f10551d2defa5c3eb0985b570"
+    },
+    "run.invocations/20261130T235210949543Z-89b6d3c7/inputs/input": {
+      "bytes": 4236,
+      "sha256": "180ad5d5f1f47100276b5728a8da2e184935a38a67552a250e09dc16b574ff05"
+    },
+    "run.invocations/20261130T235210949543Z-89b6d3c7/invocation.json": {
+      "bytes": 1289,
+      "sha256": "d00fb451ce49f8c81b930401d97418aaaf5284817e3d73bb088317fe43f6a841"
+    },
+    "run/baseline/knob.py": {
+      "bytes": 269,
+      "sha256": "cde537a3ad9d1290d98b7c6243a8a5cef50b08a2c0af1531545bbe458842b50b"
+    },
+    "run/baseline/observations.json": {
+      "bytes": 5281,
+      "sha256": "f766155c81119d56f0f98f61f42f07de24eedfb38240be9e876a5abaeac9de0d"
+    },
+    "run/baseline/specification_complexity.json": {
+      "bytes": 3375,
+      "sha256": "37f1a4a12c7ef8bd7dc26ab6f3b9451f96122749db414d65e44cf68a29e05672"
+    },
+    "run/brief.json": {
+      "bytes": 3342,
+      "sha256": "027c652736a9506f5bbf1b3d12cafdfadd8cbcbe74ad93a79007d7c24325e02e"
+    },
+    "run/build.json": {
+      "bytes": 7380,
+      "sha256": "360c395d5736515d9f89a4a55c6512e04e88a3dc16bd0b53634e5054e4298014"
+    },
+    "run/observer/interface_observer.py": {
+      "bytes": 20301,
+      "sha256": "e769703d7e4c85bb7713c1d67fdcb8f5db160be2992a0af605a31fb58330f14d"
+    },
+    "run/observer/receiver_changes.py": {
+      "bytes": 16011,
+      "sha256": "5be5bd3fad25b7249ccdbe9981cd95e8a11e8184c3d5c0b1c0710c33595cc49d"
+    },
+    "run/receiver_contract.json": {
+      "bytes": 2668,
+      "sha256": "6154ec47c8515ad7a181d6142b8266b6765f11886b756c3c07d684f6b4a48e19"
+    },
+    "run/receiver_inquiry.json": {
+      "bytes": 787,
+      "sha256": "b50422e77c27d3f0d8139f27aa9953dda7116d75eef124fc67dc1627c1f0b7c6"
+    },
+    "run/receiver_opening_checked.json": {
+      "bytes": 596,
+      "sha256": "eb44e62840b4f11a52d56aae710b038d123e3b8815a1ad2c16eb70be2afb4176"
+    },
+    "run/receiver_opening_request.json": {
+      "bytes": 258,
+      "sha256": "4b6292f15dd0556a44b32266fe8ae82dced9367ac6a8003622c7e2f1687a0ef2"
+    },
+    "run/receiver_semantic.json": {
+      "bytes": 6386,
+      "sha256": "3c4302fc9315a4dd33055b41f27b1660fc700cba11fceaf1d9785f3f9b0a8b09"
+    },
+    "run/receiver_semantic_opening.json": {
+      "bytes": 2694,
+      "sha256": "94aea19a0d98d09e81b768894942579abc9dc6ca70f52aee4aca328c94c29d1b"
+    },
+    "run/semantic_baseline.json": {
+      "bytes": 14177,
+      "sha256": "50388991b42e848c75fb6ba2a85a13baef473ea3258b584a6820d60497836776"
+    },
+    "run/semantic_synthesis.json": {
+      "bytes": 925,
+      "sha256": "e0437c96c9da05b7ba701060bc1041f6e233fa967a79eccda464c73eb725c390"
+    },
+    "run/specification_complexity.json": {
+      "bytes": 2866,
+      "sha256": "3262acb8c87ca40d267b6167a32c03ccb5a454020a131f6f70dae716c3f9c797"
+    }
+  },
+  "case": {
+    "entrypoint": "build",
+    "execution_roots": [
+      "run"
+    ],
+    "family_id": "signal-knob-phase",
+    "inputs": [
+      "inputs/brief.json"
+    ],
+    "mode": "replay",
+    "project_id": "Uroboros",
+    "provenance": "invocation.json",
+    "run_id": "phase-mechanism-format-corrected-a62eb4548392-replay-unobserved-20261130185210946278",
+    "split": "development"
+  },
+  "format": "uroboros-run-record-v3",
+  "iterations": [
+    {
+      "evidence": {
+        "candidate_source": [
+          {
+            "artifact": "run/baseline/knob.py"
+          }
+        ],
+        "checked_action": [
+          {
+            "artifact": "run/receiver_opening_checked.json"
+          }
+        ],
+        "entering_source": [
+          {
+            "artifact": "run/baseline/knob.py"
+          }
+        ],
+        "grounding": [
+          {
+            "artifact": "run/receiver_semantic_opening.json"
+          }
+        ],
+        "observation": [
+          {
+            "artifact": "run/baseline/observations.json"
+          }
+        ],
+        "observer": [
+          {
+            "artifact": "run/observer/interface_observer.py"
+          },
+          {
+            "artifact": "run/observer/receiver_changes.py"
+          }
+        ],
+        "plan": [
+          {
+            "artifact": "run/receiver_semantic_opening.json"
+          }
+        ],
+        "receipt": [
+          {
+            "artifact": "run/receiver_opening_request.json"
+          }
+        ]
+      },
+      "id": "run:semantic_question:1",
+      "kind": "semantic_question",
+      "ordinal": 1,
+      "scope": "run",
+      "successor": null
+    }
+  ],
+  "semantic": {
+    "episodes": [
+      {
+        "evidence": {
+          "contract": [
+            {
+              "artifact": "run/receiver_contract.json"
+            }
+          ],
+          "grounding": [
+            {
+              "artifact": "run/receiver_semantic.json"
+            },
+            {
+              "artifact": "run/receiver_semantic_opening.json"
+            },
+            {
+              "artifact": "run/semantic_synthesis.json"
+            }
+          ]
+        },
+        "kind": "receiver",
+        "scope": "run"
+      },
+      {
+        "event": "run:semantic_question:1",
+        "evidence": {
+          "candidate_source": [
+            {
+              "artifact": "run/baseline/knob.py"
+            }
+          ],
+          "checked_action": [
+            {
+              "artifact": "run/receiver_opening_checked.json"
+            }
+          ],
+          "entering_source": [
+            {
+              "artifact": "run/baseline/knob.py"
+            }
+          ],
+          "grounding": [
+            {
+              "artifact": "run/receiver_semantic_opening.json"
+            }
+          ],
+          "observation": [
+            {
+              "artifact": "run/baseline/observations.json"
+            }
+          ],
+          "observer": [
+            {
+              "artifact": "run/observer/interface_observer.py"
+            },
+            {
+              "artifact": "run/observer/receiver_changes.py"
+            }
+          ],
+          "plan": [
+            {
+              "artifact": "run/receiver_semantic_opening.json"
+            }
+          ],
+          "receipt": [
+            {
+              "artifact": "run/receiver_opening_request.json"
+            }
+          ]
+        },
+        "kind": "receiver",
+        "scope": "run"
+      },
+      {
+        "evidence": {
+          "checked_action": [
+            {
+              "artifact": "run/semantic_baseline.json"
+            }
+          ],
+          "entering_source": [
+            {
+              "artifact": "run/baseline/knob.py"
+            }
+          ],
+          "observation": [
+            {
+              "artifact": "run/baseline/observations.json"
+            }
+          ]
+        },
+        "kind": "receiver",
+        "scope": "run"
+      }
+    ]
+  },
+  "trajectory": {
+    "channels": {
+      "admission": [],
+      "contract": [],
+      "implementation_measurement": [],
+      "independent_evaluation": [],
+      "inquiry": [],
+      "model_effort": [],
+      "organization": [],
+      "placement": [],
+      "precode_and_residual_complexity": [
+        {
+          "artifact": "run/specification_complexity.json"
+        }
+      ],
+      "retained_learning": [],
+      "static_guidance": [],
+      "taste": []
+    },
+    "endings": [
+      {
+        "outcome": "checked_histories",
+        "receipt": {
+          "artifact": "run/build.json"
+        },
+        "selected_sha256": "cde537a3ad9d1290d98b7c6243a8a5cef50b08a2c0af1531545bbe458842b50b",
+        "stage": "interface_check"
+      }
+    ],
+    "learning_plans": [],
+    "provenance": {
+      "artifact": "invocation.json"
+    },
+    "steps": []
+  }
+}

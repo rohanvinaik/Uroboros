@@ -1,0 +1,148 @@
+{
+  "mode": "prefix",
+  "cell": "a",
+  "revision": "6c693f00cb2c1f15a2cab579efb1f93006b4be65",
+  "record_sha256": "45a53096d55186b4bce4d51d9ef0516b1dda61a62acae1ee03bc77d59026c8dd",
+  "elapsed_s": 3.755,
+  "exit_code": 1,
+  "outcome": "refused",
+  "residuals": [
+    {
+      "code": "receiver_roles:intake_open",
+      "detail": {
+        "decision": "open",
+        "reason": "The requirement R2 describes the behavior of an internal method (likely `attach` or a helper) that validates input strings and performs attachment logic. However, it does not explicitly state that this operation is part of the public API interface. Furthermore, requirements R3 and R4 describe specific behaviors for the `attach` operation based on whether the tile is already attached, which suggests `attach` is indeed a public operation. Since R2 alone focuses on the internal logic of checking strings without explicitly defining the public contract (like input/output parameters in a public context), it is ambiguous whether this specific requirement defines a distinct public operation or an internal behavior of an existing one. Therefore, the context is insufficient to definitively name a single public operation solely based on R2."
+      }
+    }
+  ],
+  "attempts": 1,
+  "compiled_opening": null,
+  "compiled_repairs": null,
+  "costs": {
+    "writer_request_count": 1,
+    "writer_observed_reply_count": 1,
+    "writer_calls_measured": 0,
+    "writer_prompt_tokens_observed": 0,
+    "writer_output_tokens_observed": 0,
+    "build_call_records": 0
+  },
+  "wire": [
+    {
+      "path": "attempt_01/request.json",
+      "sha256": "bd102faafe48ca11f76e1c3ff589370337eeb094b3bac4e4f613c8adc932e0ce",
+      "schema_properties": [
+        "bodies",
+        "imports",
+        "helpers"
+      ],
+      "bodies": [
+        "__init__",
+        "attach",
+        "attached"
+      ]
+    }
+  ],
+  "attested_precode_basis": {
+    "live_record_sha256": "f16d32b2bd34eb1ce39efae5051f6832f5e22c19c911b0ed56a6e4ee4c50b016",
+    "role_receipt_sha256": "b2d504349830e638a10b3ab07e946eca9ebf4ab0cac77a0c676e856399376be2"
+  },
+  "attested_responses_consumed": 1,
+  "attested_responses_available": 1,
+  "prepared_writer_reply_consumed": true,
+  "candidates": [
+    {
+      "file": "attempt_01/candidate/fresco.py",
+      "sha256": "91beb632a682a600ad614f524fdc254aba3062f72157da7f0bb8d46df5af6eab",
+      "matches_prepared_ast": true
+    }
+  ],
+  "raw_bundle_local_locator": "experiments/.sealed-contract-variation-20261130.60j2XoJF/measurements/6c693f00cb2c/prefix/a-20261130181648438338/bundle",
+  "evidence_members": {
+    "invocation.json": {
+      "native_member": "invocation.json",
+      "bytes": 5286,
+      "sha256": "2afcab02c8018db04be8da2bbe90918d6226ae49b207b4d6a40a696ecd475e23"
+    },
+    "replay_transport.json": {
+      "native_member": "replay_transport.json",
+      "bytes": 22628,
+      "sha256": "45b26e734cd118cc85e1eff784cdd006ede0f87071a618d33a0a1d658c6d24e0"
+    },
+    "run/attempt_01/budget.json": {
+      "native_member": "run/attempt_01/budget.json",
+      "bytes": 11104,
+      "sha256": "8745aa8fe76d8b8dc162076a7afd480a87b97e0016edf47d6049bf98b4f696a3"
+    },
+    "run/attempt_01/candidate/fresco.py.txt": {
+      "native_member": "run/attempt_01/candidate/fresco.py",
+      "bytes": 306,
+      "sha256": "91beb632a682a600ad614f524fdc254aba3062f72157da7f0bb8d46df5af6eab"
+    },
+    "run/attempt_01/candidate/observations.json": {
+      "native_member": "run/attempt_01/candidate/observations.json",
+      "bytes": 3924,
+      "sha256": "c3229995e32572f617a65bd0c0f6785627b324c2e7762f82a04ed8b857b511b7"
+    },
+    "run/attempt_01/decision.json": {
+      "native_member": "run/attempt_01/decision.json",
+      "bytes": 89305,
+      "sha256": "16a80bd61c1aa20a166b2ad7752365b8038e41321cdd925b22c27b40b0cc5a37"
+    },
+    "run/attempt_01/request.json": {
+      "native_member": "run/attempt_01/request.json",
+      "bytes": 13382,
+      "sha256": "bd102faafe48ca11f76e1c3ff589370337eeb094b3bac4e4f613c8adc932e0ce"
+    },
+    "run/baseline/observations.json": {
+      "native_member": "run/baseline/observations.json",
+      "bytes": 5276,
+      "sha256": "af9700dfb2903d591b3fe8fa2415c3642dfa4c513a253a4cc8d70d400543e06e"
+    },
+    "run/build.json": {
+      "native_member": "run/build.json",
+      "bytes": 101017,
+      "sha256": "389066895f881305579540e36c4d08debefcb65cd93b397313e9e114717a9908"
+    },
+    "run/receiver_contract.json": {
+      "native_member": "run/receiver_contract.json",
+      "bytes": 2867,
+      "sha256": "a9ac40ce750163961fab5cd1129f676fa546aea179d62413038b68eba763c00a"
+    },
+    "run/receiver_coverage.json": {
+      "native_member": "run/receiver_coverage.json",
+      "bytes": 21059,
+      "sha256": "d10fcfdbf3f123a761c6c074b28b7049d75cf53be84bafc6b3a4c54e593aaa34"
+    },
+    "run/receiver_coverage_checked.json": {
+      "native_member": "run/receiver_coverage_checked.json",
+      "bytes": 762,
+      "sha256": "7b4c59ab24fd27bd8b75014cc08daaf7c6091b4695724123d5c57dfbb064e4be"
+    },
+    "run/receiver_inquiry.json": {
+      "native_member": "run/receiver_inquiry.json",
+      "bytes": 859,
+      "sha256": "f83cec569327aec0511f620b639ee69a961940a7a21b1c6995be2a8845fb1755"
+    },
+    "run/receiver_norms.json": {
+      "native_member": "run/receiver_norms.json",
+      "bytes": 1375,
+      "sha256": "43d542f30053f8cc7bbdf9a55a09b88aa2e8dee7cbb03174983cbca7f632a12f"
+    },
+    "run/receiver_roles.json": {
+      "native_member": "run/receiver_roles.json",
+      "bytes": 123694,
+      "sha256": "7f69a80cfdb11446dd175d8f4c957de378b9fa300ba642720667dbd66c86d2b0"
+    },
+    "run/receiver_semantic.json": {
+      "native_member": "run/receiver_semantic.json",
+      "bytes": 17917,
+      "sha256": "4aedacdc84c52111aa261ad4fc3c2ba6932e96a8c85abf5e27fde9fa563a852d"
+    },
+    "run/semantic_baseline.json": {
+      "native_member": "run/semantic_baseline.json",
+      "bytes": 45977,
+      "sha256": "d548b6cc66168f354345a9d5de654202ac5085413e957d0bc3bdebbf8faf4ea9"
+    }
+  },
+  "native_artifact_count": 34
+}

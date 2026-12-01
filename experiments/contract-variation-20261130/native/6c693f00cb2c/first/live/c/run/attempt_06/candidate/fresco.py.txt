@@ -1,0 +1,19 @@
+class FrescoStencil:
+
+    def __init__(self):
+        self.fitted_pieces = {}
+        return
+        raise ValueError()
+
+    def fit(self, piece: str) -> bool:
+        if piece in self.fitted_pieces:
+            return False
+        if piece not in self.fitted_pieces:
+            self.fitted_pieces[piece] = True
+            return True
+
+    def fitted(self, piece: str) -> bool:
+        if piece in self.fitted_pieces:
+            return True
+        if piece not in self.fitted_pieces:
+            return False

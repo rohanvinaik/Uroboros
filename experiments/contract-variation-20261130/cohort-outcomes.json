@@ -1,0 +1,2851 @@
+[
+  {
+    "index": 2,
+    "slug": "02-wave1-02-lease-locker",
+    "family": "lease-locker",
+    "original_grader_standing": "available",
+    "standing": "measured",
+    "native": {
+      "outcome": "refused",
+      "exit_code": 1,
+      "elapsed_s": 39.054,
+      "residuals": [
+        {
+          "code": "state_proposal:author_abstained",
+          "detail": "The supplied lines describe a class implementation requirement (`Implement LeaseLocker by completing the subclass...`) but do not provide the source code for `LeaseLockerBase` in `lease_locker_base.py`, nor do they define the internal state, private fields, or existing methods of the base class. Without knowing the constructor arguments required by the receiver (the subclass) and its initial state, it is impossible to cite specific source lines defining those states or construct a valid call history that follows the rules of not inventing effects or private behavior."
+        }
+      ],
+      "record_sha256": "e95b4aed1f8d100392011d208b6edbf480e19aa0d12157226ae35f4e892e6ea7",
+      "costs": {
+        "writer_request_count": 0,
+        "writer_observed_reply_count": 0,
+        "writer_calls_measured": 0,
+        "writer_prompt_tokens_observed": 0,
+        "writer_output_tokens_observed": 0,
+        "build_call_records": 0
+      }
+    },
+    "native_process_status": "exited",
+    "raw_bundle_local_locator": "experiments/.sealed-contract-variation-20261130.60j2XoJF/measurements/a62eb4548392/sanity51/02-wave1-02-lease-locker-20261130190649023889/bundle",
+    "independent_standing": "no_checked_delivery",
+    "checked_delivery": false,
+    "native_build_sha256": "6b103b0723b410ea8f2d4fe647b3acc13172d4f341f081de60f4ec04b28cb592",
+    "compiled_opening": false,
+    "compiled_repairs_count": 0
+  },
+  {
+    "index": 3,
+    "slug": "03-wave1-02-lease-locker-v2",
+    "family": "lease-locker",
+    "original_grader_standing": "available",
+    "standing": "measured",
+    "native": {
+      "outcome": "refused",
+      "exit_code": 1,
+      "elapsed_s": 164.751,
+      "residuals": [
+        {
+          "code": "interface:construction_refusal_exhausted",
+          "detail": {
+            "refusal": {
+              "code": "construction:statement_role",
+              "detail": "Put the block in a statement array. Form: {\"if\": \"if condition:\", \"body\": [{\"line\": \"action()\"}]}. Fill its child suite with statement cells.",
+              "site": {
+                "method": "put",
+                "cell": "$.bodies.put",
+                "path": "$.bodies.put[1].line",
+                "selector": "if",
+                "remedy": {
+                  "if": "if condition:",
+                  "body": [
+                    {
+                      "line": "action()"
+                    }
+                  ]
+                }
+              },
+              "proposal_sha256": "bcf377a6b1a0ba1925189f8c06da88f9bf93e300964fbfc70bba364dc2d4113c",
+              "behavior_basis": "5b16cf8f969b8cd3175cf74e5b0234e33d777b1ed889728ac4e0aa70e71a501c",
+              "source_sha256": "7ab7c8fd164c3777f81c19eaf2cd19eae05f89bdf4c8c19d6ab9fa301bdf8efc",
+              "scope": [
+                "__init__",
+                "put",
+                "take_oldest",
+                "snapshot",
+                "save",
+                "restore"
+              ],
+              "slot": null,
+              "schema_sha256": "3ca46c6326f05746b17bc48667a57f81fee055438da04ddc5eea2279f09a3427",
+              "standing": "checked_construction_only",
+              "attempt": 6
+            },
+            "reason": "reply_budget"
+          }
+        }
+      ],
+      "record_sha256": "305b55e281e402b33defb2ca10a5a5128fb5b8b20637acf128b0fd84104e1f98",
+      "costs": {
+        "writer_request_count": 6,
+        "writer_observed_reply_count": 6,
+        "writer_calls_measured": 6,
+        "writer_prompt_tokens_observed": 39896,
+        "writer_output_tokens_observed": 2780,
+        "build_call_records": 0
+      }
+    },
+    "native_process_status": "exited",
+    "raw_bundle_local_locator": "experiments/.sealed-contract-variation-20261130.60j2XoJF/measurements/a62eb4548392/sanity51/03-wave1-02-lease-locker-v2-20261130190728499004/bundle",
+    "independent_standing": "no_checked_delivery",
+    "checked_delivery": false,
+    "native_build_sha256": "5ee79c213fb45dd90927a19039b3562c0d6b3cae4de565c8604621c07aaf3262",
+    "compiled_opening": false,
+    "compiled_repairs_count": 0,
+    "role_standing": "receiver_roles:ready",
+    "role_operations": [
+      "receiver_history_choice",
+      "receiver_history_review"
+    ]
+  },
+  {
+    "index": 4,
+    "slug": "04-wave1-03a-ledger-box-separable",
+    "family": "coupled-ledger",
+    "original_grader_standing": "available",
+    "standing": "measured",
+    "native": {
+      "outcome": "refused",
+      "exit_code": 1,
+      "elapsed_s": 34.319,
+      "residuals": [
+        {
+          "code": "receiver_roles:intake_open",
+          "detail": {
+            "format": "receiver_intake/1",
+            "draft": [
+              {
+                "standing": "inadmissible",
+                "reason": "A branch crossed the declared method scope or repeated a citation."
+              }
+            ]
+          }
+        }
+      ],
+      "record_sha256": "0743cb4fbbdad396a5e9636a4a7d65b9d23aaa8e6cd3f666a8f316a140bfacb2",
+      "costs": {
+        "writer_request_count": 0,
+        "writer_observed_reply_count": 0,
+        "writer_calls_measured": 0,
+        "writer_prompt_tokens_observed": 0,
+        "writer_output_tokens_observed": 0,
+        "build_call_records": 0
+      }
+    },
+    "native_process_status": "exited",
+    "raw_bundle_local_locator": "experiments/.sealed-contract-variation-20261130.60j2XoJF/measurements/a62eb4548392/sanity51/04-wave1-03a-ledger-box-separable-20261130191014152664/bundle",
+    "independent_standing": "no_checked_delivery",
+    "checked_delivery": false,
+    "native_build_sha256": "52f2f0044f9c09fe4e1d1d6368c9de3c9e10b66a78071f8a9d9ce1b6f772dadd",
+    "compiled_opening": false,
+    "compiled_repairs_count": 0,
+    "role_standing": "receiver_roles:intake_open",
+    "role_operations": [
+      "receiver_roles_propose"
+    ]
+  },
+  {
+    "index": 5,
+    "slug": "05-wave1-03a-ledger-box-v2",
+    "family": "coupled-ledger",
+    "original_grader_standing": "available",
+    "standing": "measured",
+    "native": {
+      "outcome": "checked_histories",
+      "exit_code": 0,
+      "elapsed_s": 23.844,
+      "residuals": [],
+      "record_sha256": "aa377ba99505bc5cab3499c5f6c8c1adaaef154b9a11f9d0387313d5fe4aec34",
+      "costs": {
+        "writer_request_count": 2,
+        "writer_observed_reply_count": 2,
+        "writer_calls_measured": 2,
+        "writer_prompt_tokens_observed": 7290,
+        "writer_output_tokens_observed": 382,
+        "build_call_records": 0
+      }
+    },
+    "native_process_status": "exited",
+    "raw_bundle_local_locator": "experiments/.sealed-contract-variation-20261130.60j2XoJF/measurements/a62eb4548392/sanity51/05-wave1-03a-ledger-box-v2-20261130191048907274/bundle",
+    "independent_standing": "graded",
+    "checked_delivery": true,
+    "native_build_sha256": "196beda0dd3b0d19295a2dc2f10f669c82fa997d3dd86d1060a1d19cb496b1a4",
+    "compiled_opening": false,
+    "compiled_repairs_count": 0,
+    "graded_record_sha256": "0c65b304c26f2df16ee4f7041b8048bd52fd51aca5a41721300a945dae49c57c",
+    "graded_bundle_local_locator": "experiments/.sealed-contract-variation-20261130.60j2XoJF/measurements/a62eb4548392/sanity51/05-wave1-03a-ledger-box-v2-20261130191048907274/graded-bundle",
+    "selected_sha256": "dfa34d310c8f70b2e2647b73e434d78743eabb894f5d28a27321c0ed4edfa4bd",
+    "independent_passed": true,
+    "independent_check_count": 10
+  },
+  {
+    "index": 6,
+    "slug": "06-wave1-03b-coupled-ledger-v2",
+    "family": "coupled-ledger",
+    "original_grader_standing": "available",
+    "standing": "measured",
+    "native": {
+      "outcome": "refused",
+      "exit_code": 1,
+      "elapsed_s": 98.437,
+      "residuals": [
+        {
+          "code": "interface:repair_ceiling",
+          "detail": {
+            "last_baseline": "/Users/rohanvinaik/tools/Uroboros/experiments/.sealed-contract-variation-20261130.60j2XoJF/measurements/a62eb4548392/sanity51/06-wave1-03b-coupled-ledger-v2-20261130191113933741/bundle.capture/run/attempt_03/candidate/coupled_ledger.py",
+            "observations_passed": 9
+          }
+        }
+      ],
+      "record_sha256": "a1dcb7cd1767aeedcfed40c7de72db1d5c24b6130db4d42e8638315d5b3d929e",
+      "costs": {
+        "writer_request_count": 6,
+        "writer_observed_reply_count": 6,
+        "writer_calls_measured": 6,
+        "writer_prompt_tokens_observed": 21155,
+        "writer_output_tokens_observed": 1529,
+        "build_call_records": 0
+      }
+    },
+    "native_process_status": "exited",
+    "raw_bundle_local_locator": "experiments/.sealed-contract-variation-20261130.60j2XoJF/measurements/a62eb4548392/sanity51/06-wave1-03b-coupled-ledger-v2-20261130191113933741/bundle",
+    "independent_standing": "no_checked_delivery",
+    "checked_delivery": false,
+    "native_build_sha256": "3e5a62d97f090772a495c02b7619f5e68a03cb66b48f7fc431e6b3926d62dda5",
+    "compiled_opening": false,
+    "compiled_repairs_count": 0,
+    "role_standing": "receiver_roles:intake_open",
+    "role_operations": [
+      "receiver_history_choice",
+      "receiver_history_review"
+    ]
+  },
+  {
+    "index": 12,
+    "slug": "12-wave1-05c-limits-type-boundary-v2",
+    "family": "knowledge-limits",
+    "original_grader_standing": "available",
+    "standing": "measured",
+    "native": {
+      "outcome": "refused",
+      "exit_code": 1,
+      "elapsed_s": 22.305,
+      "residuals": [
+        {
+          "code": "interface:construction_refusal_exhausted",
+          "detail": {
+            "refusal": {
+              "code": "construction:header_role",
+              "detail": "Write one if header or clause and fill its separate suite.",
+              "site": {
+                "method": "parse_total",
+                "cell": "$.bodies.parse_total",
+                "path": "$.bodies.parse_total[0].if"
+              },
+              "proposal_sha256": "63fe688e50f175b51c411ce417206c902151594981d96364b3e62632645912ae",
+              "behavior_basis": "fcc44b5fea9d00318e76d82f6bc75b580e6b839be0b3f07b6ffcf46740808a6a",
+              "source_sha256": "a73725b8ff04563fdb6993d29c3889bbf9ba96f457c83b39519b374b6b59dac6",
+              "scope": [
+                "parse_total"
+              ],
+              "slot": null,
+              "schema_sha256": "526a5e04859f067f8a9216af101f8df9fb8a67c3360b3380aae7b1e747c86638",
+              "standing": "checked_construction_only",
+              "attempt": 4,
+              "prior_attempt": 3
+            },
+            "reason": "repeated_fill"
+          }
+        }
+      ],
+      "record_sha256": "4221c924e796326bed59bbb6b0a8eab76862cbbae9acfd1f461388839cf1b40a",
+      "costs": {
+        "writer_request_count": 4,
+        "writer_observed_reply_count": 4,
+        "writer_calls_measured": 4,
+        "writer_prompt_tokens_observed": 10851,
+        "writer_output_tokens_observed": 233,
+        "build_call_records": 0
+      }
+    },
+    "native_process_status": "exited",
+    "raw_bundle_local_locator": "experiments/.sealed-contract-variation-20261130.60j2XoJF/measurements/a62eb4548392/sanity51/12-wave1-05c-limits-type-boundary-v2-20261130191253704362/bundle",
+    "independent_standing": "no_checked_delivery",
+    "checked_delivery": false,
+    "native_build_sha256": "82dac99f54f6a6134041b07ef3f6101b381308af57dab80eaf890a562c43f039",
+    "compiled_opening": false,
+    "compiled_repairs_count": 0
+  },
+  {
+    "index": 26,
+    "slug": "26-wave2-07-lru-cache",
+    "family": "lru-cache",
+    "original_grader_standing": "available",
+    "standing": "measured",
+    "native": {
+      "outcome": "refused",
+      "exit_code": 1,
+      "elapsed_s": 113.479,
+      "residuals": [
+        {
+          "code": "interface:construction_refusal_exhausted",
+          "detail": {
+            "refusal": {
+              "code": "construction:syntax",
+              "detail": "Invalid simple statement: ('unexpected EOF in multi-line statement', (1, 0))",
+              "site": {
+                "method": "__init__",
+                "cell": "$.bodies.__init__",
+                "path": "$.bodies.__init__[5].body[2].body[7].body[2].line"
+              },
+              "proposal_sha256": "3c58d8533401b3e1478184ea604659d07cba031a35139ef36d47e61ce6baa0d1",
+              "behavior_basis": "60ef78d9118e4567b29a595e7ea97d2e8a8e2f57b4d267754ccaefdd77cb4d2f",
+              "source_sha256": "544205ea3521d7f41a50a8f8c0a45f25f22826017e3749634f9cb024a0eba652",
+              "scope": [
+                "__init__",
+                "get",
+                "put",
+                "evict_count",
+                "keys_lru_to_mru"
+              ],
+              "slot": null,
+              "schema_sha256": "a89e7954656abf6029ea0c5ef123c3d8d16c8cf70af1e1811df6e5fa9b921980",
+              "standing": "checked_construction_only",
+              "attempt": 6
+            },
+            "reason": "reply_budget"
+          }
+        }
+      ],
+      "record_sha256": "af76345c7c2c597b6ea8351478fda4e6f0be16900388743be694ccd60b911653",
+      "costs": {
+        "writer_request_count": 6,
+        "writer_observed_reply_count": 6,
+        "writer_calls_measured": 6,
+        "writer_prompt_tokens_observed": 22449,
+        "writer_output_tokens_observed": 2312,
+        "build_call_records": 0
+      }
+    },
+    "native_process_status": "exited",
+    "raw_bundle_local_locator": "experiments/.sealed-contract-variation-20261130.60j2XoJF/measurements/a62eb4548392/sanity51/26-wave2-07-lru-cache-20261130191316506242/bundle",
+    "independent_standing": "no_checked_delivery",
+    "checked_delivery": false,
+    "native_build_sha256": "a568cfe54a21e75240bb9a25dc52b0219d3bc559465c74a49692c03706731f34",
+    "compiled_opening": false,
+    "compiled_repairs_count": 0
+  },
+  {
+    "index": 27,
+    "slug": "27-wave2-08-rate-limiter",
+    "family": "rate-limiter",
+    "original_grader_standing": "available",
+    "standing": "measured",
+    "native": {
+      "outcome": "refused",
+      "exit_code": 1,
+      "elapsed_s": 201.815,
+      "residuals": [
+        {
+          "code": "interface:construction_refusal_exhausted",
+          "detail": {
+            "refusal": {
+              "code": "construction:header_role",
+              "detail": "Write one if header or clause and fill its separate suite.",
+              "site": {
+                "method": "allow",
+                "cell": "$.bodies.allow",
+                "path": "$.bodies.allow[0].if"
+              },
+              "proposal_sha256": "d1deeb5d878bf4e76e7eb61fb16142a88ced6151e0432b5ec988795052ebe707",
+              "behavior_basis": "c211a64a0e5576a7b824b0de516a46dbd8f1ebf66af000cb744a881ba9ab878f",
+              "source_sha256": "198547d9a3a2325988de4cab3f1ea520aef39e10a5bf8b7e08536f37bf89902d",
+              "scope": [
+                "allow"
+              ],
+              "slot": null,
+              "schema_sha256": "45ea76ff6423511e98623075643ab961fc040e039c50fc167cf00737002ceb05",
+              "standing": "checked_construction_only",
+              "attempt": 7
+            },
+            "reason": "reply_budget"
+          }
+        }
+      ],
+      "record_sha256": "9cc74b3a4ab04711bc3da3b6e4926a0dc68a34b493e7316c2321a021757480a5",
+      "costs": {
+        "writer_request_count": 7,
+        "writer_observed_reply_count": 7,
+        "writer_calls_measured": 6,
+        "writer_prompt_tokens_observed": 21311,
+        "writer_output_tokens_observed": 1513,
+        "build_call_records": 0
+      }
+    },
+    "native_process_status": "exited",
+    "raw_bundle_local_locator": "experiments/.sealed-contract-variation-20261130.60j2XoJF/measurements/a62eb4548392/sanity51/27-wave2-08-rate-limiter-20261130191510844130/bundle",
+    "independent_standing": "no_checked_delivery",
+    "checked_delivery": false,
+    "native_build_sha256": "20f813976224ec459bfaeca664dfd189379f691cb3517b1b9a52a1e4fdd33037",
+    "compiled_opening": false,
+    "compiled_repairs_count": 0
+  },
+  {
+    "index": 28,
+    "slug": "28-wave2-09-task-queue",
+    "family": "priority-task-queue",
+    "original_grader_standing": "available",
+    "standing": "measured",
+    "native": {
+      "outcome": "refused",
+      "exit_code": 1,
+      "elapsed_s": 74.849,
+      "residuals": [
+        {
+          "code": "interface:construction_refusal_exhausted",
+          "detail": {
+            "refusal": {
+              "code": "construction:statement_role",
+              "detail": "Put the block in a statement array. Form: {\"if\": \"if condition:\", \"body\": [{\"line\": \"action()\"}]}. Fill its child suite with statement cells.",
+              "site": {
+                "method": "pop_next",
+                "cell": "$.bodies.pop_next",
+                "path": "$.bodies.pop_next[1].body[0].line",
+                "selector": "if",
+                "remedy": {
+                  "if": "if condition:",
+                  "body": [
+                    {
+                      "line": "action()"
+                    }
+                  ]
+                }
+              },
+              "proposal_sha256": "10216aa24ea8d5e81acaab4b29fa845ce0d81b34940778c33919a11aad80644f",
+              "behavior_basis": "0fbdc497b5efdf1295aee8c1df098dc32a2adf00a59b20d13f482df7f204bfcb",
+              "source_sha256": "eb98bbb5314a39ce3c7bfd6640014dca48821513a7fe2639c062f741721257b3",
+              "scope": [
+                "__init__",
+                "enqueue",
+                "cancel",
+                "pop_next",
+                "pending_count"
+              ],
+              "slot": null,
+              "schema_sha256": "2ee7b5efbf8f669d672552694fc1c71c318a925369ae2549aab81eab1a4be9b2",
+              "standing": "checked_construction_only",
+              "attempt": 6
+            },
+            "reason": "reply_budget"
+          }
+        }
+      ],
+      "record_sha256": "85a421b817a03ef0b17d323370bf8b6fc666e36802c57b0738e9228272ecb830",
+      "costs": {
+        "writer_request_count": 6,
+        "writer_observed_reply_count": 6,
+        "writer_calls_measured": 6,
+        "writer_prompt_tokens_observed": 24206,
+        "writer_output_tokens_observed": 1425,
+        "build_call_records": 0
+      }
+    },
+    "native_process_status": "exited",
+    "raw_bundle_local_locator": "experiments/.sealed-contract-variation-20261130.60j2XoJF/measurements/a62eb4548392/sanity51/28-wave2-09-task-queue-20261130191833396743/bundle",
+    "independent_standing": "no_checked_delivery",
+    "checked_delivery": false,
+    "native_build_sha256": "eb324018e2957ac052b924b48316e871996e87aec58fdf932a4f2b0557dbaa6b",
+    "compiled_opening": false,
+    "compiled_repairs_count": 0
+  },
+  {
+    "index": 29,
+    "slug": "29-wave2-10-shopping-cart",
+    "family": "shopping-cart",
+    "original_grader_standing": "available",
+    "standing": "measured",
+    "native": {
+      "outcome": "refused",
+      "exit_code": 1,
+      "elapsed_s": 236.938,
+      "residuals": [
+        {
+          "code": "interface:receiver_coverage_open",
+          "detail": [
+            {
+              "code": "receiver_coverage:unsupported_guard",
+              "method": "remove_item",
+              "source": {
+                "line": 10,
+                "text": "  If sku is not in the cart or has fewer than qty items, leave cart unchanged and return False.",
+                "span": [
+                  539,
+                  634
+                ]
+              }
+            }
+          ]
+        }
+      ],
+      "record_sha256": "5fe2992a44b1d8b4595e83e0e2059592b21a4691545b107eecd6da59884c3ae5",
+      "costs": {
+        "writer_request_count": 4,
+        "writer_observed_reply_count": 4,
+        "writer_calls_measured": 4,
+        "writer_prompt_tokens_observed": 14183,
+        "writer_output_tokens_observed": 2011,
+        "build_call_records": 0
+      }
+    },
+    "native_process_status": "exited",
+    "raw_bundle_local_locator": "experiments/.sealed-contract-variation-20261130.60j2XoJF/measurements/a62eb4548392/sanity51/29-wave2-10-shopping-cart-20261130191949216802/bundle",
+    "independent_standing": "no_checked_delivery",
+    "checked_delivery": false,
+    "native_build_sha256": "5b7ed7dc75a4c0d3eb9481bee349ed85c44c77c5a90902770f45968513ce756a",
+    "compiled_opening": false,
+    "compiled_repairs_count": 0,
+    "role_standing": "receiver_roles:intake_open",
+    "role_operations": [
+      "receiver_roles_propose"
+    ]
+  },
+  {
+    "index": 30,
+    "slug": "30-wave3-01-interval-calendar",
+    "family": "meeting-calendar",
+    "original_grader_standing": "available",
+    "standing": "measured",
+    "native": {
+      "outcome": "refused",
+      "exit_code": 1,
+      "elapsed_s": 101.23,
+      "residuals": [
+        {
+          "code": "interface:construction_refusal_exhausted",
+          "detail": {
+            "refusal": {
+              "code": "construction:header_role",
+              "detail": "Write one if header or clause and fill its separate suite.",
+              "site": {
+                "method": "book",
+                "cell": "$.bodies.book",
+                "path": "$.bodies.book[3].if"
+              },
+              "proposal_sha256": "6dcd11be1bfd3afb429772b91697428799ef2a0565eb39f44e3b526192a9d074",
+              "behavior_basis": "9872bc298f42d730ec745a6ffec3949c315819401ab8e736aa3e5772705ba7cb",
+              "source_sha256": "3637a02aa5ab9dafc07f62c4aa9b515285f7283e503d0d65ddf0438da215f1a4",
+              "scope": [
+                "book"
+              ],
+              "slot": null,
+              "schema_sha256": "e31d00995a8ba4cc47cc21367cce9185927f39ee5d31fc9db0bfb43b6d553a5f",
+              "standing": "checked_construction_only",
+              "attempt": 4,
+              "prior_attempt": 3
+            },
+            "reason": "no_distinct_admissible_wire"
+          }
+        }
+      ],
+      "record_sha256": "1d76db5c903ab4654c6ff8b4ce556529703949b88b9fd6a12bf991813430ead6",
+      "costs": {
+        "writer_request_count": 4,
+        "writer_observed_reply_count": 4,
+        "writer_calls_measured": 4,
+        "writer_prompt_tokens_observed": 12518,
+        "writer_output_tokens_observed": 1237,
+        "build_call_records": 0
+      }
+    },
+    "native_process_status": "exited",
+    "raw_bundle_local_locator": "experiments/.sealed-contract-variation-20261130.60j2XoJF/measurements/a62eb4548392/sanity51/30-wave3-01-interval-calendar-20261130192347007265/bundle",
+    "independent_standing": "no_checked_delivery",
+    "checked_delivery": false,
+    "native_build_sha256": "30ff764ea4d04f76e78c39a9b282fffd398000000d39a149bfdc8f06aa69308a",
+    "compiled_opening": false,
+    "compiled_repairs_count": 0
+  },
+  {
+    "index": 31,
+    "slug": "31-wave3-02-undo-buffer",
+    "family": "text-undo-buffer",
+    "original_grader_standing": "available",
+    "standing": "measured",
+    "native": {
+      "outcome": "refused",
+      "exit_code": 1,
+      "elapsed_s": 64.494,
+      "residuals": [
+        {
+          "code": "receiver_roles:intake_open",
+          "detail": {
+            "format": "receiver_intake/1",
+            "draft": [
+              {
+                "standing": "inadmissible",
+                "reason": "A branch crossed the declared method scope or repeated a citation."
+              }
+            ],
+            "candidates": {},
+            "capped": false,
+            "work": 12
+          }
+        }
+      ],
+      "record_sha256": "a4ad09fedb2b86af02a5968899e04836e0f921dbff7f8fe7e5d26c5f6154808d",
+      "costs": {
+        "writer_request_count": 4,
+        "writer_observed_reply_count": 4,
+        "writer_calls_measured": 4,
+        "writer_prompt_tokens_observed": 14276,
+        "writer_output_tokens_observed": 774,
+        "build_call_records": 0
+      }
+    },
+    "native_process_status": "exited",
+    "raw_bundle_local_locator": "experiments/.sealed-contract-variation-20261130.60j2XoJF/measurements/a62eb4548392/sanity51/31-wave3-02-undo-buffer-20261130192528818240/bundle",
+    "independent_standing": "no_checked_delivery",
+    "checked_delivery": false,
+    "native_build_sha256": "5d59ed663653be6397046cc0e8b4d136bd51261b99db1b69ffe2e82d0435b19e",
+    "compiled_opening": false,
+    "compiled_repairs_count": 0,
+    "role_standing": "receiver_roles:intake_open",
+    "role_operations": [
+      "receiver_roles_propose"
+    ]
+  },
+  {
+    "index": 32,
+    "slug": "32-wave3-03-dependency-graph",
+    "family": "dag-resolver",
+    "original_grader_standing": "available",
+    "standing": "measured",
+    "native": {
+      "outcome": "refused",
+      "exit_code": 1,
+      "elapsed_s": 263.149,
+      "residuals": [
+        {
+          "code": "interface:construction_refusal_exhausted",
+          "detail": {
+            "refusal": {
+              "code": "construction:statement_role",
+              "detail": "Put the block in a statement array. Form: {\"if\": \"if condition:\", \"body\": [{\"line\": \"action()\"}]}. Fill its child suite with statement cells.",
+              "site": {
+                "method": "add_node",
+                "cell": "$.bodies.add_node",
+                "path": "$.bodies.add_node[1].line",
+                "selector": "if",
+                "remedy": {
+                  "if": "if condition:",
+                  "body": [
+                    {
+                      "line": "action()"
+                    }
+                  ]
+                }
+              },
+              "proposal_sha256": "9fe658961f395eea73e3492a4a5e365b292e3a996c428aea7ace277f440c111f",
+              "behavior_basis": "d36e827abac1a8fbe285915d13ac1608ee35503327646809bedd488272331f9f",
+              "source_sha256": "7f42e3428d6fa6f6beb20642d8e4a41116c891429f44ef133c41667bad382b71",
+              "scope": [
+                "__init__",
+                "add_node",
+                "add_edge",
+                "has_cycle",
+                "topo_order"
+              ],
+              "slot": null,
+              "schema_sha256": "f9641ccc8f00b58d08a7325905660d106b9a06b74a02598afa03393c6247a648",
+              "standing": "checked_construction_only",
+              "attempt": 7
+            },
+            "reason": "reply_budget"
+          }
+        }
+      ],
+      "record_sha256": "48be2bc002839b003bd2f49945a066596ae52c5e3852a701a1a226ff1be9d185",
+      "costs": {
+        "writer_request_count": 7,
+        "writer_observed_reply_count": 7,
+        "writer_calls_measured": 6,
+        "writer_prompt_tokens_observed": 20036,
+        "writer_output_tokens_observed": 3930,
+        "build_call_records": 0
+      }
+    },
+    "native_process_status": "exited",
+    "raw_bundle_local_locator": "experiments/.sealed-contract-variation-20261130.60j2XoJF/measurements/a62eb4548392/sanity51/32-wave3-03-dependency-graph-20261130192634228098/bundle",
+    "independent_standing": "no_checked_delivery",
+    "checked_delivery": false,
+    "native_build_sha256": "1531ad46ea0a4058e253bbdedc28c1f510bdb6a3335f195f85adccc00bff49e2",
+    "compiled_opening": false,
+    "compiled_repairs_count": 0,
+    "role_standing": "receiver_roles:intake_open",
+    "role_operations": [
+      "receiver_roles_propose"
+    ]
+  },
+  {
+    "index": 33,
+    "slug": "33-wave3-04-circuit-breaker",
+    "family": "circuit-breaker",
+    "original_grader_standing": "available",
+    "standing": "measured",
+    "native": {
+      "outcome": "refused",
+      "exit_code": 1,
+      "elapsed_s": 105.246,
+      "residuals": [
+        {
+          "code": "interface:construction_refusal_exhausted",
+          "detail": {
+            "refusal": {
+              "code": "construction:syntax",
+              "detail": "Invalid simple statement: ('unterminated string literal (detected at line 1)', (1, 15))",
+              "site": {
+                "method": "record_success",
+                "cell": "$.bodies.record_success",
+                "path": "$.bodies.record_success[1].body[0].line"
+              },
+              "proposal_sha256": "1b36b6a8d4cc301bd0352c959887d989451fb1690089670c9a459c452c3d2773",
+              "behavior_basis": "f74f74b4d959c067f992eef3f935b1477e4bc648bf91467e48fa1d22471abb17",
+              "source_sha256": "5be7a5c77a11f5ff3c58f40fd175cf51e3236f5c25d4b6aa56f893bbf36cb5f7",
+              "scope": [
+                "__init__",
+                "state",
+                "allow",
+                "record_success",
+                "record_failure"
+              ],
+              "slot": null,
+              "schema_sha256": "458747453803e0b10f9edaedf2bbdd6681e1e1d12323866349e23809d51eb506",
+              "standing": "checked_construction_only",
+              "attempt": 6
+            },
+            "reason": "reply_budget"
+          }
+        }
+      ],
+      "record_sha256": "59881dddd1c16850768b29c93514521d8417e9d8f22d09f54946223a7885b55b",
+      "costs": {
+        "writer_request_count": 6,
+        "writer_observed_reply_count": 6,
+        "writer_calls_measured": 6,
+        "writer_prompt_tokens_observed": 24332,
+        "writer_output_tokens_observed": 2777,
+        "build_call_records": 0
+      }
+    },
+    "native_process_status": "exited",
+    "raw_bundle_local_locator": "experiments/.sealed-contract-variation-20261130.60j2XoJF/measurements/a62eb4548392/sanity51/33-wave3-04-circuit-breaker-20261130193058121825/bundle",
+    "independent_standing": "no_checked_delivery",
+    "checked_delivery": false,
+    "native_build_sha256": "6443612775f5860958a90947c9756e86fffe27182ccadb86653d51df69e995d5",
+    "compiled_opening": false,
+    "compiled_repairs_count": 0
+  },
+  {
+    "index": 34,
+    "slug": "34-wave3-05-kv-transactions",
+    "family": "transactional-kv",
+    "original_grader_standing": "available",
+    "standing": "measured",
+    "native": {
+      "outcome": "refused",
+      "exit_code": 1,
+      "elapsed_s": 107.749,
+      "residuals": [
+        {
+          "code": "interface:construction_refusal_exhausted",
+          "detail": {
+            "refusal": {
+              "code": "construction:payload",
+              "detail": "Supply one unindented, nonempty if clause on a single line.",
+              "site": {
+                "method": "get",
+                "cell": "$.bodies.get",
+                "path": "$.bodies.get[0].if"
+              },
+              "proposal_sha256": "0ed6eae7d0ae1442a7ccd16f893e8165153acc82b453e96108d6af0eb51c6189",
+              "behavior_basis": "c5db1eb25284dd9e08582595c43a91b6679eb7f2b55e1fd3b1eb553248104aac",
+              "source_sha256": "9a5d0c6f8d8facc0bb980f07d14ef0a5b83576bddbc63b1b45122bb9a512545e",
+              "scope": [
+                "__init__",
+                "get",
+                "set",
+                "delete",
+                "begin",
+                "commit",
+                "rollback"
+              ],
+              "slot": null,
+              "schema_sha256": "7cd76e4d3707bf791648d19db85f6729b1692a3d37806471eea56c5dcde58b44",
+              "standing": "checked_construction_only",
+              "attempt": 6
+            },
+            "reason": "reply_budget"
+          }
+        }
+      ],
+      "record_sha256": "8e655c9337e748ba0fc25cde639d65aab184803a21fecac695b1cea5f4f99526",
+      "costs": {
+        "writer_request_count": 6,
+        "writer_observed_reply_count": 6,
+        "writer_calls_measured": 6,
+        "writer_prompt_tokens_observed": 20790,
+        "writer_output_tokens_observed": 2977,
+        "build_call_records": 0
+      }
+    },
+    "native_process_status": "exited",
+    "raw_bundle_local_locator": "experiments/.sealed-contract-variation-20261130.60j2XoJF/measurements/a62eb4548392/sanity51/34-wave3-05-kv-transactions-20261130193244069635/bundle",
+    "independent_standing": "no_checked_delivery",
+    "checked_delivery": false,
+    "native_build_sha256": "ef2b3ee1e5acd09121cce9ca8a1392db15defc9a61c34fe1d82772f26cb577fe",
+    "compiled_opening": false,
+    "compiled_repairs_count": 0
+  },
+  {
+    "index": 35,
+    "slug": "35-wave3-06-token-bucket",
+    "family": "token-bucket",
+    "original_grader_standing": "available",
+    "standing": "measured",
+    "native": {
+      "outcome": "refused",
+      "exit_code": 1,
+      "elapsed_s": 44.449,
+      "residuals": [
+        {
+          "code": "interface:construction_refusal_exhausted",
+          "detail": {
+            "refusal": {
+              "code": "construction:payload",
+              "detail": "Supply one unindented, nonempty if clause on a single line.",
+              "site": {
+                "method": "available",
+                "cell": "$.bodies.available",
+                "path": "$.bodies.available[0].if"
+              },
+              "proposal_sha256": "37ea0033456d79c660350aa72f7ef12720497a768a617dec56bcd1b228793914",
+              "behavior_basis": "8f52ada3837bb9e5a972c939212eb6f3a2a7b1c1bf8bf90e85b952d6c79ef9ff",
+              "source_sha256": "306a00f1fbf7b087082b2b329494d7e90b191989293180a94543e2eb1899cc65",
+              "scope": [
+                "available"
+              ],
+              "slot": null,
+              "schema_sha256": "ac7fb6b84b9f64a717214fd568cff9755e98e610966bb7c027c7b16956561895",
+              "standing": "checked_construction_only",
+              "attempt": 4,
+              "prior_attempt": 3
+            },
+            "reason": "no_distinct_admissible_wire"
+          }
+        }
+      ],
+      "record_sha256": "469296dbf355613c06175ee41c68f07431745b4c222f8584cd123bc60ac9b33d",
+      "costs": {
+        "writer_request_count": 4,
+        "writer_observed_reply_count": 4,
+        "writer_calls_measured": 3,
+        "writer_prompt_tokens_observed": 8808,
+        "writer_output_tokens_observed": 317,
+        "build_call_records": 0
+      }
+    },
+    "native_process_status": "exited",
+    "raw_bundle_local_locator": "experiments/.sealed-contract-variation-20261130.60j2XoJF/measurements/a62eb4548392/sanity51/35-wave3-06-token-bucket-20261130193432468173/bundle",
+    "independent_standing": "no_checked_delivery",
+    "checked_delivery": false,
+    "native_build_sha256": "3c36439971ddc859d1af3ed035d81be68efeea240c24b68511e7fdb6b0a72553",
+    "compiled_opening": false,
+    "compiled_repairs_count": 0,
+    "role_standing": "receiver_roles:intake_open",
+    "role_operations": [
+      "receiver_roles_propose"
+    ]
+  },
+  {
+    "index": 36,
+    "slug": "36-wave3-07-table-query",
+    "family": "table-query",
+    "original_grader_standing": "available",
+    "standing": "measured",
+    "native": {
+      "outcome": "refused",
+      "exit_code": 1,
+      "elapsed_s": 89.749,
+      "residuals": [
+        {
+          "code": "receiver_roles:refused",
+          "detail": "('call:failed', 'stop_budget')"
+        }
+      ],
+      "record_sha256": "7e4177aaddb4c8908617eb66baf113f60a22bbc70054c11c044f7c75b290fed4",
+      "costs": {
+        "writer_request_count": 7,
+        "writer_observed_reply_count": 7,
+        "writer_calls_measured": 6,
+        "writer_prompt_tokens_observed": 20365,
+        "writer_output_tokens_observed": 1782,
+        "build_call_records": 0
+      }
+    },
+    "native_process_status": "exited",
+    "raw_bundle_local_locator": "experiments/.sealed-contract-variation-20261130.60j2XoJF/measurements/a62eb4548392/sanity51/36-wave3-07-table-query-20261130193517406497/bundle",
+    "independent_standing": "no_checked_delivery",
+    "checked_delivery": false,
+    "native_build_sha256": "1adfa9d0f80bd696ff496ef8813b11c0309bc8d45a892915d093c2dce9eee557",
+    "compiled_opening": false,
+    "compiled_repairs_count": 0,
+    "role_standing": "receiver_roles:refused",
+    "role_operations": [
+      "receiver_roles_propose"
+    ]
+  },
+  {
+    "index": 37,
+    "slug": "37-wave3-08-feature-flags",
+    "family": "feature-flags",
+    "original_grader_standing": "available",
+    "standing": "measured",
+    "native": {
+      "outcome": "refused",
+      "exit_code": 1,
+      "elapsed_s": 99.413,
+      "residuals": [
+        {
+          "code": "interface:construction_refusal_exhausted",
+          "detail": {
+            "refusal": {
+              "code": "construction:syntax",
+              "detail": "Invalid simple statement: ('unexpected EOF in multi-line statement', (1, 0))",
+              "site": {
+                "method": "__init__",
+                "cell": "$.bodies.__init__",
+                "path": "$.bodies.__init__[1].line"
+              },
+              "proposal_sha256": "0b3207143a83d3ac5de561adedbf34e04a2f06f3335ec5f4ea08184bb5bf9aac",
+              "behavior_basis": "30190dc0f0fbf2c87b205014ff0c8cb003d451123ef4d4a8ecd50396053560b5",
+              "source_sha256": "5a07307b121743430d7beed77a4e2e737aa123848afd3acc8f6f0181aa0c9675",
+              "scope": [
+                "__init__",
+                "define",
+                "set_override",
+                "clear_override",
+                "is_enabled",
+                "list_overrides"
+              ],
+              "slot": null,
+              "schema_sha256": "da5eaa375a0e82f1b2e000f0c6abd1aaccb061f7eeacd1ea02f25db401f6414c",
+              "standing": "checked_construction_only",
+              "attempt": 6
+            },
+            "reason": "reply_budget"
+          }
+        }
+      ],
+      "record_sha256": "c7fc77c7833727c96b7f36666bae6d9944a5df0b5e5537e0600dc8251fdbab82",
+      "costs": {
+        "writer_request_count": 6,
+        "writer_observed_reply_count": 6,
+        "writer_calls_measured": 6,
+        "writer_prompt_tokens_observed": 21375,
+        "writer_output_tokens_observed": 1639,
+        "build_call_records": 0
+      }
+    },
+    "native_process_status": "exited",
+    "raw_bundle_local_locator": "experiments/.sealed-contract-variation-20261130.60j2XoJF/measurements/a62eb4548392/sanity51/37-wave3-08-feature-flags-20261130193647974040/bundle",
+    "independent_standing": "no_checked_delivery",
+    "checked_delivery": false,
+    "native_build_sha256": "2ae66a4a0a95c818e00bd8a3b12ba51e9f7bbdd63c07e4e86da6ee25d906a062",
+    "compiled_opening": false,
+    "compiled_repairs_count": 0,
+    "role_standing": "receiver_roles:intake_open",
+    "role_operations": [
+      "receiver_roles_propose"
+    ]
+  },
+  {
+    "index": 38,
+    "slug": "38-wave4-doc_store-L1",
+    "family": "versioned-doc-store",
+    "original_grader_standing": "available",
+    "standing": "measured",
+    "native": {
+      "outcome": "refused",
+      "exit_code": 1,
+      "elapsed_s": 39.521,
+      "residuals": [
+        {
+          "code": "receiver_roles:intake_open",
+          "detail": {
+            "format": "receiver_intake/1",
+            "draft": [
+              {
+                "standing": "inadmissible",
+                "reason": "Effect crosses the state sort."
+              }
+            ],
+            "candidates": {},
+            "capped": false,
+            "work": 22
+          }
+        }
+      ],
+      "record_sha256": "56079e5f675ba7c73adf7703e5ff8b47758bb7216209cacfc814534fc41568fc",
+      "costs": {
+        "writer_request_count": 3,
+        "writer_observed_reply_count": 3,
+        "writer_calls_measured": 3,
+        "writer_prompt_tokens_observed": 8204,
+        "writer_output_tokens_observed": 688,
+        "build_call_records": 0
+      }
+    },
+    "native_process_status": "exited",
+    "raw_bundle_local_locator": "experiments/.sealed-contract-variation-20261130.60j2XoJF/measurements/a62eb4548392/sanity51/38-wave4-doc_store-L1-20261130193827983931/bundle",
+    "independent_standing": "no_checked_delivery",
+    "checked_delivery": false,
+    "native_build_sha256": "9a9fc799c7202079a0c1207e36357250cbb0375587b5d97aae115985d2b52392",
+    "compiled_opening": false,
+    "compiled_repairs_count": 0,
+    "role_standing": "receiver_roles:intake_open",
+    "role_operations": [
+      "receiver_roles_propose"
+    ]
+  },
+  {
+    "index": 39,
+    "slug": "39-wave4-doc_store-L2",
+    "family": "versioned-doc-store",
+    "original_grader_standing": "available",
+    "standing": "measured",
+    "native": {
+      "outcome": "refused",
+      "exit_code": 1,
+      "elapsed_s": 118.429,
+      "residuals": [
+        {
+          "code": "interface:construction_refusal_exhausted",
+          "detail": {
+            "refusal": {
+              "code": "construction:payload",
+              "detail": "Supply one unindented, nonempty simple statement on a single line.",
+              "site": {
+                "method": "put",
+                "cell": "$.bodies.put",
+                "path": "$.bodies.put[3].line"
+              },
+              "proposal_sha256": "0acd8a81c683c3ea7a9b60ecc716aa63121b6bdf6cd27089daf8e10e9b16fb78",
+              "behavior_basis": "42cf4204f6f0965848edcc27ef5bd8445d2a769853bb06fbe68752a188f472cc",
+              "source_sha256": "58065bda5bbfabaf5d83651449837feeadc8aedcd402f15e36c43f0ebdc27603",
+              "scope": [
+                "get",
+                "put"
+              ],
+              "slot": null,
+              "schema_sha256": "55be84f5ce8a36b6ebd15d1bdf6fe199f57f92ac350bd77c8e66fa739e551290",
+              "standing": "checked_construction_only",
+              "attempt": 6
+            },
+            "reason": "reply_budget"
+          }
+        }
+      ],
+      "record_sha256": "1b27cc604f7c5779e79ae1e3cf8823fb0d5a38ba9391aaaf7d426f8a949045f9",
+      "costs": {
+        "writer_request_count": 6,
+        "writer_observed_reply_count": 6,
+        "writer_calls_measured": 6,
+        "writer_prompt_tokens_observed": 21524,
+        "writer_output_tokens_observed": 2549,
+        "build_call_records": 0
+      }
+    },
+    "native_process_status": "exited",
+    "raw_bundle_local_locator": "experiments/.sealed-contract-variation-20261130.60j2XoJF/measurements/a62eb4548392/sanity51/39-wave4-doc_store-L2-20261130193908077059/bundle",
+    "independent_standing": "no_checked_delivery",
+    "checked_delivery": false,
+    "native_build_sha256": "93bd5af1c0566c763448bfa6dfe3c00617b5c187af159706b45a9470a3f8ce09",
+    "compiled_opening": false,
+    "compiled_repairs_count": 0,
+    "role_standing": "receiver_roles:intake_open",
+    "role_operations": [
+      "receiver_roles_propose"
+    ]
+  },
+  {
+    "index": 40,
+    "slug": "40-wave4-doc_store-L3",
+    "family": "versioned-doc-store",
+    "original_grader_standing": "available",
+    "standing": "measured",
+    "native": {
+      "outcome": "refused",
+      "exit_code": 1,
+      "elapsed_s": 248.439,
+      "residuals": [
+        {
+          "code": "interface:construction_refusal_exhausted",
+          "detail": {
+            "refusal": {
+              "code": "construction:statement_role",
+              "detail": "Put the block in a statement array. Form: {\"if\": \"if condition:\", \"body\": [{\"line\": \"action()\"}]}. Fill its child suite with statement cells.",
+              "site": {
+                "method": "put_at",
+                "cell": "$.bodies.put_at",
+                "path": "$.bodies.put_at[0].line",
+                "selector": "if",
+                "remedy": {
+                  "if": "if condition:",
+                  "body": [
+                    {
+                      "line": "action()"
+                    }
+                  ]
+                }
+              },
+              "proposal_sha256": "c2617ed58ce66fb8ab27d88cb9b92b10e7c4f01f293909ce7c4b8a485471c0f8",
+              "behavior_basis": "cb922c11c7a12430ca7a98fda5c7b4ed3d22146988bee7a61683d2d0094ff22b",
+              "source_sha256": "39b322c88f3000a786f368fde07b86cb918de0b0e31c69b14dc069dae87d673a",
+              "scope": [
+                "put",
+                "get",
+                "delete",
+                "get_version",
+                "history_len",
+                "search_prefix",
+                "put_at",
+                "get_at",
+                "tag",
+                "by_tag",
+                "__init__"
+              ],
+              "slot": null,
+              "schema_sha256": "f9a59145fad550cf73c421ad1614aab6525156f8fe66d6ce84aa05c17d594a42",
+              "standing": "checked_construction_only",
+              "attempt": 7
+            },
+            "reason": "reply_budget"
+          }
+        }
+      ],
+      "record_sha256": "25d1899e71da1be5052f093281eac3a3d2d4019eb5b767cb495f18cc9362f675",
+      "costs": {
+        "writer_request_count": 7,
+        "writer_observed_reply_count": 7,
+        "writer_calls_measured": 6,
+        "writer_prompt_tokens_observed": 26273,
+        "writer_output_tokens_observed": 2271,
+        "build_call_records": 0
+      }
+    },
+    "native_process_status": "exited",
+    "raw_bundle_local_locator": "experiments/.sealed-contract-variation-20261130.60j2XoJF/measurements/a62eb4548392/sanity51/40-wave4-doc_store-L3-20261130194107641226/bundle",
+    "independent_standing": "no_checked_delivery",
+    "checked_delivery": false,
+    "native_build_sha256": "daf4dac5e058ed3e25bf32c34e095e44454b61433add8e85e1f89578d85a0fe2",
+    "compiled_opening": false,
+    "compiled_repairs_count": 0,
+    "role_standing": "receiver_roles:refused",
+    "role_operations": [
+      "receiver_roles_propose"
+    ]
+  },
+  {
+    "index": 41,
+    "slug": "41-wave4-doc_store-L4",
+    "family": "versioned-doc-store",
+    "original_grader_standing": "original_grader_unavailable",
+    "standing": "measured",
+    "native": {
+      "outcome": "refused",
+      "exit_code": 1,
+      "elapsed_s": 329.283,
+      "residuals": [
+        {
+          "code": "interface:construction_refusal_exhausted",
+          "detail": {
+            "refusal": {
+              "code": "construction:header_role",
+              "detail": "Write one if header or clause and fill its separate suite.",
+              "site": {
+                "method": "search_prefix",
+                "cell": "$.bodies.search_prefix",
+                "path": "$.bodies.search_prefix[0].if"
+              },
+              "proposal_sha256": "c27581319f1549df4a724b099b6ea682bb78fc75990d012f69d0865eabaa7d70",
+              "behavior_basis": "e1dc5bce19abf7801ac65c2adbf945bbe1a7d79db2e97cd47d883aebeb2051a1",
+              "source_sha256": "42281b78ea79677996ef185182ebe53fbbdce7ec0c7c420891004c5aa361c4bf",
+              "scope": [
+                "__init__",
+                "put",
+                "get",
+                "delete",
+                "get_version",
+                "history_len",
+                "search_prefix",
+                "put_at",
+                "get_at",
+                "tag",
+                "by_tag",
+                "snapshot",
+                "restore",
+                "_live_docs"
+              ],
+              "slot": null,
+              "schema_sha256": "fa9d1896f9f92ccc21ddf72e32555aac11f7a2bdb87a3e933436b4462656f766",
+              "standing": "checked_construction_only",
+              "attempt": 6
+            },
+            "reason": "reply_budget"
+          }
+        }
+      ],
+      "record_sha256": "34157e848097f94a9bb2011c8d7769ec0c1bec7927d6b637889c9d728acd5305",
+      "costs": {
+        "writer_request_count": 6,
+        "writer_observed_reply_count": 6,
+        "writer_calls_measured": 6,
+        "writer_prompt_tokens_observed": 33932,
+        "writer_output_tokens_observed": 8960,
+        "build_call_records": 0
+      }
+    },
+    "native_process_status": "exited",
+    "raw_bundle_local_locator": "experiments/.sealed-contract-variation-20261130.60j2XoJF/measurements/a62eb4548392/sanity51/41-wave4-doc_store-L4-20261130194516903946/bundle",
+    "independent_standing": "no_checked_delivery",
+    "checked_delivery": false,
+    "native_build_sha256": "a0ace0813b42070bbc9d8d9264fa4772ebd696254698517c2ba113586d5d8cdf",
+    "compiled_opening": false,
+    "compiled_repairs_count": 0,
+    "role_standing": "receiver_roles:intake_open",
+    "role_operations": [
+      "receiver_roles_propose"
+    ]
+  },
+  {
+    "index": 42,
+    "slug": "42-wave4-job_scheduler-L1",
+    "family": "job-scheduler",
+    "original_grader_standing": "available",
+    "standing": "measured",
+    "native": {
+      "outcome": "refused",
+      "exit_code": 1,
+      "elapsed_s": 116.408,
+      "residuals": [
+        {
+          "code": "interface:construction_refusal_exhausted",
+          "detail": {
+            "refusal": {
+              "code": "construction:header_role",
+              "detail": "Write one if header or clause and fill its separate suite.",
+              "site": {
+                "method": "submit",
+                "cell": "$.bodies.submit",
+                "path": "$.bodies.submit[6].if"
+              },
+              "proposal_sha256": "b7f3590b61350dee8e6dddb8bfed1fe1b71fdf1c97c4c4ca318157b5a91c81ef",
+              "behavior_basis": "8aecc7bd3437d2f9268bce6f2b592748e2010c2fbfa35bf2520864d60332c85b",
+              "source_sha256": "1bedde4361a129deb19b32afa2e582de65e656f16e105957894e19b0f7747164",
+              "scope": [
+                "__init__",
+                "submit",
+                "cancel",
+                "status"
+              ],
+              "slot": null,
+              "schema_sha256": "71422c1c0f1561378aacd10afe263d1ff789a5b8aeef906e7aa54c20e69c5fba",
+              "standing": "checked_construction_only",
+              "attempt": 6
+            },
+            "reason": "reply_budget"
+          }
+        }
+      ],
+      "record_sha256": "af75977e75049c34771f166fb00be1f63652fdb77abf9080e0be0a716e575ce8",
+      "costs": {
+        "writer_request_count": 6,
+        "writer_observed_reply_count": 6,
+        "writer_calls_measured": 6,
+        "writer_prompt_tokens_observed": 16023,
+        "writer_output_tokens_observed": 1471,
+        "build_call_records": 0
+      }
+    },
+    "native_process_status": "exited",
+    "raw_bundle_local_locator": "experiments/.sealed-contract-variation-20261130.60j2XoJF/measurements/a62eb4548392/sanity51/42-wave4-job_scheduler-L1-20261130195046903303/bundle",
+    "independent_standing": "no_checked_delivery",
+    "checked_delivery": false,
+    "native_build_sha256": "bf3479b42587880649ed6eb964f46f30d4255b0c548169bc303ddc9eb7a682bb",
+    "compiled_opening": false,
+    "compiled_repairs_count": 0,
+    "role_standing": "receiver_roles:intake_open",
+    "role_operations": [
+      "receiver_roles_propose"
+    ]
+  },
+  {
+    "index": 43,
+    "slug": "43-wave4-job_scheduler-L2",
+    "family": "job-scheduler",
+    "original_grader_standing": "available",
+    "standing": "measured",
+    "native": {
+      "outcome": "refused",
+      "exit_code": 1,
+      "elapsed_s": 194.66,
+      "residuals": [
+        {
+          "code": "interface:construction_refusal_exhausted",
+          "detail": {
+            "refusal": {
+              "code": "construction:header_role",
+              "detail": "Write one if header or clause and fill its separate suite.",
+              "site": {
+                "method": "cancel",
+                "cell": "$.bodies.cancel",
+                "path": "$.bodies.cancel[1].if"
+              },
+              "proposal_sha256": "1a7a46ad1903641252a3b9bc8a43808c042d584caef4761f801c55891c120269",
+              "behavior_basis": "3a12a5a88fbbb93d57904bba9fb744b0d41267a6ed4370fc5c1d0553932feff1",
+              "source_sha256": "a6d554e51efc64ab33727d3049d501b02275dfb1b6b5c9cc54887c1758146324",
+              "scope": [
+                "submit",
+                "cancel",
+                "status",
+                "start_next",
+                "tick",
+                "__init__"
+              ],
+              "slot": null,
+              "schema_sha256": "9f01b40fecdbb1574a232e33163770fcf89bc377d4c4f3af60e6bff6eadaf274",
+              "standing": "checked_construction_only",
+              "attempt": 7
+            },
+            "reason": "reply_budget"
+          }
+        }
+      ],
+      "record_sha256": "be789c9d72e2f68de5e230c5844b6b0aa8b537580acdf25a8540d89054a280a3",
+      "costs": {
+        "writer_request_count": 7,
+        "writer_observed_reply_count": 7,
+        "writer_calls_measured": 6,
+        "writer_prompt_tokens_observed": 20838,
+        "writer_output_tokens_observed": 3389,
+        "build_call_records": 0
+      }
+    },
+    "native_process_status": "exited",
+    "raw_bundle_local_locator": "experiments/.sealed-contract-variation-20261130.60j2XoJF/measurements/a62eb4548392/sanity51/43-wave4-job_scheduler-L2-20261130195244033741/bundle",
+    "independent_standing": "no_checked_delivery",
+    "checked_delivery": false,
+    "native_build_sha256": "5d812aaee1f8dff238781c45339248d9bfac031cf14026fac39bd9c823f74cee",
+    "compiled_opening": false,
+    "compiled_repairs_count": 0,
+    "role_standing": "receiver_roles:intake_open",
+    "role_operations": [
+      "receiver_roles_propose"
+    ]
+  },
+  {
+    "index": 44,
+    "slug": "44-wave4-job_scheduler-L3",
+    "family": "job-scheduler",
+    "original_grader_standing": "available",
+    "standing": "measured",
+    "native": {
+      "outcome": "refused",
+      "exit_code": 1,
+      "elapsed_s": 263.634,
+      "residuals": [
+        {
+          "code": "interface:construction_refusal_exhausted",
+          "detail": {
+            "refusal": {
+              "code": "construction:statement_role",
+              "detail": "Put the block in a statement array. Form: {\"if\": \"if condition:\", \"body\": [{\"line\": \"action()\"}]}. Fill its child suite with statement cells.",
+              "site": {
+                "method": "fail",
+                "cell": "$.bodies.fail",
+                "path": "$.bodies.fail[1].body[0].line",
+                "selector": "if",
+                "remedy": {
+                  "if": "if condition:",
+                  "body": [
+                    {
+                      "line": "action()"
+                    }
+                  ]
+                }
+              },
+              "proposal_sha256": "9218f87226f08ee3d408c388705a88e0065a0c8d5d137057a444d1fac1a1d48a",
+              "behavior_basis": "b5d01786c1bc359369fec5703d85eb6232e5428594e223e82fece454cc89c7dd",
+              "source_sha256": "344ff29d0c479a6110fde2d5bcd128151c1676a6d278351a59b48ab8d6ca45a0",
+              "scope": [
+                "submit",
+                "cancel",
+                "status",
+                "start_next",
+                "tick",
+                "submit_priority",
+                "fail",
+                "__init__"
+              ],
+              "slot": null,
+              "schema_sha256": "003fa4fcb7576ec1d1810e6d97602fb85ec40dc7835255e8247c9fe9845087b2",
+              "standing": "checked_construction_only",
+              "attempt": 7
+            },
+            "reason": "reply_budget"
+          }
+        }
+      ],
+      "record_sha256": "a48042ec129153166b01202ec65ad9127a12363b8ef9f2cd136e6c66563f87ac",
+      "costs": {
+        "writer_request_count": 7,
+        "writer_observed_reply_count": 7,
+        "writer_calls_measured": 6,
+        "writer_prompt_tokens_observed": 26032,
+        "writer_output_tokens_observed": 3788,
+        "build_call_records": 0
+      }
+    },
+    "native_process_status": "exited",
+    "raw_bundle_local_locator": "experiments/.sealed-contract-variation-20261130.60j2XoJF/measurements/a62eb4548392/sanity51/44-wave4-job_scheduler-L3-20261130195559302989/bundle",
+    "independent_standing": "no_checked_delivery",
+    "checked_delivery": false,
+    "native_build_sha256": "dbc69d59df4fc1bfc2d6f7d35c0dc1b8157bddfff0b0a7ff9642935ea01f3a98",
+    "compiled_opening": false,
+    "compiled_repairs_count": 0,
+    "role_standing": "receiver_roles:intake_open",
+    "role_operations": [
+      "receiver_roles_propose"
+    ]
+  },
+  {
+    "index": 45,
+    "slug": "45-wave4-job_scheduler-L4",
+    "family": "job-scheduler",
+    "original_grader_standing": "available",
+    "standing": "measured",
+    "native": {
+      "outcome": "refused",
+      "exit_code": 1,
+      "elapsed_s": 2248.644,
+      "residuals": [
+        {
+          "code": "interface:transport_unavailable",
+          "detail": "stream_deadline: elapsed reply deadline"
+        }
+      ],
+      "record_sha256": "b48064900f757106cfe8c2d2c94d7beade0927af56c1a1e199682436c9321b2b",
+      "costs": {
+        "writer_request_count": 3,
+        "writer_observed_reply_count": 3,
+        "writer_calls_measured": 2,
+        "writer_prompt_tokens_observed": 9508,
+        "writer_output_tokens_observed": 17920,
+        "build_call_records": 0
+      }
+    },
+    "native_process_status": "exited",
+    "raw_bundle_local_locator": "experiments/.sealed-contract-variation-20261130.60j2XoJF/measurements/a62eb4548392/sanity51/45-wave4-job_scheduler-L4-20261130200023740708/bundle",
+    "independent_standing": "no_checked_delivery",
+    "checked_delivery": false,
+    "native_build_sha256": "ab77db18a9629904d49afb14eb2274e2610a0c1ffd25bbf880357cf26e2f94e0",
+    "compiled_opening": false,
+    "compiled_repairs_count": 0,
+    "role_standing": "receiver_roles:intake_open",
+    "role_operations": [
+      "receiver_roles_propose"
+    ]
+  },
+  {
+    "index": 46,
+    "slug": "46-wave5-01-acl-policy",
+    "family": "rbac-acl",
+    "original_grader_standing": "available",
+    "standing": "measured",
+    "native": {
+      "outcome": "refused",
+      "exit_code": 1,
+      "elapsed_s": 67.346,
+      "residuals": [
+        {
+          "code": "interface:repair_ceiling",
+          "detail": {
+            "last_baseline": "/Users/rohanvinaik/tools/Uroboros/experiments/.sealed-contract-variation-20261130.60j2XoJF/measurements/a62eb4548392/sanity51/46-wave5-01-acl-policy-20261130203752950301/bundle.capture/run/attempt_06/candidate/acl_policy.py",
+            "observations_passed": 4
+          }
+        }
+      ],
+      "record_sha256": "42de0c0e2f84a6cba9d6e61f6997618058abf0feb12cafcba8983828f80e6a60",
+      "costs": {
+        "writer_request_count": 6,
+        "writer_observed_reply_count": 6,
+        "writer_calls_measured": 6,
+        "writer_prompt_tokens_observed": 19130,
+        "writer_output_tokens_observed": 1599,
+        "build_call_records": 0
+      }
+    },
+    "native_process_status": "exited",
+    "raw_bundle_local_locator": "experiments/.sealed-contract-variation-20261130.60j2XoJF/measurements/a62eb4548392/sanity51/46-wave5-01-acl-policy-20261130203752950301/bundle",
+    "independent_standing": "no_checked_delivery",
+    "checked_delivery": false,
+    "native_build_sha256": "a53cb6d24478e7d79946e340c39846a2a6995d3915a7ab61bfdb53ed6cd3b26a",
+    "compiled_opening": false,
+    "compiled_repairs_count": 0
+  },
+  {
+    "index": 47,
+    "slug": "47-wave5-02-url-router",
+    "family": "http-url-router",
+    "original_grader_standing": "available",
+    "standing": "measured",
+    "native": {
+      "outcome": "refused",
+      "exit_code": 1,
+      "elapsed_s": 75.455,
+      "residuals": [
+        {
+          "code": "interface:construction_refusal_exhausted",
+          "detail": {
+            "refusal": {
+              "code": "construction:header_role",
+              "detail": "Write one if header or clause and fill its separate suite.",
+              "site": {
+                "method": "resolve",
+                "cell": "$.bodies.resolve",
+                "path": "$.bodies.resolve[1].if"
+              },
+              "proposal_sha256": "6319d4de72fc48143c616a61789f385e27663f9866cfca8bb6357e680cbe31aa",
+              "behavior_basis": "1f08c9e668864975cc29579418acf6b38c25d86ddf26844d051bc70ca26fbc6c",
+              "source_sha256": "33fea25a1d1628b9f4a5fcdba6b2c14e467f6eceef5c0ed8770e3af2b1c0fa9a",
+              "scope": [
+                "__init__",
+                "register",
+                "resolve"
+              ],
+              "slot": null,
+              "schema_sha256": "67fe3ef163c6f014f0e28d05b0f6aef2f31465a5d7cb796f464c86250fe6d42b",
+              "standing": "checked_construction_only",
+              "attempt": 6
+            },
+            "reason": "reply_budget"
+          }
+        }
+      ],
+      "record_sha256": "a37dface06d462dc844b3f0751cf6b547b6fe855e37942e26faa70d2fd2c8e42",
+      "costs": {
+        "writer_request_count": 6,
+        "writer_observed_reply_count": 6,
+        "writer_calls_measured": 6,
+        "writer_prompt_tokens_observed": 18408,
+        "writer_output_tokens_observed": 1875,
+        "build_call_records": 0
+      }
+    },
+    "native_process_status": "exited",
+    "raw_bundle_local_locator": "experiments/.sealed-contract-variation-20261130.60j2XoJF/measurements/a62eb4548392/sanity51/47-wave5-02-url-router-20261130203901105469/bundle",
+    "independent_standing": "no_checked_delivery",
+    "checked_delivery": false,
+    "native_build_sha256": "b288680cd8c4bc3ac568533d75b3e998877d66da3a3d99b8303fad4da069e518",
+    "compiled_opening": false,
+    "compiled_repairs_count": 0
+  },
+  {
+    "index": 48,
+    "slug": "48-wave5-03-trie-autocomplete",
+    "family": "trie-autocomplete",
+    "original_grader_standing": "available",
+    "standing": "measured",
+    "native": {
+      "outcome": "refused",
+      "exit_code": 1,
+      "elapsed_s": 49.699,
+      "residuals": [
+        {
+          "code": "receiver_roles:intake_open",
+          "detail": {
+            "format": "receiver_intake/1",
+            "draft": [
+              {
+                "standing": "inadmissible",
+                "reason": "A branch crossed the declared method scope or repeated a citation."
+              }
+            ],
+            "candidates": {},
+            "capped": false,
+            "work": 20
+          }
+        }
+      ],
+      "record_sha256": "2ffe1f90ad05960d4e07d4affe3cdd3a8f69158b9f82eb27b9aa1d592943275c",
+      "costs": {
+        "writer_request_count": 3,
+        "writer_observed_reply_count": 3,
+        "writer_calls_measured": 3,
+        "writer_prompt_tokens_observed": 7912,
+        "writer_output_tokens_observed": 597,
+        "build_call_records": 0
+      }
+    },
+    "native_process_status": "exited",
+    "raw_bundle_local_locator": "experiments/.sealed-contract-variation-20261130.60j2XoJF/measurements/a62eb4548392/sanity51/48-wave5-03-trie-autocomplete-20261130204017104438/bundle",
+    "independent_standing": "no_checked_delivery",
+    "checked_delivery": false,
+    "native_build_sha256": "10cba1fd64914b227649edd1025856c9025fd8239571ed040d864613cd62e5db",
+    "compiled_opening": false,
+    "compiled_repairs_count": 0,
+    "role_standing": "receiver_roles:intake_open",
+    "role_operations": [
+      "receiver_roles_propose"
+    ]
+  },
+  {
+    "index": 49,
+    "slug": "49-wave5-04-semver-registry",
+    "family": "semver-registry",
+    "original_grader_standing": "available",
+    "standing": "measured",
+    "native": {
+      "outcome": "refused",
+      "exit_code": 1,
+      "elapsed_s": 157.691,
+      "residuals": [
+        {
+          "code": "interface:construction_refusal_exhausted",
+          "detail": {
+            "refusal": {
+              "code": "construction:header_role",
+              "detail": "Write one if header or clause and fill its separate suite.",
+              "site": {
+                "method": "publish",
+                "cell": "$.bodies.publish",
+                "path": "$.bodies.publish[2].if"
+              },
+              "proposal_sha256": "46225c0806cb8038332bf3cf6a055670e2c336b578e31a83cb9c103c28d8831e",
+              "behavior_basis": "0bed2098fe5e95fa9b92b05146475be28d0ff23d14f953e1c9c49abd28aa1294",
+              "source_sha256": "07c66dae5f5cb12c3d2533d9cc6d4711db5b063c1e4ecdec9708e2515cfcb3f9",
+              "scope": [
+                "__init__",
+                "publish",
+                "yank",
+                "latest",
+                "latest_major"
+              ],
+              "slot": null,
+              "schema_sha256": "d98965d2915977b80ed3fa77ab3b4533d539b8c13d9e37c24f7c4e1b4e5936ae",
+              "standing": "checked_construction_only",
+              "attempt": 6
+            },
+            "reason": "reply_budget"
+          }
+        }
+      ],
+      "record_sha256": "7c7339b88ccceebd3c5e1381586d5fa71e375dfd6b51691f863fbe0feb6b0124",
+      "costs": {
+        "writer_request_count": 6,
+        "writer_observed_reply_count": 6,
+        "writer_calls_measured": 6,
+        "writer_prompt_tokens_observed": 20105,
+        "writer_output_tokens_observed": 2420,
+        "build_call_records": 0
+      }
+    },
+    "native_process_status": "exited",
+    "raw_bundle_local_locator": "experiments/.sealed-contract-variation-20261130.60j2XoJF/measurements/a62eb4548392/sanity51/49-wave5-04-semver-registry-20261130204107412114/bundle",
+    "independent_standing": "no_checked_delivery",
+    "checked_delivery": false,
+    "native_build_sha256": "e32e1c5cb5854a1a7ac025675c40cd332acbf75992a8be3a1815beb8a9cb9b11",
+    "compiled_opening": false,
+    "compiled_repairs_count": 0,
+    "role_standing": "receiver_roles:intake_open",
+    "role_operations": [
+      "receiver_roles_propose"
+    ]
+  },
+  {
+    "index": 50,
+    "slug": "50-wave5-05-ledger-transfer",
+    "family": "double-entry-ledger",
+    "original_grader_standing": "available",
+    "standing": "measured",
+    "native": {
+      "outcome": "refused",
+      "exit_code": 1,
+      "elapsed_s": 94.536,
+      "residuals": [
+        {
+          "code": "interface:receiver_coverage_open",
+          "detail": [
+            {
+              "code": "receiver_coverage:unsupported_guard",
+              "method": "transfer",
+              "source": {
+                "line": 8,
+                "text": "  If src == dst, or either account does not exist, or balance(src) < amount, leave all balances unchanged and return False.",
+                "span": [
+                  432,
+                  555
+                ]
+              }
+            }
+          ]
+        }
+      ],
+      "record_sha256": "5afbbdbc3e92f7d6a21d531d0ccfb0e95575672899fe2b1323e35ee026dc7e8e",
+      "costs": {
+        "writer_request_count": 4,
+        "writer_observed_reply_count": 4,
+        "writer_calls_measured": 4,
+        "writer_prompt_tokens_observed": 12682,
+        "writer_output_tokens_observed": 1584,
+        "build_call_records": 0
+      }
+    },
+    "native_process_status": "exited",
+    "raw_bundle_local_locator": "experiments/.sealed-contract-variation-20261130.60j2XoJF/measurements/a62eb4548392/sanity51/50-wave5-05-ledger-transfer-20261130204345758216/bundle",
+    "independent_standing": "no_checked_delivery",
+    "checked_delivery": false,
+    "native_build_sha256": "7320534e117deb7e2f60eff336379b3d89ec9e1fd43bc979c7f0118da55bb87f",
+    "compiled_opening": false,
+    "compiled_repairs_count": 0,
+    "role_standing": "receiver_roles:intake_open",
+    "role_operations": [
+      "receiver_roles_propose"
+    ]
+  },
+  {
+    "index": 51,
+    "slug": "51-wave5-06-event-deduper",
+    "family": "event-deduper",
+    "original_grader_standing": "available",
+    "standing": "measured",
+    "native": {
+      "outcome": "refused",
+      "exit_code": 1,
+      "elapsed_s": 85.853,
+      "residuals": [
+        {
+          "code": "interface:construction_refusal_exhausted",
+          "detail": {
+            "refusal": {
+              "code": "construction:statement_role",
+              "detail": "Put the block in a statement array. Form: {\"if\": \"if condition:\", \"body\": [{\"line\": \"action()\"}]}. Fill its child suite with statement cells.",
+              "site": {
+                "method": "__init__",
+                "cell": "$.bodies.__init__",
+                "path": "$.bodies.__init__[0].line",
+                "selector": "if",
+                "remedy": {
+                  "if": "if condition:",
+                  "body": [
+                    {
+                      "line": "action()"
+                    }
+                  ]
+                }
+              },
+              "proposal_sha256": "91aae0b413692f675be6aab5e272ff70322eafc0fd38af9df7cb035d6f36bab1",
+              "behavior_basis": "af9bd2fb2dc9007ae997b9276d1b6c35f60be39fa6330357c1acff7c9e915ae5",
+              "source_sha256": "843b793b97505ac24bd56be717a54be79a06acd001d6b9b4b5b930c87b30e451",
+              "scope": [
+                "__init__",
+                "seen",
+                "active_count"
+              ],
+              "slot": null,
+              "schema_sha256": "4ee7a73f685cee4a71afc0520b9480c2370ff581137410fc081f430ba4f9ca7c",
+              "standing": "checked_construction_only",
+              "attempt": 7
+            },
+            "reason": "reply_budget"
+          }
+        }
+      ],
+      "record_sha256": "c5d12c925a7a4d5647d4862a38208719f42641325a561937944775707adca16c",
+      "costs": {
+        "writer_request_count": 7,
+        "writer_observed_reply_count": 7,
+        "writer_calls_measured": 6,
+        "writer_prompt_tokens_observed": 18345,
+        "writer_output_tokens_observed": 1072,
+        "build_call_records": 0
+      }
+    },
+    "native_process_status": "exited",
+    "raw_bundle_local_locator": "experiments/.sealed-contract-variation-20261130.60j2XoJF/measurements/a62eb4548392/sanity51/51-wave5-06-event-deduper-20261130204520859162/bundle",
+    "independent_standing": "no_checked_delivery",
+    "checked_delivery": false,
+    "native_build_sha256": "cf6094508c4e6b3c812298db3266efdb5e534e97f243090611797e4b8287f2fa",
+    "compiled_opening": false,
+    "compiled_repairs_count": 0,
+    "role_standing": "receiver_roles:intake_open",
+    "role_operations": [
+      "receiver_roles_propose"
+    ]
+  },
+  {
+    "index": 52,
+    "slug": "52-wave6-freaky-01-bytecode-vm",
+    "family": "bytecode-vm",
+    "original_grader_standing": "available",
+    "standing": "measured",
+    "native": {
+      "outcome": "refused",
+      "exit_code": 1,
+      "elapsed_s": 95.171,
+      "residuals": [
+        {
+          "code": "interface:construction_refusal_exhausted",
+          "detail": {
+            "refusal": {
+              "code": "construction:header_role",
+              "detail": "Write one if header or clause and fill its separate suite.",
+              "site": {
+                "method": "run",
+                "cell": "$.bodies.run",
+                "path": "$.bodies.run[1].if"
+              },
+              "proposal_sha256": "6d29aa20180b719f87d02fd7ee3f133ff7da2f284bc386b925a739ece22442b4",
+              "behavior_basis": "239df497af08812a66a05643bc976bf4c32e160d3caaba6eaf927c1b6bf9db57",
+              "source_sha256": "51363dbd5e806347b8c0f984aad80de1866aa6e3a157eb54a77ada32f70bc81e",
+              "scope": [
+                "__init__",
+                "load",
+                "run",
+                "reg"
+              ],
+              "slot": null,
+              "schema_sha256": "fe82d2f8a76898f68ee863645e0e2fdedd2312e587020325f737e0abe44c8f96",
+              "standing": "checked_construction_only",
+              "attempt": 6
+            },
+            "reason": "reply_budget"
+          }
+        }
+      ],
+      "record_sha256": "ddc185c233367217b208361de166fde22c8cbf999ade25054acaa63236938161",
+      "costs": {
+        "writer_request_count": 6,
+        "writer_observed_reply_count": 6,
+        "writer_calls_measured": 6,
+        "writer_prompt_tokens_observed": 20330,
+        "writer_output_tokens_observed": 2385,
+        "build_call_records": 0
+      }
+    },
+    "native_process_status": "exited",
+    "raw_bundle_local_locator": "experiments/.sealed-contract-variation-20261130.60j2XoJF/measurements/a62eb4548392/sanity51/52-wave6-freaky-01-bytecode-vm-20261130204647365590/bundle",
+    "independent_standing": "no_checked_delivery",
+    "checked_delivery": false,
+    "native_build_sha256": "8ff70f4ced0fce4100091f94ccf47b40b6b14458dca0251afd5cb5e454eba750",
+    "compiled_opening": false,
+    "compiled_repairs_count": 0
+  },
+  {
+    "index": 53,
+    "slug": "53-wave6-freaky-02-crdt-lww-map",
+    "family": "crdt-lww-map",
+    "original_grader_standing": "available",
+    "standing": "measured",
+    "native": {
+      "outcome": "checked_histories",
+      "exit_code": 0,
+      "elapsed_s": 13.878,
+      "residuals": [],
+      "record_sha256": "3b49c1e08022538a4627dd2f88bb702393135c78f5e5c2e8df86684827dfdc03",
+      "costs": {
+        "writer_request_count": 1,
+        "writer_observed_reply_count": 1,
+        "writer_calls_measured": 1,
+        "writer_prompt_tokens_observed": 2783,
+        "writer_output_tokens_observed": 245,
+        "build_call_records": 0
+      }
+    },
+    "native_process_status": "exited",
+    "raw_bundle_local_locator": "experiments/.sealed-contract-variation-20261130.60j2XoJF/measurements/a62eb4548392/sanity51/53-wave6-freaky-02-crdt-lww-map-20261130204823236937/bundle",
+    "independent_standing": "graded",
+    "checked_delivery": true,
+    "native_build_sha256": "4cb18bbf4568323363e1492a4bd63c191f4b4fdcb59d01844b11d69fcc6c615e",
+    "compiled_opening": false,
+    "compiled_repairs_count": 0,
+    "graded_record_sha256": "196e648b76df25e517447118df363cb43f9c0bb16a0b84cea73f4f83d0862950",
+    "graded_bundle_local_locator": "experiments/.sealed-contract-variation-20261130.60j2XoJF/measurements/a62eb4548392/sanity51/53-wave6-freaky-02-crdt-lww-map-20261130204823236937/graded-bundle",
+    "selected_sha256": "47f69a7b5dbce633d8ee4e54e47ea80bcb2afdd628e99f6aefcf91ad7fbdb30f",
+    "independent_passed": true,
+    "independent_check_count": 5
+  },
+  {
+    "index": 54,
+    "slug": "54-wave6-freaky-03-wildcard-matcher",
+    "family": "wildcard-matcher",
+    "original_grader_standing": "available",
+    "standing": "measured",
+    "native": {
+      "outcome": "refused",
+      "exit_code": 1,
+      "elapsed_s": 82.088,
+      "residuals": [
+        {
+          "code": "interface:repair_ceiling",
+          "detail": {
+            "last_baseline": "/Users/rohanvinaik/tools/Uroboros/experiments/.sealed-contract-variation-20261130.60j2XoJF/measurements/a62eb4548392/sanity51/54-wave6-freaky-03-wildcard-matcher-20261130204838052734/bundle.capture/run/attempt_07/candidate/glob_matcher.py",
+            "observations_passed": 3
+          }
+        }
+      ],
+      "record_sha256": "5d12ce1364312eb6b1b04bf83725aa0585c70ed91fa32b1585afd95d791ff27d",
+      "costs": {
+        "writer_request_count": 7,
+        "writer_observed_reply_count": 7,
+        "writer_calls_measured": 6,
+        "writer_prompt_tokens_observed": 19760,
+        "writer_output_tokens_observed": 1471,
+        "build_call_records": 0
+      }
+    },
+    "native_process_status": "exited",
+    "raw_bundle_local_locator": "experiments/.sealed-contract-variation-20261130.60j2XoJF/measurements/a62eb4548392/sanity51/54-wave6-freaky-03-wildcard-matcher-20261130204838052734/bundle",
+    "independent_standing": "no_checked_delivery",
+    "checked_delivery": false,
+    "native_build_sha256": "38f6f8c4ca9284e5352edbe3345cb9b4fa30a57013cb293873deb7d0f1bba7fd",
+    "compiled_opening": false,
+    "compiled_repairs_count": 0
+  },
+  {
+    "index": 55,
+    "slug": "55-wave6-freaky-04-elevator-scan",
+    "family": "elevator-fsm",
+    "original_grader_standing": "available",
+    "standing": "measured",
+    "native": {
+      "outcome": "refused",
+      "exit_code": 1,
+      "elapsed_s": 151.014,
+      "residuals": [
+        {
+          "code": "interface:repair_ceiling",
+          "detail": {
+            "last_baseline": "/Users/rohanvinaik/tools/Uroboros/experiments/.sealed-contract-variation-20261130.60j2XoJF/measurements/a62eb4548392/sanity51/55-wave6-freaky-04-elevator-scan-20261130205000833497/bundle.capture/run/attempt_06/candidate/elevator.py",
+            "observations_passed": 5
+          }
+        }
+      ],
+      "record_sha256": "893bdfd3082937f2a2d6efd3044d821502da04f663eb8e8144fdc3b485407282",
+      "costs": {
+        "writer_request_count": 6,
+        "writer_observed_reply_count": 6,
+        "writer_calls_measured": 6,
+        "writer_prompt_tokens_observed": 20403,
+        "writer_output_tokens_observed": 2247,
+        "build_call_records": 0
+      }
+    },
+    "native_process_status": "exited",
+    "raw_bundle_local_locator": "experiments/.sealed-contract-variation-20261130.60j2XoJF/measurements/a62eb4548392/sanity51/55-wave6-freaky-04-elevator-scan-20261130205000833497/bundle",
+    "independent_standing": "no_checked_delivery",
+    "checked_delivery": false,
+    "native_build_sha256": "11b2d6e3e2a3f98242f56fc860c0cc3563745c3cbbca8448a938eff8c3841c02",
+    "compiled_opening": false,
+    "compiled_repairs_count": 0,
+    "role_standing": "receiver_roles:intake_open",
+    "role_operations": [
+      "receiver_roles_propose"
+    ]
+  },
+  {
+    "index": 56,
+    "slug": "56-wave6-freaky-05-spreadsheet-dag",
+    "family": "spreadsheet-engine",
+    "original_grader_standing": "available",
+    "standing": "measured",
+    "native": {
+      "outcome": "refused",
+      "exit_code": 1,
+      "elapsed_s": 155.752,
+      "residuals": [
+        {
+          "code": "interface:construction_refusal_exhausted",
+          "detail": {
+            "refusal": {
+              "code": "construction:header_role",
+              "detail": "Write one if header or clause and fill its separate suite.",
+              "site": {
+                "method": "eval_cell",
+                "cell": "$.bodies.eval_cell",
+                "path": "$.bodies.eval_cell[0].if"
+              },
+              "proposal_sha256": "fc6d8ee1268421ab242569fab40d82e1b1ed8a38994f6e4c4822de45ae82f4e9",
+              "behavior_basis": "27fefd3ff6ea8803e96847f26f04e3463f319fd56cea967c703aceec2db624fb",
+              "source_sha256": "b5404f0a374e3ea4e255396a4a24eec8eba812a8b91332b4dafb8a99e3b9ec41",
+              "scope": [
+                "__init__",
+                "set_cell",
+                "eval_cell"
+              ],
+              "slot": null,
+              "schema_sha256": "0df20809cfbf67cd44f51a2c2ac7263313fef2192da27544c257823432257d87",
+              "standing": "checked_construction_only",
+              "attempt": 6
+            },
+            "reason": "reply_budget"
+          }
+        }
+      ],
+      "record_sha256": "99f979cedda0746e749cb6e626d44cd9f4599eaf52a4a9d019f960dd66850bcc",
+      "costs": {
+        "writer_request_count": 6,
+        "writer_observed_reply_count": 6,
+        "writer_calls_measured": 6,
+        "writer_prompt_tokens_observed": 20192,
+        "writer_output_tokens_observed": 3145,
+        "build_call_records": 0
+      }
+    },
+    "native_process_status": "exited",
+    "raw_bundle_local_locator": "experiments/.sealed-contract-variation-20261130.60j2XoJF/measurements/a62eb4548392/sanity51/56-wave6-freaky-05-spreadsheet-dag-20261130205232621313/bundle",
+    "independent_standing": "no_checked_delivery",
+    "checked_delivery": false,
+    "native_build_sha256": "91d950d38373a224c5f58eb847e5b450e35fc73a17d159b91bf69ccf342046ff",
+    "compiled_opening": false,
+    "compiled_repairs_count": 0,
+    "role_standing": "receiver_roles:intake_open",
+    "role_operations": [
+      "receiver_roles_propose"
+    ]
+  },
+  {
+    "index": 57,
+    "slug": "57-wave6-freaky-06-bitemporal-store",
+    "family": "bitemporal-store",
+    "original_grader_standing": "available",
+    "standing": "measured",
+    "native": {
+      "outcome": "refused",
+      "exit_code": 1,
+      "elapsed_s": 139.158,
+      "residuals": [
+        {
+          "code": "interface:construction_refusal_exhausted",
+          "detail": {
+            "refusal": {
+              "code": "construction:header_role",
+              "detail": "Write one if header or clause and fill its separate suite.",
+              "site": {
+                "method": "query",
+                "cell": "$.bodies.query",
+                "path": "$.bodies.query[0].if"
+              },
+              "proposal_sha256": "7434982b23976f8ef3fd0241177245e0c99bda303b5afca2d7ae858092711c57",
+              "behavior_basis": "3455c4cc5345dc1d6c144ffff86253ab964709fe98419c3c7ae684601f45fb02",
+              "source_sha256": "56f1852a647318304d267bd90ce8a0858d946d86deb7486817bf351d721e045f",
+              "scope": [
+                "__init__",
+                "record",
+                "query"
+              ],
+              "slot": null,
+              "schema_sha256": "c388d4e14f72f0efc0d3b554b948631eb006eb8c86d6959efca9842a9d9ad425",
+              "standing": "checked_construction_only",
+              "attempt": 7
+            },
+            "reason": "reply_budget"
+          }
+        }
+      ],
+      "record_sha256": "0ffc68ad4a1a01275348573bdca35ed78c92367a1fca45fa8d7a1b37206e146b",
+      "costs": {
+        "writer_request_count": 7,
+        "writer_observed_reply_count": 7,
+        "writer_calls_measured": 6,
+        "writer_prompt_tokens_observed": 21435,
+        "writer_output_tokens_observed": 1105,
+        "build_call_records": 0
+      }
+    },
+    "native_process_status": "exited",
+    "raw_bundle_local_locator": "experiments/.sealed-contract-variation-20261130.60j2XoJF/measurements/a62eb4548392/sanity51/57-wave6-freaky-06-bitemporal-store-20261130205508926709/bundle",
+    "independent_standing": "no_checked_delivery",
+    "checked_delivery": false,
+    "native_build_sha256": "db967048676f442ee30309ea8e6eb0e6e46335b3e0fece23e88efb5c6caf8989",
+    "compiled_opening": false,
+    "compiled_repairs_count": 0
+  },
+  {
+    "index": 58,
+    "slug": "58-wave6-freaky-07-graph-scc",
+    "family": "graph-scc-engine",
+    "original_grader_standing": "available",
+    "standing": "measured",
+    "native": {
+      "outcome": "checked_histories",
+      "exit_code": 0,
+      "elapsed_s": 0.876,
+      "residuals": [],
+      "record_sha256": "06e23f715e4db25fe25a964bc60f421397e5fdc036c703355c0fd6b16b45051b",
+      "costs": {
+        "writer_request_count": 0,
+        "writer_observed_reply_count": 0,
+        "writer_calls_measured": 0,
+        "writer_prompt_tokens_observed": 0,
+        "writer_output_tokens_observed": 0,
+        "build_call_records": 0
+      }
+    },
+    "native_process_status": "exited",
+    "raw_bundle_local_locator": "experiments/.sealed-contract-variation-20261130.60j2XoJF/measurements/a62eb4548392/sanity51/58-wave6-freaky-07-graph-scc-20261130205728836078/bundle",
+    "independent_standing": "graded",
+    "checked_delivery": true,
+    "native_build_sha256": "3077e7296b3b09ce35d3466388375eec1ae9817aca618113cf1af0629f7deb66",
+    "compiled_opening": true,
+    "compiled_repairs_count": 0,
+    "graded_record_sha256": "7146a415d237253e335724fde8a0179726e573a2a72bcf4aedf35c2b7639a1d9",
+    "graded_bundle_local_locator": "experiments/.sealed-contract-variation-20261130.60j2XoJF/measurements/a62eb4548392/sanity51/58-wave6-freaky-07-graph-scc-20261130205728836078/graded-bundle",
+    "selected_sha256": "80f2760e144ee72581f5fa1853f8a776888e385dd2ba052c102586cf7d10c624",
+    "independent_passed": true,
+    "independent_check_count": 5
+  },
+  {
+    "index": 59,
+    "slug": "59-wave6-freaky-08-limit-orderbook",
+    "family": "limit-orderbook",
+    "original_grader_standing": "available",
+    "capture_fault": {
+      "standing": "native_captured_v3_refused",
+      "recorder_output": "capture_run: could not pack; raw evidence kept at /Users/rohanvinaik/tools/Uroboros/experiments/.sealed-contract-variation-20261130.60j2XoJF/measurements/a62eb4548392/sanity51/59-wave6-freaky-08-limit-orderbook-20261130205730598687/bundle.capture: Unbound inline normalization: run/attempt_04/decision.json\n",
+      "verifier_output": "[Errno 2] No such file or directory: '/Users/rohanvinaik/tools/Uroboros/experiments/.sealed-contract-variation-20261130.60j2XoJF/measurements/a62eb4548392/sanity51/59-wave6-freaky-08-limit-orderbook-20261130205730598687/bundle'\n",
+      "raw_tree_sha256": "a7e622e82fee414ca571b3cc01ba04cc8bbee9735c75b56c315441b145520e12",
+      "capture_log_sha256": "494347acb01b51691fe6eeb659543712237df35261bd6e50f79b7daae6699869",
+      "invocation_sha256": "37df23a48cc7fa8079df95bac751eaf95e5158b2f9203cf32741666c618ebbc6",
+      "native_build_sha256": "b22344616e8a00d805d0bbe8be357c7a95734ac06a2939bba38ccb29d56abb2c"
+    },
+    "retrospective_v3": {
+      "manifest": "reports/a62eb4548392/case59-recorder-versioned/manifest.json",
+      "manifest_sha256": "df699e15f4be3d0b596f76d17629d57a9dd821ea9b3e6d4df5d618dc407830b1",
+      "retrospective_record_sha256": "77b98cf69fb73864e72aefafa1722d17bad35c5bf71486b69ab6653bf6d6a35b",
+      "corrected_recorder_commit": "636ed0c54e77ccd16fb5cea74c53d981c2fb6753",
+      "recorder_projection_policy": "receiver-progress/1",
+      "raw_file_count": 80
+    },
+    "standing": "measured",
+    "native": {
+      "outcome": "refused",
+      "exit_code": 1,
+      "elapsed_s": 128.135,
+      "residuals": [
+        {
+          "code": "interface:repair_ceiling",
+          "detail": {
+            "last_baseline": "/Users/rohanvinaik/tools/Uroboros/experiments/.sealed-contract-variation-20261130.60j2XoJF/measurements/a62eb4548392/sanity51/59-wave6-freaky-08-limit-orderbook-20261130205730598687/bundle.capture/run/baseline/orderbook.py",
+            "observations_passed": 0
+          }
+        }
+      ],
+      "record_sha256": null,
+      "costs": {
+        "writer_request_count": 6,
+        "writer_observed_reply_count": 6,
+        "writer_calls_measured": 6,
+        "writer_prompt_tokens_observed": 17390,
+        "writer_output_tokens_observed": 2416,
+        "build_call_records": 0
+      }
+    },
+    "native_process_status": "exited",
+    "raw_bundle_local_locator": "experiments/.sealed-contract-variation-20261130.60j2XoJF/measurements/a62eb4548392/sanity51/59-wave6-freaky-08-limit-orderbook-20261130205730598687/bundle.capture",
+    "independent_standing": "no_checked_delivery",
+    "checked_delivery": false,
+    "native_build_sha256": "b22344616e8a00d805d0bbe8be357c7a95734ac06a2939bba38ccb29d56abb2c",
+    "compiled_opening": false,
+    "compiled_repairs_count": 0,
+    "role_standing": "receiver_roles:intake_open",
+    "role_operations": [
+      "receiver_history_choice",
+      "receiver_history_review"
+    ]
+  },
+  {
+    "index": 60,
+    "slug": "60-wave7-archetypes-01-union-find",
+    "family": "disjoint-set-union",
+    "original_grader_standing": "available",
+    "standing": "measured",
+    "native": {
+      "outcome": "refused",
+      "exit_code": 1,
+      "elapsed_s": 73.79,
+      "residuals": [
+        {
+          "code": "interface:construction_refusal_exhausted",
+          "detail": {
+            "refusal": {
+              "code": "construction:statement_role",
+              "detail": "Put the block in a statement array. Form: {\"if\": \"if condition:\", \"body\": [{\"line\": \"action()\"}]}. Fill its child suite with statement cells.",
+              "site": {
+                "method": "union",
+                "cell": "$.bodies.union",
+                "path": "$.bodies.union[3].line",
+                "selector": "if",
+                "remedy": {
+                  "if": "if condition:",
+                  "body": [
+                    {
+                      "line": "action()"
+                    }
+                  ]
+                }
+              },
+              "proposal_sha256": "4985122cb29a9e64c4fb9170d24f1cd3a2aac4ce480b25a95df3087b5b71e883",
+              "behavior_basis": "84724392555e3b297005e83a1991c6866a0399819134296de0da06ddec1b6409",
+              "source_sha256": "216ee7a3723d441bd6582c231b8d3da11671608d914d8f307d68696e02f80da0",
+              "scope": [
+                "__init__",
+                "make_set",
+                "union",
+                "connected",
+                "component_size",
+                "num_components"
+              ],
+              "slot": null,
+              "schema_sha256": "43a533bc25bcfc8ca49cef66bf87b1ef9638cc2deefd66e10da8fc7b80744d01",
+              "standing": "checked_construction_only",
+              "attempt": 6
+            },
+            "reason": "reply_budget"
+          }
+        }
+      ],
+      "record_sha256": "d3ef73595516c7a672e1501e98caa27077042f3f4c62bf972fead4ff3057dfc7",
+      "costs": {
+        "writer_request_count": 6,
+        "writer_observed_reply_count": 6,
+        "writer_calls_measured": 6,
+        "writer_prompt_tokens_observed": 21984,
+        "writer_output_tokens_observed": 1980,
+        "build_call_records": 0
+      }
+    },
+    "native_process_status": "exited",
+    "raw_bundle_local_locator": "experiments/.sealed-contract-variation-20261130.60j2XoJF/measurements/a62eb4548392/sanity51/60-wave7-archetypes-01-union-find-20261130210328887177/bundle",
+    "independent_standing": "no_checked_delivery",
+    "checked_delivery": false,
+    "native_build_sha256": "310d3a1602ba0acce28abc8b281946f81f2403f381edb1244af1fd18d24f44d8",
+    "compiled_opening": false,
+    "compiled_repairs_count": 0
+  },
+  {
+    "index": 61,
+    "slug": "61-wave7-archetypes-02-rpn-calc",
+    "family": "stack-evaluator",
+    "original_grader_standing": "available",
+    "standing": "measured",
+    "native": {
+      "outcome": "refused",
+      "exit_code": 1,
+      "elapsed_s": 53.026,
+      "residuals": [
+        {
+          "code": "interface:construction_refusal_exhausted",
+          "detail": {
+            "refusal": {
+              "code": "construction:statement_role",
+              "detail": "Put the block in a statement array. Form: {\"if\": \"if condition:\", \"body\": [{\"line\": \"action()\"}]}. Fill its child suite with statement cells.",
+              "site": {
+                "method": "define_var",
+                "cell": "$.bodies.define_var",
+                "path": "$.bodies.define_var[0].line",
+                "selector": "if",
+                "remedy": {
+                  "if": "if condition:",
+                  "body": [
+                    {
+                      "line": "action()"
+                    }
+                  ]
+                }
+              },
+              "proposal_sha256": "7a45e19f03230ede477dab938d6cd72784baec7b43a5c8ea49965f37599cfa91",
+              "behavior_basis": "9d2d8dc102eca53184db21dfdd92ae7b55e79140add994b64a61abd6fe6a1f18",
+              "source_sha256": "18787eb23f2aed8b2b9b1b1aae38a5b8cccc4ea2db5c0fca85b26eb6355ad3dd",
+              "scope": [
+                "__init__",
+                "define_var",
+                "evaluate",
+                "history"
+              ],
+              "slot": null,
+              "schema_sha256": "40064061cdabe598866465066c4444584fea65c415940fd6bfffb43564f75012",
+              "standing": "checked_construction_only",
+              "attempt": 6
+            },
+            "reason": "reply_budget"
+          }
+        }
+      ],
+      "record_sha256": "78cbe4d1520eb4538093c4419ade9a4dec08c5f8635f5e2ddf233f0d9b46d0df",
+      "costs": {
+        "writer_request_count": 6,
+        "writer_observed_reply_count": 6,
+        "writer_calls_measured": 6,
+        "writer_prompt_tokens_observed": 17471,
+        "writer_output_tokens_observed": 1311,
+        "build_call_records": 0
+      }
+    },
+    "native_process_status": "exited",
+    "raw_bundle_local_locator": "experiments/.sealed-contract-variation-20261130.60j2XoJF/measurements/a62eb4548392/sanity51/61-wave7-archetypes-02-rpn-calc-20261130210443282260/bundle",
+    "independent_standing": "no_checked_delivery",
+    "checked_delivery": false,
+    "native_build_sha256": "bbdd74693a9032a60225bc2a5599357589e3e88c27f9b6630165d2abdafa4be9",
+    "compiled_opening": false,
+    "compiled_repairs_count": 0,
+    "role_standing": "receiver_roles:refused",
+    "role_operations": [
+      "receiver_roles_propose"
+    ]
+  },
+  {
+    "index": 62,
+    "slug": "62-wave7-archetypes-03-dijkstra-path",
+    "family": "weighted-shortest-path",
+    "original_grader_standing": "available",
+    "standing": "measured",
+    "native": {
+      "outcome": "refused",
+      "exit_code": 1,
+      "elapsed_s": 209.857,
+      "residuals": [
+        {
+          "code": "interface:construction_refusal_exhausted",
+          "detail": {
+            "refusal": {
+              "code": "construction:declaration",
+              "detail": "Remove the forbidden declaration. Module imports have their own slot.",
+              "site": {
+                "method": "shortest_distance",
+                "cell": "$.bodies.shortest_distance",
+                "path": "$.bodies.shortest_distance[1].body[0].line",
+                "category": "Import",
+                "direct": false,
+                "statement": 0,
+                "import": "import heapq"
+              },
+              "proposal_sha256": "d3c6b73455cd30a59adb4c12e91f3683916fc4cd69a86340ce24a34a8c664a7d",
+              "behavior_basis": "e3a028352b8bb2a398e57e16d803dc6f639cefdb2c50d0bcf720c6a0cbab3c43",
+              "source_sha256": "19eaae65f8318aab1ed466c36508bdf7aeb8440f5bb9000115b4fa61b22358fc",
+              "scope": [
+                "__init__",
+                "add_edge",
+                "shortest_distance",
+                "shortest_path"
+              ],
+              "slot": null,
+              "schema_sha256": "20fad0114da6417f9d45cc83540b281135d4404fc818a21322fe9078926b63bb",
+              "standing": "checked_construction_only",
+              "attempt": 6
+            },
+            "reason": "reply_budget"
+          }
+        }
+      ],
+      "record_sha256": "762197e017e2db58843a3b205e608b47a4aa2c11484134a3ac0bcae5e60a202a",
+      "costs": {
+        "writer_request_count": 6,
+        "writer_observed_reply_count": 6,
+        "writer_calls_measured": 6,
+        "writer_prompt_tokens_observed": 21659,
+        "writer_output_tokens_observed": 4112,
+        "build_call_records": 0
+      }
+    },
+    "native_process_status": "exited",
+    "raw_bundle_local_locator": "experiments/.sealed-contract-variation-20261130.60j2XoJF/measurements/a62eb4548392/sanity51/62-wave7-archetypes-03-dijkstra-path-20261130210536891978/bundle",
+    "independent_standing": "no_checked_delivery",
+    "checked_delivery": false,
+    "native_build_sha256": "5264597ed64d35cfb0d75c6e7435ad9ab114b8d6d677d587ad1f6a5a18293c5e",
+    "compiled_opening": false,
+    "compiled_repairs_count": 0,
+    "role_standing": "receiver_roles:intake_open",
+    "role_operations": [
+      "receiver_roles_propose"
+    ]
+  },
+  {
+    "index": 63,
+    "slug": "63-wave7-archetypes-04-knapsack-dp",
+    "family": "dynamic-programming",
+    "original_grader_standing": "available",
+    "standing": "measured",
+    "native": {
+      "outcome": "refused",
+      "exit_code": 1,
+      "elapsed_s": 1463.586,
+      "residuals": [
+        {
+          "code": "interface:transport_unavailable",
+          "detail": "backend_stream: prediction aborted, token repeat limit reached"
+        }
+      ],
+      "record_sha256": "19b048285a632f8847bd06f7c710a8629ac1c752ecda523d6ace2721cdcf4247",
+      "costs": {
+        "writer_request_count": 4,
+        "writer_observed_reply_count": 4,
+        "writer_calls_measured": 3,
+        "writer_prompt_tokens_observed": 9230,
+        "writer_output_tokens_observed": 17562,
+        "build_call_records": 0
+      }
+    },
+    "native_process_status": "exited",
+    "raw_bundle_local_locator": "experiments/.sealed-contract-variation-20261130.60j2XoJF/measurements/a62eb4548392/sanity51/63-wave7-archetypes-04-knapsack-dp-20261130210907435566/bundle",
+    "independent_standing": "no_checked_delivery",
+    "checked_delivery": false,
+    "native_build_sha256": "3f3d34238fb93bf50f43b5669f54194142d629ed607182510cdce889ddbd6d6c",
+    "compiled_opening": false,
+    "compiled_repairs_count": 0,
+    "role_standing": "receiver_roles:intake_open",
+    "role_operations": [
+      "receiver_roles_propose"
+    ]
+  },
+  {
+    "index": 64,
+    "slug": "64-wave7-archetypes-05-count-min-sketch",
+    "family": "counting-sketch",
+    "original_grader_standing": "available",
+    "standing": "measured",
+    "native": {
+      "outcome": "refused",
+      "exit_code": 1,
+      "elapsed_s": 78.913,
+      "residuals": [
+        {
+          "code": "interface:construction_refusal_exhausted",
+          "detail": {
+            "refusal": {
+              "code": "construction:statement_role",
+              "detail": "Put the block in a statement array. Form: {\"for\": \"for item in items:\", \"body\": [{\"line\": \"action(item)\"}]}. Fill its child suite with statement cells.",
+              "site": {
+                "method": "increment",
+                "cell": "$.bodies.increment",
+                "path": "$.bodies.increment[1].line",
+                "selector": "for",
+                "remedy": {
+                  "for": "for item in items:",
+                  "body": [
+                    {
+                      "line": "action(item)"
+                    }
+                  ]
+                }
+              },
+              "proposal_sha256": "1e2a6ca62393843aad9027d611c80776d989fa960d0c3d04169660bc06eca886",
+              "behavior_basis": "3d2f7d1819c42b59ad4ca9a68cdd9e7b918ab1fdad35e6f261188348e249ff0c",
+              "source_sha256": "0d635c6f00e3bffcb5c523bb583b5d3d30ca73e6867e9bf63d06cc8c9d3d4f62",
+              "scope": [
+                "estimate",
+                "increment",
+                "total"
+              ],
+              "slot": null,
+              "schema_sha256": "dac2f4695eb2577e2eed0560361a675b6fca1d43f07ae1c2e716bfd5c2fb4029",
+              "standing": "checked_construction_only",
+              "attempt": 6
+            },
+            "reason": "reply_budget"
+          }
+        }
+      ],
+      "record_sha256": "f34e99f875f708640fc482221fbc9d8ccf11e19032141b474acd1e09f84c70af",
+      "costs": {
+        "writer_request_count": 6,
+        "writer_observed_reply_count": 6,
+        "writer_calls_measured": 6,
+        "writer_prompt_tokens_observed": 19778,
+        "writer_output_tokens_observed": 1666,
+        "build_call_records": 0
+      }
+    },
+    "native_process_status": "exited",
+    "raw_bundle_local_locator": "experiments/.sealed-contract-variation-20261130.60j2XoJF/measurements/a62eb4548392/sanity51/64-wave7-archetypes-05-count-min-sketch-20261130213331452383/bundle",
+    "independent_standing": "no_checked_delivery",
+    "checked_delivery": false,
+    "native_build_sha256": "fce57d16bde75b15c56285041720adb342b0b55cb836000c288741c706ec7efa",
+    "compiled_opening": false,
+    "compiled_repairs_count": 0,
+    "role_standing": "receiver_roles:intake_open",
+    "role_operations": [
+      "receiver_roles_propose"
+    ]
+  },
+  {
+    "index": 65,
+    "slug": "65-wave7-archetypes-06-sweep-line",
+    "family": "sweep-line-geometry",
+    "original_grader_standing": "available",
+    "capture_fault": {
+      "standing": "native_captured_v3_refused",
+      "recorder_output": "capture_run: could not pack; raw evidence kept at /Users/rohanvinaik/tools/Uroboros/experiments/.sealed-contract-variation-20261130.60j2XoJF/measurements/a62eb4548392/sanity51/65-wave7-archetypes-06-sweep-line-20261130213450985526/bundle.capture: Unbound inline normalization: run/attempt_06/decision.json\n",
+      "verifier_output": "[Errno 2] No such file or directory: '/Users/rohanvinaik/tools/Uroboros/experiments/.sealed-contract-variation-20261130.60j2XoJF/measurements/a62eb4548392/sanity51/65-wave7-archetypes-06-sweep-line-20261130213450985526/bundle'\n",
+      "raw_tree_sha256": "1607cbda1fa4dc77a10859dc3290b6ce4aced4f01015dba52440519c9994b94f",
+      "capture_log_sha256": "4e4fca265181e43b76f2b4db37ccd6e92790ddd5f0fe40b00ab7260613ed08f7",
+      "invocation_sha256": "07f365e29ba70a7ffb4700598d569ee2a677801197150e1cb66e285207868874",
+      "native_build_sha256": "23aabf7857221dd31f7bf45c0f6a10995344fef4aee76dbac72941fbde5a9546"
+    },
+    "retrospective_v3": {
+      "manifest": "reports/a62eb4548392/case65-recorder-versioned/manifest.json",
+      "manifest_sha256": "6e16c2cbd9b23b680533bb54dc9da1cf459d4f8560f091a08535d6998d7b6d6d",
+      "retrospective_record_sha256": "1802373d5c5fea5aa45ee9af6756a0c7cc0a8afc672f0103f607b15cca1e2cdc",
+      "corrected_recorder_commit": "636ed0c54e77ccd16fb5cea74c53d981c2fb6753",
+      "recorder_projection_policy": "receiver-progress/1",
+      "raw_file_count": 74
+    },
+    "standing": "measured",
+    "native": {
+      "outcome": "refused",
+      "exit_code": 1,
+      "elapsed_s": 176.656,
+      "residuals": [
+        {
+          "code": "interface:repair_ceiling",
+          "detail": {
+            "last_baseline": "/Users/rohanvinaik/tools/Uroboros/experiments/.sealed-contract-variation-20261130.60j2XoJF/measurements/a62eb4548392/sanity51/65-wave7-archetypes-06-sweep-line-20261130213450985526/bundle.capture/run/attempt_04/candidate/overlap_analyzer.py",
+            "observations_passed": 5
+          }
+        }
+      ],
+      "record_sha256": null,
+      "costs": {
+        "writer_request_count": 6,
+        "writer_observed_reply_count": 6,
+        "writer_calls_measured": 6,
+        "writer_prompt_tokens_observed": 20477,
+        "writer_output_tokens_observed": 2572,
+        "build_call_records": 0
+      }
+    },
+    "native_process_status": "exited",
+    "raw_bundle_local_locator": "experiments/.sealed-contract-variation-20261130.60j2XoJF/measurements/a62eb4548392/sanity51/65-wave7-archetypes-06-sweep-line-20261130213450985526/bundle.capture",
+    "independent_standing": "no_checked_delivery",
+    "checked_delivery": false,
+    "native_build_sha256": "23aabf7857221dd31f7bf45c0f6a10995344fef4aee76dbac72941fbde5a9546",
+    "compiled_opening": false,
+    "compiled_repairs_count": 0,
+    "role_standing": "receiver_roles:intake_open",
+    "role_operations": [
+      "receiver_roles_propose"
+    ]
+  },
+  {
+    "index": 66,
+    "slug": "66-wave7-archetypes-07-latin-backtrack",
+    "family": "constraint-backtracking",
+    "original_grader_standing": "available",
+    "standing": "measured",
+    "native": {
+      "outcome": "refused",
+      "exit_code": 1,
+      "elapsed_s": 116.774,
+      "residuals": [
+        {
+          "code": "interface:construction_refusal_exhausted",
+          "detail": {
+            "refusal": {
+              "code": "construction:statement_role",
+              "detail": "Put the block in a statement array. Form: {\"if\": \"if condition:\", \"body\": [{\"line\": \"action()\"}]}. Fill its child suite with statement cells.",
+              "site": {
+                "method": "clear_clue",
+                "cell": "$.bodies.clear_clue",
+                "path": "$.bodies.clear_clue[0].line",
+                "selector": "if",
+                "remedy": {
+                  "if": "if condition:",
+                  "body": [
+                    {
+                      "line": "action()"
+                    }
+                  ]
+                }
+              },
+              "proposal_sha256": "555f5bd54ef24a77a11659bd0956048f15d1bec4cb51590cc93f3e817587411f",
+              "behavior_basis": "1891895e1796c8d09e5f66cf97892dd44a5b7efe2bcf8141c0f9e34a2cf6079b",
+              "source_sha256": "4f9725937b668f07b7c8cba08262c81234dac0e7af460eef7bf55f643782d136",
+              "scope": [
+                "__init__",
+                "set_clue",
+                "clear_clue",
+                "solve"
+              ],
+              "slot": null,
+              "schema_sha256": "df0ebece0bd65e54345acab06f244850cfad3d2b3974ca121a6092043596b244",
+              "standing": "checked_construction_only",
+              "attempt": 7
+            },
+            "reason": "reply_budget"
+          }
+        }
+      ],
+      "record_sha256": "3e3f3cbeba973bf32a48e0381588ff12cadc72f3e5a499ad8dda785cd4c0f6f4",
+      "costs": {
+        "writer_request_count": 7,
+        "writer_observed_reply_count": 7,
+        "writer_calls_measured": 6,
+        "writer_prompt_tokens_observed": 20264,
+        "writer_output_tokens_observed": 1951,
+        "build_call_records": 0
+      }
+    },
+    "native_process_status": "exited",
+    "raw_bundle_local_locator": "experiments/.sealed-contract-variation-20261130.60j2XoJF/measurements/a62eb4548392/sanity51/66-wave7-archetypes-07-latin-backtrack-20261130213747742020/bundle",
+    "independent_standing": "no_checked_delivery",
+    "checked_delivery": false,
+    "native_build_sha256": "bd2fb2ba9d4705d7a4a8f3eefa355a4acb81275d47e5a865c622677ce62958fb",
+    "compiled_opening": false,
+    "compiled_repairs_count": 0
+  },
+  {
+    "index": 67,
+    "slug": "67-wave7-archetypes-08-lcs-diff",
+    "family": "string-dp-diff",
+    "original_grader_standing": "available",
+    "standing": "measured",
+    "native": {
+      "outcome": "refused",
+      "exit_code": 1,
+      "elapsed_s": 56.468,
+      "residuals": [
+        {
+          "code": "interface:construction_refusal_exhausted",
+          "detail": {
+            "refusal": {
+              "code": "construction:statement_role",
+              "detail": "Put the block in a statement array. Form: {\"for\": \"for item in items:\", \"body\": [{\"line\": \"action(item)\"}]}. Fill its child suite with statement cells.",
+              "site": {
+                "method": "lcs_length",
+                "cell": "$.bodies.lcs_length",
+                "path": "$.bodies.lcs_length[2].line",
+                "selector": "for",
+                "remedy": {
+                  "for": "for item in items:",
+                  "body": [
+                    {
+                      "line": "action(item)"
+                    }
+                  ]
+                }
+              },
+              "proposal_sha256": "e5517782cec8f1700fe2861efc2539f262123b1652a9ab11197ecfa15ce8023c",
+              "behavior_basis": "fde42be8c607390ed13d1bbb52074e812d132a23324374756ab5690346f0a6bd",
+              "source_sha256": "a5421e5616b72a3784a8dadc58f12fc80e16420a7528b4f9696e99d3043182b9",
+              "scope": [
+                "__init__",
+                "set_base",
+                "lcs_length",
+                "diff_counts"
+              ],
+              "slot": null,
+              "schema_sha256": "68d43e8b5cf5acd84d1b8e8294b045e77ba0ff1287402d2e0f017321cd94e050",
+              "standing": "checked_construction_only",
+              "attempt": 6
+            },
+            "reason": "reply_budget"
+          }
+        }
+      ],
+      "record_sha256": "872293359f199fbbb2cadadc696867716b96c0489a1baed15d7346ffa9d288ab",
+      "costs": {
+        "writer_request_count": 6,
+        "writer_observed_reply_count": 6,
+        "writer_calls_measured": 6,
+        "writer_prompt_tokens_observed": 16988,
+        "writer_output_tokens_observed": 1322,
+        "build_call_records": 0
+      }
+    },
+    "native_process_status": "exited",
+    "raw_bundle_local_locator": "experiments/.sealed-contract-variation-20261130.60j2XoJF/measurements/a62eb4548392/sanity51/67-wave7-archetypes-08-lcs-diff-20261130213945095532/bundle",
+    "independent_standing": "no_checked_delivery",
+    "checked_delivery": false,
+    "native_build_sha256": "d85b4b016fe3327b3667202112a5d32be9a4d68b44fc5ad94e49af159816592f",
+    "compiled_opening": false,
+    "compiled_repairs_count": 0,
+    "role_standing": "receiver_roles:refused",
+    "role_operations": [
+      "receiver_roles_propose"
+    ]
+  },
+  {
+    "index": 68,
+    "slug": "68-wave8-logic-sets-01-poset-lattice",
+    "family": "poset-lattice",
+    "original_grader_standing": "available",
+    "standing": "measured",
+    "native": {
+      "outcome": "refused",
+      "exit_code": 1,
+      "elapsed_s": 213.716,
+      "residuals": [
+        {
+          "code": "interface:reply_repetition_exhausted",
+          "detail": {
+            "incumbent": "88e84649129586ca0e0bf92f01881119cfd056b54ff468141f08facdf1e47fcc",
+            "observations_passed": 4,
+            "wire_attempts": 6,
+            "incomplete_replies": 3,
+            "completed_replies": 3,
+            "why": "no_alternative_form"
+          }
+        }
+      ],
+      "record_sha256": "178de0ae7e298e32a5b0f45904d22ccddb835d5e3f8ff543eacf0ef63d5f90a6",
+      "costs": {
+        "writer_request_count": 6,
+        "writer_observed_reply_count": 6,
+        "writer_calls_measured": 3,
+        "writer_prompt_tokens_observed": 9122,
+        "writer_output_tokens_observed": 698,
+        "build_call_records": 0
+      }
+    },
+    "native_process_status": "exited",
+    "raw_bundle_local_locator": "experiments/.sealed-contract-variation-20261130.60j2XoJF/measurements/a62eb4548392/sanity51/68-wave8-logic-sets-01-poset-lattice-20261130214042097203/bundle",
+    "independent_standing": "no_checked_delivery",
+    "checked_delivery": false,
+    "native_build_sha256": "1b683dcc39f605ab952f03b21cee3a70dc71c796eaa390e4acbe66608f8ed804",
+    "compiled_opening": false,
+    "compiled_repairs_count": 0,
+    "role_standing": "receiver_roles:intake_open",
+    "role_operations": [
+      "receiver_roles_propose"
+    ]
+  },
+  {
+    "index": 69,
+    "slug": "69-wave8-logic-sets-02-horn-sat",
+    "family": "horn-sat-solver",
+    "original_grader_standing": "available",
+    "standing": "measured",
+    "native": {
+      "outcome": "refused",
+      "exit_code": 1,
+      "elapsed_s": 80.975,
+      "residuals": [
+        {
+          "code": "interface:construction_refusal_exhausted",
+          "detail": {
+            "refusal": {
+              "code": "construction:statement_role",
+              "detail": "Put the block in a statement array. Form: {\"while\": \"while condition:\", \"body\": [{\"line\": \"action()\"}]}. Fill its child suite with statement cells.",
+              "site": {
+                "method": "__init__",
+                "cell": "$.bodies.__init__",
+                "path": "$.bodies.__init__[5].line",
+                "selector": "while",
+                "remedy": {
+                  "while": "while condition:",
+                  "body": [
+                    {
+                      "line": "action()"
+                    }
+                  ]
+                }
+              },
+              "proposal_sha256": "cd5c035179636a6b601a9c8cfb4d1bbca126eb528c4eeb4cc197ae7749e32d8d",
+              "behavior_basis": "e1b8a6bc032d5031c359b2cf7f4323c48277dd8eb72da105ce4051005d74524e",
+              "source_sha256": "0bf558b64e84a9f2c49d057bb7eb26256cb8a8e2c3ff386254d8102bd20a22fe",
+              "scope": [
+                "__init__",
+                "add_fact",
+                "add_rule",
+                "add_goal",
+                "is_satisfiable",
+                "minimal_model"
+              ],
+              "slot": null,
+              "schema_sha256": "767284bfd3bea0a42625f4048102bac43dd81a76136574f1c46d5e1aa2c2f4da",
+              "standing": "checked_construction_only",
+              "attempt": 6
+            },
+            "reason": "reply_budget"
+          }
+        }
+      ],
+      "record_sha256": "c662c6286a3682beeba5e081a04d7339b1e1c32c2b5dddb21aa0d389e9bad4e8",
+      "costs": {
+        "writer_request_count": 6,
+        "writer_observed_reply_count": 6,
+        "writer_calls_measured": 6,
+        "writer_prompt_tokens_observed": 21312,
+        "writer_output_tokens_observed": 1974,
+        "build_call_records": 0
+      }
+    },
+    "native_process_status": "exited",
+    "raw_bundle_local_locator": "experiments/.sealed-contract-variation-20261130.60j2XoJF/measurements/a62eb4548392/sanity51/69-wave8-logic-sets-02-horn-sat-20261130214416424670/bundle",
+    "independent_standing": "no_checked_delivery",
+    "checked_delivery": false,
+    "native_build_sha256": "bd034aa7e2c68145e7913c2506e1c993e43eba11531abeab197b12e36934e4cd",
+    "compiled_opening": false,
+    "compiled_repairs_count": 0,
+    "role_standing": "receiver_roles:refused",
+    "role_operations": [
+      "receiver_roles_propose"
+    ]
+  },
+  {
+    "index": 70,
+    "slug": "70-wave8-logic-sets-03-dfa-machine",
+    "family": "finite-automaton",
+    "original_grader_standing": "available",
+    "standing": "measured",
+    "native": {
+      "outcome": "refused",
+      "exit_code": 1,
+      "elapsed_s": 76.489,
+      "residuals": [
+        {
+          "code": "interface:repair_ceiling",
+          "detail": {
+            "last_baseline": "/Users/rohanvinaik/tools/Uroboros/experiments/.sealed-contract-variation-20261130.60j2XoJF/measurements/a62eb4548392/sanity51/70-wave8-logic-sets-03-dfa-machine-20261130214537923122/bundle.capture/run/attempt_06/candidate/dfa.py",
+            "observations_passed": 1
+          }
+        }
+      ],
+      "record_sha256": "aacefa678e416b241808ad6adb34a56f2912d33f7283f76ba4e5703dbb592f7b",
+      "costs": {
+        "writer_request_count": 6,
+        "writer_observed_reply_count": 6,
+        "writer_calls_measured": 6,
+        "writer_prompt_tokens_observed": 22177,
+        "writer_output_tokens_observed": 1688,
+        "build_call_records": 0
+      }
+    },
+    "native_process_status": "exited",
+    "raw_bundle_local_locator": "experiments/.sealed-contract-variation-20261130.60j2XoJF/measurements/a62eb4548392/sanity51/70-wave8-logic-sets-03-dfa-machine-20261130214537923122/bundle",
+    "independent_standing": "no_checked_delivery",
+    "checked_delivery": false,
+    "native_build_sha256": "111ba99e8367b84901510eb26ac5ae4d84410ad5f5c97cafc9b2bc1bf15586f4",
+    "compiled_opening": false,
+    "compiled_repairs_count": 0
+  }
+]

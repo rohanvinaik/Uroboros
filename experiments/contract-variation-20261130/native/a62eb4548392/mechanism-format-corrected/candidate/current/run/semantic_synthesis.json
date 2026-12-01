@@ -1,0 +1,108 @@
+{
+ "code": "semantic_synthesis:ready",
+ "probes": [
+  {
+   "id": "outward_phase:41d0fe3014a282221306d40dfe649ac33efad7b9d352a7720f824aa23de39bad",
+   "mode": "receiver",
+   "bind": {
+    "prior": 6,
+    "requested": 1
+   },
+   "output": "reported",
+   "execution": {
+    "history": {
+     "steps": [
+      {
+       "method": "tune",
+       "args": [
+        1
+       ],
+       "kwargs": {}
+      }
+     ]
+    },
+    "point": 0
+   }
+  },
+  {
+   "id": "outward_phase:e55139683e6c57b76592efcbcdaf8582facba48768f943f88e5c39a158e0ddb6",
+   "mode": "receiver",
+   "bind": {
+    "prior": 6,
+    "requested": 14
+   },
+   "output": "reported",
+   "execution": {
+    "history": {
+     "steps": [
+      {
+       "method": "tune",
+       "args": [
+        14
+       ],
+       "kwargs": {}
+      }
+     ]
+    },
+    "point": 0
+   }
+  },
+  {
+   "id": "updated_state:41d0fe3014a282221306d40dfe649ac33efad7b9d352a7720f824aa23de39bad",
+   "mode": "receiver",
+   "bind": {
+    "prior": 6,
+    "requested": 1
+   },
+   "output": "seen",
+   "execution": {
+    "history": {
+     "steps": [
+      {
+       "method": "tune",
+       "args": [
+        1
+       ],
+       "kwargs": {}
+      },
+      {
+       "method": "strength",
+       "args": [],
+       "kwargs": {}
+      }
+     ]
+    },
+    "point": 1
+   }
+  },
+  {
+   "id": "updated_state:e55139683e6c57b76592efcbcdaf8582facba48768f943f88e5c39a158e0ddb6",
+   "mode": "receiver",
+   "bind": {
+    "prior": 6,
+    "requested": 14
+   },
+   "output": "seen",
+   "execution": {
+    "history": {
+     "steps": [
+      {
+       "method": "tune",
+       "args": [
+        14
+       ],
+       "kwargs": {}
+      },
+      {
+       "method": "strength",
+       "args": [],
+       "kwargs": {}
+      }
+     ]
+    },
+    "point": 1
+   }
+  }
+ ],
+ "residuals": []
+}

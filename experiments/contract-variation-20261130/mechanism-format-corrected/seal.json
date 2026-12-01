@@ -1,0 +1,10 @@
+{
+  "private/adapter-correction.json": "f9d76cea4e4b8f619dd11b3dba14529506aa181755aace0a8f9c3297c13dfdcb",
+  "private/cells.json": "366a0145d8c048c1fc0a891fb09ccca025cd7be53beff1966d23ffd8d8a7d8c0",
+  "private/grade.py": "be411f9c2f55b1863adea2cbe72442af8f8cbb8b18d30375237d4a12326fc4b8",
+  "private/protocol.md": "ceec34e8e087187f669c643370fa87e81993ac0ada4ea1e82de637f9e9b713f7",
+  "private/same-starter.py.txt": "cde537a3ad9d1290d98b7c6243a8a5cef50b08a2c0af1531545bbe458842b50b",
+  "public/current/brief.json": "4af7a0e3ca70c660cc27eb2740bb49414f4084fe4ddedfc60023042603963a2f",
+  "public/previous/brief.json": "8cba45a48b716a6dd2d73206c474fc61f76b5eb097d98a219207ec44b8673c1b",
+  "public/unobserved/brief.json": "180ad5d5f1f47100276b5728a8da2e184935a38a67552a250e09dc16b574ff05"
+}

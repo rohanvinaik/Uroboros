@@ -1,0 +1,10 @@
+Make the supplied EnamelProof class remember the color marked on each copper plate. A fresh proof has no markings. Plate names and colors are strings, including the empty string.
+
+To mark a plate that has no color yet, record the requested color and return True.
+Putting a color on a plate that already has a color returns False. Keep the previous color in that case.
+Use mark to make the change and color to read the current color. Reading an unmarked plate gives None. Reading has no effect on markings. Each mark affects only its own plate.
+
+color("plate-1") returns None
+mark("plate-1", "cobalt") returns True
+color("plate-1") returns "cobalt"
+color("plate-2") returns None

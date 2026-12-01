@@ -1,0 +1,400 @@
+{
+ "policy": "declared_receiver_point_outcome_v1",
+ "scope_method": null,
+ "basis_sha256": "af642bc2c07ef0a8b50083e055e9dbaf7305cbd9d42444f0a48a14369f006b6f",
+ "source_sha256": "663be2017c373c6d09c7c8618e64124bee47bac1247ed2391d8bb6e2523b1d4d",
+ "witnesses": {
+  "history:0:0": {
+   "point": "history:0:0",
+   "construct": {
+    "args": [],
+    "kwargs": {}
+   },
+   "prefix": [
+    {
+     "method": "advance",
+     "args": [
+      0
+     ],
+     "kwargs": {},
+     "source": {
+      "line": 7,
+      "text": "advance(0) returns 4"
+     },
+     "expect": {
+      "return": 4
+     }
+    }
+   ],
+   "source": {
+    "line": 7,
+    "text": "advance(0) returns 4"
+   },
+   "expect": {
+    "return": 4
+   },
+   "status": "passed",
+   "observed": {
+    "return": 4
+   }
+  },
+  "history:0:1": {
+   "point": "history:0:1",
+   "construct": {
+    "args": [],
+    "kwargs": {}
+   },
+   "prefix": [
+    {
+     "method": "advance",
+     "args": [
+      0
+     ],
+     "kwargs": {},
+     "source": {
+      "line": 7,
+      "text": "advance(0) returns 4"
+     },
+     "expect": {
+      "return": 4
+     }
+    },
+    {
+     "method": "reading",
+     "args": [],
+     "kwargs": {},
+     "source": {
+      "line": 8,
+      "text": "reading() returns 4"
+     },
+     "expect": {
+      "return": 4
+     }
+    }
+   ],
+   "source": {
+    "line": 8,
+    "text": "reading() returns 4"
+   },
+   "expect": {
+    "return": 4
+   },
+   "status": "passed",
+   "observed": {
+    "return": 4
+   }
+  },
+  "history:0:2": {
+   "point": "history:0:2",
+   "construct": {
+    "args": [],
+    "kwargs": {}
+   },
+   "prefix": [
+    {
+     "method": "advance",
+     "args": [
+      0
+     ],
+     "kwargs": {},
+     "source": {
+      "line": 7,
+      "text": "advance(0) returns 4"
+     },
+     "expect": {
+      "return": 4
+     }
+    },
+    {
+     "method": "reading",
+     "args": [],
+     "kwargs": {},
+     "source": {
+      "line": 8,
+      "text": "reading() returns 4"
+     },
+     "expect": {
+      "return": 4
+     }
+    },
+    {
+     "method": "mark",
+     "args": [],
+     "kwargs": {},
+     "source": {
+      "line": 9,
+      "text": "mark() returns None"
+     },
+     "expect": {
+      "return": null
+     }
+    }
+   ],
+   "source": {
+    "line": 9,
+    "text": "mark() returns None"
+   },
+   "expect": {
+    "return": null
+   },
+   "status": "passed",
+   "observed": {
+    "return": null
+   }
+  },
+  "history:0:3": {
+   "point": "history:0:3",
+   "construct": {
+    "args": [],
+    "kwargs": {}
+   },
+   "prefix": [
+    {
+     "method": "advance",
+     "args": [
+      0
+     ],
+     "kwargs": {},
+     "source": {
+      "line": 7,
+      "text": "advance(0) returns 4"
+     },
+     "expect": {
+      "return": 4
+     }
+    },
+    {
+     "method": "reading",
+     "args": [],
+     "kwargs": {},
+     "source": {
+      "line": 8,
+      "text": "reading() returns 4"
+     },
+     "expect": {
+      "return": 4
+     }
+    },
+    {
+     "method": "mark",
+     "args": [],
+     "kwargs": {},
+     "source": {
+      "line": 9,
+      "text": "mark() returns None"
+     },
+     "expect": {
+      "return": null
+     }
+    },
+    {
+     "method": "marked",
+     "args": [],
+     "kwargs": {},
+     "source": {
+      "line": 10,
+      "text": "marked() returns True"
+     },
+     "expect": {
+      "return": true
+     }
+    }
+   ],
+   "source": {
+    "line": 10,
+    "text": "marked() returns True"
+   },
+   "expect": {
+    "return": true
+   },
+   "status": "passed",
+   "observed": {
+    "return": true
+   }
+  },
+  "history:1:0": {
+   "point": "history:1:0",
+   "construct": {
+    "args": [],
+    "kwargs": {}
+   },
+   "prefix": [
+    {
+     "method": "mark",
+     "args": [],
+     "kwargs": {},
+     "source": {
+      "kind": "semantic_probe",
+      "probe": "phase_after_mark:a5d744cca44f7585afe84351cad622cd16b6e9b1af048dbfdd5061bc857e1cc9",
+      "basis": "04fb050d51ea444492952f8098d65e40900d25420f676c523ebee7be0860e471",
+      "separates": [
+       "ceeacab4723b81f4e32e36964fb2148eebf443f41715268b4a5f8580ec8c48e3"
+      ],
+      "step": 0
+     },
+     "expect": {
+      "return": null
+     }
+    }
+   ],
+   "source": {
+    "kind": "semantic_probe",
+    "probe": "phase_after_mark:a5d744cca44f7585afe84351cad622cd16b6e9b1af048dbfdd5061bc857e1cc9",
+    "basis": "04fb050d51ea444492952f8098d65e40900d25420f676c523ebee7be0860e471",
+    "separates": [
+     "ceeacab4723b81f4e32e36964fb2148eebf443f41715268b4a5f8580ec8c48e3"
+    ],
+    "step": 0
+   },
+   "expect": {
+    "return": null
+   },
+   "status": "passed",
+   "observed": {
+    "return": null
+   }
+  },
+  "history:1:1": {
+   "point": "history:1:1",
+   "construct": {
+    "args": [],
+    "kwargs": {}
+   },
+   "prefix": [
+    {
+     "method": "mark",
+     "args": [],
+     "kwargs": {},
+     "source": {
+      "kind": "semantic_probe",
+      "probe": "phase_after_mark:a5d744cca44f7585afe84351cad622cd16b6e9b1af048dbfdd5061bc857e1cc9",
+      "basis": "04fb050d51ea444492952f8098d65e40900d25420f676c523ebee7be0860e471",
+      "separates": [
+       "ceeacab4723b81f4e32e36964fb2148eebf443f41715268b4a5f8580ec8c48e3"
+      ],
+      "step": 0
+     },
+     "expect": {
+      "return": null
+     }
+    },
+    {
+     "method": "advance",
+     "args": [
+      -3
+     ],
+     "kwargs": {},
+     "source": {
+      "kind": "semantic_probe",
+      "probe": "phase_after_mark:a5d744cca44f7585afe84351cad622cd16b6e9b1af048dbfdd5061bc857e1cc9",
+      "basis": "04fb050d51ea444492952f8098d65e40900d25420f676c523ebee7be0860e471",
+      "separates": [
+       "ceeacab4723b81f4e32e36964fb2148eebf443f41715268b4a5f8580ec8c48e3"
+      ],
+      "step": 1
+     },
+     "expect": {
+      "return": 1
+     }
+    }
+   ],
+   "source": {
+    "kind": "semantic_probe",
+    "probe": "phase_after_mark:a5d744cca44f7585afe84351cad622cd16b6e9b1af048dbfdd5061bc857e1cc9",
+    "basis": "04fb050d51ea444492952f8098d65e40900d25420f676c523ebee7be0860e471",
+    "separates": [
+     "ceeacab4723b81f4e32e36964fb2148eebf443f41715268b4a5f8580ec8c48e3"
+    ],
+    "step": 1
+   },
+   "expect": {
+    "return": 1
+   },
+   "status": "contradicted",
+   "observed": {
+    "return": 0
+   }
+  }
+ },
+ "point_rivals": {
+  "history:0:0": {
+   "raises": "AssertionError"
+  },
+  "history:0:1": {
+   "raises": "AssertionError"
+  },
+  "history:0:2": {
+   "raises": "AssertionError"
+  },
+  "history:0:3": {
+   "raises": "AssertionError"
+  },
+  "history:1:0": {
+   "raises": "AssertionError"
+  },
+  "history:1:1": {
+   "raises": "AssertionError"
+  }
+ },
+ "history_matrix": {
+  "history:0": [
+   "history:0:0",
+   "history:0:1",
+   "history:0:2",
+   "history:0:3"
+  ],
+  "history:1": [
+   "history:1:0",
+   "history:1:1"
+  ]
+ },
+ "residual": {
+  "standing": "exact",
+  "sigma": 1,
+  "lower": 1,
+  "upper": 1,
+  "chosen_histories": [
+   "history:1"
+  ],
+  "distinctions": 1,
+  "eligible_witness_ids": [
+   "history:1:1"
+  ],
+  "certificate": {
+   "largest_row_cardinality": 1,
+   "counting_lower_bound": 1,
+   "subsets_examined": 0
+  }
+ },
+ "observation_counts": {
+  "passed": 5,
+  "contradicted": 1,
+  "unknown": 0
+ },
+ "measurement": "complete",
+ "full": {
+  "standing": "exact",
+  "sigma": 2,
+  "lower": 2,
+  "upper": 2,
+  "chosen_histories": [
+   "history:0",
+   "history:1"
+  ],
+  "distinctions": 6,
+  "eligible_witness_ids": [
+   "history:0:0",
+   "history:0:1",
+   "history:0:2",
+   "history:0:3",
+   "history:1:0",
+   "history:1:1"
+  ],
+  "certificate": {
+   "largest_row_cardinality": 4,
+   "counting_lower_bound": 2,
+   "subsets_examined": 0
+  }
+ },
+ "unknown_points": []
+}

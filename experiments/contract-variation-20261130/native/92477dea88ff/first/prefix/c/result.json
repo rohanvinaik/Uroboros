@@ -1,0 +1,148 @@
+{
+  "mode": "prefix",
+  "cell": "c",
+  "revision": "92477dea88ff4b5da1f27a13c7e751441bceb367",
+  "record_sha256": "146a8253c85d61c5cba233a3e2520373b35b22fb48f3a3dc327e9a7bf5ecee37",
+  "elapsed_s": 0.954,
+  "exit_code": 1,
+  "outcome": "refused",
+  "residuals": [
+    {
+      "code": "receiver_roles:intake_open",
+      "detail": {
+        "decision": "open",
+        "reason": "The provided source code is incomplete. The `__init__` method contains only a function definition without any body or initialization logic (e.g., an empty list for pieces). Similarly, the `fit` and `fitted` methods are defined but lack implementation details required to determine which specific lines support the described behavior (tracking state, checking existence, returning booleans). Without the actual code body, it is impossible to assign source lines."
+      }
+    }
+  ],
+  "attempts": 1,
+  "compiled_opening": null,
+  "compiled_repairs": null,
+  "costs": {
+    "writer_request_count": 1,
+    "writer_observed_reply_count": 1,
+    "writer_calls_measured": 0,
+    "writer_prompt_tokens_observed": 0,
+    "writer_output_tokens_observed": 0,
+    "build_call_records": 0
+  },
+  "wire": [
+    {
+      "path": "attempt_01/request.json",
+      "sha256": "47e3479a2abbcf7e407b5dc4a66805c43b2a005b2bc80a981e53a663e07f17a7",
+      "schema_properties": [
+        "bodies",
+        "imports",
+        "helpers"
+      ],
+      "bodies": [
+        "__init__",
+        "fit",
+        "fitted"
+      ]
+    }
+  ],
+  "attested_precode_basis": {
+    "live_record_sha256": "d4ba88b86a3021605cdf19d1be0fe49a4bd46732e1d661b3be748da718ee27cf",
+    "role_receipt_sha256": "6a54d5f4dacd28a92c0cb703f8459880f0edb3c74e304fb878e37de30cdcb38a"
+  },
+  "attested_responses_consumed": 1,
+  "attested_responses_available": 1,
+  "prepared_writer_reply_consumed": true,
+  "candidates": [
+    {
+      "file": "attempt_01/candidate/fresco.py",
+      "sha256": "efab2478b300048c1b1106d32dbcf891a674becb452f6f36785ec7513046460f",
+      "matches_prepared_ast": true
+    }
+  ],
+  "raw_bundle_local_locator": "experiments/.sealed-contract-variation-20261130.60j2XoJF/measurements/92477dea88ff/prefix/c-20261130175645583571/bundle",
+  "evidence_members": {
+    "invocation.json": {
+      "native_member": "invocation.json",
+      "bytes": 5292,
+      "sha256": "68b925d6df4f093f867e1c7fd411c8d860661134718491fd3497ed030ebe2b0d"
+    },
+    "replay_transport.json": {
+      "native_member": "replay_transport.json",
+      "bytes": 23700,
+      "sha256": "8eb4d1b6434c59bc0d4c108cf7e900e06b3a561faf12d9ce477f75d330d81cae"
+    },
+    "run/attempt_01/budget.json": {
+      "native_member": "run/attempt_01/budget.json",
+      "bytes": 11094,
+      "sha256": "24901ea569cd6c723ec41d5959bf9731f1ddaa79c4025857042f78ddde05e126"
+    },
+    "run/attempt_01/candidate/fresco.py.txt": {
+      "native_member": "run/attempt_01/candidate/fresco.py",
+      "bytes": 306,
+      "sha256": "efab2478b300048c1b1106d32dbcf891a674becb452f6f36785ec7513046460f"
+    },
+    "run/attempt_01/candidate/observations.json": {
+      "native_member": "run/attempt_01/candidate/observations.json",
+      "bytes": 3906,
+      "sha256": "fe6c8ea0de9ea43c01cb86adfca6f6a5fe3826aa451b7c813d8de053b91da58b"
+    },
+    "run/attempt_01/decision.json": {
+      "native_member": "run/attempt_01/decision.json",
+      "bytes": 89057,
+      "sha256": "2fb95ed50c803c69590626eb0ed7881b3295f830852257cd59cb7cfbaca68717"
+    },
+    "run/attempt_01/request.json": {
+      "native_member": "run/attempt_01/request.json",
+      "bytes": 13324,
+      "sha256": "47e3479a2abbcf7e407b5dc4a66805c43b2a005b2bc80a981e53a663e07f17a7"
+    },
+    "run/baseline/observations.json": {
+      "native_member": "run/baseline/observations.json",
+      "bytes": 5249,
+      "sha256": "eb31d0f246d04ae466c413cda72003002c6274f951d1ca34c70091c3e33ab436"
+    },
+    "run/build.json": {
+      "native_member": "run/build.json",
+      "bytes": 100364,
+      "sha256": "32332d80aa44c131493c6654dfa3cc9b03285438291a0ffac352514e9895cc47"
+    },
+    "run/receiver_contract.json": {
+      "native_member": "run/receiver_contract.json",
+      "bytes": 2751,
+      "sha256": "0635f11f1e9d3370bf60a8d26283ba83ab0d62052b99372032a9dd8ae70af374"
+    },
+    "run/receiver_coverage.json": {
+      "native_member": "run/receiver_coverage.json",
+      "bytes": 20983,
+      "sha256": "488ff40eca4be819d3bd51849a391f75aa6851c9803052ab482c8b4c02111df2"
+    },
+    "run/receiver_coverage_checked.json": {
+      "native_member": "run/receiver_coverage_checked.json",
+      "bytes": 762,
+      "sha256": "c1ccd207cfb5e25884981fd4a7d323f150e7b2931badcd285e344357612d9d47"
+    },
+    "run/receiver_inquiry.json": {
+      "native_member": "run/receiver_inquiry.json",
+      "bytes": 859,
+      "sha256": "0f7997e7afd1d43eeb4199ea52734cfddcd835bda47b492c3a9acc094a6f9677"
+    },
+    "run/receiver_norms.json": {
+      "native_member": "run/receiver_norms.json",
+      "bytes": 1356,
+      "sha256": "f70243679290529de121a8534d6271d4515a06432084c420707f5bed05e9d0fe"
+    },
+    "run/receiver_roles.json": {
+      "native_member": "run/receiver_roles.json",
+      "bytes": 67780,
+      "sha256": "3433a3559c7c6df8e212b66116193a05fafb12328b4a5415348fd6483b2945e2"
+    },
+    "run/receiver_semantic.json": {
+      "native_member": "run/receiver_semantic.json",
+      "bytes": 17859,
+      "sha256": "ac8f6c6fa64ab610e6e57ae922e9aae9a6f3c6031b5558b9e418e25f4140ab63"
+    },
+    "run/semantic_baseline.json": {
+      "native_member": "run/semantic_baseline.json",
+      "bytes": 45842,
+      "sha256": "56046604cc9294f49b4c42ef3dd0faa46c81ce794b9a446f2354215351417791"
+    }
+  },
+  "native_artifact_count": 34
+}

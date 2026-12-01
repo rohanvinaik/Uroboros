@@ -1,0 +1,182 @@
+{
+ "code": "interface:observed",
+ "rows": [
+  {
+   "id": "history:0:0",
+   "step": {
+    "method": "color",
+    "args": [
+     "plate-1"
+    ],
+    "kwargs": {},
+    "source": {
+     "line": 7,
+     "text": "color(\"plate-1\") returns None"
+    },
+    "expect": {
+     "return": null
+    }
+   },
+   "prefix_length": 1,
+   "observed": {
+    "return": null
+   },
+   "status": "passed",
+   "receiver_change": {
+    "code": "receiver:compared",
+    "scope": "stored_attributes_builtin_values",
+    "comparison": "tagged_sha256",
+    "excluded": [
+     "identity_and_alias_topology",
+     "computed_and_external_state"
+    ],
+    "created": [],
+    "removed": [],
+    "changed": [],
+    "equal": [
+     "markings"
+    ],
+    "unobserved": [],
+    "inventory_gaps": [],
+    "omitted_counts": {}
+   }
+  },
+  {
+   "id": "history:0:1",
+   "step": {
+    "method": "mark",
+    "args": [
+     "plate-1",
+     "cobalt"
+    ],
+    "kwargs": {},
+    "source": {
+     "line": 8,
+     "text": "mark(\"plate-1\", \"cobalt\") returns True"
+    },
+    "expect": {
+     "return": true
+    }
+   },
+   "prefix_length": 2,
+   "observed": {
+    "raises": "NotImplementedError"
+   },
+   "status": "contradicted",
+   "receiver_change": {
+    "code": "receiver:compared",
+    "scope": "stored_attributes_builtin_values",
+    "comparison": "tagged_sha256",
+    "excluded": [
+     "identity_and_alias_topology",
+     "computed_and_external_state"
+    ],
+    "created": [],
+    "removed": [],
+    "changed": [],
+    "equal": [
+     "markings"
+    ],
+    "unobserved": [],
+    "inventory_gaps": [],
+    "omitted_counts": {}
+   }
+  },
+  {
+   "id": "history:0:2",
+   "step": {
+    "method": "color",
+    "args": [
+     "plate-1"
+    ],
+    "kwargs": {},
+    "source": {
+     "line": 9,
+     "text": "color(\"plate-1\") returns \"cobalt\""
+    },
+    "expect": {
+     "return": "cobalt"
+    }
+   },
+   "prefix_length": 3,
+   "observed": {
+    "return": null
+   },
+   "status": "contradicted",
+   "receiver_change": {
+    "code": "receiver:compared",
+    "scope": "stored_attributes_builtin_values",
+    "comparison": "tagged_sha256",
+    "excluded": [
+     "identity_and_alias_topology",
+     "computed_and_external_state"
+    ],
+    "created": [],
+    "removed": [],
+    "changed": [],
+    "equal": [
+     "markings"
+    ],
+    "unobserved": [],
+    "inventory_gaps": [],
+    "omitted_counts": {}
+   }
+  },
+  {
+   "id": "history:0:3",
+   "step": {
+    "method": "color",
+    "args": [
+     "plate-2"
+    ],
+    "kwargs": {},
+    "source": {
+     "line": 10,
+     "text": "color(\"plate-2\") returns None"
+    },
+    "expect": {
+     "return": null
+    }
+   },
+   "prefix_length": 4,
+   "observed": {
+    "return": null
+   },
+   "status": "passed",
+   "receiver_change": {
+    "code": "receiver:compared",
+    "scope": "stored_attributes_builtin_values",
+    "comparison": "tagged_sha256",
+    "excluded": [
+     "identity_and_alias_topology",
+     "computed_and_external_state"
+    ],
+    "created": [],
+    "removed": [],
+    "changed": [],
+    "equal": [
+     "markings"
+    ],
+    "unobserved": [],
+    "inventory_gaps": [],
+    "omitted_counts": {}
+   }
+  }
+ ],
+ "test_inventory": [],
+ "receiver_execution": {
+  "source_sha256": "4e9a4ade90500abb858a93feede22b83cf2d562a57f4025ee89cb330da187950",
+  "observer_sha256": {
+   "interface_observer.py": "e769703d7e4c85bb7713c1d67fdcb8f5db160be2992a0af605a31fb58330f14d",
+   "receiver_changes.py": "5be5bd3fad25b7249ccdbe9981cd95e8a11e8184c3d5c0b1c0710c33595cc49d"
+  },
+  "histories_sha256": "bbd3dec73010897c5a0b048ef40fe63b7bd14cc4a0cbe016fecb01c4c81e4c82",
+  "histories_format": "receiver_histories/2"
+ },
+ "semantic_execution": {
+  "source": "4e9a4ade90500abb858a93feede22b83cf2d562a57f4025ee89cb330da187950",
+  "observer": "0e14a27036d73a1ad65e6373a33bba881ca9e8420fa9ca5890d381743c76d4b2",
+  "behavior_basis": "d39d30a6a182576aed229a84629adb8c28fdc1e5ff331f5012b62ff72132a0aa",
+  "histories": "8e2dab0042d1a22e77bc87f2c611cace907b8a1336da50d6430a5de1948ae08f"
+ }
+}

@@ -1,0 +1,9 @@
+Implement the supplied BellDraft class. A new draft starts with a pitch offset of 2.
+Offsets are integers. The following boundary specifies which offsets are valid.
+An offset is valid if it is greater than or equal to 0.
+set_offset(offset) stores a valid offset and returns None. For an invalid offset it raises ValueError and leaves the stored offset unchanged.
+offset() returns the stored offset without changing it.
+
+offset() returns 2
+set_offset(7) returns None
+offset() returns 7

@@ -1,0 +1,1117 @@
+{
+  "artifacts": {
+    "case.json": {
+      "bytes": 346,
+      "sha256": "d1c593fcd0ddb897b8be85134ecfe4398c2160bfeed61dc15167ea8c3270e9ff"
+    },
+    "inputs/brief.txt": {
+      "bytes": 535,
+      "sha256": "c5e4887032339289fff393fc412c9b0abf40f841c7a177bf470617b9e347921b"
+    },
+    "inputs/gauge.py": {
+      "bytes": 328,
+      "sha256": "da39cba1f4d606c8af76c29397ca2e87c3662c16ebe91342786621cab076f9b6"
+    },
+    "invocation.json": {
+      "bytes": 9746,
+      "sha256": "85f7af65cb190267584b8a39505b7805bf8135af5c45498cea9c60a9085746f7"
+    },
+    "run.invocations/20261130T231209121722Z-a33821bd/inputs/input": {
+      "bytes": 535,
+      "sha256": "c5e4887032339289fff393fc412c9b0abf40f841c7a177bf470617b9e347921b"
+    },
+    "run.invocations/20261130T231209121722Z-a33821bd/inputs/interface": {
+      "bytes": 328,
+      "sha256": "da39cba1f4d606c8af76c29397ca2e87c3662c16ebe91342786621cab076f9b6"
+    },
+    "run.invocations/20261130T231209121722Z-a33821bd/invocation.json": {
+      "bytes": 1339,
+      "sha256": "74c87a5980d5a183ac9ba6dedefd15e6f5b393af5e3186b5b3e3e9e22f3e6894"
+    },
+    "run/attempt_01/budget.json": {
+      "bytes": 11240,
+      "sha256": "203238798f81d0aa4360cf5ed26a52a7a4c14e5f37626467a5673d6c2ff90f92"
+    },
+    "run/attempt_01/decision.json": {
+      "bytes": 18553,
+      "sha256": "d8a525dde631db8af41d25238cddaa71eb0017a5f3d2dd70fd7cd9009fcb48c4"
+    },
+    "run/attempt_01/reply.txt": {
+      "bytes": 6707,
+      "sha256": "b6a156bcaab88df314ff9d5b1ee0a2e95846fcdb387e803f37b61ef11636f1a7"
+    },
+    "run/attempt_01/request.json": {
+      "bytes": 13498,
+      "sha256": "d56179daf66ca377c1bac7a6542376c0eabf13e814640400b45e1e58cf3d8112"
+    },
+    "run/attempt_02/budget.json": {
+      "bytes": 10307,
+      "sha256": "ea13fcefccba916bdc8222eb7ca3e632747925716a5b0169b394ca8c673789f5"
+    },
+    "run/attempt_02/candidate/gauge.py": {
+      "bytes": 312,
+      "sha256": "328fb197b6fd0bb711b691b7f7e4afb87483cac0d6beda1b2f075d556bcc2cb1"
+    },
+    "run/attempt_02/candidate/observations.json": {
+      "bytes": 5209,
+      "sha256": "ab869639715a2d39d15dcebea4fb205e5198db8e9df52e1985727285ca241508"
+    },
+    "run/attempt_02/candidate/repair_guidance.json": {
+      "bytes": 1137,
+      "sha256": "092e189b49e9ffa7bcbbf6dc657f60193f5e507e40a314a4043e3edb4cb9d8d5"
+    },
+    "run/attempt_02/candidate/semantic_remaining.json": {
+      "bytes": 50571,
+      "sha256": "dbeea4582fdcd617264560f16d76f6e28cf9bdfc134f164454db425ebdeeba61"
+    },
+    "run/attempt_02/candidate/specification_complexity.json": {
+      "bytes": 4664,
+      "sha256": "518f556a93af1a3df21667ab2df084921f9a21d8e5fc51c64d3afd178e32d450"
+    },
+    "run/attempt_02/decision.json": {
+      "bytes": 85545,
+      "sha256": "f14b97c0c85860665ee0a23e5d48c5f1221db8bcebb1d5e197c97552b55a9911"
+    },
+    "run/attempt_02/reply.txt": {
+      "bytes": 45,
+      "sha256": "c6447876b9d846f693b2ac70565882b36ddb8ecf85f889c1539335ad2022114d"
+    },
+    "run/attempt_02/request.json": {
+      "bytes": 12488,
+      "sha256": "e20538391c076afa573fdc1106e11dee9056bc4957478e5b32f20a79df08af8e"
+    },
+    "run/attempt_03/budget.json": {
+      "bytes": 11243,
+      "sha256": "d98d1ccd82e426720f71dcfc96c1a206e914a9276885d5e4daffc60f44bfd2ca"
+    },
+    "run/attempt_03/decision.json": {
+      "bytes": 18143,
+      "sha256": "3659b58f0378df0a9f97b377fc6859347051e68a44c078b64a1c73fd433773bb"
+    },
+    "run/attempt_03/reply.txt": {
+      "bytes": 393,
+      "sha256": "caeb2e0697778ab777a8835488dc81479b4284acd8c235e30e3b6b954e33d7ef"
+    },
+    "run/attempt_03/request.json": {
+      "bytes": 14139,
+      "sha256": "afbb35669017ad78611a27086bc7f421c2b7ac0b1722f424f7a35b8820a66907"
+    },
+    "run/attempt_04/budget.json": {
+      "bytes": 11243,
+      "sha256": "1821e61012fb17bcf031cc1fe92613fca9f384a9223c21d8294b22c228af7966"
+    },
+    "run/attempt_04/candidate/gauge.py": {
+      "bytes": 399,
+      "sha256": "509fa60c967b5a7a77a294053a78f34370007507f98967bb4b5a1d9a29736cb9"
+    },
+    "run/attempt_04/candidate/observations.json": {
+      "bytes": 6654,
+      "sha256": "e81c16a3aabff3f723f8e616b144f37591d437d0eb281be2aec2283e027c07ae"
+    },
+    "run/attempt_04/candidate/specification_complexity.json": {
+      "bytes": 4535,
+      "sha256": "83504f3d281c489d1926ce0fe037eccc316b5713de60b0b484fe7f444220aedb"
+    },
+    "run/attempt_04/decision.json": {
+      "bytes": 102123,
+      "sha256": "7ac4ac823cb034bcbb6c9150e55b647a0c8b34fa586be85c483566859196fed7"
+    },
+    "run/attempt_04/reply.txt": {
+      "bytes": 314,
+      "sha256": "070c21d7b01fdf655b417af97737856f2950084111f0c392d57f008290c21638"
+    },
+    "run/attempt_04/request.json": {
+      "bytes": 15404,
+      "sha256": "b083b22194eebbfc133e92e4c21e646700eb396ca00614e4a4fd71697556579a"
+    },
+    "run/baseline/gauge.py": {
+      "bytes": 328,
+      "sha256": "da39cba1f4d606c8af76c29397ca2e87c3662c16ebe91342786621cab076f9b6"
+    },
+    "run/baseline/observations.json": {
+      "bytes": 5207,
+      "sha256": "df90ec6254629393ce89b74619a0c19cbb96ce1d4512e9a5272e84a7cf58dcba"
+    },
+    "run/baseline/repair_guidance.json": {
+      "bytes": 1125,
+      "sha256": "1487d2e6c7d687da727f8870ee3030378c8d507a0ed27512dce5ffd8c9c53a0e"
+    },
+    "run/baseline/semantic_remaining.json": {
+      "bytes": 35187,
+      "sha256": "bd43fd6be560c305a3e27860a5e0e894bfe32cea05d1e2851e00a51b8a53a252"
+    },
+    "run/baseline/specification_complexity.json": {
+      "bytes": 4728,
+      "sha256": "38faaecd3d360fa122e388ca5f64052ca1c1390766e4fed58b0106baf408609a"
+    },
+    "run/brief.json": {
+      "bytes": 1372,
+      "sha256": "4075821de86208e247a43dd79841de270f62147bd4ad68df9ce7e0dae1bc4f14"
+    },
+    "run/build.json": {
+      "bytes": 244618,
+      "sha256": "20580e0f51473e18f7d4b374ebd2a262f60d3808b176c004f2adc0d8869e1eab"
+    },
+    "run/observer/interface_observer.py": {
+      "bytes": 20301,
+      "sha256": "e769703d7e4c85bb7713c1d67fdcb8f5db160be2992a0af605a31fb58330f14d"
+    },
+    "run/observer/receiver_changes.py": {
+      "bytes": 16011,
+      "sha256": "5be5bd3fad25b7249ccdbe9981cd95e8a11e8184c3d5c0b1c0710c33595cc49d"
+    },
+    "run/receiver_contract.json": {
+      "bytes": 3112,
+      "sha256": "9103a64c64b3681c07c996784e63320fadbc6a20a67de1a575c34b179376bfa4"
+    },
+    "run/receiver_coverage.json": {
+      "bytes": 20919,
+      "sha256": "87126a0826f743e107f593758ebed13907c64634fbbed4220eb7e22929305e87"
+    },
+    "run/receiver_coverage_checked.json": {
+      "bytes": 781,
+      "sha256": "dbf7607a520fc15ce1e5983844fcd39d050f0cb478b7beb80981854862d995d0"
+    },
+    "run/receiver_inquiry.json": {
+      "bytes": 859,
+      "sha256": "02d5cf5a70da38f1a073323718f5d57a69a5dc2979028966938498fc387f8fc3"
+    },
+    "run/receiver_norms.json": {
+      "bytes": 844,
+      "sha256": "7f006d0056b2c1268d68f793b1d83c8e64ea2b9aebf438454466e9caa87a42f8"
+    },
+    "run/receiver_roles.json": {
+      "bytes": 17783,
+      "sha256": "8027961b0bf41a55addb887675313813901ed7a1b2773acf8c8735ad81bda8a8"
+    },
+    "run/receiver_semantic.json": {
+      "bytes": 17843,
+      "sha256": "3cbe4cf7b0f4cb353208c5aa189359cc89751837cab307d61e2c1a04485f5ed6"
+    },
+    "run/semantic_baseline.json": {
+      "bytes": 45189,
+      "sha256": "3c2e6a578bc44373274b74885e35e10e1723048babedfa2ce0f0778998dbbb7d"
+    },
+    "run/specification_complexity.json": {
+      "bytes": 3899,
+      "sha256": "90dda283bd322e5b7a15c0e674ca52d8317800e20ac916ceda6acd9d216497ba"
+    },
+    "stderr.log": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "stdout.log": {
+      "bytes": 983,
+      "sha256": "819a18821f8f8ba292d1d9dab08296ce8a999d22507776ca99cdde891985dd48"
+    },
+    "study.json": {
+      "bytes": 479,
+      "sha256": "611302456859d27b837462b9c8b3802625865eb973185972f66c18b27fc82302"
+    }
+  },
+  "case": {
+    "entrypoint": "build",
+    "execution_roots": [
+      "run"
+    ],
+    "family_id": "two-reading-gauge-notebook",
+    "inputs": [
+      "inputs/brief.txt",
+      "inputs/gauge.py"
+    ],
+    "mode": "live",
+    "project_id": "Uroboros",
+    "provenance": "invocation.json",
+    "run_id": "87be9208ce5b-6c693f00cb2c-k-20261130181208730030",
+    "split": "evaluation"
+  },
+  "format": "uroboros-run-record-v3",
+  "iterations": [
+    {
+      "evidence": {
+        "baseline_source": [
+          {
+            "artifact": "run/baseline/gauge.py"
+          }
+        ],
+        "budget": [
+          {
+            "artifact": "run/attempt_01/budget.json"
+          }
+        ],
+        "build_decision": [
+          {
+            "artifact": "run/build.json",
+            "pointer": "/attempts/0"
+          }
+        ],
+        "contract": [
+          {
+            "artifact": "run/receiver_contract.json"
+          }
+        ],
+        "decision": [
+          {
+            "artifact": "run/attempt_01/decision.json"
+          }
+        ],
+        "decomposition": [
+          {
+            "artifact": "run/attempt_01/budget.json",
+            "pointer": "/routing"
+          }
+        ],
+        "precode_sigma": [
+          {
+            "artifact": "run/specification_complexity.json"
+          }
+        ],
+        "reply": [
+          {
+            "artifact": "run/attempt_01/reply.txt"
+          }
+        ],
+        "request": [
+          {
+            "artifact": "run/attempt_01/request.json"
+          }
+        ],
+        "wire_construction": [
+          {
+            "artifact": "run/attempt_01/decision.json",
+            "pointer": "/wire_construction"
+          }
+        ]
+      },
+      "id": "run:receiver_attempt:1",
+      "kind": "receiver_attempt",
+      "ordinal": 1,
+      "scope": "run",
+      "successor": "run:receiver_attempt:2"
+    },
+    {
+      "evidence": {
+        "baseline_guidance": [
+          {
+            "artifact": "run/baseline/repair_guidance.json"
+          }
+        ],
+        "baseline_observation": [
+          {
+            "artifact": "run/baseline/observations.json"
+          }
+        ],
+        "baseline_sigma": [
+          {
+            "artifact": "run/baseline/specification_complexity.json"
+          }
+        ],
+        "baseline_source": [
+          {
+            "artifact": "run/baseline/gauge.py"
+          }
+        ],
+        "budget": [
+          {
+            "artifact": "run/attempt_02/budget.json"
+          }
+        ],
+        "build_decision": [
+          {
+            "artifact": "run/build.json",
+            "pointer": "/attempts/1"
+          }
+        ],
+        "candidate_file": [
+          {
+            "artifact": "run/attempt_02/candidate/gauge.py"
+          }
+        ],
+        "candidate_guidance": [
+          {
+            "artifact": "run/attempt_02/candidate/repair_guidance.json"
+          }
+        ],
+        "candidate_observation": [
+          {
+            "artifact": "run/attempt_02/candidate/observations.json"
+          }
+        ],
+        "candidate_sigma": [
+          {
+            "artifact": "run/attempt_02/candidate/specification_complexity.json"
+          }
+        ],
+        "candidate_source": [
+          {
+            "artifact": "run/attempt_02/candidate/gauge.py"
+          }
+        ],
+        "contract": [
+          {
+            "artifact": "run/receiver_contract.json"
+          }
+        ],
+        "decision": [
+          {
+            "artifact": "run/attempt_02/decision.json"
+          }
+        ],
+        "decomposition": [
+          {
+            "artifact": "run/attempt_02/budget.json",
+            "pointer": "/routing"
+          }
+        ],
+        "observation": [
+          {
+            "artifact": "run/attempt_02/candidate/observations.json"
+          }
+        ],
+        "observer": [
+          {
+            "artifact": "run/observer/interface_observer.py"
+          },
+          {
+            "artifact": "run/observer/receiver_changes.py"
+          }
+        ],
+        "precode_sigma": [
+          {
+            "artifact": "run/specification_complexity.json"
+          }
+        ],
+        "reasoning_observation": [],
+        "receiver_progress": [
+          {
+            "artifact": "run/attempt_02/decision.json",
+            "pointer": "/receiver_progress"
+          }
+        ],
+        "receiver_progress_next_request": [
+          {
+            "artifact": "run/attempt_03/request.json"
+          }
+        ],
+        "receiver_reasoning": [
+          {
+            "artifact": "run/attempt_02/decision.json",
+            "pointer": "/receiver_reasoning"
+          }
+        ],
+        "reply": [
+          {
+            "artifact": "run/attempt_02/reply.txt"
+          }
+        ],
+        "request": [
+          {
+            "artifact": "run/attempt_02/request.json"
+          }
+        ],
+        "selected_source": [
+          {
+            "artifact": "run/attempt_02/candidate/gauge.py"
+          }
+        ],
+        "wire_construction": [
+          {
+            "artifact": "run/attempt_02/decision.json",
+            "pointer": "/wire_construction"
+          }
+        ]
+      },
+      "id": "run:receiver_attempt:2",
+      "kind": "receiver_attempt",
+      "ordinal": 2,
+      "scope": "run",
+      "successor": "run:receiver_attempt:3"
+    },
+    {
+      "evidence": {
+        "baseline_source": [
+          {
+            "artifact": "run/attempt_02/candidate/gauge.py"
+          }
+        ],
+        "budget": [
+          {
+            "artifact": "run/attempt_03/budget.json"
+          }
+        ],
+        "build_decision": [
+          {
+            "artifact": "run/build.json",
+            "pointer": "/attempts/2"
+          }
+        ],
+        "contract": [
+          {
+            "artifact": "run/receiver_contract.json"
+          }
+        ],
+        "decision": [
+          {
+            "artifact": "run/attempt_03/decision.json"
+          }
+        ],
+        "decomposition": [
+          {
+            "artifact": "run/attempt_03/budget.json",
+            "pointer": "/routing"
+          }
+        ],
+        "next_request": [
+          {
+            "artifact": "run/attempt_04/request.json"
+          }
+        ],
+        "precode_sigma": [
+          {
+            "artifact": "run/specification_complexity.json"
+          }
+        ],
+        "refusal": [
+          {
+            "artifact": "run/attempt_03/decision.json",
+            "pointer": "/construction_refusal"
+          }
+        ],
+        "reply": [
+          {
+            "artifact": "run/attempt_03/reply.txt"
+          }
+        ],
+        "request": [
+          {
+            "artifact": "run/attempt_03/request.json"
+          }
+        ],
+        "wire_construction": [
+          {
+            "artifact": "run/attempt_03/decision.json",
+            "pointer": "/wire_construction"
+          }
+        ]
+      },
+      "id": "run:receiver_attempt:3",
+      "kind": "receiver_attempt",
+      "ordinal": 3,
+      "scope": "run",
+      "successor": "run:receiver_attempt:4"
+    },
+    {
+      "evidence": {
+        "baseline_guidance": [
+          {
+            "artifact": "run/attempt_02/candidate/repair_guidance.json"
+          }
+        ],
+        "baseline_observation": [
+          {
+            "artifact": "run/attempt_02/candidate/observations.json"
+          }
+        ],
+        "baseline_sigma": [
+          {
+            "artifact": "run/attempt_02/candidate/specification_complexity.json"
+          }
+        ],
+        "baseline_source": [
+          {
+            "artifact": "run/attempt_02/candidate/gauge.py"
+          }
+        ],
+        "budget": [
+          {
+            "artifact": "run/attempt_04/budget.json"
+          }
+        ],
+        "build_decision": [
+          {
+            "artifact": "run/build.json",
+            "pointer": "/attempts/3"
+          }
+        ],
+        "candidate_file": [
+          {
+            "artifact": "run/attempt_04/candidate/gauge.py"
+          }
+        ],
+        "candidate_observation": [
+          {
+            "artifact": "run/attempt_04/candidate/observations.json"
+          }
+        ],
+        "candidate_sigma": [
+          {
+            "artifact": "run/attempt_04/candidate/specification_complexity.json"
+          }
+        ],
+        "candidate_source": [
+          {
+            "artifact": "run/attempt_04/candidate/gauge.py"
+          }
+        ],
+        "checked_refusals": [
+          {
+            "artifact": "run/attempt_04/decision.json",
+            "pointer": "/checked_refusals/0"
+          }
+        ],
+        "contract": [
+          {
+            "artifact": "run/receiver_contract.json"
+          }
+        ],
+        "decision": [
+          {
+            "artifact": "run/attempt_04/decision.json"
+          }
+        ],
+        "decomposition": [
+          {
+            "artifact": "run/attempt_04/budget.json",
+            "pointer": "/routing"
+          }
+        ],
+        "observation": [
+          {
+            "artifact": "run/attempt_04/candidate/observations.json"
+          }
+        ],
+        "precode_sigma": [
+          {
+            "artifact": "run/specification_complexity.json"
+          }
+        ],
+        "receiver_progress": [
+          {
+            "artifact": "run/attempt_04/decision.json",
+            "pointer": "/receiver_progress"
+          }
+        ],
+        "reply": [
+          {
+            "artifact": "run/attempt_04/reply.txt"
+          }
+        ],
+        "request": [
+          {
+            "artifact": "run/attempt_04/request.json"
+          }
+        ],
+        "selected_source": [
+          {
+            "artifact": "run/attempt_04/candidate/gauge.py"
+          }
+        ],
+        "wire_construction": [
+          {
+            "artifact": "run/attempt_04/decision.json",
+            "pointer": "/wire_construction"
+          }
+        ]
+      },
+      "id": "run:receiver_attempt:4",
+      "kind": "receiver_attempt",
+      "ordinal": 4,
+      "scope": "run",
+      "successor": null
+    }
+  ],
+  "semantic": {
+    "episodes": [
+      {
+        "evidence": {
+          "contract": [
+            {
+              "artifact": "run/receiver_contract.json"
+            }
+          ],
+          "grounding": [
+            {
+              "artifact": "run/receiver_semantic.json"
+            },
+            {
+              "artifact": "run/receiver_norms.json"
+            },
+            {
+              "artifact": "run/receiver_roles.json"
+            }
+          ]
+        },
+        "kind": "receiver",
+        "scope": "run"
+      },
+      {
+        "evidence": {
+          "coverage": [
+            {
+              "artifact": "run/receiver_coverage.json"
+            }
+          ]
+        },
+        "kind": "receiver",
+        "scope": "run"
+      },
+      {
+        "evidence": {
+          "candidate_source": [
+            {
+              "artifact": "run/attempt_04/candidate/gauge.py"
+            }
+          ],
+          "checked_action": [
+            {
+              "artifact": "run/receiver_coverage_checked.json"
+            }
+          ],
+          "checked_repeated_guards": [
+            {
+              "artifact": "run/receiver_coverage_checked.json",
+              "pointer": "/repeated_key_guards"
+            }
+          ],
+          "observation": [
+            {
+              "artifact": "run/attempt_04/candidate/observations.json"
+            }
+          ],
+          "observer": [
+            {
+              "artifact": "run/observer/interface_observer.py"
+            },
+            {
+              "artifact": "run/observer/receiver_changes.py"
+            }
+          ],
+          "reviewed_checks": [
+            {
+              "artifact": "run/receiver_coverage_checked.json",
+              "pointer": "/reviewed_checks"
+            }
+          ]
+        },
+        "kind": "receiver",
+        "scope": "run"
+      },
+      {
+        "evidence": {
+          "checked_action": [
+            {
+              "artifact": "run/semantic_baseline.json"
+            }
+          ],
+          "entering_source": [
+            {
+              "artifact": "run/baseline/gauge.py"
+            }
+          ],
+          "observation": [
+            {
+              "artifact": "run/baseline/observations.json"
+            }
+          ]
+        },
+        "kind": "receiver",
+        "scope": "run"
+      },
+      {
+        "event": "run:receiver_attempt:1",
+        "evidence": {
+          "subsequent_action": [
+            {
+              "artifact": "run/attempt_01/decision.json",
+              "pointer": "/semantic_request"
+            }
+          ]
+        },
+        "kind": "receiver",
+        "scope": "run"
+      },
+      {
+        "event": "run:receiver_attempt:2",
+        "evidence": {
+          "subsequent_action": [
+            {
+              "artifact": "run/attempt_02/decision.json",
+              "pointer": "/semantic_request"
+            }
+          ]
+        },
+        "kind": "receiver",
+        "scope": "run"
+      },
+      {
+        "event": "run:receiver_attempt:2",
+        "evidence": {
+          "candidate_source": [
+            {
+              "artifact": "run/attempt_02/candidate/gauge.py"
+            }
+          ],
+          "checked_action": [
+            {
+              "artifact": "run/attempt_02/decision.json",
+              "pointer": "/semantic_decision"
+            }
+          ],
+          "observation": [
+            {
+              "artifact": "run/attempt_02/candidate/observations.json"
+            }
+          ]
+        },
+        "kind": "receiver",
+        "scope": "run"
+      },
+      {
+        "event": "run:receiver_attempt:3",
+        "evidence": {
+          "subsequent_action": [
+            {
+              "artifact": "run/attempt_03/decision.json",
+              "pointer": "/semantic_request"
+            }
+          ]
+        },
+        "kind": "receiver",
+        "scope": "run"
+      },
+      {
+        "event": "run:receiver_attempt:4",
+        "evidence": {
+          "subsequent_action": [
+            {
+              "artifact": "run/attempt_04/decision.json",
+              "pointer": "/semantic_request"
+            }
+          ]
+        },
+        "kind": "receiver",
+        "scope": "run"
+      },
+      {
+        "event": "run:receiver_attempt:4",
+        "evidence": {
+          "candidate_source": [
+            {
+              "artifact": "run/attempt_04/candidate/gauge.py"
+            }
+          ],
+          "checked_action": [
+            {
+              "artifact": "run/attempt_04/decision.json",
+              "pointer": "/semantic_decision"
+            }
+          ],
+          "observation": [
+            {
+              "artifact": "run/attempt_04/candidate/observations.json"
+            }
+          ]
+        },
+        "kind": "receiver",
+        "scope": "run"
+      }
+    ]
+  },
+  "trajectory": {
+    "channels": {
+      "admission": [],
+      "contract": [
+        {
+          "artifact": "run/receiver_contract.json"
+        }
+      ],
+      "implementation_measurement": [
+        {
+          "artifact": "run/attempt_02/candidate/observations.json"
+        },
+        {
+          "artifact": "run/attempt_04/candidate/observations.json"
+        }
+      ],
+      "independent_evaluation": [],
+      "inquiry": [],
+      "model_effort": [
+        {
+          "artifact": "run/attempt_01/decision.json",
+          "pointer": "/telemetry"
+        },
+        {
+          "artifact": "run/attempt_01/budget.json"
+        },
+        {
+          "artifact": "run/attempt_02/decision.json",
+          "pointer": "/telemetry"
+        },
+        {
+          "artifact": "run/attempt_02/budget.json"
+        },
+        {
+          "artifact": "run/attempt_03/decision.json",
+          "pointer": "/telemetry"
+        },
+        {
+          "artifact": "run/attempt_03/budget.json"
+        },
+        {
+          "artifact": "run/attempt_04/decision.json",
+          "pointer": "/telemetry"
+        },
+        {
+          "artifact": "run/attempt_04/budget.json"
+        }
+      ],
+      "organization": [],
+      "placement": [],
+      "precode_and_residual_complexity": [
+        {
+          "artifact": "run/specification_complexity.json"
+        },
+        {
+          "artifact": "run/baseline/specification_complexity.json"
+        },
+        {
+          "artifact": "run/attempt_02/candidate/specification_complexity.json"
+        },
+        {
+          "artifact": "run/attempt_04/candidate/specification_complexity.json"
+        }
+      ],
+      "retained_learning": [
+        {
+          "artifact": "run/attempt_02/decision.json",
+          "pointer": "/receiver_progress"
+        },
+        {
+          "artifact": "run/attempt_04/decision.json",
+          "pointer": "/receiver_progress"
+        }
+      ],
+      "static_guidance": [
+        {
+          "artifact": "run/baseline/repair_guidance.json",
+          "pointer": "/static"
+        },
+        {
+          "artifact": "run/attempt_02/candidate/repair_guidance.json",
+          "pointer": "/static"
+        }
+      ],
+      "taste": []
+    },
+    "endings": [
+      {
+        "outcome": "refused",
+        "receipt": {
+          "artifact": "run/build.json"
+        },
+        "stage": "interface_check"
+      }
+    ],
+    "learning_plans": [],
+    "provenance": {
+      "artifact": "invocation.json"
+    },
+    "steps": [
+      {
+        "baseline": "da39cba1f4d606c8af76c29397ca2e87c3662c16ebe91342786621cab076f9b6",
+        "code": "interface:reply_repetition",
+        "decision_receipt": {
+          "artifact": "run/attempt_01/decision.json"
+        },
+        "event": "run:receiver_attempt:1",
+        "kind": "receiver_attempt",
+        "model": "qwen3.5:4b",
+        "next_action": "reissue_scoped_after_repetition",
+        "next_in_scope": "run:receiver_attempt:2",
+        "scope": "run",
+        "telemetry": {
+          "api": "ollama",
+          "receiver_output": {
+            "block_sha256": "2759412758c4508a438e4cdffd2c1fe891153d55366b0568fa750f3dd6431591",
+            "channel": "content",
+            "code": "receiver:exact_output_repetition",
+            "copies": 11,
+            "period_bytes": 106,
+            "repeated_bytes": 1166
+          }
+        },
+        "writer_proposal_selected": null
+      },
+      {
+        "baseline": "da39cba1f4d606c8af76c29397ca2e87c3662c16ebe91342786621cab076f9b6",
+        "candidate": "328fb197b6fd0bb711b691b7f7e4afb87483cac0d6beda1b2f075d556bcc2cb1",
+        "code": "interface:observed",
+        "comparison": {
+          "baseline": "da39cba1f4d606c8af76c29397ca2e87c3662c16ebe91342786621cab076f9b6",
+          "baseline_observation": "060658ca53f96182ec0933a794686d283a8d37c949321c12230e8ceb2b679938",
+          "basis": "ac46c2d5e96c09235e2f77be586daa72c22e6e04a6fb7b581ae941b90b71ea59",
+          "candidate": "328fb197b6fd0bb711b691b7f7e4afb87483cac0d6beda1b2f075d556bcc2cb1",
+          "candidate_basis": "ac46c2d5e96c09235e2f77be586daa72c22e6e04a6fb7b581ae941b90b71ea59",
+          "candidate_observation": "317fd63f83183b914af46b70a6e7164ef64369cf22d1a8e161544157cfe4f1a7",
+          "code": "interface:probe_gain",
+          "gained": [
+            "history:0:0"
+          ],
+          "lost": [],
+          "next_action": "check_preservation",
+          "scope": [
+            "shown"
+          ],
+          "unavailable": []
+        },
+        "construction": {
+          "method": "shown",
+          "scope": [
+            "shown"
+          ],
+          "source_sha256": "da39cba1f4d606c8af76c29397ca2e87c3662c16ebe91342786621cab076f9b6",
+          "warrant": {
+            "bound": {
+              "max_scope": 6,
+              "scope_size": 1
+            },
+            "failed": "history:0:0",
+            "failed_ids": [
+              "history:0:0"
+            ],
+            "standing": "advisory",
+            "uncertainty": "Linked evidence is a projection; cause is not asserted.",
+            "witnesses": []
+          }
+        },
+        "decision_receipt": {
+          "artifact": "run/attempt_02/decision.json"
+        },
+        "event": "run:receiver_attempt:2",
+        "incumbent_after": {
+          "artifact": "run/attempt_02/candidate/gauge.py",
+          "sha256": "328fb197b6fd0bb711b691b7f7e4afb87483cac0d6beda1b2f075d556bcc2cb1"
+        },
+        "kind": "receiver_attempt",
+        "methods": [
+          "shown"
+        ],
+        "model": "qwen3.5:4b",
+        "next_action": "retain_progress",
+        "next_baseline_match": {
+          "event": "run:receiver_attempt:3",
+          "request": [
+            {
+              "artifact": "run/attempt_03/request.json"
+            }
+          ],
+          "sha256": "328fb197b6fd0bb711b691b7f7e4afb87483cac0d6beda1b2f075d556bcc2cb1"
+        },
+        "next_in_scope": "run:receiver_attempt:3",
+        "repeated": false,
+        "scope": "run",
+        "selection_progress": {
+          "artifact": "run/attempt_02/decision.json",
+          "pointer": "/receiver_progress"
+        },
+        "telemetry": {
+          "api": "ollama",
+          "done_reason": "stop",
+          "eval_ms": 437.6,
+          "load_ms": 4333.0,
+          "output_tokens": 18,
+          "prompt_tokens": 1498,
+          "total_ms": 6641.6
+        },
+        "writer_proposal_selected": true
+      },
+      {
+        "baseline": "328fb197b6fd0bb711b691b7f7e4afb87483cac0d6beda1b2f075d556bcc2cb1",
+        "code": "construction:statement_role",
+        "decision_receipt": {
+          "artifact": "run/attempt_03/decision.json"
+        },
+        "event": "run:receiver_attempt:3",
+        "kind": "receiver_attempt",
+        "model": "qwen3.5:4b",
+        "next_action": "revise_typed_fill",
+        "next_in_scope": "run:receiver_attempt:4",
+        "scope": "run",
+        "telemetry": {
+          "api": "ollama",
+          "done_reason": "stop",
+          "eval_ms": 2962.2,
+          "load_ms": 10.7,
+          "output_tokens": 113,
+          "prompt_tokens": 1698,
+          "total_ms": 5108.1
+        },
+        "writer_proposal_selected": null
+      },
+      {
+        "baseline": "328fb197b6fd0bb711b691b7f7e4afb87483cac0d6beda1b2f075d556bcc2cb1",
+        "candidate": "509fa60c967b5a7a77a294053a78f34370007507f98967bb4b5a1d9a29736cb9",
+        "code": "interface:observed",
+        "comparison": {
+          "baseline": "328fb197b6fd0bb711b691b7f7e4afb87483cac0d6beda1b2f075d556bcc2cb1",
+          "baseline_observation": "317fd63f83183b914af46b70a6e7164ef64369cf22d1a8e161544157cfe4f1a7",
+          "basis": "ac46c2d5e96c09235e2f77be586daa72c22e6e04a6fb7b581ae941b90b71ea59",
+          "candidate": "509fa60c967b5a7a77a294053a78f34370007507f98967bb4b5a1d9a29736cb9",
+          "candidate_basis": "ac46c2d5e96c09235e2f77be586daa72c22e6e04a6fb7b581ae941b90b71ea59",
+          "candidate_observation": "2e65cfdd68a776db58211883a91149b0fce7a5ea81454120679dc66effc569e2",
+          "code": "interface:probe_gain",
+          "gained": [
+            "history:0:1",
+            "history:0:2",
+            "history:0:3"
+          ],
+          "lost": [],
+          "next_action": "check_preservation",
+          "scope": [
+            "__init__",
+            "dial",
+            "read_card",
+            "shown",
+            "saved"
+          ],
+          "unavailable": []
+        },
+        "decision_receipt": {
+          "artifact": "run/attempt_04/decision.json"
+        },
+        "event": "run:receiver_attempt:4",
+        "incumbent_after": {
+          "artifact": "run/attempt_04/candidate/gauge.py",
+          "sha256": "509fa60c967b5a7a77a294053a78f34370007507f98967bb4b5a1d9a29736cb9"
+        },
+        "kind": "receiver_attempt",
+        "methods": [
+          "__init__",
+          "dial",
+          "read_card",
+          "shown",
+          "saved"
+        ],
+        "model": "qwen3.5:4b",
+        "next_action": "deliver",
+        "next_in_scope": null,
+        "repeated": false,
+        "scope": "run",
+        "selection_progress": {
+          "artifact": "run/attempt_04/decision.json",
+          "pointer": "/receiver_progress"
+        },
+        "telemetry": {
+          "api": "ollama",
+          "done_reason": "stop",
+          "eval_ms": 2319.7,
+          "load_ms": 2.7,
+          "output_tokens": 92,
+          "prompt_tokens": 2183,
+          "total_ms": 4232.5
+        },
+        "writer_proposal_selected": true
+      }
+    ]
+  }
+}

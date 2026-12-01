@@ -1,0 +1,18 @@
+{
+  "original_capture": "/Users/rohanvinaik/tools/Uroboros/experiments/.sealed-contract-variation-20261130.60j2XoJF/measurements/a62eb4548392/sanity51/59-wave6-freaky-08-limit-orderbook-20261130205730598687/bundle.capture",
+  "runtime_commit": "a62eb45483921d5ca7aac71a393256ea4e2bf8bf",
+  "original_outcome": "refused",
+  "raw_file_count": 80,
+  "raw_inventory_sha256": "a7e622e82fee414ca571b3cc01ba04cc8bbee9735c75b56c315441b145520e12",
+  "recorder_source_sha256": {
+    "record_run.py": "683223c2b89a0e6636b050e6f91497f7bb448dda7d211ede5393a732984e89f8",
+    "semantic_arc.py": "f6e89826b2e2ebe6042a8927b1df8f62cb07b8f5fa892b84e55a8ba8629f6549"
+  },
+  "verified_bundle": "/private/tmp/uroboros-case59-recorder-proof.9gnjKMeQ/bundle",
+  "record_sha256": "c497be69b4393b91030351309db4fd8f39fe602ef88fe03cc1c74b4971f34548",
+  "negative_controls": {
+    "normalized": "Unbound inline normalization: run/attempt_04/decision.json",
+    "forged-progress": "receiver progress differs from the checked observations: run/attempt_01/candidate/orderbook.py",
+    "missing-progress": "receiver progress differs from the checked observations: run/attempt_01/candidate/orderbook.py"
+  }
+}

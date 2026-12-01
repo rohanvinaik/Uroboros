@@ -1,0 +1,36 @@
+{
+  "f": {
+    "family": "enamel-proof",
+    "split": "evaluation",
+    "module": "enamel.py",
+    "cli_args": [
+      "--model",
+      "qwen3.5-4b",
+      "build",
+      "brief.txt",
+      "--interface",
+      "enamel.py",
+      "--path",
+      "enamel.py"
+    ],
+    "opposite": "g",
+    "prepared_passing_count": 12
+  },
+  "g": {
+    "family": "enamel-proof",
+    "split": "evaluation",
+    "module": "enamel.py",
+    "cli_args": [
+      "--model",
+      "qwen3.5-4b",
+      "build",
+      "brief.txt",
+      "--interface",
+      "enamel.py",
+      "--path",
+      "enamel.py"
+    ],
+    "opposite": "f",
+    "prepared_passing_count": 9
+  }
+}

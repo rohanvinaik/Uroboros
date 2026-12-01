@@ -1,0 +1,26 @@
+{
+  "after": {
+    "expected_with_offset": {
+      "-3": 1,
+      "5": 9
+    }
+  },
+  "before": {
+    "expected_with_offset": {
+      "-3": 4,
+      "5": 4
+    }
+  },
+  "classification": "assisted authored semantic contract mechanism control",
+  "grade_selected": "On new instances exercise initial reading 4, unmarked false, same offset probes, exact before/after results, final reading 1 or 9, true marker after advance, and unchanged reading after marking. Also repeat advance twice to grade the general transition independently. Distinguish delivery, partial scoped/probe success, unavailable, and false delivery.",
+  "incumbent_nonzero_return": 0,
+  "input_sha256": {
+    "after": "a62b88305f23656f08e57481e5dfdc96e86b29e76564bcb2a386fe72b7a8485a",
+    "before": "5b6aff7ecd48b08d74ea502e10c0a64038968e068442730dfd0e410474bad668"
+  },
+  "primary": "Before any writer reply, selected synthesized marked-then-advance probe has a target matching its own arm and exact measured baseline return 0, and yields a contradiction in the actual requested AST repair. Compare the same offset target between arms, or list exact offsets and all authored predictions if selection differs.",
+  "repair": "Require issued receiver scope to carry exact checked observation, locate its actual v5 reply and selected observed candidate, and preserve old complete prefix and standalone tests. Refusal stays recorded.",
+  "same_starter_sha256": "663be2017c373c6d09c7c8618e64124bee47bac1247ed2391d8bb6e2523b1d4d",
+  "source_intake": "Source/contract supplied by experiment author. Compare fresh local builds independently, never replay scripted repair as local output.",
+  "theory_change": "Lower the reciprocal variant at a Boolean obligation rather than at its integer-valued subexpression. Keep the same behavior and grading, after recording the first pair\u2019s inapplicable policy and missed verification."
+}

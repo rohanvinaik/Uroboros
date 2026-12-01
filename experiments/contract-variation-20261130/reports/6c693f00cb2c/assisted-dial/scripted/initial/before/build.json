@@ -1,0 +1,222 @@
+{
+ "outcome": "checked_histories",
+ "stage": "interface_check",
+ "original": {
+  "interface": {
+   "module": null,
+   "semantic": {
+    "authority": {
+     "kind": "authored",
+     "source": "Dial finite public behavior control"
+    },
+    "contract": {
+     "definitions": {
+      "report_phase": {
+       "body": {
+        "ref": "origin"
+       },
+       "parameters": []
+      }
+     },
+     "format": "semantic.contract/1",
+     "id": "dial_phase",
+     "obligations": [
+      {
+       "id": "advance_result",
+       "predicate": {
+        "args": [
+         {
+          "ref": "reported"
+         },
+         {
+          "args": [],
+          "call": "report_phase"
+         }
+        ],
+        "op": "eq"
+       },
+       "source": "Advance reports the phase set in this contract."
+      },
+      {
+       "id": "position_change",
+       "predicate": {
+        "args": [
+         {
+          "ref": "position"
+         },
+         {
+          "args": [
+           {
+            "ref": "origin"
+           },
+           {
+            "ref": "offset"
+           }
+          ],
+          "op": "add"
+         }
+        ],
+        "op": "eq"
+       },
+       "source": "Advance adds the signed offset to the present reading."
+      }
+     ],
+     "roles": {
+      "offset": {
+       "domain": [
+        -3,
+        5
+       ],
+       "sort": "int"
+      },
+      "origin": {
+       "domain": [
+        4
+       ],
+       "sort": "int"
+      },
+      "position": {
+       "domain": [
+        1,
+        4,
+        9
+       ],
+       "sort": "int"
+      },
+      "reported": {
+       "domain": [
+        1,
+        4,
+        9
+       ],
+       "sort": "int"
+      }
+     }
+    },
+    "experiments": [
+     {
+      "actions": [
+       {
+        "args": [],
+        "expect": {
+         "return": null
+        },
+        "id": "tag",
+        "method": "mark",
+        "requires": []
+       },
+       {
+        "args": [
+         {
+          "ref": "offset"
+         }
+        ],
+        "id": "move",
+        "method": "advance",
+        "requires": [
+         "tag"
+        ]
+       }
+      ],
+      "id": "phase_after_mark",
+      "observe": "move",
+      "output": "reported",
+      "roles": [
+       "origin",
+       "offset"
+      ]
+     },
+     {
+      "actions": [
+       {
+        "args": [
+         {
+          "ref": "offset"
+         }
+        ],
+        "id": "move",
+        "method": "advance",
+        "requires": []
+       },
+       {
+        "args": [],
+        "id": "read",
+        "method": "reading",
+        "requires": [
+         "move"
+        ]
+       }
+      ],
+      "id": "position_after_move",
+      "observe": "read",
+      "output": "position",
+      "roles": [
+       "origin",
+       "offset"
+      ]
+     }
+    ],
+    "policy": {
+     "format": "semantic.policy/1",
+     "sites": [
+      {
+       "alternatives": [
+        {
+         "args": [
+          {
+           "ref": "origin"
+          },
+          {
+           "ref": "offset"
+          }
+         ],
+         "op": "add"
+        }
+       ],
+       "id": "phase_alternative",
+       "name": "report_phase",
+       "operator": "replace_relation",
+       "owner": "definition",
+       "path": []
+      }
+     ]
+    },
+    "probes": []
+   },
+   "source": "class Dial:\n    def __init__(self):\n        self.position = 4\n        self.tagged = False\n\n    def advance(self, offset: int) -> int:\n        self.position += offset\n        return self.position if offset == 0 else 0\n\n    def reading(self) -> int:\n        return self.position\n\n    def mark(self) -> None:\n        self.tagged = True\n\n    def marked(self) -> bool:\n        return self.tagged\n",
+   "starter": "class Dial:\n    def __init__(self):\n        self.position = 4\n        self.tagged = False\n\n    def advance(self, offset: int) -> int:\n        self.position += offset\n        return self.position if offset == 0 else 0\n\n    def reading(self) -> int:\n        return self.position\n\n    def mark(self) -> None:\n        self.tagged = True\n\n    def marked(self) -> bool:\n        return self.tagged\n"
+  },
+  "path": "dial.py",
+  "prose": "A fresh dial begins at position 4 and is unmarked.\nAdvance moves the dial by the signed offset and reports the phase defined in the attached contract.\nReading reports the current position. Mark sets the marker. Marked tells whether the marker has been set.\nMovement must preserve the marker. Marking must preserve the position.\n\nWorked examples:\nadvance(0) returns 4\nreading() returns 4\nmark() returns None\nmarked() returns True\n"
+ },
+ "spec": null,
+ "author": null,
+ "calls": [],
+ "draft": null,
+ "confirmations": [],
+ "finalized": null,
+ "line": null,
+ "residuals": [],
+ "artifacts": {
+  "brief": "/tmp/uroboros-assisted-dial.i4wKoE/scripted-before/brief.json",
+  "receiver_semantic": "/tmp/uroboros-assisted-dial.i4wKoE/scripted-before/receiver_semantic.json",
+  "semantic_synthesis": "/tmp/uroboros-assisted-dial.i4wKoE/scripted-before/semantic_synthesis.json",
+  "receiver_contract": "/tmp/uroboros-assisted-dial.i4wKoE/scripted-before/receiver_contract.json",
+  "specification_complexity": "/tmp/uroboros-assisted-dial.i4wKoE/scripted-before/specification_complexity.json",
+  "semantic_baseline": "/tmp/uroboros-assisted-dial.i4wKoE/scripted-before/semantic_baseline.json",
+  "receiver_inquiry": "/tmp/uroboros-assisted-dial.i4wKoE/scripted-before/receiver_inquiry.json",
+  "build": "/tmp/uroboros-assisted-dial.i4wKoE/scripted-before/build.json"
+ },
+ "standing": "finite_receiver_histories",
+ "attempts": [],
+ "receiver_reasoning_policy": "receiver_reasoning/3",
+ "observer_sha256": {
+  "interface_observer.py": "e769703d7e4c85bb7713c1d67fdcb8f5db160be2992a0af605a31fb58330f14d",
+  "receiver_changes.py": "5be5bd3fad25b7249ccdbe9981cd95e8a11e8184c3d5c0b1c0710c33595cc49d"
+ },
+ "transition_learning": [],
+ "selected": "/private/tmp/uroboros-assisted-dial.i4wKoE/scripted-before/baseline/dial.py",
+ "selected_sha256": "663be2017c373c6d09c7c8618e64124bee47bac1247ed2391d8bb6e2523b1d4d",
+ "observations_passed": 4,
+ "observations_unjudged": 0
+}

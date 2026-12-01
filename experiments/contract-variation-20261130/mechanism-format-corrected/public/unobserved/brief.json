@@ -1,0 +1,156 @@
+{
+  "path": "knob.py",
+  "prose": "Complete the supplied SignalKnob. It starts at strength 6. Tuning replaces the strength with the supplied integer. The strength method reads it without change. The tune call returns the strength that was showing before this update.",
+  "interface": {
+    "module": null,
+    "source": "class SignalKnob:\n    def __init__(self):\n        pass\n\n    def tune(self, strength: int) -> int:\n        raise NotImplementedError\n\n    def strength(self) -> int:\n        raise NotImplementedError\n",
+    "starter": "class SignalKnob:\n    def __init__(self):\n        self._strength = 6\n\n    def tune(self, strength: int) -> int:\n        prior = self._strength\n        self._strength = strength\n        return self._strength\n\n    def strength(self) -> int:\n        return self._strength\n",
+    "semantic": {
+      "authority": {
+        "kind": "authored",
+        "source": "Confirmed finite public phase law for the isolated compiler mechanism control"
+      },
+      "contract": {
+        "format": "semantic.contract/1",
+        "id": "signal_knob_return_phase",
+        "roles": {
+          "prior": {
+            "sort": "int",
+            "domain": [
+              6
+            ]
+          },
+          "requested": {
+            "sort": "int",
+            "domain": [
+              6
+            ]
+          },
+          "reported": {
+            "sort": "int",
+            "domain": [
+              6
+            ]
+          },
+          "seen": {
+            "sort": "int",
+            "domain": [
+              6
+            ]
+          }
+        },
+        "definitions": {},
+        "obligations": [
+          {
+            "id": "declared_return_phase",
+            "predicate": {
+              "op": "eq",
+              "args": [
+                {
+                  "ref": "reported"
+                },
+                {
+                  "ref": "prior"
+                }
+              ]
+            },
+            "source": "Tune returns the strength from the stated phase."
+          },
+          {
+            "id": "mutated_strength",
+            "predicate": {
+              "op": "eq",
+              "args": [
+                {
+                  "ref": "seen"
+                },
+                {
+                  "ref": "requested"
+                }
+              ]
+            },
+            "source": "Tuning replaces the strength with the supplied integer."
+          }
+        ]
+      },
+      "probes": [],
+      "experiments": [
+        {
+          "id": "outward_phase",
+          "roles": [
+            "prior",
+            "requested"
+          ],
+          "output": "reported",
+          "actions": [
+            {
+              "id": "turn",
+              "method": "tune",
+              "args": [
+                {
+                  "ref": "requested"
+                }
+              ],
+              "requires": []
+            }
+          ],
+          "observe": "turn"
+        },
+        {
+          "id": "updated_state",
+          "roles": [
+            "prior",
+            "requested"
+          ],
+          "output": "seen",
+          "actions": [
+            {
+              "id": "turn",
+              "method": "tune",
+              "args": [
+                {
+                  "ref": "requested"
+                }
+              ],
+              "requires": []
+            },
+            {
+              "id": "read",
+              "method": "strength",
+              "args": [],
+              "requires": [
+                "turn"
+              ]
+            }
+          ],
+          "observe": "read"
+        }
+      ],
+      "policy": {
+        "format": "semantic.policy/1",
+        "sites": [
+          {
+            "id": "opposite_return_phase",
+            "operator": "replace_relation",
+            "owner": "obligation",
+            "name": "declared_return_phase",
+            "path": [],
+            "alternatives": [
+              {
+                "op": "eq",
+                "args": [
+                  {
+                    "ref": "reported"
+                  },
+                  {
+                    "ref": "requested"
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    }
+  }
+}

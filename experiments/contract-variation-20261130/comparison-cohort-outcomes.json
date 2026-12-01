@@ -1,0 +1,1246 @@
+[
+  {
+    "index": 2,
+    "slug": "02-wave1-02-lease-locker",
+    "family": "lease-locker",
+    "original_grader_standing": "available",
+    "standing": "measured",
+    "native": {
+      "outcome": "refused",
+      "exit_code": 1,
+      "elapsed_s": 36.297,
+      "residuals": [
+        {
+          "code": "state_proposal:author_abstained",
+          "detail": "The supplied lines describe a class implementation requirement (`Implement LeaseLocker by completing the subclass...`) but do not provide the source code for `LeaseLockerBase` in `lease_locker_base.py`, nor do they define the internal state, private fields, or existing methods of the base class. Without knowing the constructor arguments required by the receiver (the subclass) and its initial state, it is impossible to cite specific source lines defining those states or construct a valid call history that follows the rules of not inventing effects or private behavior."
+        }
+      ],
+      "record_sha256": "96534549ce2a53fbceca98f35ee44b69cf5e1b68450631b0394b4bdbafbca554",
+      "costs": {
+        "writer_request_count": 0,
+        "writer_observed_reply_count": 0,
+        "writer_calls_measured": 0,
+        "writer_prompt_tokens_observed": 0,
+        "writer_output_tokens_observed": 0,
+        "build_call_records": 0
+      }
+    },
+    "native_process_status": "exited",
+    "raw_bundle_local_locator": "experiments/.sealed-contract-variation-20261130.60j2XoJF/measurements/92477dea88ff/sanity51/02-wave1-02-lease-locker-20261130175754162021/bundle",
+    "independent_standing": "no_checked_delivery",
+    "checked_delivery": false,
+    "native_build_sha256": "b9bee8279043d7f07b651537d322bf76e0d66fec05602d1a5e4fb960613486f0",
+    "compiled_opening": false,
+    "compiled_repairs_count": 0
+  },
+  {
+    "index": 3,
+    "slug": "03-wave1-02-lease-locker-v2",
+    "family": "lease-locker",
+    "original_grader_standing": "available",
+    "standing": "measured",
+    "native": {
+      "outcome": "refused",
+      "exit_code": 1,
+      "elapsed_s": 76.514,
+      "residuals": [
+        {
+          "code": "interface:construction_refusal_exhausted",
+          "detail": {
+            "refusal": {
+              "code": "construction:syntax",
+              "detail": "Invalid simple statement: ('unexpected EOF in multi-line statement', (1, 0))",
+              "site": {
+                "method": "__init__",
+                "cell": "$.bodies.__init__",
+                "path": "$.bodies.__init__[1].line"
+              },
+              "proposal_sha256": "f5f2d51fc501dd15d02eeb9d92c0651a818e6401bec9e09ef20c48e3354c184d",
+              "behavior_basis": "411f2ec7d5f8c2f933a28d0899c95d9f4de5ecf022395e0ba2d49c8ea129106f",
+              "source_sha256": "16cca6e64024415e3cd4c97a6b170372e89e09160980b26d6fd14c8d27894513",
+              "scope": [
+                "__init__",
+                "put",
+                "take_oldest",
+                "snapshot",
+                "save",
+                "restore"
+              ],
+              "slot": null,
+              "schema_sha256": "3ca46c6326f05746b17bc48667a57f81fee055438da04ddc5eea2279f09a3427",
+              "standing": "checked_construction_only",
+              "attempt": 6
+            },
+            "reason": "reply_budget"
+          }
+        }
+      ],
+      "record_sha256": "7a8ff9629234e7b3382a2e6e8fed7561c64d193448dc5da7633e6e5a39c1ddac",
+      "costs": {
+        "writer_request_count": 6,
+        "writer_observed_reply_count": 6,
+        "writer_calls_measured": 6,
+        "writer_prompt_tokens_observed": 26380,
+        "writer_output_tokens_observed": 1804,
+        "build_call_records": 0
+      }
+    },
+    "native_process_status": "exited",
+    "raw_bundle_local_locator": "experiments/.sealed-contract-variation-20261130.60j2XoJF/measurements/92477dea88ff/sanity51/03-wave1-02-lease-locker-v2-20261130175830830399/bundle",
+    "independent_standing": "no_checked_delivery",
+    "checked_delivery": false,
+    "native_build_sha256": "0e1596853abb9ceac83c4ec75671e003aa6a76a99963453caa955d4ebb990b31",
+    "compiled_opening": false,
+    "compiled_repairs_count": 0
+  },
+  {
+    "index": 4,
+    "slug": "04-wave1-03a-ledger-box-separable",
+    "family": "coupled-ledger",
+    "original_grader_standing": "available",
+    "standing": "measured",
+    "native": {
+      "outcome": "refused",
+      "exit_code": 1,
+      "elapsed_s": 29.567,
+      "residuals": [
+        {
+          "code": "receiver_roles:intake_open",
+          "detail": {
+            "format": "receiver_intake/1",
+            "draft": [
+              {
+                "standing": "inadmissible",
+                "reason": "Effect crosses the state sort."
+              }
+            ]
+          }
+        }
+      ],
+      "record_sha256": "1feaecffcfb79d20cc50e0c28b92b217c7c31292358db2ef1dacac2546a9ff29",
+      "costs": {
+        "writer_request_count": 0,
+        "writer_observed_reply_count": 0,
+        "writer_calls_measured": 0,
+        "writer_prompt_tokens_observed": 0,
+        "writer_output_tokens_observed": 0,
+        "build_call_records": 0
+      }
+    },
+    "native_process_status": "exited",
+    "raw_bundle_local_locator": "experiments/.sealed-contract-variation-20261130.60j2XoJF/measurements/92477dea88ff/sanity51/04-wave1-03a-ledger-box-separable-20261130175948126695/bundle",
+    "independent_standing": "no_checked_delivery",
+    "checked_delivery": false,
+    "native_build_sha256": "c7556c8d2b6f1380d65df167286ed94cd30f5597406351857ef3f2b73a5f4079",
+    "compiled_opening": false,
+    "compiled_repairs_count": 0,
+    "role_standing": "receiver_roles:intake_open",
+    "role_operations": [
+      "receiver_roles_propose"
+    ]
+  },
+  {
+    "index": 5,
+    "slug": "05-wave1-03a-ledger-box-v2",
+    "family": "coupled-ledger",
+    "original_grader_standing": "available",
+    "standing": "measured",
+    "native": {
+      "outcome": "checked_histories",
+      "exit_code": 0,
+      "elapsed_s": 22.227,
+      "residuals": [],
+      "record_sha256": "8d7ded0bc770e297ddfcf76d80a36a96dbf457a7b3dbb7c0669b05fdfc5f89a5",
+      "costs": {
+        "writer_request_count": 2,
+        "writer_observed_reply_count": 2,
+        "writer_calls_measured": 2,
+        "writer_prompt_tokens_observed": 7288,
+        "writer_output_tokens_observed": 397,
+        "build_call_records": 0
+      }
+    },
+    "native_process_status": "exited",
+    "raw_bundle_local_locator": "experiments/.sealed-contract-variation-20261130.60j2XoJF/measurements/92477dea88ff/sanity51/05-wave1-03a-ledger-box-v2-20261130180018111828/bundle",
+    "independent_standing": "graded",
+    "checked_delivery": true,
+    "native_build_sha256": "97109bf0cd960a35152541b51643ec13a8928d2615aa645caa18460d3f59d747",
+    "compiled_opening": false,
+    "compiled_repairs_count": 0,
+    "graded_record_sha256": "71f7e7d799bf18ca97111115aa53a5f171ca86ab16c3187cee69c09eb3d58adb",
+    "graded_bundle_local_locator": "experiments/.sealed-contract-variation-20261130.60j2XoJF/measurements/92477dea88ff/sanity51/05-wave1-03a-ledger-box-v2-20261130180018111828/graded-bundle",
+    "selected_sha256": "dfa34d310c8f70b2e2647b73e434d78743eabb894f5d28a27321c0ed4edfa4bd",
+    "independent_passed": true,
+    "independent_check_count": 10
+  },
+  {
+    "index": 6,
+    "slug": "06-wave1-03b-coupled-ledger-v2",
+    "family": "coupled-ledger",
+    "original_grader_standing": "available",
+    "standing": "measured",
+    "native": {
+      "outcome": "refused",
+      "exit_code": 1,
+      "elapsed_s": 28.647,
+      "residuals": [
+        {
+          "code": "receiver_roles:intake_open",
+          "detail": {
+            "format": "receiver_intake/1",
+            "draft": [
+              {
+                "standing": "inadmissible",
+                "reason": "A public branch remains open."
+              }
+            ],
+            "candidates": {},
+            "capped": false,
+            "work": 14
+          }
+        }
+      ],
+      "record_sha256": "af44d8eed4e730af02ebd55f749bccad4b1351eb8866bb07e6c2b3d4d64e16de",
+      "costs": {
+        "writer_request_count": 1,
+        "writer_observed_reply_count": 1,
+        "writer_calls_measured": 1,
+        "writer_prompt_tokens_observed": 3126,
+        "writer_output_tokens_observed": 234,
+        "build_call_records": 0
+      }
+    },
+    "native_process_status": "exited",
+    "raw_bundle_local_locator": "experiments/.sealed-contract-variation-20261130.60j2XoJF/measurements/92477dea88ff/sanity51/06-wave1-03b-coupled-ledger-v2-20261130180041525041/bundle",
+    "independent_standing": "no_checked_delivery",
+    "checked_delivery": false,
+    "native_build_sha256": "0725feb796f613b2670b709a4219f23ded33ab0897a6e1811baf7568cd7678e6",
+    "compiled_opening": false,
+    "compiled_repairs_count": 0,
+    "role_standing": "receiver_roles:intake_open",
+    "role_operations": [
+      "receiver_roles_propose"
+    ]
+  },
+  {
+    "index": 12,
+    "slug": "12-wave1-05c-limits-type-boundary-v2",
+    "family": "knowledge-limits",
+    "original_grader_standing": "available",
+    "standing": "measured",
+    "native": {
+      "outcome": "refused",
+      "exit_code": 1,
+      "elapsed_s": 19.202,
+      "residuals": [
+        {
+          "code": "interface:construction_refusal_exhausted",
+          "detail": {
+            "refusal": {
+              "code": "construction:header_role",
+              "detail": "Write one if header or clause and fill its separate suite.",
+              "site": {
+                "method": "parse_total",
+                "cell": "$.bodies.parse_total",
+                "path": "$.bodies.parse_total[0].if"
+              },
+              "proposal_sha256": "6f572870a65be03379374374fe24784d7b5eeec10581fbbd16aa9e6699a09924",
+              "behavior_basis": "5be3a30061034697bbdab52846fa888760def3fa87d6132f29b5d98f363099bf",
+              "source_sha256": "a73725b8ff04563fdb6993d29c3889bbf9ba96f457c83b39519b374b6b59dac6",
+              "scope": [
+                "parse_total"
+              ],
+              "slot": null,
+              "schema_sha256": "526a5e04859f067f8a9216af101f8df9fb8a67c3360b3380aae7b1e747c86638",
+              "standing": "checked_construction_only",
+              "attempt": 4
+            },
+            "reason": "reply_budget"
+          }
+        }
+      ],
+      "record_sha256": "7e551f11b48f5e89cde1a2d5efbe7764ba53d8021af7de6e5e59e0b3cf92439a",
+      "costs": {
+        "writer_request_count": 4,
+        "writer_observed_reply_count": 4,
+        "writer_calls_measured": 4,
+        "writer_prompt_tokens_observed": 10867,
+        "writer_output_tokens_observed": 237,
+        "build_call_records": 0
+      }
+    },
+    "native_process_status": "exited",
+    "raw_bundle_local_locator": "experiments/.sealed-contract-variation-20261130.60j2XoJF/measurements/92477dea88ff/sanity51/12-wave1-05c-limits-type-boundary-v2-20261130180110702887/bundle",
+    "independent_standing": "no_checked_delivery",
+    "checked_delivery": false,
+    "native_build_sha256": "89b049949e7d5ba76e0c210c4997335f90cf42770145b8ae7846e307b91a92b9",
+    "compiled_opening": false,
+    "compiled_repairs_count": 0
+  },
+  {
+    "index": 26,
+    "slug": "26-wave2-07-lru-cache",
+    "family": "lru-cache",
+    "original_grader_standing": "available",
+    "standing": "measured",
+    "native": {
+      "outcome": "refused",
+      "exit_code": 1,
+      "elapsed_s": 77.51,
+      "residuals": [
+        {
+          "code": "interface:repair_ceiling",
+          "detail": {
+            "last_baseline": "/Users/rohanvinaik/tools/Uroboros/experiments/.sealed-contract-variation-20261130.60j2XoJF/measurements/92477dea88ff/sanity51/26-wave2-07-lru-cache-20261130180130476329/bundle.capture/run/baseline/lru_cache.py",
+            "observations_passed": 1
+          }
+        }
+      ],
+      "record_sha256": "dd67b6e75193b6d02bc0d04c067333114a64a004c0f3204719f5f521c1d66e84",
+      "costs": {
+        "writer_request_count": 6,
+        "writer_observed_reply_count": 6,
+        "writer_calls_measured": 6,
+        "writer_prompt_tokens_observed": 22476,
+        "writer_output_tokens_observed": 1622,
+        "build_call_records": 0
+      }
+    },
+    "native_process_status": "exited",
+    "raw_bundle_local_locator": "experiments/.sealed-contract-variation-20261130.60j2XoJF/measurements/92477dea88ff/sanity51/26-wave2-07-lru-cache-20261130180130476329/bundle",
+    "independent_standing": "no_checked_delivery",
+    "checked_delivery": false,
+    "native_build_sha256": "50b91f25bec2d191e29378f468ea9380ada2c5f6f206e239280c55ed11aa600a",
+    "compiled_opening": false,
+    "compiled_repairs_count": 0
+  },
+  {
+    "index": 27,
+    "slug": "27-wave2-08-rate-limiter",
+    "family": "rate-limiter",
+    "original_grader_standing": "available",
+    "standing": "measured",
+    "native": {
+      "outcome": "refused",
+      "exit_code": 1,
+      "elapsed_s": 83.966,
+      "residuals": [
+        {
+          "code": "interface:construction_refusal_exhausted",
+          "detail": {
+            "refusal": {
+              "code": "construction:statement_role",
+              "detail": "Put the block in a statement array. Form: {\"if\": \"if condition:\", \"body\": [{\"line\": \"action()\"}]}. Fill its child suite with statement cells.",
+              "site": {
+                "method": "__init__",
+                "cell": "$.bodies.__init__",
+                "path": "$.bodies.__init__[0].line",
+                "selector": "if",
+                "remedy": {
+                  "if": "if condition:",
+                  "body": [
+                    {
+                      "line": "action()"
+                    }
+                  ]
+                }
+              },
+              "proposal_sha256": "928015bc2f834347fc2d5ee7e6612c638a5dba188fe0b464c488bc1a21793b4c",
+              "behavior_basis": "f393585689212d718acbd9a78f1b73c368d4c63fe0d0e7ac989dbabea3c7c9e6",
+              "source_sha256": "198547d9a3a2325988de4cab3f1ea520aef39e10a5bf8b7e08536f37bf89902d",
+              "scope": [
+                "__init__",
+                "allow",
+                "remaining",
+                "reset"
+              ],
+              "slot": null,
+              "schema_sha256": "ec192d7ae48cacc18f70d346f1ea4ec9d91c46dfd5348ff4d19def2954c963d2",
+              "standing": "checked_construction_only",
+              "attempt": 6
+            },
+            "reason": "reply_budget"
+          }
+        }
+      ],
+      "record_sha256": "a6a3bffcf8f768a252cb9978b402bd09ed2098461e42c67e5a348bab6811b348",
+      "costs": {
+        "writer_request_count": 6,
+        "writer_observed_reply_count": 6,
+        "writer_calls_measured": 6,
+        "writer_prompt_tokens_observed": 21416,
+        "writer_output_tokens_observed": 1865,
+        "build_call_records": 0
+      }
+    },
+    "native_process_status": "exited",
+    "raw_bundle_local_locator": "experiments/.sealed-contract-variation-20261130.60j2XoJF/measurements/92477dea88ff/sanity51/27-wave2-08-rate-limiter-20261130180248955248/bundle",
+    "independent_standing": "no_checked_delivery",
+    "checked_delivery": false,
+    "native_build_sha256": "c6ba6e66c4c611b2335ec26f2ad5cb5e5ad33b4f8f895688c25575ee0af6ce3d",
+    "compiled_opening": false,
+    "compiled_repairs_count": 0
+  },
+  {
+    "index": 28,
+    "slug": "28-wave2-09-task-queue",
+    "family": "priority-task-queue",
+    "original_grader_standing": "available",
+    "standing": "measured",
+    "native": {
+      "outcome": "refused",
+      "exit_code": 1,
+      "elapsed_s": 70.761,
+      "residuals": [
+        {
+          "code": "interface:construction_refusal_exhausted",
+          "detail": {
+            "refusal": {
+              "code": "construction:syntax",
+              "detail": "Invalid simple statement: ('unexpected EOF in multi-line statement', (1, 0))",
+              "site": {
+                "method": "cancel",
+                "cell": "$.bodies.cancel",
+                "path": "$.bodies.cancel[0].body[0].line"
+              },
+              "proposal_sha256": "6ed9c1b3933a7552689a7cbabb6bd9a5c31a501157a73fbb409911615abbcebe",
+              "behavior_basis": "da08a7b25e4b272f9477ee6e1df3c2f30a6c3ddb6884924d9fc58176903fc398",
+              "source_sha256": "1e18932913a625878cd55e3ddcfce091456e8209fd19dee6f41a55213e15d11c",
+              "scope": [
+                "__init__",
+                "enqueue",
+                "cancel",
+                "pop_next",
+                "pending_count"
+              ],
+              "slot": null,
+              "schema_sha256": "2ee7b5efbf8f669d672552694fc1c71c318a925369ae2549aab81eab1a4be9b2",
+              "standing": "checked_construction_only",
+              "attempt": 6
+            },
+            "reason": "reply_budget"
+          }
+        }
+      ],
+      "record_sha256": "3b9aa6a0155071099706f8fb056f7262fa0fe0ca7195542be70494b570668fac",
+      "costs": {
+        "writer_request_count": 6,
+        "writer_observed_reply_count": 6,
+        "writer_calls_measured": 6,
+        "writer_prompt_tokens_observed": 24891,
+        "writer_output_tokens_observed": 1498,
+        "build_call_records": 0
+      }
+    },
+    "native_process_status": "exited",
+    "raw_bundle_local_locator": "experiments/.sealed-contract-variation-20261130.60j2XoJF/measurements/92477dea88ff/sanity51/28-wave2-09-task-queue-20261130180413481796/bundle",
+    "independent_standing": "no_checked_delivery",
+    "checked_delivery": false,
+    "native_build_sha256": "106ab0f23bca203f9b5710a7cfc4b007296f7e3b490cb360dce1b5b93f796976",
+    "compiled_opening": false,
+    "compiled_repairs_count": 0
+  },
+  {
+    "index": 29,
+    "slug": "29-wave2-10-shopping-cart",
+    "family": "shopping-cart",
+    "original_grader_standing": "available",
+    "standing": "measured",
+    "native": {
+      "outcome": "refused",
+      "exit_code": 1,
+      "elapsed_s": 169.781,
+      "residuals": [
+        {
+          "code": "interface:receiver_coverage_open",
+          "detail": [
+            {
+              "code": "receiver_coverage:unsupported_guard",
+              "method": "remove_item",
+              "source": {
+                "line": 10,
+                "text": "  If sku is not in the cart or has fewer than qty items, leave cart unchanged and return False.",
+                "span": [
+                  539,
+                  634
+                ]
+              }
+            }
+          ]
+        }
+      ],
+      "record_sha256": "483c46f7c8310118cc7cec3789a6b11880b47905dc7e364f0c8cf6b23cdef6f5",
+      "costs": {
+        "writer_request_count": 3,
+        "writer_observed_reply_count": 3,
+        "writer_calls_measured": 3,
+        "writer_prompt_tokens_observed": 10202,
+        "writer_output_tokens_observed": 1912,
+        "build_call_records": 0
+      }
+    },
+    "native_process_status": "exited",
+    "raw_bundle_local_locator": "experiments/.sealed-contract-variation-20261130.60j2XoJF/measurements/92477dea88ff/sanity51/29-wave2-10-shopping-cart-20261130180525083252/bundle",
+    "independent_standing": "no_checked_delivery",
+    "checked_delivery": false,
+    "native_build_sha256": "52d41e0251318d67f5cc008b8a294c0122ba0abd9e5e1ad5f0543859454c8e5b",
+    "compiled_opening": false,
+    "compiled_repairs_count": 0,
+    "role_standing": "receiver_roles:intake_open",
+    "role_operations": [
+      "receiver_roles_propose"
+    ]
+  },
+  {
+    "index": 30,
+    "slug": "30-wave3-01-interval-calendar",
+    "family": "meeting-calendar",
+    "original_grader_standing": "available",
+    "standing": "measured",
+    "native": {
+      "outcome": "refused",
+      "exit_code": 1,
+      "elapsed_s": 176.728,
+      "residuals": [
+        {
+          "code": "interface:construction_refusal_exhausted",
+          "detail": {
+            "refusal": {
+              "code": "construction:statement_role",
+              "detail": "Put the block in a statement array. Form: {\"for\": \"for item in items:\", \"body\": [{\"line\": \"action(item)\"}]}. Fill its child suite with statement cells.",
+              "site": {
+                "method": "free_slots",
+                "cell": "$.bodies.free_slots",
+                "path": "$.bodies.free_slots[3].line",
+                "selector": "for",
+                "remedy": {
+                  "for": "for item in items:",
+                  "body": [
+                    {
+                      "line": "action(item)"
+                    }
+                  ]
+                }
+              },
+              "proposal_sha256": "b9f4b6275d9b0ca4453646c86ae91f138c791cbb8701c9463ddcb21ec1da5bc2",
+              "behavior_basis": "04c7ee58df5eeb76d2421fcb5692790302a354f2efe3eba487bfb5935ff58c98",
+              "source_sha256": "eace9d53200a751db033e4654ee90cb3cf0b07d7bc786cecc546cff77c0690c0",
+              "scope": [
+                "free_slots"
+              ],
+              "slot": null,
+              "schema_sha256": "274144a4ccfe80a9aeb4a2c9b0935c092f0d091e685965db0faec6e59f887eb5",
+              "standing": "checked_construction_only",
+              "attempt": 8
+            },
+            "reason": "reply_budget"
+          }
+        }
+      ],
+      "record_sha256": "68e48569b39b308b2eeb845a89f47fef8b6c8b876f814b797fc1977e03f09e78",
+      "costs": {
+        "writer_request_count": 8,
+        "writer_observed_reply_count": 8,
+        "writer_calls_measured": 6,
+        "writer_prompt_tokens_observed": 22260,
+        "writer_output_tokens_observed": 800,
+        "build_call_records": 0
+      }
+    },
+    "native_process_status": "exited",
+    "raw_bundle_local_locator": "experiments/.sealed-contract-variation-20261130.60j2XoJF/measurements/92477dea88ff/sanity51/30-wave3-01-interval-calendar-20261130180815487141/bundle",
+    "independent_standing": "no_checked_delivery",
+    "checked_delivery": false,
+    "native_build_sha256": "7f00f053cceb3c181f002ff3c40ebbd555385b1c573d077e3572bb5ad5fedcc2",
+    "compiled_opening": false,
+    "compiled_repairs_count": 0
+  },
+  {
+    "index": 31,
+    "slug": "31-wave3-02-undo-buffer",
+    "family": "text-undo-buffer",
+    "original_grader_standing": "available",
+    "standing": "measured",
+    "native": {
+      "outcome": "refused",
+      "exit_code": 1,
+      "elapsed_s": 66.366,
+      "residuals": [
+        {
+          "code": "receiver_roles:intake_open",
+          "detail": {
+            "format": "receiver_intake/1",
+            "draft": [
+              {
+                "standing": "inadmissible",
+                "reason": "A branch crossed the declared method scope or repeated a citation."
+              }
+            ],
+            "candidates": {},
+            "capped": false,
+            "work": 12
+          }
+        }
+      ],
+      "record_sha256": "2b2081ef9148088ef937d3cade27f26dd73256956ed8362195f2dc973ada9748",
+      "costs": {
+        "writer_request_count": 3,
+        "writer_observed_reply_count": 3,
+        "writer_calls_measured": 3,
+        "writer_prompt_tokens_observed": 10043,
+        "writer_output_tokens_observed": 912,
+        "build_call_records": 0
+      }
+    },
+    "native_process_status": "exited",
+    "raw_bundle_local_locator": "experiments/.sealed-contract-variation-20261130.60j2XoJF/measurements/92477dea88ff/sanity51/31-wave3-02-undo-buffer-20261130181855806114/bundle",
+    "independent_standing": "no_checked_delivery",
+    "checked_delivery": false,
+    "native_build_sha256": "3b360fc218746970c1d3180a8baa905a828c169be211f2565c5ec409917a824e",
+    "compiled_opening": false,
+    "compiled_repairs_count": 0,
+    "role_standing": "receiver_roles:intake_open",
+    "role_operations": [
+      "receiver_roles_propose"
+    ]
+  },
+  {
+    "index": 32,
+    "slug": "32-wave3-03-dependency-graph",
+    "family": "dag-resolver",
+    "original_grader_standing": "available",
+    "standing": "measured",
+    "native": {
+      "outcome": "refused",
+      "exit_code": 1,
+      "elapsed_s": 138.906,
+      "residuals": [
+        {
+          "code": "interface:repair_ceiling",
+          "detail": {
+            "last_baseline": "/Users/rohanvinaik/tools/Uroboros/experiments/.sealed-contract-variation-20261130.60j2XoJF/measurements/92477dea88ff/sanity51/32-wave3-03-dependency-graph-20261130182135465968/bundle.capture/run/attempt_06/candidate/dep_graph.py",
+            "observations_passed": 5
+          }
+        }
+      ],
+      "record_sha256": "f351fa03733302ee8acdf5d10e94c5abc37692fc149600e692a3e442056bb836",
+      "costs": {
+        "writer_request_count": 6,
+        "writer_observed_reply_count": 6,
+        "writer_calls_measured": 6,
+        "writer_prompt_tokens_observed": 20611,
+        "writer_output_tokens_observed": 2805,
+        "build_call_records": 0
+      }
+    },
+    "native_process_status": "exited",
+    "raw_bundle_local_locator": "experiments/.sealed-contract-variation-20261130.60j2XoJF/measurements/92477dea88ff/sanity51/32-wave3-03-dependency-graph-20261130182135465968/bundle",
+    "independent_standing": "no_checked_delivery",
+    "checked_delivery": false,
+    "native_build_sha256": "f2ede962abdd257ba2c06a72e105cf08ad1a0c66e4f6a9ccb601caf6d489ce9d",
+    "compiled_opening": false,
+    "compiled_repairs_count": 0,
+    "role_standing": "receiver_roles:intake_open",
+    "role_operations": [
+      "receiver_roles_propose"
+    ]
+  },
+  {
+    "index": 33,
+    "slug": "33-wave3-04-circuit-breaker",
+    "family": "circuit-breaker",
+    "original_grader_standing": "available",
+    "standing": "measured",
+    "native": {
+      "outcome": "refused",
+      "exit_code": 1,
+      "elapsed_s": 150.906,
+      "residuals": [
+        {
+          "code": "interface:construction_refusal_exhausted",
+          "detail": {
+            "refusal": {
+              "code": "construction:header_role",
+              "detail": "Write one if header or clause and fill its separate suite.",
+              "site": {
+                "method": "__init__",
+                "cell": "$.bodies.__init__",
+                "path": "$.bodies.__init__[11].if"
+              },
+              "proposal_sha256": "42da9423e4db480298a8a2266e4260c6fa24514b0065a2715eefffda137c7dba",
+              "behavior_basis": "b4169ad93816047a3a8d644883e739c54afa63757c4e92015bacfca82c79c54c",
+              "source_sha256": "5be7a5c77a11f5ff3c58f40fd175cf51e3236f5c25d4b6aa56f893bbf36cb5f7",
+              "scope": [
+                "__init__",
+                "state",
+                "allow",
+                "record_success",
+                "record_failure"
+              ],
+              "slot": null,
+              "schema_sha256": "458747453803e0b10f9edaedf2bbdd6681e1e1d12323866349e23809d51eb506",
+              "standing": "checked_construction_only",
+              "attempt": 6
+            },
+            "reason": "reply_budget"
+          }
+        }
+      ],
+      "record_sha256": "486712bbe847e4076efff77dbce7fec090632e6d02fd6aedc7c7f92e66897e22",
+      "costs": {
+        "writer_request_count": 6,
+        "writer_observed_reply_count": 6,
+        "writer_calls_measured": 6,
+        "writer_prompt_tokens_observed": 24165,
+        "writer_output_tokens_observed": 3700,
+        "build_call_records": 0
+      }
+    },
+    "native_process_status": "exited",
+    "raw_bundle_local_locator": "experiments/.sealed-contract-variation-20261130.60j2XoJF/measurements/92477dea88ff/sanity51/33-wave3-04-circuit-breaker-20261130182608340046/bundle",
+    "independent_standing": "no_checked_delivery",
+    "checked_delivery": false,
+    "native_build_sha256": "75706f7a8e5d4aa0ec1ac1780419530e14ccc5178fca42578e8cdef85f61d61a",
+    "compiled_opening": false,
+    "compiled_repairs_count": 0
+  },
+  {
+    "index": 34,
+    "slug": "34-wave3-05-kv-transactions",
+    "family": "transactional-kv",
+    "original_grader_standing": "available",
+    "standing": "measured",
+    "native": {
+      "outcome": "refused",
+      "exit_code": 1,
+      "elapsed_s": 115.419,
+      "residuals": [
+        {
+          "code": "interface:construction_refusal_exhausted",
+          "detail": {
+            "refusal": {
+              "code": "construction:payload",
+              "detail": "Supply one unindented, nonempty if clause on a single line.",
+              "site": {
+                "method": "set",
+                "cell": "$.bodies.set",
+                "path": "$.bodies.set[0].if"
+              },
+              "proposal_sha256": "99bd6f2406866b51732ff0858bb1ff5c509693f55ffd6c98b1f9294be0fc636c",
+              "behavior_basis": "a092d7e61b14000b30b2de60152a182b9e99fcc4415afe9ec50707eb7e702c6d",
+              "source_sha256": "9a5d0c6f8d8facc0bb980f07d14ef0a5b83576bddbc63b1b45122bb9a512545e",
+              "scope": [
+                "set"
+              ],
+              "slot": null,
+              "schema_sha256": "ce990bd5d3529d188bc66c7492a70d6ff093077a80379436f0446996ac1dc76f",
+              "standing": "checked_construction_only",
+              "attempt": 6
+            },
+            "reason": "reply_budget"
+          }
+        }
+      ],
+      "record_sha256": "fc1382859c68c30ca2dee12698344ca104d85fa1479b25e1e2fb336f3416497c",
+      "costs": {
+        "writer_request_count": 6,
+        "writer_observed_reply_count": 6,
+        "writer_calls_measured": 6,
+        "writer_prompt_tokens_observed": 20783,
+        "writer_output_tokens_observed": 2305,
+        "build_call_records": 0
+      }
+    },
+    "native_process_status": "exited",
+    "raw_bundle_local_locator": "experiments/.sealed-contract-variation-20261130.60j2XoJF/measurements/92477dea88ff/sanity51/34-wave3-05-kv-transactions-20261130182839975014/bundle",
+    "independent_standing": "no_checked_delivery",
+    "checked_delivery": false,
+    "native_build_sha256": "a878db3994afa4f6810c5756797df136a9436b58187998afe2064f3882e9d815",
+    "compiled_opening": false,
+    "compiled_repairs_count": 0
+  },
+  {
+    "index": 35,
+    "slug": "35-wave3-06-token-bucket",
+    "family": "token-bucket",
+    "original_grader_standing": "available",
+    "standing": "measured",
+    "native": {
+      "outcome": "refused",
+      "exit_code": 1,
+      "elapsed_s": 106.574,
+      "residuals": [
+        {
+          "code": "interface:construction_refusal_exhausted",
+          "detail": {
+            "refusal": {
+              "code": "construction:unchanged_required_body",
+              "detail": "Change the AST of the required method body.",
+              "method": "available",
+              "proposal_sha256": "d25c8eefcedfe2a1b2375acc02a4972ae309b1279ac074b0a29eb40277e58956",
+              "behavior_basis": "5b60d39764b3f843a078b1b906152a1eae508fc033ed06c8368a7d9d99ec2cb6",
+              "source_sha256": "1907212eff4f26f2070a3b1334a8e191cc6e7c861aeb98095682932c43727eef",
+              "scope": [
+                "available"
+              ],
+              "slot": null,
+              "schema_sha256": "2abf5b5522658b0aad2393328f1255f59d7ee11b191f480c86ec3ec35c8d57d5",
+              "standing": "checked_construction_only",
+              "attempt": 6
+            },
+            "reason": "reply_budget"
+          }
+        }
+      ],
+      "record_sha256": "1d46222f50430e1a3a7e39a490481987f66ddbe12c28c156faa407e753eeec84",
+      "costs": {
+        "writer_request_count": 6,
+        "writer_observed_reply_count": 6,
+        "writer_calls_measured": 6,
+        "writer_prompt_tokens_observed": 18608,
+        "writer_output_tokens_observed": 2020,
+        "build_call_records": 0
+      }
+    },
+    "native_process_status": "exited",
+    "raw_bundle_local_locator": "experiments/.sealed-contract-variation-20261130.60j2XoJF/measurements/92477dea88ff/sanity51/35-wave3-06-token-bucket-20261130183036043329/bundle",
+    "independent_standing": "no_checked_delivery",
+    "checked_delivery": false,
+    "native_build_sha256": "3d3d65cdf715078b859cb727d4ef1777f8368ad3b69f83cbb8f031df428916e8",
+    "compiled_opening": false,
+    "compiled_repairs_count": 0,
+    "role_standing": "receiver_roles:intake_open",
+    "role_operations": [
+      "receiver_roles_propose"
+    ]
+  },
+  {
+    "index": 36,
+    "slug": "36-wave3-07-table-query",
+    "family": "table-query",
+    "original_grader_standing": "available",
+    "standing": "measured",
+    "native": {
+      "outcome": "refused",
+      "exit_code": 1,
+      "elapsed_s": 112.457,
+      "residuals": [
+        {
+          "code": "interface:construction_refusal_exhausted",
+          "detail": {
+            "refusal": {
+              "code": "construction:statement_role",
+              "detail": "Put the block in a statement array. Form: {\"if\": \"if condition:\", \"body\": [{\"line\": \"action()\"}]}. Fill its child suite with statement cells.",
+              "site": {
+                "method": "insert",
+                "cell": "$.bodies.insert",
+                "path": "$.bodies.insert[5].body[0].line",
+                "selector": "if",
+                "remedy": {
+                  "if": "if condition:",
+                  "body": [
+                    {
+                      "line": "action()"
+                    }
+                  ]
+                }
+              },
+              "proposal_sha256": "dbb21f90661e7a1ec69ddcbdf5e04a1bf4a0c3178d2b6b5ae0c2126a1a3510ef",
+              "behavior_basis": "b6317a7bf3205ff7c4ef64cd98f81a5cec0c4e2659edb4f6dfe6dc26d43e8127",
+              "source_sha256": "c732e66b874fbcd142cbc774d42c11befeec1fd1316e990821a273260e1026c3",
+              "scope": [
+                "insert"
+              ],
+              "slot": null,
+              "schema_sha256": "0e394bb2f5194ac60df5e8f47a1086069c6189e19884c67af2fe0741b4514fd9",
+              "standing": "checked_construction_only",
+              "attempt": 7
+            },
+            "reason": "reply_budget"
+          }
+        }
+      ],
+      "record_sha256": "9ac85c7201af1a8644c7ca3232cb013694efd746206a54e9615daea919588472",
+      "costs": {
+        "writer_request_count": 7,
+        "writer_observed_reply_count": 7,
+        "writer_calls_measured": 6,
+        "writer_prompt_tokens_observed": 20861,
+        "writer_output_tokens_observed": 1932,
+        "build_call_records": 0
+      }
+    },
+    "native_process_status": "exited",
+    "raw_bundle_local_locator": "experiments/.sealed-contract-variation-20261130.60j2XoJF/measurements/92477dea88ff/sanity51/36-wave3-07-table-query-20261130183224032022/bundle",
+    "independent_standing": "no_checked_delivery",
+    "checked_delivery": false,
+    "native_build_sha256": "827af55e28ec2a32a02f16ca4f7274362f7127ad0e4245781583e79397f19207",
+    "compiled_opening": false,
+    "compiled_repairs_count": 0,
+    "role_standing": "receiver_roles:refused",
+    "role_operations": [
+      "receiver_roles_propose"
+    ]
+  },
+  {
+    "index": 37,
+    "slug": "37-wave3-08-feature-flags",
+    "family": "feature-flags",
+    "original_grader_standing": "available",
+    "standing": "measured",
+    "native": {
+      "outcome": "refused",
+      "exit_code": 1,
+      "elapsed_s": 113.621,
+      "residuals": [
+        {
+          "code": "interface:construction_refusal_exhausted",
+          "detail": {
+            "refusal": {
+              "code": "construction:header_role",
+              "detail": "Write one if header or clause and fill its separate suite.",
+              "site": {
+                "method": "clear_override",
+                "cell": "$.bodies.clear_override",
+                "path": "$.bodies.clear_override[2].if"
+              },
+              "proposal_sha256": "ede9d5bffeb06a040af99bf842dea8c4969e5c47b0466f445ccaca794efe501e",
+              "behavior_basis": "7fab26ca1366cc4389e165de2ae9d66c63afe5725d8a7d88a6b6cd675120b939",
+              "source_sha256": "ba2e05b662d689ca42bbdc0937126ba2fbd6bdbec63e8fa0689c868775396f65",
+              "scope": [
+                "__init__",
+                "define",
+                "set_override",
+                "clear_override",
+                "is_enabled",
+                "list_overrides"
+              ],
+              "slot": null,
+              "schema_sha256": "da5eaa375a0e82f1b2e000f0c6abd1aaccb061f7eeacd1ea02f25db401f6414c",
+              "standing": "checked_construction_only",
+              "attempt": 6,
+              "prior_attempt": 4
+            },
+            "reason": "repeated_fill"
+          }
+        }
+      ],
+      "record_sha256": "4162605f667dd175a13552b924828efbcbb37f3432721ee627fdf845cd820dca",
+      "costs": {
+        "writer_request_count": 6,
+        "writer_observed_reply_count": 6,
+        "writer_calls_measured": 6,
+        "writer_prompt_tokens_observed": 21851,
+        "writer_output_tokens_observed": 1946,
+        "build_call_records": 0
+      }
+    },
+    "native_process_status": "exited",
+    "raw_bundle_local_locator": "experiments/.sealed-contract-variation-20261130.60j2XoJF/measurements/92477dea88ff/sanity51/37-wave3-08-feature-flags-20261130183417118961/bundle",
+    "independent_standing": "no_checked_delivery",
+    "checked_delivery": false,
+    "native_build_sha256": "554a4884632d8a37f3e089306dd7f2bf0ce17f4262b45187362364ff8cbefea7",
+    "compiled_opening": false,
+    "compiled_repairs_count": 0,
+    "role_standing": "receiver_roles:intake_open",
+    "role_operations": [
+      "receiver_roles_propose"
+    ]
+  },
+  {
+    "index": 38,
+    "slug": "38-wave4-doc_store-L1",
+    "family": "versioned-doc-store",
+    "original_grader_standing": "available",
+    "standing": "measured",
+    "native": {
+      "outcome": "refused",
+      "exit_code": 1,
+      "elapsed_s": 46.866,
+      "residuals": [
+        {
+          "code": "receiver_roles:intake_open",
+          "detail": {
+            "format": "receiver_intake/1",
+            "draft": [
+              {
+                "standing": "inadmissible",
+                "reason": "Effect crosses the state sort."
+              }
+            ],
+            "candidates": {},
+            "capped": false,
+            "work": 7
+          }
+        }
+      ],
+      "record_sha256": "f78502e637c08ca10487bfca8b92d42a1db5584042b11eac0b5b95e404e5efba",
+      "costs": {
+        "writer_request_count": 2,
+        "writer_observed_reply_count": 2,
+        "writer_calls_measured": 2,
+        "writer_prompt_tokens_observed": 5087,
+        "writer_output_tokens_observed": 567,
+        "build_call_records": 0
+      }
+    },
+    "native_process_status": "exited",
+    "raw_bundle_local_locator": "experiments/.sealed-contract-variation-20261130.60j2XoJF/measurements/92477dea88ff/sanity51/38-wave4-doc_store-L1-20261130183611496632/bundle",
+    "independent_standing": "no_checked_delivery",
+    "checked_delivery": false,
+    "native_build_sha256": "951ec30a8a40fec3af6ebc7630ab226dc85d52d57fa9bfd1d8436f0dd37e422b",
+    "compiled_opening": false,
+    "compiled_repairs_count": 0,
+    "role_standing": "receiver_roles:intake_open",
+    "role_operations": [
+      "receiver_roles_propose"
+    ]
+  },
+  {
+    "index": 39,
+    "slug": "39-wave4-doc_store-L2",
+    "family": "versioned-doc-store",
+    "original_grader_standing": "available",
+    "standing": "interrupted",
+    "native": {
+      "outcome": null,
+      "exit_code": -2,
+      "elapsed_s": 1672.615,
+      "residuals": null,
+      "record_sha256": "ae89d28a591b597fd81fe0dc65cb880e38864d50cac90488bfc3cc403aa119da",
+      "costs": {
+        "writer_request_count": 2,
+        "writer_observed_reply_count": 1,
+        "writer_calls_measured": 1,
+        "writer_prompt_tokens_observed": 2624,
+        "writer_output_tokens_observed": 16384,
+        "build_call_records": 0
+      }
+    },
+    "native_process_status": "interrupted",
+    "raw_bundle_local_locator": "experiments/.sealed-contract-variation-20261130.60j2XoJF/measurements/92477dea88ff/sanity51/39-wave4-doc_store-L2-20261130183658844199/bundle",
+    "independent_standing": "no_checked_delivery",
+    "checked_delivery": false,
+    "role_standing": "receiver_roles:intake_open",
+    "role_operations": [
+      "receiver_roles_propose"
+    ]
+  },
+  {
+    "index": 40,
+    "slug": "40-wave4-doc_store-L3",
+    "family": "versioned-doc-store",
+    "original_grader_standing": "available",
+    "standing": "pending"
+  },
+  {
+    "index": 41,
+    "slug": "41-wave4-doc_store-L4",
+    "family": "versioned-doc-store",
+    "original_grader_standing": "original_grader_unavailable",
+    "standing": "pending"
+  },
+  {
+    "index": 42,
+    "slug": "42-wave4-job_scheduler-L1",
+    "family": "job-scheduler",
+    "original_grader_standing": "available",
+    "standing": "pending"
+  },
+  {
+    "index": 43,
+    "slug": "43-wave4-job_scheduler-L2",
+    "family": "job-scheduler",
+    "original_grader_standing": "available",
+    "standing": "pending"
+  },
+  {
+    "index": 44,
+    "slug": "44-wave4-job_scheduler-L3",
+    "family": "job-scheduler",
+    "original_grader_standing": "available",
+    "standing": "pending"
+  },
+  {
+    "index": 45,
+    "slug": "45-wave4-job_scheduler-L4",
+    "family": "job-scheduler",
+    "original_grader_standing": "available",
+    "standing": "pending"
+  },
+  {
+    "index": 46,
+    "slug": "46-wave5-01-acl-policy",
+    "family": "rbac-acl",
+    "original_grader_standing": "available",
+    "standing": "pending"
+  },
+  {
+    "index": 47,
+    "slug": "47-wave5-02-url-router",
+    "family": "http-url-router",
+    "original_grader_standing": "available",
+    "standing": "pending"
+  },
+  {
+    "index": 48,
+    "slug": "48-wave5-03-trie-autocomplete",
+    "family": "trie-autocomplete",
+    "original_grader_standing": "available",
+    "standing": "pending"
+  },
+  {
+    "index": 49,
+    "slug": "49-wave5-04-semver-registry",
+    "family": "semver-registry",
+    "original_grader_standing": "available",
+    "standing": "pending"
+  },
+  {
+    "index": 50,
+    "slug": "50-wave5-05-ledger-transfer",
+    "family": "double-entry-ledger",
+    "original_grader_standing": "available",
+    "standing": "pending"
+  },
+  {
+    "index": 51,
+    "slug": "51-wave5-06-event-deduper",
+    "family": "event-deduper",
+    "original_grader_standing": "available",
+    "standing": "pending"
+  },
+  {
+    "index": 52,
+    "slug": "52-wave6-freaky-01-bytecode-vm",
+    "family": "bytecode-vm",
+    "original_grader_standing": "available",
+    "standing": "pending"
+  },
+  {
+    "index": 53,
+    "slug": "53-wave6-freaky-02-crdt-lww-map",
+    "family": "crdt-lww-map",
+    "original_grader_standing": "available",
+    "standing": "pending"
+  },
+  {
+    "index": 54,
+    "slug": "54-wave6-freaky-03-wildcard-matcher",
+    "family": "wildcard-matcher",
+    "original_grader_standing": "available",
+    "standing": "pending"
+  },
+  {
+    "index": 55,
+    "slug": "55-wave6-freaky-04-elevator-scan",
+    "family": "elevator-fsm",
+    "original_grader_standing": "available",
+    "standing": "pending"
+  },
+  {
+    "index": 56,
+    "slug": "56-wave6-freaky-05-spreadsheet-dag",
+    "family": "spreadsheet-engine",
+    "original_grader_standing": "available",
+    "standing": "pending"
+  },
+  {
+    "index": 57,
+    "slug": "57-wave6-freaky-06-bitemporal-store",
+    "family": "bitemporal-store",
+    "original_grader_standing": "available",
+    "standing": "pending"
+  },
+  {
+    "index": 58,
+    "slug": "58-wave6-freaky-07-graph-scc",
+    "family": "graph-scc-engine",
+    "original_grader_standing": "available",
+    "standing": "pending"
+  },
+  {
+    "index": 59,
+    "slug": "59-wave6-freaky-08-limit-orderbook",
+    "family": "limit-orderbook",
+    "original_grader_standing": "available",
+    "standing": "pending"
+  },
+  {
+    "index": 60,
+    "slug": "60-wave7-archetypes-01-union-find",
+    "family": "disjoint-set-union",
+    "original_grader_standing": "available",
+    "standing": "pending"
+  },
+  {
+    "index": 61,
+    "slug": "61-wave7-archetypes-02-rpn-calc",
+    "family": "stack-evaluator",
+    "original_grader_standing": "available",
+    "standing": "pending"
+  },
+  {
+    "index": 62,
+    "slug": "62-wave7-archetypes-03-dijkstra-path",
+    "family": "weighted-shortest-path",
+    "original_grader_standing": "available",
+    "standing": "pending"
+  },
+  {
+    "index": 63,
+    "slug": "63-wave7-archetypes-04-knapsack-dp",
+    "family": "dynamic-programming",
+    "original_grader_standing": "available",
+    "standing": "pending"
+  },
+  {
+    "index": 64,
+    "slug": "64-wave7-archetypes-05-count-min-sketch",
+    "family": "counting-sketch",
+    "original_grader_standing": "available",
+    "standing": "pending"
+  },
+  {
+    "index": 65,
+    "slug": "65-wave7-archetypes-06-sweep-line",
+    "family": "sweep-line-geometry",
+    "original_grader_standing": "available",
+    "standing": "pending"
+  },
+  {
+    "index": 66,
+    "slug": "66-wave7-archetypes-07-latin-backtrack",
+    "family": "constraint-backtracking",
+    "original_grader_standing": "available",
+    "standing": "pending"
+  },
+  {
+    "index": 67,
+    "slug": "67-wave7-archetypes-08-lcs-diff",
+    "family": "string-dp-diff",
+    "original_grader_standing": "available",
+    "standing": "pending"
+  },
+  {
+    "index": 68,
+    "slug": "68-wave8-logic-sets-01-poset-lattice",
+    "family": "poset-lattice",
+    "original_grader_standing": "available",
+    "standing": "pending"
+  },
+  {
+    "index": 69,
+    "slug": "69-wave8-logic-sets-02-horn-sat",
+    "family": "horn-sat-solver",
+    "original_grader_standing": "available",
+    "standing": "pending"
+  },
+  {
+    "index": 70,
+    "slug": "70-wave8-logic-sets-03-dfa-machine",
+    "family": "finite-automaton",
+    "original_grader_standing": "available",
+    "standing": "pending"
+  }
+]

@@ -1,0 +1,124 @@
+{
+ "code": "semantic_synthesis:ready",
+ "probes": [
+  {
+   "id": "phase_after_mark:a5d744cca44f7585afe84351cad622cd16b6e9b1af048dbfdd5061bc857e1cc9",
+   "mode": "receiver",
+   "bind": {
+    "origin": 4,
+    "offset": -3
+   },
+   "output": "reported",
+   "execution": {
+    "history": {
+     "steps": [
+      {
+       "method": "mark",
+       "args": [],
+       "kwargs": {},
+       "expect": {
+        "return": null
+       }
+      },
+      {
+       "method": "advance",
+       "args": [
+        -3
+       ],
+       "kwargs": {}
+      }
+     ]
+    },
+    "point": 1
+   }
+  },
+  {
+   "id": "phase_after_mark:8405cfe549772c8c6d500dcb70ea33dca728dceb7395706e81b8b431d4f1f9a3",
+   "mode": "receiver",
+   "bind": {
+    "origin": 4,
+    "offset": 5
+   },
+   "output": "reported",
+   "execution": {
+    "history": {
+     "steps": [
+      {
+       "method": "mark",
+       "args": [],
+       "kwargs": {},
+       "expect": {
+        "return": null
+       }
+      },
+      {
+       "method": "advance",
+       "args": [
+        5
+       ],
+       "kwargs": {}
+      }
+     ]
+    },
+    "point": 1
+   }
+  },
+  {
+   "id": "position_after_move:a5d744cca44f7585afe84351cad622cd16b6e9b1af048dbfdd5061bc857e1cc9",
+   "mode": "receiver",
+   "bind": {
+    "origin": 4,
+    "offset": -3
+   },
+   "output": "position",
+   "execution": {
+    "history": {
+     "steps": [
+      {
+       "method": "advance",
+       "args": [
+        -3
+       ],
+       "kwargs": {}
+      },
+      {
+       "method": "reading",
+       "args": [],
+       "kwargs": {}
+      }
+     ]
+    },
+    "point": 1
+   }
+  },
+  {
+   "id": "position_after_move:8405cfe549772c8c6d500dcb70ea33dca728dceb7395706e81b8b431d4f1f9a3",
+   "mode": "receiver",
+   "bind": {
+    "origin": 4,
+    "offset": 5
+   },
+   "output": "position",
+   "execution": {
+    "history": {
+     "steps": [
+      {
+       "method": "advance",
+       "args": [
+        5
+       ],
+       "kwargs": {}
+      },
+      {
+       "method": "reading",
+       "args": [],
+       "kwargs": {}
+      }
+     ]
+    },
+    "point": 1
+   }
+  }
+ ],
+ "residuals": []
+}

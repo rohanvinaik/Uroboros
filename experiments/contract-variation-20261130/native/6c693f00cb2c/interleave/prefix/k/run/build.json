@@ -1,0 +1,2961 @@
+{
+ "outcome": "refused",
+ "stage": "interface_check",
+ "original": {
+  "path": "gauge.py",
+  "prose": "I am keeping two readings for each gauge. Please finish the supplied GaugeNotebook. A new notebook shows 5 and has 2 as its saved reading. Turning the knob through the dial method replaces the shown reading with the supplied integer and returns None. The shown and saved methods report their respective readings without changing them.\n\nWhen I call read_card, I need it to return the reading currently shown.\nLeave the saved slot alone when you read the card.\n\nshown() returns 5\ndial(9) returns None\nshown() returns 9\nsaved() returns 2\n",
+  "interface": {
+   "module": null,
+   "source": "class GaugeNotebook:\n    def __init__(self):\n        pass\n\n    def dial(self, reading: int) -> None:\n        raise NotImplementedError\n\n    def read_card(self) -> int:\n        raise NotImplementedError\n\n    def shown(self) -> int:\n        raise NotImplementedError\n\n    def saved(self) -> int:\n        raise NotImplementedError\n",
+   "starter": "class GaugeNotebook:\n    def __init__(self):\n        pass\n\n    def dial(self, reading: int) -> None:\n        raise NotImplementedError\n\n    def read_card(self) -> int:\n        raise NotImplementedError\n\n    def shown(self) -> int:\n        raise NotImplementedError\n\n    def saved(self) -> int:\n        raise NotImplementedError\n",
+   "tests": {},
+   "methods": null
+  }
+ },
+ "spec": null,
+ "author": null,
+ "calls": [],
+ "draft": null,
+ "confirmations": [],
+ "finalized": null,
+ "line": null,
+ "residuals": [
+  {
+   "code": "receiver_roles:intake_open",
+   "detail": {
+    "decision": "open",
+    "reason": "The requirement text describes the initial state of a new object (showing 5, saving 2) and the behavior of methods (`dial`, `shown`, `saved`). However, it does not explicitly state a functional requirement for each operation in the format 'When I call [operation], I need it to...'. The phrase 'Please finish the supplied GaugeNotebook' is an instruction to complete the implementation based on the described behaviors, but without specific imperative requirements like 'I need dial to replace...', the strict rule of choosing several names only if wording states a requirement for each applies. Therefore, context is provided without explicit per-operation requirements."
+   }
+  }
+ ],
+ "artifacts": {
+  "brief": "/Users/rohanvinaik/tools/Uroboros/experiments/.sealed-contract-variation-20261130.60j2XoJF/measurements/6c693f00cb2c/interleave/prefix/k-20261130181334179596/raw/run/brief.json",
+  "receiver_norms": "/Users/rohanvinaik/tools/Uroboros/experiments/.sealed-contract-variation-20261130.60j2XoJF/measurements/6c693f00cb2c/interleave/prefix/k-20261130181334179596/raw/run/receiver_norms.json",
+  "receiver_roles": "/Users/rohanvinaik/tools/Uroboros/experiments/.sealed-contract-variation-20261130.60j2XoJF/measurements/6c693f00cb2c/interleave/prefix/k-20261130181334179596/raw/run/receiver_roles.json",
+  "receiver_contract": "/Users/rohanvinaik/tools/Uroboros/experiments/.sealed-contract-variation-20261130.60j2XoJF/measurements/6c693f00cb2c/interleave/prefix/k-20261130181334179596/raw/run/receiver_contract.json",
+  "specification_complexity": "/Users/rohanvinaik/tools/Uroboros/experiments/.sealed-contract-variation-20261130.60j2XoJF/measurements/6c693f00cb2c/interleave/prefix/k-20261130181334179596/raw/run/specification_complexity.json",
+  "receiver_coverage": "/Users/rohanvinaik/tools/Uroboros/experiments/.sealed-contract-variation-20261130.60j2XoJF/measurements/6c693f00cb2c/interleave/prefix/k-20261130181334179596/raw/run/receiver_coverage.json",
+  "receiver_semantic": "/Users/rohanvinaik/tools/Uroboros/experiments/.sealed-contract-variation-20261130.60j2XoJF/measurements/6c693f00cb2c/interleave/prefix/k-20261130181334179596/raw/run/receiver_semantic.json",
+  "semantic_baseline": "/Users/rohanvinaik/tools/Uroboros/experiments/.sealed-contract-variation-20261130.60j2XoJF/measurements/6c693f00cb2c/interleave/prefix/k-20261130181334179596/raw/run/semantic_baseline.json",
+  "receiver_inquiry": "/Users/rohanvinaik/tools/Uroboros/experiments/.sealed-contract-variation-20261130.60j2XoJF/measurements/6c693f00cb2c/interleave/prefix/k-20261130181334179596/raw/run/receiver_inquiry.json",
+  "receiver_coverage_checked": "/Users/rohanvinaik/tools/Uroboros/experiments/.sealed-contract-variation-20261130.60j2XoJF/measurements/6c693f00cb2c/interleave/prefix/k-20261130181334179596/raw/run/receiver_coverage_checked.json",
+  "build": "/Users/rohanvinaik/tools/Uroboros/experiments/.sealed-contract-variation-20261130.60j2XoJF/measurements/6c693f00cb2c/interleave/prefix/k-20261130181334179596/raw/run/build.json"
+ },
+ "receiver_coverage_status": {
+  "code": "receiver_coverage:ready",
+  "basis": "ff40de29948180a85810e063fed0ab0bad91b37d6fe7cec2e2e03649922a45c8",
+  "legacy_plan": {
+   "code": "receiver_inquiry:missing_premise",
+   "checks": []
+  },
+  "residual": null,
+  "reviewed_checks": [],
+  "checked_scope": {
+   "source_sha256": "da97baed9c97d11da76209b4876f637da3d6ac886dc84b37c14ef62980d1c4d6",
+   "behavior_basis": "ac46c2d5e96c09235e2f77be586daa72c22e6e04a6fb7b581ae941b90b71ea59",
+   "path": "/Users/rohanvinaik/tools/Uroboros/experiments/.sealed-contract-variation-20261130.60j2XoJF/measurements/6c693f00cb2c/interleave/prefix/k-20261130181334179596/raw/run/attempt_01/candidate/gauge.py",
+   "passed_ids": [
+    "history:0:0",
+    "history:0:1",
+    "history:0:2",
+    "history:0:3"
+   ]
+  },
+  "repeated_key_guards": []
+ },
+ "standing": "finite_receiver_histories",
+ "attempts": [
+  {
+   "number": 1,
+   "baseline": "da39cba1f4d606c8af76c29397ca2e87c3662c16ebe91342786621cab076f9b6",
+   "directory": "/Users/rohanvinaik/tools/Uroboros/experiments/.sealed-contract-variation-20261130.60j2XoJF/measurements/6c693f00cb2c/interleave/prefix/k-20261130181334179596/raw/run/attempt_01",
+   "model": "qwen3.5:4b",
+   "wire_construction": {
+    "scope": [
+     "__init__",
+     "dial",
+     "read_card",
+     "shown",
+     "saved"
+    ],
+    "source_sha256": "da39cba1f4d606c8af76c29397ca2e87c3662c16ebe91342786621cab076f9b6",
+    "behavior_basis": "ac46c2d5e96c09235e2f77be586daa72c22e6e04a6fb7b581ae941b90b71ea59",
+    "headers": {
+     "__init__": "def __init__(self):",
+     "dial": "def dial(self, reading: int) -> None:",
+     "read_card": "def read_card(self) -> int:",
+     "shown": "def shown(self) -> int:",
+     "saved": "def saved(self) -> int:"
+    },
+    "site": null,
+    "form": "receiver:initial-ast-v5",
+    "schema_sha256": "a730269748697098ed649cc8ea88a616354743efbad41981eec65c2fd5c6ccff"
+   },
+   "semantic_request": {
+    "code": "semantic_epoch:ready",
+    "action": "repair",
+    "evidence": {
+     "gained": [],
+     "lost": [],
+     "blocked": [
+      "probe:literal:5dc631ed942afdd91220c9d80750f1b0528f92bd6a30fa60b104ea8eb16f7696:init",
+      "probe:literal:5dc631ed942afdd91220c9d80750f1b0528f92bd6a30fa60b104ea8eb16f7696:0",
+      "probe:literal:f86db8e782dceffcfe3ea36c5efdf14c8f1969d963128b8c144ac53c6c8585eb:init",
+      "probe:literal:f86db8e782dceffcfe3ea36c5efdf14c8f1969d963128b8c144ac53c6c8585eb:0",
+      "probe:literal:f86db8e782dceffcfe3ea36c5efdf14c8f1969d963128b8c144ac53c6c8585eb:1",
+      "probe:literal:2a03d9923cfe00ef4cbca863eeef8c1c5ae70bf98de90655afa322a78c7516e2:init",
+      "probe:literal:2a03d9923cfe00ef4cbca863eeef8c1c5ae70bf98de90655afa322a78c7516e2:0",
+      "probe:literal:2a03d9923cfe00ef4cbca863eeef8c1c5ae70bf98de90655afa322a78c7516e2:1",
+      "probe:literal:2a03d9923cfe00ef4cbca863eeef8c1c5ae70bf98de90655afa322a78c7516e2:2",
+      "probe:literal:f8cb8efe2257d0569ce99aead0ae573fcee0f638a73c6c0bf531637c77add0b9:init",
+      "probe:literal:f8cb8efe2257d0569ce99aead0ae573fcee0f638a73c6c0bf531637c77add0b9:0",
+      "probe:literal:f8cb8efe2257d0569ce99aead0ae573fcee0f638a73c6c0bf531637c77add0b9:1",
+      "probe:literal:f8cb8efe2257d0569ce99aead0ae573fcee0f638a73c6c0bf531637c77add0b9:2",
+      "probe:literal:f8cb8efe2257d0569ce99aead0ae573fcee0f638a73c6c0bf531637c77add0b9:3"
+     ],
+     "unavailable": [],
+     "newly_reachable": [],
+     "newly_measured": [],
+     "protected": [],
+     "unverified_protected": [],
+     "changes": [],
+     "action": "repair",
+     "reason": "contradicted_behavior",
+     "obligations": [
+      "history:0:0",
+      "history:0:1",
+      "history:0:2",
+      "history:0:3"
+     ],
+     "basis": "4766edcfb9181d1e19c7697d40c938a5c74943f250a7cb60747616c90d4dcb1e",
+     "scope": [
+      "history:0:init",
+      "history:0:0",
+      "history:0:1",
+      "history:0:2",
+      "history:0:3",
+      "probe:literal:5dc631ed942afdd91220c9d80750f1b0528f92bd6a30fa60b104ea8eb16f7696:init",
+      "probe:literal:5dc631ed942afdd91220c9d80750f1b0528f92bd6a30fa60b104ea8eb16f7696:0",
+      "probe:literal:f86db8e782dceffcfe3ea36c5efdf14c8f1969d963128b8c144ac53c6c8585eb:init",
+      "probe:literal:f86db8e782dceffcfe3ea36c5efdf14c8f1969d963128b8c144ac53c6c8585eb:0",
+      "probe:literal:f86db8e782dceffcfe3ea36c5efdf14c8f1969d963128b8c144ac53c6c8585eb:1",
+      "probe:literal:2a03d9923cfe00ef4cbca863eeef8c1c5ae70bf98de90655afa322a78c7516e2:init",
+      "probe:literal:2a03d9923cfe00ef4cbca863eeef8c1c5ae70bf98de90655afa322a78c7516e2:0",
+      "probe:literal:2a03d9923cfe00ef4cbca863eeef8c1c5ae70bf98de90655afa322a78c7516e2:1",
+      "probe:literal:2a03d9923cfe00ef4cbca863eeef8c1c5ae70bf98de90655afa322a78c7516e2:2",
+      "probe:literal:f8cb8efe2257d0569ce99aead0ae573fcee0f638a73c6c0bf531637c77add0b9:init",
+      "probe:literal:f8cb8efe2257d0569ce99aead0ae573fcee0f638a73c6c0bf531637c77add0b9:0",
+      "probe:literal:f8cb8efe2257d0569ce99aead0ae573fcee0f638a73c6c0bf531637c77add0b9:1",
+      "probe:literal:f8cb8efe2257d0569ce99aead0ae573fcee0f638a73c6c0bf531637c77add0b9:2",
+      "probe:literal:f8cb8efe2257d0569ce99aead0ae573fcee0f638a73c6c0bf531637c77add0b9:3"
+     ],
+     "source": "da39cba1f4d606c8af76c29397ca2e87c3662c16ebe91342786621cab076f9b6",
+     "observer": "02f864129df7bc227af13d63ab0555515d2c4b66dcdab21e9460509121d7678c",
+     "incumbent": null,
+     "candidate": "da39cba1f4d606c8af76c29397ca2e87c3662c16ebe91342786621cab076f9b6",
+     "adopted": "da39cba1f4d606c8af76c29397ca2e87c3662c16ebe91342786621cab076f9b6",
+     "incumbent_observation": null,
+     "candidate_observation": "a937e3c32429bb26975f9de6b845c4bb37767baa2efd1e9a48c018e2ad8118b4",
+     "adopted_observation": "a937e3c32429bb26975f9de6b845c4bb37767baa2efd1e9a48c018e2ad8118b4",
+     "rows": [
+      {
+       "id": "history:0:init",
+       "standing": "passed",
+       "kind": "prerequisite"
+      },
+      {
+       "id": "history:0:0",
+       "standing": "contradicted",
+       "kind": "behavior",
+       "witness": {
+        "obligation": {
+         "method": "shown",
+         "args": [],
+         "kwargs": {},
+         "source": {
+          "line": 6,
+          "text": "shown() returns 5"
+         },
+         "expect": {
+          "return": 5
+         }
+        },
+        "observation": {
+         "id": "history:0:0",
+         "step": {
+          "method": "shown",
+          "args": [],
+          "kwargs": {},
+          "source": {
+           "line": 6,
+           "text": "shown() returns 5"
+          },
+          "expect": {
+           "return": 5
+          }
+         },
+         "prefix_length": 1,
+         "method_position": {
+          "qualname": "GaugeNotebook.shown",
+          "path": "/Users/rohanvinaik/tools/Uroboros/experiments/.sealed-contract-variation-20261130.60j2XoJF/measurements/6c693f00cb2c/interleave/prefix/k-20261130181334179596/raw/run/baseline/gauge.py",
+          "line": 11
+         },
+         "scalar_state": {
+          "before": {},
+          "after": {}
+         },
+         "observed": {
+          "raises": "NotImplementedError"
+         },
+         "status": "contradicted",
+         "receiver_change": {
+          "code": "receiver:compared",
+          "scope": "stored_attributes_builtin_values",
+          "comparison": "tagged_sha256",
+          "excluded": [
+           "identity_and_alias_topology",
+           "computed_and_external_state"
+          ],
+          "created": [],
+          "removed": [],
+          "changed": [],
+          "equal": [],
+          "unobserved": [],
+          "inventory_gaps": [],
+          "omitted_counts": {}
+         }
+        },
+        "behavior_basis": "ac46c2d5e96c09235e2f77be586daa72c22e6e04a6fb7b581ae941b90b71ea59"
+       }
+      },
+      {
+       "id": "history:0:1",
+       "standing": "contradicted",
+       "kind": "behavior",
+       "witness": {
+        "obligation": {
+         "method": "dial",
+         "args": [
+          9
+         ],
+         "kwargs": {},
+         "source": {
+          "line": 7,
+          "text": "dial(9) returns None"
+         },
+         "expect": {
+          "return": null
+         }
+        },
+        "observation": {
+         "id": "history:0:1",
+         "step": {
+          "method": "dial",
+          "args": [
+           9
+          ],
+          "kwargs": {},
+          "source": {
+           "line": 7,
+           "text": "dial(9) returns None"
+          },
+          "expect": {
+           "return": null
+          }
+         },
+         "prefix_length": 2,
+         "method_position": {
+          "qualname": "GaugeNotebook.dial",
+          "path": "/Users/rohanvinaik/tools/Uroboros/experiments/.sealed-contract-variation-20261130.60j2XoJF/measurements/6c693f00cb2c/interleave/prefix/k-20261130181334179596/raw/run/baseline/gauge.py",
+          "line": 5
+         },
+         "scalar_state": {
+          "before": {},
+          "after": {}
+         },
+         "observed": {
+          "raises": "NotImplementedError"
+         },
+         "status": "contradicted",
+         "receiver_change": {
+          "code": "receiver:compared",
+          "scope": "stored_attributes_builtin_values",
+          "comparison": "tagged_sha256",
+          "excluded": [
+           "identity_and_alias_topology",
+           "computed_and_external_state"
+          ],
+          "created": [],
+          "removed": [],
+          "changed": [],
+          "equal": [],
+          "unobserved": [],
+          "inventory_gaps": [],
+          "omitted_counts": {}
+         }
+        },
+        "behavior_basis": "ac46c2d5e96c09235e2f77be586daa72c22e6e04a6fb7b581ae941b90b71ea59"
+       }
+      },
+      {
+       "id": "history:0:2",
+       "standing": "contradicted",
+       "kind": "behavior",
+       "witness": {
+        "obligation": {
+         "method": "shown",
+         "args": [],
+         "kwargs": {},
+         "source": {
+          "line": 8,
+          "text": "shown() returns 9"
+         },
+         "expect": {
+          "return": 9
+         }
+        },
+        "observation": {
+         "id": "history:0:2",
+         "step": {
+          "method": "shown",
+          "args": [],
+          "kwargs": {},
+          "source": {
+           "line": 8,
+           "text": "shown() returns 9"
+          },
+          "expect": {
+           "return": 9
+          }
+         },
+         "prefix_length": 3,
+         "method_position": {
+          "qualname": "GaugeNotebook.shown",
+          "path": "/Users/rohanvinaik/tools/Uroboros/experiments/.sealed-contract-variation-20261130.60j2XoJF/measurements/6c693f00cb2c/interleave/prefix/k-20261130181334179596/raw/run/baseline/gauge.py",
+          "line": 11
+         },
+         "scalar_state": {
+          "before": {},
+          "after": {}
+         },
+         "observed": {
+          "raises": "NotImplementedError"
+         },
+         "status": "contradicted",
+         "receiver_change": {
+          "code": "receiver:compared",
+          "scope": "stored_attributes_builtin_values",
+          "comparison": "tagged_sha256",
+          "excluded": [
+           "identity_and_alias_topology",
+           "computed_and_external_state"
+          ],
+          "created": [],
+          "removed": [],
+          "changed": [],
+          "equal": [],
+          "unobserved": [],
+          "inventory_gaps": [],
+          "omitted_counts": {}
+         }
+        },
+        "behavior_basis": "ac46c2d5e96c09235e2f77be586daa72c22e6e04a6fb7b581ae941b90b71ea59"
+       }
+      },
+      {
+       "id": "history:0:3",
+       "standing": "contradicted",
+       "kind": "behavior",
+       "witness": {
+        "obligation": {
+         "method": "saved",
+         "args": [],
+         "kwargs": {},
+         "source": {
+          "line": 9,
+          "text": "saved() returns 2"
+         },
+         "expect": {
+          "return": 2
+         }
+        },
+        "observation": {
+         "id": "history:0:3",
+         "step": {
+          "method": "saved",
+          "args": [],
+          "kwargs": {},
+          "source": {
+           "line": 9,
+           "text": "saved() returns 2"
+          },
+          "expect": {
+           "return": 2
+          }
+         },
+         "prefix_length": 4,
+         "method_position": {
+          "qualname": "GaugeNotebook.saved",
+          "path": "/Users/rohanvinaik/tools/Uroboros/experiments/.sealed-contract-variation-20261130.60j2XoJF/measurements/6c693f00cb2c/interleave/prefix/k-20261130181334179596/raw/run/baseline/gauge.py",
+          "line": 14
+         },
+         "scalar_state": {
+          "before": {},
+          "after": {}
+         },
+         "observed": {
+          "raises": "NotImplementedError"
+         },
+         "status": "contradicted",
+         "receiver_change": {
+          "code": "receiver:compared",
+          "scope": "stored_attributes_builtin_values",
+          "comparison": "tagged_sha256",
+          "excluded": [
+           "identity_and_alias_topology",
+           "computed_and_external_state"
+          ],
+          "created": [],
+          "removed": [],
+          "changed": [],
+          "equal": [],
+          "unobserved": [],
+          "inventory_gaps": [],
+          "omitted_counts": {}
+         }
+        },
+        "behavior_basis": "ac46c2d5e96c09235e2f77be586daa72c22e6e04a6fb7b581ae941b90b71ea59"
+       }
+      },
+      {
+       "id": "probe:literal:5dc631ed942afdd91220c9d80750f1b0528f92bd6a30fa60b104ea8eb16f7696:init",
+       "standing": "unreached",
+       "kind": "prerequisite"
+      },
+      {
+       "id": "probe:literal:5dc631ed942afdd91220c9d80750f1b0528f92bd6a30fa60b104ea8eb16f7696:0",
+       "standing": "unreached",
+       "kind": "behavior"
+      },
+      {
+       "id": "probe:literal:f86db8e782dceffcfe3ea36c5efdf14c8f1969d963128b8c144ac53c6c8585eb:init",
+       "standing": "unreached",
+       "kind": "prerequisite"
+      },
+      {
+       "id": "probe:literal:f86db8e782dceffcfe3ea36c5efdf14c8f1969d963128b8c144ac53c6c8585eb:0",
+       "standing": "unreached",
+       "kind": "behavior"
+      },
+      {
+       "id": "probe:literal:f86db8e782dceffcfe3ea36c5efdf14c8f1969d963128b8c144ac53c6c8585eb:1",
+       "standing": "unreached",
+       "kind": "behavior"
+      },
+      {
+       "id": "probe:literal:2a03d9923cfe00ef4cbca863eeef8c1c5ae70bf98de90655afa322a78c7516e2:init",
+       "standing": "unreached",
+       "kind": "prerequisite"
+      },
+      {
+       "id": "probe:literal:2a03d9923cfe00ef4cbca863eeef8c1c5ae70bf98de90655afa322a78c7516e2:0",
+       "standing": "unreached",
+       "kind": "behavior"
+      },
+      {
+       "id": "probe:literal:2a03d9923cfe00ef4cbca863eeef8c1c5ae70bf98de90655afa322a78c7516e2:1",
+       "standing": "unreached",
+       "kind": "behavior"
+      },
+      {
+       "id": "probe:literal:2a03d9923cfe00ef4cbca863eeef8c1c5ae70bf98de90655afa322a78c7516e2:2",
+       "standing": "unreached",
+       "kind": "behavior"
+      },
+      {
+       "id": "probe:literal:f8cb8efe2257d0569ce99aead0ae573fcee0f638a73c6c0bf531637c77add0b9:init",
+       "standing": "unreached",
+       "kind": "prerequisite"
+      },
+      {
+       "id": "probe:literal:f8cb8efe2257d0569ce99aead0ae573fcee0f638a73c6c0bf531637c77add0b9:0",
+       "standing": "unreached",
+       "kind": "behavior"
+      },
+      {
+       "id": "probe:literal:f8cb8efe2257d0569ce99aead0ae573fcee0f638a73c6c0bf531637c77add0b9:1",
+       "standing": "unreached",
+       "kind": "behavior"
+      },
+      {
+       "id": "probe:literal:f8cb8efe2257d0569ce99aead0ae573fcee0f638a73c6c0bf531637c77add0b9:2",
+       "standing": "unreached",
+       "kind": "behavior"
+      },
+      {
+       "id": "probe:literal:f8cb8efe2257d0569ce99aead0ae573fcee0f638a73c6c0bf531637c77add0b9:3",
+       "standing": "unreached",
+       "kind": "behavior"
+      }
+     ],
+     "previous": null,
+     "public": {
+      "basis": "4766edcfb9181d1e19c7697d40c938a5c74943f250a7cb60747616c90d4dcb1e",
+      "behavior_basis": "ac46c2d5e96c09235e2f77be586daa72c22e6e04a6fb7b581ae941b90b71ea59",
+      "points": [
+       {
+        "key": "8c3d14596767771d3de43b8a90de383672790135a9cb43df05821994e28b700f",
+        "row": "history:0:init",
+        "standing": "passed"
+       },
+       {
+        "key": "93be7c8802412abae69f0ff76e7f0628ba58383c494ecc91398afd1c7b101508",
+        "row": "history:0:0",
+        "standing": "contradicted",
+        "outcome": {
+         "raises": "NotImplementedError"
+        },
+        "expected": {
+         "return": 5
+        }
+       },
+       {
+        "key": "2380c8845c56e00b6084fa4477a0be9d8de7bcec1104c6bf2772607be3b9e273",
+        "row": "history:0:1",
+        "standing": "contradicted",
+        "outcome": {
+         "raises": "NotImplementedError"
+        },
+        "expected": {
+         "return": null
+        }
+       },
+       {
+        "key": "dd4ee26c17e61b6f846fa3c903ccb4aa52ae8b1387cd7d71c12c42fa17733c3e",
+        "row": "history:0:2",
+        "standing": "contradicted",
+        "outcome": {
+         "raises": "NotImplementedError"
+        },
+        "expected": {
+         "return": 9
+        }
+       },
+       {
+        "key": "5fb8d809c7a65b2aa4c460db5831f212c9ccd589d18a3ec2ee7a1f14aeec17af",
+        "row": "history:0:3",
+        "standing": "contradicted",
+        "outcome": {
+         "raises": "NotImplementedError"
+        },
+        "expected": {
+         "return": 2
+        }
+       }
+      ]
+     },
+     "digest": "c0f48401c8dc82324668c588ce3cca655155860eda64083ea2fd51cea1898c39",
+     "behavioral_delta": {
+      "incumbent": null,
+      "candidate": "da39cba1f4d606c8af76c29397ca2e87c3662c16ebe91342786621cab076f9b6",
+      "rivals": {}
+     }
+    }
+   },
+   "telemetry": {
+    "done_reason": "stop"
+   },
+   "counters": {
+    "wire_attempts": 1,
+    "incomplete_replies": 0,
+    "completed_replies": 1
+   },
+   "candidate": "da97baed9c97d11da76209b4876f637da3d6ac886dc84b37c14ef62980d1c4d6",
+   "methods": [
+    "__init__",
+    "dial",
+    "read_card",
+    "shown",
+    "saved"
+   ],
+   "repeated": false,
+   "transition": {
+    "baseline": "da39cba1f4d606c8af76c29397ca2e87c3662c16ebe91342786621cab076f9b6",
+    "candidate": "da97baed9c97d11da76209b4876f637da3d6ac886dc84b37c14ef62980d1c4d6",
+    "basis": "ac46c2d5e96c09235e2f77be586daa72c22e6e04a6fb7b581ae941b90b71ea59",
+    "candidate_basis": "ac46c2d5e96c09235e2f77be586daa72c22e6e04a6fb7b581ae941b90b71ea59",
+    "baseline_observation": "3094e65d2cbb4dd501f2aad9b663ce6597fac691ffb619806e0e12cdf43fffd1",
+    "candidate_observation": "58653c752252056e4e9b88b10ca135a825db14e117aa146456b0ca3dfaa00940",
+    "scope": [
+     "__init__",
+     "dial",
+     "read_card",
+     "shown",
+     "saved"
+    ],
+    "gained": [
+     "history:0:0",
+     "history:0:1",
+     "history:0:2",
+     "history:0:3"
+    ],
+    "lost": [],
+    "changes": [
+     {
+      "id": "history:0:0",
+      "before": {
+       "id": "history:0:0",
+       "step": {
+        "method": "shown",
+        "args": [],
+        "kwargs": {},
+        "source": {
+         "line": 6,
+         "text": "shown() returns 5"
+        },
+        "expect": {
+         "return": 5
+        }
+       },
+       "prefix_length": 1,
+       "method_position": {
+        "qualname": "GaugeNotebook.shown",
+        "path": "/Users/rohanvinaik/tools/Uroboros/experiments/.sealed-contract-variation-20261130.60j2XoJF/measurements/6c693f00cb2c/interleave/prefix/k-20261130181334179596/raw/run/baseline/gauge.py",
+        "line": 11
+       },
+       "scalar_state": {
+        "before": {},
+        "after": {}
+       },
+       "observed": {
+        "raises": "NotImplementedError"
+       },
+       "status": "contradicted",
+       "receiver_change": {
+        "code": "receiver:compared",
+        "scope": "stored_attributes_builtin_values",
+        "comparison": "tagged_sha256",
+        "excluded": [
+         "identity_and_alias_topology",
+         "computed_and_external_state"
+        ],
+        "created": [],
+        "removed": [],
+        "changed": [],
+        "equal": [],
+        "unobserved": [],
+        "inventory_gaps": [],
+        "omitted_counts": {}
+       }
+      },
+      "after": {
+       "id": "history:0:0",
+       "step": {
+        "method": "shown",
+        "args": [],
+        "kwargs": {},
+        "source": {
+         "line": 6,
+         "text": "shown() returns 5"
+        },
+        "expect": {
+         "return": 5
+        }
+       },
+       "prefix_length": 1,
+       "method_position": {
+        "qualname": "GaugeNotebook.shown",
+        "path": "/Users/rohanvinaik/tools/Uroboros/experiments/.sealed-contract-variation-20261130.60j2XoJF/measurements/6c693f00cb2c/interleave/prefix/k-20261130181334179596/raw/run/attempt_01/candidate/gauge.py",
+        "line": 14
+       },
+       "scalar_state": {
+        "before": {
+         "_saved": "59060386d1223d50d850c927b06ba774654c50292e62408f5c941c07cbd858e6",
+         "_shown": "cc23f8ca010a0984cbe40e34ba1db896b7b0eeae81e3cef509e235deb493e963"
+        },
+        "after": {
+         "_saved": "59060386d1223d50d850c927b06ba774654c50292e62408f5c941c07cbd858e6",
+         "_shown": "cc23f8ca010a0984cbe40e34ba1db896b7b0eeae81e3cef509e235deb493e963"
+        }
+       },
+       "observed": {
+        "return": 5
+       },
+       "status": "passed",
+       "receiver_change": {
+        "code": "receiver:compared",
+        "scope": "stored_attributes_builtin_values",
+        "comparison": "tagged_sha256",
+        "excluded": [
+         "identity_and_alias_topology",
+         "computed_and_external_state"
+        ],
+        "created": [],
+        "removed": [],
+        "changed": [],
+        "equal": [
+         "_saved",
+         "_shown"
+        ],
+        "unobserved": [],
+        "inventory_gaps": [],
+        "omitted_counts": {}
+       }
+      }
+     },
+     {
+      "id": "history:0:1",
+      "before": {
+       "id": "history:0:1",
+       "step": {
+        "method": "dial",
+        "args": [
+         9
+        ],
+        "kwargs": {},
+        "source": {
+         "line": 7,
+         "text": "dial(9) returns None"
+        },
+        "expect": {
+         "return": null
+        }
+       },
+       "prefix_length": 2,
+       "method_position": {
+        "qualname": "GaugeNotebook.dial",
+        "path": "/Users/rohanvinaik/tools/Uroboros/experiments/.sealed-contract-variation-20261130.60j2XoJF/measurements/6c693f00cb2c/interleave/prefix/k-20261130181334179596/raw/run/baseline/gauge.py",
+        "line": 5
+       },
+       "scalar_state": {
+        "before": {},
+        "after": {}
+       },
+       "observed": {
+        "raises": "NotImplementedError"
+       },
+       "status": "contradicted",
+       "receiver_change": {
+        "code": "receiver:compared",
+        "scope": "stored_attributes_builtin_values",
+        "comparison": "tagged_sha256",
+        "excluded": [
+         "identity_and_alias_topology",
+         "computed_and_external_state"
+        ],
+        "created": [],
+        "removed": [],
+        "changed": [],
+        "equal": [],
+        "unobserved": [],
+        "inventory_gaps": [],
+        "omitted_counts": {}
+       }
+      },
+      "after": {
+       "id": "history:0:1",
+       "step": {
+        "method": "dial",
+        "args": [
+         9
+        ],
+        "kwargs": {},
+        "source": {
+         "line": 7,
+         "text": "dial(9) returns None"
+        },
+        "expect": {
+         "return": null
+        }
+       },
+       "prefix_length": 2,
+       "method_position": {
+        "qualname": "GaugeNotebook.dial",
+        "path": "/Users/rohanvinaik/tools/Uroboros/experiments/.sealed-contract-variation-20261130.60j2XoJF/measurements/6c693f00cb2c/interleave/prefix/k-20261130181334179596/raw/run/attempt_01/candidate/gauge.py",
+        "line": 7
+       },
+       "scalar_state": {
+        "before": {
+         "_saved": "59060386d1223d50d850c927b06ba774654c50292e62408f5c941c07cbd858e6",
+         "_shown": "cc23f8ca010a0984cbe40e34ba1db896b7b0eeae81e3cef509e235deb493e963"
+        },
+        "after": {
+         "_saved": "59060386d1223d50d850c927b06ba774654c50292e62408f5c941c07cbd858e6",
+         "_shown": "d22d60e4fe64e5f66b7b428842de9555256b14544febd02feee82423ceeebacb"
+        }
+       },
+       "observed": {
+        "return": null
+       },
+       "status": "passed",
+       "receiver_change": {
+        "code": "receiver:compared",
+        "scope": "stored_attributes_builtin_values",
+        "comparison": "tagged_sha256",
+        "excluded": [
+         "identity_and_alias_topology",
+         "computed_and_external_state"
+        ],
+        "created": [],
+        "removed": [],
+        "changed": [
+         "_shown"
+        ],
+        "equal": [
+         "_saved"
+        ],
+        "unobserved": [],
+        "inventory_gaps": [],
+        "omitted_counts": {}
+       }
+      }
+     },
+     {
+      "id": "history:0:2",
+      "before": {
+       "id": "history:0:2",
+       "step": {
+        "method": "shown",
+        "args": [],
+        "kwargs": {},
+        "source": {
+         "line": 8,
+         "text": "shown() returns 9"
+        },
+        "expect": {
+         "return": 9
+        }
+       },
+       "prefix_length": 3,
+       "method_position": {
+        "qualname": "GaugeNotebook.shown",
+        "path": "/Users/rohanvinaik/tools/Uroboros/experiments/.sealed-contract-variation-20261130.60j2XoJF/measurements/6c693f00cb2c/interleave/prefix/k-20261130181334179596/raw/run/baseline/gauge.py",
+        "line": 11
+       },
+       "scalar_state": {
+        "before": {},
+        "after": {}
+       },
+       "observed": {
+        "raises": "NotImplementedError"
+       },
+       "status": "contradicted",
+       "receiver_change": {
+        "code": "receiver:compared",
+        "scope": "stored_attributes_builtin_values",
+        "comparison": "tagged_sha256",
+        "excluded": [
+         "identity_and_alias_topology",
+         "computed_and_external_state"
+        ],
+        "created": [],
+        "removed": [],
+        "changed": [],
+        "equal": [],
+        "unobserved": [],
+        "inventory_gaps": [],
+        "omitted_counts": {}
+       }
+      },
+      "after": {
+       "id": "history:0:2",
+       "step": {
+        "method": "shown",
+        "args": [],
+        "kwargs": {},
+        "source": {
+         "line": 8,
+         "text": "shown() returns 9"
+        },
+        "expect": {
+         "return": 9
+        }
+       },
+       "prefix_length": 3,
+       "method_position": {
+        "qualname": "GaugeNotebook.shown",
+        "path": "/Users/rohanvinaik/tools/Uroboros/experiments/.sealed-contract-variation-20261130.60j2XoJF/measurements/6c693f00cb2c/interleave/prefix/k-20261130181334179596/raw/run/attempt_01/candidate/gauge.py",
+        "line": 14
+       },
+       "scalar_state": {
+        "before": {
+         "_saved": "59060386d1223d50d850c927b06ba774654c50292e62408f5c941c07cbd858e6",
+         "_shown": "d22d60e4fe64e5f66b7b428842de9555256b14544febd02feee82423ceeebacb"
+        },
+        "after": {
+         "_saved": "59060386d1223d50d850c927b06ba774654c50292e62408f5c941c07cbd858e6",
+         "_shown": "d22d60e4fe64e5f66b7b428842de9555256b14544febd02feee82423ceeebacb"
+        }
+       },
+       "observed": {
+        "return": 9
+       },
+       "status": "passed",
+       "receiver_change": {
+        "code": "receiver:compared",
+        "scope": "stored_attributes_builtin_values",
+        "comparison": "tagged_sha256",
+        "excluded": [
+         "identity_and_alias_topology",
+         "computed_and_external_state"
+        ],
+        "created": [],
+        "removed": [],
+        "changed": [],
+        "equal": [
+         "_saved",
+         "_shown"
+        ],
+        "unobserved": [],
+        "inventory_gaps": [],
+        "omitted_counts": {}
+       }
+      }
+     },
+     {
+      "id": "history:0:3",
+      "before": {
+       "id": "history:0:3",
+       "step": {
+        "method": "saved",
+        "args": [],
+        "kwargs": {},
+        "source": {
+         "line": 9,
+         "text": "saved() returns 2"
+        },
+        "expect": {
+         "return": 2
+        }
+       },
+       "prefix_length": 4,
+       "method_position": {
+        "qualname": "GaugeNotebook.saved",
+        "path": "/Users/rohanvinaik/tools/Uroboros/experiments/.sealed-contract-variation-20261130.60j2XoJF/measurements/6c693f00cb2c/interleave/prefix/k-20261130181334179596/raw/run/baseline/gauge.py",
+        "line": 14
+       },
+       "scalar_state": {
+        "before": {},
+        "after": {}
+       },
+       "observed": {
+        "raises": "NotImplementedError"
+       },
+       "status": "contradicted",
+       "receiver_change": {
+        "code": "receiver:compared",
+        "scope": "stored_attributes_builtin_values",
+        "comparison": "tagged_sha256",
+        "excluded": [
+         "identity_and_alias_topology",
+         "computed_and_external_state"
+        ],
+        "created": [],
+        "removed": [],
+        "changed": [],
+        "equal": [],
+        "unobserved": [],
+        "inventory_gaps": [],
+        "omitted_counts": {}
+       }
+      },
+      "after": {
+       "id": "history:0:3",
+       "step": {
+        "method": "saved",
+        "args": [],
+        "kwargs": {},
+        "source": {
+         "line": 9,
+         "text": "saved() returns 2"
+        },
+        "expect": {
+         "return": 2
+        }
+       },
+       "prefix_length": 4,
+       "method_position": {
+        "qualname": "GaugeNotebook.saved",
+        "path": "/Users/rohanvinaik/tools/Uroboros/experiments/.sealed-contract-variation-20261130.60j2XoJF/measurements/6c693f00cb2c/interleave/prefix/k-20261130181334179596/raw/run/attempt_01/candidate/gauge.py",
+        "line": 17
+       },
+       "scalar_state": {
+        "before": {
+         "_saved": "59060386d1223d50d850c927b06ba774654c50292e62408f5c941c07cbd858e6",
+         "_shown": "d22d60e4fe64e5f66b7b428842de9555256b14544febd02feee82423ceeebacb"
+        },
+        "after": {
+         "_saved": "59060386d1223d50d850c927b06ba774654c50292e62408f5c941c07cbd858e6",
+         "_shown": "d22d60e4fe64e5f66b7b428842de9555256b14544febd02feee82423ceeebacb"
+        }
+       },
+       "observed": {
+        "return": 2
+       },
+       "status": "passed",
+       "receiver_change": {
+        "code": "receiver:compared",
+        "scope": "stored_attributes_builtin_values",
+        "comparison": "tagged_sha256",
+        "excluded": [
+         "identity_and_alias_topology",
+         "computed_and_external_state"
+        ],
+        "created": [],
+        "removed": [],
+        "changed": [],
+        "equal": [
+         "_saved",
+         "_shown"
+        ],
+        "unobserved": [],
+        "inventory_gaps": [],
+        "omitted_counts": {}
+       }
+      }
+     }
+    ],
+    "unavailable": [],
+    "test_inventory": {
+     "before": [],
+     "after": []
+    },
+    "code": "interface:probe_gain",
+    "next_action": "check_preservation"
+   },
+   "receiver_progress": {
+    "policy": "receiver_selection_progress/1",
+    "baseline": "da39cba1f4d606c8af76c29397ca2e87c3662c16ebe91342786621cab076f9b6",
+    "candidate": "da97baed9c97d11da76209b4876f637da3d6ac886dc84b37c14ef62980d1c4d6",
+    "behavior_basis": "ac46c2d5e96c09235e2f77be586daa72c22e6e04a6fb7b581ae941b90b71ea59",
+    "baseline_observation": "3094e65d2cbb4dd501f2aad9b663ce6597fac691ffb619806e0e12cdf43fffd1",
+    "candidate_observation": "58653c752252056e4e9b88b10ca135a825db14e117aa146456b0ca3dfaa00940",
+    "code": "receiver_progress:checked",
+    "progress": true,
+    "preserved": true,
+    "completed_prefix_losses": [],
+    "runnable_boundary_losses": [],
+    "standalone_test_losses": [],
+    "completed_prefix_gains": [
+     "history:0:0",
+     "history:0:1",
+     "history:0:2",
+     "history:0:3"
+    ],
+    "constructor_progress": [],
+    "standalone_test_gains": [],
+    "raw_gains_outside_complete_prefixes": []
+   },
+   "semantic_decision": {
+    "code": "semantic_epoch:ready",
+    "action": "inspect_observation",
+    "epoch": {
+     "basis": "4766edcfb9181d1e19c7697d40c938a5c74943f250a7cb60747616c90d4dcb1e",
+     "incumbent": {
+      "source": "da97baed9c97d11da76209b4876f637da3d6ac886dc84b37c14ef62980d1c4d6",
+      "observer": "02f864129df7bc227af13d63ab0555515d2c4b66dcdab21e9460509121d7678c",
+      "rows": [
+       {
+        "id": "history:0:init",
+        "standing": "passed",
+        "kind": "prerequisite"
+       },
+       {
+        "id": "history:0:0",
+        "standing": "passed",
+        "kind": "behavior"
+       },
+       {
+        "id": "history:0:1",
+        "standing": "passed",
+        "kind": "behavior"
+       },
+       {
+        "id": "history:0:2",
+        "standing": "passed",
+        "kind": "behavior"
+       },
+       {
+        "id": "history:0:3",
+        "standing": "passed",
+        "kind": "behavior"
+       },
+       {
+        "id": "probe:literal:5dc631ed942afdd91220c9d80750f1b0528f92bd6a30fa60b104ea8eb16f7696:init",
+        "standing": "unreached",
+        "kind": "prerequisite"
+       },
+       {
+        "id": "probe:literal:5dc631ed942afdd91220c9d80750f1b0528f92bd6a30fa60b104ea8eb16f7696:0",
+        "standing": "unreached",
+        "kind": "behavior"
+       },
+       {
+        "id": "probe:literal:f86db8e782dceffcfe3ea36c5efdf14c8f1969d963128b8c144ac53c6c8585eb:init",
+        "standing": "unreached",
+        "kind": "prerequisite"
+       },
+       {
+        "id": "probe:literal:f86db8e782dceffcfe3ea36c5efdf14c8f1969d963128b8c144ac53c6c8585eb:0",
+        "standing": "unreached",
+        "kind": "behavior"
+       },
+       {
+        "id": "probe:literal:f86db8e782dceffcfe3ea36c5efdf14c8f1969d963128b8c144ac53c6c8585eb:1",
+        "standing": "unreached",
+        "kind": "behavior"
+       },
+       {
+        "id": "probe:literal:2a03d9923cfe00ef4cbca863eeef8c1c5ae70bf98de90655afa322a78c7516e2:init",
+        "standing": "unreached",
+        "kind": "prerequisite"
+       },
+       {
+        "id": "probe:literal:2a03d9923cfe00ef4cbca863eeef8c1c5ae70bf98de90655afa322a78c7516e2:0",
+        "standing": "unreached",
+        "kind": "behavior"
+       },
+       {
+        "id": "probe:literal:2a03d9923cfe00ef4cbca863eeef8c1c5ae70bf98de90655afa322a78c7516e2:1",
+        "standing": "unreached",
+        "kind": "behavior"
+       },
+       {
+        "id": "probe:literal:2a03d9923cfe00ef4cbca863eeef8c1c5ae70bf98de90655afa322a78c7516e2:2",
+        "standing": "unreached",
+        "kind": "behavior"
+       },
+       {
+        "id": "probe:literal:f8cb8efe2257d0569ce99aead0ae573fcee0f638a73c6c0bf531637c77add0b9:init",
+        "standing": "unreached",
+        "kind": "prerequisite"
+       },
+       {
+        "id": "probe:literal:f8cb8efe2257d0569ce99aead0ae573fcee0f638a73c6c0bf531637c77add0b9:0",
+        "standing": "unreached",
+        "kind": "behavior"
+       },
+       {
+        "id": "probe:literal:f8cb8efe2257d0569ce99aead0ae573fcee0f638a73c6c0bf531637c77add0b9:1",
+        "standing": "unreached",
+        "kind": "behavior"
+       },
+       {
+        "id": "probe:literal:f8cb8efe2257d0569ce99aead0ae573fcee0f638a73c6c0bf531637c77add0b9:2",
+        "standing": "unreached",
+        "kind": "behavior"
+       },
+       {
+        "id": "probe:literal:f8cb8efe2257d0569ce99aead0ae573fcee0f638a73c6c0bf531637c77add0b9:3",
+        "standing": "unreached",
+        "kind": "behavior"
+       }
+      ],
+      "public": {
+       "basis": "4766edcfb9181d1e19c7697d40c938a5c74943f250a7cb60747616c90d4dcb1e",
+       "behavior_basis": "ac46c2d5e96c09235e2f77be586daa72c22e6e04a6fb7b581ae941b90b71ea59",
+       "points": [
+        {
+         "key": "8c3d14596767771d3de43b8a90de383672790135a9cb43df05821994e28b700f",
+         "row": "history:0:init",
+         "standing": "passed"
+        },
+        {
+         "key": "93be7c8802412abae69f0ff76e7f0628ba58383c494ecc91398afd1c7b101508",
+         "row": "history:0:0",
+         "standing": "passed",
+         "outcome": {
+          "return": 5
+         },
+         "expected": {
+          "return": 5
+         }
+        },
+        {
+         "key": "2380c8845c56e00b6084fa4477a0be9d8de7bcec1104c6bf2772607be3b9e273",
+         "row": "history:0:1",
+         "standing": "passed",
+         "outcome": {
+          "return": null
+         },
+         "expected": {
+          "return": null
+         }
+        },
+        {
+         "key": "dd4ee26c17e61b6f846fa3c903ccb4aa52ae8b1387cd7d71c12c42fa17733c3e",
+         "row": "history:0:2",
+         "standing": "passed",
+         "outcome": {
+          "return": 9
+         },
+         "expected": {
+          "return": 9
+         }
+        },
+        {
+         "key": "5fb8d809c7a65b2aa4c460db5831f212c9ccd589d18a3ec2ee7a1f14aeec17af",
+         "row": "history:0:3",
+         "standing": "passed",
+         "outcome": {
+          "return": 2
+         },
+         "expected": {
+          "return": 2
+         }
+        }
+       ]
+      }
+     },
+     "asked": [],
+     "history": [
+      {
+       "gained": [],
+       "lost": [],
+       "blocked": [
+        "probe:literal:5dc631ed942afdd91220c9d80750f1b0528f92bd6a30fa60b104ea8eb16f7696:init",
+        "probe:literal:5dc631ed942afdd91220c9d80750f1b0528f92bd6a30fa60b104ea8eb16f7696:0",
+        "probe:literal:f86db8e782dceffcfe3ea36c5efdf14c8f1969d963128b8c144ac53c6c8585eb:init",
+        "probe:literal:f86db8e782dceffcfe3ea36c5efdf14c8f1969d963128b8c144ac53c6c8585eb:0",
+        "probe:literal:f86db8e782dceffcfe3ea36c5efdf14c8f1969d963128b8c144ac53c6c8585eb:1",
+        "probe:literal:2a03d9923cfe00ef4cbca863eeef8c1c5ae70bf98de90655afa322a78c7516e2:init",
+        "probe:literal:2a03d9923cfe00ef4cbca863eeef8c1c5ae70bf98de90655afa322a78c7516e2:0",
+        "probe:literal:2a03d9923cfe00ef4cbca863eeef8c1c5ae70bf98de90655afa322a78c7516e2:1",
+        "probe:literal:2a03d9923cfe00ef4cbca863eeef8c1c5ae70bf98de90655afa322a78c7516e2:2",
+        "probe:literal:f8cb8efe2257d0569ce99aead0ae573fcee0f638a73c6c0bf531637c77add0b9:init",
+        "probe:literal:f8cb8efe2257d0569ce99aead0ae573fcee0f638a73c6c0bf531637c77add0b9:0",
+        "probe:literal:f8cb8efe2257d0569ce99aead0ae573fcee0f638a73c6c0bf531637c77add0b9:1",
+        "probe:literal:f8cb8efe2257d0569ce99aead0ae573fcee0f638a73c6c0bf531637c77add0b9:2",
+        "probe:literal:f8cb8efe2257d0569ce99aead0ae573fcee0f638a73c6c0bf531637c77add0b9:3"
+       ],
+       "unavailable": [],
+       "newly_reachable": [],
+       "newly_measured": [],
+       "protected": [],
+       "unverified_protected": [],
+       "changes": [],
+       "action": "repair",
+       "reason": "contradicted_behavior",
+       "obligations": [
+        "history:0:0",
+        "history:0:1",
+        "history:0:2",
+        "history:0:3"
+       ],
+       "basis": "4766edcfb9181d1e19c7697d40c938a5c74943f250a7cb60747616c90d4dcb1e",
+       "scope": [
+        "history:0:init",
+        "history:0:0",
+        "history:0:1",
+        "history:0:2",
+        "history:0:3",
+        "probe:literal:5dc631ed942afdd91220c9d80750f1b0528f92bd6a30fa60b104ea8eb16f7696:init",
+        "probe:literal:5dc631ed942afdd91220c9d80750f1b0528f92bd6a30fa60b104ea8eb16f7696:0",
+        "probe:literal:f86db8e782dceffcfe3ea36c5efdf14c8f1969d963128b8c144ac53c6c8585eb:init",
+        "probe:literal:f86db8e782dceffcfe3ea36c5efdf14c8f1969d963128b8c144ac53c6c8585eb:0",
+        "probe:literal:f86db8e782dceffcfe3ea36c5efdf14c8f1969d963128b8c144ac53c6c8585eb:1",
+        "probe:literal:2a03d9923cfe00ef4cbca863eeef8c1c5ae70bf98de90655afa322a78c7516e2:init",
+        "probe:literal:2a03d9923cfe00ef4cbca863eeef8c1c5ae70bf98de90655afa322a78c7516e2:0",
+        "probe:literal:2a03d9923cfe00ef4cbca863eeef8c1c5ae70bf98de90655afa322a78c7516e2:1",
+        "probe:literal:2a03d9923cfe00ef4cbca863eeef8c1c5ae70bf98de90655afa322a78c7516e2:2",
+        "probe:literal:f8cb8efe2257d0569ce99aead0ae573fcee0f638a73c6c0bf531637c77add0b9:init",
+        "probe:literal:f8cb8efe2257d0569ce99aead0ae573fcee0f638a73c6c0bf531637c77add0b9:0",
+        "probe:literal:f8cb8efe2257d0569ce99aead0ae573fcee0f638a73c6c0bf531637c77add0b9:1",
+        "probe:literal:f8cb8efe2257d0569ce99aead0ae573fcee0f638a73c6c0bf531637c77add0b9:2",
+        "probe:literal:f8cb8efe2257d0569ce99aead0ae573fcee0f638a73c6c0bf531637c77add0b9:3"
+       ],
+       "source": "da39cba1f4d606c8af76c29397ca2e87c3662c16ebe91342786621cab076f9b6",
+       "observer": "02f864129df7bc227af13d63ab0555515d2c4b66dcdab21e9460509121d7678c",
+       "incumbent": null,
+       "candidate": "da39cba1f4d606c8af76c29397ca2e87c3662c16ebe91342786621cab076f9b6",
+       "adopted": "da39cba1f4d606c8af76c29397ca2e87c3662c16ebe91342786621cab076f9b6",
+       "incumbent_observation": null,
+       "candidate_observation": "a937e3c32429bb26975f9de6b845c4bb37767baa2efd1e9a48c018e2ad8118b4",
+       "adopted_observation": "a937e3c32429bb26975f9de6b845c4bb37767baa2efd1e9a48c018e2ad8118b4",
+       "rows": [
+        {
+         "id": "history:0:init",
+         "standing": "passed",
+         "kind": "prerequisite"
+        },
+        {
+         "id": "history:0:0",
+         "standing": "contradicted",
+         "kind": "behavior",
+         "witness": {
+          "obligation": {
+           "method": "shown",
+           "args": [],
+           "kwargs": {},
+           "source": {
+            "line": 6,
+            "text": "shown() returns 5"
+           },
+           "expect": {
+            "return": 5
+           }
+          },
+          "observation": {
+           "id": "history:0:0",
+           "step": {
+            "method": "shown",
+            "args": [],
+            "kwargs": {},
+            "source": {
+             "line": 6,
+             "text": "shown() returns 5"
+            },
+            "expect": {
+             "return": 5
+            }
+           },
+           "prefix_length": 1,
+           "method_position": {
+            "qualname": "GaugeNotebook.shown",
+            "path": "/Users/rohanvinaik/tools/Uroboros/experiments/.sealed-contract-variation-20261130.60j2XoJF/measurements/6c693f00cb2c/interleave/prefix/k-20261130181334179596/raw/run/baseline/gauge.py",
+            "line": 11
+           },
+           "scalar_state": {
+            "before": {},
+            "after": {}
+           },
+           "observed": {
+            "raises": "NotImplementedError"
+           },
+           "status": "contradicted",
+           "receiver_change": {
+            "code": "receiver:compared",
+            "scope": "stored_attributes_builtin_values",
+            "comparison": "tagged_sha256",
+            "excluded": [
+             "identity_and_alias_topology",
+             "computed_and_external_state"
+            ],
+            "created": [],
+            "removed": [],
+            "changed": [],
+            "equal": [],
+            "unobserved": [],
+            "inventory_gaps": [],
+            "omitted_counts": {}
+           }
+          },
+          "behavior_basis": "ac46c2d5e96c09235e2f77be586daa72c22e6e04a6fb7b581ae941b90b71ea59"
+         }
+        },
+        {
+         "id": "history:0:1",
+         "standing": "contradicted",
+         "kind": "behavior",
+         "witness": {
+          "obligation": {
+           "method": "dial",
+           "args": [
+            9
+           ],
+           "kwargs": {},
+           "source": {
+            "line": 7,
+            "text": "dial(9) returns None"
+           },
+           "expect": {
+            "return": null
+           }
+          },
+          "observation": {
+           "id": "history:0:1",
+           "step": {
+            "method": "dial",
+            "args": [
+             9
+            ],
+            "kwargs": {},
+            "source": {
+             "line": 7,
+             "text": "dial(9) returns None"
+            },
+            "expect": {
+             "return": null
+            }
+           },
+           "prefix_length": 2,
+           "method_position": {
+            "qualname": "GaugeNotebook.dial",
+            "path": "/Users/rohanvinaik/tools/Uroboros/experiments/.sealed-contract-variation-20261130.60j2XoJF/measurements/6c693f00cb2c/interleave/prefix/k-20261130181334179596/raw/run/baseline/gauge.py",
+            "line": 5
+           },
+           "scalar_state": {
+            "before": {},
+            "after": {}
+           },
+           "observed": {
+            "raises": "NotImplementedError"
+           },
+           "status": "contradicted",
+           "receiver_change": {
+            "code": "receiver:compared",
+            "scope": "stored_attributes_builtin_values",
+            "comparison": "tagged_sha256",
+            "excluded": [
+             "identity_and_alias_topology",
+             "computed_and_external_state"
+            ],
+            "created": [],
+            "removed": [],
+            "changed": [],
+            "equal": [],
+            "unobserved": [],
+            "inventory_gaps": [],
+            "omitted_counts": {}
+           }
+          },
+          "behavior_basis": "ac46c2d5e96c09235e2f77be586daa72c22e6e04a6fb7b581ae941b90b71ea59"
+         }
+        },
+        {
+         "id": "history:0:2",
+         "standing": "contradicted",
+         "kind": "behavior",
+         "witness": {
+          "obligation": {
+           "method": "shown",
+           "args": [],
+           "kwargs": {},
+           "source": {
+            "line": 8,
+            "text": "shown() returns 9"
+           },
+           "expect": {
+            "return": 9
+           }
+          },
+          "observation": {
+           "id": "history:0:2",
+           "step": {
+            "method": "shown",
+            "args": [],
+            "kwargs": {},
+            "source": {
+             "line": 8,
+             "text": "shown() returns 9"
+            },
+            "expect": {
+             "return": 9
+            }
+           },
+           "prefix_length": 3,
+           "method_position": {
+            "qualname": "GaugeNotebook.shown",
+            "path": "/Users/rohanvinaik/tools/Uroboros/experiments/.sealed-contract-variation-20261130.60j2XoJF/measurements/6c693f00cb2c/interleave/prefix/k-20261130181334179596/raw/run/baseline/gauge.py",
+            "line": 11
+           },
+           "scalar_state": {
+            "before": {},
+            "after": {}
+           },
+           "observed": {
+            "raises": "NotImplementedError"
+           },
+           "status": "contradicted",
+           "receiver_change": {
+            "code": "receiver:compared",
+            "scope": "stored_attributes_builtin_values",
+            "comparison": "tagged_sha256",
+            "excluded": [
+             "identity_and_alias_topology",
+             "computed_and_external_state"
+            ],
+            "created": [],
+            "removed": [],
+            "changed": [],
+            "equal": [],
+            "unobserved": [],
+            "inventory_gaps": [],
+            "omitted_counts": {}
+           }
+          },
+          "behavior_basis": "ac46c2d5e96c09235e2f77be586daa72c22e6e04a6fb7b581ae941b90b71ea59"
+         }
+        },
+        {
+         "id": "history:0:3",
+         "standing": "contradicted",
+         "kind": "behavior",
+         "witness": {
+          "obligation": {
+           "method": "saved",
+           "args": [],
+           "kwargs": {},
+           "source": {
+            "line": 9,
+            "text": "saved() returns 2"
+           },
+           "expect": {
+            "return": 2
+           }
+          },
+          "observation": {
+           "id": "history:0:3",
+           "step": {
+            "method": "saved",
+            "args": [],
+            "kwargs": {},
+            "source": {
+             "line": 9,
+             "text": "saved() returns 2"
+            },
+            "expect": {
+             "return": 2
+            }
+           },
+           "prefix_length": 4,
+           "method_position": {
+            "qualname": "GaugeNotebook.saved",
+            "path": "/Users/rohanvinaik/tools/Uroboros/experiments/.sealed-contract-variation-20261130.60j2XoJF/measurements/6c693f00cb2c/interleave/prefix/k-20261130181334179596/raw/run/baseline/gauge.py",
+            "line": 14
+           },
+           "scalar_state": {
+            "before": {},
+            "after": {}
+           },
+           "observed": {
+            "raises": "NotImplementedError"
+           },
+           "status": "contradicted",
+           "receiver_change": {
+            "code": "receiver:compared",
+            "scope": "stored_attributes_builtin_values",
+            "comparison": "tagged_sha256",
+            "excluded": [
+             "identity_and_alias_topology",
+             "computed_and_external_state"
+            ],
+            "created": [],
+            "removed": [],
+            "changed": [],
+            "equal": [],
+            "unobserved": [],
+            "inventory_gaps": [],
+            "omitted_counts": {}
+           }
+          },
+          "behavior_basis": "ac46c2d5e96c09235e2f77be586daa72c22e6e04a6fb7b581ae941b90b71ea59"
+         }
+        },
+        {
+         "id": "probe:literal:5dc631ed942afdd91220c9d80750f1b0528f92bd6a30fa60b104ea8eb16f7696:init",
+         "standing": "unreached",
+         "kind": "prerequisite"
+        },
+        {
+         "id": "probe:literal:5dc631ed942afdd91220c9d80750f1b0528f92bd6a30fa60b104ea8eb16f7696:0",
+         "standing": "unreached",
+         "kind": "behavior"
+        },
+        {
+         "id": "probe:literal:f86db8e782dceffcfe3ea36c5efdf14c8f1969d963128b8c144ac53c6c8585eb:init",
+         "standing": "unreached",
+         "kind": "prerequisite"
+        },
+        {
+         "id": "probe:literal:f86db8e782dceffcfe3ea36c5efdf14c8f1969d963128b8c144ac53c6c8585eb:0",
+         "standing": "unreached",
+         "kind": "behavior"
+        },
+        {
+         "id": "probe:literal:f86db8e782dceffcfe3ea36c5efdf14c8f1969d963128b8c144ac53c6c8585eb:1",
+         "standing": "unreached",
+         "kind": "behavior"
+        },
+        {
+         "id": "probe:literal:2a03d9923cfe00ef4cbca863eeef8c1c5ae70bf98de90655afa322a78c7516e2:init",
+         "standing": "unreached",
+         "kind": "prerequisite"
+        },
+        {
+         "id": "probe:literal:2a03d9923cfe00ef4cbca863eeef8c1c5ae70bf98de90655afa322a78c7516e2:0",
+         "standing": "unreached",
+         "kind": "behavior"
+        },
+        {
+         "id": "probe:literal:2a03d9923cfe00ef4cbca863eeef8c1c5ae70bf98de90655afa322a78c7516e2:1",
+         "standing": "unreached",
+         "kind": "behavior"
+        },
+        {
+         "id": "probe:literal:2a03d9923cfe00ef4cbca863eeef8c1c5ae70bf98de90655afa322a78c7516e2:2",
+         "standing": "unreached",
+         "kind": "behavior"
+        },
+        {
+         "id": "probe:literal:f8cb8efe2257d0569ce99aead0ae573fcee0f638a73c6c0bf531637c77add0b9:init",
+         "standing": "unreached",
+         "kind": "prerequisite"
+        },
+        {
+         "id": "probe:literal:f8cb8efe2257d0569ce99aead0ae573fcee0f638a73c6c0bf531637c77add0b9:0",
+         "standing": "unreached",
+         "kind": "behavior"
+        },
+        {
+         "id": "probe:literal:f8cb8efe2257d0569ce99aead0ae573fcee0f638a73c6c0bf531637c77add0b9:1",
+         "standing": "unreached",
+         "kind": "behavior"
+        },
+        {
+         "id": "probe:literal:f8cb8efe2257d0569ce99aead0ae573fcee0f638a73c6c0bf531637c77add0b9:2",
+         "standing": "unreached",
+         "kind": "behavior"
+        },
+        {
+         "id": "probe:literal:f8cb8efe2257d0569ce99aead0ae573fcee0f638a73c6c0bf531637c77add0b9:3",
+         "standing": "unreached",
+         "kind": "behavior"
+        }
+       ],
+       "previous": null,
+       "public": {
+        "basis": "4766edcfb9181d1e19c7697d40c938a5c74943f250a7cb60747616c90d4dcb1e",
+        "behavior_basis": "ac46c2d5e96c09235e2f77be586daa72c22e6e04a6fb7b581ae941b90b71ea59",
+        "points": [
+         {
+          "key": "8c3d14596767771d3de43b8a90de383672790135a9cb43df05821994e28b700f",
+          "row": "history:0:init",
+          "standing": "passed"
+         },
+         {
+          "key": "93be7c8802412abae69f0ff76e7f0628ba58383c494ecc91398afd1c7b101508",
+          "row": "history:0:0",
+          "standing": "contradicted",
+          "outcome": {
+           "raises": "NotImplementedError"
+          },
+          "expected": {
+           "return": 5
+          }
+         },
+         {
+          "key": "2380c8845c56e00b6084fa4477a0be9d8de7bcec1104c6bf2772607be3b9e273",
+          "row": "history:0:1",
+          "standing": "contradicted",
+          "outcome": {
+           "raises": "NotImplementedError"
+          },
+          "expected": {
+           "return": null
+          }
+         },
+         {
+          "key": "dd4ee26c17e61b6f846fa3c903ccb4aa52ae8b1387cd7d71c12c42fa17733c3e",
+          "row": "history:0:2",
+          "standing": "contradicted",
+          "outcome": {
+           "raises": "NotImplementedError"
+          },
+          "expected": {
+           "return": 9
+          }
+         },
+         {
+          "key": "5fb8d809c7a65b2aa4c460db5831f212c9ccd589d18a3ec2ee7a1f14aeec17af",
+          "row": "history:0:3",
+          "standing": "contradicted",
+          "outcome": {
+           "raises": "NotImplementedError"
+          },
+          "expected": {
+           "return": 2
+          }
+         }
+        ]
+       },
+       "digest": "c0f48401c8dc82324668c588ce3cca655155860eda64083ea2fd51cea1898c39"
+      },
+      {
+       "gained": [
+        "history:0:0",
+        "history:0:1",
+        "history:0:2",
+        "history:0:3"
+       ],
+       "lost": [],
+       "blocked": [
+        "probe:literal:5dc631ed942afdd91220c9d80750f1b0528f92bd6a30fa60b104ea8eb16f7696:init",
+        "probe:literal:5dc631ed942afdd91220c9d80750f1b0528f92bd6a30fa60b104ea8eb16f7696:0",
+        "probe:literal:f86db8e782dceffcfe3ea36c5efdf14c8f1969d963128b8c144ac53c6c8585eb:init",
+        "probe:literal:f86db8e782dceffcfe3ea36c5efdf14c8f1969d963128b8c144ac53c6c8585eb:0",
+        "probe:literal:f86db8e782dceffcfe3ea36c5efdf14c8f1969d963128b8c144ac53c6c8585eb:1",
+        "probe:literal:2a03d9923cfe00ef4cbca863eeef8c1c5ae70bf98de90655afa322a78c7516e2:init",
+        "probe:literal:2a03d9923cfe00ef4cbca863eeef8c1c5ae70bf98de90655afa322a78c7516e2:0",
+        "probe:literal:2a03d9923cfe00ef4cbca863eeef8c1c5ae70bf98de90655afa322a78c7516e2:1",
+        "probe:literal:2a03d9923cfe00ef4cbca863eeef8c1c5ae70bf98de90655afa322a78c7516e2:2",
+        "probe:literal:f8cb8efe2257d0569ce99aead0ae573fcee0f638a73c6c0bf531637c77add0b9:init",
+        "probe:literal:f8cb8efe2257d0569ce99aead0ae573fcee0f638a73c6c0bf531637c77add0b9:0",
+        "probe:literal:f8cb8efe2257d0569ce99aead0ae573fcee0f638a73c6c0bf531637c77add0b9:1",
+        "probe:literal:f8cb8efe2257d0569ce99aead0ae573fcee0f638a73c6c0bf531637c77add0b9:2",
+        "probe:literal:f8cb8efe2257d0569ce99aead0ae573fcee0f638a73c6c0bf531637c77add0b9:3"
+       ],
+       "unavailable": [],
+       "newly_reachable": [],
+       "newly_measured": [],
+       "protected": [
+        "history:0:init"
+       ],
+       "unverified_protected": [],
+       "changes": [
+        {
+         "id": "history:0:0",
+         "before": {
+          "id": "history:0:0",
+          "standing": "contradicted",
+          "kind": "behavior",
+          "witness": {
+           "obligation": {
+            "method": "shown",
+            "args": [],
+            "kwargs": {},
+            "source": {
+             "line": 6,
+             "text": "shown() returns 5"
+            },
+            "expect": {
+             "return": 5
+            }
+           },
+           "observation": {
+            "id": "history:0:0",
+            "step": {
+             "method": "shown",
+             "args": [],
+             "kwargs": {},
+             "source": {
+              "line": 6,
+              "text": "shown() returns 5"
+             },
+             "expect": {
+              "return": 5
+             }
+            },
+            "prefix_length": 1,
+            "method_position": {
+             "qualname": "GaugeNotebook.shown",
+             "path": "/Users/rohanvinaik/tools/Uroboros/experiments/.sealed-contract-variation-20261130.60j2XoJF/measurements/6c693f00cb2c/interleave/prefix/k-20261130181334179596/raw/run/baseline/gauge.py",
+             "line": 11
+            },
+            "scalar_state": {
+             "before": {},
+             "after": {}
+            },
+            "observed": {
+             "raises": "NotImplementedError"
+            },
+            "status": "contradicted",
+            "receiver_change": {
+             "code": "receiver:compared",
+             "scope": "stored_attributes_builtin_values",
+             "comparison": "tagged_sha256",
+             "excluded": [
+              "identity_and_alias_topology",
+              "computed_and_external_state"
+             ],
+             "created": [],
+             "removed": [],
+             "changed": [],
+             "equal": [],
+             "unobserved": [],
+             "inventory_gaps": [],
+             "omitted_counts": {}
+            }
+           },
+           "behavior_basis": "ac46c2d5e96c09235e2f77be586daa72c22e6e04a6fb7b581ae941b90b71ea59"
+          }
+         },
+         "after": {
+          "id": "history:0:0",
+          "standing": "passed",
+          "kind": "behavior"
+         }
+        },
+        {
+         "id": "history:0:1",
+         "before": {
+          "id": "history:0:1",
+          "standing": "contradicted",
+          "kind": "behavior",
+          "witness": {
+           "obligation": {
+            "method": "dial",
+            "args": [
+             9
+            ],
+            "kwargs": {},
+            "source": {
+             "line": 7,
+             "text": "dial(9) returns None"
+            },
+            "expect": {
+             "return": null
+            }
+           },
+           "observation": {
+            "id": "history:0:1",
+            "step": {
+             "method": "dial",
+             "args": [
+              9
+             ],
+             "kwargs": {},
+             "source": {
+              "line": 7,
+              "text": "dial(9) returns None"
+             },
+             "expect": {
+              "return": null
+             }
+            },
+            "prefix_length": 2,
+            "method_position": {
+             "qualname": "GaugeNotebook.dial",
+             "path": "/Users/rohanvinaik/tools/Uroboros/experiments/.sealed-contract-variation-20261130.60j2XoJF/measurements/6c693f00cb2c/interleave/prefix/k-20261130181334179596/raw/run/baseline/gauge.py",
+             "line": 5
+            },
+            "scalar_state": {
+             "before": {},
+             "after": {}
+            },
+            "observed": {
+             "raises": "NotImplementedError"
+            },
+            "status": "contradicted",
+            "receiver_change": {
+             "code": "receiver:compared",
+             "scope": "stored_attributes_builtin_values",
+             "comparison": "tagged_sha256",
+             "excluded": [
+              "identity_and_alias_topology",
+              "computed_and_external_state"
+             ],
+             "created": [],
+             "removed": [],
+             "changed": [],
+             "equal": [],
+             "unobserved": [],
+             "inventory_gaps": [],
+             "omitted_counts": {}
+            }
+           },
+           "behavior_basis": "ac46c2d5e96c09235e2f77be586daa72c22e6e04a6fb7b581ae941b90b71ea59"
+          }
+         },
+         "after": {
+          "id": "history:0:1",
+          "standing": "passed",
+          "kind": "behavior"
+         }
+        },
+        {
+         "id": "history:0:2",
+         "before": {
+          "id": "history:0:2",
+          "standing": "contradicted",
+          "kind": "behavior",
+          "witness": {
+           "obligation": {
+            "method": "shown",
+            "args": [],
+            "kwargs": {},
+            "source": {
+             "line": 8,
+             "text": "shown() returns 9"
+            },
+            "expect": {
+             "return": 9
+            }
+           },
+           "observation": {
+            "id": "history:0:2",
+            "step": {
+             "method": "shown",
+             "args": [],
+             "kwargs": {},
+             "source": {
+              "line": 8,
+              "text": "shown() returns 9"
+             },
+             "expect": {
+              "return": 9
+             }
+            },
+            "prefix_length": 3,
+            "method_position": {
+             "qualname": "GaugeNotebook.shown",
+             "path": "/Users/rohanvinaik/tools/Uroboros/experiments/.sealed-contract-variation-20261130.60j2XoJF/measurements/6c693f00cb2c/interleave/prefix/k-20261130181334179596/raw/run/baseline/gauge.py",
+             "line": 11
+            },
+            "scalar_state": {
+             "before": {},
+             "after": {}
+            },
+            "observed": {
+             "raises": "NotImplementedError"
+            },
+            "status": "contradicted",
+            "receiver_change": {
+             "code": "receiver:compared",
+             "scope": "stored_attributes_builtin_values",
+             "comparison": "tagged_sha256",
+             "excluded": [
+              "identity_and_alias_topology",
+              "computed_and_external_state"
+             ],
+             "created": [],
+             "removed": [],
+             "changed": [],
+             "equal": [],
+             "unobserved": [],
+             "inventory_gaps": [],
+             "omitted_counts": {}
+            }
+           },
+           "behavior_basis": "ac46c2d5e96c09235e2f77be586daa72c22e6e04a6fb7b581ae941b90b71ea59"
+          }
+         },
+         "after": {
+          "id": "history:0:2",
+          "standing": "passed",
+          "kind": "behavior"
+         }
+        },
+        {
+         "id": "history:0:3",
+         "before": {
+          "id": "history:0:3",
+          "standing": "contradicted",
+          "kind": "behavior",
+          "witness": {
+           "obligation": {
+            "method": "saved",
+            "args": [],
+            "kwargs": {},
+            "source": {
+             "line": 9,
+             "text": "saved() returns 2"
+            },
+            "expect": {
+             "return": 2
+            }
+           },
+           "observation": {
+            "id": "history:0:3",
+            "step": {
+             "method": "saved",
+             "args": [],
+             "kwargs": {},
+             "source": {
+              "line": 9,
+              "text": "saved() returns 2"
+             },
+             "expect": {
+              "return": 2
+             }
+            },
+            "prefix_length": 4,
+            "method_position": {
+             "qualname": "GaugeNotebook.saved",
+             "path": "/Users/rohanvinaik/tools/Uroboros/experiments/.sealed-contract-variation-20261130.60j2XoJF/measurements/6c693f00cb2c/interleave/prefix/k-20261130181334179596/raw/run/baseline/gauge.py",
+             "line": 14
+            },
+            "scalar_state": {
+             "before": {},
+             "after": {}
+            },
+            "observed": {
+             "raises": "NotImplementedError"
+            },
+            "status": "contradicted",
+            "receiver_change": {
+             "code": "receiver:compared",
+             "scope": "stored_attributes_builtin_values",
+             "comparison": "tagged_sha256",
+             "excluded": [
+              "identity_and_alias_topology",
+              "computed_and_external_state"
+             ],
+             "created": [],
+             "removed": [],
+             "changed": [],
+             "equal": [],
+             "unobserved": [],
+             "inventory_gaps": [],
+             "omitted_counts": {}
+            }
+           },
+           "behavior_basis": "ac46c2d5e96c09235e2f77be586daa72c22e6e04a6fb7b581ae941b90b71ea59"
+          }
+         },
+         "after": {
+          "id": "history:0:3",
+          "standing": "passed",
+          "kind": "behavior"
+         }
+        }
+       ],
+       "action": "inspect_observation",
+       "reason": "incomplete_snapshot",
+       "obligations": [
+        "probe:literal:5dc631ed942afdd91220c9d80750f1b0528f92bd6a30fa60b104ea8eb16f7696:init",
+        "probe:literal:5dc631ed942afdd91220c9d80750f1b0528f92bd6a30fa60b104ea8eb16f7696:0",
+        "probe:literal:f86db8e782dceffcfe3ea36c5efdf14c8f1969d963128b8c144ac53c6c8585eb:init",
+        "probe:literal:f86db8e782dceffcfe3ea36c5efdf14c8f1969d963128b8c144ac53c6c8585eb:0",
+        "probe:literal:f86db8e782dceffcfe3ea36c5efdf14c8f1969d963128b8c144ac53c6c8585eb:1",
+        "probe:literal:2a03d9923cfe00ef4cbca863eeef8c1c5ae70bf98de90655afa322a78c7516e2:init",
+        "probe:literal:2a03d9923cfe00ef4cbca863eeef8c1c5ae70bf98de90655afa322a78c7516e2:0",
+        "probe:literal:2a03d9923cfe00ef4cbca863eeef8c1c5ae70bf98de90655afa322a78c7516e2:1",
+        "probe:literal:2a03d9923cfe00ef4cbca863eeef8c1c5ae70bf98de90655afa322a78c7516e2:2",
+        "probe:literal:f8cb8efe2257d0569ce99aead0ae573fcee0f638a73c6c0bf531637c77add0b9:init",
+        "probe:literal:f8cb8efe2257d0569ce99aead0ae573fcee0f638a73c6c0bf531637c77add0b9:0",
+        "probe:literal:f8cb8efe2257d0569ce99aead0ae573fcee0f638a73c6c0bf531637c77add0b9:1",
+        "probe:literal:f8cb8efe2257d0569ce99aead0ae573fcee0f638a73c6c0bf531637c77add0b9:2",
+        "probe:literal:f8cb8efe2257d0569ce99aead0ae573fcee0f638a73c6c0bf531637c77add0b9:3"
+       ],
+       "basis": "4766edcfb9181d1e19c7697d40c938a5c74943f250a7cb60747616c90d4dcb1e",
+       "scope": [
+        "history:0:init",
+        "history:0:0",
+        "history:0:1",
+        "history:0:2",
+        "history:0:3",
+        "probe:literal:5dc631ed942afdd91220c9d80750f1b0528f92bd6a30fa60b104ea8eb16f7696:init",
+        "probe:literal:5dc631ed942afdd91220c9d80750f1b0528f92bd6a30fa60b104ea8eb16f7696:0",
+        "probe:literal:f86db8e782dceffcfe3ea36c5efdf14c8f1969d963128b8c144ac53c6c8585eb:init",
+        "probe:literal:f86db8e782dceffcfe3ea36c5efdf14c8f1969d963128b8c144ac53c6c8585eb:0",
+        "probe:literal:f86db8e782dceffcfe3ea36c5efdf14c8f1969d963128b8c144ac53c6c8585eb:1",
+        "probe:literal:2a03d9923cfe00ef4cbca863eeef8c1c5ae70bf98de90655afa322a78c7516e2:init",
+        "probe:literal:2a03d9923cfe00ef4cbca863eeef8c1c5ae70bf98de90655afa322a78c7516e2:0",
+        "probe:literal:2a03d9923cfe00ef4cbca863eeef8c1c5ae70bf98de90655afa322a78c7516e2:1",
+        "probe:literal:2a03d9923cfe00ef4cbca863eeef8c1c5ae70bf98de90655afa322a78c7516e2:2",
+        "probe:literal:f8cb8efe2257d0569ce99aead0ae573fcee0f638a73c6c0bf531637c77add0b9:init",
+        "probe:literal:f8cb8efe2257d0569ce99aead0ae573fcee0f638a73c6c0bf531637c77add0b9:0",
+        "probe:literal:f8cb8efe2257d0569ce99aead0ae573fcee0f638a73c6c0bf531637c77add0b9:1",
+        "probe:literal:f8cb8efe2257d0569ce99aead0ae573fcee0f638a73c6c0bf531637c77add0b9:2",
+        "probe:literal:f8cb8efe2257d0569ce99aead0ae573fcee0f638a73c6c0bf531637c77add0b9:3"
+       ],
+       "source": "da97baed9c97d11da76209b4876f637da3d6ac886dc84b37c14ef62980d1c4d6",
+       "observer": "02f864129df7bc227af13d63ab0555515d2c4b66dcdab21e9460509121d7678c",
+       "incumbent": "da39cba1f4d606c8af76c29397ca2e87c3662c16ebe91342786621cab076f9b6",
+       "candidate": "da97baed9c97d11da76209b4876f637da3d6ac886dc84b37c14ef62980d1c4d6",
+       "adopted": "da97baed9c97d11da76209b4876f637da3d6ac886dc84b37c14ef62980d1c4d6",
+       "incumbent_observation": "a937e3c32429bb26975f9de6b845c4bb37767baa2efd1e9a48c018e2ad8118b4",
+       "candidate_observation": "f78515f30303d9f08e2e9c8b09f5f9ee246b38f7a6462f6d24524bab2758d3ce",
+       "adopted_observation": "f78515f30303d9f08e2e9c8b09f5f9ee246b38f7a6462f6d24524bab2758d3ce",
+       "rows": [
+        {
+         "id": "history:0:init",
+         "standing": "passed",
+         "kind": "prerequisite"
+        },
+        {
+         "id": "history:0:0",
+         "standing": "passed",
+         "kind": "behavior"
+        },
+        {
+         "id": "history:0:1",
+         "standing": "passed",
+         "kind": "behavior"
+        },
+        {
+         "id": "history:0:2",
+         "standing": "passed",
+         "kind": "behavior"
+        },
+        {
+         "id": "history:0:3",
+         "standing": "passed",
+         "kind": "behavior"
+        },
+        {
+         "id": "probe:literal:5dc631ed942afdd91220c9d80750f1b0528f92bd6a30fa60b104ea8eb16f7696:init",
+         "standing": "unreached",
+         "kind": "prerequisite"
+        },
+        {
+         "id": "probe:literal:5dc631ed942afdd91220c9d80750f1b0528f92bd6a30fa60b104ea8eb16f7696:0",
+         "standing": "unreached",
+         "kind": "behavior"
+        },
+        {
+         "id": "probe:literal:f86db8e782dceffcfe3ea36c5efdf14c8f1969d963128b8c144ac53c6c8585eb:init",
+         "standing": "unreached",
+         "kind": "prerequisite"
+        },
+        {
+         "id": "probe:literal:f86db8e782dceffcfe3ea36c5efdf14c8f1969d963128b8c144ac53c6c8585eb:0",
+         "standing": "unreached",
+         "kind": "behavior"
+        },
+        {
+         "id": "probe:literal:f86db8e782dceffcfe3ea36c5efdf14c8f1969d963128b8c144ac53c6c8585eb:1",
+         "standing": "unreached",
+         "kind": "behavior"
+        },
+        {
+         "id": "probe:literal:2a03d9923cfe00ef4cbca863eeef8c1c5ae70bf98de90655afa322a78c7516e2:init",
+         "standing": "unreached",
+         "kind": "prerequisite"
+        },
+        {
+         "id": "probe:literal:2a03d9923cfe00ef4cbca863eeef8c1c5ae70bf98de90655afa322a78c7516e2:0",
+         "standing": "unreached",
+         "kind": "behavior"
+        },
+        {
+         "id": "probe:literal:2a03d9923cfe00ef4cbca863eeef8c1c5ae70bf98de90655afa322a78c7516e2:1",
+         "standing": "unreached",
+         "kind": "behavior"
+        },
+        {
+         "id": "probe:literal:2a03d9923cfe00ef4cbca863eeef8c1c5ae70bf98de90655afa322a78c7516e2:2",
+         "standing": "unreached",
+         "kind": "behavior"
+        },
+        {
+         "id": "probe:literal:f8cb8efe2257d0569ce99aead0ae573fcee0f638a73c6c0bf531637c77add0b9:init",
+         "standing": "unreached",
+         "kind": "prerequisite"
+        },
+        {
+         "id": "probe:literal:f8cb8efe2257d0569ce99aead0ae573fcee0f638a73c6c0bf531637c77add0b9:0",
+         "standing": "unreached",
+         "kind": "behavior"
+        },
+        {
+         "id": "probe:literal:f8cb8efe2257d0569ce99aead0ae573fcee0f638a73c6c0bf531637c77add0b9:1",
+         "standing": "unreached",
+         "kind": "behavior"
+        },
+        {
+         "id": "probe:literal:f8cb8efe2257d0569ce99aead0ae573fcee0f638a73c6c0bf531637c77add0b9:2",
+         "standing": "unreached",
+         "kind": "behavior"
+        },
+        {
+         "id": "probe:literal:f8cb8efe2257d0569ce99aead0ae573fcee0f638a73c6c0bf531637c77add0b9:3",
+         "standing": "unreached",
+         "kind": "behavior"
+        }
+       ],
+       "previous": "c0f48401c8dc82324668c588ce3cca655155860eda64083ea2fd51cea1898c39",
+       "public": {
+        "basis": "4766edcfb9181d1e19c7697d40c938a5c74943f250a7cb60747616c90d4dcb1e",
+        "behavior_basis": "ac46c2d5e96c09235e2f77be586daa72c22e6e04a6fb7b581ae941b90b71ea59",
+        "points": [
+         {
+          "key": "8c3d14596767771d3de43b8a90de383672790135a9cb43df05821994e28b700f",
+          "row": "history:0:init",
+          "standing": "passed"
+         },
+         {
+          "key": "93be7c8802412abae69f0ff76e7f0628ba58383c494ecc91398afd1c7b101508",
+          "row": "history:0:0",
+          "standing": "passed",
+          "outcome": {
+           "return": 5
+          },
+          "expected": {
+           "return": 5
+          }
+         },
+         {
+          "key": "2380c8845c56e00b6084fa4477a0be9d8de7bcec1104c6bf2772607be3b9e273",
+          "row": "history:0:1",
+          "standing": "passed",
+          "outcome": {
+           "return": null
+          },
+          "expected": {
+           "return": null
+          }
+         },
+         {
+          "key": "dd4ee26c17e61b6f846fa3c903ccb4aa52ae8b1387cd7d71c12c42fa17733c3e",
+          "row": "history:0:2",
+          "standing": "passed",
+          "outcome": {
+           "return": 9
+          },
+          "expected": {
+           "return": 9
+          }
+         },
+         {
+          "key": "5fb8d809c7a65b2aa4c460db5831f212c9ccd589d18a3ec2ee7a1f14aeec17af",
+          "row": "history:0:3",
+          "standing": "passed",
+          "outcome": {
+           "return": 2
+          },
+          "expected": {
+           "return": 2
+          }
+         }
+        ]
+       },
+       "digest": "d43370f0b10e99de042529601ab6d0da9821b1853b84dd80f3711310b2edc30b"
+      }
+     ]
+    },
+    "evidence": {
+     "gained": [
+      "history:0:0",
+      "history:0:1",
+      "history:0:2",
+      "history:0:3"
+     ],
+     "lost": [],
+     "blocked": [
+      "probe:literal:5dc631ed942afdd91220c9d80750f1b0528f92bd6a30fa60b104ea8eb16f7696:init",
+      "probe:literal:5dc631ed942afdd91220c9d80750f1b0528f92bd6a30fa60b104ea8eb16f7696:0",
+      "probe:literal:f86db8e782dceffcfe3ea36c5efdf14c8f1969d963128b8c144ac53c6c8585eb:init",
+      "probe:literal:f86db8e782dceffcfe3ea36c5efdf14c8f1969d963128b8c144ac53c6c8585eb:0",
+      "probe:literal:f86db8e782dceffcfe3ea36c5efdf14c8f1969d963128b8c144ac53c6c8585eb:1",
+      "probe:literal:2a03d9923cfe00ef4cbca863eeef8c1c5ae70bf98de90655afa322a78c7516e2:init",
+      "probe:literal:2a03d9923cfe00ef4cbca863eeef8c1c5ae70bf98de90655afa322a78c7516e2:0",
+      "probe:literal:2a03d9923cfe00ef4cbca863eeef8c1c5ae70bf98de90655afa322a78c7516e2:1",
+      "probe:literal:2a03d9923cfe00ef4cbca863eeef8c1c5ae70bf98de90655afa322a78c7516e2:2",
+      "probe:literal:f8cb8efe2257d0569ce99aead0ae573fcee0f638a73c6c0bf531637c77add0b9:init",
+      "probe:literal:f8cb8efe2257d0569ce99aead0ae573fcee0f638a73c6c0bf531637c77add0b9:0",
+      "probe:literal:f8cb8efe2257d0569ce99aead0ae573fcee0f638a73c6c0bf531637c77add0b9:1",
+      "probe:literal:f8cb8efe2257d0569ce99aead0ae573fcee0f638a73c6c0bf531637c77add0b9:2",
+      "probe:literal:f8cb8efe2257d0569ce99aead0ae573fcee0f638a73c6c0bf531637c77add0b9:3"
+     ],
+     "unavailable": [],
+     "newly_reachable": [],
+     "newly_measured": [],
+     "protected": [
+      "history:0:init"
+     ],
+     "unverified_protected": [],
+     "changes": [
+      {
+       "id": "history:0:0",
+       "before": {
+        "id": "history:0:0",
+        "standing": "contradicted",
+        "kind": "behavior",
+        "witness": {
+         "obligation": {
+          "method": "shown",
+          "args": [],
+          "kwargs": {},
+          "source": {
+           "line": 6,
+           "text": "shown() returns 5"
+          },
+          "expect": {
+           "return": 5
+          }
+         },
+         "observation": {
+          "id": "history:0:0",
+          "step": {
+           "method": "shown",
+           "args": [],
+           "kwargs": {},
+           "source": {
+            "line": 6,
+            "text": "shown() returns 5"
+           },
+           "expect": {
+            "return": 5
+           }
+          },
+          "prefix_length": 1,
+          "method_position": {
+           "qualname": "GaugeNotebook.shown",
+           "path": "/Users/rohanvinaik/tools/Uroboros/experiments/.sealed-contract-variation-20261130.60j2XoJF/measurements/6c693f00cb2c/interleave/prefix/k-20261130181334179596/raw/run/baseline/gauge.py",
+           "line": 11
+          },
+          "scalar_state": {
+           "before": {},
+           "after": {}
+          },
+          "observed": {
+           "raises": "NotImplementedError"
+          },
+          "status": "contradicted",
+          "receiver_change": {
+           "code": "receiver:compared",
+           "scope": "stored_attributes_builtin_values",
+           "comparison": "tagged_sha256",
+           "excluded": [
+            "identity_and_alias_topology",
+            "computed_and_external_state"
+           ],
+           "created": [],
+           "removed": [],
+           "changed": [],
+           "equal": [],
+           "unobserved": [],
+           "inventory_gaps": [],
+           "omitted_counts": {}
+          }
+         },
+         "behavior_basis": "ac46c2d5e96c09235e2f77be586daa72c22e6e04a6fb7b581ae941b90b71ea59"
+        }
+       },
+       "after": {
+        "id": "history:0:0",
+        "standing": "passed",
+        "kind": "behavior"
+       }
+      },
+      {
+       "id": "history:0:1",
+       "before": {
+        "id": "history:0:1",
+        "standing": "contradicted",
+        "kind": "behavior",
+        "witness": {
+         "obligation": {
+          "method": "dial",
+          "args": [
+           9
+          ],
+          "kwargs": {},
+          "source": {
+           "line": 7,
+           "text": "dial(9) returns None"
+          },
+          "expect": {
+           "return": null
+          }
+         },
+         "observation": {
+          "id": "history:0:1",
+          "step": {
+           "method": "dial",
+           "args": [
+            9
+           ],
+           "kwargs": {},
+           "source": {
+            "line": 7,
+            "text": "dial(9) returns None"
+           },
+           "expect": {
+            "return": null
+           }
+          },
+          "prefix_length": 2,
+          "method_position": {
+           "qualname": "GaugeNotebook.dial",
+           "path": "/Users/rohanvinaik/tools/Uroboros/experiments/.sealed-contract-variation-20261130.60j2XoJF/measurements/6c693f00cb2c/interleave/prefix/k-20261130181334179596/raw/run/baseline/gauge.py",
+           "line": 5
+          },
+          "scalar_state": {
+           "before": {},
+           "after": {}
+          },
+          "observed": {
+           "raises": "NotImplementedError"
+          },
+          "status": "contradicted",
+          "receiver_change": {
+           "code": "receiver:compared",
+           "scope": "stored_attributes_builtin_values",
+           "comparison": "tagged_sha256",
+           "excluded": [
+            "identity_and_alias_topology",
+            "computed_and_external_state"
+           ],
+           "created": [],
+           "removed": [],
+           "changed": [],
+           "equal": [],
+           "unobserved": [],
+           "inventory_gaps": [],
+           "omitted_counts": {}
+          }
+         },
+         "behavior_basis": "ac46c2d5e96c09235e2f77be586daa72c22e6e04a6fb7b581ae941b90b71ea59"
+        }
+       },
+       "after": {
+        "id": "history:0:1",
+        "standing": "passed",
+        "kind": "behavior"
+       }
+      },
+      {
+       "id": "history:0:2",
+       "before": {
+        "id": "history:0:2",
+        "standing": "contradicted",
+        "kind": "behavior",
+        "witness": {
+         "obligation": {
+          "method": "shown",
+          "args": [],
+          "kwargs": {},
+          "source": {
+           "line": 8,
+           "text": "shown() returns 9"
+          },
+          "expect": {
+           "return": 9
+          }
+         },
+         "observation": {
+          "id": "history:0:2",
+          "step": {
+           "method": "shown",
+           "args": [],
+           "kwargs": {},
+           "source": {
+            "line": 8,
+            "text": "shown() returns 9"
+           },
+           "expect": {
+            "return": 9
+           }
+          },
+          "prefix_length": 3,
+          "method_position": {
+           "qualname": "GaugeNotebook.shown",
+           "path": "/Users/rohanvinaik/tools/Uroboros/experiments/.sealed-contract-variation-20261130.60j2XoJF/measurements/6c693f00cb2c/interleave/prefix/k-20261130181334179596/raw/run/baseline/gauge.py",
+           "line": 11
+          },
+          "scalar_state": {
+           "before": {},
+           "after": {}
+          },
+          "observed": {
+           "raises": "NotImplementedError"
+          },
+          "status": "contradicted",
+          "receiver_change": {
+           "code": "receiver:compared",
+           "scope": "stored_attributes_builtin_values",
+           "comparison": "tagged_sha256",
+           "excluded": [
+            "identity_and_alias_topology",
+            "computed_and_external_state"
+           ],
+           "created": [],
+           "removed": [],
+           "changed": [],
+           "equal": [],
+           "unobserved": [],
+           "inventory_gaps": [],
+           "omitted_counts": {}
+          }
+         },
+         "behavior_basis": "ac46c2d5e96c09235e2f77be586daa72c22e6e04a6fb7b581ae941b90b71ea59"
+        }
+       },
+       "after": {
+        "id": "history:0:2",
+        "standing": "passed",
+        "kind": "behavior"
+       }
+      },
+      {
+       "id": "history:0:3",
+       "before": {
+        "id": "history:0:3",
+        "standing": "contradicted",
+        "kind": "behavior",
+        "witness": {
+         "obligation": {
+          "method": "saved",
+          "args": [],
+          "kwargs": {},
+          "source": {
+           "line": 9,
+           "text": "saved() returns 2"
+          },
+          "expect": {
+           "return": 2
+          }
+         },
+         "observation": {
+          "id": "history:0:3",
+          "step": {
+           "method": "saved",
+           "args": [],
+           "kwargs": {},
+           "source": {
+            "line": 9,
+            "text": "saved() returns 2"
+           },
+           "expect": {
+            "return": 2
+           }
+          },
+          "prefix_length": 4,
+          "method_position": {
+           "qualname": "GaugeNotebook.saved",
+           "path": "/Users/rohanvinaik/tools/Uroboros/experiments/.sealed-contract-variation-20261130.60j2XoJF/measurements/6c693f00cb2c/interleave/prefix/k-20261130181334179596/raw/run/baseline/gauge.py",
+           "line": 14
+          },
+          "scalar_state": {
+           "before": {},
+           "after": {}
+          },
+          "observed": {
+           "raises": "NotImplementedError"
+          },
+          "status": "contradicted",
+          "receiver_change": {
+           "code": "receiver:compared",
+           "scope": "stored_attributes_builtin_values",
+           "comparison": "tagged_sha256",
+           "excluded": [
+            "identity_and_alias_topology",
+            "computed_and_external_state"
+           ],
+           "created": [],
+           "removed": [],
+           "changed": [],
+           "equal": [],
+           "unobserved": [],
+           "inventory_gaps": [],
+           "omitted_counts": {}
+          }
+         },
+         "behavior_basis": "ac46c2d5e96c09235e2f77be586daa72c22e6e04a6fb7b581ae941b90b71ea59"
+        }
+       },
+       "after": {
+        "id": "history:0:3",
+        "standing": "passed",
+        "kind": "behavior"
+       }
+      }
+     ],
+     "action": "inspect_observation",
+     "reason": "incomplete_snapshot",
+     "obligations": [
+      "probe:literal:5dc631ed942afdd91220c9d80750f1b0528f92bd6a30fa60b104ea8eb16f7696:init",
+      "probe:literal:5dc631ed942afdd91220c9d80750f1b0528f92bd6a30fa60b104ea8eb16f7696:0",
+      "probe:literal:f86db8e782dceffcfe3ea36c5efdf14c8f1969d963128b8c144ac53c6c8585eb:init",
+      "probe:literal:f86db8e782dceffcfe3ea36c5efdf14c8f1969d963128b8c144ac53c6c8585eb:0",
+      "probe:literal:f86db8e782dceffcfe3ea36c5efdf14c8f1969d963128b8c144ac53c6c8585eb:1",
+      "probe:literal:2a03d9923cfe00ef4cbca863eeef8c1c5ae70bf98de90655afa322a78c7516e2:init",
+      "probe:literal:2a03d9923cfe00ef4cbca863eeef8c1c5ae70bf98de90655afa322a78c7516e2:0",
+      "probe:literal:2a03d9923cfe00ef4cbca863eeef8c1c5ae70bf98de90655afa322a78c7516e2:1",
+      "probe:literal:2a03d9923cfe00ef4cbca863eeef8c1c5ae70bf98de90655afa322a78c7516e2:2",
+      "probe:literal:f8cb8efe2257d0569ce99aead0ae573fcee0f638a73c6c0bf531637c77add0b9:init",
+      "probe:literal:f8cb8efe2257d0569ce99aead0ae573fcee0f638a73c6c0bf531637c77add0b9:0",
+      "probe:literal:f8cb8efe2257d0569ce99aead0ae573fcee0f638a73c6c0bf531637c77add0b9:1",
+      "probe:literal:f8cb8efe2257d0569ce99aead0ae573fcee0f638a73c6c0bf531637c77add0b9:2",
+      "probe:literal:f8cb8efe2257d0569ce99aead0ae573fcee0f638a73c6c0bf531637c77add0b9:3"
+     ],
+     "basis": "4766edcfb9181d1e19c7697d40c938a5c74943f250a7cb60747616c90d4dcb1e",
+     "scope": [
+      "history:0:init",
+      "history:0:0",
+      "history:0:1",
+      "history:0:2",
+      "history:0:3",
+      "probe:literal:5dc631ed942afdd91220c9d80750f1b0528f92bd6a30fa60b104ea8eb16f7696:init",
+      "probe:literal:5dc631ed942afdd91220c9d80750f1b0528f92bd6a30fa60b104ea8eb16f7696:0",
+      "probe:literal:f86db8e782dceffcfe3ea36c5efdf14c8f1969d963128b8c144ac53c6c8585eb:init",
+      "probe:literal:f86db8e782dceffcfe3ea36c5efdf14c8f1969d963128b8c144ac53c6c8585eb:0",
+      "probe:literal:f86db8e782dceffcfe3ea36c5efdf14c8f1969d963128b8c144ac53c6c8585eb:1",
+      "probe:literal:2a03d9923cfe00ef4cbca863eeef8c1c5ae70bf98de90655afa322a78c7516e2:init",
+      "probe:literal:2a03d9923cfe00ef4cbca863eeef8c1c5ae70bf98de90655afa322a78c7516e2:0",
+      "probe:literal:2a03d9923cfe00ef4cbca863eeef8c1c5ae70bf98de90655afa322a78c7516e2:1",
+      "probe:literal:2a03d9923cfe00ef4cbca863eeef8c1c5ae70bf98de90655afa322a78c7516e2:2",
+      "probe:literal:f8cb8efe2257d0569ce99aead0ae573fcee0f638a73c6c0bf531637c77add0b9:init",
+      "probe:literal:f8cb8efe2257d0569ce99aead0ae573fcee0f638a73c6c0bf531637c77add0b9:0",
+      "probe:literal:f8cb8efe2257d0569ce99aead0ae573fcee0f638a73c6c0bf531637c77add0b9:1",
+      "probe:literal:f8cb8efe2257d0569ce99aead0ae573fcee0f638a73c6c0bf531637c77add0b9:2",
+      "probe:literal:f8cb8efe2257d0569ce99aead0ae573fcee0f638a73c6c0bf531637c77add0b9:3"
+     ],
+     "source": "da97baed9c97d11da76209b4876f637da3d6ac886dc84b37c14ef62980d1c4d6",
+     "observer": "02f864129df7bc227af13d63ab0555515d2c4b66dcdab21e9460509121d7678c",
+     "incumbent": "da39cba1f4d606c8af76c29397ca2e87c3662c16ebe91342786621cab076f9b6",
+     "candidate": "da97baed9c97d11da76209b4876f637da3d6ac886dc84b37c14ef62980d1c4d6",
+     "adopted": "da97baed9c97d11da76209b4876f637da3d6ac886dc84b37c14ef62980d1c4d6",
+     "incumbent_observation": "a937e3c32429bb26975f9de6b845c4bb37767baa2efd1e9a48c018e2ad8118b4",
+     "candidate_observation": "f78515f30303d9f08e2e9c8b09f5f9ee246b38f7a6462f6d24524bab2758d3ce",
+     "adopted_observation": "f78515f30303d9f08e2e9c8b09f5f9ee246b38f7a6462f6d24524bab2758d3ce",
+     "rows": [
+      {
+       "id": "history:0:init",
+       "standing": "passed",
+       "kind": "prerequisite"
+      },
+      {
+       "id": "history:0:0",
+       "standing": "passed",
+       "kind": "behavior"
+      },
+      {
+       "id": "history:0:1",
+       "standing": "passed",
+       "kind": "behavior"
+      },
+      {
+       "id": "history:0:2",
+       "standing": "passed",
+       "kind": "behavior"
+      },
+      {
+       "id": "history:0:3",
+       "standing": "passed",
+       "kind": "behavior"
+      },
+      {
+       "id": "probe:literal:5dc631ed942afdd91220c9d80750f1b0528f92bd6a30fa60b104ea8eb16f7696:init",
+       "standing": "unreached",
+       "kind": "prerequisite"
+      },
+      {
+       "id": "probe:literal:5dc631ed942afdd91220c9d80750f1b0528f92bd6a30fa60b104ea8eb16f7696:0",
+       "standing": "unreached",
+       "kind": "behavior"
+      },
+      {
+       "id": "probe:literal:f86db8e782dceffcfe3ea36c5efdf14c8f1969d963128b8c144ac53c6c8585eb:init",
+       "standing": "unreached",
+       "kind": "prerequisite"
+      },
+      {
+       "id": "probe:literal:f86db8e782dceffcfe3ea36c5efdf14c8f1969d963128b8c144ac53c6c8585eb:0",
+       "standing": "unreached",
+       "kind": "behavior"
+      },
+      {
+       "id": "probe:literal:f86db8e782dceffcfe3ea36c5efdf14c8f1969d963128b8c144ac53c6c8585eb:1",
+       "standing": "unreached",
+       "kind": "behavior"
+      },
+      {
+       "id": "probe:literal:2a03d9923cfe00ef4cbca863eeef8c1c5ae70bf98de90655afa322a78c7516e2:init",
+       "standing": "unreached",
+       "kind": "prerequisite"
+      },
+      {
+       "id": "probe:literal:2a03d9923cfe00ef4cbca863eeef8c1c5ae70bf98de90655afa322a78c7516e2:0",
+       "standing": "unreached",
+       "kind": "behavior"
+      },
+      {
+       "id": "probe:literal:2a03d9923cfe00ef4cbca863eeef8c1c5ae70bf98de90655afa322a78c7516e2:1",
+       "standing": "unreached",
+       "kind": "behavior"
+      },
+      {
+       "id": "probe:literal:2a03d9923cfe00ef4cbca863eeef8c1c5ae70bf98de90655afa322a78c7516e2:2",
+       "standing": "unreached",
+       "kind": "behavior"
+      },
+      {
+       "id": "probe:literal:f8cb8efe2257d0569ce99aead0ae573fcee0f638a73c6c0bf531637c77add0b9:init",
+       "standing": "unreached",
+       "kind": "prerequisite"
+      },
+      {
+       "id": "probe:literal:f8cb8efe2257d0569ce99aead0ae573fcee0f638a73c6c0bf531637c77add0b9:0",
+       "standing": "unreached",
+       "kind": "behavior"
+      },
+      {
+       "id": "probe:literal:f8cb8efe2257d0569ce99aead0ae573fcee0f638a73c6c0bf531637c77add0b9:1",
+       "standing": "unreached",
+       "kind": "behavior"
+      },
+      {
+       "id": "probe:literal:f8cb8efe2257d0569ce99aead0ae573fcee0f638a73c6c0bf531637c77add0b9:2",
+       "standing": "unreached",
+       "kind": "behavior"
+      },
+      {
+       "id": "probe:literal:f8cb8efe2257d0569ce99aead0ae573fcee0f638a73c6c0bf531637c77add0b9:3",
+       "standing": "unreached",
+       "kind": "behavior"
+      }
+     ],
+     "previous": "c0f48401c8dc82324668c588ce3cca655155860eda64083ea2fd51cea1898c39",
+     "public": {
+      "basis": "4766edcfb9181d1e19c7697d40c938a5c74943f250a7cb60747616c90d4dcb1e",
+      "behavior_basis": "ac46c2d5e96c09235e2f77be586daa72c22e6e04a6fb7b581ae941b90b71ea59",
+      "points": [
+       {
+        "key": "8c3d14596767771d3de43b8a90de383672790135a9cb43df05821994e28b700f",
+        "row": "history:0:init",
+        "standing": "passed"
+       },
+       {
+        "key": "93be7c8802412abae69f0ff76e7f0628ba58383c494ecc91398afd1c7b101508",
+        "row": "history:0:0",
+        "standing": "passed",
+        "outcome": {
+         "return": 5
+        },
+        "expected": {
+         "return": 5
+        }
+       },
+       {
+        "key": "2380c8845c56e00b6084fa4477a0be9d8de7bcec1104c6bf2772607be3b9e273",
+        "row": "history:0:1",
+        "standing": "passed",
+        "outcome": {
+         "return": null
+        },
+        "expected": {
+         "return": null
+        }
+       },
+       {
+        "key": "dd4ee26c17e61b6f846fa3c903ccb4aa52ae8b1387cd7d71c12c42fa17733c3e",
+        "row": "history:0:2",
+        "standing": "passed",
+        "outcome": {
+         "return": 9
+        },
+        "expected": {
+         "return": 9
+        }
+       },
+       {
+        "key": "5fb8d809c7a65b2aa4c460db5831f212c9ccd589d18a3ec2ee7a1f14aeec17af",
+        "row": "history:0:3",
+        "standing": "passed",
+        "outcome": {
+         "return": 2
+        },
+        "expected": {
+         "return": 2
+        }
+       }
+      ]
+     },
+     "digest": "d43370f0b10e99de042529601ab6d0da9821b1853b84dd80f3711310b2edc30b",
+     "behavioral_delta": {
+      "incumbent": "da39cba1f4d606c8af76c29397ca2e87c3662c16ebe91342786621cab076f9b6",
+      "candidate": "da97baed9c97d11da76209b4876f637da3d6ac886dc84b37c14ef62980d1c4d6",
+      "rivals": {
+       "9d195f497457d51b398fdf9a9390ae5f288dd9b7ad464c31cc787a818d30b931": {
+        "before": "unclassified",
+        "after": "refuted"
+       },
+       "06dca4ded5190ae6bf97a3b00420b6fde6d9271c463289a271b6e03f4fdd2190": {
+        "before": "unclassified",
+        "after": "refuted"
+       }
+      }
+     }
+    },
+    "behavioral": {
+     "basis": "4766edcfb9181d1e19c7697d40c938a5c74943f250a7cb60747616c90d4dcb1e",
+     "source": "da97baed9c97d11da76209b4876f637da3d6ac886dc84b37c14ef62980d1c4d6",
+     "observer": "02f864129df7bc227af13d63ab0555515d2c4b66dcdab21e9460509121d7678c",
+     "target": {
+      "standing": "confirmed_reference",
+      "source_fit": {
+       "supports": [
+        "literal:5dc631ed942afdd91220c9d80750f1b0528f92bd6a30fa60b104ea8eb16f7696",
+        "literal:f86db8e782dceffcfe3ea36c5efdf14c8f1969d963128b8c144ac53c6c8585eb",
+        "literal:2a03d9923cfe00ef4cbca863eeef8c1c5ae70bf98de90655afa322a78c7516e2",
+        "literal:f8cb8efe2257d0569ce99aead0ae573fcee0f638a73c6c0bf531637c77add0b9"
+       ],
+       "exclusions": [],
+       "standing": "consistent_on_checked_points"
+      }
+     },
+     "direct": [
+      {
+       "probe": "literal:5dc631ed942afdd91220c9d80750f1b0528f92bd6a30fa60b104ea8eb16f7696",
+       "key": "93be7c8802412abae69f0ff76e7f0628ba58383c494ecc91398afd1c7b101508",
+       "outcome": {
+        "return": 5
+       },
+       "rows": [
+        {
+         "key": "93be7c8802412abae69f0ff76e7f0628ba58383c494ecc91398afd1c7b101508",
+         "row": "history:0:0",
+         "standing": "passed",
+         "outcome": {
+          "return": 5
+         },
+         "expected": {
+          "return": 5
+         },
+         "behavior_basis": "ac46c2d5e96c09235e2f77be586daa72c22e6e04a6fb7b581ae941b90b71ea59",
+         "transition": "d43370f0b10e99de042529601ab6d0da9821b1853b84dd80f3711310b2edc30b"
+        }
+       ],
+       "prefix_faults": [],
+       "consistent": [
+        null,
+        "06dca4ded5190ae6bf97a3b00420b6fde6d9271c463289a271b6e03f4fdd2190"
+       ],
+       "refuted": [
+        "9d195f497457d51b398fdf9a9390ae5f288dd9b7ad464c31cc787a818d30b931"
+       ],
+       "unknown": []
+      },
+      {
+       "probe": "literal:f86db8e782dceffcfe3ea36c5efdf14c8f1969d963128b8c144ac53c6c8585eb",
+       "key": "2380c8845c56e00b6084fa4477a0be9d8de7bcec1104c6bf2772607be3b9e273",
+       "outcome": {
+        "return": null
+       },
+       "rows": [
+        {
+         "key": "2380c8845c56e00b6084fa4477a0be9d8de7bcec1104c6bf2772607be3b9e273",
+         "row": "history:0:1",
+         "standing": "passed",
+         "outcome": {
+          "return": null
+         },
+         "expected": {
+          "return": null
+         },
+         "behavior_basis": "ac46c2d5e96c09235e2f77be586daa72c22e6e04a6fb7b581ae941b90b71ea59",
+         "transition": "d43370f0b10e99de042529601ab6d0da9821b1853b84dd80f3711310b2edc30b"
+        }
+       ],
+       "prefix_faults": [],
+       "consistent": [
+        null,
+        "9d195f497457d51b398fdf9a9390ae5f288dd9b7ad464c31cc787a818d30b931",
+        "06dca4ded5190ae6bf97a3b00420b6fde6d9271c463289a271b6e03f4fdd2190"
+       ],
+       "refuted": [],
+       "unknown": []
+      },
+      {
+       "probe": "literal:2a03d9923cfe00ef4cbca863eeef8c1c5ae70bf98de90655afa322a78c7516e2",
+       "key": "dd4ee26c17e61b6f846fa3c903ccb4aa52ae8b1387cd7d71c12c42fa17733c3e",
+       "outcome": {
+        "return": 9
+       },
+       "rows": [
+        {
+         "key": "dd4ee26c17e61b6f846fa3c903ccb4aa52ae8b1387cd7d71c12c42fa17733c3e",
+         "row": "history:0:2",
+         "standing": "passed",
+         "outcome": {
+          "return": 9
+         },
+         "expected": {
+          "return": 9
+         },
+         "behavior_basis": "ac46c2d5e96c09235e2f77be586daa72c22e6e04a6fb7b581ae941b90b71ea59",
+         "transition": "d43370f0b10e99de042529601ab6d0da9821b1853b84dd80f3711310b2edc30b"
+        }
+       ],
+       "prefix_faults": [],
+       "consistent": [
+        null,
+        "9d195f497457d51b398fdf9a9390ae5f288dd9b7ad464c31cc787a818d30b931"
+       ],
+       "refuted": [
+        "06dca4ded5190ae6bf97a3b00420b6fde6d9271c463289a271b6e03f4fdd2190"
+       ],
+       "unknown": []
+      },
+      {
+       "probe": "literal:f8cb8efe2257d0569ce99aead0ae573fcee0f638a73c6c0bf531637c77add0b9",
+       "key": "5fb8d809c7a65b2aa4c460db5831f212c9ccd589d18a3ec2ee7a1f14aeec17af",
+       "outcome": {
+        "return": 2
+       },
+       "rows": [
+        {
+         "key": "5fb8d809c7a65b2aa4c460db5831f212c9ccd589d18a3ec2ee7a1f14aeec17af",
+         "row": "history:0:3",
+         "standing": "passed",
+         "outcome": {
+          "return": 2
+         },
+         "expected": {
+          "return": 2
+         },
+         "behavior_basis": "ac46c2d5e96c09235e2f77be586daa72c22e6e04a6fb7b581ae941b90b71ea59",
+         "transition": "d43370f0b10e99de042529601ab6d0da9821b1853b84dd80f3711310b2edc30b"
+        }
+       ],
+       "prefix_faults": [],
+       "consistent": [
+        null,
+        "9d195f497457d51b398fdf9a9390ae5f288dd9b7ad464c31cc787a818d30b931",
+        "06dca4ded5190ae6bf97a3b00420b6fde6d9271c463289a271b6e03f4fdd2190"
+       ],
+       "refuted": [],
+       "unknown": []
+      }
+     ],
+     "rivals": {
+      "9d195f497457d51b398fdf9a9390ae5f288dd9b7ad464c31cc787a818d30b931": {
+       "supports": [
+        "literal:f86db8e782dceffcfe3ea36c5efdf14c8f1969d963128b8c144ac53c6c8585eb",
+        "literal:2a03d9923cfe00ef4cbca863eeef8c1c5ae70bf98de90655afa322a78c7516e2",
+        "literal:f8cb8efe2257d0569ce99aead0ae573fcee0f638a73c6c0bf531637c77add0b9"
+       ],
+       "exclusions": [
+        "literal:5dc631ed942afdd91220c9d80750f1b0528f92bd6a30fa60b104ea8eb16f7696"
+       ],
+       "standing": "refuted"
+      },
+      "06dca4ded5190ae6bf97a3b00420b6fde6d9271c463289a271b6e03f4fdd2190": {
+       "supports": [
+        "literal:5dc631ed942afdd91220c9d80750f1b0528f92bd6a30fa60b104ea8eb16f7696",
+        "literal:f86db8e782dceffcfe3ea36c5efdf14c8f1969d963128b8c144ac53c6c8585eb",
+        "literal:f8cb8efe2257d0569ce99aead0ae573fcee0f638a73c6c0bf531637c77add0b9"
+       ],
+       "exclusions": [
+        "literal:2a03d9923cfe00ef4cbca863eeef8c1c5ae70bf98de90655afa322a78c7516e2"
+       ],
+       "standing": "refuted"
+      }
+     },
+     "inferred_exclusions": {
+      "9d195f497457d51b398fdf9a9390ae5f288dd9b7ad464c31cc787a818d30b931": {
+       "from": [
+        "literal:5dc631ed942afdd91220c9d80750f1b0528f92bd6a30fa60b104ea8eb16f7696"
+       ],
+       "covered": []
+      },
+      "06dca4ded5190ae6bf97a3b00420b6fde6d9271c463289a271b6e03f4fdd2190": {
+       "from": [
+        "literal:2a03d9923cfe00ef4cbca863eeef8c1c5ae70bf98de90655afa322a78c7516e2"
+       ],
+       "covered": []
+      }
+     },
+     "live": [],
+     "blockers": [],
+     "unrepresented_behavior": "open"
+    }
+   },
+   "code": "interface:observed",
+   "selected": true,
+   "gained": [
+    "history:0:0",
+    "history:0:1",
+    "history:0:2",
+    "history:0:3"
+   ],
+   "lost": [],
+   "next_action": "deliver"
+  }
+ ],
+ "receiver_reasoning_policy": "receiver_reasoning/3",
+ "observer_sha256": {
+  "interface_observer.py": "e769703d7e4c85bb7713c1d67fdcb8f5db160be2992a0af605a31fb58330f14d",
+  "receiver_changes.py": "5be5bd3fad25b7249ccdbe9981cd95e8a11e8184c3d5c0b1c0710c33595cc49d"
+ },
+ "receiver_progress_policy": {
+  "id": "receiver_selection_progress/1",
+  "interpreter": "/private/tmp/uroboros-final-stage.HWFYwHum/Uroboros/.venv/bin/python",
+  "legacy_basis": false
+ },
+ "transition_learning": []
+}

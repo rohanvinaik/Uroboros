@@ -1,0 +1,41 @@
+{
+  "previous": {
+    "phase": "prior",
+    "family": "signal-knob-phase",
+    "split": "development",
+    "cli_args": [
+      "--model",
+      "qwen3.5-4b",
+      "build",
+      "brief.json",
+      "--interface-attempts",
+      "2"
+    ]
+  },
+  "current": {
+    "phase": "requested",
+    "family": "signal-knob-phase",
+    "split": "development",
+    "cli_args": [
+      "--model",
+      "qwen3.5-4b",
+      "build",
+      "brief.json",
+      "--interface-attempts",
+      "2"
+    ]
+  },
+  "unobserved": {
+    "phase": "prior",
+    "family": "signal-knob-phase",
+    "split": "development",
+    "cli_args": [
+      "--model",
+      "qwen3.5-4b",
+      "build",
+      "brief.json",
+      "--interface-attempts",
+      "2"
+    ]
+  }
+}

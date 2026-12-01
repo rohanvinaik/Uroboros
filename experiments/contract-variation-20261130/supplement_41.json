@@ -1,0 +1,8 @@
+{
+  "standing": "supplemental_independent_grader",
+  "index": 41,
+  "original_cohort_sha256": "8382bcfe7e7aa69c8d247ae24c861f57e1f06bcec76bd95abc347441813dd3fb",
+  "public_brief_sha256": "9111349ed7581971e77b8ff6d250784db82e7215c24d5781f91728cced815925",
+  "grader_sha256": "53b7936738aa04e3bfc1f56d2259d0911daa6fbe38a39881c0608fd4a0231eca",
+  "basis": "Exact public Level 1\u20134 requirement register. Excludes later semantic attachments and run outcomes."
+}
