@@ -12,6 +12,9 @@ traces through explicit offline entries.
 After a checked production edit, receiver_reasoning can constrain the next
 typed construction on the source selected by the ordinary observer and epoch
 rules. Receipts link only to a request issued on the same source and basis.
+A rejected return can furnish a separate compiler phase trial. Selection
+requires a fresh gain on its triggering prefix and preservation of the
+retained source's checked behavior.
 """
 
 from __future__ import annotations
@@ -44,6 +47,7 @@ from . import (
     receiver_norms,
     receiver_operation_repair,
     receiver_output,
+    receiver_phase_repair,
     receiver_program_python,
     receiver_progress,
     receiver_reasoning,
@@ -1680,6 +1684,70 @@ def _run(folder, result, model_key, chat, attempts, python, *, archival, wire_ve
     incomplete = completed = 0
     wire_limit = attempts * 2
     program_trials = 0
+    phase_trials = 0
+
+    def phase_trial(ordinal, proposal, observed, proposal_path, *, after_attempt=False):
+        nonlocal phase_trials
+        if not enabled or semantic_context is None or binding_basis is not None or phase_trials >= receiver_phase_repair.LIMIT:
+            return None
+        inspected = {item["candidate"] for item in result["attempts"] if "candidate" in item}
+        inspected.update(item["warrant"]["candidate"] for item in result.get("compiled_phases", ()))
+        plan = receiver_phase_repair.prepare(
+            frame, shape, start, proposal, current_measurement, observed, histories,
+            result["observer_sha256"], frozen, semantic_observer, inspected,
+        )
+        if plan is None:
+            return None
+        phase_trials += 1
+        warrant, changed = plan["warrant"], plan["patch"]["source"]
+        digest = warrant["candidate"]
+        seen.add(digest)
+        trial = folder / f"phase_trial_{phase_trials:02d}"
+        receipt = _measure_with_context(trial, spec, shape, semantics, changed, python, observer,
+                                        semantic_context=semantic_context)
+        transition, progress, keep = receiver_phase_repair.compare(current_measurement, receipt, warrant, histories)
+        epoch, checked = semantic, semantic_decision
+        if keep and semantic is not None:
+            epoch = deepcopy(semantic)
+            checked = epoch.checked(receipt, semantics, digest, semantic_observer, frozen)
+            shared = (checked["epoch"] or {}).get("incumbent")
+            keep = checked["code"] == "semantic_epoch:ready" and shared is not None and shared["source"] == digest
+        decision = {"action": receiver_phase_repair.ACTION, "warrant": warrant, "selected": keep,
+                    "transition": transition, "receiver_progress": progress, "directory": str(trial),
+                    "incumbent_path": str(selected), "proposal_path": str(proposal_path), "attempt": ordinal,
+                    "after_attempt": after_attempt, "interpreter": str(python or sys.executable)}
+        if checked is not semantic_decision:
+            decision["semantic_decision"] = checked
+        _save(trial / "decision.json", decision)
+        result.setdefault("compiled_phases", []).append(decision)
+        if keep:
+            return changed, receipt, trial / spec["path"], epoch, checked
+        return None
+
+    def adopt_phase(next_state):
+        nonlocal start, current_measurement, selected, semantic, semantic_decision
+        nonlocal passed, ready, active_bindings, candidate_observed, whole, evidence, feedback, behavioral_feedback
+        prior_source = start
+        start, current_measurement, selected, semantic, semantic_decision = next_state
+        digest = _hash(start)
+        passed, ready = _disposition(current_measurement)
+        ready = ready and receiver_progress.ready(
+            receiver_progress.project(current_measurement, digest, histories, result["observer_sha256"]), histories,
+        )
+        active_bindings = _binding_contradictions(selected.parent, current_measurement, semantics, digest, frozen)
+        candidate_observed = True
+        whole = receiver_specification.measure(histories, current_measurement, source_sha256=digest)
+        _save(selected.parent / "specification_complexity.json", whole)
+        if not ready:
+            evidence = interface_repair.assess(
+                selected, spec, shape, semantics, current_measurement, digest,
+                focus=True, prior_source=prior_source, basis=whole,
+            )
+            feedback = behavioral_feedback = (
+                json.dumps(_feedback(current_measurement, histories, basis=whole, source_sha256=digest), ensure_ascii=False)
+                + interface_repair.render(evidence)
+            )
+
     for i in range(1, wire_limit + 2):
         while not ready and program_trials < 3 and keyed is not None and keyed_links is not None and construction is None:
             plan = receiver_program_python.prepare(
@@ -1725,6 +1793,10 @@ def _run(folder, result, model_key, chat, attempts, python, *, archival, wire_ve
                             json.dumps(_feedback(measured, histories, basis=whole, source_sha256=candidate), ensure_ascii=False)
                             + interface_repair.render(evidence)
                         )
+        if not ready and construction is None:
+            phase = phase_trial(i, start, current_measurement, selected)
+            if phase is not None:
+                adopt_phase(phase)
         if ready and not coverage_checked:
             coverage_checked = True
             digest = _hash(start)
@@ -2660,6 +2732,14 @@ def _run(folder, result, model_key, chat, attempts, python, *, archival, wire_ve
                         continue
             elif typed_binding and keep:
                 binding_trial = None
+            if not keep and not typed_binding and decision == "interface:observed":
+                phase = phase_trial(i, source, measured, candidate_dir / spec["path"], after_attempt=True)
+                if phase is not None:
+                    adopt_phase(phase)
+                    entry["next_action"] = "checked_return_phase_successor"
+                    _save(directory / "decision.json", entry)
+                    construction = None
+                    continue
             probe_selection = None
             probe_bindings = []
             mixed_progress = progress is not None and progress["progress"] and bool(progress["runnable_boundary_losses"])

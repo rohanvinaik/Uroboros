@@ -420,6 +420,13 @@ On a failed build, inspect the last attempt's `decision.json` alongside its `can
 
 A mixed edit can improve one public history and undo another. Use the selected path and digest in `build.json` for the handoff. The last writer reply, its candidate, and the source Uroboros selected can all differ. In the Integer Container replay the retained file came from `attempt_05/probe_02/`; `attempt_05/candidate/` contains the rejected two-method change. The decision names both experiments and the obligations each gained or lost. [Worked repair](../README.md#a-repair-the-model-never-proposed)
 
+A checked return-phase trial appears under `compiled_phases` in `build.json`.
+Read its `phase_trial_*/decision.json` beside the original writer attempt.
+The warrant gives the exact expected and observed return and the measured
+before and after field. The progress receipt records the check gained by the
+typed edit and the incumbent checks it preserved. Use the selected file and
+digest when the trial advances. [Return phase repair](SEMANTIC_OPERATORS.md#repair-a-measured-return-phase)
+
 ### Standard-library imports in a writer proposal
 
 The writer may add ordinary imports for copying (`copy`), numeric and binary values (`array`, `binascii`, `cmath`, `colorsys`, `decimal`, `fractions`, `math`, `numbers`, `statistics`, `struct`), data structures and algorithms (`bisect`, `collections`, `functools`, `graphlib`, `heapq`, `ipaddress`, `itertools`) and text (`difflib`, `fnmatch`, `re`, `textwrap`, `unicodedata`). The same vocabulary covers a module fill and a supplied class. For example, a writer can choose `from copy import deepcopy` to isolate nested mutable data across calls. The behavioral contract establishes whether the resulting copy has the required semantics. Imports supplied by the contract author retain their original authority.

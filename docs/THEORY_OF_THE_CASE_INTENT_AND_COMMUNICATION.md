@@ -461,6 +461,23 @@ outcome on its ordinary observation basis. Replay historical requests under
 their recorded policy. Verify the ordinary CLI, rejected ambiguous forms,
 and archive reconstruction without a live model.
 
+### Repair the phase of a public return, 2026-11-30
+
+A checked contradiction can distinguish the same scalar storage value before
+and after one mutation. Join an exact typed expected and observed return to
+the measured field at those boundaries. Inspect the actual method's direct
+read or uniquely held snapshot. On a plain receiver with a straight-line
+mutation, try moving that read across the unchanged effect through the typed
+body editor. This move is a construction hypothesis on the measured prefix.
+
+A checked rejected source can supply that method when its edit scope and
+protected observations agree with the incumbent. Keep the incumbent until a
+fresh measurement gains the triggering prefix and preserves the incumbent's
+checked histories and tests. Record the rejected source, retained source,
+typed edit, exact observation and selection. Reconstruct them from the v3
+bundle. Unsupported evaluation, aliasing and stale evidence leave the
+ordinary repair path available.
+
 ### Build order and acceptance
 
 1. Compile the authorized intent at the appropriate public entry point. Verify

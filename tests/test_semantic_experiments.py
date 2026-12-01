@@ -313,6 +313,27 @@ def test_synthesized_lifetime_histories_change_the_next_real_request(
     assert witness["observed"] == {"return": True}
 
 
+def test_normative_lifetime_clauses_remain_open_when_the_reader_abstains(tmp_path, monkeypatch):
+    requests = []
+
+    def open_history(_endpoint, payload, _timeout, _api):
+        question = json.loads(payload["messages"][-1]["content"])
+        requests.append(question)
+        assert question["customer_request"] == LIFETIME_PROSE
+        assert question["history"]["given"]
+        reason = {"open": "The exact consequence is unsettled."}
+        answer = reason if "effects" in question else {
+            "answers": dict.fromkeys(question["history"]["probe"], reason),
+        }
+        return json.dumps({"answer": answer}), {}
+
+    monkeypatch.setattr(model, "chat", open_history)
+    code, result, _ = _build(tmp_path, "normative", LIFETIME_PROSE, LIFETIME_SOURCE)
+    assert code == 1 and result["outcome"] == "refused"
+    assert len(requests) == 1 and not result["attempts"]
+    assert not result.get("selected")
+
+
 def test_open_experiment_guard_prevents_delivery_despite_passing_examples(
     tmp_path, monkeypatch
 ):

@@ -333,6 +333,7 @@ dependencies stay open.
 | `harness/receiver_keyed.py` and `receiver_progress.py` | Bind supported keyed clauses, compose public histories, and identify reached obligations on the exact observation basis. The first request consumes the grounded relations. A checked successor consumes the relevant row and allowed edit scope. |
 | `harness/semantic_questions.py` and `semantic_epoch.py` | Compare permissible outcomes, use attested source observations to reduce the relevant alternatives, and record the warranted next action under the applicable basis. |
 | `harness/receiver_semantic.py` and `interface_build.py` | Lower selected receiver probes to real public histories. Bind each observed point to its exact source and history, apply the checked transition and send the scoped consequence into construction. |
+| `harness/receiver_phase_repair.py` | Move one plain scalar read across the mutation already present in a measured method. Check the same reached public prefix and preserve the retained source's completed prefixes. |
 | `harness/semantic_public.py`, `line.py`, and `module_project.py` | Lower supported checks into the direct module line and observe the assembled project callable. Revalidate the project observation on checkpoint restore. |
 | `scripts/semantic_arc.py` and `record_run.py` | Preserve grounding, planned question, observation and subsequent action in verified version 3 run records. |
 
@@ -626,6 +627,24 @@ The candidate remains an implementation hypothesis until the observer sees a
 gain on an enrolled prefix and verifies preservation of completed checks,
 constructor boundaries and supplied tests. The archive reconstructs the typed
 trial and the checked choice from its original input and frozen observations.
+
+### Repair a measured return phase
+
+An expected return can match a plain stored scalar before a call while the
+observed return matches that same scalar after it, or vice versa. Uroboros
+checks exact typed fingerprints at both boundaries. It can try capturing a
+direct field read in a fresh local before the mutation, or replacing that
+exact capture with a direct read after the mutation. The typed body editor
+keeps the mutation and method declaration. Callable expressions, conditional
+paths, descriptors, aliased or unavailable values, and inherited storage fall
+outside this bounded edit.
+
+The measured source can be the retained source or a rejected writer
+candidate with one changed method and no protected observation losses.
+The resulting trial receives a fresh ordinary observation. It can replace
+the incumbent only after the affected prefix passes and protected observations
+remain established. The v3 record reconstructs the trial from both source
+identities, the observed boundary and the exact typed edit.
 
 ### Lower a finite-domain receiver
 

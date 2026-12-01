@@ -14,6 +14,7 @@ _ATTEMPT = re.compile(r"attempt_[0-9]+")
 _PROBE = re.compile(r"probe_[0-9]+")
 _RANK = re.compile(r"ranked_repair_[0-9]+")
 _PROGRAM = re.compile(r"program_trial_[0-9]+")
+_PHASE = re.compile(r"phase_trial_[0-9]+")
 _OPENING = "compiled_opening"
 # The first installed v5 study used the same closed schema with a different
 # system instruction. Its capture records predate the headed-role feedback.
@@ -169,7 +170,8 @@ class _Index:
         return (
             len(parts) == 1 and (parts[0] in {"baseline", "coverage"}
                                  or parts[0] == _OPENING
-                                 or _RUNTIME.fullmatch(parts[0]) or _RANK.fullmatch(parts[0]) or _PROGRAM.fullmatch(parts[0]))
+                                 or _RUNTIME.fullmatch(parts[0]) or _RANK.fullmatch(parts[0])
+                                 or _PROGRAM.fullmatch(parts[0]) or _PHASE.fullmatch(parts[0]))
             or len(parts) == 2 and _ATTEMPT.fullmatch(parts[0])
             and (parts[1] == "candidate" or _PROBE.fullmatch(parts[1]))
         )
@@ -297,6 +299,7 @@ class _Index:
         self.receiver_prerequisites(scope, events, add_event, build, source_name)
         self.receiver_rank(scope, events, add_event, build, build_path, source_name)
         self.receiver_program_trials(scope, events, add_event, build, build_path, source_name)
+        self.receiver_phase_trials(scope, events, add_event, build, build_path, source_name)
         self.receiver_opening(scope, events, add_event, build, build_path, source_name)
         self.receiver_relation_opening(scope, events, add_event, build, build_path, source_name)
         for leaf, folder, digest in (
@@ -600,6 +603,111 @@ class _Index:
             self.receiver_observer(evidence, scope, build)
             add_event(folder, "semantic_question", 1).update(evidence)
             self.episode("receiver", scope, evidence, events[folder.as_posix(), "semantic_question", 1])
+
+    def receiver_phase_trials(self, scope, events, add_event, build, build_path, source_name):
+        """Rebuild each measured phase trial from its exact incumbent and proposal."""
+        from uroboros.harness import interface_build, receiver_phase_repair, receiver_semantic
+
+        rows = build.get("compiled_phases", [])
+        directories = {path.parent for path in self.files if path.parent.parent == scope and _PHASE.fullmatch(path.parent.name)}
+        if not isinstance(rows, list) or len(rows) > receiver_phase_repair.LIMIT or len(directories) != len(rows):
+            raise ValueError(f"Unbound compiled receiver phase trials: {scope}")
+        anchor = build_path.parent if build_path and build_path.name == "build.json" else scope
+        delivered = _native_receiver_relative(build.get("selected"), anchor)
+        if delivered and _PHASE.fullmatch(delivered.parts[0]) and not any(
+            row.get("selected") is True
+            and _native_receiver_relative(row["directory"], anchor) == delivered.parent
+            and row.get("warrant", {}).get("candidate") == build.get("selected_sha256") for row in rows
+        ):
+            raise ValueError(f"Unbound compiled receiver phase delivery: {scope}")
+        if not rows:
+            return
+        seen = set()
+        attempts = {row["number"]: row for row in build["attempts"]}
+        for number, row in enumerate(rows, 1):
+            warrant = row["warrant"]
+            name = f"phase_trial_{number:02d}"
+            trial = scope / name
+            receipt = trial / "decision.json"
+            if (row["action"] != receiver_phase_repair.ACTION or not _leaf(source_name)
+                    or not _same(self.object(receipt), row)
+                    or _native_receiver_relative(row["directory"], anchor) != PurePosixPath(name)):
+                raise ValueError(f"Unbound compiled receiver phase trial: {receipt}")
+            source_roles = (("incumbent", row["incumbent_path"]), ("proposal", row["proposal_path"]),
+                            ("candidate", row["directory"] + "/" + source_name))
+            measurements = {}
+            for role, absolute in source_roles:
+                relative = _native_receiver_relative(absolute, anchor)
+                source = scope / relative if relative else None
+                if (source is None or source.name != source_name or not self.receiver_folder(scope, source.parent)
+                        or source.parent == trial and role != "candidate" or not self.matches(source, warrant[role])):
+                    raise ValueError(f"Unbound compiled phase source: {receipt} ({role})")
+                observation = source.with_name("observations.json")
+                runtime = self.object(observation)
+                if runtime is None:
+                    raise ValueError(f"Missing compiled phase observation: {observation}")
+                self.progress_workspace(build, source)
+                measurements[role] = source, observation, runtime
+            before, proposal, after = (measurements[role] for role in ("incumbent", "proposal", "candidate"))
+            attempt = row["attempt"]
+            if type(attempt) is not int or attempt < 1 or type(row["after_attempt"]) is not bool:
+                raise ValueError(f"Invalid compiled phase origin: {receipt}")
+            if row["after_attempt"]:
+                previous = attempts.get(attempt, {})
+                parent = scope / f"attempt_{attempt:02d}"
+                native = self.object(parent / "decision.json") or {}
+                if (proposal[0].parent != parent / "candidate" or previous.get("candidate") != warrant["proposal"]
+                        or previous.get("baseline") != warrant["incumbent"] or previous.get("selected") is not False
+                        or not _same(native, previous)):
+                    raise ValueError(f"Compiled phase proposal did not follow its checked writer attempt: {receipt}")
+            elif before[0] != proposal[0]:
+                raise ValueError(f"Compiled phase proposal differs from the incumbent: {receipt}")
+            known_policy = self.progress_policy(scope, build)
+            if (type(row["interpreter"]) is not str or not row["interpreter"]
+                    or known_policy is not None and row["interpreter"] != known_policy["interpreter"]):
+                raise ValueError(f"Unbound compiled phase interpreter: {receipt}")
+            policy = {"interpreter": row["interpreter"], "legacy_basis": False}
+            contract, histories, observer, basis = self.progress_histories(scope, build, policy, before, warrant["incumbent"])
+            _, authority, _ = self.relation_opening(scope, build, contract["interface"])
+            semantic = (self.object(scope / "receiver_semantic.json") or {}).get("seated")
+            observer_basis = interface_build._transition_basis(
+                build["original"], contract["interface"], [], policy["interpreter"], observer,
+                semantic_basis=authority or (semantic or {}).get("basis"),
+            )
+            seen.update(a["candidate"] for n, a in attempts.items() if "candidate" in a
+                        and (n < attempt or n == attempt and row["after_attempt"]))
+            replay = receiver_phase_repair.prepare(
+                build["original"]["interface"], contract["interface"], (self.raw / before[0]).read_text(),
+                (self.raw / proposal[0]).read_text(), before[2], proposal[2], histories, observer, basis, observer_basis, seen,
+            )
+            if not replay or not _same(replay["warrant"], warrant):
+                raise ValueError(f"Compiled phase differs from its checked proposal: {receipt}")
+            transition, progress, selected = receiver_phase_repair.compare(before[2], after[2], warrant, histories)
+            if selected and semantic is not None:
+                shared = row.get("semantic_decision") or {}
+                observed = shared.get("evidence", {}).get("rows", [])
+                prior = receiver_semantic._rows(before[2], {"histories": histories}, basis, semantic["probes"])
+                known = {point["id"] for point in prior}
+                prior.extend(point for point in observed if point["id"] not in known and point["standing"] == "unreached")
+                synthetic = {"baseline": warrant["incumbent"], "candidate": warrant["candidate"], "transition": transition,
+                             "semantic_request": {"evidence": {"adopted": warrant["incumbent"], "basis": semantic["basis"],
+                                                              "rows": prior}}}
+                adopted = self.shared_receiver_adoption(scope, synthetic, shared, before[2], after[2], histories)
+                if adopted is None:
+                    raise ValueError(f"Compiled phase semantic decision differs from observation: {receipt}")
+                selected = adopted
+            if (not _same(row["transition"], transition) or not _same(row["receiver_progress"], progress)
+                    or row["selected"] is not selected):
+                raise ValueError(f"Compiled phase selection differs from observation: {receipt}")
+            seen.add(warrant["candidate"])
+            evidence = {"receipt": [_ref(receipt)], "plan": [_ref(receipt, "/warrant")],
+                        "entering_source": [_ref(before[0])], "prior_observation": [_ref(before[1])],
+                        "proposal_source": [_ref(proposal[0])], "proposal_observation": [_ref(proposal[1])],
+                        "candidate_source": [_ref(after[0])], "observation": [_ref(after[1])],
+                        "checked_action": [_ref(receipt, "/transition")]}
+            self.receiver_observer(evidence, scope, build)
+            add_event(trial, "semantic_question", 1).update(evidence)
+            self.episode("receiver", scope, evidence, events[trial.as_posix(), "semantic_question", 1])
 
     def opening_execution(self, runtime, source, basis, build):
         measured = runtime.get("semantic_execution")

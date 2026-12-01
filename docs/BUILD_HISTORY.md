@@ -70,6 +70,22 @@ recomputed the compiler's hypothesis and rejected a coordinated substitution
 of its scope field in both native receipts. These tests covered finite public
 histories, authoring and construction on the sandboxed entry point.
 
+## Checked return phase repair, 2026-11-30
+
+The authored phase control used the same interface, starter and worked
+examples for both arms. Before this change, the two fresh local writer calls
+produced the same post-mutation return. The contract derived different
+expectations. Both scoped requests reached the same public prefix, the
+prior-return arm refused, and the post-return arm delivered. Independent
+grading checked the differing return as well as the movement and marker.
+
+A scripted receiver check now reaches a typed replacement from the first
+measured rejected body in both directions. The trial gains the triggering
+completed prefix and preserves the earlier checks. A v3 replay recomputes
+the trial and rejects a changed field warrant, including when both saved
+copies agree on the wrong field. The control and the archive checks run
+without local inference. [Repair mechanism](SEMANTIC_OPERATORS.md#repair-a-measured-return-phase)
+
 ## Public history before whole-source binding, 2026-11-30
 
 A scripted ordinary receiver run asked about a clear operation, its target
