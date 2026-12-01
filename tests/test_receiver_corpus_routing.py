@@ -4,6 +4,7 @@ import json
 
 import pytest
 
+from scripts import record_run, session_arc
 from tests.test_receiver_coverage import PROSE, STATE_PROSE, _fresh_witnesses
 from tests.test_receiver_inquiry import PROSE as FIFO_PROSE
 from uroboros.harness import build, detective
@@ -216,7 +217,9 @@ def test_checked_fifo_coverage_scopes_the_effect_before_writing(tmp_path, typed_
     assert "history:0:5" in warrant["protected"] and attempt["lost"] == []
 
 
-def test_repeated_scope_reopens_the_settled_boundary_not_the_same_prompt(tmp_path, typed_receiver_reply):
+@pytest.mark.parametrize("native,reject", [(False, False), (True, False), (True, True)],
+                         ids=["archived", "natural", "rejected-trial"])
+def test_repeated_scope_reopens_the_settled_boundary_not_the_same_prompt(tmp_path, request, native, reject):
     import ast
 
     source = ast.unparse(ast.parse('''class Intervals:
@@ -230,22 +233,45 @@ def test_repeated_scope_reopens_the_settled_boundary_not_the_same_prompt(tmp_pat
     prose = "Spans are half-open: starts are active and ends are not.\n\nadd(2, 5) returns None\nactive(2) returns 1\nactive(5) returns 0"
     calls = []
     unchanged = "return sum(start <= point <= end for start, end in self.spans)"
+    reply = request.getfixturevalue("python_receiver_reply" if native else "typed_receiver_reply")
 
     def writer(_endpoint, payload, _timeout, _api):
         calls.append(payload)
-        if len(calls) == 1:
+        if native:
+            assert "format" not in payload
+            if len(calls) == 3:
+                prompt = payload["messages"][-1]["content"]
+                assert "Edit only active." in prompt and "Current editable module:" not in prompt
+                assert "assembled to the same Python AST" in prompt
+                assert "active(5) must return 0. The retained source returned 1." in prompt
+                assert "Read-only source context:" in prompt and "def add(self, start, end)" in prompt
+            if len(calls) == 4:
+                prompt = payload["messages"][-1]["content"]
+                assert "Edit only active." in prompt and "Current editable module:" not in prompt
+                assert "The retained source returned 1. The rejected trial returned 2." in prompt
+        elif len(calls) == 1:
             assert "helpers" in payload["format"]["properties"]
-            return typed_receiver_reply("def active(self, point):\n    " + unchanged)
-        if len(calls) == 2:
+        elif len(calls) == 2:
             assert set(payload["format"]["properties"]["bodies"]["properties"]) == {"add", "active"}
-            return typed_receiver_reply("def active(self, point):\n    " + unchanged)
-        assert len(calls) == 3 and list(payload["format"]["properties"]["bodies"]["properties"]) == ["active"]
-        assert "witnessed_public_outcome_with_prefix_fixed" in payload["messages"][-1]["content"]
-        return typed_receiver_reply("def active(self, point):\n    " + unchanged.replace("point <= end", "point < end"))
+        else:
+            assert len(calls) == 3 and list(payload["format"]["properties"]["bodies"]["properties"]) == ["active"]
+            assert "witnessed_public_outcome_with_prefix_fixed" in payload["messages"][-1]["content"]
+        if reject and len(calls) == 3:
+            return reply("def active(self, point):\n    return 2 if point == 5 else " + unchanged.removeprefix("return "))
+        body = unchanged.replace("point <= end", "point < end") if len(calls) >= 3 else unchanged
+        return reply("def active(self, point):\n    " + body)
 
-    result = _build(tmp_path, source, prose, writer)
+    raw = tmp_path / "raw" if native else tmp_path
+    raw.mkdir(exist_ok=True)
+    result = _build(raw, source, prose, writer, attempts=4 if reject else 3)
     assert result["outcome"] == "checked_histories", result["residuals"]
-    first, repeated, final = result["attempts"]
+    first, repeated, *rest = result["attempts"]
+    final = rest[-1]
+    if reject:
+        trial, = rest[:-1]
+        assert trial["selected"] is False and not trial["gained"] and not trial["lost"]
+        comparison, = final["wire_construction"]["rendering"]["focus"]["comparison"]
+        assert comparison["retained"] == {"return": 1} and comparison["rejected"] == {"return": 2}
     assert first["code"] == repeated["code"] == "construction:no_op"
     assert first["baseline"] == repeated["baseline"] == final["baseline"]
     assert "candidate" not in first and "candidate" not in repeated
@@ -255,3 +281,22 @@ def test_repeated_scope_reopens_the_settled_boundary_not_the_same_prompt(tmp_pat
     assert set(warrant["prior_scope"]) == {"add", "active"} and final["construction"]["scope"] == ["active"]
     assert warrant["expected"] == {"return": 0} and warrant["observed"] == {"return": 1}
     assert warrant["protected"] == ["history:0:0", "history:0:1"] and final["lost"] == []
+    if native:
+        assert first["wire_construction"]["rendering"]["policy"] == "receiver_natural_opening/1"
+        assert final["wire_construction"]["rendering"]["policy"] == "receiver_checked_repair/1"
+        (raw / "brief.txt").write_text(prose)
+        (raw / "provenance.json").write_text("{}")
+        case = tmp_path / "case.json"
+        case.write_text(json.dumps({"run_id": "natural:no-op", "project_id": "Uroboros", "family_id": "receiver",
+                                    "split": "development", "mode": "replay", "entrypoint": "build",
+                                    "execution_roots": ["run"], "inputs": ["brief.txt"], "provenance": "provenance.json"}))
+        bundle = tmp_path / "bundle"
+        record = record_run.pack(raw, case, bundle)
+        assert record_run.verify(bundle) == record
+        outcome = session_arc.outcome(bundle, record, "run:receiver_attempt:2")["answers"]
+        question = session_arc.question(bundle, record, "run:receiver_attempt:3")
+        assert outcome["next_request"][0]["value"] == question["requests"][0] == calls[2]
+        if reject:
+            rejected = session_arc.outcome(bundle, record, "run:receiver_attempt:3")["answers"]
+            fourth = session_arc.question(bundle, record, "run:receiver_attempt:4")
+            assert rejected["next_request"][0]["value"] == fourth["requests"][0] == calls[3]

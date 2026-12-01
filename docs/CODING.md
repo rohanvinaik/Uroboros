@@ -408,6 +408,13 @@ records its allowed method slots under the Python wire identity while the
 backend receives a text request. Exact-site requests carry the structured
 schema on the wire. Archived v1–v5 requests retain their recorded grammars.
 
+An ordinary broad opening on the unchanged starter uses the natural writer
+message when the public contract and checked baseline already convey the
+applicable decisions. Read the `receiver_natural_opening/1` rendering
+receipt for the exact request identity. Generated traceback frames under
+the run directory use relative paths in writer feedback. The observation
+keeps the original traceback.
+
 A checked lookup can open an exact expression at a `Name` path. That
 request can also admit a concrete assignment at an unambiguous lexical
 insertion point or one permitted module import binding the witnessed name.
@@ -458,5 +465,12 @@ then combines them with the narrowed reply and rechecks the whole AST before
 any observation. The original refusal has no runtime result. Historical v5
 inline normalization continues to replay from the received and normalized
 artifacts.
+
+For a checked scoped repair, `receiver_checked_repair/1` records the
+reached call, its expected and observed outcomes, the retained source and the
+earlier attempt. An exact AST no-op has no new execution. A rejected trial
+can contribute a different measured outcome on the same prefix. The request
+labels editable definitions and read-only context separately. Review the
+original and trial observations before assigning any causal interpretation.
 
 On an executed failure, the source directory's `repair_guidance.json` records type, lint and receiver evidence used in repair. `ty` and Ruff each report whether they found a problem, completed cleanly, or could not measure the source. The public trace decides whether a proposed correction restores behavior. A malformed fill or AST no-op produces no observation; its checked refusal can change or narrow the next request and survives transport-only retries. Consult `decision.json`, `request.json` and `reply.txt` to see what changed on that call.

@@ -352,6 +352,16 @@ basis. The v3 outcome binds that narrower request to the raw refused reply.
 V5 records retain their typed statement grammar and inline normalization
 receipts.
 
+An ordinary opening can reuse the natural public message on the unchanged
+starter. The rendering receipt attests the actual payload and its observer
+basis. Available scoped authority, checked exclusions and construction
+permissions still govern which AST slots open. After an exact no-op or an
+observed rejection, a reached checked relation can supply a focused
+display of the allowed edit and equivalent public prefixes. The rejected
+source's outcome remains a statement about that candidate. Replay derives
+the display from prior replies and observations and verifies the request that
+was actually issued.
+
 ### Next-move rules
 
 | Checked state or transition | Controller move |

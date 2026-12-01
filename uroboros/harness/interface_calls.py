@@ -17,9 +17,57 @@ from . import (
     method_construction,
     model,
     receiver_ast,
+    receiver_communication,
     receiver_repair_move,
     receiver_specification,
 )
+
+NATURAL_OPENING = "receiver_natural_opening/1"
+
+
+def request_sha256(payload):
+    return hashlib.sha256(json.dumps(payload, ensure_ascii=False, allow_nan=False).encode()).hexdigest()
+
+
+def basis_message(messages, class_name, measurement):
+    """Add the measured witness to the ordinary natural-language format."""
+    text = f"Submit methods for {class_name}."
+    draft = [dict(m) for m in messages]
+    base = draft[-1]["content"].removesuffix(text)
+    draft[-1]["content"] = base + _basis_text(measurement) + "\n" + text
+    return draft
+
+
+def scoped_repair_messages(messages, class_name, wire_plan, measurement):
+    """Apply the issued Python edit permissions to the checked repair display."""
+    draft = [dict(m) for m in messages]
+    instruction = ("Return only complete Python definitions for the changed methods in this scope: "
+                   + ", ".join(wire_plan["scope"]) + ". Keep the declared headers. "
+                   "Use the read-only context to preserve the receiver's existing representation and behavior.")
+    if wire_plan["schema"]["imports"]:
+        instruction += " Put any needed admitted imports above the methods."
+    if wire_plan["exclusions"]:
+        instruction += "\n" + receiver_ast.EXCLUSION_WIRE_PREFIX + ", ".join(
+            sorted({item["ast_sha256"] for item in wire_plan["exclusions"]}),
+        )
+    draft[0]["content"] = instruction + "\nFixed headers:\n" + "\n".join(wire_plan["headers"].values())
+    text = f"Submit methods for {class_name}."
+    draft[-1]["content"] = (draft[-1]["content"].removesuffix(text) + _basis_text(measurement)
+                            + f"\nSubmit the changed method definitions for {class_name}.")
+    return draft
+
+
+def ordinary_opening_epoch(decision, measured, source):
+    """The ordinary epoch's baseline status repeats the checked public obligations."""
+    if decision is None:
+        return True
+    evidence = decision.get("evidence", {})
+    public = {row["id"] for row in measured["rows"] if row["id"].startswith("history:")}
+    return (decision["code"] == "semantic_epoch:ready" and decision["action"] == "repair"
+            and decision.get("construction_requirement") is None and evidence.get("reason") == "contradicted_behavior"
+            and evidence.get("source") == source and evidence.get("adopted") == source
+            and set(evidence.get("obligations", ())) <= public
+            and not evidence.get("gained") and not evidence.get("lost"))
 
 
 def _basis_text(receipt):
@@ -71,6 +119,7 @@ def _prepare(
     *,
     wire_plan,
     minimum_reply=None,
+    rendering=None,
 ):
     fixed = construction.get("fixed_headers") if construction else None
     group = bool(construction) and (fixed is not None or "part_plans" in construction)
@@ -89,7 +138,14 @@ def _prepare(
     # The preserved user message ends with the class-specific submission direction.
     instruction = f"Submit methods for {shape['class_name']}."
     content = messages[-1]["content"].removesuffix(instruction)
-    if wire_plan is not None:
+    if rendering == receiver_communication.CHECKED_REPAIR:
+        if not receiver_ast.python_surface(wire_plan) or construction is None:
+            raise ValueError("A checked repair requires a scoped Python suite plan.")
+        messages = scoped_repair_messages(messages, shape["class_name"], wire_plan, measure)
+    elif rendering == NATURAL_OPENING:
+        if not receiver_ast.python_surface(wire_plan) or construction is not None:
+            raise ValueError("The natural opening requires a broad Python suite plan.")
+    elif wire_plan is not None:
         messages[0]["content"] = wire_plan["instruction"]
         submission = "the changed method definitions" if receiver_ast.python_surface(wire_plan) else "the typed slots"
         instruction = f"Submit {submission} for {shape['class_name']}."
@@ -122,7 +178,8 @@ def _prepare(
             )
         else:
             instruction = f"Submit the body for {shape['class_name']}.{method}."
-    messages[-1]["content"] = content + _basis_text(measure) + "\n" + instruction
+    if rendering != receiver_communication.CHECKED_REPAIR:
+        messages[-1]["content"] = content + _basis_text(measure) + "\n" + instruction
     schema = None
     if wire_plan is not None:
         schema = receiver_ast.response_schema(wire_plan)

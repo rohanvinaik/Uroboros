@@ -157,6 +157,18 @@ on the same source and basis, retain them as construction evidence and
 request the unresolved methods. Reassemble and revalidate before observing
 any candidate.
 
+#### Receiver writer communication, 2026-11-30
+
+Use the natural opening when the unchanged starter, public contract, and
+checked baseline witness already convey every decision the writer needs.
+Record source, scope, construction and rendering identities outside the
+prompt. If an additional premise, exclusion, or permission changes the
+construction, carry it in the request. After a checked no-op or rejected
+trial, communicate the reached discrepancy and the protected evidence in the
+warranted edit scope. Show editable code and read-only context by their actual
+roles. Bind the rendering to the exact source, history, observation and
+issued request, and preserve historical receipt verification.
+
 ### Interfaces and ownership
 
 | Interface | Purpose and authority |

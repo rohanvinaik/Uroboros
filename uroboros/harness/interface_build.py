@@ -42,6 +42,7 @@ from . import (
     model,
     receiver_ast,
     receiver_basis,
+    receiver_communication,
     receiver_construction,
     receiver_inquiry,
     receiver_keyed,
@@ -493,7 +494,7 @@ def _measure_probe(
     return receipt, (probe / spec["path"]).resolve()
 
 
-def _feedback(observations, histories, *, basis=None, source_sha256=None):
+def _feedback(observations, histories, *, basis=None, source_sha256=None, run_root=None):
     """Render a contradiction in execution order, on the receiver that produced it.
 
     A coverage receipt may choose which contradicted occurrence to show only when it measured these exact
@@ -543,7 +544,7 @@ def _feedback(observations, histories, *, basis=None, source_sha256=None):
         witnesses[channel] = item
     if observations["code"] != "interface:observed":
         witnesses["measurement"] = {"code": observations["code"], "detail": observations.get("detail")}
-    return witnesses
+    return receiver_communication.relative_traceback(witnesses, run_root)
 
 
 def _disposition(observations):
@@ -610,7 +611,7 @@ def _binding_projection(binding):
     )
 
 
-def _message(spec, shape, semantics, source, feedback, *, archival=False):
+def _message(spec, shape, semantics, source, feedback, *, archival=False, focused=False):
     sig = "\n".join(shape["signatures"].values())
     obligations = []
     for history in semantics["histories"]:
@@ -635,6 +636,8 @@ def _message(spec, shape, semantics, source, feedback, *, archival=False):
             "\nA projection is a harness reading of the named call's result or a previously captured result. "
             "The projected expectation applies to that relation at this event."
         )
+    declaration_label = "Public declarations" if focused else "Public declarations in scope"
+    source_label = "Checked repair on the retained source" if focused else "Current editable module"
     return [
         {
             "role": "system",
@@ -648,11 +651,70 @@ def _message(spec, shape, semantics, source, feedback, *, archival=False):
         },
         {
             "role": "user",
-            "content": f"{spec['prose']}\n\nPublic declarations in scope:\n{sig}\n\n"
+            "content": f"{spec['prose']}\n\n{declaration_label}:\n{sig}\n\n"
             f"Checked contract to implement (each sequence starts with a fresh receiver):\n{json.dumps(obligations, ensure_ascii=False)}{comparisons}{relations}{handle_actions}"
-            f"\n\nCurrent editable module:\n{source}\n\n{feedback}\nSubmit methods for {shape['class_name']}.",
+            f"\n\n{source_label}:\n{source}\n\n{feedback}\nSubmit methods for {shape['class_name']}.",
         },
     ]
+
+
+def natural_opening_messages(spec, shape, semantics, source, measured, whole, evidence, *, run_root=None):
+    observed = _feedback(measured, semantics["histories"], basis=whole, source_sha256=_hash(source), run_root=run_root)
+    feedback = (
+        "Python ran the starter. Trace the observed disagreement through this receiver's calls. "
+        "A correct return may still leave a later call without the state it needs.\n"
+        + json.dumps(observed, ensure_ascii=False)
+        + interface_repair.render(evidence)
+    )
+    return _message(spec, shape, semantics, source, feedback, archival=True)
+
+
+def focused_repair_messages(spec, shape, semantics, source, focus):
+    return _message(spec, shape, semantics, receiver_communication.render(source, focus), "", focused=True)
+
+
+def _communication_origin(attempts):
+    return next((attempt for attempt in reversed(attempts)
+                 if attempt.get("code") != "interface:reply_incomplete"), None)
+
+
+def _communication_trial(folder, spec, origin):
+    if origin.get("selected") is not False or not origin.get("candidate"):
+        return None
+    candidate = folder / f"attempt_{origin['number']:02d}" / "candidate"
+    try:
+        return (candidate.joinpath(spec["path"]).read_text(), json.loads((candidate / "observations.json").read_text()))
+    except (OSError, ValueError):
+        return None
+
+
+def _contrast_reissue(folder, spec, shape, source, histories, measured, observer, basis, attempts):
+    """Once, restate an already warranted scope after a trial changed its observed outcome."""
+    origin = _communication_origin(attempts)
+    if (origin is None or origin.get("selected") is not False
+            or origin.get("transition", {}).get("code") != "interface:probe_no_change"):
+        return None
+    previous = origin.get("construction", {})
+    warrant = previous.get("warrant", {})
+    scope = previous.get("scope")
+    if (not scope or warrant.get("type") != "checked_receiver_relation"
+            or any((receipt := row.get("wire_construction", {}).get("rendering", {})).get("focus", {}).get(
+                "rejected_source_sha256",
+            ) and receipt["focus"]["source_sha256"] == warrant["source_sha256"]
+            and receipt["focus"]["behavior_basis"] == basis and receipt["focus"]["scope"] == scope
+            and receipt["focus"]["test"] == warrant["row"] for row in attempts)):
+        return None
+    construction = receiver_repair_move.prepare_scope(source, shape, scope, warrant=warrant, use_declaration=True)
+    if construction is None:
+        return None
+    construction = {**construction, "behavior_basis": basis}
+    check = receiver_communication.project(
+        source, histories, measured, observer, basis, construction, origin,
+        rejected=_communication_trial(folder, spec, origin),
+    )
+    if check is None or not receiver_communication.outcome_changed(check):
+        return None
+    return construction, origin
 
 
 def _failure(result, code, detail=None):
@@ -1103,7 +1165,7 @@ def _allowance_key(context, construction, wire_plan=None):
 
 
 def _prepare_route(args, frame, start, move, context, whole, retry, archive_floors, retired, *, archival, exclusions=(),
-                   wire_version=receiver_ast.PYTHON_VERSION, python_repair=None):
+                   wire_version=receiver_ast.PYTHON_VERSION, python_repair=None, rendering=None):
     try:
         typed = None if archival else receiver_ast.plan(
             frame, start, move, context["history"], exclusions=exclusions, version=wire_version,
@@ -1126,6 +1188,7 @@ def _prepare_route(args, frame, start, move, context, whole, retry, archive_floo
         previous_telemetry=telemetry if prior_key == key else None,
         construction=move,
         minimum_reply=archive_floors.get(key) if archival else None,
+        rendering=rendering,
     )
 
 
@@ -1253,6 +1316,7 @@ def _run(folder, result, model_key, chat, attempts, python, *, archival, wire_ve
          current_policy=True):
     from .build import _write
 
+    public_feedback = partial(_feedback, run_root=folder.resolve() if not archival and wire_version == receiver_ast.PYTHON_VERSION else None)
     spec = result["original"]
     code = _validate(spec, attempts)
     if code:
@@ -1679,7 +1743,7 @@ def _run(folder, result, model_key, chat, attempts, python, *, archival, wire_ve
         behavioral_feedback = (
             f"Python ran the {observed_source}. Trace the observed disagreement through this receiver's calls. "
             "A correct return may still leave a later call without the state it needs.\n"
-            + json.dumps(_feedback(current_measurement, histories, basis=whole, source_sha256=_hash(start)), ensure_ascii=False)
+            + json.dumps(public_feedback(current_measurement, histories, basis=whole, source_sha256=_hash(start)), ensure_ascii=False)
             + interface_repair.render(evidence)
         )
     feedback = behavioral_feedback
@@ -1749,7 +1813,7 @@ def _run(folder, result, model_key, chat, attempts, python, *, archival, wire_ve
                 focus=True, prior_source=prior_source, basis=whole,
             )
             feedback = behavioral_feedback = (
-                json.dumps(_feedback(current_measurement, histories, basis=whole, source_sha256=digest), ensure_ascii=False)
+                json.dumps(public_feedback(current_measurement, histories, basis=whole, source_sha256=digest), ensure_ascii=False)
                 + interface_repair.render(evidence)
             )
 
@@ -1796,7 +1860,7 @@ def _run(folder, result, model_key, chat, attempts, python, *, archival, wire_ve
                             prior_source=prior_source, basis=whole,
                         )
                         feedback = behavioral_feedback = (
-                            json.dumps(_feedback(measured, histories, basis=whole, source_sha256=candidate), ensure_ascii=False)
+                            json.dumps(public_feedback(measured, histories, basis=whole, source_sha256=candidate), ensure_ascii=False)
                             + interface_repair.render(evidence)
                         )
         if not ready and construction is None and pending_python is None:
@@ -1866,7 +1930,7 @@ def _run(folder, result, model_key, chat, attempts, python, *, archival, wire_ve
                     behavioral_feedback = (
                         "Coverage of the specification's stated rules found a disagreement in the current source.\n"
                         + json.dumps(
-                            _feedback(covered, histories, basis=whole, source_sha256=digest), ensure_ascii=False
+                            public_feedback(covered, histories, basis=whole, source_sha256=digest), ensure_ascii=False
                         )
                         + interface_repair.render(evidence)
                     )
@@ -1940,7 +2004,7 @@ def _run(folder, result, model_key, chat, attempts, python, *, archival, wire_ve
                 _save(selected.parent / "repair_guidance.json", evidence)
                 behavioral_feedback = (
                     "The selected source must address the following checked semantic probe result.\n"
-                    + json.dumps(_feedback(current_measurement, histories, basis=whole, source_sha256=digest))
+                    + json.dumps(public_feedback(current_measurement, histories, basis=whole, source_sha256=digest))
                     + interface_repair.render(evidence)
                 )
                 feedback = behavioral_feedback
@@ -1972,7 +2036,7 @@ def _run(folder, result, model_key, chat, attempts, python, *, archival, wire_ve
                     stalled = None
                 feedback = (
                     "Checked public observations on the retained source:\n"
-                    + json.dumps(_feedback(current_measurement, histories, basis=whole, source_sha256=digest),
+                    + json.dumps(public_feedback(current_measurement, histories, basis=whole, source_sha256=digest),
                                  ensure_ascii=False)
                 )
         if (not transport_pending and construction is None and opening_links is not None
@@ -2056,7 +2120,7 @@ def _run(folder, result, model_key, chat, attempts, python, *, archival, wire_ve
                         _save(directory / "repair_guidance.json", evidence)
                         behavioral_feedback = (
                             "The measured tie-operand candidate was retained.\n"
-                            + json.dumps(_feedback(measured, histories, basis=whole, source_sha256=candidate), ensure_ascii=False)
+                            + json.dumps(public_feedback(measured, histories, basis=whole, source_sha256=candidate), ensure_ascii=False)
                             + interface_repair.render(evidence)
                         )
                         feedback = behavioral_feedback
@@ -2113,6 +2177,16 @@ def _run(folder, result, model_key, chat, attempts, python, *, archival, wire_ve
             ))
             if construction is None:
                 return _failure(result, "interface:compiled_scope_open", list(opening_cells))
+        if (construction is None and wire_version == receiver_ast.PYTHON_VERSION and evidence_policy
+                and ordinary_opening and seated is None and opening_view is None and not active_bindings
+                and not binding_trial and not (semantic_decision or {}).get("construction_requirement")
+                and (reissue := _contrast_reissue(
+                    folder, spec, shape, start, histories, current_measurement, result["observer_sha256"],
+                    frozen, result["attempts"],
+                )) is not None):
+            construction, origin = reissue
+            _scoped_repair(origin, construction, frozen, whole["basis_sha256"])
+            _save(Path(origin["directory"]) / "decision.json", origin)
         constraints = [item for item in learning.constraints(digest) if item.get("basis") == frozen]
         additional = (
             "\nChecked consequences from exact probe sources: "
@@ -2170,14 +2244,46 @@ def _run(folder, result, model_key, chat, attempts, python, *, archival, wire_ve
             "history": frozen,
         }
         args = (model_key, profile, spec, shape, semantics, messages, current_measurement, digest, thinking)
+        natural = (wire_version == receiver_ast.PYTHON_VERSION and ordinary_opening and seated is None
+                   and construction is None and pending_python is None and not completed
+                   and len(result["attempts"]) == incomplete and not pending_recovery
+                   and selected.parent.name == "baseline" and start == frame["starter"]
+                   and not additional and not active_bindings and not exclusions
+                   and interface_calls.ordinary_opening_epoch(semantic_decision, current_measurement, digest))
+        focus = None
+        if (wire_version == receiver_ast.PYTHON_VERSION and evidence_policy and ordinary_opening and seated is None
+                and construction is not None and pending_python is None and opening_view is None
+                and not constraints and not active_bindings and not binding_trial
+                and all(row["code"] in {"construction:no_op", "construction:checked_rejected_ast"}
+                        for row in prior_refusals)
+                and not (semantic_decision or {}).get("construction_requirement")
+                and (origin := _communication_origin(result["attempts"])) is not None):
+            focus = receiver_communication.project(
+                start, histories, current_measurement, result["observer_sha256"], frozen, construction, origin,
+                rejected=_communication_trial(folder, spec, origin),
+            )
+        initial_args = args
+        rendering = None
+        if natural:
+            natural_messages = natural_opening_messages(
+                spec, shape, semantics, start, current_measurement, whole, evidence, run_root=folder.resolve(),
+            )
+            initial_args = (*args[:5], natural_messages, *args[6:])
+            rendering = interface_calls.NATURAL_OPENING
+        elif focus is not None:
+            focus_messages = focused_repair_messages(spec, shape, semantics, start, focus)
+            initial_args = (*args[:5], focus_messages, *args[6:])
+            rendering = receiver_communication.CHECKED_REPAIR
         wire_plan, sizing, wire = _prepare_route(
-            args, frame, start, construction, recovery_context, whole, retry, archive_floors, retired, archival=archival,
+            initial_args, frame, start, construction, recovery_context, whole, retry, archive_floors, retired, archival=archival,
             exclusions=exclusions, wire_version=wire_version, python_repair=pending_python,
+            rendering=rendering,
         )
         if sizing["outcome"] == "decompose" and construction is None and pending_python is None:
             _save(directory / "decomposition.json", sizing)
             construction = route(interface_repair.next_construction(evidence, start, shape, tried_methods))
             if construction is not None:
+                rendering = None
                 wire_plan, sizing, wire = _prepare_route(
                     args, frame, start, construction, recovery_context, whole, retry, archive_floors, retired, archival=archival,
                     exclusions=exclusions, wire_version=wire_version,
@@ -2198,6 +2304,13 @@ def _run(folder, result, model_key, chat, attempts, python, *, archival, wire_ve
             }
             entry["wire_construction"]["form"] = sizing["write_budget"]["form"]
             entry["wire_construction"]["schema_sha256"] = receiver_ast.schema_sha256(wire_plan["schema"])
+            if rendering is not None:
+                rendering_details = ({"diagnostics": receiver_communication.RUN_RELATIVE}
+                                     if rendering == interface_calls.NATURAL_OPENING else {"focus": focus})
+                entry["wire_construction"]["rendering"] = {
+                    "policy": rendering, **rendering_details,
+                    "request_sha256": interface_calls.request_sha256(payload),
+                }
             if pending_python is not None:
                 entry["wire_construction"]["python_repair"] = pending_python
             if "fixed_module_import" in wire_plan:
@@ -2648,7 +2761,7 @@ def _run(folder, result, model_key, chat, attempts, python, *, archival, wire_ve
             new, candidate_ready = checked_disposition(measured, digest, histories)
             decision = measured["code"]
             candidate_basis = receiver_specification.measure(histories, measured, source_sha256=digest)
-            witness = _feedback(measured, histories, basis=candidate_basis, source_sha256=digest)
+            witness = public_feedback(measured, histories, basis=candidate_basis, source_sha256=digest)
             if decision == "interface:observed":
                 candidate_inventory = set(measured["test_inventory"])
                 if candidate_inventory != inventory:
@@ -2856,7 +2969,7 @@ def _run(folder, result, model_key, chat, attempts, python, *, archival, wire_ve
                 behavioral_feedback = (
                     "A measured proper subpatch is the current baseline. "
                     "It preserved previous passes and resolved a witnessed contradiction.\n"
-                    + json.dumps(_feedback(current_measurement, histories, basis=whole, source_sha256=probe_digest), ensure_ascii=False)
+                    + json.dumps(public_feedback(current_measurement, histories, basis=whole, source_sha256=probe_digest), ensure_ascii=False)
                     + interface_repair.render(evidence)
                 )
                 feedback, construction = behavioral_feedback, None
@@ -2911,7 +3024,7 @@ def _run(folder, result, model_key, chat, attempts, python, *, archival, wire_ve
                     _scoped_repair(entry, construction, frozen, whole["basis_sha256"])
                     behavioral_feedback = (
                         "Checked results on the selected source:\n"
-                        + json.dumps(_feedback(current_measurement, histories, basis=whole,
+                        + json.dumps(public_feedback(current_measurement, histories, basis=whole,
                                                source_sha256=_hash(start)), ensure_ascii=False)
                     )
                     feedback = behavioral_feedback
@@ -2936,7 +3049,7 @@ def _run(folder, result, model_key, chat, attempts, python, *, archival, wire_ve
                 behavioral_feedback = (
                     "The retained source is still the subject of the next repair. "
                     "The candidate did not establish selection progress.\n"
-                    + json.dumps(_feedback(current_measurement, histories, basis=whole,
+                    + json.dumps(public_feedback(current_measurement, histories, basis=whole,
                                            source_sha256=_hash(start)), ensure_ascii=False)
                     + interface_repair.render(evidence)
                 )

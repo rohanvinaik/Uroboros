@@ -131,6 +131,7 @@ class _Index:
         self.receiver_propagation = {}
         self.receiver_warrants = defaultdict(dict)
         self.receiver_issued = defaultdict(set)
+        self.receiver_writer_requests = {}
         self.receiver_refusals = {}
         for path in sorted(self.files):
             self.children[path.parent].append(path)
@@ -1014,7 +1015,7 @@ class _Index:
         return None
 
     def typed_request(self, scope, event, row, *, allowed_sources=None):
-        from uroboros.harness import interface_budget, receiver_ast
+        from uroboros.harness import interface_budget, interface_calls, receiver_ast, receiver_communication
 
         wire = row.get("wire_construction")
         if not isinstance(wire, dict) or wire.get("source_sha256") != row.get("baseline"):
@@ -1071,13 +1072,34 @@ class _Index:
             if wire.get("schema_sha256") != expected_digest:
                 return None
             identity = {key: plan[key] for key in ("source_sha256", "behavior_basis", "scope", "site")}
-            if self.request_ref(event, "AST construction identity:\n" + json.dumps(identity, ensure_ascii=False)) is None:
+            rendering = wire.get("rendering", {})
+            if not isinstance(rendering, dict):
+                return None
+            natural = rendering.get("policy") == interface_calls.NATURAL_OPENING
+            focused = rendering.get("policy") == receiver_communication.CHECKED_REPAIR
+            if rendering and not (natural or focused):
+                return None
+            if not (natural or focused) and self.request_ref(
+                event, "AST construction identity:\n" + json.dumps(identity, ensure_ascii=False),
+            ) is None:
                 return None
             for ref in event["evidence"].get("request", []):
                 request = self.object(Path(ref["artifact"])) or {}
                 response = request.get("response_format")
                 wrapped = response.get("json_schema") if isinstance(response, dict) else None
                 schema = request.get("format") or (wrapped.get("schema") if isinstance(wrapped, dict) else None)
+                if natural:
+                    if schema is None and self.natural_opening_wire(
+                        scope, event, row, plan, build, source_path, source, request, Path(ref["artifact"]),
+                    ):
+                        return ref, source_path, source, digest
+                    continue
+                if focused:
+                    if schema is None and self.focused_repair_wire(
+                        scope, event, row, plan, build, source_path, source, request, Path(ref["artifact"]),
+                    ):
+                        return ref, source_path, source, digest
+                    continue
                 if ((schema is None if receiver_ast.python_surface(plan)
                      else schema == expected_schema and schema_sha256(schema) == expected_digest)
                         and (not (exclusions or version >= receiver_ast.LEAF_VERSION)
@@ -1087,6 +1109,133 @@ class _Index:
                         and self.request_ref(event, f"Current editable module:\n{source}\n\n") == ref):
                     return ref, source_path, source, digest
         return None
+
+    def natural_opening_wire(self, scope, event, row, plan, build, source_path, source, request, request_path):
+        """Regenerate the public opening from its exact entering source and observer."""
+        from uroboros.harness import (
+            interface_build, interface_calls, interface_repair, receiver_ast, receiver_communication,
+            receiver_specification,
+        )
+
+        spec = build["original"]
+        frame = spec["interface"]
+        contract = self.object(scope / "receiver_contract.json") or {}
+        shape, semantics = contract.get("interface"), contract.get("semantics")
+        observation = self.object(source_path.with_name("observations.json"))
+        guidance = self.object(source_path.with_name("repair_guidance.json"))
+        if (not receiver_ast.python_surface(plan) or source_path.parent != scope / "baseline"
+                or source != frame["starter"] or row.get("construction") is not None
+                or row.get("opening_authority") is not None or row.get("checked_refusals")
+                or plan.get("python_repair") or plan.get("exclusions") or plan.get("warrant")
+                or shape is None or semantics is None or observation is None or guidance is None
+                or frame.keys() & {"semantic", "derive_receiver_semantics", "state_bindings", "derive_state_bindings"}
+                or not interface_repair._exact_execution(observation, plan["source_sha256"], semantics["histories"],
+                                                          build["observer_sha256"])
+                or not interface_calls.ordinary_opening_epoch(row.get("semantic_request"), observation, plan["source_sha256"])):
+            return False
+        if any((prior := self.object(scope / f"attempt_{number:02d}" / "decision.json")) is None
+               or prior.get("code") != "interface:reply_incomplete"
+               for number in range(1, event["ordinal"])):
+            return False
+        if policy := self.progress_policy(scope, build):
+            _, histories, _, basis = self.progress_histories(
+                scope, build, policy, (source_path, source_path.with_name("observations.json"), observation),
+                plan["source_sha256"],
+            )
+            if not _same(histories, semantics["histories"]) or basis != plan["behavior_basis"]:
+                return False
+        measurement = receiver_specification.measure(semantics["histories"], observation, source_sha256=plan["source_sha256"])
+        rendering = row["wire_construction"]["rendering"]
+        root = None
+        if rendering.get("diagnostics") == receiver_communication.RUN_RELATIVE:
+            root = Path(row["directory"]).parent
+            if Path(guidance.get("source_path", "")) != root / "baseline" / spec["path"]:
+                return False
+        elif "diagnostics" in rendering:
+            return False
+        messages = interface_build.natural_opening_messages(
+            spec, shape, semantics, source, observation, measurement, guidance, run_root=root,
+        )
+        return (request.get("messages") == interface_calls.basis_message(messages, shape["class_name"], measurement)
+                and self.rendering_request(row, request, request_path))
+
+    def rendering_request(self, row, request, path):
+        from uroboros.harness import interface_calls
+
+        wire = row["wire_construction"]
+        budget = self.object(path.with_name("budget.json")) or {}
+        return (wire["rendering"]["request_sha256"] == interface_calls.request_sha256(request)
+                and budget.get("write_budget", {}).get("form") == wire["form"]
+                and (request.get("options") is None or request["options"] == budget.get("options")))
+
+    def focused_repair_wire(self, scope, event, row, plan, build, source_path, source, request, path):
+        """Reproduce the displayed delta from the earlier real reply and its checked basis."""
+        from uroboros.harness import (
+            interface_build, interface_calls, receiver_communication, receiver_specification, state_contract,
+        )
+
+        spec = build["original"]
+        stated = row["wire_construction"]["rendering"].get("focus")
+        if not isinstance(stated, dict):
+            return False
+        attempts = [self.object(scope / f"attempt_{n:02d}" / "decision.json") or {}
+                    for n in range(1, event["ordinal"])]
+        origin = interface_build._communication_origin(attempts)
+        if (origin is None or origin.get("number") != stated.get("attempt") or plan.get("python_repair")
+                or row.get("opening_authority") is not None or plan["site"] is not None
+                or (row.get("semantic_request") or {}).get("construction_requirement")):
+            return False
+        directory = scope / f"attempt_{origin['number']:02d}"
+        prior_request, prior_reply = directory / "request.json", directory / "reply.txt"
+        if prior_request not in self.files or prior_reply not in self.files:
+            return False
+        predecessor = {"ordinal": origin["number"],
+                       "evidence": {"request": [_ref(prior_request)], "reply": [_ref(prior_reply)]}}
+        prior_issued = self.receiver_writer_requests.get((scope, origin["number"]))
+        if prior_issued is not None and prior_issued[1] != source_path:
+            return False
+        decoded = self.typed_receiver_reply(scope, predecessor, origin, allowed_sources={source_path},
+                                            issued=prior_issued)
+        if decoded is None:
+            return False
+        observation = source_path.with_name("observations.json")
+        measured = self.object(observation)
+        policy = self.progress_policy(scope, build)
+        if measured is None or policy is None:
+            return False
+        contract, histories, observer, basis = self.progress_histories(
+            scope, build, policy, (source_path, observation, measured), plan["source_sha256"],
+        )
+        if basis != plan["behavior_basis"]:
+            return False
+        rejected = None
+        if origin.get("code") == "construction:no_op":
+            if decoded["code"] != origin["code"] or decoded.get("proposal_sha256") != stated.get("no_op_ast_sha256"):
+                return False
+        else:
+            candidate = directory / "candidate" / spec["path"]
+            after = self.object(candidate.with_name("observations.json"))
+            if after is None or decoded.get("source") is None or not self.matches(candidate, origin.get("candidate")):
+                return False
+            rejected_source = (self.raw / candidate).read_text(encoding="utf-8")
+            if decoded["source"] != rejected_source:
+                return False
+            rejected = rejected_source, after
+        route = row["construction"]
+        computed = receiver_communication.project(source, histories, measured, observer, basis, route, origin,
+                                                  rejected=rejected)
+        if computed is None or not _same(computed, stated):
+            return False
+        shape = contract["interface"]
+        effects, _ = state_contract._effect_index(histories)
+        semantics = {**contract["semantics"], "histories": histories, "observable_effects": effects}
+        messages = interface_build.focused_repair_messages(spec, shape, semantics, source, computed)
+        measurement = receiver_specification.measure(
+            histories, measured, source_sha256=plan["source_sha256"], method=route.get("method"),
+        )
+        return (request.get("messages") == interface_calls.scoped_repair_messages(
+                    messages, shape["class_name"], plan, measurement,
+                ) and self.rendering_request(row, request, path))
 
     def typed_python_plan(self, scope, event, row, frame, source, plan, exclusions):
         """Rebuild a narrowed wire from the actual prior proposal and refusal."""
@@ -1185,10 +1334,10 @@ class _Index:
                 and item["baseline_observation"] == observation)
         ]
 
-    def typed_receiver_reply(self, scope, event, row, *, allowed_sources=None):
+    def typed_receiver_reply(self, scope, event, row, *, allowed_sources=None, issued=None):
         from uroboros.harness import receiver_ast
 
-        issued = self.typed_request(scope, event, row, allowed_sources=allowed_sources)
+        issued = issued or self.typed_request(scope, event, row, allowed_sources=allowed_sources)
         replies = event["evidence"].get("reply", [])
         if issued is None or len(replies) != 1:
             return None
@@ -1252,7 +1401,8 @@ class _Index:
         move = row.get("repair_move", {})
         action = row.get("next_action")
         if action in {"revise_typed_fill", "revise_without_checked_rejected_ast"}:
-            if prior != wire:
+            if ({k: v for k, v in prior.items() if k != "rendering"}
+                    != {k: v for k, v in wire.items() if k != "rendering"}):
                 return None
         elif action == "revise_unresolved_python_methods":
             if not _same(row.get("python_repair"), wire.get("python_repair")):
@@ -1283,6 +1433,9 @@ class _Index:
         if (not any(_same(refusal, item) for item in child.get("checked_refusals", []))
                 or not (issued := self.typed_request(scope, event, child))):
             return None
+        focus = wire.get("rendering", {}).get("focus", {})
+        if refusal["code"] == "construction:no_op" and focus.get("attempt") == row["number"]:
+            return issued[0]
         return issued[0] if self.request_ref(event, json.dumps(refusal, ensure_ascii=False)) == issued[0] else None
 
     def typed_binding(self, scope, event, row, warrant, issued):
@@ -1879,7 +2032,7 @@ class _Index:
         evidence["construction_warrant"] = [_ref(path, base + "/construction/warrant")]
         evidence["opening_observation"] = [_ref(observation_path, f"/rows/{position}")]
 
-    def check_progress_attempt(self, scope, event, events, path, base, row):
+    def check_progress_attempt(self, scope, event, events, path, base, row, issued):
         from uroboros.harness import interface_build
 
         build = self.object(scope / "build.json") or {}
@@ -1901,9 +2054,10 @@ class _Index:
                                        row[role], transition[role + "_observation"])
             for role in ("baseline", "candidate")
         )
+        focused = row.get("wire_construction", {}).get("rendering", {}).get("focus")
         if (baseline is None or candidate is None or candidate[0].parent != scope / native.name / "candidate"
-                or self.request_ref(event, f"Current editable module:\n{(self.raw / baseline[0]).read_text()}\n\n")
-                is None):
+                or (not issued or issued[1] != baseline[0] if focused else
+                    self.request_ref(event, f"Current editable module:\n{(self.raw / baseline[0]).read_text()}\n\n") is None)):
             raise ValueError(f"unbound receiver progress sources: {path}")
         expected = self.check_progress(scope, build, policy, baseline, candidate, transition, row.get("receiver_progress"))
         evidence["receiver_progress"] = [_ref(path, base + "/receiver_progress")]
@@ -2199,8 +2353,17 @@ class _Index:
             issued = self.typed_request(scope, event, row)
             if row.get("wire_construction", {}).get("python_repair") is not None and issued is None:
                 raise ValueError(f"Unbound retained receiver proposal: {path}")
+            rendering = row.get("wire_construction", {}).get("rendering")
+            if rendering is not None and issued is None:
+                raise ValueError(f"Unbound receiver request rendering: {path}")
             if issued:
+                self.receiver_writer_requests[(scope, event["ordinal"])] = issued
                 ev["wire_construction"] = [_ref(path, base + "/wire_construction")]
+                focus = (rendering or {}).get("focus")
+                if focus is not None:
+                    predecessor = events.get((scope.as_posix(), "receiver_attempt", focus["attempt"]))
+                    if predecessor is not None:
+                        predecessor["evidence"].setdefault("next_request", [issued[0]])
                 if isinstance(warrant, dict) and "propagation" in warrant:
                     self.receiver_issued[scope].add(receiver_reasoning.issued_key(warrant))
                 if isinstance(warrant, dict) and self.typed_binding(scope, event, row, warrant, issued):
@@ -2210,7 +2373,7 @@ class _Index:
             if self.checked_receiver_replay:
                 self.verify_inline_attempt(scope, event, path, base, row)
             self.checked_reasoning(scope, event, events, path, base, row)
-            self.check_progress_attempt(scope, event, events, path, base, row)
+            self.check_progress_attempt(scope, event, events, path, base, row, issued)
             self.checked_opening_attempt(scope, event, path, base, row, issued)
             if not self.checked_receiver_replay:
                 self.verify_inline_attempt(scope, event, path, base, row)

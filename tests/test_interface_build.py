@@ -36,7 +36,7 @@ def test_stateful_repair_uses_receiver_history(tmp_path):
     def writer(endpoint, payload, timeout, api):
         requests.append(payload)
         assert "format" not in payload
-        assert "def press(self) -> None:" in payload["messages"][0]["content"]
+        assert "def press(self) -> None:" in payload["messages"][-1]["content"]
         return next(replies), {}
 
     out = tmp_path / "run"
