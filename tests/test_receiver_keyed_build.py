@@ -2,6 +2,7 @@
 
 import ast
 import json
+from copy import deepcopy
 from pathlib import Path
 
 import pytest
@@ -62,6 +63,89 @@ def _case_for(tmp_path):
         "inputs": ["brief.txt", "supply.py"], "provenance": "out/brief.json",
     }))
     return case
+
+
+@pytest.mark.parametrize("inline", [True, False], ids=["inline", "historical-projection"])
+def test_rejected_trial_uses_entering_exclusions(tmp_path, monkeypatch, inline):
+    if detective.sandbox_state() != "sandboxed":
+        pytest.skip("requires the normal candidate sandbox")
+    raw = tmp_path / "raw"
+    raw.mkdir()
+    source, brief, out = (raw / name for name in ("supply.py", "brief.txt", "out"))
+    source.write_text(f"""\
+class Supply:
+    def __init__(this): {COMMON["__init__"]}
+    def book(this, amount: int, label: str) -> None: {COMMON["book"]}
+    def amount_for(this, label: str) -> int: {COMMON["amount_for"]}
+    def different_labels(this) -> int: {COMMON["different_labels"]}
+""")
+    brief.write_text(BRIEF.format(policy=POLICIES["refuse"]))
+    replies = iter([
+        [{"line": "if True: this.stock[label] = amount"}],
+        [{"line": "if label in this.stock: raise ValueError"}, {"line": COMMON["book"]}],
+    ])
+
+    def write(_endpoint, _payload, _timeout, _api):
+        nodes = next(replies)
+        if not inline:
+            body = "\n".join(node["line"].replace(": ", ":\n    ", 1) for node in nodes)
+            return _reply({"book": body})
+        return json.dumps({"bodies": {"book": nodes}}), {"done_reason": "stop"}
+
+    monkeypatch.setattr(model, "chat", write)
+    status = contract.main(["--model", "qwen3.5-4b", "build", str(brief), "--interface", str(source),
+                            "--path", source.name, "--out", str(out), "--interface-attempts", "2"])
+    result = json.loads((out / "build.json").read_text())
+    assert status == 0, result["residuals"]
+    first, second = result["attempts"]
+    assert ("inline_normalization" in first) is inline
+    assert ("inline_normalization" in second) is inline
+    assert not first["selected"] and first["receiver_progress"]["preserved"]
+    assert not first["receiver_progress"]["progress"]
+    assert second["selected"] and second["receiver_progress"]["completed_prefix_gains"]
+    [exclusion] = second["wire_construction"]["exclusions"]
+    assert exclusion["rejected_source_sha256"] == first["candidate"]
+    case = _case_for(tmp_path)
+    bundle = tmp_path / "bundle"
+    record = record_run.pack(raw, case, bundle)
+    assert record_run.verify(bundle) == record
+    cut = session_arc.question(bundle, record, "out:receiver_attempt:2")
+    assert cut["wire_construction"]["exclusions"] == [exclusion]
+    assert "inline_normalization" not in cut
+    assert record["semantic"]["receiver_projection"] == record_run.RECEIVER_PROJECTION
+
+    if not inline:
+        historical = record_run._record(raw, json.loads(case.read_text()), receiver_projection=None)
+        historical_cut = session_arc.question(bundle, historical, "out:receiver_attempt:2")
+        assert "wire_construction" not in historical_cut
+        (bundle / "record.json").write_text(json.dumps(historical))
+        assert record_run.verify(bundle) == historical
+        return
+
+    del record["semantic"]["receiver_projection"]
+    (bundle / "record.json").write_text(json.dumps(record))
+    with pytest.raises(ValueError, match="Unbound inline normalization"):
+        record_run.verify(bundle)
+
+    decision = out / "attempt_01/decision.json"
+    original = json.loads(decision.read_text())
+    for when, edit in (("altered", {"progress": True}), ("missing", None)):
+        native = deepcopy(original)
+        summary = deepcopy(result)
+        for attempt in (native, summary["attempts"][0]):
+            if edit is None:
+                del attempt["receiver_progress"]
+            else:
+                attempt["receiver_progress"].update(edit)
+        decision.write_text(json.dumps(native))
+        (out / "build.json").write_text(json.dumps(summary))
+        with pytest.raises(ValueError, match="receiver progress differs from the checked observations"):
+            record_run.pack(raw, case, tmp_path / when)
+        replay = bundle / "raw" / out.name
+        (replay / "attempt_01/decision.json").write_text(json.dumps(native))
+        (replay / "build.json").write_text(json.dumps(summary))
+        with pytest.raises(ValueError, match="receiver progress differs from the checked observations"):
+            record_run.verify(bundle)
 
 
 @pytest.mark.parametrize("policy", ["replace", "refuse"])

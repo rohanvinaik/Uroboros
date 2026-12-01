@@ -57,6 +57,10 @@
       "additionalProperties": false,
       "required": ["episodes"],
       "properties": {
+        "receiver_projection": {
+          "const": "receiver-progress/1",
+          "description": "Recorder policy for checked receiver progress and entering construction evidence. An unmarked v3 index uses the historical projection after current validation of the raw evidence."
+        },
         "episodes": {
           "type": "array",
           "items": {"$ref": "#/$defs/semantic_episode"}

@@ -541,7 +541,13 @@ def test_old_archive_projection_stays_exact_even_with_semantic_native_bytes(inpu
 def test_v3_semantic_empty_and_required(inputs):
     raw, case, bundle = inputs
     record = record_run.pack(raw, case, bundle)
-    assert record_run.verify(bundle)["semantic"] == {"episodes": []}
+    assert record_run.verify(bundle)["semantic"] == {
+        "receiver_projection": record_run.RECEIVER_PROJECTION, "episodes": [],
+    }
+    unknown = {**record, "semantic": {**record["semantic"], "receiver_projection": "unknown/1"}}
+    put(bundle, "record.json", unknown)
+    with pytest.raises(ValueError, match="unknown receiver projection policy"):
+        record_run.verify(bundle)
     for field in ("semantic", "trajectory"):
         put(bundle, "record.json", {k: v for k, v in record.items() if k != field})
         with pytest.raises(ValueError, match="projection"):

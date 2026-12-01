@@ -17,6 +17,7 @@ from pathlib import Path, PurePosixPath
 LEGACY = "uroboros-run-record-v1"
 TRAJECTORY = "uroboros-run-record-v2"
 FORMAT = "uroboros-run-record-v3"
+RECEIVER_PROJECTION = "receiver-progress/1"
 FIELDS = {
     "run_id",
     "project_id",
@@ -781,7 +782,8 @@ def _iterations(raw, files, directories, case, *, legacy=False, semantic=None):
         else:
             from semantic_arc import project as project_semantic
         semantic["episodes"] = project_semantic(
-            raw, files, roots, excluded, producer, events, event, _json, provenance=Path(case["provenance"])
+            raw, files, roots, excluded, producer, events, event, _json, provenance=Path(case["provenance"]),
+            checked_receiver_replay="receiver_projection" in semantic,
         )
     for members in groups.values():
         ordered = sorted(members, key=lambda row: row["ordinal"])
@@ -790,10 +792,12 @@ def _iterations(raw, files, directories, case, *, legacy=False, semantic=None):
     return [events[key] for key in sorted(events)]
 
 
-def _record(raw, case, version=FORMAT):
+def _record(raw, case, version=FORMAT, *, receiver_projection=RECEIVER_PROJECTION):
     files, directories = _tree(raw)
     _case(case, files, raw, legacy=version == LEGACY)
     semantic = {} if version == FORMAT else None
+    if semantic is not None and receiver_projection is not None:
+        semantic["receiver_projection"] = receiver_projection
     events = _iterations(
         raw, files, directories, case, legacy=version == LEGACY, semantic=semantic
     )
@@ -826,7 +830,17 @@ def verify(bundle: Path):
     stored = _json(bundle / "record.json")
     if not isinstance(stored, dict) or stored.get("format") not in (FORMAT, TRAJECTORY, LEGACY):
         raise ValueError("unknown run record format")
-    record = _record(bundle / "raw", _json(bundle / "case.json"), stored["format"])
+    raw, case = bundle / "raw", _json(bundle / "case.json")
+    version = stored["format"]
+    semantics = stored.get("semantic")
+    recorded_projection = semantics.get("receiver_projection") if isinstance(semantics, dict) else None
+    if isinstance(semantics, dict) and "receiver_projection" in semantics and recorded_projection != RECEIVER_PROJECTION:
+        raise ValueError("unknown receiver projection policy")
+    record = _record(raw, case, version)
+    if version == FORMAT and recorded_projection is None:
+        # Run current validation even for unmarked records. Older indexes keep
+        # their original projection only after the raw evidence passes replay.
+        record = _record(raw, case, version, receiver_projection=None)
     if json.dumps(stored, sort_keys=True) != json.dumps(record, sort_keys=True):
         raise ValueError(
             "record differs from the verified case, inventory or iteration projection"

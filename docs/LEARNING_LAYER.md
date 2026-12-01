@@ -251,6 +251,17 @@ operation dispositions alongside any measured partial source and its delivery
 decision. A later complete review keeps already-enrolled public evidence on
 the recomputed combined basis.
 
+For current receiver progress receipts, v3 reconstructs the adoption decision
+from both observations. A rejected candidate can preserve earlier checks
+while failing to advance a complete prefix, constructor or supplied test.
+Its checked exclusion can constrain a later request. An inline recovery is
+verified against the exclusions available when its request was issued.
+New v3 records name `receiver-progress/1` in `semantic.receiver_projection`.
+Verification checks current raw evidence before comparing an unmarked v3
+record with its historical projection. This verifies the consistency of
+the bundle and recorded evidence. Authentication of who produced a run
+requires separate provenance.
+
 Use the 51 cases as the sanity check. To test whether a changed requirement
 changes the decision, keep the interface, starter and worked examples the same
 and vary one obligation. Inspect the selected public observation, the actual

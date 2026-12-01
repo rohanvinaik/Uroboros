@@ -1,4 +1,8 @@
-"""Index native semantic evidence, not an inferred chronology or a new observer."""
+"""Index native semantic evidence, not an inferred chronology or a new observer.
+
+Validate typed replies against their entering evidence before replaying the
+checked progress and propagation that can constrain a later request.
+"""
 
 import hashlib
 import json
@@ -114,10 +118,11 @@ def _reasoning_instruction(warrant):
 
 
 class _Index:
-    def __init__(self, raw, files, excluded, load, *, provenance=None):
+    def __init__(self, raw, files, excluded, load, *, provenance=None, checked_receiver_replay=True):
         self.raw = raw
         self.load = load
         self.provenance = provenance
+        self.checked_receiver_replay = checked_receiver_replay
         self.files = {
             Path(name): item for name, item in files.items() if name not in excluded
         }
@@ -1937,6 +1942,11 @@ class _Index:
                 return None
         protected = interface_build._disposition(baseline[2])[0]
         ordinary_kept = interface_build._keeps_obligations(candidate[2], set(baseline[2]["test_inventory"]), protected)
+        policy = self.progress_policy(scope, native_build) if self.checked_receiver_replay else None
+        if policy is not None:
+            stated = (probe[1] if probe else row).get("receiver_progress")
+            progress = self.check_progress(scope, native_build, policy, baseline, candidate, row["transition"], stated)
+            ordinary_kept &= progress["progress"] and progress["preserved"]
         shared = row.get("semantic_decision")
         if shared is not None:
             adopted = self.shared_receiver_adoption(scope, row, shared, baseline[2], candidate[2], histories)
@@ -2152,10 +2162,13 @@ class _Index:
                     ev["construction_warrant"] = [_ref(path, base + "/construction/warrant")]
                     self.typed_trial(scope, event, events, path, base, row)
                     self.typed_call_obstruction(scope, event, events, path, base, row)
+            if self.checked_receiver_replay:
+                self.verify_inline_attempt(scope, event, path, base, row)
             self.checked_reasoning(scope, event, events, path, base, row)
             self.check_progress_attempt(scope, event, events, path, base, row)
             self.checked_opening_attempt(scope, event, path, base, row, issued)
-            self.verify_inline_attempt(scope, event, path, base, row)
+            if not self.checked_receiver_replay:
+                self.verify_inline_attempt(scope, event, path, base, row)
             if (isinstance(warrant, dict)
                     and warrant.get("type") in {"fixed_signature_cells", "checked_binding_prerequisite"}
                     and row.get("baseline") == construction.get("source_sha256")
@@ -2293,9 +2306,11 @@ class _Index:
             self.episode("project", scope, evidence, event)
 
 
-def project(raw, files, roots, excluded, producer, events, add_event, load, *, provenance):
+def project(raw, files, roots, excluded, producer, events, add_event, load, *, provenance,
+            checked_receiver_replay=True):
     """Project scoped native paths using only the verified inventory and event IDs."""
-    index = _Index(raw, files, excluded, load, provenance=provenance)
+    index = _Index(raw, files, excluded, load, provenance=provenance,
+                   checked_receiver_replay=checked_receiver_replay)
     for scope in sorted(roots):
         index.receiver(scope, events, add_event)
         index.module_plan(scope)
