@@ -420,6 +420,34 @@ ask about a later observation from that sequence. Preserve the original
 worked rows and identify predicted setup as provisional. A source correction
 can refine the same question once. A remaining gap keeps its own standing.
 
+### Examine every declared public operation, 2026-11-30
+
+Start source reading when supported worked histories establish a partial
+public protocol. Record each declared operation and its evidence. Leave
+unexercised behavior as a typed choice. Extend a given legal setup with the
+unexercised call and compare its outward result. Ask about a later read when
+the state effect varies independently. Keep any other affected keys under
+separate controls. Independently reviewed source supplies the expectation.
+An unexamined source obligation prevents delivery while other supported
+checks and repairs can proceed.
+
+### Ask about public behavior before mapping the whole source, 2026-11-30
+
+When declarations and given histories support a public distinction, ask about
+that sequence first. Preserve the exact constructor and judged setup. A
+single effect contrast can be asked in ordinary words, with its later results
+computed by the transition evaluator. A fresh reader checks the proposed
+history against the unchanged request. Readings carry their source and
+identities. Readers using the same model can share an interpretation error.
+
+Measure the reviewed history on the ordinary receiver. Distinguish the
+trigger's return from later observations and keep unaffected keys in scope
+as controls. A reached contradiction licenses the dependency scope of a
+repair, with earlier checks protected. Preserve the finite warrant if later
+review confirms a complete program. Unreviewed obligations can block delivery
+while the checked source remains available. Authored singleton observations
+earn a runtime check even when the variant family provides no separation.
+
 ### Recover an equivalent inline statement, 2026-11-30
 
 On the ordinary current v5 construction path, a checked statement-role

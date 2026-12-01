@@ -95,3 +95,21 @@ def dimensions(catalog, signatures, source_sites):
         if found:
             result[method] = found
     return result
+
+
+def literals(catalog, source_sites):
+    """Provide bounded, prospective constants without granting them source authority."""
+    rows = {row["line"]: row["text"] for row in catalog["clauses"]}
+    result = {}
+    for method, lines in source_sites["linked"].items():
+        values = []
+        for line in lines:
+            text = rows[line]
+            for token in re.findall(r"(?<!\w)-?\d+(?!\w)|\bzero\b|\bone\b", text, re.IGNORECASE):
+                value = {"zero": 0, "one": 1}.get(token.lower())
+                if value is None and len(token) <= 7:
+                    value = int(token)
+                if value is not None and abs(value) <= 1_000_000 and value not in values:
+                    values.append(value)
+        result[method] = values[:4]
+    return result

@@ -1,6 +1,7 @@
 """Exact worked evidence narrows ordinary receiver roles before review."""
 
 import json
+import runpy
 
 import pytest
 
@@ -87,7 +88,7 @@ def test_first_source_choice_uses_an_independent_basis_and_archives_it(tmp_path)
             assert "literal_histories" not in question
             reading, = question["program_choices"]["program:1"]["methods"]["move"]
             assert "adds amount to the running value" in reading and "the value before this call" in reading
-            return {"decision": "choose", "choice": "program:1", "lines": [2, 3, 4]}
+            return {"decision": "choose", "choice": "program:1"}
         assert all(row["standing"] == "consistent" for row in question["compiled_intake"])
         return _review()
 
@@ -183,12 +184,12 @@ known("a") returns True
             assert public["prefix"] and public["prefix"][0]["method"] == "mark"
             assert public["call"] == {"method": "known", "args": ["b"]}
             choice = next(key for key, value in public["choices"].items() if value == {"return": False})
-            return {"decision": "choose", "choice": choice, "lines": [4]}
+            return {"decision": "choose", "choice": choice}
         if "program_choices" in question:
             choice = next(key for key, item in question["program_choices"].items()
                           if item["starting_behavior"] == "There are initially no entries."
                           and "leaves the existing values unchanged" in item["methods"]["known"][0])
-            return {"decision": "choose", "choice": choice, "lines": [2, 3, 4]}
+            return {"decision": "choose", "choice": choice}
         return _review()
 
     run, sent = _run(tmp_path / "raw", source, prose, answer)
@@ -199,7 +200,7 @@ known("a") returns True
 def test_claimed_review_counterexample_cannot_change_a_given_outcome(tmp_path):
     def answer(question, number):
         if number == 1:
-            return {"decision": "choose", "choice": "program:1", "lines": [2, 3, 4]}
+            return {"decision": "choose", "choice": "program:1"}
         if number == 3:
             assert question["previous_review"]["counterexample"]["given"]["expected"] == {"return": 2}
             return {"decision": "dissent", "reason": "The source reading remains unresolved."}
@@ -337,6 +338,73 @@ total() returns 3
     assert receiver_roles._basis_pick(prose, signatures, catalog, basis, lambda *_: {
         "decision": "open", "reason": "The source does not decide this result.",
     }, histories) is None
+
+
+@pytest.mark.parametrize(("reported", "answer_value"), [("previous", 3), ("resulting", 4)])
+def test_plain_brief_grounds_unexercised_public_return(reported, answer_value, tmp_path):
+    source = """\
+class Gauge:
+    def __init__(self): self.value = 0
+    def load(self, amount: int) -> None: self.value = amount
+    def read(self) -> int: return self.value
+    def advance(self) -> int: return -20
+"""
+    prose = f"""\
+The gauge starts at 0.
+Supplying an amount replaces the stored value and returns None.
+Reading the gauge reports the stored value without modifying it.
+Advancing adds 1 to the stored value and returns the {reported} value.
+Worked example:
+load(7) returns None
+read() returns 7
+load(3) returns None
+read() returns 3
+"""
+    scope = {"R2": "load", "R3": "read", "R4": "advance"}
+
+    def answer(question, _number):
+        if "effects" in question:
+            return {"effect": next(name for name, text in question["effects"].items() if "plus 1" in text)}
+        if "probe" in question.get("history", {}):
+            return {"answers": {name: {"return": answer_value if row["call"]["method"] == "advance" else 4}
+                                for name, row in question["history"]["probe"].items()}}
+        if "test" in question.get("history", {}):
+            return _review()
+        if "literal_histories" in question:
+            effect = _op("assign", value=_op("add", value=1))
+            return _program({"kind": "scalar", "sort": "int", "initial": 0, "lines": [1]}, {
+                "load": [_branch(2, _op("assign", value=_op("arg", arg="amount")), _op("literal", value=None))],
+                "read": [_branch(3, _op("identity"), _op("current"))],
+                "advance": [_branch(4, effect, _op("previous" if reported == "previous" else "current"))],
+            })
+        if "requirement" in question:
+            assert "declarations" not in question
+            return {"decision": "bind", "operations": [scope[question["requirement"]["id"]]]}
+        if "public_question" in question:
+            public = question["public_question"]
+            assert "source_sites" not in question
+            expected = answer_value if public["call"]["method"] == "advance" else 4
+            choice = next(key for key, value in public["choices"].items() if value == {"return": expected})
+            return {"decision": "choose", "choice": choice}
+        if "program_choices" in question:
+            choice = next(key for key, reading in question["program_choices"].items() if "starting value is 0" in reading["starting_behavior"]
+                          and "adds 1" in reading["methods"]["advance"][0])
+            return {"decision": "choose", "choice": choice}
+        assert "customer_requirements" in question
+        return _review()
+
+    raw = tmp_path / "raw"
+    result, sent = _run(raw, source, prose, answer)
+    assert result["outcome"] == "checked_histories", result["residuals"]
+    assert "customer_request" in sent[0] and "history" in sent[0] and "requirement" not in sent[0]
+    receipt = json.loads((raw / "run" / "receiver_roles.json").read_text())
+    assert receipt["public_history"]["code"] == "receiver_history:ready"
+    assert "public_survivors" in receipt and receipt["public_completion"]["code"] == "receiver_roles:ready"
+    contract = json.loads((raw / "run" / "receiver_contract.json").read_text())
+    assert contract["method_disposition"] == {"load": "given", "read": "given", "advance": "grounded"}
+    gauge = runpy.run_path(result["selected"])["Gauge"]()
+    gauge.load(5)
+    assert (gauge.advance(), gauge.read()) == (5 if reported == "previous" else 6, 6)
 
 
 def test_different_typed_outcomes_exclude_only_the_tested_scalar_shape():

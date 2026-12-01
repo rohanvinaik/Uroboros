@@ -136,6 +136,10 @@ number() returns 1
         {"effect": "count", "method": "number", "lines": [6]},
     ]
     code, out, sent = _launch(tmp_path, monkeypatch, source, prose, [
+        {"answer": {"answers": {"P1": {"return": 6}, "P2": {"return": 1}}}},
+        {"answer": {"decision": "confirm", "reason": "The known reservation has value 6 and contributes one label."}},
+        {"answer": {"decision": "bind", "operations": ["reserve"]}},
+        {"answer": {"decision": "outside", "reason": "The recorded quantity is 6."}},
         *_answer(bindings), _reply("reserve", "self.stock.setdefault(tag, amount)"),
     ])
     assert code == 0
@@ -144,7 +148,7 @@ number() returns 1
     plan = json.loads((out / "receiver_keyed.json").read_text())
     assert plan["relation"]["duplicate"] == "preserve"
     assert plan["traces"]["same_key:value"]["steps"][-1]["expect"] == {"return": 3}
-    assert plan["basis"] in sent[2]["messages"][-1]["content"]
+    assert plan["basis"] in sent[-1]["messages"][-1]["content"]
     assert json.loads((out / "build.json").read_text())["observations_passed"] > 2
     argv = ["uroboros", "build", "brief.txt", "--interface", "supply.py"]
     (tmp_path / "provenance.json").write_text(json.dumps({"argv": argv}))

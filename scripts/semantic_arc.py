@@ -220,12 +220,12 @@ class _Index:
         _fields(evidence, checked_path, checked, {"reviewed_checks": "reviewed_checks"})
         subject = checked.get("checked_scope")
         if isinstance(subject, dict):
-            named = _native_path(subject.get("path"))
             # Translate only a path belonging to this native build. Never open
             # the original absolute path and never search by source hash alone.
             anchor = build_path.parent if build_path and build_path.name == "build.json" else scope
-            if named and named.is_relative_to(anchor):
-                source = scope / named.relative_to(anchor)
+            relative = _native_receiver_relative(subject.get("path"), anchor)
+            if relative is not None:
+                source = scope / relative
                 if (source.name == source_name and self.receiver_folder(scope, source.parent)
                         and self.matches(source, subject.get("source_sha256"))):
                     evidence["candidate_source"] = [_ref(source)]
@@ -1486,6 +1486,9 @@ class _Index:
         links = self.object(scope / "receiver_keyed_obligations.json")
         if links is not None:
             roles = self.object(scope / "receiver_roles.json")
+            if (roles and roles.get("public_history") and not roles.get("public_completion")
+                    and build.get("outcome") == "checked_histories"):
+                raise ValueError(f"receiver delivery exceeds its confirmed finite history: {scope}")
             plan = (receiver_roles.reconstruct(prose, signatures, norms, semantics, roles)
                     if roles is not None else receiver_keyed.prepare(prose, signatures))
             if plan is None or not _same(plan, self.object(scope / "receiver_keyed.json")):
@@ -1497,6 +1500,19 @@ class _Index:
         reviewed = self.object(scope / "receiver_semantic_opening.json") or {}
         if reviewed.get("code") != "receiver_semantic:opening_ready":
             return semantics, None, None
+        if "authored_required" in reviewed:
+            prepared = receiver_semantic.prepare(spec["interface"]["semantic"], signatures)
+            if prepared.get("code") != receiver_semantic.READY or not _same(prepared, self.object(scope / "receiver_semantic.json")):
+                raise ValueError(f"authored receiver semantic opening differs from original contract: {scope}")
+            seat = receiver_semantic.Session(prepared["seated"], prepared["family"])
+            initial_only = receiver_semantic.authored_single_needed(seat, semantics)
+            if semantics["code"] == "state_contract:no_cross_call_observation":
+                semantics = state_contract.derive(prose, signatures, spec["interface"].get("histories"), allow_single=True)
+            opening = receiver_semantic.authored_opening(seat, semantics, signatures, initial_only=initial_only)
+            if opening is None or not _same(reviewed, {k: v for k, v in opening.items() if k != "semantics"}):
+                raise ValueError(f"authored receiver semantic opening differs from required histories: {scope}")
+            semantics = dict(opening["semantics"], outcome="ready", code="state_contract:ready")
+            return semantics, seat.seated["basis"], receiver_semantic.opening_links(opening, semantics["histories"])
         receipt = self.object(scope / "receiver_semantic_authoring.json") or {}
         authority = receipt.get("authority", {})
         label = "receiver_semantic_authoring:independent_model_confirmation:" + semantic_contract._digest(authority)
@@ -1520,6 +1536,8 @@ class _Index:
         from uroboros.harness import (
             interface_build,
             interface_shape,
+            receiver_basis,
+            state_contract,
             state_proposal,
         )
 
@@ -1536,7 +1554,18 @@ class _Index:
         semantics, authority, _ = self.relation_opening(scope, build, shape)
         if semantics["code"] == "state_contract:no_evidence" and "histories" not in frame:
             semantics = state_proposal.reconstruct(spec["prose"], shape["signatures"], contract.get("semantics", {}))
-        if not _same(contract, {"interface": shape, "semantics": semantics}):
+        expected = {"interface": shape, "semantics": semantics}
+        roles = self.object(scope / "receiver_roles.json") or {}
+        if "method_disposition" in contract or roles.get("basis_intake", {}).get("format") == receiver_basis.CURRENT:
+            norms = self.object(scope / "receiver_norms.json")
+            signatures = shape["signatures"]
+            given = state_contract.derive(spec["prose"], signatures, frame.get("histories"),
+                                          norm_lines=norms["excluded"] if norms else (), allow_single=norms is not None)
+            initial = receiver_basis.unexamined(signatures, given["histories"])
+            expected["method_disposition"] = receiver_basis.disposition(
+                signatures, initial, semantics["histories"], source_enabled=norms is not None,
+            )
+        if not _same(contract, expected):
             raise ValueError(f"receiver progress contract differs from the supplied declaration: {scope}")
         observer = build["observer_sha256"]
         histories = self.reasoning_histories(scope, contract, baseline, source, observer)

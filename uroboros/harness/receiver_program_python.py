@@ -72,7 +72,8 @@ def _expression(term, field):
         return _comparison(_name(term["arg"]), ast.In(), field)
     if op == "size":
         return _call("len", field)
-    return ast.BinOp(left=field, op=ast.Add() if op == "add" else ast.Sub(), right=_name(term["arg"]))
+    operand = _literal(term["value"]) if "value" in term else _name(term["arg"])
+    return ast.BinOp(left=field, op=ast.Add() if op == "add" else ast.Sub(), right=operand)
 
 
 def _assign(target, result):

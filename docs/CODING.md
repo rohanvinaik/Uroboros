@@ -294,6 +294,24 @@ ordinary observer and scoped repair path. Supplied test suites reach the
 instrument's load check before optional source authoring. A suite load fault
 has its own receipt and leaves the writer unopened.
 
+In `receiver_contract.json`, `method_disposition` records whether an operation
+has a given judgment, grounded behavior, or an unresolved source obligation.
+Methods outside a literal-only brief have their own standing. An unexercised
+operation in a prose contract can have a question for its immediate result and
+another for its effect on a later read. Source questions use requirement IDs
+from the customer's wording. A known unexamined operation prevents delivery.
+
+When `receiver_roles.json` contains `public_history`, the first source query
+describes a constructor, given calls and the specific public distinction.
+`receiver_history_review` records the fresh source reading. A reached result
+can guide a scoped edit even while further source coverage stays open. Read
+`receiver_partial_source` for the measured retained file on that outcome.
+`public_completion` records a later complete program when review can settle
+it. An explicit authored receiver frame with singleton outcomes and no usable
+rival uses those outcomes as required checks. A legally constructed receiver
+can expose an authored result on its first method call. That result joins the
+given histories on the same constructor and observation basis.
+
 The ordinary route can compile a complete finite-domain receiver or settle
 part of a directed graph receiver before the first writer request. Read
 `RUN/receiver_construction.json` for the exact clauses, public operands,

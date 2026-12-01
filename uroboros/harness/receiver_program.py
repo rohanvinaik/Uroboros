@@ -80,6 +80,9 @@ def form(catalog, signatures, intake=None, *, sourced_guards=False):
         else:
             terms = {name: roles for name, roles in terms.items() if name not in {"previous", "current", "add", "subtract"}}
         term = _choice(terms, {"arg": arg, "value": _SCALAR})
+        if kind == "scalar" and sourced_guards:
+            term["anyOf"].extend(_object({"op": {"enum": [op]}, "value": {"type": "integer"}})
+                                 for op in ("add", "subtract"))
         legal = set(_GUARDS) if parameters else {"always"}
         if kind == "scalar":
             legal -= {"present", "missing"}
@@ -100,8 +103,12 @@ def form(catalog, signatures, intake=None, *, sourced_guards=False):
         allowed_effects = {"identity", "assign"} if kind == "scalar" else ({"identity", "store", "erase"} if parameters else {"identity"})
         effects = _choice({name: roles for name, roles in _EFFECTS.items() if name in allowed_effects}, {"key": arg, "value": term})
         def branches(low, high, admissible_terms):
+            output_terms = _choice(admissible_terms, {"arg": arg, "value": _SCALAR})
+            if kind == "scalar" and sourced_guards:
+                output_terms["anyOf"].extend(_object({"op": {"enum": [op]}, "value": {"type": "integer"}})
+                                             for op in ("add", "subtract"))
             outcome = _choice(_OUTCOMES, {
-                "value": _choice(admissible_terms, {"arg": arg, "value": _SCALAR}),
+                "value": output_terms,
                 "exception": {"type": "string", "maxLength": 80},
             })
             return {"type": "array", "minItems": low, "maxItems": high, "items": _object({
@@ -145,7 +152,7 @@ def _term_sort(term, state, parameters, *, effect=False):
     if op in {"previous", "current", "add", "subtract"} and state["kind"] == "scalar":
         if op == "current" and effect:
             return None
-        if op in {"add", "subtract"} and (value != "int" or typed != "int"):
+        if op in {"add", "subtract"} and (value != "int" or (typed if "arg" in term else _sort(term.get("value"))) != "int"):
             return None
         return value
     if state["kind"] != "keyed" or (op != "size" and typed != state["key_sort"]):
@@ -267,7 +274,8 @@ def _value(term, arguments, prior, after):
         return arg in prior
     if op == "size":
         return len(after)
-    return prior + arg if op == "add" else prior - arg
+    operand = term.get("value", arg)
+    return prior + operand if op == "add" else prior - operand
 
 
 def _step(operation, arguments, before, variant=None):

@@ -14,6 +14,7 @@ from . import (
     local_calls,
     premises,
     receiver_basis,
+    receiver_history,
     receiver_intake,
     receiver_keyed,
     receiver_program,
@@ -43,41 +44,42 @@ _DUPLICATE = {"replace", "preserve", "refuse"}
 
 def _schema(catalog, signatures, intake=None, *, sourced_guards=False):
     lines = {"type": "integer", "enum": [row["line"] for row in catalog["clauses"]]}
+    abstain = state_proposal._object({"decision": {"enum": ["abstain"]}, "reason": state_proposal._TEXT})
+    if not lines["enum"]:
+        return abstain
     names = {"type": "string", "maxLength": 80}
-    arguments = {n for method, signature in signatures.items()
-                 for n in list(state_contract._signature(method, signature).parameters)[1:]}
-    parameters = {"type": "string", "enum": sorted(arguments)}
-    fields = {
-        "key": parameters,
-        "value": {"anyOf": [parameters, {"type": "null"}]},
-        "exception": names,
-        "boundary": {"enum": ["positive", "nonnegative"]},
-        "exact": {"type": "boolean"},
-        "preserves": {"type": "boolean"},
-    }
-    effects = [
-        state_proposal._object({
+    public = [method for method in signatures if not method.startswith("_")]
+    by_method = {method: list(state_contract._signature(method, signatures[method]).parameters)[1:] for method in public}
+    effects = []
+    for effect, keys in _EFFECT_FIELDS.items():
+        methods = ["__init__"] if effect == "empty" and "__init__" in signatures else public if effect != "empty" else []
+        if "key" in keys:
+            methods = [method for method in methods if by_method.get(method)]
+        if not methods:
+            continue
+        parameters = {"type": "string", "enum": sorted({role for method in methods for role in by_method.get(method, ())})}
+        fields = {"key": parameters, "value": {"anyOf": [parameters, {"type": "null"}]}, "exception": names,
+                  "boundary": {"enum": ["positive", "nonnegative"]}, "exact": {"type": "boolean"},
+                  "preserves": {"type": "boolean"}}
+        effects.append(state_proposal._object({
             "effect": {"enum": [effect]},
-            "method": {"enum": ["__init__"] if effect == "empty" else [
-                name for name in signatures if not name.startswith("_")
-            ]},
+            "method": {"enum": methods},
             "lines": {"type": "array", "minItems": 1, "maxItems": 8, "items": lines},
             **{field: fields[field] for field in keys},
-        })
-        for effect, keys in _EFFECT_FIELDS.items()
-    ]
-    return {"anyOf": [
-        state_proposal._object({
+        }))
+    routes = [abstain]
+    if public and "__init__" in signatures:
+        routes.insert(0, receiver_program.form(catalog, signatures, intake, sourced_guards=sourced_guards))
+    if effects:
+        routes.insert(0, state_proposal._object({
             "decision": {"enum": ["propose"]},
             "bindings": {"type": "array", "minItems": 1, "maxItems": len(effects), "items": {"anyOf": effects}},
             "non_normative": {"type": "array", "maxItems": 400, "items": lines},
             "open": {"type": "array", "maxItems": 400, "items": state_proposal._object({
                 "line": lines, "reason": state_proposal._TEXT,
             })},
-        }),
-        receiver_program.form(catalog, signatures, intake, sourced_guards=sourced_guards),
-        state_proposal._object({"decision": {"enum": ["abstain"]}, "reason": state_proposal._TEXT}),
-    ]}
+        }))
+    return {"anyOf": routes}
 
 
 def _law_args(effect, row):
@@ -201,7 +203,7 @@ def _ground(prose, signatures, catalog, proposal, authority, semantics):
     return _compile(prose, signatures, _laws(catalog, signatures, proposal), authority, semantics)
 
 
-def _sheet(prose, signatures, catalog, proposal, semantics, intake=None):
+def _sheet(prose, signatures, catalog, proposal, semantics, intake=None, *, named_requirements=False):
     if proposal["decision"] == "program":
         state = proposal["state"]
         initial = repr(state["initial"]) if state["kind"] == "scalar" else "empty"
@@ -210,7 +212,7 @@ def _sheet(prose, signatures, catalog, proposal, semantics, intake=None):
                     "clauses": [lines[n - 1] for n in state["lines"]]}]
         for name, branches in proposal["operations"].items():
             for branch in branches:
-                reading.append({"scope": signatures[name], "when": branch["when"], "effect": branch["effect"],
+                reading.append({"scope": name if named_requirements else signatures[name], "when": branch["when"], "effect": branch["effect"],
                                 "outcome": branch["outcome"], "clauses": [lines[n - 1] for n in branch["lines"]]})
         sheet = {
             "instructions": (
@@ -229,8 +231,10 @@ def _sheet(prose, signatures, catalog, proposal, semantics, intake=None):
                 " If dissent turns on a worked example, identify its row and the claimed expected outcome."
             )
             sheet["compiled_intake"] = intake
+        if named_requirements:
+            sheet["customer_requirements"] = {f"R{row['line']}": row["text"] for row in catalog["clauses"]}
         return sheet
-    return {
+    sheet = {
         "instructions": (
             "Independently check the exact binding against the unchanged intent and declarations. "
             "Confirm each operation, exception, preservation condition and formal role from its sources. "
@@ -241,6 +245,13 @@ def _sheet(prose, signatures, catalog, proposal, semantics, intake=None):
         "supplied_intent": prose, "declarations": signatures, "catalog": catalog,
         "binding": proposal, "specified_histories": semantics["histories"],
     }
+    if named_requirements:
+        sheet["customer_requirements"] = {f"R{row['line']}": row["text"] for row in catalog["clauses"]}
+        sheet["public_operations"] = {method: list(receiver_keyed._signature(signatures, method)[0])
+                                      for method in signatures if not method.startswith("_")}
+        sheet.pop("catalog")
+        sheet.pop("declarations")
+    return sheet
 
 
 def _digest_sheet(sheet):
@@ -294,23 +305,29 @@ def _pick(intake, choices, value):
     return intake["candidates"][members[0]]["proposal"] if len(members) == 1 else None
 
 
-def _basis_form(choices, lines):
-    return {"anyOf": [state_proposal._object({
-        "decision": {"enum": ["choose"]}, "choice": {"enum": list(choices)},
-        "lines": {"type": "array", "minItems": 1, "maxItems": 8,
-                  "items": {"type": "integer", "enum": sorted(lines)}},
-    }), state_proposal._object({"decision": {"enum": ["open", "outside"]}, "reason": state_proposal._TEXT})]}
+def _basis_form(choices, lines, *, named=False):
+    fields = {"decision": {"enum": ["choose"]}, "choice": {"enum": list(choices)}}
+    if not named:
+        fields["lines"] = {"type": "array", "minItems": 1, "maxItems": 8,
+                           "items": {"type": "integer", "enum": sorted(lines)}}
+    return {"anyOf": [state_proposal._object(fields),
+                      state_proposal._object({"decision": {"enum": ["open", "outside"]}, "reason": state_proposal._TEXT})]}
+
+
+def _customer_requirements(catalog, citations):
+    return {f"R{row['line']}": row["text"] for row in catalog["clauses"] if row["line"] in citations}
 
 
 def _term_text(term):
     op, arg = term["op"], term.get("arg")
+    operand = term.get("value", arg)
     if op == "literal":
         return repr(term["value"])
     return {"arg": f"argument {arg}", "previous": "the value before this call",
             "current": "the value after this call", "item": f"the prior entry for {arg}",
             "new_item": f"the resulting entry for {arg}", "member": f"whether {arg} already has an entry",
-            "size": "the resulting number of entries", "add": f"the prior value plus {arg}",
-            "subtract": f"the prior value minus {arg}"}[op]
+            "size": "the resulting number of entries", "add": f"the prior value plus {operand}",
+            "subtract": f"the prior value minus {operand}"}[op]
 
 
 def _public_reading(proposal, *, legacy=False):
@@ -336,8 +353,9 @@ def _public_reading(proposal, *, legacy=False):
                 target = "the value" if effect["op"] == "assign" else f"the entry for {effect['key']}"
                 value = effect["value"]
                 if effect["op"] == "assign" and value["op"] in {"add", "subtract"}:
-                    edit = (f"adds {value['arg']} to the running value" if value["op"] == "add" else
-                            f"subtracts {value['arg']} from the running value")
+                    operand = value.get("value", value.get("arg"))
+                    edit = (f"adds {operand} to the running value" if value["op"] == "add" else
+                            f"subtracts {operand} from the running value")
                 else:
                     edit = f"sets {target} to {_term_text(value)}"
             returned = result.get("value", {})
@@ -390,24 +408,86 @@ def _basis_sources(prose, signatures, catalog, intake, ask):
     return answer
 
 
-def _basis_correction(prose, signatures, public, citations, ask):
+def _requirement_scopes(signatures, catalog, intake, ask):
+    sites = intake["source_sites"]
+    loci = {scope: [] for scope in sites["linked"]}
+    rows = {row["line"]: row for row in catalog["clauses"]}
+    contexts = []
+    undecided = []
+    for line, row in rows.items():
+        explicit = [scope for scope, lines in sites["linked"].items() if line in lines]
+        if len(explicit) == 1:
+            loci[explicit[0]].append(line)
+        else:
+            undecided.append((line, row, explicit))
+    if len(undecided) > 8:
+        return None
+    operations = {"creation" if scope == "__init__" else scope: scope for scope in loci}
+    for line, row, explicit in undecided:
+        options = [key for key, scope in operations.items() if scope in explicit or not explicit]
+        if not explicit and loci["__init__"] and len(options) > 1:
+            options.remove("creation")
+        if len(options) == 1:
+            loci[operations[options[0]]].append(line)
+            continue
+        choices = [state_proposal._object({"decision": {"enum": ["bind"]},
+                                         "operations": {"type": "array", "minItems": 1, "maxItems": len(options),
+                                                        "items": {"enum": options}}}),
+                   state_proposal._object({"decision": {"enum": ["open"]}, "reason": state_proposal._TEXT})]
+        if not row["required"]:
+            choices.append(state_proposal._object({"decision": {"enum": ["context"]}}))
+        sheet = {"instructions": (
+            "Which public operation does this customer's requirement describe? Choose its name. "
+            "Choose several names only if the wording states a requirement for each. "
+            "Choose context for background without a requirement, or open if you cannot tell."
+        ), "requirement": {"id": f"R{line}", "text": row["text"]},
+            "customer_request": {f"R{n}": prior["text"] for n, prior in rows.items()},
+            "public_operations": {name: list(receiver_keyed._signature(signatures, scope)[0])
+                                  for name, scope in operations.items() if name in options and scope != "__init__"}}
+        if "creation" in options:
+            sheet["public_operations"]["creation"] = []
+        answer = ask(sheet, {"anyOf": choices})
+        if answer["decision"] == "open":
+            return None
+        if answer["decision"] == "context":
+            contexts.append(line)
+        else:
+            names = answer["operations"]
+            if len(set(names)) != len(names):
+                return None
+            for name in names:
+                loci[operations[name]].append(line)
+    if any(not 0 < len(lines) <= 8 for lines in loci.values()):
+        return None
+    return {"scopes": {name: sorted(lines) for name, lines in loci.items()}, "metadata": contexts}
+
+
+def _basis_correction(prose, signatures, catalog, public, citations, ask, *, named):
     _, returned = receiver_keyed._signature(signatures, public["call"]["method"])
     kind = {"None": "null", "null": "null", "bool": "boolean", "int": "integer", "str": "string"}[returned]
-    form = {"anyOf": [state_proposal._object({
+    fields = {
         "decision": {"enum": ["correct"]},
         "expected": {"anyOf": [state_proposal._object({"return": {"type": kind}}),
                                state_proposal._object({"raises": {"type": "string", "maxLength": 80}})]},
-        "line": {"enum": sorted(citations)},
-    }), state_proposal._object({"decision": {"enum": ["open"]}, "reason": state_proposal._TEXT})]}
+    }
+    if not named:
+        fields["line"] = {"enum": sorted(citations)}
+    form = {"anyOf": [state_proposal._object(fields),
+                      state_proposal._object({"decision": {"enum": ["open"]}, "reason": state_proposal._TEXT})]}
     sheet = {"instructions": (
         "You reported that the choices missed a definite outcome. Give the exact result of this one public call "
         "and cite its source line. Answer open if a choice or a prerequisite remains unsettled."
     ), "supplied_intent": prose, "public_question": public, "source_sites": sorted(citations)}
+    if named:
+        sheet["instructions"] = ("Which exact result does the customer's request require for this public call? "
+                                 "Choose open if any result or prerequisite is uncertain.")
+        sheet.pop("source_sites")
+        sheet["customer_requirements"] = _customer_requirements(catalog, citations)
     answer = ask(sheet, form)
     return answer["expected"] if answer["decision"] == "correct" else None
 
 
-def _read_public_distinction(prose, signatures, candidates, question, ask, *, correction, strict=False):
+def _read_public_distinction(prose, signatures, catalog, candidates, question, ask, *, correction, strict=False, named=False):
     choices = question["choices"]
     example = candidates[next(iter(candidates))]["proposal"]
     scopes = {step["method"] for step in [*question["prefix"], question["call"]]}
@@ -421,9 +501,14 @@ def _read_public_distinction(prose, signatures, candidates, question, ask, *, co
         "Choose its ID and cite a supporting source line. Answer open if the result is unsettled. "
         "Answer outside if the source gives a definite result missing from these choices."
     ), "supplied_intent": prose, "public_question": public, "source_sites": sorted(citations)}
-    answer = ask(sheet, _basis_form(choices, citations))
+    if named:
+        sheet["instructions"] = ("Which result does the customer's request require on this exact public sequence? "
+                                 "Choose its ID, open if uncertain, or outside if the request clearly gives a different result.")
+        sheet.pop("source_sites")
+        sheet["customer_requirements"] = _customer_requirements(catalog, citations)
+    answer = ask(sheet, _basis_form(choices, citations, named=named))
     if answer["decision"] == "outside" and correction:
-        corrected = _basis_correction(prose, signatures, public, citations, ask)
+        corrected = _basis_correction(prose, signatures, catalog, public, citations, ask, named=named)
         if corrected is None:
             return None
         match = next((name for name, item in choices.items() if receiver_intake._wire(item["expected"]) ==
@@ -431,7 +516,7 @@ def _read_public_distinction(prose, signatures, candidates, question, ask, *, co
         if match is None:
             return None
         selected = match
-    elif answer["decision"] != "choose" or strict and len(set(answer["lines"])) != len(answer["lines"]):
+    elif answer["decision"] != "choose" or strict and not named and len(set(answer["lines"])) != len(answer["lines"]):
         return None
     else:
         selected = answer["choice"]
@@ -441,22 +526,26 @@ def _read_public_distinction(prose, signatures, candidates, question, ask, *, co
 def _basis_pick(prose, signatures, catalog, intake, ask, histories=()):
     """Use one public distinction, then read an exact remaining realization."""
     if intake.get("source_attribution_needed"):
-        attribution = _basis_sources(prose, signatures, catalog, intake, ask)
+        attribution = (_requirement_scopes(signatures, catalog, intake, ask) if intake["format"] == receiver_basis.CURRENT
+                       else _basis_sources(prose, signatures, catalog, intake, ask))
         if attribution is None:
             return None
-        intake = receiver_basis.reconsider(catalog, signatures, histories, attribution=attribution)
+        intake = receiver_basis.reconsider(catalog, signatures, histories, attribution=attribution, policy=intake["format"])
     candidates = intake["candidates"]
     if not candidates:
         return None
     remaining = list(candidates)
+    named = intake["format"] == receiver_basis.CURRENT
     if question := intake.get("question"):
-        read = _read_public_distinction(prose, signatures, candidates, question, ask,
-                                        correction=bool(intake.get("dimensions")), strict=intake["format"] == receiver_basis.CURRENT)
+        read = _read_public_distinction(prose, signatures, catalog, candidates, question, ask,
+                                        correction=bool(intake.get("dimensions") or intake.get("unexamined")),
+                                        strict=intake["format"] != receiver_basis.FORMAT, named=named)
         if read is None:
             return None
         remaining, public, answer, selected = read
         if refined := question.get("refinements", {}).get(selected):
-            read = _read_public_distinction(prose, signatures, candidates, refined, ask, correction=True, strict=True)
+            read = _read_public_distinction(prose, signatures, catalog, candidates, refined, ask,
+                                            correction=True, strict=True, named=named)
             if read is None:
                 return None
             remaining, public, answer, _ = read
@@ -482,12 +571,22 @@ def _basis_pick(prose, signatures, catalog, intake, ask, histories=()):
         "or outside if it states a different behavior from every listed choice."
     ), "supplied_intent": prose, "declarations": signatures, "source_sites": sites,
         "program_choices": readings, "bounded_search": intake["capped"]}
-    if intake["format"] == receiver_basis.CURRENT:
+    if intake["format"] != receiver_basis.FORMAT:
         sheet["given_histories"] = histories
         if intake.get("question"):
             sheet["source_question_reading"] = {"question": public, "answer": answer}
-    answer = ask(sheet, _basis_form(choices, {row["line"] for row in sites}))
-    if answer["decision"] != "choose" or len(set(answer["lines"])) != len(answer["lines"]):
+    citations = {row["line"] for row in sites}
+    if named:
+        sheet["instructions"] = ("Which reading states what a caller can expect under the customer's requirements? "
+                                 "Check the starting behavior and each operation. Choose the ID, open if uncertain, "
+                                 "or outside if the request clearly states different behavior.")
+        sheet.pop("source_sites")
+        sheet.pop("declarations")
+        sheet["customer_requirements"] = _customer_requirements(catalog, citations)
+        sheet["public_operations"] = {method: list(receiver_keyed._signature(signatures, method)[0])
+                                      for method in signatures if not method.startswith("_")}
+    answer = ask(sheet, _basis_form(choices, citations, named=named))
+    if answer["decision"] != "choose" or not named and len(set(answer["lines"])) != len(answer["lines"]):
         return None
     return choices[answer["choice"]]
 
@@ -536,7 +635,8 @@ def _record_attests(call, operation, identity, value):
 
 def _reconstruct_basis(prose, signatures, catalog, histories, receipt, calls, authority):
     recorded = receipt["basis_intake"]
-    basis = receiver_basis.reconsider(catalog, signatures, histories, legacy=recorded["format"] == receiver_basis.FORMAT)
+    basis = receiver_basis.reconsider(catalog, signatures, histories, legacy=recorded["format"] == receiver_basis.FORMAT,
+                                     policy=recorded["format"])
     if semantic_contract._wire(basis) != semantic_contract._wire(recorded):
         raise ValueError("Unattested receiver basis.")
     if not calls:
@@ -560,11 +660,33 @@ def _reconstruct_basis(prose, signatures, catalog, histories, receipt, calls, au
     chosen = _basis_pick(prose, signatures, catalog, basis, ask, histories)
     if next(remaining, None) is not None:
         raise ValueError("Unexpected receiver basis calls.")
-    return chosen, "choose" if chosen is not None else calls[-1]["value"]["decision"]
+    last = calls[-1]["value"]["decision"]
+    return chosen, "choose" if chosen is not None else "outside" if last == "correct" else last
 
 
 def reconstruct(prose, signatures, catalog, semantics, receipt):
     """Recompile a reviewed binder on its exact source, independent of Python results."""
+    if "public_history" in receipt:
+        basis = receiver_basis.reconsider(catalog, signatures, semantics["histories"])
+        if not _eligible_history(catalog, basis) or semantic_contract._wire(basis) != semantic_contract._wire(receipt.get("basis_intake")):
+            return None
+        public_calls = receipt["public_history"]["calls"]
+        if semantic_contract._wire(public_calls) != semantic_contract._wire(receipt["calls"][:len(public_calls)]):
+            return None
+        plan = receiver_history.reconstruct(prose, signatures, semantics, basis, receipt["public_history"], catalog)
+        if not plan:
+            return None
+        attached = receiver_keyed.attach(plan, semantics, signatures)
+        narrowed = _public_survivors(basis, catalog, signatures, attached["semantics"])
+        if narrowed != receipt.get("public_survivors"):
+            return None
+        completion = receipt.get("public_completion")
+        if not completion:
+            return plan
+        if semantic_contract._wire(completion["calls"]) != semantic_contract._wire(receipt["calls"][len(public_calls):]):
+            return None
+        complete = reconstruct(prose, signatures, catalog, attached["semantics"], completion)
+        return _combined_history(plan, complete, semantics, signatures) if complete else None
     try:
         authority, proposal = receipt["authority"], receipt["proposal"]
         calls = iter(receipt["calls"])
@@ -620,7 +742,10 @@ def reconstruct(prose, signatures, catalog, semantics, receipt):
             program, _ = receiver_program._normalize(proposal, catalog, signatures)
             if semantic_contract._wire(receiver_intake.replay(program, signatures, semantics["histories"])) != semantic_contract._wire(audit):
                 return None
-        sheet = _sheet(prose, signatures, catalog, proposal, semantics, audit)
+        sheet = _sheet(prose, signatures, catalog, proposal, semantics, audit,
+                       named_requirements=bool(basis and basis["format"] == receiver_basis.CURRENT))
+        if not admitted_basis:
+            _include_source_correction(sheet, basis_calls)
         if first_review is not None:
             value = first_review["value"]
             counterexample = _counterexample(value, audit or [])
@@ -648,9 +773,21 @@ def _request_contains(call, sheet):
     return json.dumps(sheet, ensure_ascii=False) in call["request"]["payload"]["messages"][-1]["content"]
 
 
+def _include_source_correction(sheet, calls):
+    if calls and calls[-1]["operation"] == "receiver_basis_choice" and calls[-1]["value"]["decision"] == "correct":
+        call = calls[-1]
+        question = json.loads(call["request"]["payload"]["messages"][-1]["content"])
+        sheet["unrepresented_source_reading"] = {"public_question": question["public_question"],
+                                                "proposed_result": call["value"]["expected"]}
+        sheet["instructions"] += " Independently check the proposed result for the cited public sequence."
+
+
 def _review_and_ground(prose, signatures, catalog, proposal, semantics, audit, receipt, model_key, chat, author, choosers):
     calls = receipt["calls"]
-    sheet = _sheet(prose, signatures, catalog, proposal, semantics, audit)
+    sheet = _sheet(prose, signatures, catalog, proposal, semantics, audit,
+                   named_requirements=receipt.get("basis_intake", {}).get("format") == receiver_basis.CURRENT)
+    if author.get("operation", "receiver_roles_propose") == "receiver_roles_propose":
+        _include_source_correction(sheet, [call for call in choosers if call.get("operation") == "receiver_basis_choice"])
     review_form = _review_form(semantics) if audit is not None else state_proposal._REVIEW
     reviewer = receiver_semantic_authoring._call(calls, model_key, "receiver_roles_review", sheet, review_form, chat)
     if counterexample := _counterexample(reviewer["value"], audit or []):
@@ -685,7 +822,7 @@ def _seat_basis(prose, signatures, catalog, semantics, model_key, chat, receipt,
 
     proposal = _basis_pick(prose, signatures, catalog, basis, ask, semantics["histories"])
     if proposal is None:
-        if calls and calls[-1]["value"]["decision"] == "outside":
+        if calls and calls[-1]["value"]["decision"] in {"outside", "correct"}:
             return None
         return {**receipt, "code": _NS + "intake_open", "detail": calls[-1]["value"] if calls else basis}
     receipt["proposal"] = proposal
@@ -699,7 +836,53 @@ def _seat_basis(prose, signatures, catalog, semantics, model_key, chat, receipt,
                               model_key, chat, author, others)
 
 
-def seat(prose, signatures, catalog, semantics, model_key, *, chat=None):
+def _eligible_history(catalog, basis):
+    return basis["format"] == receiver_basis.CURRENT and (
+        catalog["format"] == "receiver_norms/3" or basis.get("source_attribution_needed") and basis.get("question")
+    )
+
+
+def _public_survivors(basis, catalog, signatures, semantics):
+    retained = []
+    for token, candidate in basis.get("candidates", {}).items():
+        _, audit = receiver_intake._opened(candidate["proposal"], catalog, signatures, semantics["histories"])
+        if receiver_intake._compatible(audit):
+            retained.append(token)
+    return retained
+
+
+def _combined_history(public, complete, semantics, signatures):
+    combined = receiver_history.combine(public, complete)
+    checked = receiver_keyed.attach(combined, semantics, signatures)
+    if checked["code"] != "receiver_keyed:attached" or receiver_basis.unexamined(signatures, checked["semantics"]["histories"]):
+        return None
+    return combined
+
+
+def _seat_history(prose, signatures, catalog, semantics, model_key, chat, receipt, basis, question):
+    reading = receiver_history.seat(prose, signatures, semantics, question, model_key, chat)
+    receipt.update(public_history=reading, calls=list(reading["calls"]))
+    if reading["code"] != "receiver_history:ready":
+        return {**receipt, "code": _NS + "intake_open", "detail": reading["code"]}
+    plan = reading["plan"]
+    attached = receiver_keyed.attach(plan, semantics, signatures)["semantics"]
+    narrowed = _public_survivors(basis, catalog, signatures, attached)
+    receipt["public_survivors"] = narrowed
+    if narrowed or basis["standing"] == "choices":
+        completion = seat(prose, signatures, catalog, attached, model_key, chat=chat, history_first=False)
+        receipt["calls"].extend(completion["calls"])
+        complete = completion.get("plan", {})
+        if complete and (combined := _combined_history(plan, complete, semantics, signatures)):
+            return {**receipt, "code": _NS + "ready", "public_completion": completion,
+                    "authority": complete["authority"], "plan": combined}
+        receipt["completion_standing"] = completion["code"]
+    return {**receipt, "code": _NS + "ready", "plan": plan,
+            "coverage_residual": {"code": "interface:receiver_source_coverage_open",
+                                  "detail": {"unexamined_methods": receiver_basis.unexamined(signatures, attached["histories"]),
+                                             "unreviewed": [row["line"] for row in catalog["clauses"]]}}}
+
+
+def seat(prose, signatures, catalog, semantics, model_key, *, chat=None, history_first=True):
     """Propose roles, then independently review their exact source binding."""
     calls = []
     receipt = {"calls": calls}
@@ -711,6 +894,8 @@ def seat(prose, signatures, catalog, semantics, model_key, *, chat=None):
         basis = receiver_basis.reconsider(catalog, signatures, semantics["histories"])
         if basis["format"] == receiver_basis.CURRENT:
             receipt["basis_intake"] = basis
+        if history_first and _eligible_history(catalog, basis) and (question := receiver_history.make(signatures, semantics, basis, catalog)):
+            return _seat_history(prose, signatures, catalog, semantics, model_key, chat, receipt, basis, question)
         if basis["standing"] == "choices" or basis["standing"] == "source_sites_open" and basis.get("source_attribution_needed"):
             result = _seat_basis(prose, signatures, catalog, semantics, model_key, chat, receipt, basis)
             if result is not None:
@@ -718,7 +903,9 @@ def seat(prose, signatures, catalog, semantics, model_key, *, chat=None):
         basis_calls = list(calls)
         author = receiver_semantic_authoring._call(calls, model_key, "receiver_roles_propose", {
             "instructions": (
-                "Bind the stated roles to methods and source line numbers. Prefer decision=program for a complete state program. "
+                "Bind the stated roles to methods and numbered requirements from the customer's request. "
+                "Numbers in a lines field are the numeric parts of the requirement IDs, such as 3 for R3. "
+                "Prefer decision=program for a complete state program. "
                 "Choose scalar with a literal initial value, or keyed for an initially empty map with typed keys and values. "
                 "Fill the operations map at every named public method. Each method has its own branch array. "
                 "Use one always branch per method unless the brief explicitly states a condition that changes the effect or result. "
@@ -738,6 +925,7 @@ def seat(prose, signatures, catalog, semantics, model_key, *, chat=None):
             ),
             "declarations": signatures,
             "catalog": catalog,
+            "customer_requirements": {f"R{row['line']}": row["text"] for row in catalog["clauses"]},
             "literal_histories": semantics["histories"],
             "prospective_evidence": evidence,
         }, _schema(catalog, signatures, evidence, sourced_guards=True), chat)

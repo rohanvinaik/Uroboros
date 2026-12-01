@@ -1275,6 +1275,7 @@ def _run(folder, result, model_key, chat, attempts, python, *, archival, wire_ve
     norms = None
     reviewed_opening = None
     opening_block = None
+    original_method_evidence = None
     observer = None
     enabled = current_policy and not archival and wire_version == receiver_ast.COMPACT_VERSION
     ordinary_opening = enabled and opening is None and not (frame.keys() & {
@@ -1341,6 +1342,7 @@ def _run(folder, result, model_key, chat, attempts, python, *, archival, wire_ve
                     return _failure(result, norms["code"])
         # A parse/refusal from the ordinary evidence owner retains precedence.
         if ordinary_opening and semantics["code"] in {"state_contract:ready", "state_contract:no_evidence"}:
+            original_method_evidence = receiver_basis.unexamined(signatures, semantics["histories"])
             exact_norms = receiver_norms.catalog(prose, signatures) if norms and norms["excluded"] else norms
             keyed = receiver_keyed.prepare(prose, signatures) if not exact_norms or not exact_norms["excluded"] else None
             if norms is not None and (keyed is None or keyed["code"] != "receiver_keyed:ready"):
@@ -1361,6 +1363,7 @@ def _run(folder, result, model_key, chat, attempts, python, *, archival, wire_ve
                     keyed = None
                 else:
                     keyed = receipt["plan"]
+                    opening_block = receipt.get("coverage_residual")
             if keyed is not None:
                 _write(folder, "receiver_keyed", keyed, result)
             if keyed and keyed["code"] == "receiver_keyed:ready":
@@ -1391,6 +1394,19 @@ def _run(folder, result, model_key, chat, attempts, python, *, archival, wire_ve
                                                 "opening": reviewed["code"] if reviewed else None}}
                     if semantics["code"] == "state_contract:no_evidence":
                         return _failure(result, opening_block["code"], opening_block["detail"])
+        if enabled and "semantic" in frame and semantic is not None:
+            initial_only = receiver_semantic.authored_single_needed(semantic, semantics)
+            if semantics["code"] == "state_contract:no_cross_call_observation":
+                semantics = state_contract.derive(prose, signatures, authored_histories, allow_single=True)
+            if semantics["code"] in {"state_contract:ready", "state_contract:no_evidence"}:
+                reviewed_opening = receiver_semantic.authored_opening(semantic, semantics, signatures, initial_only=initial_only)
+                if reviewed_opening is not None:
+                    _write(folder, "receiver_semantic_opening", {k: v for k, v in reviewed_opening.items() if k != "semantics"}, result)
+                    if reviewed_opening["code"] != "receiver_semantic:opening_ready":
+                        return _failure(result, reviewed_opening["code"], reviewed_opening.get("detail"))
+                    semantics = dict(reviewed_opening["semantics"], outcome="ready", code="state_contract:ready")
+                elif initial_only and not any(row["mode"] == "receiver" for row in semantic.seated["probes"]):
+                    return _failure(result, "receiver_semantic:authored_observation_open", "No executable receiver observation.")
         if (
             semantics["code"] == "state_contract:no_evidence"
             and (semantic is not None or "histories" not in frame)
@@ -1417,7 +1433,14 @@ def _run(folder, result, model_key, chat, attempts, python, *, archival, wire_ve
                     _write(folder, "semantic_question_01", seeded_question, result)
                     return _failure(result, lowered["code"], lowered.get("detail"))
                 semantics = dict(lowered["semantics"], outcome="ready", code="state_contract:ready")
-    _write(folder, "receiver_contract", {"interface": shape, "semantics": semantics}, result)
+    method_disposition = None
+    if original_method_evidence is not None and semantics["outcome"] == "ready":
+        method_disposition = receiver_basis.disposition(signatures, original_method_evidence, semantics["histories"],
+                                                       source_enabled=norms is not None)
+    contract_record = {"interface": shape, "semantics": semantics}
+    if method_disposition is not None:
+        contract_record["method_disposition"] = method_disposition
+    _write(folder, "receiver_contract", contract_record, result)
     if semantics["outcome"] != "ready":
         return _failure(result, semantics["code"], semantics.get("detail"))
     histories = semantics["histories"]
@@ -1463,7 +1486,7 @@ def _run(folder, result, model_key, chat, attempts, python, *, archival, wire_ve
                 reviewed_opening = reviewed
                 semantics = reviewed["semantics"]
                 histories = semantics["histories"]
-                _write(folder, "receiver_contract", {"interface": shape, "semantics": semantics}, result)
+                _write(folder, "receiver_contract", {**contract_record, "semantics": semantics}, result)
                 _write(folder, "specification_complexity", receiver_specification.measure(histories), result)
     if semantic is not None:
         semantic.coverage_start = sum(not receiver_semantic._is_probe(h) for h in histories)
@@ -2935,7 +2958,14 @@ def _run(folder, result, model_key, chat, attempts, python, *, archival, wire_ve
         if isinstance(residual, dict):
             return _failure(result, residual["code"], residual["detail"])
     if opening_block is not None:
+        if keyed is not None and keyed.get("relation", {}).get("public_experiment"):
+            result["receiver_partial_source"] = {"path": str(selected.resolve()), "source_sha256": recorded,
+                                                 "observations_passed": len(passed)}
         return _failure(result, opening_block["code"], opening_block["detail"])
+    if original_method_evidence is not None and norms is not None:
+        unexamined = receiver_basis.unexamined(signatures, histories)
+        if unexamined:
+            return _failure(result, "interface:receiver_method_open", unexamined)
     # Steps with no declared expectation are observed, never judged. They stay visible beside the judged passes.
     unjudged = sum(row["status"] == "unjudged" for row in current_measurement["rows"])
     result.update(

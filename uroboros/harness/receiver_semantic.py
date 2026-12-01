@@ -69,7 +69,7 @@ def prepare(document, signatures):
     return {"code": READY, "seated": seated, "family": family, **provenance}
 
 
-def opening(session, semantics, signatures, *, required=()):
+def opening(session, semantics, signatures, *, required=(), only_required=False, allow_single=False):
     """Validate reviewed receiver predictions on their full public prefixes before construction.
 
     Return the closed cover and the extended history basis, or a named refusal.
@@ -83,6 +83,8 @@ def opening(session, semantics, signatures, *, required=()):
     unresolved = []
     for probe in session.seated["probes"]:
         identity = probe["id"]
+        if only_required and identity not in required:
+            continue
         comparison = comparisons.get(identity)
         if not comparison:
             continue
@@ -93,7 +95,7 @@ def opening(session, semantics, signatures, *, required=()):
         if identity not in chosen and comparison["separates"]:
             continue
         selected = {**probe, "expected": target[0], "basis": plan["basis"], "separates": comparison["separates"]}
-        lowered = coverage({"selected": selected}, semantics, signatures)
+        lowered = coverage({"selected": selected}, semantics, signatures, allow_single=allow_single)
         if lowered["code"] != HISTORY:
             return {"code": lowered["code"], "plan": plan, "detail": lowered.get("detail")}
         semantics = lowered["semantics"]
@@ -111,6 +113,28 @@ def opening_view(seated, opening):
             for row in opening["checks"]}
     return {"basis": seated["basis"], "authority": seated["authority"], "histories": rows,
             "relations": _construction_relations(seated, rows, [])}
+
+
+def authored_single_needed(session, semantics):
+    return semantics["code"] == "state_contract:no_cross_call_observation" or (
+        semantics["code"] == "state_contract:no_evidence" and any(
+            probe["mode"] == "receiver" and probe["execution"]["point"] == 0 for probe in session.seated["probes"]
+        )
+    )
+
+
+def authored_opening(session, semantics, signatures, *, initial_only=False):
+    comparisons = {row["probe"]: row for row in session.plan()["comparisons"]}
+    if not initial_only and any(row["separates"] for row in comparisons.values()):
+        return None
+    required = [probe["id"] for probe in session.seated["probes"] if probe["mode"] == "receiver"
+                and (initial_only or not comparisons.get(probe["id"], {}).get("separates"))]
+    if not required:
+        return None
+    planned = opening(session, semantics, signatures, required=required, only_required=True, allow_single=True)
+    if planned["code"] == "receiver_semantic:opening_gap":
+        return {**planned, "code": "receiver_semantic:authored_observation_open", "detail": required}
+    return {**planned, "authored_required": required}
 
 
 def opening_links(opening, histories):
@@ -144,7 +168,7 @@ class Session:
 
         if subject is None and self.epoch is not None:
             subject = self.epoch["incumbent"]
-        receiver = (dict(source=subject["source"], observer=subject["observer"], repair=repair)
+        receiver = ({"source": subject["source"], "observer": subject["observer"], "repair": repair}
                     if subject is not None else None)
         return semantic_questions.plan(
             self.seated, self.family, self.epoch or {"asked": []}, None, receiver=receiver
@@ -435,7 +459,7 @@ def history(plan):
     }
 
 
-def coverage(plan, semantics, signatures):
+def coverage(plan, semantics, signatures, *, allow_single=False):
     """Validate the exact selected history using the existing receiver evidence owner."""
     lowered = history(plan)
     if lowered["code"] != HISTORY:
@@ -455,7 +479,7 @@ def coverage(plan, semantics, signatures):
         }
         if "construct" in item:
             derived.update(construct=item["construct"], construct_source=warrant)
-        extended = receiver_inquiry._extend(semantics, derived, methods, signatures)
+        extended = receiver_inquiry._extend(semantics, derived, methods, signatures, allow_single=allow_single)
     except state_contract._Refused as exc:
         return {"code": exc.code, "detail": str(exc)}
     return {

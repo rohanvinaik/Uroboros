@@ -295,7 +295,7 @@ def _find(semantics, signatures, chooser, retry):
     return None
 
 
-def _extend(semantics, derived, methods, signatures):
+def _extend(semantics, derived, methods, signatures, *, allow_single=False):
     """Re-run state_contract._evidence over originals plus the derived history."""
     entries = []
     for h in semantics["histories"]:
@@ -305,7 +305,7 @@ def _extend(semantics, derived, methods, signatures):
             e["construct_source"] = h.get("construct_source")
         entries.append(e)
     entries.append(derived)
-    evidence = state_contract._evidence(entries, methods, signatures)
+    evidence = state_contract._evidence(entries, methods, signatures, allow_single=allow_single)
     out = copy.deepcopy(semantics)
     out.update(evidence)
     out["basis"] = _digest([semantics.get("basis"), "receiver_inquiry", derived["steps"]])

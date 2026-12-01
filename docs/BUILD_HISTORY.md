@@ -70,6 +70,31 @@ recomputed the compiler's hypothesis and rejected a coordinated substitution
 of its scope field in both native receipts. These tests covered finite public
 histories, authoring and construction on the sandboxed entry point.
 
+## Public history before whole-source binding, 2026-11-30
+
+A scripted ordinary receiver run asked about a clear operation, its target
+weight, the count, and an unaffected label. The factored grammar could not
+model the full receiver. Two attributed source readings seated the public
+sequence, and the reached contradiction scoped the actual writer request.
+The measured edit passed the new sequence and preserved the original checks.
+The v3 archive verified with source coverage still open. An open answer at
+the first call withheld the rest of that sequence.
+
+An authored frame with no separating rival added two singleton phase
+observations to the supplied checks. A nonsingleton phase retained an open
+observation. Neither scripted control supplied a writer reply.
+
+## Unexercised public operations, 2026-11-30
+
+The same plain-prose receiver and worked load/read history left a third
+method unexercised in both variants. One specification returned the prior
+value and the other returned the resulting value after the same update.
+The ordinary build asked about that method on a given setup, independently
+reviewed the outcome and effect, and measured the corresponding scoped
+construction. Both v3 archives verified. The unresolved source-answer
+control stayed open with the original observations checked. Archive replay
+recomputed the per-method disposition from the supplied and grounded histories.
+
 ## Source conditions open unexercised branches, 2026-11-30
 
 Two independent ordinary builds used the same interface, worked insert and
