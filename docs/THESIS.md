@@ -70,8 +70,9 @@ remaining distinctions used to choose work.
 
 ## Self-directed learning without a complete oracle
 
-Semantic Specification Learning starts with a statistically plausible interpretation and
-a space of live hypotheses. Every warranted observation can directly settle
+Semantic Specification Learning can start with a plausible source reading or
+with candidates generated from typed declarations and given histories. Every
+warranted observation can directly settle
 a distinction. Its consequences can also settle other distinctions that depend
 on it. A useful question is one whose answer can separate the alternatives that
 still matter. As those alternatives narrow, the system can direct its effort to
@@ -182,6 +183,15 @@ its own identity and standing. Compiler, runtime, premises, Detective and
 Wesker each answer their own question. The controller composes those scoped
 determinations into an action. Raw counts and plausible explanations cannot
 substitute for a supported derivation.
+
+A return and a state update illustrate the distinction. Two readings can apply
+the same update while returning the value at different events. A public read
+after the call can establish a consequence of the update. It leaves the original
+return to its own observation. A source question can ask about one of these
+distinctions and let the evaluator compute its consequences. Separate local
+calls give the readings separate provenance. Calls using the same model can
+share an error, so source judgment and executed behavior remain separately
+checkable. [Public-history operator](SEMANTIC_OPERATORS.md#ask-about-a-public-history)
 
 ## Professional form and composition
 

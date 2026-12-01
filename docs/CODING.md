@@ -282,9 +282,11 @@ independent review before the compiler can try it as Python.
 The current basis can retain a branch named by the source even when every
 worked example succeeds. Read `source_sites`, `dimensions` and `latent_sites`
 in `basis_intake` for the prospective binding. Whole-clause references can
-link more than one operation. For plain prose, a preliminary source question
-can attribute lines to declarations before the behavioral question. A rare
-branch question can ask what a later public read observes after a given setup.
+link more than one operation. When the public-history route finds an applicable
+sequence, it can ask the behavioral question directly against the original
+brief. Other source questions can bind a specific customer requirement to
+its operation. A rare branch question can ask what a later public read
+observes after a given setup.
 Only the original worked rows are given evidence at this point. The checked
 opening and selected execution receipts show which newly warranted predictions
 were actually measured.
@@ -303,9 +305,11 @@ from the customer's wording. A known unexamined operation prevents delivery.
 
 When `receiver_roles.json` contains `public_history`, the first source query
 describes a constructor, given calls and the specific public distinction.
-`receiver_history_review` records the fresh source reading. A reached result
-can guide a scoped edit even while further source coverage stays open. Read
-`receiver_partial_source` for the measured retained file on that outcome.
+`receiver_history_review` records the fresh source reading. A reached
+contradiction can guide a scoped edit even while further source coverage
+stays open. Read `receiver_partial_source` in `build.json` for the measured
+retained file on that outcome. A partial file carries finite checked progress
+and an unresolved delivery decision.
 `public_completion` records a later complete program when review can settle
 it. An explicit authored receiver frame with singleton outcomes and no usable
 rival uses those outcomes as required checks. A legally constructed receiver

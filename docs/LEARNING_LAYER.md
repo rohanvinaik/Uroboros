@@ -37,7 +37,7 @@ A changed source, observer, authority or dependency requires a fresh basis.
 |---|---|
 | Module line and inquiry | Retain eligible decided witnesses from the junction, repair and bounded experiments. Recheck applicable retained points on eligible constructions before the next choice. A compatible observed construction can be translated into a normal open cell and checked there. |
 | `uroboros learn` | Read a declared unit manifest, share checked rules, reapply newly retained distinctions to earlier units and return the final ledger and open questions. `--question-budget` bounds the project operation. |
-| Receiver build | Observe exact ordered public histories. Compare candidate and incumbent under matching obligations. Use the applicable semantic frame, execution prerequisites, and finite subpatch experiments to decide what should be observed or repaired next. |
+| Receiver build | Constrain typed hypotheses with worked histories. Check a proposed public distinction against the original brief, then observe exact ordered histories. Compare candidate and incumbent under matching obligations. Use the applicable semantic frame, execution prerequisites, and measured construction trials to decide what to retain or repair next. |
 | Prose project controller | Compare compatible public alternatives while protecting the confirmed parent. Carry justified design exclusions into a next proposal or scoped repair, and revalidate the recorded basis on restore. |
 | Run recorder | Index native inputs, observations, transitions, actual writer requests and delivery. Keep the question view independent of its answer and any external grade. |
 
@@ -243,6 +243,21 @@ and selected execution's exact prefix and assertions. The outcome still owns
 runtime evidence. The question view exposes only the evidence available before
 its checked action. Follow the outcome's next
 request reference to establish that a decision reached the writer.
+
+For public-history intake, retain the original brief, its identity, the exact
+constructor and call prefix, the point or effect question, and both attributed
+readings. Keep these separate from results on candidate Python. Save open
+operation dispositions alongside any measured partial source and its delivery
+decision. A later complete review keeps already-enrolled public evidence on
+the recomputed combined basis.
+
+Use the 51 cases as the sanity check. To test whether a changed requirement
+changes the decision, keep the interface, starter and worked examples the same
+and vary one obligation. Inspect the selected public observation, the actual
+typed successor if one was needed, and retention on the original checks.
+Keep scripted and answer-withheld controls, fresh local inference and
+independent acceptance separate. Compare unseen obligations on their own
+evidence before drawing a transfer conclusion.
 
 Keep a compiled repair's entering source, authorized role alternatives, and
 protected observations separate from its new source and selection. For fixed

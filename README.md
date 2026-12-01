@@ -69,6 +69,24 @@ used a public write through a returned list to distinguish sharing from
 independence. The local writer repaired the checked fault, and the selected
 source passed 610 independent checks. [Shelf decision and live repair](experiments/naive-workflows-20261128/README.md) · [Semantic operators](docs/SEMANTIC_OPERATORS.md)
 
+## When the same update has a different return
+
+In a live class build, advancing a dial by −3 from 4 had to leave it at 1. Two
+operator-authored contracts differed only in the return from that call.
+One required the previous value, 4. The other required the resulting value, 1.
+The local writer produced the same implementation in both runs. The build
+kept it for the resulting-value contract. For the previous-value contract,
+the checker reached a wrong return and the compiler tried capturing the
+value before the update. The trial passed the new check and preserved the
+previously checked behavior. Both selected implementations passed independent
+acceptance. [Live dial control](docs/BUILD_HISTORY.md#checked-return-phase-repair-2026-11-30)
+
+Scripted ordinary builds also exercised an advance operation absent from the
+worked examples and repaired the removal of one label while preserving
+another. In fresh plain-prose runs, the system reached a public question about
+a copy effect, then stopped when the source readings did not confirm it.
+[Unexercised operation](docs/BUILD_HISTORY.md#unexercised-public-operations-2026-11-30) · [Public history results](docs/BUILD_HISTORY.md#public-history-before-whole-source-binding-2026-11-30)
+
 ## Before there is any code
 
 A print shop fits seventeen postcards on a sheet. Pull enough whole sheets
@@ -98,7 +116,7 @@ public interface, organization constraints, diagnosis revision and placement.
 ## The whole system is the intelligence
 
 1. **Read and confirm intent.** A local call can propose a public declaration.
-   GSE for code compiles supported clauses into source-linked premises. A
+   The compiler translates supported clauses into source-linked premises. A
    separate recorded review or the person can confirm those premises. An
    unsupported clause or a material choice produces its own hand-back.
 2. **Compile the open construction.** The contract fixes settled interfaces,
@@ -162,7 +180,7 @@ measured reason to prefer it. [Operating the optional form pass](docs/AUTONOMOUS
 |---|---|
 | A supported prose or framed brief for one module | `build` derives and confirms a contract, then runs the local writer and checks. |
 | A seated, confirmed contract | `line` runs construction, inquiry, repair and optional taste. |
-| Behavior across calls to a supplied Python class | `build --interface` preserves declarations, checks public histories, and uses checked distinctions to choose experiments, scoped requests, or a compiler-generated repair. |
+| Behavior across calls to a supplied Python class | `build --interface` preserves declarations and given histories. Supported prose can open a public question before the writer. Checked outcomes can constrain the next request or justify a compiler trial. |
 | A bounded command with two or three module owners | `project --from-brief` checks the composed public interface and supports checkpoint restore and optional Git placement. |
 | Reuse of concrete distinctions across declared units | `learn` revalidates scoped constraints and chooses bounded questions. |
 
@@ -188,14 +206,15 @@ uv run uroboros --model qwen3.5-4b build examples/packing.brief.json --out "$run
 
 Read `build.json` and follow its selected source or hand-back. For free text,
 supply a module path. For a supplied class, add `--interface` and optionally
-`--starter`. Read `receiver_coverage.json` for the recognized commitments and
-their observations. Use `--derive-receiver-semantics` to explicitly request a
-source-linked relational frame and independent review.
+`--starter`. Start with `receiver_contract.json` and `build.json`. Follow
+`receiver_roles.json` for source questions and `receiver_coverage.json` for
+coverage when the run records them. Use `--derive-receiver-semantics` when
+explicitly requesting a proposed relational frame and its independent review.
 
 ```sh
 uv run uroboros --model qwen3.5-4b build brief.txt --path module.py --out "$run_dir/prose"
 uv run uroboros --model qwen3.5-4b build class-brief.txt --path module.py \
-  --interface module.py --derive-receiver-semantics --out "$run_dir/class"
+  --interface module.py --out "$run_dir/class"
 ```
 
 The [coding runbook](docs/CODING.md) covers authoring and inspecting contracts,

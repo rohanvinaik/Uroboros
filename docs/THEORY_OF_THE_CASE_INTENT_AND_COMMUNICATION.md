@@ -448,6 +448,16 @@ review confirms a complete program. Unreviewed obligations can block delivery
 while the checked source remains available. Authored singleton observations
 earn a runtime check even when the variant family provides no separation.
 
+In the current ordinary supplied-class build, the finite program search uses
+one scalar register or one keyed map. A public experiment can still settle
+the return or later effect of a particular call beyond that representation.
+A method absent from the worked histories keeps its own disposition.
+Construction can proceed on a checked part while remaining source
+obligations stay open. The explicit authored receiver route can also
+measure a singleton observation on the first call after a licensed
+constructor. A constructor, givens and authored outcomes must agree
+before joining their checks.
+
 ### Recover an equivalent inline statement, 2026-11-30
 
 On the ordinary current v5 construction path, a checked statement-role

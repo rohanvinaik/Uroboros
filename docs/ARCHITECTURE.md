@@ -10,7 +10,7 @@ For the claim this architecture implements, read [the thesis](THESIS.md). The
 |---|---|---|
 | `build` with a prose or framed module brief | Frames and independently reviews a public declaration when needed. Reads supported clauses into a contract, confirms attributed premises, and runs the local line. A framed module with an authored semantic attachment uses the direct line with `--design-budget 0`. | A checked module, a scoped hand-back, or Git placement when requested and admitted. |
 | `line` with a seated, confirmed module contract | Fills scoped AST or source cells. Checks intent, runs the configured Detective and Wesker regime, reopens contradicted cells and optionally applies a verified taste pass. | Selected Python, tests and qualified verification records. Git placement has its own receipt. |
-| `build --interface` with a supplied Python class | Preserves the interface, works over ordered fresh-receiver histories, compares exact source transitions and checks supplied tests. The controller uses applicable reviewed or authored commitments to choose experiments and repairs. | `checked_histories` on the exact selected source, or a named residual. Its finite receiver evidence has its own standing. |
+| `build --interface` with a supplied Python class | Preserves the interface and orders calls on each fresh receiver. Supported prose can generate questions and public checks before the writer. The controller uses reviewed or authored commitments to choose experiments and repairs. | `checked_histories` on the exact selected source, or a named residual. A checked repair can be retained while source coverage remains open. |
 | `project` with a fixed module contract | Holds alternative constructions under the fixed intent and checks the selected construction through the line. | A checked or admitted construction, a resumable checkpoint, or a named refusal. |
 | `project --from-brief` | Proposes and reviews a bounded two- or three-module command exposing a single-string public callable. Confirms the callable, checks the assembled behavior and can run an authored semantic check on that callable. | A checked delivery directory and checkpoint. Optional Git placement has a distinct receipt. An authored command diagnostic may be revised from a checked parent. |
 | `learn` | Maps retained distinctions to declared related units, revalidates against destination premises and selects bounded questions over represented live alternatives. | A scoped learning ledger and remaining questions. |
@@ -86,12 +86,21 @@ its own standing. [Current readout and evidence index](BUILD_HISTORY.md#evidence
 
 ## Checked transitions on ordinary builds
 
-The supplied-class route connects admitted public commitments to the same
-semantic evaluator as an explicitly authored frame. The coverage reader keeps
-the original obligations and names recognized cases that lack an observation.
-Source-linked proposals to cover those cases go through independent review.
-An observed result and a following effect can share a public history while
-retaining their own checks.
+The supplied-class route starts with the original prose, declarations and
+given histories. Exact keyed laws, grounded inquiry and supplied checks retain
+their own routes. Where supported, the controller derives a bounded family of
+receiver programs from the interface and examples. It can also frame a public
+question without first expressing a complete state program. The answer is an
+attributed reading of the brief. Independent review authorizes the proposed
+result for its particular constructor and public prefix.
+
+| Boundary | Owner and result |
+|---|---|
+| Give a public call its context | `state_contract` checks declarations, constructor, argument roles, call order and given outcomes. `receiver_norms` retains prospective source clauses. |
+| Form and narrow alternatives | `receiver_basis` searches finite typed transitions. `receiver_history` can pose a concrete history or a single effect choice. A method or branch absent from the examples keeps its own standing. |
+| Enroll an expectation | `receiver_roles` retains source readings and their independent review. An authored `interface.semantic` supplies its own authority. Both entrances lower supported public histories through the receiver validator. |
+| Measure and act | The observer reports exact execution. `receiver_progress` checks runnable and completed prefixes, test inventory and preservation. The controller can enroll another observer, issue a scoped AST request, or measure an eligible compiler trial. |
+| Archive the consequence | The v3 recorder joins the original authority, actual request, observation and selected source. `build.json` reports the terminal disposition. |
 
 The controller joins observations on the exact source and ordered public
 prefix. Declared collection projections measure typed reads of the result
@@ -102,6 +111,13 @@ determine which conclusions survive a change of basis. The reducer applies
 those conclusions to the permitted body, exact expression slot or separating
 experiment. The observer rechecks the protected behavior on the successor.
 [Receiver evidence](SEMANTIC_OPERATORS.md#use-receiver-evidence-to-constrain-the-next-ast-request)
+
+The bounded program language represents one scalar register or one keyed
+state. An observable history can settle an immediate result and a later state
+observation even when that language cannot express the whole class. Such a
+history can warrant a repair. Complete delivery still requires the applicable
+obligations to be resolved and checked.
+[Public-history operator](SEMANTIC_OPERATORS.md#ask-about-a-public-history)
 
 Development acceptance replays the real entry point on recorded public inputs
 and withholds later replies and independent grades until after the controller's
@@ -210,6 +226,8 @@ interface in its owning module's docstring.
 | Construction (implemented) | `receiver_ast` seats initial, scoped and site requests. `receiver_constituents` parses whole Python statements and header clauses in declared roles and lowers suites through the shared AST codec. The budget counts the issued schema and uses the profile's uncalibrated AST allowance. |
 | Prerequisite repair (implemented) | Exact source, observation, basis and load path control the next expression or binding slot. A disjoint checked trial can supply the source for another edit. The run record projects an issued successor when its receipt and actual schema attest the join. |
 | Coverage inquiry | For a declared two-branch ordered selection, derive addressed public call sheets from checked sibling histories. A closed reply selects a sheet and labels only unlocked points. Independently review that exact call domain and both channels before use. If the planner cannot support the prefix, keep its refusal and allow the named reviewed witness fallback on the same basis. The legacy literal-case recipe remains explicitly distinct. |
+| Public history before construction | Use given calls to pose an immediate result or a later effect. Preserve the reviewed witness through a complete-program review when possible. If only the finite witness is warranted, keep uncovered behavior open and measure any applicable scoped repair. |
+| Return phase trial | A reached mismatch can justify moving a direct scalar read across its checked mutation. Measure the resulting typed body and retain it only after a gain on the triggering prefix with protected behavior intact. |
 
 Receiver AST v5 keeps a required `bodies` object on the initial wire and
 explicit recursive suites for control flow and lexical helpers. An assignment

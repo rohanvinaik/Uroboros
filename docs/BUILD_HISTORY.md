@@ -79,6 +79,17 @@ expectations. Both scoped requests reached the same public prefix, the
 prior-return arm refused, and the post-return arm delivered. Independent
 grading checked the differing return as well as the movement and marker.
 
+The later authored dial pair on runtime pin `a62eb45` used the same prepared
+source and byte-identical first live 4B candidate (`f86fd244…`). From the
+constructor's initial value of 4, the sequence called `mark()` and then
+`advance(-3)`. The starter returned 0 and the live writer candidate
+returned 1. The required result was 4 under the before contract and 1
+under the after contract. The before arm selected a compiler trial that captured the scalar
+before the mutation (`7da302db…`) and preserved the protected checks. The
+after arm accepted the live writer candidate. Both passed 24 of 24 independent
+checks and both v3 bundles verified. The operator supplied the authored finite
+contracts for this pair.
+
 A scripted receiver check now reaches a typed replacement from the first
 measured rejected body in both directions. The trial gains the triggering
 completed prefix and preserves the earlier checks. A v3 replay recomputes
@@ -100,6 +111,14 @@ An authored frame with no separating rival added two singleton phase
 observations to the supplied checks. A nonsingleton phase retained an open
 observation. Neither scripted control supplied a writer reply.
 
+On runtime pin `a62eb45`, a fresh unassisted pair held the public declaration,
+starter and worked examples fixed. The selected sequence was `read_card()`,
+`shown()`, then `saved()`. Both proposals read the results as 9, 9 and 2.
+The copy contract required 9, 9 and 9. Its reviewer identified the differing
+saved value but abstained. The preserve arm also abstained. Both stopped
+without an approved runtime separator or a scoped semantic repair. The four
+live and prefix v3 bundles verified.
+
 ## Unexercised public operations, 2026-11-30
 
 The same plain-prose receiver and worked load/read history left a third
@@ -107,9 +126,12 @@ method unexercised in both variants. One specification returned the prior
 value and the other returned the resulting value after the same update.
 The ordinary build asked about that method on a given setup, independently
 reviewed the outcome and effect, and measured the corresponding scoped
-construction. Both v3 archives verified. The unresolved source-answer
-control stayed open with the original observations checked. Archive replay
+construction. The unresolved source-answer control stayed open with
+the original observations checked. The paired archive controls verified and
 recomputed the per-method disposition from the supplied and grounded histories.
+In the scripted gauge regression, after `load(3)`, the before arm returned 3
+and the after arm returned 4. Both later reads returned 4.
+[Scripted gauge control](../tests/test_receiver_intake.py)
 
 ## Source conditions open unexercised branches, 2026-11-30
 

@@ -47,6 +47,10 @@ experiment. [General reasoning loop contract](THEORY_OF_THE_CASE_INTENT_AND_COMM
 | The framing reviewer found a structural objection to a proposed interface | Reconsider that proposal against the same brief. Preserve the source wording and obtain a new independent review for a changed proposal. |
 | The brief leaves a user-visible choice unanswered | Ask one question about its consequence. Record the answer as new intent and produce a new authority revision. |
 | The reader could not translate stated wording into executable premises | Show the unresolved clause. Supply an authored contract for that meaning or a supported restatement with the same authority. |
+| A source question returns `receiver_roles:intake_open` | Read the proposed public distinction and the attributed answer in `receiver_roles.json`. An open first observation leaves dependent calls unjudged. Retain any separately checked original histories. |
+| `interface:receiver_source_coverage_open` leaves a measured partial source | Read `method_disposition` in `receiver_contract.json` and the open work beside `receiver_partial_source` in `build.json`. Use the exact retained file to describe checked progress. Close the named obligations before reporting delivery. |
+| An authored experiment returns `receiver_semantic:authored_observation_open` | Inspect the authored observation and its finite bindings. A target that becomes a single authorized result can be measured even when every represented rival agrees. |
+| A supplied suite returns `interface:test_load` | Read the suite load observation and repair the instrument or its fixture before asking for an implementation change. |
 | A supplied class reaches its first writer call | Read the fixed declarations and `receiver_ast` schema in the request. The compiler opens the authorized method body slots and checks the assembled class before execution. |
 | A v5 clause is refused before execution | Read the cell path and declared role in the construction receipt. A full header or its clause is admissible when the compiler derives one AST. Put nested statements in the named suite and supply an unambiguous clause if more than one AST parses. |
 | A v5 method-body line recovers as a structural statement | Read `inline_normalization` for the original refusal, changed cells and AST identities. The same attempt keeps the received `reply.txt` and the exact `normalized_reply.json`. Use the normal decision and runtime evidence for the resulting source. |
@@ -108,8 +112,10 @@ Further behavior changes need their own contract authority.
    available evidence. Use `outcome` for what the runtime observed and how the
    controller responded. A source digest and its observation basis identify the
    measured state together. For a derived opening, the entering request binds
-   the original authority to the baseline history basis. The selected result has
-   its own checked receipt.
+   the original authority to the baseline history basis in
+   `receiver_opening_request.json`. Follow the checked observation and successor
+   warrant in the actual attempt. A delivered opening has its own
+   `receiver_opening_checked.json` receipt.
 3. Read the next actual writer request. Check its allowed scope and the evidence
    it received. A recorded recommendation, a sent request and a checked reply
    describe three successive events.

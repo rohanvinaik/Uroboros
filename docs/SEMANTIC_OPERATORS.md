@@ -240,6 +240,7 @@ This inventory describes observable obligations and implemented decision channel
 | Computation and operand roles | Supported arithmetic, rounding, quantifiers, indexing, bounded parsing, collection and text operations, and calls through declared premises. Least-sufficient count and lower median can project confirmed roles into a scoped writer cell. | Median's duplicate counting and rank are a bounded case. |
 | Call effects and sequence | The module line can teach call-local input effects such as `after.<argument>`. Receiver builds observe ordered histories, ground a declared action graph on finite bindings and can capture a returned container for a permitted write before a later public call. A narrow inquiry derives a FIFO retry contrast. | Stored attribute fingerprints are diagnostic. A handle belongs to one history. Unsupported mutations and unavailable results remain open. |
 | State reference | A receiver contract can bind a typed semantic value to an event boundary and refer to it in later obligations. The state reference policy varies that binding and identifies separating histories for the receiver observer. | The source authority and finite case space determine the checked meaning. The contract leaves storage and algorithm open. |
+| Receiver guards, effects and results | `receiver_program` evaluates ordered guards and then independently evaluates an identity, assignment, store or erase effect and a return, exception or open outcome. It can return the previous or current scalar, or the corresponding keyed value, independently of the update it commits. | The factored program has one scalar register or one keyed map. An unexercised declaration remains open until applicable authority and checked behavior cover it. Public histories can still test a concrete consequence outside this state representation. |
 | Named relations and finite inquiry | An authored frame can define parameterized relations, explicit variants and derivation at authorized operator sites. The shared evaluator derives allowed outcomes. The receiver planner can use grounded histories to choose a separator and the epoch reducer can route repair. The direct module line and assembled-project observer run their supported public probes. | The authority, domain and action protocol are declared. Module and project attachments plan their checks from the frame. The receiver updates its live question state after an observation. |
 | Project composition | Declared callable and CLI behavior have separate observations. Organization can specify module count, ownership and graph constraints. A public counterexample can scope a dependency revision. | Public disagreement alone leaves the cause inside a helper open. Taste is advisory. |
 | Candidate and revision equivalence | Finite whole-reply exclusion preserves correlations. Inquiry separates predictions. Destination validation reobserves retained points under current premises. Transitions retain checked gains, losses, and unavailable observations. | Text equality, source identity, behavior agreement, meaning, and evidence applicability warrant different decisions. |
@@ -586,8 +587,8 @@ selected public cover and the independently required observations before the
 baseline. Unsupported prose, open intent, and unobserved behavior have different
 standing. A literal worked history supplies evidence for its exact scope.
 
-The writer receives the authority, public histories and relations in the first
-v5 request. The observation reducer identifies the first reached contradiction
+When construction needs a writer, the applicable authority, public histories
+and relations enter the first v5 request. The observation reducer identifies the first reached contradiction
 or a checked prerequisite on the retained source. A failing earlier check can
 leave a later raw result visible without completing its prefix. The repair
 warrant tells the writer which method bodies it may edit and which completed
@@ -599,17 +600,57 @@ warrant from the observed row and checks it against the actual request and its
 two receipt copies. It checks delivery on the archived selected source.
 [Operating decisions](OPERATING_DECISIONS.md#read-the-hand-back-and-act)
 
+### Ask about a public history
+
+On the applicable ordinary supplied-class route, the system can ask about
+one public sequence before assigning each requirement to a method. It starts
+from a lawful constructor and a supported given call prefix. It asks for
+the observable result or exception at a specific call under the original
+brief. If two represented readings differ at one state effect, it can ask
+which effect the brief requires and derive their downstream predictions.
+Follow-up reads can expose a difference in state even when the trigger
+returns the same result. A different key can supply a control.
+
+A separate call checks the proposed result on that exact sequence against
+the same original brief. These calls record attributed readings. Calls to
+the same model family can share a misreading. Open or disputed points remain
+open, and an open earlier point cannot authorize a dependent continuation.
+Confirmed points narrow compatible programs and can seat finite experiments
+even when a full program remains outside the current language. Complete
+reviewed authority can continue through the factored program route.
+
+In a fresh plain-prose pair, the controller found a useful sequence about
+the difference between a shown and a saved value. The source readers failed
+to confirm the differing consequence. The question stayed open and
+authorized neither measurement of that consequence nor a scoped repair.
+[Public history results](BUILD_HISTORY.md#public-history-before-whole-source-binding-2026-11-30)
+
+In the scripted removal control, a worked prefix seeds two keys. A candidate
+returns the expected result of clearing one key but leaves its weight behind.
+A read of the target weight reaches the contradiction. The count and the
+other key's weight distinguish broader effects on the same prefix. The
+reached observation scopes the actual v5 request to the trigger and the
+dependent reader. The observer checks later candidates against those
+histories and the completed original checks. The run retains a measured
+partial repair while uncovered obligations prevent delivery.
+[Public history control](BUILD_HISTORY.md#public-history-before-whole-source-binding-2026-11-30)
+
 ### Compose factored state transitions
 
-The ordinary role binder can propose a factored program using declared method
-and parameter names. A program has one scalar register with a typed initial
+The bounded search can form typed alternatives from the declarations and
+worked histories before asking a model to author a program. Exact outcomes
+constrain the observed branches. Source requirements can introduce branches
+unexercised by those histories. The ordinary role binder can also propose a
+program using declared method and parameter names. A program has one scalar register with a typed initial
 literal or one initially empty keyed state with typed keys and values. It uses
 ordered public branches. Each branch states a predicate, an independent state
 effect, and an outward return or exception. The reading cites the original
 clause and requires independent review. Read and update terms distinguish the
 previous and current event boundary. A refusal can have an independently
 authorized effect. A Boolean return can accompany identity, assignment,
-storage or erasure.
+storage or erasure. The typed language supports scalar integer addition
+and subtraction with admitted operands, exact identity of typed literals,
+and keyed membership and size observations.
 
 The finite evaluator composes calls and derives expected outcomes and later
 state readings. Its experiment catalog preserves distinct coverage signatures
@@ -617,7 +658,10 @@ before choosing a bounded minimum cover. Typed boundaries, repeats, key
 separation, and protected other-key observations supply separate goals.
 One-site rivals change a guard, an effect, or a public result. A rival can be
 unseparated even when the target branch ran. The receipt gives exploration
-depth and budget. Unsupported branches and unbound effects stay open.
+depth and budget. The direct typed search works with a nullary constructor
+and two to four typed public operations with up to three typed arguments
+each. Exhaustion of that search gives a bounded result. Unsupported branches,
+unbound effects and methods with no grounded obligation stay open.
 
 On a fully bound public receiver, a stub can receive one owned private state
 representation. On a live class, a matching constructor assignment and a
@@ -641,10 +685,15 @@ outside this bounded edit.
 
 The measured source can be the retained source or a rejected writer
 candidate with one changed method and no protected observation losses.
+The current v5 build tries this edit on an attested semantic execution
+basis. Active state-binding routes use their own repair rules.
 The resulting trial receives a fresh ordinary observation. It can replace
 the incumbent only after the affected prefix passes and protected observations
-remain established. The v3 record reconstructs the trial from both source
-identities, the observed boundary and the exact typed edit.
+remain established. Read the rejected writer measurement, the
+`phase_trial_NN/decision.json` warrant and fresh measurement, and
+`compiled_phases` in `build.json`. The v3 record reconstructs the trial
+from both source identities, the observed boundary and the exact typed edit.
+See the [authored live control](BUILD_HISTORY.md#checked-return-phase-repair-2026-11-30).
 
 ### Lower a finite-domain receiver
 
@@ -761,6 +810,13 @@ existing planner calculate predictions and choose separators. A generated probe'
 and literal call arguments therefore share a derivation. The action graph supplies an
 authorized public protocol and dependencies. The symbolic evaluator provides compatible
 grounded histories and their expected observations.
+
+On an eligible authored opening, a singleton expected observation can
+still authorize measurement when the frame supplies no separating rival.
+A lawful constructor can suffice as setup for the first public call.
+If a target remains undecidable, the opening retains that observation as an
+explicit residual. Existing supplied observations are checked for conflicts
+before the histories are combined.
 
 ### Observe later writes through a returned handle
 
@@ -954,8 +1010,11 @@ that an applicable observation changes the actual next action before another
 writer responds. A fresh local run tests the writer's application of the
 handoff. Keep those determinations and independent acceptance distinct.
 
-Receiver acceptance covers a checked shelf transition, an inapplicable-history
-control, state-relative nested rollback, and the reviewed-prose entrance.
+Receiver evidence includes a checked shelf transition, an inapplicable-history
+control, state-relative nested rollback, reviewed prose and an authored
+live return-phase pair. The 51 cases serve as the sanity check. Changing
+one requirement while holding the declarations, starter and worked examples
+fixed tests whether that requirement actually changes the measured path.
 The remaining breadth questions concern which public protocols and distinctions
 need further coverage, such as identity of equal-valued occurrences and
 feasibility versus ranked choice in other problem families. Extend the
