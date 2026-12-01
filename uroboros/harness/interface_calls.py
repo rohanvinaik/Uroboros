@@ -1,14 +1,13 @@
 """Prepare a measured class-writer call with an explicit receiver AST wire plan.
 
-The call receives the same receiver contract as the observer. A narrowed method
-uses its own teaching-set measurement and reply form. A group of methods uses the
-whole measured histories and its own scoped reply form. Each returned budget
-describes the exact messages and wire options it sized. A Python suite plan
-has a receipt schema and no backend response format. Exact-site plans send
-their structured schema. prepare_archive and decode_archive retain the
-historical text wire.
+The call receives the observer's receiver contract. A narrowed method uses
+its own measurement. A group uses all measured histories. The budget
+describes the actual request. Live definitions and expressions use Python text.
+The original body-only repair form takes Python strings in a short envelope.
+Older grammars remain available to verify recorded calls.
 """
 
+import ast
 import hashlib
 import json
 
@@ -23,6 +22,7 @@ from . import (
 )
 
 NATURAL_OPENING = "receiver_natural_opening/1"
+PUBLIC_WRITER = "receiver_python_writer/1"
 
 
 def request_sha256(payload):
@@ -36,6 +36,20 @@ def basis_message(messages, class_name, measurement):
     base = draft[-1]["content"].removesuffix(text)
     draft[-1]["content"] = base + _basis_text(measurement) + "\n" + text
     return draft
+
+
+def scoped_body_instruction(construction):
+    if construction.get("warrant", {}).get("state_contrast"):
+        return (
+            "Edit only the methods named in the JSON schema. The user message shows the retained source "
+            "and two measurements of the same history. Satisfy the requirements together. Return one JSON "
+            "object. Each key names a method you change, and each value contains only that method's Python "
+            "statements, starting with the first statement. Omit method headers, other methods and commentary."
+        )
+    methods = "methods" if "fixed_headers" in construction or "part_plans" in construction else "method"
+    return (f"Implement the specified Python {methods} of the current class. Use the contract and "
+            f"the observed history to choose the method {'bodies' if methods == 'methods' else 'body'}. "
+            + construction["instruction"])
 
 
 def scoped_repair_messages(messages, class_name, wire_plan, measurement):
@@ -138,6 +152,9 @@ def _prepare(
     # The preserved user message ends with the class-specific submission direction.
     instruction = f"Submit methods for {shape['class_name']}."
     content = messages[-1]["content"].removesuffix(instruction)
+    body_plan = wire_plan.get("body_plan") if wire_plan is not None else None
+    if body_plan is not None and rendering == receiver_communication.CHECKED_REPAIR:
+        raise ValueError("An earlier body form uses its original scoped request.")
     if rendering == receiver_communication.CHECKED_REPAIR:
         if not receiver_ast.python_surface(wire_plan) or construction is None:
             raise ValueError("A checked repair requires a scoped Python suite plan.")
@@ -145,31 +162,24 @@ def _prepare(
     elif rendering == NATURAL_OPENING:
         if not receiver_ast.python_surface(wire_plan) or construction is not None:
             raise ValueError("The natural opening requires a broad Python suite plan.")
-    elif wire_plan is not None:
+    elif wire_plan is not None and wire_plan["version"] == receiver_ast.CURRENT_VERSION and not wire_plan.get("body_plan"):
+        if wire_plan["site"] is not None:
+            messages[0]["content"] = wire_plan["instruction"]
+            content += "\nReplace this expression: " + ast.unparse(receiver_ast.site_incumbent(wire_plan)) + "\n"
+            instruction = "Submit the replacement expression."
+        else:
+            messages[0]["content"] = wire_plan["instruction"]
+            instruction = f"Submit methods for {shape['class_name']}."
+    elif wire_plan is not None and not wire_plan.get("body_plan"):
         messages[0]["content"] = wire_plan["instruction"]
         submission = "the changed method definitions" if receiver_ast.python_surface(wire_plan) else "the typed slots"
         instruction = f"Submit {submission} for {shape['class_name']}."
         identity = {key: wire_plan[key] for key in ("source_sha256", "behavior_basis", "scope", "site")}
         content += "\nAST construction identity:\n" + json.dumps(identity, ensure_ascii=False)
     elif construction:
-        messages[0]["content"] = (
-            (
-                "Implement the specified Python methods of the current class. Use the contract and "
-                "the observed history to choose the method bodies. "
-            )
-            if group
-            else (
-                "Implement the specified Python method of the current class. Use the contract and "
-                "the observed history to choose the method body. "
-            )
-        ) + construction["instruction"]
-        if construction.get("warrant", {}).get("state_contrast"):
-            messages[0]["content"] = (
-                "Edit only the methods named in the JSON schema. The user message shows the retained source "
-                "and two measurements of the same history. Satisfy the requirements together. Return one JSON "
-                "object. Each key names a method you change, and each value contains only that method's Python "
-                "statements, starting with the first statement. Omit method headers, other methods and commentary."
-            )
+        if body_plan is not None:
+            construction = body_plan
+        messages[0]["content"] = scoped_body_instruction(construction)
         if group:
             instruction = (
                 f"Submit the bodies for {shape['class_name']}: "

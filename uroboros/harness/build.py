@@ -666,6 +666,8 @@ def build(spec, out, model_key, *, chat=None, runner=None, target=None, ceiling=
         return result
     try:
         folder = Path(out)
+        if "interface" in spec:
+            folder = folder.resolve()
         folder.mkdir(parents=True)
     except FileExistsError:
         result.update(outcome="out_exists", stage="output")

@@ -497,6 +497,17 @@ def prerequisite_eligible(decision, *, candidate_observed):
     )
 
 
+def unobserved_prerequisite_terminal(plan):
+    """A startup prefix repair must open an as-yet unobserved probe."""
+    prerequisite = plan.get("receiver_prerequisite")
+    if prerequisite is None:
+        return False
+    return any(
+        blocker["probe"] == prerequisite["probe"] and not blocker["rows"]
+        for blocker in plan["behavioral_residual"]["blockers"]
+    )
+
+
 def repair_scope(decision, receipt, histories, signatures, *, candidate_observed=False, deferred_prerequisite_row=None):
     """Project checked faults to eligible methods without asserting cause."""
     action = decision["action"]

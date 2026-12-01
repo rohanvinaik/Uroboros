@@ -216,7 +216,25 @@ uv run uroboros --model qwen3.5-4b build brief.txt --path desk_lamp.py \
 
 An existing implementation can serve as the starter for a revision. Repeat `--method NAME` to scope the public methods for a particular increment. Add `--behavior-test PATH` for each supplied unittest file. Use `--behavior-python PATH` when the tests use dependencies from another interpreter. Each example history begins on a fresh instance. Separate histories with a blank line. A JSON brief can embed the interface sources, tests and structured histories in its `interface` field. For a constructor taking arguments, a history can specify `"construct":{"args":[5],"kwargs":{}}`.
 
+A receiver build records a canonical artifact root for either spelling of
+`--out`. A packed v3 bundle can move directories and still verify the same
+selected source. For earlier relative receipts, verification recovers the
+native root from captured invocation evidence or the archived baseline
+source and its observer.
+
 Read `RUN/receiver_contract.json` for the signatures, method observations and their source, and `RUN/build.json` for the selected implementation. A bare behavioral brief with no literal examples can take a local proposal and independent review before the first candidate. A recognized unresolved reading has a hand-back tied to the original clause. The observer executes the selected class in a sandbox. `checked_histories` identifies the finite obligations and supplied tests it satisfied. `--interface-attempts` sets a limit from 1 to 16 (default 8). Each attempt retains its request, reply, observations and selection decision.
+
+On an ordinary build, `RUN/receiver_test_intake.json` can record a new public
+protocol from a straight-line supplied test. Read its constructor, public calls
+and assertion spans alongside the prose histories. A native equality assertion
+uses Python equality. A native exception assertion accepts the named class and its
+subclasses. Tests with additional Python still execute through unittest. The
+actual writer request carries the comparisons and available observations. When
+unittest and a separately replayed public call agree about a reached failure, the
+line can trial a replacement of the method at that call. Read
+`RUN/receiver_test_intake_checked.json` for the suite verdict and the separately
+observed outcomes on the selected bytes. A source coverage hand-back can still
+leave a method's broader behavior open after its supplied tests pass.
 
 Ordinary builds can derive public histories before the first writer request.
 For a keyed receiver, scope explicit clauses under the supplied method
@@ -301,7 +319,8 @@ has a given judgment, grounded behavior, or an unresolved source obligation.
 Methods outside a literal-only brief have their own standing. An unexercised
 operation in a prose contract can have a question for its immediate result and
 another for its effect on a later read. Source questions use requirement IDs
-from the customer's wording. A known unexamined operation prevents delivery.
+from the customer's wording. Report unmeasured source requirements alongside
+the checked finite result.
 
 Read `receiver_public_relation.json` when the ordinary build grounds one or
 more public clauses from the declarations and given histories. It records
@@ -315,10 +334,9 @@ the actual writer request when a reached contradiction opens a method.
 When `receiver_roles.json` contains `public_history`, the first source query
 describes a constructor, given calls and the specific public distinction.
 `receiver_history_review` records the fresh source reading. A reached
-contradiction can guide a scoped edit even while further source coverage
-stays open. Read `receiver_partial_source` in `build.json` for the measured
-retained file on that outcome. A partial file carries finite checked progress
-and an unresolved delivery decision.
+contradiction can guide a scoped edit while further source coverage stays
+open. On an ordinary checked delivery, report the `selected` file and the
+remaining scope in `receiver_unmeasured`.
 `public_completion` records a later complete program when review can settle
 it. An explicit authored receiver frame with singleton outcomes and no usable
 rival uses those outcomes as required checks. A legally constructed receiver
@@ -404,18 +422,16 @@ If the exact public prefix cannot run, read `semantic_remaining.json` beside the
 selected source. A known contradiction at a prerequisite can warrant a scoped
 repair before the later question is runnable. The later question remains open.
 
-On the v6 receiver wire, the first request and scoped suite repairs ask for
-complete Python definitions of the methods being changed. The compiler checks
-each offered header against the retained interface, lowers the body to the
-canonical AST and grafts it into the compiler's class layout. Omitted methods
-stay in the incumbent. An exact echo of an out-of-scope incumbent method
-leaves that method fixed. New helpers and module imports need authority from
-the request and pass the ordinary declaration and import gates.
+The ordinary opening asks for complete Python method definitions. A scoped
+repair can ask for Python body strings in the original single-method or
+method-keyed envelope. The compiler checks offered declarations and grafts
+the parsed body into its own class layout. Omitted methods stay in the
+incumbent. Helpers and imports require authority from the request and pass
+the ordinary declaration and import gates.
 
-Read `wire_construction` for the form and schema digest. A suite request
-records its allowed method slots under the Python wire identity while the
-backend receives a text request. Exact-site requests carry the structured
-schema on the wire. Archived v1–v5 requests retain their recorded grammars.
+Read `wire_construction` for the issued scope and form. An exact-site request
+shows the old expression and asks for one replacement Python expression.
+Archived requests use their recorded forms during verification.
 
 An ordinary broad opening on the unchanged starter uses the natural writer
 message when the public contract and checked baseline already convey the
@@ -424,9 +440,8 @@ receipt for the exact request identity. Generated traceback frames under
 the run directory use relative paths in writer feedback. The observation
 keeps the original traceback.
 
-A checked lookup can open an exact expression at a `Name` path. That
-request can also admit a concrete assignment at an unambiguous lexical
-insertion point or one permitted module import binding the witnessed name.
+A checked lookup can open an exact expression at a `Name` path. The compiler
+revalidates the observed path before grafting the replacement.
 Read `wire_construction`, the `construction` warrant and the actual
 `request.json`. A `prerequisite_trial` can supply the source for a later
 edit while the selected source still reflects the previous public checks.

@@ -230,8 +230,8 @@ def _assert_needs_repair(code, result, out, requests, scope):
     assert attempt["construction"]["scope"] == scope
     assert attempt["counters"]["completed_replies"] == 0
     [request] = requests
-    assert "format" not in request
-    assert f"Define only these methods: {', '.join(scope)}." in request["messages"][0]["content"]
+    assert request["format"]["additionalProperties"] is False
+    assert request["format"]["properties"] == dict.fromkeys(scope, {"type": "string", "minLength": 1})
     attempt_path = out / "attempt_01"
     assert _read(attempt_path / "request.json") == request
     assert not (attempt_path / "reply.txt").exists()
@@ -253,7 +253,8 @@ def test_synthesized_sweep_checks_the_fills_when_the_final_quote_matches(tmp_pat
     [attempt] = result["attempts"]
     assert attempt["code"] == "interface:transport_unavailable"
     assert attempt["construction"]["scope"] == ["add_order"]
-    assert "Define only these methods: add_order." in requests[0]["messages"][0]["content"]
+    assert requests[0]["format"]["properties"] == {"body": {"type": "string", "minLength": 1}}
+    assert "replacement Python body of OrderBook.add_order" in requests[0]["messages"][0]["content"]
     question = _read(out / "semantic_question_01.json")
     assert question["plan"]["selected"]["expected"] == 99
     assert question["checked"]["action"] == "repair"
@@ -330,9 +331,10 @@ def test_normative_lifetime_clauses_remain_open_when_the_reader_abstains(tmp_pat
 
     monkeypatch.setattr(model, "chat", open_history)
     code, result, _ = _build(tmp_path, "normative", LIFETIME_PROSE, LIFETIME_SOURCE)
-    assert code == 1 and result["outcome"] == "refused"
+    assert code == 0 and result["outcome"] == "checked_histories"
     assert len(requests) == 1 and not result["attempts"]
-    assert not result.get("selected")
+    assert Path(result["selected"]).read_text() == LIFETIME_SOURCE
+    assert result["receiver_unmeasured"] == [{"code": "receiver_roles:intake_open", "detail": "receiver_history:open"}]
 
 
 def test_open_experiment_guard_prevents_delivery_despite_passing_examples(

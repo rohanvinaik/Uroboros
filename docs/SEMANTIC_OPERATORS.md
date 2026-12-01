@@ -570,6 +570,37 @@ and available public observer.
 
 ### Ground an ordinary receiver opening
 
+A supplied unittest can contribute a finite public protocol before speculative
+state authoring. The intake reads a bounded straight-line fixture, its constructor
+and public calls, and the exact assertion text. The original test is run under
+unittest and retains its own inventory and verdict. A repeated prose history
+keeps its typed outcomes. Intake extends it only when a supplied test adds
+information under a source-scoped method. Named exception matching can add
+information to a history whose observer records only an exception name.
+
+Native equality, inequality and truthiness use their original comparison rules.
+Only asserted singleton identity can seat the corresponding typed return.
+Public replay represents the legal setup and compares serializable observations
+as a separate measurement. Exception-class membership remains with the native
+suite where the public observer records only the name. A native failure at the
+cited assertion and a failed comparison on the replayed prefix can warrant a
+scoped method trial. Fresh execution decides whether to retain the edit.
+An explicit integer guard can use the constructor and valid call from a
+supplied protocol to select boundary trials. The cited source supplies the
+exception and the covered input domain. A guard for nonpositive integers and
+Booleans leaves other out-of-domain arguments open. Effects need their own
+admissible reading and observation.
+Version 3 checks the exact supplied bytes, request, comparison and check against
+its selected source and behavior basis.
+
+On an ordinary build, an unanswered source reading is reported in
+`receiver_unmeasured` after the enrolled histories and supplied tests pass.
+An explicit derivation, a contradiction between authorities, and a failed
+enrolled check retain their hand-back. On a live construction the writer uses
+Python method definitions, the existing scoped Python body envelope, or one
+Python expression at a checked site. The compiler still owns the allowed
+subtree and verifies the result against prior checked behavior.
+
 The keyed reader binds declaration-scoped clauses to an initially empty state,
 one producer, and one or more public readers. The typed interface supplies
 argument roles. The original clauses supply transition and observation authority.
@@ -600,7 +631,7 @@ baseline. Unsupported prose, open intent, and unobserved behavior have different
 standing. A literal worked history supplies evidence for its exact scope.
 
 When construction needs a writer, the applicable authority, public histories
-and relations enter the first v5 request. The observation reducer identifies the first reached contradiction
+and relations enter the first writer request. The observation reducer identifies the first reached contradiction
 or a checked prerequisite on the retained source. A failing earlier check can
 leave a later raw result visible without completing its prefix. The repair
 warrant tells the writer which method bodies it may edit and which completed
@@ -721,8 +752,8 @@ outside this bounded edit.
 
 The measured source can be the retained source or a rejected writer
 candidate with one changed method and no protected observation losses.
-The current v5 build tries this edit on an attested semantic execution
-basis. Active state-binding routes use their own repair rules.
+The compiler tries this edit on an attested semantic execution basis.
+Active state-binding routes use their own repair rules.
 The resulting trial receives a fresh ordinary observation. It can replace
 the incumbent only after the affected prefix passes and protected observations
 remain established. Read the rejected writer measurement, the

@@ -34,10 +34,11 @@ _TYPED_FORMS = (AST_INITIAL, AST_BODIES, AST_SITE)
 _FORMS_BY_VERSION = {5: _TYPED_FORMS, **{
     version: tuple(form.removesuffix("-v5") + f"-v{version}" for form in _TYPED_FORMS)
     for version in (2, 3, 4)
-}, 6: ("receiver:initial-python-ast-v6", "receiver:scoped-python-ast-v6", "receiver:site-expression-ast-v6")}
+}, 6: ("receiver:initial-python-ast-v6", "receiver:scoped-python-ast-v6", "receiver:site-expression-ast-v6"),
+    7: ("receiver:initial-python-ast-v7", "receiver:scoped-python-ast-v7", "receiver:site-expression-ast-v7")}
 _INITIAL_FORMS = {forms[0] for forms in _FORMS_BY_VERSION.values()}
 _ALL_AST_FORMS = {form for forms in _FORMS_BY_VERSION.values() for form in forms}
-_PYTHON_FORMS = frozenset(_FORMS_BY_VERSION[6][:2])
+_PYTHON_FORMS = frozenset((*_FORMS_BY_VERSION[6][:2], *_FORMS_BY_VERSION[7]))
 
 
 def ast_form(*, site, scoped, version):
@@ -188,7 +189,7 @@ def plan(
     if (
         (not typed and form not in (OPEN_CLASS, SINGLE_BODY, GROUP_BODY))
         or (form == OPEN_CLASS and schema is not None)
-        or (typed and ((schema is None) != (form in _PYTHON_FORMS) or not scope))
+        or (typed and ((form != _FORMS_BY_VERSION[7][1] and (schema is None) != (form in _PYTHON_FORMS)) or not scope))
         or (form == GROUP_BODY and (method is not None or not scope))
         or (not scoped and scope is not None)
         or type(thinking) is not bool

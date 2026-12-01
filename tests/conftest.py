@@ -26,6 +26,18 @@ def archived_v5_receiver_wire(monkeypatch):
 
 
 @pytest.fixture
+def archived_v6_receiver_wire(monkeypatch):
+    """Reproduce the v6 policy when a fixture supplies its old authoring replies."""
+    from uroboros.harness import interface_build, model, receiver_ast
+
+    def replay(folder, result, model_key, chat, attempts, python):
+        return interface_build.run_archived_ast(folder, result, model_key, chat or model.chat, attempts, python,
+                                                wire_version=receiver_ast.PYTHON_VERSION, current_policy=True)
+
+    monkeypatch.setattr(interface_build, "run", replay)
+
+
+@pytest.fixture
 def typed_receiver_reply(archived_v5_receiver_wire):
     """Encode fixture definitions for the explicitly selected v5 replay."""
     from uroboros.harness import receiver_constituents
@@ -47,8 +59,17 @@ def typed_receiver_reply(archived_v5_receiver_wire):
 @pytest.fixture
 def python_receiver_reply():
     """Hand trusted fixture Python through the stock proposal transport."""
-    def reply(definitions):
+    def reply(definitions, payload=None):
         text = definitions if isinstance(definitions, str) else ast.unparse(ast.Module(definitions, []))
+        if payload is not None and (schema := payload.get("format")) is not None:
+            properties = schema["properties"]
+            assert all(field.get("type") == "string" for field in properties.values())
+            bodies = {node.name: ast.unparse(ast.Module(node.body, [])) for node in ast.parse(text).body}
+            if set(properties) == {"body"}:
+                body, = bodies.values()
+                return json.dumps({"body": body}), {}
+            assert bodies.keys() <= properties.keys()
+            return json.dumps(bodies), {}
         return text, {}
 
     return reply

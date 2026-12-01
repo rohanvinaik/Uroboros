@@ -191,7 +191,7 @@ class StoreTests(TestCase):
         if len(calls) == 1:
             return python_receiver_reply("def read(self, key): return None")
         assert "def remove" in payload["messages"][-1]["content"]
-        return python_receiver_reply("def remove(self, key): return True")
+        return python_receiver_reply("def remove(self, key): return True", payload)
 
     out = tmp_path / "run"
     result = build.build(spec, out, "qwen3.5-4b", chat=writer, interface_attempts=1 if standalone else 2)

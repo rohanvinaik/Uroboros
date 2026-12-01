@@ -37,6 +37,14 @@ _INTEGER_GUARD = re.compile(
     r"\s*Validate (?:that )?(?P<role>[^\W\d]\w*) is (?:an? )?(?P<boundary>non-?negative|positive) "
     r"int(?:eger)? \(not bool\); (?:else|otherwise) raise (?P<exception>[A-Z]\w*Error)\.", re.IGNORECASE,
 )
+_NATIVE_POSITIVE_GUARD = re.compile(
+    r"\s*Validate (?:that )?(?P<role>[^\W\d]\w*) is (?:an? )?int(?:eger)? greater than zero "
+    r"\(not (?:a )?bool\); (?:else|otherwise) raise (?P<exception>[A-Z]\w*Error)\.", re.IGNORECASE,
+)
+_NATIVE_INTEGER_DOMAIN_GUARD = re.compile(
+    r"\s*If (?P<role>[^\W\d]\w*)\s*<=\s*0 \(or bool\), raise (?P<exception>[A-Z]\w*Error)\.",
+    re.IGNORECASE,
+)
 
 
 class _Conflict(ValueError):
@@ -271,19 +279,26 @@ def make(prose, signatures, semantics, catalog, *, version=FORMAT):
             prose, signatures, semantics, catalog, list(_clauses(prose, catalog)), _givens, _producer,
             covered={question["action"]["method"] for question in ordered},
         ))
-    questions = [*_reference_questions(prose, signatures, semantics, catalog), *ordered,
-                 *_integer_questions(prose, signatures, catalog)]
+    questions = [*_reference_questions(prose, signatures, semantics, catalog), *ordered, *_integer_questions(
+        prose, signatures, catalog, native=version == CURRENT and bool(semantics.get("native_test_basis")),
+    )]
     return [{"format": version, **question} for question in questions] or None
 
 
-def _integer_questions(prose, signatures, catalog):
+def _integer_questions(prose, signatures, catalog, *, native=False):
     if catalog is None:
         return
     clauses = list(_clauses(prose, catalog))
     for row in catalog["clauses"]:
         method = row["method"]
-        if method is None or method.startswith("_") or not (guard := _INTEGER_GUARD.match(row["text"])):
+        if method is None or method.startswith("_"):
             continue
+        original = _INTEGER_GUARD.match(row["text"])
+        domain_guard = _NATIVE_INTEGER_DOMAIN_GUARD.match(row["text"]) if native else None
+        guard = original or domain_guard or (_NATIVE_POSITIVE_GUARD.match(row["text"]) if native else None)
+        if guard is None:
+            continue
+        boundary = original["boundary"].replace("-", "").lower() if original else "positive"
         if receiver_keyed._signature(signatures, method)[0].get(guard["role"]) != "int":
             continue
         fragments = [clause for clause in clauses if clause["line"] == row["line"]]
@@ -292,7 +307,8 @@ def _integer_questions(prose, signatures, catalog):
         source = {"kind": "exact_argument_guard", "scope": method, "line": row["line"],
                   "span": [start, stop], "text": prose[start:stop]}
         yield {"kind": "argument_guard", "source": source, "formal": guard["role"],
-               "exception": guard["exception"], "boundary": guard["boundary"].replace("-", "").lower(),
+               "exception": guard["exception"], "boundary": boundary,
+               **({"integer_domain_only": True} if domain_guard else {}),
                "clauses": [clause for clause in clauses if not start <= clause["span"][0] < stop]}
 
 
@@ -301,6 +317,8 @@ def _integer_plan(prose, signatures, semantics, question):
                  "format": FORMAT}
     law = {"source": question["source"], "args": [question["exception"], question["formal"],
                                                   True, question["boundary"], False]}
+    if question.get("integer_domain_only"):
+        law["integer_domain_only"] = True
     method = question["source"]["scope"]
     signature = state_contract._signature(method, signatures[method])
     limit = int(question["boundary"] == "positive")
@@ -312,6 +330,8 @@ def _integer_plan(prose, signatures, semantics, question):
             if question["formal"] not in bound.arguments:
                 continue
             value = bound.arguments[question["formal"]]
+            if question.get("integer_domain_only") and type(value) not in {int, bool}:
+                continue
             if ((type(value) is not int or value < limit)
                     and step["expect"] != {"raises": question["exception"]}):
                 raise _Conflict(f"The signed validation clause conflicts with the given call at {step['source']}.")

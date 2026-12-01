@@ -4,6 +4,7 @@ Validate typed replies against their entering evidence before replaying the
 checked progress and propagation that can constrain a later request.
 """
 
+import ast
 import hashlib
 import json
 import re
@@ -20,6 +21,7 @@ _RANK = re.compile(r"ranked_repair_[0-9]+")
 _PROGRAM = re.compile(r"program_trial_[0-9]+")
 _PHASE = re.compile(r"phase_trial_[0-9]+")
 _OPENING = "compiled_opening"
+_CLI_INVOCATION = re.compile(r"[0-9]{8}T[0-9]{12}Z-[0-9a-f]{8}")
 # The first installed v5 study used the same closed schema with a different
 # system instruction. Its capture records predate the headed-role feedback.
 _EARLY_V5_PACKAGE = "65cf2bded96ee71759946008b2633a8ec06f278490c53510696958c002c69a68"
@@ -62,15 +64,31 @@ def _native_receiver_relative(value, anchor):
     if path.is_relative_to(anchor):
         return path.relative_to(anchor)
 
-    def canonical(item):
-        # macOS temporary paths appear under both spellings. Normalize only
-        # that recorded alias, even when replaying the archive on another OS.
-        if item.parts[:3] == ("/", "var", "folders"):
-            return PurePosixPath("/private", *item.parts[1:])
-        return item
-
-    path, anchor = canonical(path), canonical(anchor)
+    path, anchor = _native_canonical(path), _native_canonical(anchor)
     return path.relative_to(anchor) if path.is_relative_to(anchor) else None
+
+
+def _native_canonical(path):
+    # Normalize the recorded macOS temporary alias without consulting the filesystem.
+    if path.parts[:3] == ("/", "var", "folders"):
+        return PurePosixPath("/private", *path.parts[1:])
+    return path
+
+
+def _capture_output(argv):
+    if not isinstance(argv, list) or len(argv) < 2 or any(type(token) is not str for token in argv):
+        return None
+    command = 3 if argv[1] == "--model" else 2 if argv[1].startswith("--model=") else 1
+    if command >= len(argv) or argv[command] != "build":
+        return None
+    start = command + 1
+    outputs = []
+    for index, argument in enumerate(argv[start:], start):
+        if argument == "--out":
+            outputs.append(argv[index + 1] if index + 1 < len(argv) else None)
+        if argument.startswith("--out="):
+            outputs.append(argument.removeprefix("--out="))
+    return outputs[0] if len(outputs) == 1 else None
 
 
 def _same(left, right):
@@ -123,6 +141,7 @@ class _Index:
         self.load = load
         self.provenance = provenance
         self.checked_receiver_replay = checked_receiver_replay
+        self.inventory = files
         self.files = {
             Path(name): item for name, item in files.items() if name not in excluded
         }
@@ -190,6 +209,133 @@ class _Index:
         ):
             evidence["observer"] = [_ref(scope / "observer" / name) for name in names]
 
+    def receiver_captured_anchor(self, expected, source_name):
+        if self.provenance is None:
+            return False, None
+        row = self.load(self.raw / self.provenance)
+        if row.get("format") == "uroboros-run-provenance-v1":
+            output = _capture_output(row.get("argv"))
+        elif row.get("format") == "uroboros-invocation/1" and row.get("command") == "build":
+            options = row.get("options")
+            output = options.get("out") if isinstance(options, dict) and options.get("path") == source_name else None
+        else:
+            return False, None
+        cwd, output = _native_path(row.get("cwd")), _native_path(output)
+        if row.get("status") == "exited" and cwd is not None and cwd.is_absolute() and output == expected:
+            return True, _native_canonical(cwd / expected)
+        return True, None
+
+    def receiver_journal_anchors(self, scope, build, source_name, expected):
+        """Find exited CLI invocations with the matching copied public inputs."""
+        journal = scope.with_name(scope.name + ".invocations") if scope.name else Path(".invocations")
+        spec = build["original"]
+        frame = spec["interface"]
+        if not isinstance(spec.get("prose"), str) or not isinstance(frame.get("source"), str):
+            return set()
+        digests = {"input": hashlib.sha256(spec["prose"].encode()).hexdigest(),
+                   "interface": hashlib.sha256(frame["source"].encode()).hexdigest()}
+        if frame["module"] is not None:
+            digests["starter"] = hashlib.sha256(frame["starter"].encode()).hexdigest()
+        anchors = set()
+        for path in self.files:
+            if (path.name != "invocation.json" or path.parent.parent != journal
+                    or not _CLI_INVOCATION.fullmatch(path.parent.name)):
+                continue
+            row = self.object(path)
+            if (row.get("format") != "uroboros-invocation/1" or row.get("id") != path.parent.name
+                    or row.get("command") != "build" or row.get("status") != "exited"
+                    or row.get("exit_code") != (0 if build.get("outcome") == "checked_histories" else 1)):
+                continue
+            options, cwd = row.get("options"), _native_path(row.get("cwd"))
+            if (not isinstance(options, dict) or options.get("path") != source_name
+                    or _native_path(options.get("out")) != expected or cwd is None or not cwd.is_absolute()):
+                continue
+            inputs = row.get("inputs")
+            if not isinstance(inputs, list) or any(not isinstance(item, dict) for item in inputs):
+                continue
+            for field, digest in digests.items():
+                matching = [item for item in inputs if item.get("field") == field]
+                if (len(matching) != 1 or matching[0].get("status") != "captured"
+                        or matching[0].get("copy") != "inputs/" + field or matching[0].get("sha256") != digest
+                        or not self.matches(path.parent / "inputs" / field, digest)):
+                    break
+            else:
+                anchors.add(_native_canonical(cwd / expected))
+        return anchors
+
+    def receiver_baseline_anchors(self, scope, build, source_name, expected):
+        """Identify the native starter from its archived Python and observer receipt."""
+        frame = build["original"]["interface"]
+        starter = frame.get("starter")
+        if not isinstance(starter, str):
+            return None
+        baseline = scope / "baseline"
+        digest = hashlib.sha256(starter.encode()).hexdigest()
+        proof = {}
+        self.receiver_observer(proof, scope, build)
+        runtime = self.object(baseline / "observations.json") or {}
+        execution = runtime.get("receiver_execution")
+        rows = runtime.get("rows")
+        if (not self.matches(baseline / source_name, digest) or "observer" not in proof
+                or runtime.get("code") != "interface:observed" or not isinstance(execution, dict)
+                or not isinstance(rows, list)
+                or execution.get("source_sha256") != digest
+                or execution.get("observer_sha256") != build["observer_sha256"]):
+            return None
+        try:
+            declarations = {
+                f"{cls.name}.{method.name}": method.decorator_list[0].lineno if method.decorator_list else method.lineno
+                for cls in ast.parse(starter).body if isinstance(cls, ast.ClassDef)
+                for method in cls.body if isinstance(method, ast.FunctionDef)
+            }
+        except (SyntaxError, RecursionError, ValueError):
+            return None
+        roots = set()
+        for row in rows:
+            position = row.get("method_position") if isinstance(row, dict) else None
+            if not isinstance(position, dict):
+                continue
+            name, line = position.get("qualname"), position.get("line")
+            origin = _native_path(position.get("path"))
+            if (type(name) is not str or type(line) is not int or declarations.get(name) != line or origin is None
+                    or not origin.is_absolute() or origin.name != source_name):
+                continue
+            native = _native_canonical(origin)
+            if native.parent.name != "baseline" or native.parent.parent.parts[-len(expected.parts):] != expected.parts:
+                return None
+            roots.add(native.parent.parent)
+        return roots
+
+    def receiver_absolute_anchor(self, scope, build, build_path, source_name):
+        if build_path is None or build_path.name != "build.json":
+            return None
+        expected = build_path.parent
+        if build_path.is_absolute():
+            return expected
+        brief = scope / "brief.json"
+        original = build.get("original")
+        if (not expected.parts or not _leaf(source_name) or not isinstance(original, dict)
+                or not isinstance(original.get("interface"), dict)
+                or _native_path(build["artifacts"].get("brief")) != build_path.with_name("brief.json")
+                or brief.as_posix() not in self.inventory or not _same(self.load(self.raw / brief), original)):
+            return None
+        captured, anchor = self.receiver_captured_anchor(expected, source_name)
+        observed = self.receiver_baseline_anchors(scope, build, source_name, expected)
+        if observed is None or len(observed) > 1:
+            return None
+        if captured:
+            return anchor if not observed or observed == {anchor} else None
+        witnesses = observed | self.receiver_journal_anchors(scope, build, source_name, expected)
+        return next(iter(witnesses)) if len(witnesses) == 1 else None
+
+    def receiver_selected_relative(self, value, scope, build, build_path, source_name):
+        path = _native_path(value)
+        if path is not None and path.is_absolute():
+            anchor = self.receiver_absolute_anchor(scope, build, build_path, source_name)
+            return _native_receiver_relative(value, anchor) if anchor is not None else None
+        anchor = build_path.parent if build_path and build_path.name == "build.json" else scope
+        return _native_receiver_relative(value, anchor)
+
     def receiver_coverage(self, scope, build, build_path, source_name):
         path = scope / "receiver_coverage.json"
         coverage = self.object(path)
@@ -230,8 +376,7 @@ class _Index:
         if isinstance(subject, dict):
             # Translate only a path belonging to this native build. Never open
             # the original absolute path and never search by source hash alone.
-            anchor = build_path.parent if build_path and build_path.name == "build.json" else scope
-            relative = _native_receiver_relative(subject.get("path"), anchor)
+            relative = self.receiver_selected_relative(subject.get("path"), scope, build, build_path, source_name)
             if relative is not None:
                 source = scope / relative
                 if (source.name == source_name and self.receiver_folder(scope, source.parent)
@@ -269,6 +414,7 @@ class _Index:
             "receiver_norms.json",
             "receiver_roles.json",
             "receiver_public_relation.json",
+            "receiver_test_intake.json",
             "semantic_synthesis.json",
         ):
             path = scope / leaf
@@ -309,6 +455,7 @@ class _Index:
         self.receiver_phase_trials(scope, events, add_event, build, build_path, source_name)
         self.receiver_opening(scope, events, add_event, build, build_path, source_name)
         self.receiver_relation_opening(scope, events, add_event, build, build_path, source_name)
+        self.receiver_native_test_check(scope, build, build_path, source_name)
         for leaf, folder, digest in (
             ("semantic_baseline.json", scope / "baseline", starter_hash),
             ("semantic_coverage.json", scope / "coverage", None),
@@ -585,7 +732,7 @@ class _Index:
             contract, histories, observer, basis = self.progress_histories(scope, build, policy, before, warrant["source_sha256"])
             _, authority, links = self.relation_opening(scope, build, contract["interface"])
             observer_basis = interface_build._transition_basis(
-                build["original"], contract["interface"], [], policy["interpreter"], observer,
+                self.receiver_basis_spec(scope, build), contract["interface"], [], policy["interpreter"], observer,
                 semantic_basis=authority, legacy=policy["legacy_basis"],
             )
             seen.update(item["candidate"] for item in build["attempts"] if "candidate" in item and item["number"] < row["before_attempt"])
@@ -682,7 +829,7 @@ class _Index:
             _, authority, _ = self.relation_opening(scope, build, contract["interface"])
             semantic = (self.object(scope / "receiver_semantic.json") or {}).get("seated")
             observer_basis = interface_build._transition_basis(
-                build["original"], contract["interface"], [], policy["interpreter"], observer,
+                self.receiver_basis_spec(scope, build), contract["interface"], [], policy["interpreter"], observer,
                 semantic_basis=authority or (semantic or {}).get("basis"),
             )
             seen.update(a["candidate"] for n, a in attempts.items() if "candidate" in a
@@ -757,7 +904,7 @@ class _Index:
         semantics, authority, links = self.relation_opening(scope, build, shape)
         observer = build.get("observer_sha256")
         basis = interface_build._transition_basis(
-            spec, shape, semantics["histories"], policy["interpreter"], observer, semantic_basis=authority,
+            self.receiver_basis_spec(scope, build), shape, semantics["histories"], policy["interpreter"], observer, semantic_basis=authority,
             legacy=policy["legacy_basis"],
         )
         starter = hashlib.sha256(frame["starter"].encode()).hexdigest()
@@ -768,7 +915,8 @@ class _Index:
             raise ValueError(f"unbound pre-runtime receiver opening request: {scope}")
         execution = (self.object(source.parent / "observations.json") or {}).get("semantic_execution")
         observer_basis = interface_build._transition_basis(
-            spec, shape, [], policy["interpreter"], observer, semantic_basis=authority, legacy=policy["legacy_basis"],
+            self.receiver_basis_spec(scope, build), shape, [], policy["interpreter"], observer,
+            semantic_basis=authority, legacy=policy["legacy_basis"],
         )
         if not _same(execution, receiver_semantic.execution_receipt(starter, observer_basis, basis, semantics["histories"])):
             raise ValueError(f"unbound pre-runtime receiver opening execution: {scope}")
@@ -783,9 +931,9 @@ class _Index:
         if delivered or public_checked is not None:
             path = scope / "receiver_opening_checked.json"
             checked = self.object(path)
-            anchor = build_path.parent if build_path and build_path.name == "build.json" else scope
-            selected = _native_receiver_relative(
-                build.get("selected") if delivered else build.get("receiver_partial_source", {}).get("path"), anchor,
+            selected = self.receiver_selected_relative(
+                build.get("selected") if delivered else build.get("receiver_partial_source", {}).get("path"),
+                scope, build, build_path, source_name,
             )
             if not (selected and checked):
                 raise ValueError(f"unbound receiver relation delivery: {scope}")
@@ -802,11 +950,12 @@ class _Index:
                 scope, build, policy, (source, observation, runtime), digest,
             )
             projection = receiver_progress.project(runtime, digest, histories, observer)
-            if projection is None or not receiver_progress.ready(projection, histories) or not _same(checked, {
+            if (projection is None or not interface_build._disposition(runtime)[1]
+                    or not receiver_progress.ready(projection, histories) or not _same(checked, {
                 "authority": authority, "source_sha256": digest, "behavior_basis": basis,
                 "obligations": sorted(links.keys() & projection["completed_steps"]),
                 "protected": sorted(projection["completed"] | projection["tests"]), "observer_sha256": observer,
-            }):
+            })):
                 raise ValueError(f"receiver relation delivery differs from its observations: {scope}")
             evidence.update(candidate_source=[_ref(source)], observation=[_ref(observation)], checked_action=[_ref(path)])
             self.receiver_observer(evidence, scope, build)
@@ -824,8 +973,9 @@ class _Index:
                 public_expected["residual"] = receiver_public_relation.residual(
                     prose, signatures, contract["semantics"], inquiry, public_expected, plan, histories, completed,
                 )
+                residual = public_expected["residual"]
                 if (not _same(public_checked, public_expected)
-                        or delivered and public_expected["residual"] is not None):
+                        or delivered and residual is not None and not self.finite_source_residual(scope, build, residual)):
                     raise ValueError(f"finite public clause standing differs from checked histories: {scope}")
                 evidence["checked_action"].append(_ref(public_path))
         add_event(scope, "semantic_question", 1).update(evidence)
@@ -1055,6 +1205,7 @@ class _Index:
             interface_calls,
             receiver_ast,
             receiver_communication,
+            receiver_test_intake,
         )
 
         wire = row.get("wire_construction")
@@ -1086,9 +1237,19 @@ class _Index:
             if not _same(wire.get("exclusions", []), exclusions):
                 continue
             version = self.typed_version(wire)
+            rendering = wire.get("rendering", {})
+            if not isinstance(rendering, dict):
+                return None
+            layout = wire.get("layout_policy")
+            if layout not in (None, receiver_ast.PUBLIC_LAYOUT):
+                return None
             try:
                 plan = receiver_ast.plan(frame, source, {**route, "behavior_basis": basis} if route else None,
-                                         basis, exclusions=exclusions, version=version)
+                                         basis, exclusions=exclusions, version=version,
+                                         body_text=rendering.get("policy") != receiver_communication.CHECKED_REPAIR,
+                                         public_layout=layout is not None)
+                if plan.get("layout_policy") != layout:
+                    return None
                 plan = self.typed_python_plan(scope, event, row, frame, source, plan, exclusions)
             except (KeyError, TypeError, ValueError, SyntaxError):
                 return None
@@ -1112,14 +1273,42 @@ class _Index:
             if wire.get("schema_sha256") != expected_digest:
                 return None
             identity = {key: plan[key] for key in ("source_sha256", "behavior_basis", "scope", "site")}
-            rendering = wire.get("rendering", {})
-            if not isinstance(rendering, dict):
-                return None
             natural = rendering.get("policy") == interface_calls.NATURAL_OPENING
             focused = rendering.get("policy") == receiver_communication.CHECKED_REPAIR
-            if rendering and not (natural or focused):
+            public = rendering.get("policy") == interface_calls.PUBLIC_WRITER
+            if (rendering and not (natural or focused or public)
+                    or public and version != receiver_ast.CURRENT_VERSION
+                    or version == receiver_ast.CURRENT_VERSION and not rendering):
                 return None
-            if not (natural or focused) and self.request_ref(
+            intake = self.object(scope / "receiver_test_intake.json")
+            native_ref = None
+            if intake is not None:
+                shape = self.receiver_native_test_authority(scope, build)
+                measured = self.object(source_path.with_name("observations.json"))
+                if (natural or focused or measured is None or wire.get("test_intake_basis") != intake["basis"]):
+                    return None
+                self.progress_workspace(build, source_path)
+                native_ref = self.request_ref(event, receiver_test_intake.MESSAGE + json.dumps(
+                    receiver_test_intake.guidance(intake, measured), ensure_ascii=False,
+                ))
+                if native_ref is None:
+                    return None
+                if warrant.get("type") == receiver_test_intake.TRIAL:
+                    build_path = _native_path(build.get("artifacts", {}).get("build"))
+                    anchor = self.receiver_absolute_anchor(scope, build, build_path, leaf)
+                    if anchor is None:
+                        return None
+                    native_source = anchor / source_path.relative_to(scope)
+                    trials = receiver_test_intake.contradicted(intake, measured, source, native_source, shape, basis)
+                    if not any(_same(warrant, trial["warrant"]) and plan["scope"] == [trial["method"]] for trial in trials):
+                        return None
+                    if self.request_ref(event, receiver_test_intake.TRIAL_MESSAGE + json.dumps(
+                        warrant, ensure_ascii=False,
+                    )) != native_ref:
+                        return None
+            elif "test_intake_basis" in wire:
+                return None
+            if not (natural or focused or public) and self.request_ref(
                 event, "AST construction identity:\n" + json.dumps(identity, ensure_ascii=False),
             ) is None:
                 return None
@@ -1140,8 +1329,24 @@ class _Index:
                     ):
                         return ref, source_path, source, digest
                     continue
+                if public:
+                    body_plan = plan.get("body_plan")
+                    system = interface_calls.scoped_body_instruction(body_plan) if body_plan else plan["instruction"]
+                    messages = request.get("messages", [])
+                    if (schema != receiver_ast.response_schema(plan)
+                            or not messages or messages[0] != {"role": "system", "content": system}
+                            or not self.rendering_request(row, request, Path(ref["artifact"]))
+                            or (native_ref is not None and native_ref != ref)
+                            or self.request_ref(event, f"Current editable module:\n{source}\n\n") != ref):
+                        continue
+                    if plan["site"] is not None and self.request_ref(
+                        event, "\nReplace this expression: " + ast.unparse(receiver_ast.site_incumbent(plan)) + "\n",
+                    ) != ref:
+                        continue
+                    return ref, source_path, source, digest
                 if ((schema is None if receiver_ast.python_surface(plan)
                      else schema == expected_schema and schema_sha256(schema) == expected_digest)
+                        and (native_ref is None or native_ref == ref)
                         and (not (exclusions or version >= receiver_ast.LEAF_VERSION)
                              or self.request_ref(event, plan["instruction"]) == ref
                              or version == 5
@@ -1359,7 +1564,7 @@ class _Index:
 
         form = wire.get("form")
         if isinstance(form, str):
-            for version in (*receiver_ast.ARCHIVED_VERSIONS, receiver_ast.PYTHON_VERSION):
+            for version in (*receiver_ast.RECORDED_VERSIONS, receiver_ast.CURRENT_VERSION):
                 if form.endswith(f"-v{version}"):
                     return version
         return receiver_ast.ARCHIVED_VERSION
@@ -1383,7 +1588,7 @@ class _Index:
         ]
 
     def typed_receiver_reply(self, scope, event, row, *, allowed_sources=None, issued=None):
-        from uroboros.harness import receiver_ast
+        from uroboros.harness import receiver_ast, receiver_communication
 
         issued = issued or self.typed_request(scope, event, row, allowed_sources=allowed_sources)
         replies = event["evidence"].get("reply", [])
@@ -1396,7 +1601,10 @@ class _Index:
         wire, route = row["wire_construction"], row.get("construction")
         basis = wire["behavior_basis"]
         plan = receiver_ast.plan(frame, issued[2], {**route, "behavior_basis": basis} if route else None,
-                                 basis, exclusions=wire.get("exclusions", []), version=self.typed_version(wire))
+                                 basis, exclusions=wire.get("exclusions", []), version=self.typed_version(wire),
+                                 body_text=wire.get("rendering", {}).get("policy") !=
+                                 receiver_communication.CHECKED_REPAIR,
+                                 public_layout=wire.get("layout_policy") is not None)
         plan = self.typed_python_plan(scope, event, row, frame, issued[2], plan, wire.get("exclusions", []))
         if "inline_normalization" in row:
             raw = (self.raw / reply).read_bytes().decode("utf-8")
@@ -1818,14 +2026,64 @@ class _Index:
                 return histories
         return None
 
-    def relation_opening(self, scope, build, shape):
+    def receiver_native_test_check(self, scope, build, build_path, source_name):
         from uroboros.harness import (
-            receiver_keyed,
+            interface_build,
+            receiver_progress,
+            receiver_test_intake,
+        )
+
+        intake = self.object(scope / "receiver_test_intake.json")
+        path = scope / "receiver_test_intake_checked.json"
+        checked = self.object(path)
+        if intake is None:
+            if checked is not None:
+                raise ValueError(f"receiver test result without supplied assertions: {scope}")
+            return
+        self.receiver_native_test_authority(scope, build)
+        delivered = build.get("outcome") == "checked_histories"
+        if checked is None:
+            if delivered:
+                raise ValueError(f"missing supplied receiver assertion check: {scope}")
+            return
+        partial = build.get("receiver_partial_source", {})
+        relative = self.receiver_selected_relative(
+            build.get("selected") if delivered else partial.get("path"), scope, build, build_path, source_name,
+        )
+        source = scope / relative if relative is not None else None
+        digest = build.get("selected_sha256") if delivered else partial.get("source_sha256")
+        policy = self.progress_policy(scope, build)
+        if (source is None or source.name != source_name or not self.receiver_folder(scope, source.parent)
+                or not self.matches(source, digest) or not policy):
+            raise ValueError(f"unbound supplied receiver assertion check: {scope}")
+        observation = source.with_name("observations.json")
+        runtime = self.object(observation)
+        self.progress_workspace(build, source)
+        _, histories, observer, basis = self.progress_histories(scope, build, policy, (source, observation, runtime), digest)
+        projection = receiver_progress.project(runtime, digest, histories, observer)
+        if not interface_build._disposition(runtime)[1] or not receiver_progress.ready(projection, histories):
+            raise ValueError(f"supplied receiver assertions lack a checked observation: {scope}")
+        expected = {**receiver_test_intake.guidance(intake, runtime), "source_sha256": digest, "behavior_basis": basis}
+        if not _same(checked, expected):
+            raise ValueError(f"supplied receiver assertions differ from checked observation: {scope}")
+        self.episode("receiver", scope, {"checked_action": [_ref(path)], "candidate_source": [_ref(source)],
+                                         "observation": [_ref(observation)]})
+
+    def receiver_native_test_authority(self, scope, build):
+        from uroboros.harness import interface_shape
+
+        frame = build["original"]["interface"]
+        shape = interface_shape.inspect_interface(
+            frame["source"], frame["starter"], frame["module"], active=frame.get("methods"),
+        )
+        self.supplied_receiver_histories(scope, build, shape)
+        return shape
+
+    def supplied_receiver_histories(self, scope, build, shape):
+        from uroboros.harness import (
+            interface_build,
             receiver_norms,
-            receiver_public_relation,
-            receiver_roles,
-            receiver_semantic,
-            semantic_contract,
+            receiver_test_intake,
             state_contract,
         )
 
@@ -1841,12 +2099,47 @@ class _Index:
             prose, signatures, spec["interface"].get("histories"), norm_lines=norms["excluded"] if norms else (),
             allow_single=norms is not None,
         )
+        intake = self.object(scope / "receiver_test_intake.json")
+        if intake is not None:
+            frame = spec["interface"]
+            if frame.keys() & {"histories", "semantic", "derive_receiver_semantics", "state_bindings", "derive_state_bindings"}:
+                raise ValueError(f"supplied receiver assertions replaced explicit authority: {scope}")
+            expected = receiver_test_intake.prepare(spec, shape, semantics, norms=norms)
+            if not _same(intake, expected):
+                raise ValueError(f"supplied receiver assertions differ from original tests: {scope}")
+            semantics = intake["semantics"]
+        elif (self.finite_admission(scope, build)
+              and spec["interface"].get("tests")
+              and semantics["code"] in {"state_contract:no_evidence", "state_contract:no_cross_call_observation"}):
+            literal = state_contract.derive(
+                prose, signatures, spec["interface"].get("histories"), norm_lines=norms["excluded"] if norms else (),
+                allow_single=True,
+            )
+            semantics = interface_build.supplied_test_contract(literal, signatures) if (
+                literal["code"] == "state_contract:no_evidence"
+            ) else literal
+        return semantics, norms
+
+    def relation_opening(self, scope, build, shape):
+        from uroboros.harness import (
+            receiver_keyed,
+            receiver_public_relation,
+            receiver_roles,
+            receiver_semantic,
+            semantic_contract,
+            state_contract,
+        )
+
+        spec = build["original"]
+        prose, signatures = spec["prose"], shape["signatures"]
+        semantics, norms = self.supplied_receiver_histories(scope, build, shape)
         links = self.object(scope / "receiver_keyed_obligations.json")
         if links is not None:
             roles = self.object(scope / "receiver_roles.json")
             public = self.object(scope / "receiver_public_relation.json")
             if (roles and roles.get("public_history") and not roles.get("public_completion")
-                    and build.get("outcome") == "checked_histories"):
+                    and build.get("outcome") == "checked_histories"
+                    and not self.finite_source_residual(scope, build, roles.get("coverage_residual"))):
                 raise ValueError(f"receiver delivery exceeds its confirmed finite history: {scope}")
             if public is not None and public.get("code") == "receiver_public_relation:ready":
                 plan = receiver_public_relation.reconstruct(prose, signatures, semantics, norms, public)
@@ -1917,6 +2210,8 @@ class _Index:
         if semantics["code"] == "state_contract:no_evidence" and "histories" not in frame:
             semantics = state_proposal.reconstruct(spec["prose"], shape["signatures"], contract.get("semantics", {}))
         expected = {"interface": shape, "semantics": semantics}
+        if self.finite_admission(scope, build):
+            expected["admission_policy"] = interface_build.ORDINARY_FINITE
         roles = self.object(scope / "receiver_roles.json") or {}
         if "method_disposition" in contract or roles.get("basis_intake", {}).get("format") == receiver_basis.CURRENT:
             norms = self.object(scope / "receiver_norms.json")
@@ -1933,9 +2228,14 @@ class _Index:
         histories = self.reasoning_histories(scope, contract, baseline, source, observer)
         if histories is None:
             raise ValueError(f"unbound receiver progress histories: {scope}")
+        if self.finite_admission(scope, build) and baseline[2].get("receiver_admission") != interface_build.admission_stamp(
+            spec, histories, source, observer,
+        ):
+            raise ValueError(f"unbound finite receiver admission observation: {scope}")
         seated = (self.object(scope / "receiver_semantic.json") or {}).get("seated", {})
         basis = interface_build._transition_basis(
-            spec, shape, histories, policy["interpreter"], observer, semantic_basis=authority or seated.get("basis"),
+            self.receiver_basis_spec(scope, build), shape, histories, policy["interpreter"], observer,
+            semantic_basis=authority or seated.get("basis"),
             legacy=policy["legacy_basis"],
         )
         return contract, histories, observer, basis
@@ -2021,13 +2321,45 @@ class _Index:
         inquiry = receiver_inquiry.plan(prose, signatures, semantics)
         coverage = receiver_coverage.prepare(prose, signatures, semantics, derived=inquiry)
         guards = receiver_coverage.checked_repeated_guards(coverage, histories, signatures, projection["completed"])
+        residual = checked.get("residual")
+        if isinstance(residual, dict) and residual.get("code") == "interface:receiver_coverage_reading_open":
+            reading = self.object(scope / "receiver_semantic_authoring.json") or {}
+            if not coverage.get("review_needed") or reading.get("code") != residual.get("detail", {}).get("reader"):
+                raise ValueError(f"unbound optional receiver coverage reading: {path}")
+        finite = self.finite_source_residual(scope, build, residual, coverage)
         if (not _same(checked.get("repeated_key_guards"), guards)
                 or build.get("outcome") == "checked_histories" and (
-                    any(guard["standing"] != "checked" for guard in guards) or checked.get("residual") is not None
+                    not finite and (any(guard["standing"] != "checked" for guard in guards) or residual is not None)
                     or build.get("selected") != checked["checked_scope"]["path"] or build.get("selected_sha256") != digest
                 )):
             raise ValueError(f"receiver guard standing differs from the checked histories: {path}")
         evidence["checked_repeated_guards"] = [_ref(path, "/repeated_key_guards")]
+
+    def finite_admission(self, scope, build):
+        from uroboros.harness import interface_build, receiver_ast
+
+        frame = build.get("original", {}).get("interface", {})
+        return (
+            build.get("receiver_admission_policy") == interface_build.ORDINARY_FINITE
+            and (self.object(scope / "receiver_contract.json") or {}).get("admission_policy") == interface_build.ORDINARY_FINITE
+            and not frame.keys() & {"semantic", "derive_receiver_semantics", "state_bindings", "derive_state_bindings"}
+            and all(self.typed_version(row.get("wire_construction") or {}) == receiver_ast.CURRENT_VERSION
+                    for row in build.get("attempts", ()))
+        )
+
+    def finite_source_residual(self, scope, build, residual, coverage=None):
+        from uroboros.harness import interface_build
+
+        return (
+            self.finite_admission(scope, build) and isinstance(residual, dict)
+            and interface_build.unmeasured_source(residual, coverage)
+            and any(_same(row, residual) for row in build.get("receiver_unmeasured", ()))
+        )
+
+    def receiver_basis_spec(self, scope, build):
+        if self.finite_admission(scope, build):
+            return {**build["original"], "_receiver_admission": build["receiver_admission_policy"]}
+        return build["original"]
 
     def progress_policy(self, scope, build):
         from uroboros.harness import receiver_progress
@@ -2069,7 +2401,7 @@ class _Index:
         )
         _, authority, links = self.relation_opening(scope, build, shape["interface"])
         observer_basis = interface_build._transition_basis(
-            build["original"], shape["interface"], [], policy["interpreter"], observer,
+            self.receiver_basis_spec(scope, build), shape["interface"], [], policy["interpreter"], observer,
             semantic_basis=authority, legacy=policy["legacy_basis"],
         )
         row_id = native.get("row")

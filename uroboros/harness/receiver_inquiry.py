@@ -305,7 +305,8 @@ def _extend(semantics, derived, methods, signatures, *, allow_single=False):
             e["construct_source"] = h.get("construct_source")
         entries.append(e)
     entries.append(derived)
-    evidence = state_contract._evidence(entries, methods, signatures, allow_single=allow_single)
+    evidence = state_contract._evidence(entries, methods, signatures, allow_single=allow_single,
+                                        allow_unjudged=bool(semantics.get("native_test_basis")))
     out = copy.deepcopy(semantics)
     out.update(evidence)
     out["basis"] = _digest([semantics.get("basis"), "receiver_inquiry", derived["steps"]])

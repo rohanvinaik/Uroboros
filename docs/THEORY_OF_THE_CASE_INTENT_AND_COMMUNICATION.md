@@ -169,6 +169,53 @@ warranted edit scope. Show editable code and read-only context by their actual
 roles. Bind the rendering to the exact source, history, observation and
 issued request, and preserve historical receipt verification.
 
+#### Supplied receiver assertions, 2026-11-30
+
+When prose gives no runnable receiver history, read eligible supplied unittest
+methods before asking a model to infer a private state program. When a history
+already exists and source clauses are open, retain only added information from
+supplied predicates on the scoped protocol. Preserve the fixture, exact public
+call order, source spans and native predicate semantics.
+Constructor and setup calls may establish a runnable sequence without
+asserting an exact outcome. Attribute a stronger typed expectation separately.
+Keep the original test verdict and inventory as independent obligations. A
+supplied clause and a public replay that agree about a reached contradiction
+can open a scoped method trial. Source-bound effects and guards require
+independent support.
+Replay from the original test bytes, and leave unrepresented requirements
+open beside the measured candidate.
+
+#### Relative receiver run records, 2026-11-30
+
+Record the canonical artifact root when an ordinary receiver build starts.
+Verify checked relations from that root and the archived source and observer
+digests, including after a bundle moves. For an earlier relative build,
+bind the absolute root through its captured invocation or the observed
+starter in the inventoried baseline. A selected path alone supplies no root
+authority. Keep the historical absolute layout available.
+
+#### Ordinary receiver admission, 2026-12-01
+
+Use the original natural Python writer handoff and retain checked AST scope.
+An ordinary build can deliver its finite checked source history and supplied tests.
+Report unresolved optional source readings alongside that result with their own
+standing. A conflict, required observation, failed enrolled check or explicit
+request to derive a contract retains its force.
+
+#### Broad Python patch assembly, 2026-12-01
+
+Pass ordered method definitions to the existing interface compiler. It keeps
+legal lexical definitions and class member order, discards inert module and
+class string expressions, and checks headers, imports and dispatch writes.
+Effectful statements outside method bodies still refuse. The assembled AST
+must satisfy the same exclusions and candidate checks. Recorded earlier
+layouts verify with their issued policy.
+
+At an authored opening, a checked prefix failure may direct the first edit
+when it blocks an unobserved probe. If a judged history already reached the
+same terminal operation and recorded a contradiction, that evidence remains
+in the opening alongside the prefix failure.
+
 ### Interfaces and ownership
 
 | Interface | Purpose and authority |
@@ -545,18 +592,17 @@ exhaustion keeps its own standing. Each new experiment still needs its
 own confirmation. Preserve the earlier receipt version and reconstruct
 the exact sequence of proposed and reviewed experiments in replay.
 
-### Recover an equivalent inline statement, 2026-11-30
+### Verify an archived inline-statement repair, 2026-11-30
 
-On the ordinary current v5 construction path, a checked statement-role
-refusal can open one compiler normalization of the received reply. Parse a
+On a recorded v5 construction path, a checked statement-role refusal can
+identify one compiler normalization of the received reply. Replay a
 single unindented compound in a statement cell. Admit the normalization when
 the compiler can express its one simple child in the existing typed suite
 and re-lower it to the identical canonical AST. Continue through the actual
 body, scope, import, declaration and checked exclusion gates. Keep the raw
-reply, exact normalized form, source, schema, and refusal. Record any repair
-outcome on its ordinary observation basis. Replay historical requests under
-their recorded policy. Verify the ordinary CLI, rejected ambiguous forms,
-and archive reconstruction without a live model.
+reply, normalized form, source, schema, and refusal. Verify the repair
+outcome on its observation basis. Replay historical requests under their
+recorded policy.
 
 ### Repair the phase of a public return, 2026-11-30
 

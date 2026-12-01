@@ -12,6 +12,13 @@ Both fresh builds received the same starter and produced byte-identical first lo
 
 ## The 51
 
+The later sanity cohort selected 51 receiver builds across 42 family IDs. The
+local Waves 1–13 master index at `experiments/corpus-20261127/MASTER_INDEX.json`
+records 124 retained evaluation bundles across 65 families. The local d0973f5
+manifest at `experiments/corpus-20261128-full-v3-d0973f5/manifest.json` lists
+81 historical evaluations from Waves 1–9 and nine naive-workflow inputs,
+covering 64 family IDs in all.
+
 All **51/51** native cases completed under the final pin. **49/51** captures verified with the original v3 recorder. **3** reached checked delivery. Original independent graders passed **3** and failed **0** of those deliveries. Deliveries without an original grade totalled **0**.
 
 Native outcomes were refused 48, checked_histories 3. Summed capture time was 155.7 minutes and the median case took 99.4 seconds.

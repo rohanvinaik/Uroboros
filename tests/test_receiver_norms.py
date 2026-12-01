@@ -100,7 +100,8 @@ def _answer(bindings, *, decision="confirm", open_=()):
     ]
 
 
-def test_ordinary_natural_prose_grounding_drives_scoped_repair(tmp_path, monkeypatch):
+@pytest.mark.usefixtures("archived_v6_receiver_wire")
+def test_recorded_role_completion_grounds_a_scoped_repair(tmp_path, monkeypatch):
     source = """\
 class Shelf:
     def __init__(self): self.stock = {}
@@ -186,15 +187,16 @@ adjust(4) returns 4
     code, out, sent = _launch(tmp_path, monkeypatch, source, prose, [
         *_answer(bindings, decision=decision), model.TransportError("intentional writer cutoff"),
     ])
-    assert code == 1
     result = json.loads((out / "build.json").read_text())
     if decision == "dissent":
+        assert code == 0
         assert len(sent) == 2 and not (out / "receiver_keyed.json").exists()
         observations = json.loads((out / "baseline" / "observations.json").read_text())
         assert [row["status"] for row in observations["rows"]] == ["passed", "passed"]
         assert [row["step"]["method"] for row in observations["rows"]] == ["start", "adjust"]
-        assert result["residuals"][0]["code"] == "receiver_roles:review_open"
+        assert result["receiver_unmeasured"][0]["code"] == "receiver_roles:review_open"
         return
+    assert code == 1
     assert len(sent) == 3
     plan = json.loads((out / "receiver_keyed.json").read_text())
     assert plan["relation"]["valid_result"] == "unstated_by_guard"

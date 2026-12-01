@@ -40,10 +40,10 @@ def _boundaries(source, *, prefix=False):
     return starts
 
 
-def parts(raw, shape, scope):
+def parts(raw, shape, scope, *, ignore_docstrings=False):
     """Return named, independent proposal parts or refuse to partition the reply."""
     try:
-        nodes = list(interface_shape._patch_nodes(raw, shape, strict_layout=True))
+        nodes = list(interface_shape._patch_nodes(raw, shape, strict_layout=True, ignore_docstrings=ignore_docstrings))
         if not all(isinstance(node, ast.FunctionDef) for node in nodes):
             return {}
         chunks = [(node.name, ast.unparse(node)) for node in nodes]

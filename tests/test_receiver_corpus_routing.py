@@ -111,11 +111,13 @@ def test_ordinary_coverage_refusal_cannot_seat_or_request_review(tmp_path, fault
     authored = json.loads((out / "receiver_semantic_authoring.json").read_text())
     checked = json.loads((out / "receiver_coverage_checked.json").read_text())
     assert authored["code"] == "receiver_semantic_authoring:" + code, authored
-    assert checked["residual"]["code"] == authored["code"]
+    assert checked["residual"]["code"] == "interface:receiver_coverage_reading_open"
+    assert checked["residual"]["detail"]["reader"] == authored["code"]
     assert checked["checked_scope"]["passed_ids"] == ["history:0:0", "history:0:1"]
     assert len(seen) == len(authored["calls"]) == 1
     assert "document" not in authored and "confirmer" not in authored["authority"]
-    assert result["outcome"] == "refused" and not result["attempts"]
+    assert result["outcome"] == "checked_histories" and not result["attempts"]
+    assert result["receiver_unmeasured"] == [checked["residual"]]
     assert not list(out.glob("semantic_question_*.json"))
 
 
@@ -125,18 +127,80 @@ def test_unsupported_read_preserves_checked_scope_without_authoring(tmp_path):
 
     prose = PROSE.replace("`route` is True", "`unbound` is True")
     result = _build(tmp_path, PARTITION, prose, no_call)
-    assert result["outcome"] != "checked_histories"
+    assert result["outcome"] == "checked_histories"
     checked = json.loads((tmp_path / "run" / "receiver_coverage_checked.json").read_text())
     assert checked["residual"]["code"] == "interface:receiver_coverage_open"
+    assert checked["residual"] in result["receiver_unmeasured"]
     assert checked["checked_scope"]["passed_ids"] == ["history:0:0", "history:0:1"]
+
+
+def test_conflicting_source_guard_still_blocks_passing_literal_histories(tmp_path):
+    source = """\
+class Receiver:
+    def __init__(self):
+        self.active = True
+
+    def close(self, token) -> bool:
+        prior = self.active
+        self.active = False
+        return prior if prior else 0
+
+    def read(self, token) -> str:
+        return "active" if self.active else "closed"
+"""
+    prose = STATE_PROSE.replace("close(1) returns False", "close(1) returns 0")
+    result = _build(tmp_path, source, prose, lambda *_: pytest.fail("the source conflict is already explicit"))
+    assert result["outcome"] == "refused" and "selected" not in result
+    assert "receiver_unmeasured" not in result
+    reason, = result["residuals"]
+    assert reason["code"] == "interface:receiver_coverage_open"
+    assert any(row["standing"] == "conflict" for row in reason["detail"])
+
+
+@pytest.mark.usefixtures("archived_v6_receiver_wire")
+def test_replay_cannot_turn_an_older_refusal_into_finite_delivery(tmp_path):
+    def no_call(*_args):
+        pytest.fail("the unsupported guard has no model call")
+
+    raw = tmp_path / "raw"
+    raw.mkdir()
+    prose = PROSE.replace("`route` is True", "`unbound` is True")
+    (raw / "brief.txt").write_text(prose)
+    (raw / "receiver.py").write_text(PARTITION)
+    result = _build(raw, PARTITION, prose, no_call)
+    assert result["outcome"] == "refused" and not result["attempts"]
+    run = raw / "run"
+    checked = json.loads((run / "receiver_coverage_checked.json").read_text())
+    subject = checked["checked_scope"]
+    result.update(outcome="checked_histories", selected=subject["path"], selected_sha256=subject["source_sha256"],
+                  receiver_admission_policy="receiver_ordinary_finite/1", receiver_unmeasured=result["residuals"],
+                  residuals=[])
+    (run / "build.json").write_text(json.dumps(result))
+    case = tmp_path / "case.json"
+    case.write_text(json.dumps({
+        "run_id": "forged-admission", "project_id": "Uroboros", "family_id": "receiver", "split": "development",
+        "mode": "replay", "entrypoint": "build", "execution_roots": ["run"], "inputs": ["brief.txt", "receiver.py"],
+        "provenance": "run/brief.json",
+    }))
+    with pytest.raises(ValueError, match="receiver guard standing differs"):
+        record_run.pack(raw, case, tmp_path / "forged")
+    recorded_contract = run / "receiver_contract.json"
+    contract = json.loads(recorded_contract.read_text())
+    disposition = contract.pop("method_disposition", None)
+    contract["admission_policy"] = result["receiver_admission_policy"]
+    if disposition is not None:
+        contract["method_disposition"] = disposition
+    recorded_contract.write_text(json.dumps(contract))
+    with pytest.raises(ValueError, match="unbound finite receiver admission observation"):
+        record_run.pack(raw, case, tmp_path / "forged_two_receipts")
 
 
 @pytest.mark.parametrize(("projection", "extra_guard", "outcome", "standing"), [
     ("Return the token's current state.", "", "checked_histories", "represented"),
     ("Return the token's display label.", "", "checked_histories", "state_guard_language_bound"),
-    ("Return the token's current state.", "  If token is computed, return False.\n", "refused", "represented"),
+    ("Return the token's current state.", "  If token is computed, return False.\n", "checked_histories", "represented"),
 ])
-def test_stock_build_distinguishes_open_state_scope_from_a_blocking_input_guard(
+def test_stock_build_reports_unmeasured_scope_after_checked_state_history(
     tmp_path, projection, extra_guard, outcome, standing,
 ):
     source = '''class Receiver:
@@ -238,7 +302,10 @@ def test_repeated_scope_reopens_the_settled_boundary_not_the_same_prompt(tmp_pat
     def writer(_endpoint, payload, _timeout, _api):
         calls.append(payload)
         if native:
-            assert "format" not in payload
+            if len(calls) != 2:
+                assert "format" not in payload
+            else:
+                assert set(payload["format"]["properties"]) == {"add", "active"}
             if len(calls) == 3:
                 prompt = payload["messages"][-1]["content"]
                 assert "Edit only active." in prompt and "Current editable module:" not in prompt
@@ -259,7 +326,8 @@ def test_repeated_scope_reopens_the_settled_boundary_not_the_same_prompt(tmp_pat
         if reject and len(calls) == 3:
             return reply("def active(self, point):\n    return 2 if point == 5 else " + unchanged.removeprefix("return "))
         body = unchanged.replace("point <= end", "point < end") if len(calls) >= 3 else unchanged
-        return reply("def active(self, point):\n    " + body)
+        source = "def active(self, point):\n    " + body
+        return reply(source, payload) if native else reply(source)
 
     raw = tmp_path / "raw" if native else tmp_path
     raw.mkdir(exist_ok=True)

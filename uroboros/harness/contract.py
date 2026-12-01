@@ -4480,6 +4480,8 @@ def _dispatch(args, held, build_parser, line, seat):
         else:
             for residual in result.get("residuals", []):
                 print(json.dumps(residual, ensure_ascii=False))
+        if result.get("receiver_unmeasured"):
+            print("unmeasured receiver requirements: see receiver_unmeasured in the build record")
         return 0 if result["outcome"] in {"done", "checked_histories"} else 1
     if args.command == "line":
         from .line import execute_line

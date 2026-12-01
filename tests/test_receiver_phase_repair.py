@@ -88,7 +88,9 @@ def test_rejected_writer_return_enables_a_measured_phase_trial(tmp_path, phase):
         calls.append(payload)
         body = ("self.level -= distance\nreturn self.level" if phase == "before" else
                 "saved = self.level\nself.level -= distance\nreturn saved")
-        assert "format" not in payload
+        if "format" in payload:
+            assert "shift" in payload["format"]["properties"]
+            return json.dumps({"shift": body}), {}
         return "def shift(self, distance):\n" + textwrap.indent(body, "    "), {}
 
     out = raw / "run"

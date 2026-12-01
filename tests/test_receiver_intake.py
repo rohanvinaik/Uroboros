@@ -10,6 +10,7 @@ from uroboros.harness import (
     build,
     detective,
     local_calls,
+    model,
     receiver_basis,
     receiver_intake,
     receiver_norms,
@@ -58,7 +59,7 @@ def _marker(output):
     )
 
 
-def _run(raw, source, prose, answer):
+def _run(raw, source, prose, answer, *, writer=None):
     if detective.sandbox_state() != "sandboxed":
         pytest.skip("requires the ordinary candidate sandbox")
     raw.mkdir()
@@ -68,6 +69,8 @@ def _run(raw, source, prose, answer):
     sent = []
 
     def chat(_endpoint, payload, _timeout, _api):
+        if writer is not None and "answer" not in payload.get("format", {}).get("properties", {}):
+            return writer(payload)
         question = json.loads(payload["messages"][-1]["content"])
         sent.append(question)
         return json.dumps({"answer": answer(question, len(sent))}), {}
@@ -218,14 +221,16 @@ class Marker:
     def where(self) -> int: return self.value
 """
     run, sent = _run(raw, source, PROSE, answer)
-    assert run["residuals"][0]["code"] == "receiver_roles:review_open"
+    assert run["outcome"] == "checked_histories"
+    assert run["receiver_unmeasured"][0]["code"] == "receiver_roles:review_open"
     assert len(sent) == 3
     receipt = json.loads((raw / "run" / "receiver_roles.json").read_text())
     assert receipt["review_counterexample"]["standing"] == "unattested"
     assert receipt["review_counterexample"]["given"]["expected"] == {"return": 2}
 
 
-def test_source_initializer_outside_finite_choices_still_reaches_review(tmp_path):
+@pytest.mark.usefixtures("archived_v6_receiver_wire")
+def test_recorded_author_can_supply_initializer_outside_finite_choices(tmp_path):
     source = """\
 class Pointer:
     def __init__(self): pass
@@ -260,6 +265,29 @@ where() returns 99
     assert len(sent) == 3
     plan = json.loads((raw / "run" / "receiver_roles.json").read_text())
     assert plan["proposal"]["state"]["initial"] == 17
+
+
+def test_given_initial_value_survives_an_unanswered_public_inquiry(tmp_path):
+    source = """\
+class Pointer:
+    def __init__(self): self.value = 17
+    def relocate(self, position: int) -> None: self.value = position
+    def where(self) -> int: return self.value
+"""
+    prose = """\
+The pointer starts at 17 and can be reset to a specified position.
+Worked example:
+where() returns 17
+relocate(99) returns None
+where() returns 99
+"""
+    def no_reading(question, _number):
+        assert "history" in question and "literal_histories" not in question
+        raise model.TransportError("the optional public inquiry has no answer")
+
+    result, sent = _run(tmp_path / "raw", source, prose, no_reading)
+    assert result["outcome"] == "checked_histories" and len(sent) == 1
+    assert result["observations_passed"] == 3
 
 
 def test_formal_spelling_is_not_a_guard_literal_without_a_source_token():
@@ -341,7 +369,7 @@ total() returns 3
 
 
 @pytest.mark.parametrize(("reported", "answer_value"), [("previous", 3), ("resulting", 4)])
-def test_plain_brief_grounds_unexercised_public_return(reported, answer_value, tmp_path):
+def test_plain_brief_grounds_unexercised_public_return(reported, answer_value, tmp_path, python_receiver_reply):
     source = """\
 class Gauge:
     def __init__(self): self.value = 0
@@ -394,12 +422,18 @@ read() returns 3
         return _review()
 
     raw = tmp_path / "raw"
-    result, sent = _run(raw, source, prose, answer)
+    def writer(payload):
+        value = "previous" if reported == "previous" else "self.value"
+        return python_receiver_reply(
+            f"def advance(self) -> int:\n    previous = self.value\n    self.value += 1\n    return {value}", payload,
+        )
+
+    result, sent = _run(raw, source, prose, answer, writer=writer)
     assert result["outcome"] == "checked_histories", result["residuals"]
     assert "customer_request" in sent[0] and "history" in sent[0] and "requirement" not in sent[0]
     receipt = json.loads((raw / "run" / "receiver_roles.json").read_text())
     assert receipt["public_history"]["code"] == "receiver_history:ready"
-    assert "public_survivors" in receipt and receipt["public_completion"]["code"] == "receiver_roles:ready"
+    assert "public_survivors" in receipt and "public_completion" not in receipt
     contract = json.loads((raw / "run" / "receiver_contract.json").read_text())
     assert contract["method_disposition"] == {"load": "given", "read": "given", "advance": "grounded"}
     gauge = runpy.run_path(result["selected"])["Gauge"]()

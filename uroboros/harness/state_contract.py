@@ -608,7 +608,7 @@ def _effect_index(histories):
     }
 
 
-def _evidence(histories, methods, signatures, *, allow_single=False):
+def _evidence(histories, methods, signatures, *, allow_single=False, allow_unjudged=False):
     seen = {}
     first_observation = {}
     contrasts = []
@@ -660,7 +660,7 @@ def _evidence(histories, methods, signatures, *, allow_single=False):
         if "construct" in history:
             entry.update(construct=construct, construct_source=history["construct_source"])
         result.append(entry)
-    if not seen:
+    if not seen and not allow_unjudged:
         raise _Refused("no_evidence", "No call had an explicit expected return or exception")
     if not allow_single and not any(m["later_observations"] for m in summaries.values()):
         raise _Refused("no_cross_call_observation", "No specified outcome follows an earlier call on the same receiver")

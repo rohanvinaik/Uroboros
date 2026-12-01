@@ -85,18 +85,17 @@ def test_public_history_gains_scoped_repair_and_retains_full_source_residual(tmp
     result = build.build({"path": "box.py", "prose": PROSE, "interface": {
         "source": SOURCE, "starter": SOURCE, "module": None,
     }}, raw / "run", "qwen3.5-4b", chat=chat, interface_attempts=1)
-    assert result["outcome"] == "refused", result
+    assert result["outcome"] == "checked_histories", result
     if decided:
-        assert result["residuals"][0]["code"] == "interface:receiver_source_coverage_open", result["residuals"]
-        selected = result["receiver_partial_source"]
-        box = runpy.run_path(selected["path"])["Box"]()
+        assert result["receiver_unmeasured"][0]["code"] == "interface:receiver_source_coverage_open"
+        box = runpy.run_path(result["selected"])["Box"]()
         box.load("map", 7)
         box.load("fern", 3)
         assert (box.clear("map"), box.weight("map"), box.count(), box.weight("fern")) == (True, 0, 1, 3)
-        assert selected["observations_passed"] > 5
+        assert result["observations_passed"] > 5
         _pack(raw, tmp_path)
     else:
-        assert result["residuals"][0]["code"] == "receiver_roles:intake_open"
+        assert result["receiver_unmeasured"][0]["code"] == "receiver_roles:intake_open"
         assert len(sent) == 1 and "receiver_partial_source" not in result
 
 

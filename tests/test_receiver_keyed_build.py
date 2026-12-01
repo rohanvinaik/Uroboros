@@ -222,13 +222,17 @@ def test_ordinary_build_checks_the_changed_transition_and_issues_scoped_repair(t
         with pytest.raises(ValueError, match="unbound checked receiver opening successor"):
             record_run.pack(raw, _case_for(tmp_path), tmp_path / "tampered-successor-copy")
 
-        result["attempts"][1]["construction"]["warrant"] = wrong["construction"]["warrant"]
-        (out / "build.json").write_text(json.dumps(result))
         request = out / "attempt_02" / "request.json"
         payload = json.loads(request.read_text())
         message = payload["messages"][-1]
         message["content"] = message["content"].replace(json.dumps(warrant, ensure_ascii=False),
                                                         json.dumps(wrong["construction"]["warrant"], ensure_ascii=False))
+        from uroboros.harness import interface_calls
+
+        wrong["wire_construction"]["rendering"]["request_sha256"] = interface_calls.request_sha256(payload)
+        result["attempts"][1] = wrong
+        decision.write_text(json.dumps(wrong))
+        (out / "build.json").write_text(json.dumps(result))
         request.write_text(json.dumps(payload))
         with pytest.raises(ValueError, match="checked receiver opening successor differs from its observation"):
             record_run.pack(raw, _case_for(tmp_path), tmp_path / "tampered-successor")

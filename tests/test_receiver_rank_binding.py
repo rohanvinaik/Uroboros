@@ -140,7 +140,8 @@ def test_archived_prefix_repaired_in_ordinary_build_with_no_later_reply(tmp_path
     source = _archive_source()
     prose = (ARCHIVE / 'inputs' / 'brief.txt').read_text()
     result, compiled, before, after = _build(tmp_path, prose, source, python_receiver_reply, archive=True)
-    assert result["residuals"][0]["code"] == "receiver_roles:author_abstained"
+    assert result["outcome"] == "checked_histories"
+    assert result["receiver_unmeasured"][0]["code"] in {"receiver_roles:author_abstained", "receiver_roles:unrepresented"}
     assert len(result['receiver_coverage_status']['checked_scope']['passed_ids']) == 31
     # The compiled move is independent of delivery gates for other clauses.
     assert result['receiver_coverage_status']['checked_scope']['path'] == str(

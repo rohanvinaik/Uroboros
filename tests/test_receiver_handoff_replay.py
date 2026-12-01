@@ -387,3 +387,41 @@ def test_all_complete_local_archive_bundles_still_verify():
     assert complete, 'no complete v3 bundles available to verify'
     assert not failures, failures
     print(f'Verified {len(complete)} complete archived v3 bundles')
+
+
+def test_authored_checked_prefix_accepts_the_original_scoped_then_broad_replies(tmp_path):
+    from uroboros.harness import build
+
+    archive = (DEFAULT_CORPUS.parent / "corpus-20261128-wave13-sicp-d0973f5" / "runs"
+               / "04-placement-feasible-vs-opt")
+    prior = archive / "raw" / "run"
+    if not (prior / "build.json").is_file() or detective.sandbox_state() != "sandboxed":
+        pytest.skip("requires the archived authored placement build and observer")
+    previous = json.loads((prior / "build.json").read_text())
+    raw = tmp_path / "raw"
+    shutil.copytree(archive / "raw" / "inputs", raw / "inputs")
+    replies = iter(sorted(prior.glob("attempt_*/reply.txt")))
+    issued = []
+
+    def chat(_endpoint, payload, _timeout, _api):
+        captured = next(replies)
+        expected = json.loads(captured.with_name("request.json").read_text())
+        assert expected.get("format") == payload.get("format")
+        issued.append(payload)
+        return captured.read_text(), {"done_reason": "stop"}
+
+    result = build.build(previous["original"], raw / "run", "qwen3.5-4b", chat=chat, interface_attempts=2)
+    assert result["outcome"] == "checked_histories", result["residuals"]
+    check, accepted = result["attempts"]
+    assert check["wire_construction"]["scope"] == previous["attempts"][0]["construction"]["scope"]
+    assert check["candidate"] == previous["attempts"][0]["candidate"]
+    assert check["selected"] is False and check["lost"] == []
+    assert "format" not in issued[-1] and "construction" not in accepted
+    assert result["selected_sha256"] == previous["selected_sha256"]
+    assert (raw / "run" / "semantic_question_01.json").is_file()
+    case = json.loads((archive / "case.json").read_text())
+    case.update(run_id="authored-placement-replay", mode="replay", provenance="run/brief.json")
+    manifest = tmp_path / "case.json"
+    manifest.write_text(json.dumps(case))
+    bundle = tmp_path / "bundle"
+    assert record_run.pack(raw, manifest, bundle) == record_run.verify(bundle)

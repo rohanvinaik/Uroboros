@@ -341,8 +341,10 @@ add({key}) raises ValueError
     out = tmp_path / "run"
     status = contract.main(["--model", "qwen3.5-4b", "build", str(brief), "--path", source.name,
                             "--interface", str(source), "--out", str(out)])
-    assert status == int(standing != "checked")
+    assert status == 0
     delivery = json.loads((out / "receiver_coverage_checked.json").read_text())
+    result = json.loads((out / "build.json").read_text())
+    assert bool(result.get("receiver_unmeasured")) is (standing != "checked")
     [guard] = delivery["repeated_key_guards"]
     assert guard["standing"] == standing
     assert guard["guard_standing"] == ("separated" if contrast else "unseparated")

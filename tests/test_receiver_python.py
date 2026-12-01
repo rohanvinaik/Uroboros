@@ -144,3 +144,84 @@ def test_installed_build_replays_exact_sibling_and_refusal(tmp_path, monkeypatch
     request.write_text(json.dumps(modified))
     with pytest.raises(ValueError, match="Unbound retained receiver proposal"):
         record_run.pack(raw, case, tmp_path / "tampered")
+
+
+def test_live_wrapper_strings_match_original_python_patch_and_refuse_effects():
+    from uroboros.harness import interface_shape
+
+    frame = {"source": SOURCE, "starter": SOURCE, "module": None}
+    plan = receiver_ast.plan(frame, SOURCE, None, "basis", version=receiver_ast.CURRENT_VERSION)
+    strict = receiver_ast.plan(frame, SOURCE, None, "basis", version=receiver_ast.CURRENT_VERSION,
+                               public_layout=False)
+    wrapped = '"""Module text."""\nclass Meter:\n    """Class text."""\n    def read(self): return "new"'
+    old = interface_shape.apply_patch(SOURCE, SOURCE, None, wrapped)
+    decoded = receiver_ast.decode(frame, SOURCE, wrapped, plan, basis="basis")
+    assert old["outcome"] == decoded["outcome"] == "written"
+    assert old["source"] == decoded["source"]
+    assert "Module text" not in decoded["source"] and "Class text" not in decoded["source"]
+    assert receiver_ast.decode(frame, SOURCE, wrapped, strict, basis="basis")["outcome"] == "refused"
+
+    for effectful in (
+        wrapped.replace('"""Module text."""', 'print("outside")'),
+        wrapped.replace('"""Class text."""', 'print("inside")'),
+        wrapped.replace('"""Class text."""', 'f"{print(17)}"'),
+    ):
+        assert interface_shape.apply_patch(SOURCE, SOURCE, None, effectful)["outcome"] == "refused"
+        assert receiver_ast.decode(frame, SOURCE, effectful, plan, basis="basis")["outcome"] == "refused"
+
+
+def test_broad_python_preserves_lexical_definitions_and_rejects_dispatch_writes():
+    from uroboros.harness import interface_shape
+
+    source = "class Meter:\n    def score(self, items, /, *, offset=0): return -1\n"
+    frame = {"source": source, "starter": source, "module": None}
+    plan = receiver_ast.plan(frame, source, None, "basis", version=receiver_ast.CURRENT_VERSION)
+    reply = """\
+def score(self, items, /, *, offset=0):
+    class Unit:
+        weight = 2
+
+    def score(self, numbers):
+        return sum(numbers)
+
+    return score(self, items) * Unit.weight + offset
+"""
+    old = interface_shape.apply_patch(source, source, None, reply)
+    assert old["outcome"] == "written"
+    assert receiver_ast.decode(frame, source, reply, plan, basis="basis")["source"] == old["source"]
+    for statement in ("self.score = sum", "import math", "global score"):
+        outside = reply.replace("    class Unit:", f"    {statement}\n    class Unit:")
+        assert receiver_ast.decode(frame, source, outside, plan, basis="basis")["outcome"] == "refused"
+
+
+def test_broad_python_preserves_definition_order_in_observed_source(tmp_path):
+    if detective.sandbox_state() != "sandboxed":
+        pytest.skip("requires the candidate sandbox")
+    base = "class Api:\n    def transform(self, x: float) -> int: raise NotImplementedError\n"
+    starter = """\
+from fixture_base import Api
+from math import floor as transform
+
+class Impl(Api):
+    def __init__(self): pass
+"""
+    reply = """\
+class Impl(Api):
+    def _default(self, callback=transform):
+        return callback(3.1)
+
+    def transform(self, x):
+        return self._default()
+"""
+
+    def writer(_endpoint, payload, _timeout, _api):
+        assert "format" not in payload
+        return reply, {}
+
+    result = build.build({"path": "fixture_impl.py", "prose": "transform(5.0) returns 3\ntransform(1.0) returns 3",
+                          "interface": {"source": base, "starter": starter, "module": "fixture_base"}},
+                         tmp_path / "run", "qwen3.5-4b", chat=writer, interface_attempts=1)
+    assert result["outcome"] == "checked_histories", result["residuals"]
+    selected = Path(result["selected"]).read_text()
+    assert selected.index("def _default") < selected.index("def transform")
+    assert result["observations_passed"] == 2

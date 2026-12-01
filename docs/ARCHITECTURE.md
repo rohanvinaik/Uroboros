@@ -242,13 +242,12 @@ interface in its owning module's docstring.
 | Public history before construction | Use given calls to pose an immediate result or a later effect. Preserve the reviewed witness through a complete-program review when possible. If only the finite witness is warranted, keep uncovered behavior open and measure any applicable scoped repair. |
 | Return phase trial | A reached mismatch can justify moving a direct scalar read across its checked mutation. Measure the resulting typed body and retain it only after a gain on the triggering prefix with protected behavior intact. |
 
-Receiver AST v6 admits Python method definitions on the initial and scoped
-suite wires. The compiler owns their scope, declaration and assembly, then
-observes the assembled source on the public contract. An exact-site wire
-still requests a structured expression or binding. The receipts tie each
-form to the actual request, source and behavior basis. V2–v5 use their
-original ordered schemas in offline replay. V1 verification regenerates its
-original schema and sorted digest.
+The live receiver writer returns Python method definitions, Python body strings
+under the existing repair envelope, or one expression at a checked site. The
+compiler owns scope, declarations and assembly. The observer checks each
+assembled source against the enrolled public contract. The receipt binds the
+request, source, behavior basis and edit form. Older wire forms verify under
+their recorded rules.
 
 The answer-withheld replay converts a permitted historical opening offline
 only if both compilers produce identical bytes. Order Book then issues an

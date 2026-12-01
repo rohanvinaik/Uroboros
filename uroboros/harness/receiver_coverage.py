@@ -471,7 +471,7 @@ def _partitions(prose, signatures, methods, *, repeated_guards):
     return obligations, limits
 
 
-def _recheck(histories, methods, signatures):
+def _recheck(histories, methods, signatures, *, allow_unjudged=False):
     entries = []
     for history in histories:
         if (type(history) is not dict or not {"steps"} <= history.keys() <= {"steps", "construct", "construct_source"}
@@ -486,7 +486,8 @@ def _recheck(histories, methods, signatures):
             # Recheck the wire without silently filtering unknown fields.
             steps.append(({key: value for key, value in step.items() if key != "source"}, origin))
         entries.append({**history, "steps": steps})
-    return state_contract._evidence(entries, methods, signatures)["histories"]
+    return state_contract._evidence(entries, methods, signatures, allow_single=allow_unjudged,
+                                    allow_unjudged=allow_unjudged)["histories"]
 
 
 def _constructor(history):
@@ -646,7 +647,7 @@ def prepare(prose, signatures, semantics, *, derived=None, repeated_guards=True)
         methods = {name: state_contract._signature(name, sig) for name, sig in signatures.items()}
         if any(semantics["methods"][name]["signature"] != sig for name, sig in signatures.items()):
             raise state_contract._Refused("signature", "History specifications use different declarations")
-        histories = _recheck(raw, methods, signatures)
+        histories = _recheck(raw, methods, signatures, allow_unjudged=bool(semantics.get("native_test_basis")))
         planned = _planned(derived, semantics, histories, methods, signatures)
         basis = semantic_contract._digest([prose, signatures, histories, planned])
         out["basis"] = basis

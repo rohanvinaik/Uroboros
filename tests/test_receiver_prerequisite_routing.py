@@ -57,15 +57,15 @@ class Public(TestCase):
     def writer(endpoint, payload, timeout, api):
         attempts.append(payload)
         if len(attempts) == 1:
-            assert set(payload["format"]["properties"]) == {"replacement"}
-            # Not merely a prompt instruction: an unrelated body rewrite is refused.
-            return json.dumps({"bodies": {"fill": "return 2"}}), {}
-        return json.dumps({"replacement": "offer"}), {}
+            assert "format" not in payload
+            assert "Replace this expression: rest" in payload["messages"][-1]["content"]
+            return "offer\nself.asks.clear()", {}
+        return "```python\noffer\n```", {}
 
     dest = tmp_path / "book"
     result = build.build(spec, dest, "qwen3.5-4b", chat=writer, interface_attempts=2)
     first, repaired = result["attempts"]
-    assert first["code"] == "construction:scope"
+    assert first["code"] == "construction:payload"
     assert "candidate" not in first
     assert repaired["code"] == "interface:observed", repaired
     # The ordinary selector may retain the incumbent (the suite still errors).

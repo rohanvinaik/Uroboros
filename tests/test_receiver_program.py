@@ -44,16 +44,18 @@ _SCALAR_PROPOSAL = {
 }
 
 
-def test_ordinary_scalar_program_constructs_an_observed_python_hypothesis(tmp_path, monkeypatch):
+@pytest.mark.parametrize("initial", [0, 17])
+def test_ordinary_scalar_program_constructs_an_observed_python_hypothesis(tmp_path, monkeypatch, initial):
     if detective.sandbox_state() != "sandboxed":
         pytest.skip("requires the ordinary candidate sandbox")
     raw = tmp_path / "raw"
     raw.mkdir()
     source, brief, out = (raw / name for name in ("level.py", "brief.txt", "run"))
     source.write_text(_SCALAR_SOURCE)
-    brief.write_text(_SCALAR_PROSE)
+    brief.write_text(_SCALAR_PROSE if initial == 0 else _SCALAR_PROSE.replace("integer zero", f"integer {initial}"))
     sent = []
     proposal = {k: v for k, v in _SCALAR_PROPOSAL.items() if k != "branches"}
+    proposal["state"] = {**proposal["state"], "initial": initial}
     proposal["operations"] = {b["method"]: [{k: v for k, v in b.items() if k != "method"}] for b in _SCALAR_PROPOSAL["branches"]}
     replies = iter([proposal, {"decision": "confirm", "reason": "These are the states and operations in the brief."}])
 
@@ -71,6 +73,9 @@ def test_ordinary_scalar_program_constructs_an_observed_python_hypothesis(tmp_pa
     assert trial["selected"] and trial["warrant"]["standing"] == "implementation_hypothesis"
     assert trial["warrant"]["candidate_sha256"] == build["selected_sha256"]
     assert trial["receiver_progress"]["completed_prefix_gains"]
+    receipt = json.loads((out / "program_trial_01" / "observations.json").read_text())
+    assert any(row.get("step", {}).get("method") == "level" and row.get("observed") == {"return": initial}
+               and row["status"] == "passed" for row in receipt["rows"])
     case = tmp_path / "case.json"
     case.write_text(json.dumps({
         "run_id": "program", "project_id": "Uroboros", "family_id": "receiver", "split": "development",

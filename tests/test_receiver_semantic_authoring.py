@@ -278,8 +278,8 @@ def test_build_uses_reviewed_receiver_frame_to_request_a_checked_repair(tmp_path
     assert observations["semantic_execution"]["source"] == attempt["baseline"] == digest
     [request] = writer_requests
     assert read("attempt_01/request.json") == request
-    assert "format" not in request
-    assert all(header in request["messages"][0]["content"] for header in SIGNATURES.values())
+    assert set(request["format"]["properties"]) == set(SIGNATURES)
+    assert all(header in request["messages"][-1]["content"] for header in SIGNATURES.values())
     handoff = request["messages"][-1]["content"].split("Semantic receiver decision from checked evidence:\n")[1]
     sent, _ = json.JSONDecoder().raw_decode(handoff)
     assert sent["action"] == "repair" and sent["evidence"]["source"] == digest

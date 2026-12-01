@@ -280,12 +280,14 @@ def _patch_text(raw, *, strict_layout=False):
     return textwrap.dedent(source)
 
 
-def _patch_nodes(raw, shape, *, strict_layout=False):
+def _patch_nodes(raw, shape, *, strict_layout=False, ignore_docstrings=False):
     tree = ast.parse(_patch_text(raw, strict_layout=strict_layout), type_comments=True)
     if tree.type_ignores:
         raise _Refusal("type_comment", "Type-ignore declarations cannot be relocated.")
     wrapped = False
     for node in tree.body:
+        if ignore_docstrings and _doc(node):
+            continue
         if isinstance(node, ast.ClassDef):
             wrong_base = node.bases and [_dump(n) for n in node.bases] != [_dump(n) for n in shape.target.bases]
             if (
@@ -299,6 +301,8 @@ def _patch_nodes(raw, shape, *, strict_layout=False):
                 raise _Refusal("class_change", shape.target.name)
             wrapped = True
             for member in node.body:
+                if ignore_docstrings and _doc(member):
+                    continue
                 if not isinstance(member, ast.FunctionDef) and (strict_layout or not _doc(member)):
                     raise _Refusal("patch_member", type(member).__name__)
                 yield member

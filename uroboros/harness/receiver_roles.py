@@ -42,7 +42,7 @@ _EFFECT_FIELDS = {
 _DUPLICATE = {"replace", "preserve", "refuse"}
 
 
-def _schema(catalog, signatures, intake=None, *, sourced_guards=False):
+def _schema(catalog, signatures, intake=None, *, sourced_guards=False, guard_only=False):
     lines = {"type": "integer", "enum": [row["line"] for row in catalog["clauses"]]}
     abstain = state_proposal._object({"decision": {"enum": ["abstain"]}, "reason": state_proposal._TEXT})
     if not lines["enum"]:
@@ -52,6 +52,8 @@ def _schema(catalog, signatures, intake=None, *, sourced_guards=False):
     by_method = {method: list(state_contract._signature(method, signatures[method]).parameters)[1:] for method in public}
     effects = []
     for effect, keys in _EFFECT_FIELDS.items():
+        if guard_only and effect != "integer_guard":
+            continue
         methods = ["__init__"] if effect == "empty" and "__init__" in signatures else public if effect != "empty" else []
         if "key" in keys:
             methods = [method for method in methods if by_method.get(method)]
@@ -68,7 +70,7 @@ def _schema(catalog, signatures, intake=None, *, sourced_guards=False):
             **{field: fields[field] for field in keys},
         }))
     routes = [abstain]
-    if public and "__init__" in signatures:
+    if not guard_only and public and "__init__" in signatures:
         routes.insert(0, receiver_program.form(catalog, signatures, intake, sourced_guards=sourced_guards))
     if effects:
         routes.insert(0, state_proposal._object({
@@ -150,14 +152,18 @@ def _guard_plan(prose, signatures, laws, authority, semantics):
         return None  # The guard-only abstraction has no reviewed state observer.
     signature = state_contract._signature(method, signatures[method])
     pos = list(signature.parameters).index(role) - 1
-    cases = {"below": -1, "wrong_type": "2"}
+    cases = {"below": -1}
+    if not law.get("integer_domain_only"):
+        cases["wrong_type"] = "2"
     if boundary == "positive":
         cases["zero"] = 0
     if exact:
         cases["boolean"] = True
     for history in semantics["histories"]:
         for index, call in enumerate(history["steps"]):
-            if call["method"] != method or "return" not in call.get("expect", {}):
+            native_setup = (semantics.get("native_test_basis") and (call.get("source") or {}).get("kind") == "supplied_test"
+                            and "expect" not in call)
+            if call["method"] != method or not ("return" in call.get("expect", {}) or native_setup):
                 continue
             bound = signature.bind(None, *call["args"], **call["kwargs"])
             actual = bound.arguments.get(role)
@@ -687,6 +693,10 @@ def reconstruct(prose, signatures, catalog, semantics, receipt):
             return None
         complete = reconstruct(prose, signatures, catalog, attached["semantics"], completion)
         return _combined_history(plan, complete, semantics, signatures) if complete else None
+    if "guard_clause" in receipt:
+        catalog = _guard_catalog(catalog, signatures)
+        if catalog is None or catalog["clauses"][0]["line"] != receipt["guard_clause"]:
+            return None
     try:
         authority, proposal = receipt["authority"], receipt["proposal"]
         calls = iter(receipt["calls"])
@@ -859,7 +869,7 @@ def _combined_history(public, complete, semantics, signatures):
     return combined
 
 
-def _seat_history(prose, signatures, catalog, semantics, model_key, chat, receipt, basis, question):
+def _seat_history(prose, signatures, catalog, semantics, model_key, chat, receipt, basis, question, *, scoped_only=False):
     reading = receiver_history.seat(prose, signatures, semantics, question, model_key, chat)
     receipt.update(public_history=reading, calls=list(reading["calls"]))
     if reading["code"] != "receiver_history:ready":
@@ -869,7 +879,8 @@ def _seat_history(prose, signatures, catalog, semantics, model_key, chat, receip
     narrowed = _public_survivors(basis, catalog, signatures, attached)
     receipt["public_survivors"] = narrowed
     if narrowed or basis["standing"] == "choices":
-        completion = seat(prose, signatures, catalog, attached, model_key, chat=chat, history_first=False)
+        completion = seat(prose, signatures, catalog, attached, model_key, chat=chat,
+                          history_first=False, scoped_only=scoped_only)
         receipt["calls"].extend(completion["calls"])
         complete = completion.get("plan", {})
         if complete and (combined := _combined_history(plan, complete, semantics, signatures)):
@@ -882,7 +893,20 @@ def _seat_history(prose, signatures, catalog, semantics, model_key, chat, receip
                                              "unreviewed": [row["line"] for row in catalog["clauses"]]}}}
 
 
-def seat(prose, signatures, catalog, semantics, model_key, *, chat=None, history_first=True):
+def _guard_catalog(catalog, signatures):
+    clauses = []
+    for row in catalog["clauses"]:
+        method = row["method"]
+        words = row["text"].lower().split()
+        if (row["required"] and method in signatures and "integer" in {word.strip(".;,:") for word in words}
+                and any(word in {"raise", "raises"} for word in words)):
+            types, _ = receiver_keyed._signature(signatures, method)
+            if "int" in types.values():
+                clauses.append(row)
+    return {**catalog, "clauses": clauses} if len(clauses) == 1 else None
+
+
+def seat(prose, signatures, catalog, semantics, model_key, *, chat=None, history_first=True, scoped_only=False):
     """Propose roles, then independently review their exact source binding."""
     calls = []
     receipt = {"calls": calls}
@@ -895,11 +919,30 @@ def seat(prose, signatures, catalog, semantics, model_key, *, chat=None, history
         if basis["format"] == receiver_basis.CURRENT:
             receipt["basis_intake"] = basis
         if history_first and _eligible_history(catalog, basis) and (question := receiver_history.make(signatures, semantics, basis, catalog)):
-            return _seat_history(prose, signatures, catalog, semantics, model_key, chat, receipt, basis, question)
+            return _seat_history(prose, signatures, catalog, semantics, model_key, chat, receipt, basis, question,
+                                 scoped_only=scoped_only)
         if basis["standing"] == "choices" or basis["standing"] == "source_sites_open" and basis.get("source_attribution_needed"):
             result = _seat_basis(prose, signatures, catalog, semantics, model_key, chat, receipt, basis)
             if result is not None:
                 return result
+        if scoped_only:
+            guard = _guard_catalog(catalog, signatures) if not calls else None
+            if guard is not None:
+                receipt.pop("basis_intake", None)
+                clause, = guard["clauses"]
+                receipt["guard_clause"] = clause["line"]
+                author = receiver_semantic_authoring._call(calls, model_key, "receiver_roles_propose", {
+                    "instructions": "Bind the quoted integer refusal to its declared argument, or abstain. "
+                                    "Only the stated exception and input domain are in scope.",
+                    "declarations": signatures, "catalog": guard, "literal_histories": semantics["histories"],
+                }, _schema(guard, signatures, guard_only=True), chat)
+                proposal = author["value"]
+                receipt["proposal"] = proposal
+                if proposal["decision"] == "propose" and not proposal["open"]:
+                    _laws(guard, signatures, proposal)
+                    return _review_and_ground(prose, signatures, guard, proposal, semantics, None, receipt,
+                                              model_key, chat, author, [])
+            return {**receipt, "code": _NS + "unrepresented", "detail": catalog["clauses"]}
         basis_calls = list(calls)
         author = receiver_semantic_authoring._call(calls, model_key, "receiver_roles_propose", {
             "instructions": (
