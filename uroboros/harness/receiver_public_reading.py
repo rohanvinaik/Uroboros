@@ -15,6 +15,16 @@ _WORD = re.compile(r"[^\W\d_]+|\d+", re.UNICODE)
 _PRESERVE = re.compile(r"\s*(?:leave|keep) (?P<target>.+?) (?:alone|unchanged)(?P<scope>.*?)[.!;]?\s*$", re.IGNORECASE)
 _COPY = re.compile(r"\s*(?:put|copy) (?P<value>.+?) (?:in|into|to) (?P<target>.+?)(?P<scope>\s+(?:when|after|on)\b.*?)?[.!;]?\s*$", re.IGNORECASE)
 _ENDPOINTS = re.compile(r"\bordered from (.+?) to ([\w-]+(?: [\w-]+)*)[.;]", re.IGNORECASE)
+_AXIS = re.compile(r"\b([\w]+)-to-([\w]+)\s+order\b", re.IGNORECASE)
+_ABSENCE = re.compile(r"\b(?:missing|absent|not present|not found)\b", re.IGNORECASE)
+_CONDITION = re.compile(r"\b(?:when|if|whenever)\b", re.IGNORECASE)
+_MOVEMENT = re.compile(r"\b(?:move|shift|place|promote|demote|keep|leave)\b", re.IGNORECASE)
+_NO_RESULT = re.compile(r"\breturns?\s+`?None\b", re.IGNORECASE)
+_NO_CHANGE = re.compile(r"\b(?:keep|leave)\b.*\b(?:as (?:it|they) (?:was|were)|unchanged|alone)\b", re.IGNORECASE)
+_LOOKUP = re.compile(
+    r"^\s*(?:use|call)\s+`?[\w]+\([^()]*\)`?\s+to\s+(?:look up|read|retrieve)\s+(?P<object>[^.;]+)[.]?\s*$",
+    re.IGNORECASE,
+)
 
 
 def _words(value):
@@ -207,6 +217,10 @@ def _reference(prose, question, ask):
 
 
 def _ordered(prose, question, ask):
+    return next(_ordered_offers(prose, question, ask), None)
+
+
+def _ordered_offers(prose, question, ask):
     action = question["action"]
     reader = _select(prose, question, ask, "order_observer",
                      "Which public call reads the current keys in their required order without changing them?",
@@ -242,9 +256,9 @@ def _ordered(prose, question, ask):
         order, key = anchor["hit_read"]["expect"]["return"], anchor["key"]
         if (effect == "move_first" and order[0] == key) or (effect == "move_last" and order[-1] == key):
             continue
-        return {"decision": "bind", "reader": reader, "observer_clause": observer_clause, "guard_clause": first,
-                "hit_clause": first, "miss_clause": last, "anchor": name,
-                "effect": {"operation": effect, "clause": first} if effect else {"operation": "open"}}
+        yield {"decision": "bind", "reader": reader, "observer_clause": observer_clause, "guard_clause": first,
+               "hit_clause": first, "miss_clause": last, "anchor": name,
+               "effect": {"operation": effect, "clause": first} if effect else {"operation": "open"}}
     orders = {}
     for key, order in question["order_hypotheses"].items():
         if ((effect == "move_first" and order[0] == question["key"])
@@ -256,9 +270,115 @@ def _ordered(prose, question, ask):
                   orders)
     if hit is None:
         return None
-    return {"decision": "bind", "reader": reader, "observer_clause": observer_clause, "guard_clause": first,
-            "hit_clause": first, "miss_clause": last, "before_hit": hit, "before_miss": [],
-            "effect": {"operation": effect, "clause": first} if effect else {"operation": "open"}}
+    yield {"decision": "bind", "reader": reader, "observer_clause": observer_clause, "guard_clause": first,
+           "hit_clause": first, "miss_clause": last, "before_hit": hit, "before_miss": [],
+           "effect": {"operation": effect, "clause": first} if effect else {"operation": "open"}}
+
+
+def branch_sites(sites, formal):
+    """Split candidate conditional clauses without assigning their authority."""
+    guarded = [row for row in sites if _CONDITION.search(row["text"]) and _mentions(row["text"], formal)]
+    absent = [row for row in guarded if _ABSENCE.search(row["text"])]
+    return [row for row in guarded if row not in absent], absent
+
+
+def _axis(text):
+    match = _ENDPOINTS.search(text) or _AXIS.search(text)
+    return match.groups() if match else ("first", "last")
+
+
+def producer_position(clauses, reader, text):
+    endpoints = {_axis(row["text"]) for row in clauses if _mentions(row["text"], reader)
+                 and (_ENDPOINTS.search(row["text"]) or _AXIS.search(row["text"]))}
+    if not endpoints and _mentions(text, "append"):
+        return "last"
+    first, last = next(iter(endpoints)) if len(endpoints) == 1 else ("first", "last")
+    matches = [bool(re.search(rf"\b(?:at|to|in) (?:the )?{re.escape(endpoint)}\b", text, re.IGNORECASE))
+               for endpoint in (first, last)]
+    return ("first", "last")[matches.index(True)] if matches.count(True) == 1 else None
+
+
+def _lookup_scope(sites, action, hit, miss):
+    if hit is None or miss is None or not _NO_RESULT.search(miss["text"]):
+        return None
+    aliases = []
+    for row in sites:
+        match = _LOOKUP.fullmatch(row["text"])
+        if not match or not _mentions(row["text"], action) or re.search(r"\b(?:and|or|also)\b", match["object"], re.IGNORECASE):
+            continue
+        # A shared object proposes subsumption. The independent reading
+        # still has to confirm that the named call and outcome agree.
+        value = _words(match["object"]) - {"its", "the", "stored", "recorded"}
+        if value and value <= _words(hit["text"]):
+            aliases.append(row["id"])
+    return aliases[0] if len(aliases) == 1 else None
+
+
+def _branch_offers(prose, question, ask):
+    """Read proposed outcome and effect separately over an exact projected prefix."""
+    anchors = question["anchors"]
+    readers = {anchor["reader"] for anchor in anchors.values()}
+    method = question["action"]["method"]
+    sites = [row for row in _clauses(question, method) if row["id"] in question["source_sites"]]
+    present, absent = branch_sites(sites, question["formal"])
+    effects = [row for row in present if _MOVEMENT.search(row["text"])]
+    if not present:
+        return
+    reader = _select(prose, question, ask, "order_observer",
+                     "Which call reads the current keys in their order without changing them?",
+                     {name: (_call(call), name) for name, call in question["readers"].items() if name in readers})
+    if reader is None:
+        return
+    observer = _source(prose, question, ask, reader, "order_premise",
+                       f"Which clause describes the order returned by {reader}?", contains=(reader,))
+    if observer is None:
+        return
+    fragment = next(row["text"] for row in question["clauses"] if row["id"] == observer)
+    endpoints = _axis(fragment)
+    possible_effects = {}
+    for row in effects:
+        mentions = [_mentions(row["text"], name) for name in endpoints]
+        if mentions.count(True) == 1:
+            operation = ("move_first", "move_last")[mentions.index(True)]
+            possible_effects[row["id"]] = (row["text"], (row, operation))
+        elif _NO_CHANGE.search(row["text"]):
+            possible_effects[row["id"]] = (row["text"], (row, "preserve"))
+    chosen = _select(prose, question, ask, "position_effect",
+                     f"Which description states the effect of a successful {method} call?", possible_effects)
+    result_sites = [row for row in present if re.search(r"\breturns?\b", row["text"], re.IGNORECASE)]
+    result = next(iter(result_sites), None) if len(result_sites) == 1 else None
+    if chosen is None and result is None:
+        return
+    positive = chosen[0] if chosen else result
+    negative = absent[0] if len(absent) == 1 else None
+    lookup = _lookup_scope(sites, method, result, negative)
+    for name, anchor in anchors.items():
+        if anchor["reader"] != reader:
+            continue
+        order, key = anchor["hit_read"]["expect"]["return"], anchor["key"]
+        effect = chosen[1] if chosen else "open"
+        if (effect == "move_first" and order[0] == key) or (effect == "move_last" and order[-1] == key):
+            continue
+        yield {"decision": "bind", "reader": reader, "observer_clause": observer, "guard_clause": positive["id"],
+               "hit_clause": (result or positive)["id"], "miss_clause": (negative or positive)["id"], "anchor": name,
+               "hit_result_open": result is None,
+               "miss_call_authorized": bool(negative or anchor["negative_outcome"] is not None),
+               "miss_returns_none": bool(negative and _NO_RESULT.search(negative["text"])),
+               "miss_effect_clause": negative["id"] if negative and _NO_CHANGE.search(negative["text"]) else None,
+               "lookup_clause": lookup,
+               "relative_clause": question["relative_clause"] if chosen and len(order) >= 3 else None,
+               "effect": {"operation": effect, **({"clause": positive["id"]} if chosen else {})}}
+
+
+def offers(prose, question, ask):
+    if question.get("prospective_branch"):
+        yield from _branch_offers(prose, question, ask)
+    elif question["kind"] == "ordered_membership":
+        yield from _ordered_offers(prose, question, ask)
+    else:
+        offer = binding(prose, question, ask)
+        if offer is not None:
+            yield offer
 
 
 def binding(prose, question, ask):

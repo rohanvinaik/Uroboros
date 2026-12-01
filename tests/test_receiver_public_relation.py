@@ -225,6 +225,28 @@ Worked example 2:
     assert plan["laws"]["hit_result"]["source"]["stored_value_from"]["args"] == ["b", 2]
 
 
+def test_reconstructs_v1_per_question_format_from_literal_guard_receipt():
+    source = "class Volume:\n    def adjust(self, count: int) -> None: pass\n    def read(self) -> int: return 3\n"
+    prose = """- adjust(self, count: int) -> None:
+  Validate count is non-negative int (not bool); else raise ValueError.
+
+adjust(1) returns None
+read() returns 3
+"""
+    signatures, catalog, semantics = _inputs(source, prose)
+    archived_question = {
+        "format": "receiver_public_relation/1", "kind": "argument_guard",
+        "source": {"kind": "exact_argument_guard", "scope": "adjust", "line": 2, "span": [36, 107],
+                   "text": "  Validate count is non-negative int (not bool); else raise ValueError."},
+        "formal": "count", "exception": "ValueError", "boundary": "nonnegative", "clauses": [],
+    }
+    receipt = public.seat(prose, signatures, semantics, [archived_question], None, None)
+    assert receipt["readings"][0]["question"] == archived_question
+    assert public.reconstruct(prose, signatures, semantics, catalog, receipt) == receipt["plan"]
+    del receipt["readings"][0]["question"]["format"]
+    assert public.reconstruct(prose, signatures, semantics, catalog, receipt) is None
+
+
 def test_exact_argument_guard_cannot_be_voted_over_a_given_conflict():
     source = "class Volume:\n    def adjust(self, count: int) -> None: pass\n    def read(self) -> int: return 3\n"
     prose = '''Requirements:
@@ -316,3 +338,174 @@ def test_actual_cli_composes_guard_and_reviewed_effect(copy, reorder, tmp_path, 
         file.write_text(json.dumps(receipt))
         with pytest.raises(ValueError, match="receiver keyed grounding differs"):
             record_run.pack(path, case, tmp_path / "forged-review")
+
+
+SHELF = """class Shelf:
+    def __init__(self):
+        self.books = {}
+        self.sequence = []
+
+    def publish(self, title: str, copies: int) -> None:
+        if title not in self.books:
+            self.sequence.append(title)
+        self.books[title] = copies
+
+    def preview(self, *, title: str) -> int | None:
+        if title not in self.books:
+            return None
+        self.sequence.remove(title)
+        self.sequence.append(title)
+        return self.books[title]
+
+    def catalog(self) -> list[str]:
+        return self.sequence.copy()
+"""
+
+SHELF_PROSE = """Use publish(title, copies) to record the title and its copy count.
+Use preview(title=title) to read the count. If the title is absent, return None and leave the catalog unchanged. When the title is present, return its count and move it to the last position.
+Catalog returns the current list ordered from first to last.
+
+First example:
+| Call | Expected |
+|---|---|
+| publish("a", 2) | returns None |
+| publish("b", 4) | returns None |
+| publish("c", 8) | returns None |
+| catalog() | returns ["a", "b", "c"] |
+| preview(title="z") | returns None |
+
+Second example:
+| Call | Expected |
+|---|---|
+| catalog() | returns [] |
+| preview(title="a") | returns None |
+"""
+
+
+def test_prospective_branch_with_only_worked_misses_on_normal_cli(tmp_path, monkeypatch):
+    path = tmp_path / "raw"
+    path.mkdir()
+    (path / "shelf.py").write_text(SHELF)
+    (path / "brief.txt").write_text(SHELF_PROSE)
+    sheets = []
+
+    def chat(_endpoint, request, _timeout, _api):
+        payload = json.loads(request["messages"][-1]["content"])
+        assert "counterfactuals" in payload, payload
+        sheets.append(payload)
+        disposition = "abstain" if len(sheets) == 1 else "confirm"
+        return json.dumps({"answer": {"decision": disposition, "reason": "Disposition for this exact history."}}), {}
+
+    native = build.build
+    monkeypatch.setattr(build, "build", lambda *a, **kw: native(*a, **kw, chat=chat))
+    monkeypatch.setattr(model, "chat", lambda *a, **kw: pytest.fail("unexpected inference"))
+    run = path / "run"
+    contract.main(["--model", "qwen3.5-4b", "build", str(path / "brief.txt"), "--interface",
+                   str(path / "shelf.py"), "--path", "shelf.py", "--out", str(run)])
+    receipt = json.loads((run / "receiver_public_relation.json").read_text())
+    assert receipt["format"] == public.CURRENT
+    reading, = receipt["readings"]
+    first, second = reading["attempts"]
+    assert first["review"]["decision"] == "abstain"
+    assert second["review"]["decision"] == "confirm"
+    assert first["public_basis_sha256"] != second["public_basis_sha256"]
+    assert sheets[0]["histories"] != sheets[1]["histories"]
+    checks = json.loads((run / "receiver_public_relation_checked.json").read_text())
+    assert set(checks["clauses"]) == {f"relation1:{law}" for law in (
+        "membership", "hit_result", "miss_result", "read_control", "miss_effect", "hit_effect", "lookup_present",
+        "lookup_absent",
+    )}
+    assert all(row["standing"] == "checked" for row in checks["clauses"].values())
+    case = tmp_path / "case.json"
+    case.write_text(json.dumps({"run_id": "public:unoccupied", "project_id": "Uroboros", "family_id": "receiver",
+                                "split": "development", "mode": "replay", "entrypoint": "build",
+                                "execution_roots": ["run"], "inputs": ["brief.txt", "shelf.py"],
+                                "provenance": "run/brief.json"}))
+    bundle = tmp_path / "bundle"
+    record = record_run.pack(path, case, bundle)
+    assert record_run.verify(bundle) == record
+    first["public_basis_sha256"] = second["public_basis_sha256"]
+    signatures, catalog, semantics = _inputs(SHELF, SHELF_PROSE)
+    assert public.reconstruct(SHELF_PROSE, signatures, semantics, catalog, receipt) is None
+
+
+def test_effect_has_no_payload_requirement_and_cannot_bind_another_actor():
+    source = """class Pulse:
+    def relay(self, channel: int) -> None: pass
+    def shift(self, channel: int) -> None: pass
+    def prime(self, channel: int) -> None: pass
+    def route(self) -> list[int]: return []
+"""
+    prose = """Call shift(channel) to adjust priority. If the channel is not present, leave the route unchanged. When the channel exists, move it to the first position.
+Route returns a list of channels in first-to-last order.
+
+Example one:
+| Call | Expected |
+|---|---|
+| prime(4) | returns None |
+| prime(8) | returns None |
+| route() | returns [4, 8] |
+
+Example two:
+| Call | Expected |
+|---|---|
+| route() | returns [] |
+"""
+    signatures, catalog, semantics = _inputs(source, prose)
+    question, = public.make(prose, signatures, semantics, catalog, version=public.CURRENT)
+    answer = next(receiver_public_reading.offers(prose, question, lambda *_: pytest.fail("unneeded query")))
+    plan = public._plan(prose, signatures, semantics, question, answer, "independent confirmation")
+    assert "hit_result" not in plan["laws"]
+    assert "miss_result" not in plan["laws"]
+    assert plan["traces"]["present"]["steps"][-2]["method"] == "shift"
+    assert plan["traces"]["present"]["steps"][-1]["expect"] == {"return": [8, 4]}
+    forged = deepcopy(question)
+    for anchor in forged["anchors"].values():
+        anchor["action"]["method"] = "relay"
+    with pytest.raises(ValueError, match="role's scope"):
+        public._plan(prose, signatures, semantics, forged, answer, "independent confirmation")
+    unclear = prose.replace("move it to the first position", "handle its priority according to local practice")
+    signatures, catalog, semantics = _inputs(source, unclear)
+    question, = public.make(unclear, signatures, semantics, catalog, version=public.CURRENT)
+    receipt = public.seat(unclear, signatures, semantics, [question], None, None)
+    assert receipt["code"] == "receiver_public_relation:open"
+    assert receipt["readings"][0]["calls"] == []
+
+
+def test_two_distinct_unaffected_members_are_needed_for_relative_order():
+    prose = SHELF_PROSE.replace(
+        "to record the title and its copy count.",
+        "to put a new title at the last position and record its copy count.",
+    ).replace(
+        "move it to the last position.",
+        "move it to the last position. Keep the relative order of the other titles.",
+    ).replace('| publish("c", 8) | returns None |\n', '').replace('["a", "b", "c"]', '["a", "b"]').replace(
+        "| catalog() | returns [] |", '| publish("c", 8) | returns None |\n| catalog() | returns ["c"] |',
+    )
+
+    def experiment(prose):
+        signatures, catalog, semantics = _inputs(SHELF, prose)
+        question, = public.make(prose, signatures, semantics, catalog, version=public.CURRENT)
+        answer = next(receiver_public_reading.offers(prose, question, lambda *_: pytest.fail("unneeded query")))
+        return public._plan(prose, signatures, semantics, question, answer, "independent confirmation")
+
+    plan = experiment(prose)
+    present = plan["traces"]["present"]["steps"]
+    assert present[-4]["args"] == ["c", 8]
+    assert present[-3]["expect"] == {"return": ["a", "b", "c"]}
+    assert present[-2]["kwargs"] == {"title": "a"}
+    assert present[-1]["expect"] == {"return": ["b", "c", "a"]}
+    assert plan["traces"]["control"]["steps"][-1]["expect"] == {"return": ["a", "b", "c"]}
+    assert plan["relation"]["alternatives"]["swap_other_members"]["expect"] == {"return": ["c", "b", "a"]}
+    assert "relative_order" in plan["laws"]
+    assert "expanded_setup" in plan["laws"]
+    assert "lookup_present" in plan["laws"]
+    assert "lookup_absent" in plan["laws"]
+
+    bounded = experiment("The capacity is two titles.\n" + prose)
+    assert "relative_order" not in bounded["laws"]
+    assert "expanded_setup" not in bounded["laws"]
+    assert any("relative order" in row["text"] for row in bounded["relation"]["open_clauses"])
+    extra = experiment(prose.replace("to read the count.", "to read the count and log an audit entry."))
+    assert "lookup_present" not in extra["laws"]
+    assert any("audit entry" in row["text"] for row in extra["relation"]["open_clauses"])

@@ -18,15 +18,18 @@ from . import (
     receiver_history,
     receiver_keyed,
     receiver_norms,
+    receiver_public_candidates,
     receiver_public_reading,
     receiver_roles,
     receiver_semantic_authoring,
+    receiver_source,
     semantic_contract,
     state_contract,
     state_proposal,
 )
 
 FORMAT = "receiver_public_relation/1"
+CURRENT = receiver_public_candidates.FORMAT
 CHOICE = "receiver_public_distinction"
 REVIEW = "receiver_public_relation_review"
 _VALUES = {"int": int, "str": str, "bool": bool}
@@ -162,13 +165,14 @@ def _membership_action(signatures, histories, method):
     return role, key_sort, value_sort, hits[0], misses
 
 
-def _producer(prefix, key, key_sort, value_sort, signatures, clauses):
+def _producer(prefix, key, key_sort, value_sort, signatures, clauses, *, allow_cited_group=False):
     """Propose the latest typed producer with one uniquely cited key/value binding."""
     for step in reversed(prefix):
         if step["expect"] != {"return": None}:
             continue
         method = step["method"]
-        params, returns = receiver_keyed._signature(signatures, method)
+        declaration = receiver_public_candidates.declaration if allow_cited_group else receiver_keyed._signature
+        params, returns = declaration(signatures, method)
         if returns != "None":
             continue
         signature = state_contract._signature(method, signatures[method])
@@ -182,6 +186,11 @@ def _producer(prefix, key, key_sort, value_sort, signatures, clauses):
         )]
         if len(sources) == 1:
             return {"call": step, "formal": payloads[0], "value": values[payloads[0]], "source": sources[0]}
+        if allow_cited_group and sources:
+            explicit = [row for row in sources if receiver_source.references(row["text"], signatures).get(method)]
+            if len(explicit) == 1:
+                return {"call": step, "formal": payloads[0], "value": values[payloads[0]],
+                        "source": explicit[0], "corroborating_sources": [row for row in sources if row != explicit[0]]}
         return None
     return None
 
@@ -253,12 +262,18 @@ def _ordered_questions(prose, signatures, semantics):
                "anchors": anchors, "gap": gap, "clauses": clauses}
 
 
-def make(prose, signatures, semantics, catalog):
+def make(prose, signatures, semantics, catalog, *, version=FORMAT):
     if semantics["code"] != "state_contract:ready":
         return None
-    questions = [*_reference_questions(prose, signatures, semantics, catalog),
-                 *_ordered_questions(prose, signatures, semantics), *_integer_questions(prose, signatures, catalog)]
-    return [{"format": FORMAT, **question} for question in questions] or None
+    ordered = list(_ordered_questions(prose, signatures, semantics))
+    if version == CURRENT and catalog is not None:
+        ordered.extend(receiver_public_candidates.questions(
+            prose, signatures, semantics, catalog, list(_clauses(prose, catalog)), _givens, _producer,
+            covered={question["action"]["method"] for question in ordered},
+        ))
+    questions = [*_reference_questions(prose, signatures, semantics, catalog), *ordered,
+                 *_integer_questions(prose, signatures, catalog)]
+    return [{"format": version, **question} for question in questions] or None
 
 
 def _integer_questions(prose, signatures, catalog):
@@ -458,11 +473,26 @@ def _ordered(question, answer):
     guard = _source(question, answer["guard_clause"], scope)
     hit_result = _source(question, answer["hit_clause"], scope)
     miss_result = _source(question, answer["miss_clause"], scope)
-    if guard["line"] != question["gap"]["source"]["line"]:
+    if "gap" in question and guard["line"] != question["gap"]["source"]["line"]:
         raise ValueError("The membership citation must address the exact coverage gap.")
     observer = _source(question, answer["observer_clause"], {reader["method"]})
     call = receiver_history._call(action)
-    returned = anchor["producer"]["value"] if anchor else action["expect"]["return"]
+    prospective = question.get("prospective_branch", False)
+    if prospective:
+        hit_expect, miss_expect = anchor["positive_outcome"], anchor["negative_outcome"]
+        if answer.get("hit_result_open"):
+            hit_expect = None
+        if miss_expect is None and answer.get("miss_returns_none"):
+            miss_expect = {"return": None}
+    else:
+        hit_expect = {"return": anchor["producer"]["value"] if anchor else action["expect"]["return"]}
+        miss_expect = {"return": None}
+    hit_site = ({**call, "expect": hit_expect}, "hit_result", [action["method"]]) if hit_expect is not None else (
+        {**call, "source": hit_result}, None, [],
+    )
+    miss_site = ({**call, "expect": miss_expect}, "miss_result", [action["method"]]) if miss_expect is not None else (
+        {**call, "source": miss_result}, None, [],
+    )
     other = [item for item in hit if _typed(item) != typed_key]
     operations = {"move_first": [key, *other], "move_last": [*other, key], "preserve": hit}
     effect = answer["effect"]["operation"]
@@ -470,37 +500,103 @@ def _ordered(question, answer):
     if after == hit and effect != "preserve":
         raise ValueError("The supplied hit does not separate this positioning effect from preservation.")
     effect_points = [] if after is None else [(_expected(reader, after), "hit_effect", [action["method"]])]
+    relative = answer.get("relative_clause")
+    if relative and (after is None or len(other) < 2):
+        raise ValueError("Relative order needs two distinct controls besides the acted-on member.")
+    augmentation = anchor.get("augmentation") if anchor else None
+    setup = []
+    if augmentation:
+        producer_call = augmentation["call"]
+        setup = [(producer_call, "expanded_setup", [producer_call["method"]])]
     given = anchor["positive"] if anchor else question["given"]
     absent = anchor["negative"] if anchor else {**given, "steps": []}
     traces = {
         "present": _trace(given, [
+            *setup,
             (_expected(reader, hit), "membership", [reader["method"]]),
-            (_expected(call, returned), "hit_result", [action["method"]]),
+            hit_site,
             *effect_points,
         ]),
         "absent": _trace(absent, [
             (_expected(reader, miss), "membership", [reader["method"]]),
-            (_expected(call, None), "miss_result", [action["method"]]),
+            *([miss_site] if not prospective or answer.get("miss_call_authorized") else []),
+            *([(_expected(reader, miss), "miss_effect", [action["method"]])] if answer.get("miss_effect_clause") else []),
         ]),
         "control": _trace(given, [
+            *setup,
             (_expected(reader, hit), "read_control", [reader["method"]]),
             (_expected(reader, hit), "read_control", [reader["method"]]),
         ]),
     }
-    laws = {"membership": guard, "hit_result": hit_result, "miss_result": miss_result, "read_control": observer}
-    if anchor:
+    laws = {"membership": guard}
+    if hit_expect is not None:
+        laws["hit_result"] = hit_result
+    if miss_expect is not None and (not prospective or answer.get("miss_call_authorized")):
+        laws["miss_result"] = miss_result
+    laws["read_control"] = observer
+    if answer.get("miss_effect_clause"):
+        laws["miss_effect"] = _source(question, answer["miss_effect_clause"], scope)
+    if augmentation:
+        source = _source(question, augmentation["source"]["id"], {augmentation["call"]["method"]})
+        laws["expanded_setup"] = {**source, "worked_projection": augmentation["worked_projection"],
+                                  "inserted_role": augmentation["key"]}
+    if hit_expect is not None and anchor and anchor.get("producer"):
         producer = anchor["producer"]
         laws["hit_result"] = {**hit_result, "producer_premise": producer["source"],
                               "stored_value_from": receiver_history._call(producer["call"]),
                               "producing_formal": producer["formal"], "produced_value": producer["value"]}
+        if producer.get("corroborating_sources"):
+            laws["hit_result"]["producer_limits"] = producer["corroborating_sources"]
     if after is not None:
         laws["hit_effect"] = _source(question, answer["effect"]["clause"], scope)
-        origin = action["source"]
-        no_reader_call = {**_expected(call, returned), "source": origin}
-        traces["no_inserted_read"] = _trace(given, [(no_reader_call, "hit_result", [action["method"]]), *effect_points])
+        traces["no_inserted_read"] = _trace(given, [*setup, hit_site, *effect_points])
+    if relative:
+        laws["relative_order"] = _source(question, relative, scope)
+        traces["relative_controls"] = _trace(given, [
+            *setup,
+            (_expected(reader, hit), "membership", [reader["method"]]),
+            hit_site,
+            (_expected(reader, after), "relative_order", [action["method"]]),
+        ])
+        swapped = iter([other[1], other[0], *other[2:]])
+        operations["swap_other_members"] = [item if _typed(item) == typed_key else next(swapped) for item in after]
+    if (answer.get("lookup_clause") and "hit_result" in laws and "miss_result" in laws
+            and set(hit_expect) == {"return"} and hit_expect["return"] is not None and miss_expect == {"return": None}):
+        source = _source(question, answer["lookup_clause"], scope)
+        citations = [laws[law]["text"] for law in ("hit_result", "miss_result")]
+        for name, expected, before, initial, extra in (
+            ("lookup_present", hit_expect, hit, given, setup),
+            ("lookup_absent", miss_expect, miss, absent, []),
+        ):
+            laws[name] = {**source, "subsumed_by": citations}
+            traces[name] = _trace(initial, [
+                *extra,
+                (_expected(reader, before), "membership", [reader["method"]]),
+                ({**call, "expect": expected}, name, [action["method"]]),
+            ])
     alternatives = {name: _expected(reader, order) for name, order in operations.items()
                     if after is not None and order != after}
     return laws, traces, alternatives
+
+
+def _pending_channels(question, answer, laws):
+    """Keep an untested consequence distinct from a checked compound fragment."""
+    if not question.get("prospective_branch"):
+        return []
+    pending = []
+    for reference, law, matcher in (
+        ("hit_clause", "hit_result", r"\breturns?\s+.+?(?=\s+and\s+|[.;]|$)"),
+        ("miss_clause", "miss_result", r"\breturns?\s+.+?(?=\s+and\s+|[.;]|$)"),
+    ):
+        if law in laws or law == "miss_result" and not answer.get("miss_call_authorized"):
+            continue
+        source = next(row for row in question["clauses"] if row["id"] == answer[reference])
+        match = re.search(matcher, source["text"], re.IGNORECASE)
+        if match and any(row["id"] == source["id"] for row in laws.values()):
+            offset = source["span"][0]
+            pending.append({**source, "id": f"{source['id']}:{law}", "text": match[0],
+                            "span": [offset + match.start(), offset + match.end()]})
+    return pending
 
 
 def _plan(prose, signatures, semantics, question, answer, authority):
@@ -514,7 +610,11 @@ def _plan(prose, signatures, semantics, question, answer, authority):
     used = {source["id"] for source in laws.values()} | context.keys()
     gap = question.get("gap")
     same_line = [row for row in question["clauses"] if gap and row["line"] == gap["source"]["line"]]
-    open_clauses = [row for row in (same_line if gap else question["clauses"]) if row["id"] not in used]
+    sources = [row for row in question["clauses"] if row["id"] in question.get("source_sites", ())] if question.get(
+        "prospective_branch",
+    ) else question["clauses"]
+    open_clauses = [row for row in (same_line if gap else sources) if row["id"] not in used]
+    open_clauses.extend(_pending_channels(question, answer, laws))
     replaced_gap = gap and not open_clauses and answer["effect"]["operation"] != "open"
     exact_laws = {name: {"source": {**source, "kind": "reviewed_public_clause", "authority": authority}}
                   for name, source in laws.items()}
@@ -555,13 +655,34 @@ def _review(prose, signatures, question, plan):
                            "quoted action premise": authored[entry["action_clause"]]["text"],
                            "quoted observer premise": authored[entry["observer_clause"]]["text"]})
     else:
-        for law in plan["laws"].values():
+        for name, law in plan["laws"].items():
             source = law["source"]
             claim = {"quoted premise": source["text"]}
+            if question.get("prospective_branch"):
+                claim["public claim"] = {
+                    "membership": "The ordered read shows whether this exact argument is a member.",
+                    "hit_result": "The call returns this value for the present argument.",
+                    "miss_result": "The call returns this value for the absent argument.",
+                    "read_control": "Two consecutive reads preserve this public order.",
+                    "hit_effect": "The call changes the position of this exact member as shown.",
+                    "miss_effect": "The call for an absent member leaves the public order unchanged.",
+                    "expanded_setup": "The independently worked producer can add this fresh member after the "
+                                      "given setup, at the projected position shown.",
+                    "relative_order": "The acted-on member can move while the other distinct members keep their order.",
+                    "lookup_present": "The introduction names the same present-key return, with the same scope.",
+                    "lookup_absent": "The introduction leaves the missing-key case to the same return policy.",
+                }[name]
+            if "subsumed_by" in source:
+                claim["the two stated return cases"] = source["subsumed_by"]
+            if "worked_projection" in source:
+                claim.update({"worked insertion projection": call(source["worked_projection"]),
+                              "fresh inserted member": source["inserted_role"]})
             if "producer_premise" in source:
                 claim.update({"the stored value": source["produced_value"],
                               "comes from the argument to": call(source["stored_value_from"]),
                               "quoted producer premise": source["producer_premise"]["text"]})
+                if "producer_limits" in source:
+                    claim["other clauses about that producing call"] = [row["text"] for row in source["producer_limits"]]
             claims.append(claim)
 
     return {
@@ -601,14 +722,54 @@ def _attests(call, operation, prompt, form):
     return schema == state_proposal._object({"answer": form})
 
 
+def _scheduled(prose, signatures, semantics, question, invoke):
+    """Try distinct finite experiments after abstention, retaining each disposition."""
+    attempts, proposals, seen = [], [], set()
+
+    def ask(prompt, form):
+        response = invoke(CHOICE, prompt, form)
+        proposals.append(response)
+        return response["value"]
+
+    for offer in receiver_public_reading.offers(prose, question, ask):
+        proposed = _plan(prose, signatures, semantics, question, offer, "proposed")
+        if proposed is None:
+            continue
+        basis = semantic_contract._digest({
+            "scope": sorted(row["source"]["span"] for row in proposed["laws"].values()),
+            "histories": [[trace["construct"], [receiver_history._plain(step) for step in trace["steps"]]]
+                          for trace in proposed["traces"].values()],
+        })
+        if basis in seen:
+            continue
+        seen.add(basis)
+        sheet = _review(prose, signatures, question, proposed)
+        confirmer = invoke(REVIEW, sheet, state_proposal._REVIEW)
+        decision = confirmer["value"]["decision"]
+        attempts.append({"public_basis_sha256": basis, "review": confirmer["value"]})
+        authority = _authority(prose, proposals, confirmer, sheet)
+        if authority:
+            admitted = _plan(prose, signatures, semantics, question, offer, authority)
+            return {"code": "receiver_public_relation:ready", "plan": admitted, "attempts": attempts}
+        if decision != "abstain":
+            break
+    return {"code": "receiver_public_relation:review_open" if attempts else "receiver_public_relation:open",
+            "attempts": attempts}
+
+
 def _seat_one(prose, signatures, semantics, question, model_key, chat):
     calls = []
-    receipt = {"format": FORMAT, "question": question, "calls": calls}
+    receipt = {"format": question.get("format", FORMAT), "question": question, "calls": calls}
     try:
         if question["kind"] == "argument_guard":
             plan = _integer_plan(prose, signatures, semantics, question)
             return ({**receipt, "code": "receiver_public_relation:ready", "plan": plan} if plan else
                     {**receipt, "code": "receiver_public_relation:open"})
+        if receipt["format"] == CURRENT:
+            def invoke(operation, prompt, form):
+                return receiver_semantic_authoring._call(calls, model_key, operation, prompt, form, chat)
+
+            return {**receipt, **_scheduled(prose, signatures, semantics, question, invoke)}
 
         def ask(prompt, form):
             return receiver_semantic_authoring._call(calls, model_key, CHOICE, prompt, form, chat)["value"]
@@ -630,15 +791,31 @@ def _seat_one(prose, signatures, semantics, question, model_key, chat):
         return {**receipt, "code": "receiver_public_relation:unavailable", "detail": str(error)}
 
 
+def _reconstruct_scheduled(prose, signatures, semantics, question, receipt):
+    recorded = iter(receipt["calls"])
+
+    def invoke(operation, prompt, form):
+        call = next(recorded)
+        if not _attests(call, operation, prompt, form):
+            raise ValueError("Unattested public relation call.")
+        return call
+
+    rebuilt = _scheduled(prose, signatures, semantics, question, invoke)
+    fields = {key: receipt[key] for key in ("code", "plan", "attempts") if key in receipt}
+    return next(recorded, None) is None and _typed(rebuilt) == _typed(fields)
+
+
 def _reconstruct_one(prose, signatures, semantics, question, receipt):
     """Recompute the exact questions, answers, review and derived histories."""
     try:
-        if (receipt["format"] != FORMAT or receipt["code"] != "receiver_public_relation:ready"
+        if (receipt["format"] != question.get("format", FORMAT) or receipt["code"] != "receiver_public_relation:ready"
                 or _typed(question) != _typed(receipt["question"])):
             return None
         if question["kind"] == "argument_guard":
             plan = _integer_plan(prose, signatures, semantics, question)
             return plan if not receipt["calls"] and plan and _typed(plan) == _typed(receipt["plan"]) else None
+        if receipt["format"] == CURRENT:
+            return receipt["plan"] if _reconstruct_scheduled(prose, signatures, semantics, question, receipt) else None
         *proposals, confirmer = receipt["calls"]
         recorded = iter(proposals)
 
@@ -705,10 +882,11 @@ def _compose(readings, semantics, signatures):
                       or reading["question"].get("action"),
                       "code": "receiver_public_relation:competing" if ordinal in contradictory else reading["code"]}
                      for ordinal, reading in enumerate(readings, 1) if ordinal in contradictory or "plan" not in reading]
-    authority = {"format": FORMAT, "bindings": {name: row["authority"] for name, row in operators.items()}}
+    version = readings[0]["format"]
+    authority = {"format": version, "bindings": {name: row["authority"] for name, row in operators.items()}}
     plan.update(code="receiver_keyed:ready", authority=authority,
                 basis=semantic_contract._digest([authority, operators, remaining, open_readings]),
-                relation={"format": FORMAT, "public_experiment": True, "operators": operators,
+                relation={"format": version, "public_experiment": True, "operators": operators,
                           "open_clauses": remaining, "covered_gaps": gaps, "open_readings": open_readings})
     return plan if receiver_keyed.attach(plan, semantics, signatures)["code"] == "receiver_keyed:attached" else None
 
@@ -716,7 +894,7 @@ def _compose(readings, semantics, signatures):
 def seat(prose, signatures, semantics, questions, model_key, chat):
     readings = [_seat_one(prose, signatures, semantics, question, model_key, chat) for question in questions]
     plan = _compose(readings, semantics, signatures)
-    receipt = {"format": FORMAT, "readings": readings}
+    receipt = {"format": questions[0].get("format", FORMAT), "readings": readings}
     conflicts = [item["detail"] for item in readings if item["code"] == "receiver_public_relation:conflict"]
     if not plan and conflicts:
         return {**receipt, "code": "receiver_public_relation:conflict", "detail": conflicts}
@@ -727,13 +905,16 @@ def seat(prose, signatures, semantics, questions, model_key, chat):
 def reconstruct(prose, signatures, semantics, catalog, receipt):
     """Recompute every admitted operator independently and join its exact clauses."""
     try:
-        if receipt["format"] != FORMAT or receipt["code"] != "receiver_public_relation:ready":
+        if receipt["format"] not in {FORMAT, CURRENT} or receipt["code"] != "receiver_public_relation:ready":
             return None
-        questions = make(prose, signatures, semantics, catalog)
+        questions = make(prose, signatures, semantics, catalog, version=receipt["format"])
         readings = receipt["readings"]
         for question, reading in zip(questions, readings, strict=True):
-            if (_typed(question) != _typed(reading["question"])
+            if (reading["format"] != receipt["format"] or _typed(question) != _typed(reading["question"])
                     or "plan" in reading and _reconstruct_one(prose, signatures, semantics, question, reading) is None):
+                return None
+            if (reading["format"] == CURRENT and "attempts" in reading and "plan" not in reading
+                    and not _reconstruct_scheduled(prose, signatures, semantics, question, reading)):
                 return None
             if question["kind"] == "argument_guard" and "plan" not in reading and _typed(
                 _seat_one(prose, signatures, semantics, question, None, None),
@@ -741,7 +922,7 @@ def reconstruct(prose, signatures, semantics, catalog, receipt):
                 return None
         plan = _compose(readings, semantics, signatures)
         return plan if plan and _typed(plan) == _typed(receipt["plan"]) else None
-    except (KeyError, TypeError, ValueError):
+    except (KeyError, TypeError, ValueError, StopIteration):
         return None
 
 

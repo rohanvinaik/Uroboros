@@ -1413,7 +1413,8 @@ def _run(folder, result, model_key, chat, attempts, python, *, archival, wire_ve
             exact_norms = receiver_norms.catalog(prose, signatures) if norms and norms["excluded"] else norms
             keyed = receiver_keyed.prepare(prose, signatures) if not exact_norms or not exact_norms["excluded"] else None
             unresolved_opening = keyed is None or keyed["code"] != "receiver_keyed:ready"
-            question = (receiver_public_relation.make(prose, signatures, semantics, norms)
+            question = (receiver_public_relation.make(prose, signatures, semantics, norms,
+                                                      version=receiver_public_relation.CURRENT)
                         if unresolved_opening and wire_version == receiver_ast.PYTHON_VERSION else None)
             if frame.get("tests") and unresolved_opening and (question is not None or norms is not None):
                 observer, result["observer_sha256"] = _freeze_observer(folder)

@@ -511,6 +511,40 @@ and contradictory source controls, and a forged recording. Verify that a
 reached disagreement changes the actual repair request and that the
 candidate keeps other checked obligations. Preserve historical run replay.
 
+### Search uncovered branches on exact public prefixes, 2026-11-30
+
+A method being called in a worked example establishes only that call on
+that prefix. Bind potential branch sites from declared formals and exact
+source references. Assemble prospective calls from typed roles in public
+histories. A known before projection can establish membership or absence
+on a branch that has no worked action. Keep admissibility, immediate
+outcome, and a projected effect separate. The observer may test later
+effects after a call with no settled return value.
+
+Prefer controls from existing public anchors and bind any derived value
+to its independently reviewable producer. Relative order needs the
+acted-on member and two distinct unacted-on members. Prefer an authored
+projection of that size. Otherwise propose an expansion only by applying a
+separately worked producer of a fresh, typed member to the same public
+constructor and a source-linked position. Review that enlarged prefix and
+observe its order before the action. Use a separate receiver with the same
+prefix and no action as the control. A size or eviction restriction
+withholds speculative expansion. Leave the relative-order obligation open
+when no admissible witness distinguishes it.
+
+An independently reviewed introductory result description can share the same
+formal return commitment as present and absent source cases. Require the
+matching actor, value, scope and both outcomes. An introduction that adds
+another consequence retains its own standing.
+
+When a review abstains, record
+that experiment and try another separating experiment if the declared
+family contains one. Deduplicate complete public histories and their
+predicted outcomes on the source and frozen history basis. Dissent or
+exhaustion keeps its own standing. Each new experiment still needs its
+own confirmation. Preserve the earlier receipt version and reconstruct
+the exact sequence of proposed and reviewed experiments in replay.
+
 ### Recover an equivalent inline statement, 2026-11-30
 
 On the ordinary current v5 construction path, a checked statement-role
