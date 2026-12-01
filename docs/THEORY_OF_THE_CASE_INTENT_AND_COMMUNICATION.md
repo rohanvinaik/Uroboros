@@ -425,9 +425,11 @@ interface and initial candidate fixed. The change must distinguish the
 derived predictions, executable histories and permitted repair. Include an
 unsupported or unauthorized control and a failed-prerequisite control. Use
 the installed Python environment, the ordinary entry point and
-`scripts/ci_local.sh`. Grade a held-out variation independently and use the
-51 prior scenarios as a sanity check. Coverage beyond the finite language,
-available observations and runtime budget remains an open question.
+`scripts/ci_local.sh`. Grade a held-out variation independently. Check
+that independently scoped authorities compose, conditional evidence stays
+with its satisfied premises, and a change to source or observer withdraws
+inapplicable conclusions. The prior cohort is dated evidence. Coverage beyond
+the finite language, available observations and runtime budget remains open.
 
 ### Factor receiver state, effects, and outcomes, 2026-11-30
 
@@ -458,7 +460,8 @@ authority, source, compiled construction, observation and selected source.
 Exercise the installed ordinary build on independent scalar and keyed
 contracts that vary one branch, effect or outcome on the same calls. Include
 a refused source mapping, a partial guard, and a stale observation control.
-The exact-tree gate and the 51-case sanity check follow the blinded variation.
+The exact-tree gate follows the blinded variation. Establish each operator's
+applicability, its compiler-derived prediction and the actual successor action.
 Cost and coverage outside the declared finite observation bounds remain open.
 
 ### Narrow receiver readings with worked histories, 2026-11-30

@@ -35,6 +35,11 @@ def _mentions(text, method):
     return _words(method) <= _words(text)
 
 
+def context_phrase(text):
+    """Recognize a plain request to complete the supplied interface."""
+    return bool(re.fullmatch(r"\s*please (?:finish|implement) (?:the )?supplied \w+\.?\s*", text, re.IGNORECASE))
+
+
 def _call(call):
     arguments = [*(repr(value) for value in call["args"]),
                  *(f"{key}={value!r}" for key, value in call["kwargs"].items())]
@@ -123,7 +128,7 @@ def _support(question, chosen):
         candidates = []
         initial = bool(re.search(r"\b(?:initial|new|first)\b", text, re.IGNORECASE))
         mentioned = [name for name, reader in readers.items() if initial or _mentions(text, reader["call"]["method"])]
-        if re.fullmatch(r"\s*please (?:finish|implement) (?:the )?supplied \w+\.?\s*", text, re.IGNORECASE):
+        if context_phrase(text):
             support.append({"kind": "context", "clause": clause})
             continue
         if re.fullmatch(r"\s*i am keeping two \w+ for each \w+\.?\s*", text, re.IGNORECASE):
@@ -220,7 +225,7 @@ def _ordered(prose, question, ask):
     return next(_ordered_offers(prose, question, ask), None)
 
 
-def _ordered_offers(prose, question, ask):
+def _ordered_offers(prose, question, ask, *, staged=False):
     action = question["action"]
     reader = _select(prose, question, ask, "order_observer",
                      "Which public call reads the current keys in their required order without changing them?",
@@ -250,7 +255,7 @@ def _ordered_offers(prose, question, ask):
         effect = _select(prose, question, ask, "position_effect",
                          f"When {_call(action)} finds its key, what does the request say to do to that key's position?",
                          effect_options)
-    for name, anchor in question["anchors"].items():
+    for name, anchor in question.get("anchors", {}).items():
         if anchor["reader"] != reader:
             continue
         order, key = anchor["hit_read"]["expect"]["return"], anchor["key"]
@@ -259,6 +264,8 @@ def _ordered_offers(prose, question, ask):
         yield {"decision": "bind", "reader": reader, "observer_clause": observer_clause, "guard_clause": first,
                "hit_clause": first, "miss_clause": last, "anchor": name,
                "effect": {"operation": effect, "clause": first} if effect else {"operation": "open"}}
+    if staged:
+        yield None  # Hypothesized setup requires another source reading.
     orders = {}
     for key, order in question["order_hypotheses"].items():
         if ((effect == "move_first" and order[0] == question["key"])
@@ -370,11 +377,11 @@ def _branch_offers(prose, question, ask):
                "effect": {"operation": effect, **({"clause": positive["id"]} if chosen else {})}}
 
 
-def offers(prose, question, ask):
+def offers(prose, question, ask, *, staged=False):
     if question.get("prospective_branch"):
         yield from _branch_offers(prose, question, ask)
     elif question["kind"] == "ordered_membership":
-        yield from _ordered_offers(prose, question, ask)
+        yield from _ordered_offers(prose, question, ask, staged=staged)
     else:
         offer = binding(prose, question, ask)
         if offer is not None:
@@ -385,3 +392,128 @@ def binding(prose, question, ask):
     if question["kind"] == "prior_read_effect":
         return _reference(prose, question, ask)
     return _ordered(prose, question, ask)
+
+
+def review_sheet(signatures, question, plan):
+    """Ask about source roles and setup permission before evaluating their consequences."""
+    relation = plan["relation"]
+    chosen = relation["binding"]
+    action = question["action"]["method"]
+    scopes = {action}
+    setup = {}
+    if question["kind"] == "prior_read_effect":
+        readers = question["readers"]
+        source = readers[chosen["result_from"]]["call"]
+        scopes.add(source["method"])
+        roles = {"returns_prior_reading_from": _call(source), "effect": chosen["effect"]}
+        if "target" in chosen:
+            target = readers[chosen["target"]]["call"]
+            scopes.add(target["method"])
+            roles["affected_reading"] = _call(target)
+        for preserved in chosen.get("preserved", ()):
+            reader = readers[preserved["slot"]]["call"]
+            scopes.add(reader["method"])
+            roles.setdefault("preserves", []).append(_call(reader))
+        setup = {name: item for name, item in relation["setup"].items()}
+    else:
+        reader = chosen["reader"]
+        scopes.add(reader)
+        roles = {"argument": question["formal"], "order_observer": reader,
+                 "present_effect": chosen["effect"]["operation"]}
+        if chosen.get("relative_clause"):
+            roles["preserve_other_members_order"] = True
+        if chosen.get("miss_effect_clause"):
+            roles["preserve_on_absence"] = True
+        hit = plan["laws"].get("hit_result", {}).get("source", {})
+        if "producing_formal" in hit:
+            producer = hit["stored_value_from"]["method"]
+            scopes.add(producer)
+            roles["present_result_from"] = {"producer": producer, "formal": hit["producing_formal"]}
+        anchor = question.get("anchors", {}).get(chosen.get("anchor"), {})
+        if augmentation := anchor.get("augmentation"):
+            scopes.add(augmentation["call"]["method"])
+            setup["added_operation"] = {"call": _call(augmentation["call"]), "citation": augmentation["source"]["id"],
+                                        "insertion_position": augmentation["position"]}
+        if "before_hit" in chosen:
+            given = question["given"]
+            order = next((name for name, members in question["order_hypotheses"].items()
+                          if state_contract._json(members) == state_contract._json(chosen["before_hit"])), None)
+            setup["hypothesized_order"] = {"constructor": given["construct"], "calls": [_call(step) for step in given["steps"]],
+                                           "order_role": order, "fresh_receiver_starts_empty": not chosen["before_miss"]}
+            scopes.update(step["method"] for step in given["steps"])
+    citations = {name: entry["source"]["id"] for name, entry in plan["laws"].items()}
+    relevant = [row for row in question["clauses"] if row["id"] in citations.values() or row["method"] in scopes]
+    return {
+        "protocol": "receiver_public_source_review/1",
+        "instructions": (
+            "Review only the proposed source roles and any hypothesized setup against the quoted instructions. "
+            "Original worked outcomes are fixed; the compiler computes all predictions from them. "
+            "Confirm when the clauses authorize the roles and any stated setup assumption, dissent on a source "
+            "conflict, and abstain if a required role or permission is open. Cite the clause in your reason."
+        ),
+        "action": action, "declarations": [signatures[name] for name in sorted(scopes)],
+        "roles": roles, "citations": citations, "source": relevant,
+        **({"setup_assumptions": setup} if setup else {}),
+    }
+
+
+
+def review_bindings(question, plan, sheet):
+    """Require the independent reader to identify who does what at the cited source."""
+    proposed = plan["relation"]["binding"]
+    action = question["action"]["method"]
+    laws = {name: law["source"] for name, law in plan["laws"].items()}
+    selected = {}
+    details = {}
+
+    def identify(slot, actor, meaning, citation, options, description):
+        selected[slot] = {"actor": actor, "meaning": meaning, "citation": citation}
+        details[slot] = {"question": description, "meanings": options}
+
+    if question["kind"] == "prior_read_effect":
+        readers = question["readers"]
+        source = proposed["result_from"]
+        meanings = {_call(readers[name]["call"]): "returns the prior value of this read" for name in question["result_roles"]}
+        identify("return_source", action, _call(readers[source]["call"]), laws["return_prior"]["id"], meanings,
+                 "Which action returns a prior reading, which public read supplies it, and what instruction says so?")
+        if "target_effect" in laws:
+            target = _call(readers[proposed["target"]]["call"])
+            meanings = {f"{kind}: {target}": f"{kind} the reading at this observer" for kind in ("copy", "preserve")}
+            identify("effect", action, f"{proposed['effect']}: {target}", laws["target_effect"]["id"], meanings,
+                     "Which action copies to or preserves the named read, and what instruction says so?")
+        for index, row in enumerate(proposed.get("preserved", ()), 1):
+            target = _call(readers[row["slot"]]["call"])
+            identify(f"preservation_{index}", action, target, row["action_clause"], {target: "preserves this additional reading"},
+                     "Which action preserves the additional read, and what instruction says so?")
+    else:
+        effect = proposed["effect"]["operation"]
+        if "hit_effect" in laws:
+            identify("present_effect", action, effect, laws["hit_effect"]["id"],
+                     {"move_first": "move a present member first", "move_last": "move a present member last",
+                      "preserve": "leave a present member in position"},
+                     f"Which action has this effect on already-present membership during {action}, and what instruction says so?")
+        if "miss_effect" in laws:
+            identify("absent_effect", action, "preserve", laws["miss_effect"]["id"], {"preserve": "preserve public order"},
+                     f"Which action preserves order on an absence during {action}, and what instruction says so?")
+        if "hit_result" in laws:
+            identify("present_result", action, "read_member", laws["hit_result"]["id"], {"read_member": "return the present member's value"},
+                     "Which action returns the present member's stored value, and what instruction says so?")
+        if "miss_result" in laws:
+            identify("absent_result", action, "absent_result", laws["miss_result"]["id"], {"absent_result": "the absence return"},
+                     "Which action has the absent-member return, and what instruction says so?")
+        if "producer_premise" in laws.get("hit_result", {}):
+            hit = laws["hit_result"]
+            producer = hit["stored_value_from"]["method"]
+            formal = hit["producing_formal"]
+            identify("value_producer", producer, formal, hit["producer_premise"]["id"], {formal: "the stored value parameter"},
+                     "Which producing call receives the value in this parameter, and what instruction says so?")
+    methods = [name for declaration in sheet["declarations"] if (match := re.search(r"\bdef\s+(\w+)", declaration))
+               for name in (match[1],)]
+    citations = list(dict.fromkeys(row["id"] for row in sheet["source"]))
+    forms = {slot: state_proposal._object({"actor": {"enum": methods}, "meaning": {"enum": list(values["meanings"])},
+                                         "citation": {"enum": citations}}) for slot, values in details.items()}
+    return {**sheet, "identifications": details}, selected, {"anyOf": [
+        state_proposal._object({"decision": {"enum": ["confirm"]}, "reason": state_proposal._TEXT,
+                                "bindings": state_proposal._object(forms)}),
+        state_proposal._object({"decision": {"enum": ["abstain", "dissent"]}, "reason": state_proposal._TEXT}),
+    ]}

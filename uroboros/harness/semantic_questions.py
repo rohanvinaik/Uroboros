@@ -18,7 +18,7 @@ from __future__ import annotations
 from copy import deepcopy
 from itertools import combinations
 
-from ..semantics import relational_eval
+from ..semantics import relational_contract, relational_eval
 from . import semantic_epoch, state_contract
 from .receiver_specification import _cover
 from .semantic_contract import _attested, _digest, _in_domain, _wire
@@ -232,6 +232,28 @@ def _coverage(comparisons):
     }
 
 
+def finite_trial_order(trials):
+    """Rank compiled public trials by their known separation at one channel.
+
+    The caller supplies eligible trials in evidential preference order. Each
+    trial contains a target outcome and compiler-derived alternatives for
+    that same call prefix. A missing prediction has no comparison standing.
+    """
+    comparisons = []
+    for name, trial in trials.items():
+        target = trial["target"]
+        rivals = trial["rivals"]
+        separates = [
+            variant for variant, outcome in rivals.items()
+            if target is not None and outcome is not None
+            and not relational_contract.same_outcome(target, outcome)
+        ]
+        comparisons.append({"probe": name, "target": target, "rivals": rivals, "separates": separates})
+    _, coverage = _coverage(comparisons)
+    ordered = sorted(comparisons, key=lambda row: -len(row["separates"]))
+    return {"comparisons": comparisons, "coverage": coverage, "ordered": [row["probe"] for row in ordered]}
+
+
 def _selected(probe, comparison, basis):
     selected = deepcopy(probe)
     if _singleton(comparison["target"]):
@@ -271,8 +293,9 @@ def _public_points(epoch, seated, source, observer):
     return points
 
 
-def _observation(rows):
-    values = {_wire(row["outcome"]): row["outcome"] for row in rows if "outcome" in row}
+def _observation(rows, *, native=False):
+    identity = relational_contract._structural_key if native else _wire
+    values = {identity(row["outcome"]): row["outcome"] for row in rows if "outcome" in row}
     if len(values) > 1:
         return "ambiguous", None
     if values:
@@ -327,7 +350,23 @@ def _blocked_question(probe, block, source, observer, epoch, distinctions):
             "after": epoch["history"][-1]["digest"], "distinctions": distinctions}
 
 
-def _receiver_residual(seated, variants, probes, comparisons, points, source, observer):
+def _matched_normative_prefix(execution, keys, points, terminal):
+    """Find an executed terminal whose stated premises held on the same receiver."""
+    executions = None
+    for key, step in zip(keys[1:-1], execution["history"]["steps"][:execution["point"]], strict=True):
+        if "expect" not in step:
+            continue
+        matches = {
+            (row["transition"], row["row"].rpartition(":")[0]) for row in points.get(key, ())
+            if "outcome" in row and relational_contract.same_outcome(row["outcome"], step["expect"])
+        }
+        executions = matches if executions is None else executions & matches
+    if executions is None:
+        return terminal
+    return [row for row in terminal if (row["transition"], row["row"].rpartition(":")[0]) in executions]
+
+
+def _receiver_residual(seated, variants, probes, comparisons, points, source, observer, *, normative_prefix=False):
     roles = seated["validated"]["contract"]["roles"]
     standings = {v["id"]: {"supports": [], "exclusions": []} for v in variants}
     checked, blockers, grounds = [], [], {}
@@ -338,7 +377,12 @@ def _receiver_residual(seated, variants, probes, comparisons, points, source, ob
         pid, execution = probe["id"], probe["execution"]
         keys = execution_keys(execution["history"], execution["point"])
         rows = points.get(keys[-1], [])
-        standing, outcome = _observation(rows)
+        eligible = _matched_normative_prefix(execution, keys, points, rows) if normative_prefix else rows
+        role = roles[probe["output"]]
+        typed_outcome = role["sort"] == relational_contract.OUTCOME_SORT
+        standing, outcome = _observation(eligible, native=typed_outcome)
+        if rows and not eligible:
+            standing = "unmatched_normative_prefix"
         prefix_faults = [
             row for key in keys[1:-1] for row in points.get(key, [])
             if row["standing"] == "contradicted" and "outcome" in row
@@ -353,21 +397,24 @@ def _receiver_residual(seated, variants, probes, comparisons, points, source, ob
         if blocked:
             standing = "blocked_prerequisite"
         channel = state_contract.outcome_channel(execution["history"]["steps"][execution["point"]])
-        if standing == "observed" and channel not in outcome:
+        if standing == "observed" and not typed_outcome and channel not in outcome:
             standing = "unsupported_outcome_channel"
-        if standing == "observed" and not _in_domain(outcome[channel], roles[probe["output"]]):
-            standing = "outside_output_domain"
+        if standing == "observed":
+            value = outcome if typed_outcome else outcome[channel]
+            if not _in_domain(value, role):
+                standing = "outside_output_domain"
         if standing != "observed":
             blockers.append({**support, "reason": standing})
             continue
-        observed = _wire(outcome[channel])
-        match = {"probe": pid, "key": keys[-1], "outcome": outcome, "rows": rows,
+        outcome_key = relational_contract._structural_key if typed_outcome else _wire
+        observed = outcome_key(value)
+        match = {"probe": pid, "key": keys[-1], "outcome": outcome, "rows": eligible,
                  "prefix_faults": prefix_faults, "consistent": [], "refuted": [], "unknown": []}
         for identity, forecast in [(None, prediction["target"]), *prediction["rivals"].items()]:
             subject = runtime_target if identity is None else standings[identity]
             if forecast is None:
                 match["unknown"].append(identity)
-            elif any(_wire(value) == observed for value in forecast):
+            elif any(outcome_key(value) == observed for value in forecast):
                 match["consistent"].append(identity)
                 subject["supports"].append(pid)
             else:
@@ -397,12 +444,13 @@ def _receiver_residual(seated, variants, probes, comparisons, points, source, ob
 
 
 def _normative_steps(probe, expected):
+    from .receiver_semantic import expected_outcome
+
     execution = probe["execution"]
     point = execution["point"]
-    channel = state_contract.outcome_channel(execution["history"]["steps"][point])
     return [{"point": i, "expect": step["expect"]}
             for i, step in enumerate(execution["history"]["steps"][:point]) if "expect" in step
-            ] + [{"point": point, "expect": {channel: expected}}]
+            ] + [{"point": point, "expect": expected_outcome(execution["history"]["steps"][point], expected)}]
 
 
 def _already_checked(probe, prediction, grounds, points):
@@ -507,7 +555,8 @@ def plan(seated, family, epoch, limits=None, *, receiver=None):
         except (ValueError, TypeError, KeyError):
             return _invalid(result, "invalid_checked_history")
         residual, grounds = _receiver_residual(
-            seated, variants, compared, list(predictions.values()), points, source, observer
+            seated, variants, compared, list(predictions.values()), points, source, observer,
+            normative_prefix=receiver.get("normative_prefix", False),
         )
         result["behavioral_residual"] = residual
         if receiver.get("repair"):

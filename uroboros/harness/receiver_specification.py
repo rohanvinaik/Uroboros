@@ -383,19 +383,34 @@ def measure(
     )
     if observations is None:
         return result
+    stamp = observations.get("receiver_execution") if isinstance(observations, dict) else None
+    if stamp is not None:
+        from .interface_repair import _exact_execution
+
+        measured_source = stamp.get("source_sha256") if isinstance(stamp, dict) else None
+        claimed = measured_source if source_sha256 is None else source_sha256
+        scoped = isinstance(stamp, dict) and _exact_execution(
+            observations, claimed, histories, stamp.get("observer_sha256"),
+        )
+    else:
+        # Historical observation receipts had only caller-supplied identities.
+        claimed, scoped = source_sha256, True
     if (
-        isinstance(source_sha256, str)
-        and re.fullmatch(r"[0-9a-f]{64}", source_sha256)
+        scoped and isinstance(claimed, str)
+        and re.fullmatch(r"[0-9a-f]{64}", claimed)
         and isinstance(observations, dict)
-        and observations.get("source_sha256", source_sha256) == source_sha256
+        and observations.get("source_sha256", claimed) == claimed
         and observations.get("basis_sha256", basis) == basis
     ):
+        result["source_sha256"] = claimed
         try:
             statuses = _observations(observations, histories, witnesses)
         except (ValueError, TypeError, RecursionError, OverflowError):
             statuses = {}
     else:
         statuses = {}
+        if stamp is not None:
+            result["source_sha256"] = None
     for key, (status, actual) in statuses.items():
         witnesses[key].update(status=status, observed=actual)
     states, eligible = {}, []

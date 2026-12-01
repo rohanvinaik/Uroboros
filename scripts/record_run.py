@@ -317,7 +317,7 @@ def _iterations(raw, files, directories, case, *, legacy=False, semantic=None):
             semantic is not None
             and name not in excluded
             and path.name == "observations.json"
-            and re.fullmatch(r"coverage|ranked_repair_[0-9]+|program_trial_[0-9]+|semantic_observations_[0-9]+", folder.name)
+            and re.fullmatch(r"coverage|compiled_opening|ranked_repair_[0-9]+|program_trial_[0-9]+|semantic_observations_[0-9]+", folder.name)
             and producer(folder.parent)
         ):
             semantic_measurements[folder.parent].append(folder)
@@ -773,6 +773,18 @@ def _iterations(raw, files, directories, case, *, legacy=False, semantic=None):
             present(ev, "entry", folder / "entry.json", object_receipt=True)
         if not legacy and tag == "design":
             present(ev, "assembly", folder / "assembly.json", object_receipt=True)
+            dispute = folder / "source-dispute.json"
+            if dispute.as_posix() in files and dispute.as_posix() not in excluded:
+                value = _json(raw / dispute)
+                report = _json(raw / folder / "report.json")
+                if not isinstance(value, dict) or report.get("source_dispute") != value:
+                    raise ValueError(f"unbound project source adjudication: {dispute}")
+                present(ev, "source_dispute", dispute, object_receipt=True)
+                if isinstance(value.get("call"), dict):
+                    offset = len(_json(raw / folder / "calls.json"))
+                    local_call(event(folder, "design_call", offset), value["call"], dispute, "/call")
+                if report.get("design_memory") == "design-learning-memory.json":
+                    present(ev, "committed_design_memory", folder / "design-learning-memory.json", object_receipt=True)
             present(
                 ev, "placement_receipt", folder / "placement.json", object_receipt=True
             )

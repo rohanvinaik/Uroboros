@@ -69,6 +69,7 @@ def test_ordinary_build_reviews_the_missing_compound_case_then_checks_it(tmp_pat
     assert warrant["protected"] == ["history:0:0", "history:0:1"]
 
 
+@pytest.mark.usefixtures("archived_v6_receiver_wire")
 @pytest.mark.parametrize(("fault", "code"), [
     ("malformed_json", "call:failed"),
     ("duplicate_step_field", "invalid_reply"),
@@ -79,7 +80,7 @@ def test_ordinary_build_reviews_the_missing_compound_case_then_checks_it(tmp_pat
     ("foreign_citation", "call:schema_violation"),
     ("author_abstains", "author_abstained"),
 ])
-def test_ordinary_coverage_refusal_cannot_seat_or_request_review(tmp_path, fault, code):
+def test_archived_coverage_refusal_cannot_seat_or_request_review(tmp_path, fault, code):
     witnesses = _fresh_witnesses()
     answer = {"decision": "propose", "witnesses": witnesses}
     if fault == "legacy_wire":
@@ -111,13 +112,12 @@ def test_ordinary_coverage_refusal_cannot_seat_or_request_review(tmp_path, fault
     authored = json.loads((out / "receiver_semantic_authoring.json").read_text())
     checked = json.loads((out / "receiver_coverage_checked.json").read_text())
     assert authored["code"] == "receiver_semantic_authoring:" + code, authored
-    assert checked["residual"]["code"] == "interface:receiver_coverage_reading_open"
-    assert checked["residual"]["detail"]["reader"] == authored["code"]
+    assert checked["residual"]["code"] == authored["code"]
     assert checked["checked_scope"]["passed_ids"] == ["history:0:0", "history:0:1"]
     assert len(seen) == len(authored["calls"]) == 1
     assert "document" not in authored and "confirmer" not in authored["authority"]
-    assert result["outcome"] == "checked_histories" and not result["attempts"]
-    assert result["receiver_unmeasured"] == [checked["residual"]]
+    assert result["outcome"] == "refused" and not result["attempts"]
+    assert result["residuals"] == [checked["residual"]]
     assert not list(out.glob("semantic_question_*.json"))
 
 
@@ -131,7 +131,28 @@ def test_unsupported_read_preserves_checked_scope_without_authoring(tmp_path):
     checked = json.loads((tmp_path / "run" / "receiver_coverage_checked.json").read_text())
     assert checked["residual"]["code"] == "interface:receiver_coverage_open"
     assert checked["residual"] in result["receiver_unmeasured"]
-    assert checked["checked_scope"]["passed_ids"] == ["history:0:0", "history:0:1"]
+    assert checked["checked_scope"]["passed_ids"] == ["history:0:0", "history:0:1", "history:1:0"]
+    contract = json.loads((tmp_path / "run" / "receiver_contract.json").read_text())
+    authored = contract["semantics"]["histories"][1]["steps"][0]
+    assert authored["args"] == [1] and type(authored["args"][0]) is int
+    assert authored["source"]["source"]["kind"] == "exact_literal_branch"
+
+
+def test_ordinary_build_repairs_the_signed_branch_and_keeps_the_unmeasured_effect(tmp_path):
+    seen = []
+
+    def writer(_endpoint, payload, _timeout, _api):
+        assert not seen
+        seen.append(payload)
+        assert "Define only these methods: actuate." in payload["messages"][0]["content"]
+        return "def actuate(self, route, /):\n    return route is True\n", {"done_reason": "stop"}
+
+    result = _build(tmp_path, PARTITION, PROSE, writer, attempts=1)
+    assert result["outcome"] == "checked_histories", result["residuals"]
+    [attempt] = result["attempts"]
+    assert attempt["selected"] and "history:2:0" in attempt["gained"] and not attempt["lost"]
+    assert any(row["code"] == "interface:receiver_coverage_open" for row in result["receiver_unmeasured"])
+    assert not (tmp_path / "run" / "receiver_semantic_authoring.json").exists()
 
 
 def test_conflicting_source_guard_still_blocks_passing_literal_histories(tmp_path):

@@ -295,9 +295,10 @@ return -1
             body = body.replace("        return distance", "        self._uroboros_edges.clear()\n        return distance")
         return "def distance(self, start, end):\n" + textwrap.indent(body, "    "), {"done_reason": "stop"}
 
+    raw = tmp_path / "raw"
     result = build.build(
         {"path": "routes.py", "prose": prose, "interface": {**_frame(starter), "tests": independent}},
-        tmp_path / "run", "qwen3.5-4b", chat=write, interface_attempts=1,
+        raw / "run", "qwen3.5-4b", chat=write, interface_attempts=1,
     )
     opening = result["compiled_opening"]
     assert opening["selected"] and not opening["transition"]["lost"]
@@ -306,9 +307,12 @@ return -1
     if case == "destructive":
         assert result["outcome"] == "refused" and "selected" not in result
         attempt, = result["attempts"]
-        assert not attempt["selected"] and attempt["gained"] and attempt["lost"]
-        measured = json.loads((tmp_path / "run/attempt_01/candidate/observations.json").read_text())
+        assert not attempt["selected"] and attempt["gained"]
+        assert not attempt["receiver_progress"]["completed_prefix_losses"]
+        measured = json.loads((raw / "run/attempt_01/candidate/observations.json").read_text())
         rows = measured["rows"]
+        unmet = attempt["compiled_controls_unmet"]
+        assert unmet and {row["step"]["method"] for row in rows if row["id"] in unmet} == {"can_get", "cluster"}
         assert any(
             one.get("step", {}).get("method") == two.get("step", {}).get("method") == "distance"
             and one["status"] == "passed" and two["status"] == "contradicted"
@@ -316,6 +320,20 @@ return -1
             and four["step"]["method"] == "cluster" and four["status"] == "contradicted"
             for one, two, three, four in zip(rows, rows[1:], rows[2:], rows[3:])
         )
+        (raw / "brief.txt").write_text(prose)
+        case = tmp_path / "case.json"
+        case.write_text(json.dumps({
+            "run_id": "compiled-controls", "project_id": "Uroboros", "family_id": "receiver",
+            "split": "development", "mode": "replay", "entrypoint": "build", "execution_roots": ["run"],
+            "inputs": ["brief.txt"], "provenance": "run/brief.json",
+        }))
+        bundle = tmp_path / "bundle"
+        record = record_run.pack(raw, case, bundle)
+        assert record_run.verify(bundle) == record
+        path = raw / "run/attempt_01/decision.json"
+        path.write_text(json.dumps({**attempt, "compiled_controls_unmet": []}))
+        with pytest.raises(ValueError, match="compiler-enrolled control"):
+            record_run.pack(raw, case, tmp_path / "altered-bundle")
         return
     assert result["outcome"] == "checked_histories", result["residuals"]
     if partial:

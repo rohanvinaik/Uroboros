@@ -54,6 +54,36 @@ def _call(method, *args, expected=...):
     return step
 
 
+def test_typed_event_contrast_preserves_the_return_and_exception_channels():
+    signatures = {"set": "def set(self, mode: int) -> None:", "read": "def read(self) -> object:"}
+    prose = """First example:
+| Call | Expected |
+|---|---|
+| set(1) | returns None |
+| read() | returns "ValueError" |
+
+Second example:
+| Call | Expected |
+|---|---|
+| set(2) | returns None |
+| read() | raises ValueError |
+"""
+    semantics = state_contract.derive(prose, signatures)
+    receipt = coverage.prepare(prose, signatures, semantics, typed_outcomes=True)
+    frame = receipt["prepared"]
+    plan = semantic_questions.plan(frame["seated"], frame["family"], None)
+    readings = [row for row in plan["comparisons"] if row["separates"]]
+    assert {json.dumps(row["target"]) for row in readings} == {
+        json.dumps([{"return": "ValueError"}]), json.dumps([{"raises": "ValueError"}]),
+    }
+    lowered = receiver_semantic.history(plan)
+    assert lowered["prefix"]["steps"][-1]["expect"] == plan["selected"]["expected"]
+    from uroboros.semantics.relational_contract import same_outcome
+
+    assert same_outcome({"return": {"a": [True, 1], "b": None}}, {"return": {"b": None, "a": [True, 1]}})
+    assert not same_outcome({"return": {"a": [True, 1]}}, {"return": {"a": [1, True]}})
+
+
 @pytest.mark.parametrize(("act", "read", "role"), [
     ("actuate", "count", "route"), ("transmit", "pending", "kind"),
 ])
@@ -464,7 +494,8 @@ def test_context_cannot_fabricate_a_case_or_ignore_a_structured_literal():
     assert result["code"] == "receiver_semantic_authoring:history_conflict" and len(prompts) == 1
 
 
-def test_ordinary_build_checks_both_reviewed_outcomes_without_an_opt_in_flag(tmp_path, monkeypatch):
+@pytest.mark.usefixtures("archived_v6_receiver_wire")
+def test_archived_build_checks_both_reviewed_outcomes(tmp_path, monkeypatch):
     if detective.sandbox_state() != "sandboxed":
         pytest.skip("requires the candidate sandbox")
     brief = tmp_path / "brief.txt"

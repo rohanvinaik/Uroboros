@@ -47,6 +47,7 @@ import re
 from copy import deepcopy
 from itertools import pairwise
 
+from ..semantics import relational_contract
 from . import receiver_semantic, semantic_contract, state_contract
 
 _NS = "receiver_coverage:"
@@ -129,6 +130,30 @@ def _source_rows(prose, signatures):
 
 def _literal(text):
     return ast.literal_eval(text.strip().strip("`"))
+
+
+def signed_branches(prose, signatures):
+    """Read exact argument predicates with one complete literal outcome."""
+    methods = {name: state_contract._signature(name, header) for name, header in signatures.items()}
+    for method, text, source in _source_rows(prose, signatures):
+        guard = _GUARD.fullmatch(text)
+        if method is None or method.startswith("_") or not guard or not _formal(methods, method, guard["role"]):
+            continue
+        consequence = guard["law"]
+        result = re.fullmatch(r"returns? (.+)\.", consequence, re.IGNORECASE)
+        exception = re.fullmatch(r"raises? `?([^\W\d]\w*)`?\.", consequence, re.IGNORECASE)
+        try:
+            argument = _literal(guard["value"])
+            if result:
+                expected = {"return": _literal(result[1])}
+                state_contract._value(expected["return"])
+            elif exception:
+                expected = {"raises": exception[1]}
+            else:
+                continue
+        except (SyntaxError, ValueError, state_contract._Refused):
+            continue
+        yield method, guard["role"], argument, expected, source
 
 
 def _formal(methods, method, role):
@@ -560,27 +585,35 @@ def _eq(name, value):
     return {"op": "eq", "args": [{"ref": name}, {"literal": value}]}
 
 
-def _frame(points, histories, signatures, basis):
-    """Compile exact scalar points, with event-reference contrasts only where witnessed.
+def _frame(points, histories, signatures, basis, *, typed_outcomes=False):
+    """Compile exact public points, with event-reference contrasts only where witnessed.
 
     The guard names an exact prefix. The alternative changes one consequent to
     the value of the same public call on a different specified prefix with the
     same constructor and scalar sort. This tests that event identity matters;
     it is not a hypothesis about private fields or a domain-wide operator.
     """
+    def observed(item):
+        if typed_outcomes:
+            return relational_contract.OUTCOME_SORT, item["expect"]
+        value = next(iter(item["expect"].values()))
+        return _SCALAR_SORTS[type(value)], value
+
+    def same(left, right):
+        return relational_contract.same_outcome(left, right) if typed_outcomes else left == right
+
     roles = {"event": {"sort": "public_prefix", "domain": [p["prefix"] for p in points]}}
     for item in points:
-        value = next(iter(item["expect"].values()))
-        sort = _SCALAR_SORTS[type(value)]
+        sort, value = observed(item)
         role = roles.setdefault("result_" + sort, {"sort": sort, "domain": []})
-        if value not in role["domain"]:  # homogeneous sort, no floats
+        if not any(same(value, member) for member in role["domain"]):
             role["domain"].append(value)
     obligations, probes, sites, groups = [], [], [], {}
     for item in points:
         anchor = item["witnesses"][0]
         history, index = histories[anchor["history"]], anchor["step"]
-        value = next(iter(item["expect"].values()))
-        output = "result_" + _SCALAR_SORTS[type(value)]
+        sort, value = observed(item)
+        output = "result_" + sort
         scope = item["prefix"]
         name = "outcome:" + scope
         obligations.append({"id": name,
@@ -594,7 +627,7 @@ def _frame(points, histories, signatures, basis):
         groups.setdefault(call, []).append((name, output, value))
     for group in groups.values():
         for name, output, value in group:
-            rival = next((entry for entry in group if entry[2] != value), None)
+            rival = next((entry for entry in group if not same(entry[2], value)), None)
             if rival is not None:
                 sites.append({"id": "other_event:" + name, "operator": "replace_relation", "owner": "obligation",
                               "name": name, "path": ["args", 1], "alternatives": [_eq(output, rival[2])]})
@@ -625,7 +658,7 @@ class _Bound(ValueError):
     pass
 
 
-def prepare(prose, signatures, semantics, *, derived=None, repeated_guards=True):
+def prepare(prose, signatures, semantics, *, derived=None, repeated_guards=True, typed_outcomes=False):
     """Return a detached finite coverage receipt. Never take implementation/test results."""
     out = {"code": OPEN, "scope": "finite_public_receiver_specifications", "obligations": [],
            "limits": [_limit("unrepresented_behavior", standing="open") ]}
@@ -682,7 +715,7 @@ def prepare(prose, signatures, semantics, *, derived=None, repeated_guards=True)
         scalar = []
         for point in points:
             channel, value = next(iter(point["expect"].items()))
-            if channel in {"return", "projected"} and type(value) in _SCALAR_SORTS:
+            if typed_outcomes or channel in {"return", "projected"} and type(value) in _SCALAR_SORTS:
                 scalar.append(point)
             else:
                 point["language_gap"] = "non_scalar_or_exception_terminal"
@@ -732,7 +765,7 @@ def prepare(prose, signatures, semantics, *, derived=None, repeated_guards=True)
             }
             return deepcopy(out)
         if scalar:
-            prepared = _frame(scalar, histories, signatures, basis)
+            prepared = _frame(scalar, histories, signatures, basis, typed_outcomes=typed_outcomes)
             if prepared["code"] == receiver_semantic.READY:
                 out.update(code=READY, prepared=prepared)
             else:

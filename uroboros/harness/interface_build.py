@@ -6,6 +6,8 @@ and supplied tests. It carries neither mutation standing nor Git placement.
 Current ordinary receiver builds seat bounded keyed relations or independently
 reviewed relational openings before observing the first writer source. Their
 checks and scoped successors use the same frozen public-history observer.
+An unimplemented shell with no checked foothold opens ordinary suite
+construction before it can license repair of a particular implementation.
 Routing plans may be absent; production requests use canonical AST construction
 plans with Python suite proposals or structured exact-site replies.
 run_archived and run_archived_ast reproduce historical text and v2–v5 traces
@@ -53,6 +55,7 @@ from . import (
     receiver_program_python,
     receiver_progress,
     receiver_public_relation,
+    receiver_public_trial,
     receiver_python,
     receiver_reasoning,
     receiver_repair_move,
@@ -721,7 +724,7 @@ def _failure(result, code, detail=None):
     result["residuals"].append({"code": code, "detail": detail})
 
 
-def _repair_action(entry, ready, pending=False):
+def _repair_action(entry, ready, pending=False, *, completed_policy=False):
     if ready:
         return "check_open_coverage" if pending else "deliver"
     if entry["code"] == "interface:test_inventory_changed":
@@ -732,7 +735,17 @@ def _repair_action(entry, ready, pending=False):
     evidence = entry if transition is None else transition
     if evidence.get("code") == "interface:probe_basis_changed":
         return "inspect_measurement"
-    if evidence["lost"]:
+    progress = entry.get("receiver_progress") if completed_policy else None
+    if progress is None:
+        losses = evidence["lost"]
+    elif progress["policy"] == receiver_progress.CURRENT:
+        losses = receiver_progress.checked_loss(progress)
+        if not losses and any(progress.get("unavailable", {}).values()):
+            return "inspect_missing_observation"
+    else:
+        losses = (progress.get("completed_prefix_losses") or progress.get("runnable_boundary_losses")
+                  or progress.get("standalone_test_losses"))
+    if losses:
         return "restore_prior_behavior"
     if transition is not None and (
         transition["code"] == "interface:probe_unobserved"
@@ -1228,16 +1241,19 @@ def supplied_test_contract(semantics, signatures):
             "basis": state_contract._digest(state_contract._json([semantics, signatures, "supplied_unittest"])), **evidence}
 
 
-def _ordinary_coverage(prose, signatures, semantics, inquiry, model_key, chat, *, repeated_guards=True, finite=False):
+def _ordinary_coverage(prose, signatures, semantics, inquiry, model_key, chat, *,
+                       repeated_guards=True, finite=False, completed_policy=False):
     """Seat a bounded reading without handing the reviewer implementation evidence."""
     from . import receiver_coverage, receiver_semantic_authoring
 
     coverage = receiver_coverage.prepare(prose, signatures, semantics, derived=inquiry,
-                                         repeated_guards=repeated_guards)
+                                         repeated_guards=repeated_guards, typed_outcomes=completed_policy)
     prepared = coverage.get("prepared")
     review = coverage.get("review_needed")
     authored = block = None
-    if review is not None:
+    if review is not None and completed_policy:
+        block = {"code": "interface:receiver_coverage_open", "detail": review["obligations"]}
+    elif review is not None:
         authored = receiver_semantic_authoring.seat(prose, signatures, model_key, chat=chat, coverage=coverage)
         if authored["code"] == "receiver_semantic_authoring:ready":
             if (authored.get("authority", {}).get("independence") == "known"
@@ -1290,7 +1306,7 @@ def _reviewed_checks(authored, session, semantics, passed):
 
 
 def run(folder, result, model_key, chat, attempts, python):
-    return _run(folder, result, model_key, chat, attempts, python, archival=False)
+    return _run(folder, result, model_key, chat, attempts, python, archival=False, completed_policy=True)
 
 
 def run_archived(folder, result, model_key, chat, attempts, python, *, current_policy=False):
@@ -1311,23 +1327,32 @@ def run_archived_ast(folder, result, model_key, chat, attempts, python, *,
                 wire_version=wire_version, current_policy=current_policy)
 
 
-def _compare_progress(before, histories, observer, candidate, transition):
-    return receiver_progress.compare(before, candidate, transition, histories, observer)
+def _compare_progress(before, histories, observer, candidate, transition, *, policy):
+    return receiver_progress.compare(before, candidate, transition, histories, observer, policy=policy)
 
 
-def _compiled_checks_pass(measured, histories, opening):
-    """Require every settled generated point separately from open public cells."""
+def _compiled_controls(measured, histories, opening):
+    """Find unsettled compiler-enrolled controls independently of open public cells."""
     checks = opening["checks"]
     first = len(histories) - len(checks)
     open_cells = opening["open_cells"]
     required = {
-        f"history:{index}:{point}"
-        for index, check in enumerate(checks, first)
-        for point, step in enumerate(check["history"]["steps"])
+        f"history:{index}:{point}": (point, step)
+        for index in range(first, len(histories))
+        for point, step in enumerate(histories[index]["steps"])
         if step["method"] not in open_cells
     }
-    observed = {row["id"] for row in measured.get("rows", ()) if row["status"] == "passed"}
-    return bool(required) and required <= observed
+    rows = interface_transition._index(measured) or {}
+    observed = {
+        key for key, (point, step) in required.items()
+        if receiver_public_trial.row_matches(rows.get(key), step, point) and rows[key]["status"] == "passed"
+    }
+    return required.keys(), required.keys() - observed
+
+
+def _compiled_checks_pass(measured, histories, opening):
+    required, missing = _compiled_controls(measured, histories, opening)
+    return bool(required) and not missing
 
 
 def _reviewed_opening(prose, signatures, model_key, chat, semantics):
@@ -1345,7 +1370,7 @@ def _reviewed_opening(prose, signatures, model_key, chat, semantics):
 
 
 def _run(folder, result, model_key, chat, attempts, python, *, archival, wire_version=receiver_ast.CURRENT_VERSION,
-         current_policy=True):
+         current_policy=True, completed_policy=False):
     from .build import _write
 
     public_feedback = partial(_feedback, run_root=folder.resolve() if not archival and wire_version >= receiver_ast.PYTHON_VERSION else None)
@@ -1387,6 +1412,7 @@ def _run(folder, result, model_key, chat, attempts, python, *, archival, wire_ve
     ordinary_opening = enabled and opening is None and not (frame.keys() & {
         "semantic", "derive_receiver_semantics", "state_bindings", "derive_state_bindings"
     })
+    empty_shell = completed_policy and receiver_construction.empty_shell(frame)
     finite_admission = ordinary_opening and wire_version == receiver_ast.CURRENT_VERSION
     if finite_admission:
         result["receiver_admission_policy"] = ORDINARY_FINITE
@@ -1482,8 +1508,8 @@ def _run(folder, result, model_key, chat, attempts, python, *, archival, wire_ve
             exact_norms = receiver_norms.catalog(prose, signatures) if norms and norms["excluded"] else norms
             keyed = receiver_keyed.prepare(prose, signatures) if not exact_norms or not exact_norms["excluded"] else None
             unresolved_opening = keyed is None or keyed["code"] != "receiver_keyed:ready"
-            question = (receiver_public_relation.make(prose, signatures, semantics, norms,
-                                                      version=receiver_public_relation.CURRENT)
+            relation_format = receiver_public_relation.CURRENT if completed_policy else receiver_public_relation.RANKED
+            question = (receiver_public_relation.make(prose, signatures, semantics, norms, version=relation_format)
                         if unresolved_opening and wire_version >= receiver_ast.PYTHON_VERSION else None)
             if frame.get("tests") and unresolved_opening and (question is not None or norms is not None or test_intake is not None):
                 observer, result["observer_sha256"] = _freeze_observer(folder)
@@ -1497,7 +1523,13 @@ def _run(folder, result, model_key, chat, attempts, python, *, archival, wire_ve
                 _write(folder, "receiver_public_relation", public_reading, result)
                 if public_reading["code"] == "receiver_public_relation:ready":
                     keyed = public_reading["plan"]
+                    if conflicts := keyed["relation"].get("conflicts"):
+                        result["receiver_source_conflicts"] = conflicts
+                elif (public_reading["format"] in receiver_public_relation.RANKED_FORMATS
+                      and public_reading["code"] == "receiver_public_relation:conflict"):
+                    result["receiver_source_conflicts"] = public_reading["detail"]
             if (norms is not None and (test_intake is None or given["code"] == "state_contract:ready") and unresolved_opening
+                    and "receiver_source_conflicts" not in result
                     and (keyed is None or keyed["code"] != "receiver_keyed:ready")):
                 receipt = receiver_roles.seat(prose, signatures, norms, semantics, model_key, chat=chat,
                                               scoped_only=finite_admission and semantics["outcome"] == "ready")
@@ -1614,9 +1646,11 @@ def _run(folder, result, model_key, chat, attempts, python, *, archival, wire_ve
         prepared = opening["seat"]
         semantic = receiver_semantic.Session(prepared["seated"], prepared["family"])
         _write(folder, "receiver_semantic", prepared, result)
-    elif semantic is None and seated is None and keyed_links is None:
+    elif (semantic is None and seated is None and (keyed_links is None or completed_policy)
+          and "receiver_source_conflicts" not in result):
         admitted, prepared, coverage_review, coverage_block = _ordinary_coverage(
-            prose, signatures, semantics, inquiry, model_key, chat, repeated_guards=current_policy, finite=finite_admission,
+            prose, signatures, semantics, inquiry, model_key, chat, repeated_guards=current_policy,
+            finite=finite_admission, completed_policy=completed_policy,
         )
         _write(folder, "receiver_coverage", admitted, result)
         result["receiver_coverage_status"] = {
@@ -1660,16 +1694,26 @@ def _run(folder, result, model_key, chat, attempts, python, *, archival, wire_ve
         opening_view = receiver_semantic.opening_view(semantic.seated, reviewed_opening)
         if reviewed_opening["unresolved"]:
             opening_block = {"code": "interface:semantic_intent_open", "detail": reviewed_opening["unresolved"]}
+    public_trial_plan = (keyed if reviewed_opening is None and keyed_links is not None and public_reading is not None
+                         and public_reading["format"] == receiver_public_relation.CURRENT
+                         and public_reading.get("plan") is keyed else None)
     coverage_checked = False
     result.update(stage="interface_check", standing="finite_receiver_histories", attempts=[])
     if not archival:
         result["receiver_reasoning_policy"] = receiver_reasoning.POLICY
     if observer is None:
         observer, result["observer_sha256"] = _freeze_observer(folder)
-    evidence_policy = current_policy and (admitted is not None or keyed_links is not None or reviewed_opening is not None)
+    evidence_policy = current_policy and (
+        admitted is not None or keyed_links is not None or reviewed_opening is not None or completed_policy and semantic is not None
+    )
+    if completed_policy:
+        result["receiver_prefix_policy"] = receiver_semantic.PREFIX_POLICY
+    if completed_policy and semantic is not None:
+        semantic.normative_prefix = True
+    progress_policy = receiver_progress.CURRENT if completed_policy else receiver_progress.POLICY
     if evidence_policy:
         result["receiver_progress_policy"] = {
-            "id": receiver_progress.POLICY, "interpreter": str(python or sys.executable), "legacy_basis": archival,
+            "id": progress_policy, "interpreter": str(python or sys.executable), "legacy_basis": archival,
         }
 
     def project(measured, source, active_histories):
@@ -1679,9 +1723,39 @@ def _run(folder, result, model_key, chat, attempts, python, *, archival, wire_ve
 
     def checked_disposition(measured, source, active_histories):
         passed_ids, checked = _disposition(measured)
-        if checked and evidence_policy:
-            checked = receiver_progress.ready(project(measured, source, active_histories), active_histories)
+        if evidence_policy and (checked or completed_policy):
+            projection = project(measured, source, active_histories)
+            checked = checked and receiver_progress.ready(projection, active_histories)
+            if completed_policy:
+                passed_ids = projection["completed"] | projection["tests"] if projection is not None else set()
         return passed_ids, checked
+
+    def record_opening_checked(measured, source):
+        if opening_links is None:
+            return None
+        assert opening_view is not None
+        projection = project(measured, source, histories)
+        if projection is None:
+            return {"code": "interface:semantic_opening_execution_unavailable", "detail": None}
+        _write(folder, "receiver_opening_checked", {
+            "authority": opening_view["basis"], "source_sha256": source, "behavior_basis": frozen,
+            "obligations": sorted(opening_links.keys() & projection["completed_steps"]),
+            "protected": sorted(projection["completed"] | projection["tests"]),
+            "observer_sha256": result["observer_sha256"],
+        }, result)
+        if public_reading is None or public_reading.get("plan") is not keyed:
+            return None
+        public_checks = receiver_public_relation.checks(keyed, opening_links, projection["completed"])
+        public_checks.update(source_sha256=source, behavior_basis=frozen)
+        if public_trial_plan is not None:
+            public_checks["checked_trials"] = receiver_public_trial.checked(
+                public_trial_plan, opening_links, measured, histories, projection,
+            )
+        public_checks["residual"] = receiver_public_relation.residual(
+            prose, signatures, semantics, inquiry, public_checks, keyed, histories, projection["completed"],
+        )
+        _write(folder, "receiver_public_relation_checked", public_checks, result)
+        return public_checks["residual"]
 
     learning = interface_transition.Learning()
     result["transition_learning"] = learning.receipts
@@ -1694,8 +1768,8 @@ def _run(folder, result, model_key, chat, attempts, python, *, archival, wire_ve
         python=python,
         observer_hashes=result["observer_sha256"],
         binding_basis=binding_basis,
-        semantic_basis=(semantic.seated["basis"] if semantic is not None else
-                        keyed["basis"] if keyed_links is not None and keyed is not None else None),
+        semantic_basis=(keyed["basis"] if keyed_links is not None and keyed is not None else
+                        semantic.seated["basis"] if semantic is not None else None),
         legacy=archival,
     )
     frozen = behavior_basis(histories)
@@ -1730,6 +1804,14 @@ def _run(folder, result, model_key, chat, attempts, python, *, archival, wire_ve
             )
             _write(folder, "semantic_question_01", seeded_question, result)
     passed, ready = checked_disposition(baseline, _hash(start), histories)
+    if conflicts := result.get("receiver_source_conflicts"):
+        recorded_opening = record_opening_checked(baseline, _hash(start))
+        if recorded_opening is not None and recorded_opening["code"] == "receiver_public_relation:conflict":
+            result["receiver_partial_source"] = {
+                "path": str((baseline_path / spec["path"]).resolve()), "source_sha256": _hash(start),
+                "observations_passed": len(passed),
+            }
+        return _failure(result, "receiver_public_relation:conflict", conflicts)
     if baseline["code"] != "interface:observed":
         return _failure(result, baseline["code"], baseline.get("detail"))
     inventory = set(baseline["test_inventory"])
@@ -1755,7 +1837,7 @@ def _run(folder, result, model_key, chat, attempts, python, *, archival, wire_ve
             baseline, measured, baseline=_hash(start), candidate=candidate, basis=frozen,
             candidate_basis=frozen, scope=patch["methods"],
         )
-        checked_passes, checked_ready = _disposition(measured)
+        checked_passes, checked_ready = checked_disposition(measured, candidate, histories)
         opening_epoch = replace(semantic)
         candidate_decision = opening_epoch.checked(measured, semantics, candidate, semantic_observer, frozen)
         shared = (candidate_decision["epoch"] or {}).get("incumbent")
@@ -1789,6 +1871,7 @@ def _run(folder, result, model_key, chat, attempts, python, *, archival, wire_ve
     stalled = None
     tried_methods = set()
     tried_scopes = set()
+    tried_public = set()
     tried_bindings = set()
     tried_operations = set()
     issued_reasoning = set()
@@ -1891,7 +1974,7 @@ def _run(folder, result, model_key, chat, attempts, python, *, archival, wire_ve
         prior_source = start
         start, current_measurement, selected, semantic, semantic_decision = next_state
         digest = _hash(start)
-        passed, ready = _disposition(current_measurement)
+        passed, ready = checked_disposition(current_measurement, digest, histories)
         ready = ready and receiver_progress.ready(
             receiver_progress.project(current_measurement, digest, histories, result["observer_sha256"]), histories,
         )
@@ -1930,7 +2013,9 @@ def _run(folder, result, model_key, chat, attempts, python, *, archival, wire_ve
                     current_measurement, measured, baseline=_hash(start), candidate=candidate,
                     basis=frozen, candidate_basis=frozen, scope=patch["methods"],
                 )
-                progress = receiver_progress.compare(current_measurement, measured, transition, histories, result["observer_sha256"])
+                progress = receiver_progress.compare(
+                    current_measurement, measured, transition, histories, result["observer_sha256"], policy=progress_policy,
+                )
                 keep = bool(keyed_links.keys() & set(progress.get("completed_prefix_gains", ()))) and (
                     progress["preserved"] and _keeps_obligations(measured, inventory, passed))
                 decision = {"action": "observe_compiled_receiver_program", "warrant": warrant, "selected": keep,
@@ -2141,13 +2226,16 @@ def _run(folder, result, model_key, chat, attempts, python, *, archival, wire_ve
                     + json.dumps(public_feedback(current_measurement, histories, basis=whole, source_sha256=digest),
                                  ensure_ascii=False)
                 )
-        if (not transport_pending and construction is None and opening_links is not None
+        shell_opening = empty_shell and not candidate_observed and selected.parent.name == "baseline" and not passed
+        if (not transport_pending and construction is None and opening_links is not None and not shell_opening
                 and opening_view is not None and (
-                    candidate_observed or stalled or reviewed_opening is not None or norms is not None and passed
+                    completed_policy or candidate_observed or stalled or reviewed_opening is not None
+                    or norms is not None and passed
                 )):
             warrant = receiver_progress.reached(
                 opening_links, current_measurement, digest, histories, result["observer_sha256"], frozen,
                 opening_view["basis"], observer_basis=semantic_observer, tried=tried_scopes,
+                public_plan=public_trial_plan, tried_public=tried_public,
             )
             if warrant and set(warrant["scope"]) <= signatures.keys():
                 construction = route(receiver_repair_move.prepare_scope(
@@ -2183,7 +2271,7 @@ def _run(folder, result, model_key, chat, attempts, python, *, archival, wire_ve
                 progress = None
                 if evidence_policy:
                     progress = receiver_progress.compare(
-                        current_measurement, measured, transition, histories, result["observer_sha256"],
+                        current_measurement, measured, transition, histories, result["observer_sha256"], policy=progress_policy,
                     )
                     keep = keep and progress["progress"] and progress["preserved"]
                 candidate_decision = None
@@ -2205,7 +2293,7 @@ def _run(folder, result, model_key, chat, attempts, python, *, archival, wire_ve
                     candidate_observed = True
                     prior_source = start
                     start, current_measurement, selected = source, measured, directory / spec["path"]
-                    passed, ready = _disposition(measured)
+                    passed, ready = checked_disposition(measured, candidate, histories)
                     if candidate_decision is not None:
                         semantic_decision = candidate_decision
                     if stalled:
@@ -2467,6 +2555,8 @@ def _run(folder, result, model_key, chat, attempts, python, *, archival, wire_ve
                 tried_operations.add(receiver_operation_repair.key(warrant))
             elif warrant.get("type") == receiver_reasoning.TYPE:
                 issued_reasoning.add(receiver_reasoning.issued_key(warrant))
+            elif "public_site" in warrant:
+                tried_public.add(receiver_public_trial.issued_key(warrant))
             elif "fixed_headers" not in construction:
                 tried_scopes.add((digest, tuple(scope)))
             if (wire_plan is not None and warrant) or warrant.get("type") in {"checked_receiver_relation", "checked_construction_form",
@@ -2908,12 +2998,18 @@ def _run(folder, result, model_key, chat, attempts, python, *, archival, wire_ve
             entry["transition"] = transition
             progress = None
             held_for_progress = False
+            unmet_controls = set()
             if evidence_policy:
                 progress = receiver_progress.compare(
-                    current_measurement, measured, transition, histories, result["observer_sha256"],
+                    current_measurement, measured, transition, histories, result["observer_sha256"], policy=progress_policy,
                 )
                 entry["receiver_progress"] = progress
-                held_for_progress = keep and not (progress["progress"] and progress["preserved"])
+                if completed_policy and opening_cells:
+                    _, unmet_controls = _compiled_controls(measured, histories, opening)
+                    entry["compiled_controls_unmet"] = sorted(unmet_controls)
+                held_for_progress = keep and (bool(unmet_controls) or not (
+                    progress["progress"] and progress["preserved"]
+                ))
                 keep = keep and not held_for_progress
             semantic_candidate = None
             if semantic is not None and decision == "interface:observed" and (not typed_binding or keep):
@@ -2999,8 +3095,13 @@ def _run(folder, result, model_key, chat, attempts, python, *, archival, wire_ve
                     continue
             probe_selection = None
             probe_bindings = []
-            mixed_progress = progress is not None and progress["progress"] and bool(progress["runnable_boundary_losses"])
-            if not keep and not typed_binding and (transition["code"] == "interface:probe_mixed" or mixed_progress):
+            if progress is not None and progress["policy"] == receiver_progress.CURRENT:
+                mixed_progress = progress["progress"] and receiver_progress.checked_loss(progress)
+                investigate_mixed = mixed_progress
+            else:
+                mixed_progress = bool(progress and progress["progress"] and progress.get("runnable_boundary_losses"))
+                investigate_mixed = transition["code"] == "interface:probe_mixed" or mixed_progress
+            if not keep and not typed_binding and investigate_mixed:
                 measure_probe = partial(
                     _measure_probe,
                     directory,
@@ -3020,7 +3121,7 @@ def _run(folder, result, model_key, chat, attempts, python, *, archival, wire_ve
                     before=current_measurement, learning=learning, measure=measure_probe,
                     eligible=partial(_keeps_obligations, inventory=inventory, passed=passed),
                     progress=partial(
-                        _compare_progress, current_measurement, histories, result["observer_sha256"],
+                        _compare_progress, current_measurement, histories, result["observer_sha256"], policy=progress_policy,
                     ) if progress is not None else None,
                     mixed_progress=mixed_progress,
                 )
@@ -3044,7 +3145,7 @@ def _run(folder, result, model_key, chat, attempts, python, *, archival, wire_ve
             pending = (bool(inquiry["checks"]) and not coverage_checked) or (
                 not ordinary_instrument and not semantic_done
             ) or coverage_block is not None
-            entry["next_action"] = _repair_action(entry, ready, pending)
+            entry["next_action"] = _repair_action(entry, ready, pending, completed_policy=completed_policy)
             if keep and progress is not None and progress.get("constructor_progress") and not ready:
                 entry["next_action"] = "retain_progress"
             elif held_for_progress and progress is not None:
@@ -3177,9 +3278,14 @@ def _run(folder, result, model_key, chat, attempts, python, *, archival, wire_ve
                 + ("" if keep else _semantic_feedback(semantic_candidate))
             )
             if held_for_progress:
+                reason = (
+                    "The candidate did not preserve the compiler-enrolled controls.\n"
+                    + json.dumps([row for row in measured["rows"] if row["id"] in unmet_controls], ensure_ascii=False)
+                    + "\n" if unmet_controls else "The candidate did not establish selection progress.\n"
+                )
                 behavioral_feedback = (
                     "The retained source is still the subject of the next repair. "
-                    "The candidate did not establish selection progress.\n"
+                    + reason
                     + json.dumps(public_feedback(current_measurement, histories, basis=whole,
                                            source_sha256=_hash(start)), ensure_ascii=False)
                     + interface_repair.render(evidence)
@@ -3273,26 +3379,11 @@ def _run(folder, result, model_key, chat, attempts, python, *, archival, wire_ve
         _write(folder, "receiver_test_intake_checked", {**native, "source_sha256": recorded, "behavior_basis": frozen}, result)
         result["receiver_partial_source"] = {"path": str(selected.resolve()), "source_sha256": recorded,
                                              "observations_passed": len(passed)}
-    if opening_links is not None:
-        projection = project(current_measurement, recorded, histories)
-        if projection is None:
-            return _failure(result, "interface:semantic_opening_execution_unavailable")
-        _write(folder, "receiver_opening_checked", {
-            "authority": opening_view["basis"], "source_sha256": recorded, "behavior_basis": frozen,
-            "obligations": sorted(opening_links.keys() & projection["completed_steps"]),
-            "protected": sorted(projection["completed"] | projection["tests"]),
-            "observer_sha256": result["observer_sha256"],
-        }, result)
-        if public_reading is not None and public_reading.get("plan") is keyed:
-            public_checks = receiver_public_relation.checks(keyed, opening_links, projection["completed"])
-            public_checks.update(source_sha256=recorded, behavior_basis=frozen)
-            public_checks["residual"] = receiver_public_relation.residual(
-                prose, signatures, semantics, inquiry, public_checks, keyed,
-                histories, projection["completed"],
-            )
-            _write(folder, "receiver_public_relation_checked", public_checks, result)
-            if public_checks["residual"] is not None:
-                opening_block = public_checks["residual"]
+    opening_residual = record_opening_checked(current_measurement, recorded)
+    if opening_residual is not None:
+        if opening_residual["code"] == "interface:semantic_opening_execution_unavailable":
+            return _failure(result, opening_residual["code"])
+        opening_block = opening_residual
     if "receiver_coverage_status" in result:
         reviewed = _reviewed_checks(coverage_review, semantic, semantics, passed)
         if coverage_block is None and any(item["standing"] != "checked" for item in reviewed):

@@ -81,6 +81,10 @@ def _digest(value):
 
 
 def _in_domain(value, role):
+    if role["sort"] == relational_contract.OUTCOME_SORT:
+        return relational_contract.is_outcome(value) and any(
+            relational_contract.same_outcome(value, member) for member in role["domain"]
+        )
     # Like the relational value identity, distinguish the signs of float zero.
     return any(
         type(value) is type(member)
@@ -97,7 +101,7 @@ def _arguments(value, code, where):
     )
 
 
-def _receiver(execution, declarations, where):
+def _receiver(execution, declarations, where, *, typed_outcome=False):
     code = "execution"
     _require(
         _object(execution, {"history", "point"}),
@@ -166,7 +170,7 @@ def _receiver(execution, declarations, where):
             channel = state_contract.outcome_channel(step)
             _require(
                 _object(expect, {channel})
-                or index != point
+                or (index != point or typed_outcome)
                 and _object(expect, {"raises"})
                 and _identifier(expect["raises"]),
                 code,
@@ -212,13 +216,18 @@ def _probe(probe, roles, declarations):
         "execution",
         f"Only executable probes require an execution descriptor at {where}",
     )
+    typed_outcome = roles[output]["sort"] == relational_contract.OUTCOME_SORT
+    _require(not typed_outcome or mode in {"intent", "receiver"}, "output", "Use a native receiver outcome probe")
     if mode == "receiver":
-        _receiver(probe["execution"], declarations, where)
+        _receiver(probe["execution"], declarations, where, typed_outcome=typed_outcome)
         execution = probe["execution"]
         point = execution["history"]["steps"][execution["point"]]
         if "projection" in point:
             try:
-                for value in roles[output]["domain"]:
+                domain = roles[output]["domain"]
+                if typed_outcome:
+                    domain = [item["projected"] for item in domain if "projected" in item]
+                for value in domain:
                     state_contract.check_projection_outcome(value, point["projection"])
             except state_contract._Refused as error:
                 raise _Refusal("execution", f"{error} in the probe output domain at {where}") from error

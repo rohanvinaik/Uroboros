@@ -188,6 +188,7 @@ def test_ordinary_build_checks_the_changed_transition_and_issues_scoped_repair(t
     assert trace[-1]["expect"] == {"return": 7 if policy == "replace" else 3}
     assert trace[1]["expect"] == ({"return": None} if policy == "replace" else {"raises": "ValueError"})
     assert plan["basis"] in requests[0]["messages"][-1]["content"]
+    assert "Define only these methods:" not in requests[0]["messages"][0]["content"]
     assert result["attempts"][0]["opening_authority"] == plan["basis"]
     checked = json.loads((out / "receiver_opening_checked.json").read_text())
     assert checked["source_sha256"] == result["selected_sha256"]
@@ -242,6 +243,9 @@ def test_ordinary_build_checks_the_changed_transition_and_issues_scoped_repair(t
         selected_path = Path(result["selected"]).relative_to(out.resolve()).as_posix()
         result["artifacts"]["build"] = f"{native_anchor}/build.json"
         result["selected"] = f"/private{native_anchor}/{selected_path}"
+        coverage = out / "receiver_coverage_checked.json"
+        result["receiver_coverage_status"]["checked_scope"]["path"] = result["selected"]
+        coverage.write_text(json.dumps(result["receiver_coverage_status"]))
         native.write_text(json.dumps(result))
         aliased = tmp_path / "native-alias"
         alias_record = record_run.pack(raw, _case_for(tmp_path), aliased)
@@ -279,6 +283,35 @@ def test_v3_recomputes_the_entering_opening_receipt_before_a_refused_writer(tmp_
         entered.write_text(json.dumps({**genuine, key: "0" * 64}))
         with pytest.raises(ValueError, match="unbound pre-runtime receiver opening request"):
             record_run.pack(raw, case, tmp_path / f"tampered-{key}")
+
+
+def test_ordinary_keyed_opening_can_scope_a_concrete_starter_immediately(tmp_path, monkeypatch):
+    if detective.sandbox_state() != "sandboxed":
+        pytest.skip("requires the normal candidate sandbox")
+    source, starter, brief, out = (tmp_path / name for name in ("supply.py", "starter.py", "brief.txt", "out"))
+    source.write_text(SOURCE)
+    concrete = ast.parse(SOURCE)
+    for method in concrete.body[0].body:
+        method.body = ast.parse(COMMON[method.name]).body
+    starter.write_text(ast.unparse(concrete) + "\n")
+    brief.write_text(BRIEF.format(policy=POLICIES["refuse"]))
+    requests = []
+
+    def write(_endpoint, payload, _timeout, _api):
+        requests.append(payload)
+        return _reply({"book": "if label in this.stock:\n    raise ValueError\nthis.stock[label] = amount"})
+
+    monkeypatch.setattr(model, "chat", write)
+    assert contract.main(["--model", "qwen3.5-4b", "build", str(brief), "--interface", str(source),
+                          "--starter", str(starter), "--path", source.name, "--out", str(out),
+                          "--interface-attempts", "1"]) == 0
+    [request] = requests
+    assert "Define only these methods: book." in request["messages"][0]["content"]
+    [attempt] = json.loads((out / "build.json").read_text())["attempts"]
+    warrant = attempt["construction"]["warrant"]
+    assert warrant["standing"] == "contradiction" and warrant["link"]["law"] == "refuse"
+    assert warrant["observation"]["observed"] == {"return": None}
+    assert warrant["protected"]
 
 
 def test_extra_claim_and_unwarranted_preservation_stay_open():

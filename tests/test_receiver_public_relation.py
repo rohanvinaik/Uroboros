@@ -10,10 +10,15 @@ from scripts import record_run
 from uroboros.harness import (
     build,
     contract,
+    interface_repair,
     interface_shape,
     model,
     receiver_norms,
+    receiver_progress,
     receiver_public_reading,
+    receiver_public_trial,
+    receiver_semantic,
+    receiver_specification,
     state_contract,
 )
 from uroboros.harness import (
@@ -61,6 +66,62 @@ def _inputs(source, prose):
     catalog = receiver_norms.catalog(prose, signatures, whole_clauses=True, include_context=True)
     semantics = state_contract.derive(prose, signatures, norm_lines=catalog["excluded"], allow_single=True)
     return signatures, catalog, semantics
+
+
+def test_trial_needs_exact_typed_prefix_and_preserves_native_outcome_equality():
+    setter = {"method": "seed", "args": [True, {"one": 1, "two": 2}], "kwargs": {}, "expect": {"return": None}}
+    terminal = {"method": "read", "args": [], "kwargs": {}, "expect": {"return": {"a": True, "b": 1}}}
+    rival = {**terminal, "expect": {"return": {"a": 1, "b": 1}}}
+    history = {"construct": {"args": [], "kwargs": {}}, "steps": [setter, terminal]}
+    key = "relation1:effect"
+    plan = {"comparisons": {key: ["wrong_sort"]}, "traces": {key: history},
+            "relation": {"operators": {"relation1": {"alternatives": {"wrong_sort": rival}}}}}
+    link = {"history": key, "law": "relation1:projection"}
+    row_id = "history:0:1"
+    row = {"status": "passed", "step": terminal, "prefix_length": 2, "observed": {"return": {"b": 1, "a": True}}}
+    projection = {"runnable": {"history:0"}, "completed_steps": {"history:0:0"}}
+    checked = receiver_public_trial.comparison(plan, row_id, link, [history], row, projection)
+    assert checked["requirement_matches"] and checked["rivals_excluded"] == ["wrong_sort"]
+    for args in ([1, {"one": 1, "two": 2}], [True, {"two": 2, "one": 1}]):
+        changed = {**history, "steps": [{**setter, "args": args}, terminal]}
+        assert receiver_public_trial.comparison(plan, row_id, link, [changed], row, projection) is None
+    mismatch = {**row, "step": rival}
+    assert receiver_public_trial.comparison(plan, row_id, link, [history], mismatch, projection)["standing"] == "unavailable"
+    fractional_length = {**row, "prefix_length": 2.0}
+    assert receiver_public_trial.comparison(plan, row_id, link, [history], fractional_length, projection)["standing"] == "unavailable"
+    outside = {**row, "status": "contradicted", "observed": {"return": {"a": False, "b": 1}}}
+    checked = receiver_public_trial.comparison(plan, row_id, link, [history], outside, projection)
+    assert checked["standing"] == "outside_family" and checked["requirement_matches"] is False
+
+
+def test_reached_requires_exact_typed_linked_row_even_without_an_enrolled_rival():
+    authority, source, observer, behavior = "authority", "source", "observer", "behavior"
+    observer_basis = {"observer": "native"}
+    first = {"method": "seed", "args": [], "kwargs": {}}
+    step = {"method": "put", "args": [True], "kwargs": {"a": 1, "b": 2},
+            "expect": {"return": None}, "source": {"basis": authority}}
+    histories = [{"construct": {"args": [], "kwargs": {}}, "steps": [first, step]}]
+    row_id = "history:0:1"
+    links = {row_id: {"history": "relation1:checked", "law": "relation1:example", "cone": ["put"]}}
+    first_row = {"id": "history:0:0", "step": first, "prefix_length": 1,
+                 "status": "unjudged", "observed": {"return": None}}
+    row = {"id": row_id, "step": step, "prefix_length": 2, "status": "contradicted", "observed": {"return": 4}}
+    measured = {"code": "interface:observed", "test_inventory": [], "rows": [first_row, row],
+                "receiver_execution": {"source_sha256": source, "observer_sha256": observer,
+                                       "histories_sha256": interface_repair.histories_sha256(histories),
+                                       "histories_format": interface_repair.HISTORIES_FORMAT},
+                "semantic_execution": receiver_semantic.execution_receipt(source, observer_basis, behavior, histories)}
+
+    def reached(observation):
+        return receiver_progress.reached(links, observation, source, histories, observer, behavior, authority,
+                                         observer_basis=observer_basis, public_plan={"comparisons": {}})
+
+    assert reached(measured)["scope"] == ["put"]
+    for wrong in ({**row, "step": {**step, "args": [1]}},
+                  {**row, "step": {**step, "kwargs": {"b": 2, "a": 1}}},
+                  {**row, "prefix_length": 2.0}):
+        assert reached({**measured, "rows": [first_row, wrong]}) is None
+    assert reached({**measured, "semantic_execution": {**measured["semantic_execution"], "source": "foreign"}}) is None
 
 
 def _answer(question, effect):
@@ -265,6 +326,180 @@ read() returns 3
     assert "plan" not in receipt
 
 
+@pytest.mark.parametrize("same", [True, False])
+def test_exact_refusals_distinguish_shared_support_from_source_conflict(tmp_path, same):
+    source = """class Volume:
+    def adjust(self, count: int) -> None:
+        if type(count) is not int or count <= 0:
+            raise ValueError
+
+    def read(self) -> int:
+        return 3
+"""
+    exception = "ValueError" if same else "TypeError"
+    prose = f"""- adjust(self, count: int) -> None:
+  Validate count is positive int (not bool); else raise ValueError.
+  Validate count is positive int (not bool); else raise {exception}.
+
+adjust(3) returns None
+read() returns 3
+"""
+    run = tmp_path / "run"
+    result = build.build({"path": "volume.py", "prose": prose,
+                          "interface": {"module": None, "source": source, "starter": source}},
+                         run, "qwen3.5-4b", chat=lambda *_: pytest.fail("unexpected writer"))
+    publication = json.loads((run / "receiver_public_relation.json").read_text())
+    if same:
+        assert result["outcome"] == "checked_histories"
+        checked = json.loads((run / "receiver_public_relation_checked.json").read_text())
+        first, second = checked["clauses"].values()
+        assert first["standing"] == second["standing"] == "checked"
+        assert first["rows"] == second["rows"] and len(first["rows"]) == 4
+        assert first["source"]["span"] != second["source"]["span"]
+    else:
+        assert result["outcome"] == "refused" and not result["attempts"]
+        [finding] = publication["detail"]
+        assert finding["overlap"] == -1 and finding["scope"] == "adjust"
+        assert finding["left"]["expect"] == {"raises": "ValueError"}
+        assert finding["right"]["expect"] == {"raises": "TypeError"}
+
+
+def test_raw_suffix_pass_does_not_veto_a_completed_prefix_gain(tmp_path):
+    source = """class Counter:
+    def __init__(self):
+        self.n = 0
+
+    def set(self, count: int) -> None:
+        self.n = count
+        return count
+
+    def value(self) -> int:
+        return self.n
+"""
+    prose = "set(3) returns None\nvalue() returns 3\n"
+    result = build.build({"path": "counter.py", "prose": prose,
+                          "interface": {"module": None, "source": source, "starter": source}},
+                         tmp_path / "run", "qwen3.5-4b", interface_attempts=1,
+                         chat=lambda *_: ("def set(self, count: int) -> None:\n    return None\n", {}))
+    [attempt] = result["attempts"]
+    assert attempt["selected"] and attempt["next_action"] == "retain_progress"
+    assert attempt["transition"]["lost"] == ["history:0:1"]
+    progress = attempt["receiver_progress"]
+    assert progress["completed_prefix_gains"] == ["history:0:0"]
+    assert progress["preserved"] and not attempt["lost"]
+    assert result["residuals"][-1]["code"] == "interface:repair_ceiling"
+
+
+@pytest.mark.parametrize("guard", [False, True])
+@pytest.mark.parametrize("raises", [False, True])
+def test_literal_outcomes_use_the_same_scoped_python_question_alongside_a_guard(tmp_path, guard, raises):
+    source = """class Choice:
+    def adjust(self, count: int) -> None:
+        if type(count) is not int or count <= 0:
+            raise ValueError
+
+    def select(self, mode: str) -> object:
+        return ["north", 1]
+"""
+    branch = "raise ValueError." if raises else 'return ["south", 2].'
+    expected = {"raises": "ValueError"} if raises else {"return": ["south", 2]}
+    validation = ("- adjust(self, count: int) -> None:\n"
+                  "  Validate count is positive int (not bool); else raise ValueError.\n") if guard else ""
+    prose = f"""{validation}- select(self, mode: str) -> object:
+  If mode is 'a', return ["north", 1].
+  If mode is 'b', {branch}
+
+adjust(3) returns None
+select('a') returns ["north", 1]
+"""
+    calls = []
+
+    def withheld(_endpoint, request, *_):
+        calls.append(request)
+        raise model.TransportError("writer reply withheld")
+
+    run = tmp_path / "run"
+    result = build.build({"path": "choice.py", "prose": prose,
+                          "interface": {"module": None, "source": source, "starter": source}},
+                         run, "qwen3.5-4b", chat=withheld, interface_attempts=1)
+    [attempt] = result["attempts"]
+    assert len(calls) == 1 and attempt["code"] == "interface:transport_unavailable"
+    assert attempt["wire_construction"]["scope"] == ["select"]
+    witness = attempt["construction"]["warrant"]["observation"]
+    assert witness["step"]["args"] == ["b"] and witness["step"]["expect"] == expected
+    assert witness["observed"] == {"return": ["north", 1]}
+    assert (run / "receiver_coverage.json").is_file()
+    native = json.loads((run / "baseline" / "observations.json").read_text())
+    semantics = json.loads((run / "receiver_contract.json").read_text())["semantics"]
+    histories = semantics["histories"]
+    measured = receiver_specification.measure(histories, native)
+    assert measured["source_sha256"] == native["receiver_execution"]["source_sha256"]
+    wrong_source = "f" * 64
+    foreign = receiver_specification.measure(histories, native, source_sha256=wrong_source)
+    assert not receiver_specification.attests(foreign, histories, wrong_source)
+    assert receiver_specification.checked_witness(foreign) is None
+
+
+@pytest.mark.parametrize("starter", ["ready", "stub_guard", "broken_reader"])
+def test_cli_keeps_exact_guard_conflict_and_independent_sibling(tmp_path, monkeypatch, starter):
+    source = """class Volume:
+    def adjust(self, count: int) -> None:
+        pass
+
+    def increase(self, count: int) -> None:
+        if type(count) is not int or count <= 0:
+            raise ValueError
+
+    def read(self) -> int:
+        return 3
+"""
+    if starter == "stub_guard":
+        source = source.replace("raise ValueError", "pass")
+    elif starter == "broken_reader":
+        source = source.replace("return 3", "return 42")
+    prose = """Requirements:
+- adjust(self, count: int) -> None:
+  Validate count is non-negative int (not bool); else raise ValueError.
+- increase(self, count: int) -> None:
+  Validate count is positive int (not bool); else raise ValueError.
+
+adjust(-1) returns None
+increase(3) returns None
+read() returns 3
+"""
+    (tmp_path / "brief.txt").write_text(prose)
+    (tmp_path / "volume.py").write_text(source)
+    monkeypatch.setattr(model, "chat", lambda *a, **kw: pytest.fail("unexpected inference"))
+    run = tmp_path / "run"
+    contract.main(["--model", "qwen3.5-4b", "build", str(tmp_path / "brief.txt"), "--interface",
+                   str(tmp_path / "volume.py"), "--path", "volume.py", "--out", str(run)])
+    result = json.loads((run / "build.json").read_text())
+    receipt = json.loads((run / "receiver_public_relation.json").read_text())
+    assert receipt["plan"]["laws"].keys() == {"relation2:integer_guard"}
+    conflicts = receipt["plan"]["relation"]["conflicts"]
+    assert conflicts[0]["source"]["scope"] == "adjust"
+    assert conflicts[0]["worked_call"]["expect"] == {"return": None}
+    assert result["receiver_source_conflicts"] == conflicts
+    assert result["outcome"] == "refused"
+    assert result["attempts"] == []
+    assert result["residuals"] == [{"code": "receiver_public_relation:conflict", "detail": conflicts}]
+    checked = json.loads((run / "receiver_public_relation_checked.json").read_text())
+    standing = "unobserved" if starter == "stub_guard" else "checked"
+    assert checked["clauses"]["relation2:integer_guard"]["standing"] == standing
+    assert result["receiver_partial_source"]["observations_passed"] >= 2
+    if starter != "ready":
+        baseline = json.loads((run / "baseline" / "observations.json").read_text())
+        assert any(row["status"] == "contradicted" for row in baseline["rows"])
+    case = tmp_path / "case.json"
+    case.write_text(json.dumps({"run_id": "public:conflicting_guards", "project_id": "Uroboros",
+                                "family_id": "receiver", "split": "development", "mode": "replay",
+                                "entrypoint": "build", "execution_roots": ["run"],
+                                "inputs": ["brief.txt", "volume.py"], "provenance": "run/brief.json"}))
+    bundle = tmp_path.parent / f"guard-conflict-record-{starter}"
+    record = record_run.pack(tmp_path, case, bundle)
+    assert record_run.verify(bundle) == record
+
+
 @pytest.mark.parametrize("copy", [True, False])
 @pytest.mark.parametrize("reorder", [False, True])
 def test_actual_cli_composes_guard_and_reviewed_effect(copy, reorder, tmp_path, monkeypatch):
@@ -294,8 +529,13 @@ def test_actual_cli_composes_guard_and_reviewed_effect(copy, reorder, tmp_path, 
         if "format" not in request:
             return "def scan(self, screen: str) -> int:\n    self.stored = self.face\n    return self.face", {}
         payload = json.loads(request["messages"][-1]["content"])
-        assert "counterfactuals" in payload
-        return json.dumps({"answer": {"decision": "confirm", "reason": "Exact public roles and source fragments."}}), {}
+        assert payload["protocol"] == "receiver_public_source_review/1"
+        assert not {"histories", "counterfactuals"} & payload.keys()
+        bindings = {"return_source": {"actor": "scan", "meaning": "display('north')", "citation": "R2.1"},
+                    "effect": {"actor": "scan", "meaning": f"{'copy' if copy else 'preserve'}: saved('paper')",
+                               "citation": "R3.1"}}
+        return json.dumps({"answer": {"decision": "confirm", "reason": "Exact public roles and source fragments.",
+                                      "bindings": bindings}}), {}
 
     native = build.build
     monkeypatch.setattr(build, "build", lambda *a, **kw: native(*a, **kw, chat=chat))
@@ -311,11 +551,16 @@ def test_actual_cli_composes_guard_and_reviewed_effect(copy, reorder, tmp_path, 
         request = next(row for row in requests if "format" not in row)
         assert "Resolve this checked public obligation" in request["messages"][-1]["content"]
         assert result["attempts"][0]["wire_construction"]["scope"] == ["scan"]
+        trial = result["attempts"][0]["construction"]["warrant"]["checked_trial"]
+        assert trial["requirement_matches"] is False and trial["rivals_matching"] == ["effect"]
+        assert json.dumps(trial, ensure_ascii=False) in request["messages"][-1]["content"]
     else:
         assert not any("format" not in row for row in requests)
     checks = json.loads((run / "receiver_public_relation_checked.json").read_text())
     assert all(row["standing"] == "checked" for row in checks["clauses"].values())
     assert checks["residual"] is None
+    assert len(checks["checked_trials"]) == 1
+    assert checks["checked_trials"][0]["requirement_matches"] is True
     case = tmp_path / "case.json"
     case.write_text(json.dumps({"run_id": "public:combined", "project_id": "Uroboros", "family_id": "receiver",
                                 "split": "development", "mode": "replay", "entrypoint": "build",
@@ -391,10 +636,17 @@ def test_prospective_branch_with_only_worked_misses_on_normal_cli(tmp_path, monk
 
     def chat(_endpoint, request, _timeout, _api):
         payload = json.loads(request["messages"][-1]["content"])
-        assert "counterfactuals" in payload, payload
+        assert payload["protocol"] == "receiver_public_source_review/1", payload
         sheets.append(payload)
-        disposition = "abstain" if len(sheets) == 1 else "confirm"
-        return json.dumps({"answer": {"decision": disposition, "reason": "Disposition for this exact history."}}), {}
+        bindings = {
+            "present_effect": {"actor": "preview", "meaning": "move_last", "citation": "R2.3"},
+            "absent_effect": {"actor": "preview", "meaning": "preserve", "citation": "R2.2"},
+            "present_result": {"actor": "preview", "meaning": "read_member", "citation": "R2.3"},
+            "absent_result": {"actor": "preview", "meaning": "absent_result", "citation": "R2.2"},
+            "value_producer": {"actor": "publish", "meaning": "copies", "citation": "R1.1"},
+        }
+        return json.dumps({"answer": {"decision": "confirm", "reason": "The source places the member last.",
+                                      "bindings": bindings}}), {}
 
     native = build.build
     monkeypatch.setattr(build, "build", lambda *a, **kw: native(*a, **kw, chat=chat))
@@ -405,11 +657,10 @@ def test_prospective_branch_with_only_worked_misses_on_normal_cli(tmp_path, monk
     receipt = json.loads((run / "receiver_public_relation.json").read_text())
     assert receipt["format"] == public.CURRENT
     reading, = receipt["readings"]
-    first, second = reading["attempts"]
-    assert first["review"]["decision"] == "abstain"
-    assert second["review"]["decision"] == "confirm"
-    assert first["public_basis_sha256"] != second["public_basis_sha256"]
-    assert sheets[0]["histories"] != sheets[1]["histories"]
+    [first] = reading["attempts"]
+    assert first["review"]["decision"] == "confirm"
+    assert len(sheets) == 1
+    assert not {"histories", "counterfactuals"} & sheets[0].keys()
     checks = json.loads((run / "receiver_public_relation_checked.json").read_text())
     assert set(checks["clauses"]) == {f"relation1:{law}" for law in (
         "membership", "hit_result", "miss_result", "read_control", "miss_effect", "hit_effect", "lookup_present",
@@ -424,7 +675,7 @@ def test_prospective_branch_with_only_worked_misses_on_normal_cli(tmp_path, monk
     bundle = tmp_path / "bundle"
     record = record_run.pack(path, case, bundle)
     assert record_run.verify(bundle) == record
-    first["public_basis_sha256"] = second["public_basis_sha256"]
+    first["public_basis_sha256"] = "0" * 64
     signatures, catalog, semantics = _inputs(SHELF, SHELF_PROSE)
     assert public.reconstruct(SHELF_PROSE, signatures, semantics, catalog, receipt) is None
 

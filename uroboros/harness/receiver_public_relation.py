@@ -4,13 +4,16 @@ make offers a bounded question from declarations, exact setup and source
 sites. seat/reconstruct compute typed consequences from independently reviewed
 role bindings. checks is the separate runtime discharge on completed rows.
 No stage reads a Python candidate or moves authority between source clauses.
+Version 3 ranks compiled alternatives before independent review and retains
+exact source conflicts alongside independently seated siblings.
 """
 
 from __future__ import annotations
 
 import re
-from itertools import combinations
+from itertools import combinations, takewhile
 
+from ..semantics.relational_contract import same_outcome
 from . import (
     contract,
     premises,
@@ -24,12 +27,16 @@ from . import (
     receiver_semantic_authoring,
     receiver_source,
     semantic_contract,
+    semantic_questions,
     state_contract,
     state_proposal,
 )
 
 FORMAT = "receiver_public_relation/1"
-CURRENT = receiver_public_candidates.FORMAT
+SCHEDULED = receiver_public_candidates.FORMAT
+RANKED = "receiver_public_relation/3"
+CURRENT = "receiver_public_relation/4"
+RANKED_FORMATS = {RANKED, CURRENT}
 CHOICE = "receiver_public_distinction"
 REVIEW = "receiver_public_relation_review"
 _VALUES = {"int": int, "str": str, "bool": bool}
@@ -49,6 +56,10 @@ _NATIVE_INTEGER_DOMAIN_GUARD = re.compile(
 
 class _Conflict(ValueError):
     """Exact supplied clauses and a worked judgement disagree."""
+
+    def __init__(self, detail, *, worked_call):
+        super().__init__(detail)
+        self.worked_call = worked_call
 
 
 def _typed(value):
@@ -274,14 +285,19 @@ def make(prose, signatures, semantics, catalog, *, version=FORMAT):
     if semantics["code"] != "state_contract:ready":
         return None
     ordered = list(_ordered_questions(prose, signatures, semantics))
-    if version == CURRENT and catalog is not None:
+    if version != FORMAT and catalog is not None:
         ordered.extend(receiver_public_candidates.questions(
             prose, signatures, semantics, catalog, list(_clauses(prose, catalog)), _givens, _producer,
             covered={question["action"]["method"] for question in ordered},
         ))
     questions = [*_reference_questions(prose, signatures, semantics, catalog), *ordered, *_integer_questions(
-        prose, signatures, catalog, native=version == CURRENT and bool(semantics.get("native_test_basis")),
+        prose, signatures, catalog, native=version != FORMAT and bool(semantics.get("native_test_basis")),
     )]
+    if version == CURRENT:
+        questions.extend({
+            "kind": "literal_branch", "method": method, "formal": role, "argument": argument,
+            "outcome": outcome, "source": {**source, "kind": "exact_literal_branch", "scope": method},
+        } for method, role, argument, outcome, source in receiver_coverage.signed_branches(prose, signatures))
     return [{"format": version, **question} for question in questions] or None
 
 
@@ -334,7 +350,10 @@ def _integer_plan(prose, signatures, semantics, question):
                 continue
             if ((type(value) is not int or value < limit)
                     and step["expect"] != {"raises": question["exception"]}):
-                raise _Conflict(f"The signed validation clause conflicts with the given call at {step['source']}.")
+                raise _Conflict(
+                    f"The signed validation clause conflicts with the given call at {step['source']}.",
+                    worked_call=step,
+                )
     plan = receiver_roles._guard_plan(prose, signatures, {"integer_guard": law}, authority, semantics)
     if plan is not None:
         plan["relation"].update(public_experiment=True, format=FORMAT, kind="argument_guard",
@@ -342,6 +361,39 @@ def _integer_plan(prose, signatures, semantics, question):
     if plan and receiver_keyed.attach(plan, semantics, signatures)["code"] == "receiver_keyed:attached":
         return plan
     return None
+
+
+def _literal_branch_plan(prose, signatures, semantics, question):
+    method, role = question["method"], question["formal"]
+    signature = state_contract._signature(method, signatures[method])
+    source = question["source"]
+    authority = {"standing": "exact_scoped_source", "source_sha256": state_contract._digest(prose), "format": CURRENT}
+    trials = []
+    for history in semantics["histories"]:
+        for index, step in enumerate(history["steps"]):
+            if step["method"] != method or "expect" not in step:
+                continue
+            given = _givens(history, index)
+            if not receiver_history._eligible(given):
+                continue
+            bound = signature.bind(None, *step["args"], **step["kwargs"])
+            if role not in bound.arguments:
+                continue
+            exact = _typed(bound.arguments[role]) == _typed(question["argument"])
+            if exact and not same_outcome(step["expect"], question["outcome"]):
+                raise _Conflict(f"The literal branch conflicts with the given call at {step['source']}.", worked_call=step)
+            bound.arguments[role] = question["argument"]
+            call = step if exact else {"method": method, "args": list(bound.args[1:]), "kwargs": bound.kwargs}
+            trial = _trace(given, [({**call, "expect": question["outcome"]}, "literal_branch", [method])])
+            trials.append((not exact, index, trial))
+    if not trials:
+        return None
+    _, _, trace = min(trials, key=lambda item: item[:2])
+    return {"code": "receiver_keyed:ready", "authority": authority,
+            "basis": semantic_contract._digest([authority, question, trace]),
+            "relation": {"public_experiment": True, "format": CURRENT, "kind": "literal_branch", "open_clauses": []},
+            "laws": {"literal_branch": {"source": source}}, "traces": {"literal_branch": trace},
+            "selected": ["literal_branch"], "comparisons": {"literal_branch": []}}
 
 
 def _source(question, identity, allowed):
@@ -569,7 +621,9 @@ def _ordered(question, answer):
             laws["hit_result"]["producer_limits"] = producer["corroborating_sources"]
     if after is not None:
         laws["hit_effect"] = _source(question, answer["effect"]["clause"], scope)
-        traces["no_inserted_read"] = _trace(given, [*setup, hit_site, *effect_points])
+        without_read = ((action, None, []) if question.get("format") == FORMAT and "anchors" not in question
+                        else hit_site)
+        traces["no_inserted_read"] = _trace(given, [*setup, without_read, *effect_points])
     if relative:
         laws["relative_order"] = _source(question, relative, scope)
         traces["relative_controls"] = _trace(given, [
@@ -627,13 +681,17 @@ def _plan(prose, signatures, semantics, question, answer, authority):
     else:
         laws, traces, alternatives = _ordered(question, answer)
     support, context = _given_claims(signatures, question, answer, laws, traces)
-    used = {source["id"] for source in laws.values()} | context.keys()
+    current = question.get("format") in RANKED_FORMATS
+    used = {source["id"] for source in laws.values()}
+    if not current:
+        used.update(context)
     gap = question.get("gap")
     same_line = [row for row in question["clauses"] if gap and row["line"] == gap["source"]["line"]]
     sources = [row for row in question["clauses"] if row["id"] in question.get("source_sites", ())] if question.get(
         "prospective_branch",
     ) else question["clauses"]
-    open_clauses = [row for row in (same_line if gap else sources) if row["id"] not in used]
+    open_clauses = [row for row in (same_line if gap else sources) if row["id"] not in used
+                    and not (current and receiver_public_reading.context_phrase(row["text"]))]
     open_clauses.extend(_pending_channels(question, answer, laws))
     replaced_gap = gap and not open_clauses and answer["effect"]["operation"] != "open"
     exact_laws = {name: {"source": {**source, "kind": "reviewed_public_clause", "authority": authority}}
@@ -652,6 +710,9 @@ def _plan(prose, signatures, semantics, question, answer, authority):
 
 
 def _review(prose, signatures, question, plan):
+    if question["format"] == CURRENT:
+        return receiver_public_reading.review_sheet(signatures, question, plan)
+
     def call(step):
         return {key: value for key, value in step.items() if key in {"method", "args", "kwargs", "expect"}}
 
@@ -733,6 +794,25 @@ def _authority(prose, proposals, confirmer, sheet):
             "sheet_sha256": semantic_contract._digest(sheet), "reason": confirmer["value"]["reason"]}
 
 
+def _archived_review(prose, signatures, question, plan):
+    """Render the original /1 review sheet for attested historical replay."""
+    relation = plan["relation"]
+    return {
+        "instructions": (
+            "Check the customer's contract before any Python exists. Use only the original words. Confirm if "
+            "the cited phrases require the listed behavior on these legal public calls. The given calls are setup. "
+            "An alternative is shown for contrast and is not asserted. A missing implementation is not a reason to "
+            "abstain. Dissent on a concrete source or history error, and abstain on a genuinely open premise."
+        ),
+        "customer_request": prose, "declarations": signatures, "kind": question["kind"], "binding": relation["binding"],
+        "clauses": {law: entry["source"] for law, entry in plan["laws"].items()},
+        "histories": {name: {key: trace[key] for key in ("construct", "steps")}
+                      for name, trace in plan["traces"].items()},
+        "counterfactuals": relation["alternatives"], "setup_attribution": relation["setup"],
+        "non_normative": relation["context"], "unresolved": relation["open_clauses"],
+    }
+
+
 def _attests(call, operation, prompt, form):
     if not receiver_history._attests(call, operation, prompt, form):
         return False
@@ -742,17 +822,70 @@ def _attests(call, operation, prompt, form):
     return schema == state_proposal._object({"answer": form})
 
 
+def _trials(prose, signatures, semantics, question, offers):
+    """Compile the chosen relation on each eligible witness, then rank trials."""
+    options, refusals = [], []
+    for offer in offers:
+        try:
+            plan = _plan(prose, signatures, semantics, question, offer, "proposed")
+        except ValueError as error:
+            refusals.append({"binding": offer, "code": "ineligible_relation", "detail": str(error)})
+            continue
+        if plan is not None:
+            options.append((offer, plan))
+        else:
+            refusals.append({"binding": offer, "code": "ineligible_history"})
+
+    def support(option):
+        anchor = question.get("anchors", {}).get(option[0].get("anchor"), {})
+        exact_hit = anchor.get("positive_outcome") is not None and anchor.get("producer") is None
+        return anchor.get("augmentation") is not None, not exact_hit
+
+    candidates, trials = {}, {}
+    for index, (offer, plan) in enumerate(sorted(options, key=support), 1):
+        effects = plan["relation"]["alternatives"]
+        point = "present" if question["kind"] == "ordered_membership" else "effect"
+        trace = plan["traces"].get(point)
+        name = f"trial{index}"
+        candidates[name] = offer, plan
+        trials[name] = {"target": trace["steps"][-1].get("expect") if trace else None,
+                        "rivals": {variant: step["expect"] for variant, step in effects.items()},
+                        "prefix_sha256": semantic_contract._digest([
+                            trace["construct"], [state_contract.step_identity(step) for step in trace["steps"]],
+                        ]) if trace else None}
+    selection = semantic_questions.finite_trial_order(trials)
+    selection["trials"] = trials
+    selection["refusals"] = refusals
+    return ((name, *candidates[name]) for name in selection["ordered"]), selection
+
+
+def _scheduled_trials(prose, signatures, semantics, question, ask, sections):
+    current = question["format"] in RANKED_FORMATS
+    offers = receiver_public_reading.offers(prose, question, ask, staged=current)
+    if not current:
+        for offer in offers:
+            yield {}, offer, _plan(prose, signatures, semantics, question, offer, "proposed")
+        return
+    for batch in (takewhile(lambda offer: offer is not None, offers), offers):
+        candidates, catalog = _trials(prose, signatures, semantics, question, batch)
+        if catalog["trials"] or catalog["refusals"]:
+            sections.append(catalog)
+            for name, offer, plan in candidates:
+                yield {"section": len(sections), "trial": name}, offer, plan
+
+
 def _scheduled(prose, signatures, semantics, question, invoke):
     """Try distinct finite experiments after abstention, retaining each disposition."""
-    attempts, proposals, seen = [], [], set()
+    attempts, proposals, seen, reviewed = [], [], set(), set()
 
     def ask(prompt, form):
         response = invoke(CHOICE, prompt, form)
         proposals.append(response)
         return response["value"]
 
-    for offer in receiver_public_reading.offers(prose, question, ask):
-        proposed = _plan(prose, signatures, semantics, question, offer, "proposed")
+    sections = []
+    selection = {"selection": sections} if question["format"] in RANKED_FORMATS else {}
+    for trial, offer, proposed in _scheduled_trials(prose, signatures, semantics, question, ask, sections):
         if proposed is None:
             continue
         basis = semantic_contract._digest({
@@ -764,28 +897,41 @@ def _scheduled(prose, signatures, semantics, question, invoke):
             continue
         seen.add(basis)
         sheet = _review(prose, signatures, question, proposed)
-        confirmer = invoke(REVIEW, sheet, state_proposal._REVIEW)
+        expected = None
+        form = state_proposal._REVIEW
+        if question["format"] == CURRENT:
+            sheet, expected, form = receiver_public_reading.review_bindings(question, proposed, sheet)
+            source_question = semantic_contract._digest(sheet)
+            if source_question in reviewed:
+                continue
+            reviewed.add(source_question)
+        confirmer = invoke(REVIEW, sheet, form)
         decision = confirmer["value"]["decision"]
-        attempts.append({"public_basis_sha256": basis, "review": confirmer["value"]})
+        attempt = {"public_basis_sha256": basis, "review": confirmer["value"], **trial}
+        attempts.append(attempt)
+        if expected is not None and decision == "confirm" and confirmer["value"].get("bindings") != expected:
+            attempt["code"] = "receiver_public_relation:review_scope_mismatch"
+            continue
         authority = _authority(prose, proposals, confirmer, sheet)
         if authority:
             admitted = _plan(prose, signatures, semantics, question, offer, authority)
-            return {"code": "receiver_public_relation:ready", "plan": admitted, "attempts": attempts}
+            return {"code": "receiver_public_relation:ready", "plan": admitted, "attempts": attempts, **selection}
         if decision != "abstain":
             break
     return {"code": "receiver_public_relation:review_open" if attempts else "receiver_public_relation:open",
-            "attempts": attempts}
+            "attempts": attempts, **selection}
 
 
 def _seat_one(prose, signatures, semantics, question, model_key, chat):
     calls = []
     receipt = {"format": question.get("format", FORMAT), "question": question, "calls": calls}
     try:
-        if question["kind"] == "argument_guard":
-            plan = _integer_plan(prose, signatures, semantics, question)
+        exact = {"argument_guard": _integer_plan, "literal_branch": _literal_branch_plan}
+        if question["kind"] in exact:
+            plan = exact[question["kind"]](prose, signatures, semantics, question)
             return ({**receipt, "code": "receiver_public_relation:ready", "plan": plan} if plan else
                     {**receipt, "code": "receiver_public_relation:open"})
-        if receipt["format"] == CURRENT:
+        if receipt["format"] in {SCHEDULED, *RANKED_FORMATS}:
             def invoke(operation, prompt, form):
                 return receiver_semantic_authoring._call(calls, model_key, operation, prompt, form, chat)
 
@@ -806,7 +952,8 @@ def _seat_one(prose, signatures, semantics, question, model_key, chat):
         plan = _plan(prose, signatures, semantics, question, offer, authority)
         return {**receipt, "code": "receiver_public_relation:ready", "plan": plan}
     except _Conflict as error:
-        return {**receipt, "code": "receiver_public_relation:conflict", "detail": str(error)}
+        exact = {"worked_call": error.worked_call} if receipt["format"] in RANKED_FORMATS else {}
+        return {**receipt, "code": "receiver_public_relation:conflict", "detail": str(error), **exact}
     except (KeyError, TypeError, ValueError, StopIteration, state_proposal._CallFailed) as error:
         return {**receipt, "code": "receiver_public_relation:unavailable", "detail": str(error)}
 
@@ -821,7 +968,7 @@ def _reconstruct_scheduled(prose, signatures, semantics, question, receipt):
         return call
 
     rebuilt = _scheduled(prose, signatures, semantics, question, invoke)
-    fields = {key: receipt[key] for key in ("code", "plan", "attempts") if key in receipt}
+    fields = {key: receipt[key] for key in ("code", "plan", "attempts", "selection") if key in receipt}
     return next(recorded, None) is None and _typed(rebuilt) == _typed(fields)
 
 
@@ -831,10 +978,10 @@ def _reconstruct_one(prose, signatures, semantics, question, receipt):
         if (receipt["format"] != question.get("format", FORMAT) or receipt["code"] != "receiver_public_relation:ready"
                 or _typed(question) != _typed(receipt["question"])):
             return None
-        if question["kind"] == "argument_guard":
-            plan = _integer_plan(prose, signatures, semantics, question)
-            return plan if not receipt["calls"] and plan and _typed(plan) == _typed(receipt["plan"]) else None
-        if receipt["format"] == CURRENT:
+        if question["kind"] in {"argument_guard", "literal_branch"}:
+            rebuilt = _seat_one(prose, signatures, semantics, question, None, None)
+            return receipt["plan"] if _typed(rebuilt) == _typed(receipt) else None
+        if receipt["format"] in {SCHEDULED, *RANKED_FORMATS}:
             return receipt["plan"] if _reconstruct_scheduled(prose, signatures, semantics, question, receipt) else None
         *proposals, confirmer = receipt["calls"]
         recorded = iter(proposals)
@@ -851,7 +998,15 @@ def _reconstruct_one(prose, signatures, semantics, question, receipt):
         proposed = _plan(prose, signatures, semantics, question, offer, "proposed")
         sheet = _review(prose, signatures, question, proposed)
         if not _attests(confirmer, REVIEW, sheet, state_proposal._REVIEW):
-            return None
+            if "support" in offer:
+                offer = {**offer, "support": [
+                    {"kind": "context", "clause": item["clause"]} if item["kind"] == "distinct" else item
+                    for item in offer["support"]
+                ]}
+            proposed = _plan(prose, signatures, semantics, question, offer, "proposed")
+            sheet = _archived_review(prose, signatures, question, proposed)
+            if not _attests(confirmer, REVIEW, sheet, state_proposal._REVIEW):
+                return None
         authority = _authority(prose, proposals, confirmer, sheet)
         plan = _plan(prose, signatures, semantics, question, offer, authority) if authority else None
         return plan if plan and _typed(plan) == _typed(receipt["plan"]) else None
@@ -861,6 +1016,7 @@ def _reconstruct_one(prose, signatures, semantics, question, receipt):
 
 def _merge(records):
     laws, traces, comparisons, operators = {}, {}, {}, {}
+    exact_trials = {}
     for ordinal, reading in records:
         plan = reading["plan"]
         relation = plan["relation"]
@@ -868,46 +1024,169 @@ def _merge(records):
         laws.update((prefix + name, source) for name, source in plan["laws"].items())
         for name in plan["selected"]:
             trace = plan["traces"][name]
-            traces[prefix + name] = {**trace, "obligations": [
+            enrolled = {**trace, "obligations": [
                 {**row, "law": prefix + row["law"]} if row is not None else None for row in trace["obligations"]
             ]}
+            if (reading["format"] == CURRENT and plan["authority"].get("standing") == "exact_scoped_source"
+                    and not plan["comparisons"][name]):
+                identity = (semantic_questions.execution_keys(trace, len(trace["steps"]) - 1)[-1],
+                            state_contract._json([step.get("expect") for step in trace["steps"]]),
+                            state_contract._json([row and row["cone"] for row in enrolled["obligations"]]))
+                held = exact_trials.setdefault(identity, enrolled)
+                if held is not enrolled:
+                    for primary, support in zip(held["obligations"], enrolled["obligations"], strict=True):
+                        if support is not None:
+                            primary.setdefault("supporting_laws", []).append(support["law"])
+                    continue
+            traces[prefix + name] = enrolled
             comparisons[prefix + name] = plan["comparisons"][name]
         operators[prefix[:-1]] = {"authority": plan["authority"], "basis": plan["basis"], **relation}
     return {"laws": laws, "traces": traces, "selected": list(traces), "comparisons": comparisons}, operators
 
 
+def _exact_conflicts(readings):
+    return [{"source": reading["question"]["source"], "detail": reading["detail"],
+             "worked_call": reading["worked_call"]}
+            for reading in readings if "worked_call" in reading]
+
+
+def _signed_points(plan):
+    points = {}
+    for name in plan["selected"]:
+        trace = plan["traces"][name]
+        keys = semantic_questions.execution_keys(trace, len(trace["steps"]) - 1)[1:]
+        for key, step, law in zip(keys, trace["steps"], trace["obligations"], strict=True):
+            if law is not None and "expect" in step:
+                points[key] = {"expect": step["expect"], "source": plan["laws"][law["law"]]["source"]}
+    return points
+
+
+def _declared_scope(question):
+    if question["kind"] == "literal_branch":
+        return question["method"], question["formal"], question["outcome"]
+    if question["kind"] == "argument_guard":
+        return question["source"]["scope"], question["formal"], {"raises": question["exception"]}
+    return None
+
+
+def _rejects(guard, argument):
+    if guard.get("integer_domain_only") and type(argument) not in {int, bool}:
+        return False
+    return type(argument) is not int or argument < int(guard["boundary"] == "positive")
+
+
+def _declared_overlap(left, right):
+    a, b = _declared_scope(left), _declared_scope(right)
+    if a is None or b is None or a[:2] != b[:2] or same_outcome(a[2], b[2]):
+        return None
+    literals = [question for question in (left, right) if question["kind"] == "literal_branch"]
+    if len(literals) == 2:
+        if _typed(left["argument"]) != _typed(right["argument"]):
+            return None
+        witness = left["argument"]
+    elif len(literals) == 1:
+        branch, = literals
+        guard = right if branch is left else left
+        witness = branch["argument"]
+        if not _rejects(guard, witness):
+            return None
+    else:
+        witness = -1
+    return {"scope": a[0], "formal": a[1], "overlap": witness,
+            "left": {"source": left["source"], "expect": a[2]},
+            "right": {"source": right["source"], "expect": b[2]}}
+
+
+def _competing_points(approved):
+    excluded, conflicts = {}, []
+    for left, right in combinations(approved, 2):
+        a, b = (_signed_points(item[1]["plan"]) for item in (left, right))
+        mismatch = next((key for key in a if key in b and not same_outcome(a[key]["expect"], b[key]["expect"])), None)
+        if mismatch is None:
+            continue
+        exact_left, exact_right = (item[1]["plan"]["authority"].get("standing") == "exact_scoped_source"
+                                   for item in (left, right))
+        if exact_left and exact_right:
+            conflicts.append({"prefix_sha256": mismatch, "left": a[mismatch], "right": b[mismatch]})
+        for ordinal, reject in ((left[0], not exact_left or exact_right), (right[0], not exact_right or exact_left)):
+            if reject:
+                excluded[ordinal] = "receiver_public_relation:competing"
+    return excluded, conflicts
+
+
+def _joined_readings(readings, semantics, signatures):
+    assessed = list(enumerate(readings, 1))
+    approved = [(number, row) for number, row in assessed if "plan" in row]
+    excluded, point_conflicts = _competing_points(approved)
+    declared_conflicts = []
+    for left, right in combinations(assessed, 2):
+        conflict = _declared_overlap(left[1]["question"], right[1]["question"])
+        if conflict is not None:
+            declared_conflicts.append(conflict)
+            excluded.update(dict.fromkeys((left[0], right[0]), "receiver_public_relation:competing"))
+    accepted = []
+    for number, row in approved:
+        if number in excluded:
+            continue
+        possible = [*accepted, (number, row)]
+        merged, _ = _merge(possible)
+        merged["basis"] = semantic_contract._digest([item["plan"]["basis"] for _, item in possible])
+        attached = receiver_keyed.attach(merged, semantics, signatures)
+        if attached["code"] == "receiver_keyed:attached":
+            accepted = possible
+        else:
+            excluded[number] = attached["code"]
+    def source_pair(conflict):
+        return frozenset(semantic_contract._digest(conflict[key]["source"]) for key in ("left", "right"))
+
+    declared = {source_pair(conflict) for conflict in declared_conflicts}
+    return accepted, excluded, [*declared_conflicts, *(row for row in point_conflicts if source_pair(row) not in declared)]
+
+
 def _compose(readings, semantics, signatures):
     approved = [(ordinal, reading) for ordinal, reading in enumerate(readings, 1) if "plan" in reading]
-    contradictory = set()
-    for left, right in combinations(approved, 2):
-        pair, _ = _merge((left, right))
-        pair["basis"] = semantic_contract._digest([left[1]["plan"]["basis"], right[1]["plan"]["basis"]])
-        if receiver_keyed.attach(pair, semantics, signatures)["code"] != "receiver_keyed:attached":
-            contradictory.update((left[0], right[0]))
-    accepted = [(ordinal, reading) for ordinal, reading in approved if ordinal not in contradictory]
+    version = readings[0]["format"]
+    if version == CURRENT:
+        accepted, competing, conflicts = _joined_readings(readings, semantics, signatures)
+    else:
+        competing, conflicts = {}, []
+        for left, right in combinations(approved, 2):
+            pair, _ = _merge((left, right))
+            pair["basis"] = semantic_contract._digest([left[1]["plan"]["basis"], right[1]["plan"]["basis"]])
+            if receiver_keyed.attach(pair, semantics, signatures)["code"] != "receiver_keyed:attached":
+                competing.update(dict.fromkeys((left[0], right[0]), "receiver_public_relation:competing"))
+        accepted = [(ordinal, reading) for ordinal, reading in approved if ordinal not in competing]
     if not accepted:
         return None
     plan, operators = _merge(accepted)
     claims = [entry["source"] for entry in plan["laws"].values()]
-    claims.extend(row for operator in operators.values() for row in operator.get("context", {}).values())
+    if version not in RANKED_FORMATS:
+        claims.extend(row for operator in operators.values() for row in operator.get("context", {}).values())
     resolved = {row["id"] for row in claims if "id" in row}
-    literal_spans = [row["span"] for row in claims if row.get("kind") == "exact_argument_guard"]
+    literal_spans = [row["span"] for row in claims if row.get("kind") in {"exact_argument_guard", "exact_literal_branch"}]
     pending = {row["id"]: row for operator in operators.values() for row in operator["open_clauses"]}
-    remaining = [row for identity, row in pending.items() if identity not in resolved and not any(
+    remaining = [row for identity, row in pending.items() if identity not in resolved
+                 and not (version in RANKED_FORMATS and receiver_public_reading.context_phrase(row["text"])) and not any(
         start <= row["span"][0] and row["span"][1] <= stop for start, stop in literal_spans
     )]
     gaps = [operator["coverage_gap"] for operator in operators.values() if "coverage_gap" in operator]
+    exact_conflicts = [reading for reading in readings
+                       if version in RANKED_FORMATS and reading["code"] == "receiver_public_relation:conflict"]
     open_readings = [{"ordinal": ordinal, "kind": reading["question"]["kind"],
                       "source": reading["question"].get("source") or reading["question"].get("gap")
                       or reading["question"].get("action"),
-                      "code": "receiver_public_relation:competing" if ordinal in contradictory else reading["code"]}
-                     for ordinal, reading in enumerate(readings, 1) if ordinal in contradictory or "plan" not in reading]
-    version = readings[0]["format"]
+                      "code": competing.get(ordinal, reading["code"])}
+                     for ordinal, reading in enumerate(readings, 1)
+                     if (ordinal in competing or "plan" not in reading) and reading not in exact_conflicts]
     authority = {"format": version, "bindings": {name: row["authority"] for name, row in operators.items()}}
+    conflicts.extend(_exact_conflicts(exact_conflicts))
+    conflict_data = {"conflicts": conflicts} if conflicts else {}
     plan.update(code="receiver_keyed:ready", authority=authority,
-                basis=semantic_contract._digest([authority, operators, remaining, open_readings]),
+                basis=semantic_contract._digest([authority, operators, remaining, open_readings,
+                                                 *([conflict_data] if conflict_data else [])]),
                 relation={"format": version, "public_experiment": True, "operators": operators,
-                          "open_clauses": remaining, "covered_gaps": gaps, "open_readings": open_readings})
+                          "open_clauses": remaining, "covered_gaps": gaps, "open_readings": open_readings,
+                          **conflict_data})
     return plan if receiver_keyed.attach(plan, semantics, signatures)["code"] == "receiver_keyed:attached" else None
 
 
@@ -916,8 +1195,11 @@ def seat(prose, signatures, semantics, questions, model_key, chat):
     plan = _compose(readings, semantics, signatures)
     receipt = {"format": questions[0].get("format", FORMAT), "readings": readings}
     conflicts = [item["detail"] for item in readings if item["code"] == "receiver_public_relation:conflict"]
-    if not plan and conflicts:
-        return {**receipt, "code": "receiver_public_relation:conflict", "detail": conflicts}
+    paired = (_joined_readings(readings, semantics, signatures)[2]
+              if not plan and receipt["format"] == CURRENT else [])
+    if not plan and (conflicts or paired):
+        return {**receipt, "code": "receiver_public_relation:conflict",
+                "detail": [*paired, *(_exact_conflicts(readings) or conflicts)]}
     return ({**receipt, "code": "receiver_public_relation:ready", "plan": plan} if plan else
             {**receipt, "code": "receiver_public_relation:open"})
 
@@ -925,18 +1207,21 @@ def seat(prose, signatures, semantics, questions, model_key, chat):
 def reconstruct(prose, signatures, semantics, catalog, receipt):
     """Recompute every admitted operator independently and join its exact clauses."""
     try:
-        if receipt["format"] not in {FORMAT, CURRENT} or receipt["code"] != "receiver_public_relation:ready":
+        if receipt["format"] not in {FORMAT, SCHEDULED, *RANKED_FORMATS} or receipt["code"] != "receiver_public_relation:ready":
             return None
         questions = make(prose, signatures, semantics, catalog, version=receipt["format"])
         readings = receipt["readings"]
         for question, reading in zip(questions, readings, strict=True):
+            if (receipt["format"] == FORMAT and question["kind"] == "ordered_membership"
+                    and "anchors" not in reading["question"]):
+                question = {key: value for key, value in question.items() if key != "anchors"}
             if (reading["format"] != receipt["format"] or _typed(question) != _typed(reading["question"])
                     or "plan" in reading and _reconstruct_one(prose, signatures, semantics, question, reading) is None):
                 return None
-            if (reading["format"] == CURRENT and "attempts" in reading and "plan" not in reading
+            if (reading["format"] in {SCHEDULED, *RANKED_FORMATS} and "attempts" in reading and "plan" not in reading
                     and not _reconstruct_scheduled(prose, signatures, semantics, question, reading)):
                 return None
-            if question["kind"] == "argument_guard" and "plan" not in reading and _typed(
+            if question["kind"] in {"argument_guard", "literal_branch"} and "plan" not in reading and _typed(
                 _seat_one(prose, signatures, semantics, question, None, None),
             ) != _typed(reading):
                 return None
@@ -950,8 +1235,9 @@ def checks(plan, links, completed):
     """Discharge only reached linked rows, with both branch channels enrolled."""
     rows = {law: [] for law in plan["laws"]}
     for row, link in links.items():
-        if link["law"] in rows:
-            rows[link["law"]].append(row)
+        for law in (link["law"], *link.get("supporting_laws", ())):
+            if law in rows:
+                rows[law].append(row)
     return {
         "format": FORMAT, "basis": plan["basis"],
         "clauses": {law: {"source": plan["laws"][law]["source"], "rows": ids,
@@ -962,6 +1248,8 @@ def checks(plan, links, completed):
 
 
 def residual(prose, signatures, semantics, inquiry, checked, plan, histories, completed):
+    if conflicts := plan["relation"].get("conflicts"):
+        return {"code": "receiver_public_relation:conflict", "detail": conflicts}
     unobserved = [name for name, row in checked["clauses"].items() if row["standing"] != "checked"]
     if unobserved:
         return {"code": "interface:public_relation_unobserved", "detail": unobserved}

@@ -338,9 +338,13 @@ def investigate(
                 item["before"] != "unjudged" or item["after"] != "unjudged"
                 for item in proof["unavailable"]
             )
+            witnessed_loss = bool(proof["lost"])
+            if checked_progress is not None and "checked_losses" in checked_progress:
+                witnessed_loss = any(checked_progress["checked_losses"].values())
+                unavailable |= any(checked_progress["unavailable"].values())
             decided = (
                 accepted
-                or bool(proof["lost"])
+                or witnessed_loss
                 or (proof["code"] == "interface:probe_no_change" and not unavailable)
             )
             code = (

@@ -6,7 +6,7 @@ from pathlib import Path
 import pytest
 
 from scripts import record_run, session_arc
-from uroboros.harness import build, detective
+from uroboros.harness import build, detective, interface_repair, interface_transition, receiver_progress
 
 STARTER = """class DispatchQueue:
     def __init__(self):
@@ -133,6 +133,9 @@ def test_checked_proper_subset_preserves_label_and_accumulates_messages(tmp_path
     assert result["outcome"] == "checked_histories", result
     selected = Path(result["selected"])
     [attempt] = result["attempts"]
+    checked = attempt["receiver_progress"]["checked_losses"]["standalone_test_losses"]
+    [label_test] = [key for key in checked if key.endswith(".test_label")]
+    assert checked[label_test] == label_test
     experiment = attempt["experiment"]
     assert experiment["code"] == "interface:probe_selected"
     assert Path(experiment["selected_path"]) == selected
@@ -224,7 +227,9 @@ def _pack_progress(root, name):
     return destination, record
 
 
-def test_constructor_boundary_and_unused_opaque_return_are_checked_in_progress_archive(tmp_path, typed_receiver_reply):
+@pytest.mark.parametrize("archival", [True, False])
+def test_constructor_boundary_and_unused_opaque_return_are_checked_in_progress_archive(
+        tmp_path, request, python_receiver_reply, archival):
     if detective.sandbox_state() != "sandboxed":
         pytest.skip("requires the candidate sandbox")
     source = '''class Store:
@@ -251,6 +256,13 @@ def test_constructor_boundary_and_unused_opaque_return_are_checked_in_progress_a
     self.enabled = enabled
 '''
     replies = iter((first, final))
+    if archival:
+        typed_reply = request.getfixturevalue("typed_receiver_reply")
+        def chat(_endpoint, _payload, *_):
+            return typed_reply(next(replies))
+    else:
+        def chat(_endpoint, payload, *_):
+            return python_receiver_reply(next(replies), payload)
     prose = "Report 0 for a disabled instance and 1 for an enabled instance after setup."
     root = tmp_path / "raw"
     root.mkdir()
@@ -258,12 +270,17 @@ def test_constructor_boundary_and_unused_opaque_return_are_checked_in_progress_a
     run = root / "run"
     result = build.build({"path": "store.py", "prose": prose, "interface": {
         "module": None, "source": source, "starter": source, "histories": histories,
-    }}, run, "qwen3.5-4b", chat=lambda *_: typed_receiver_reply(next(replies)), interface_attempts=2)
+    }}, run, "qwen3.5-4b", chat=chat, interface_attempts=2)
     first_attempt = result["attempts"][0]
     proof = first_attempt["receiver_progress"]
     assert not first_attempt["selected"] and proof["progress"] and not proof["preserved"]
     assert proof["runnable_boundary_losses"] == ["history:0"]
     assert proof["completed_prefix_losses"] == ["history:0:1"]
+    if archival:
+        assert proof["policy"] == receiver_progress.POLICY and "checked_losses" not in proof
+    else:
+        assert proof["checked_losses"]["completed_prefix_losses"] == {"history:0:1": "history:0:init"}
+        assert proof["checked_losses"]["runnable_boundary_losses"] == {"history:0": "history:0:init"}
     assert proof["constructor_progress"] == ["history:1"]
     assert proof["completed_prefix_gains"] == ["history:1:1"]
     assert result["outcome"] == "checked_histories", result
@@ -278,27 +295,31 @@ def test_constructor_boundary_and_unused_opaque_return_are_checked_in_progress_a
     assert "receiver_progress" not in question
     assert "completed_prefix_losses" not in json.dumps(question)
 
-    request_path = run / "attempt_02" / "request.json"
-    original = request_path.read_bytes()
-    request = json.loads(original)
-    request["format"]["additionalProperties"] = True
-    request_path.write_text(json.dumps(request))
-    bundle, record = _pack_progress(root, "forged-successor-schema")
-    altered = session_arc.outcome(bundle, record, first_event)["answers"]
-    assert altered["receiver_progress"][0]["value"] == proof
-    assert "receiver_progress_next_request" not in altered
+    if archival:
+        request_path = run / "attempt_02" / "request.json"
+        original = request_path.read_bytes()
+        request = json.loads(original)
+        request["format"]["additionalProperties"] = True
+        request_path.write_text(json.dumps(request))
+        bundle, record = _pack_progress(root, "forged-successor-schema")
+        altered = session_arc.outcome(bundle, record, first_event)["answers"]
+        assert altered["receiver_progress"][0]["value"] == proof
+        assert "receiver_progress_next_request" not in altered
 
-    basis = proof["behavior_basis"]
-    assert basis.encode() in original
-    request_path.write_bytes(original.replace(basis.encode(), b"0" * 64))
-    bundle, record = _pack_progress(root, "forged-successor-basis")
-    assert "receiver_progress_next_request" not in session_arc.outcome(bundle, record, first_event)["answers"]
-    request_path.write_bytes(original)
+        basis = proof["behavior_basis"]
+        assert basis.encode() in original
+        request_path.write_bytes(original.replace(basis.encode(), b"0" * 64))
+        bundle, record = _pack_progress(root, "forged-successor-basis")
+        assert "receiver_progress_next_request" not in session_arc.outcome(bundle, record, first_event)["answers"]
+        request_path.write_bytes(original)
 
     for path in (run / "build.json", run / "attempt_01" / "decision.json"):
         artifact = json.loads(path.read_text())
         decision = artifact["attempts"][0] if path.name == "build.json" else artifact
-        decision["receiver_progress"]["preserved"] = True
+        if archival:
+            decision["receiver_progress"]["preserved"] = True
+        else:
+            decision["receiver_progress"]["checked_losses"]["completed_prefix_losses"]["history:0:1"] = "history:0:0"
         path.write_text(json.dumps(artifact))
     with pytest.raises(ValueError, match="receiver progress differs from the checked observations"):
         _pack_progress(root, "forged-progress")
@@ -439,6 +460,10 @@ def pending(self):
         ]
         assert unobserved["before"] == "passed"
         assert unobserved["after"] == "unobserved"
+        proof = attempt["receiver_progress"]
+        assert proof["policy"] == receiver_progress.CURRENT and not proof["preserved"]
+        assert proof["unavailable"]["standalone_test_losses"] == [unobserved["id"]]
+        assert not receiver_progress.checked_loss(proof)
         assert transition["gained"]
         assert not transition["lost"]
         assert attempt["receiver_reasoning"]["rejected_ast_sha256"] is None
@@ -453,3 +478,46 @@ def pending(self):
     successor_prompt = calls[1]["messages"][-1]["content"]
     assert "previously passing obligation was not observed" in successor_prompt
     assert "Inspect why the observer could not check" in successor_prompt
+
+
+@pytest.mark.parametrize("case", ["missing", "projection", "opaque", "raised", "contradicted"])
+def test_prefix_loss_is_decided_only_at_an_exact_observed_prerequisite(case):
+    setup = {"method": "prepare", "args": [], "expect": {"return": 1}}
+    read = {"method": "read", "args": [], "expect": {"return": 2}}
+    histories = [{"construct": {"args": [], "kwargs": {}}, "steps": [setup, read]}]
+    point, suffix = "history:0:0", "history:0:1"
+    before_rows = [
+        {"id": point, "step": setup, "prefix_length": 1, "status": "passed", "observed": {"return": 1}},
+        {"id": suffix, "step": read, "prefix_length": 2, "status": "passed", "observed": {"return": 2}},
+    ]
+    outcomes = {
+        "projection": ("interrupted", {"unavailable": "missing handle"}),
+        "opaque": ("contradicted", {"unsupported_type": "object"}),
+        "raised": ("contradicted", {"raises": "RuntimeError"}),
+        "contradicted": ("contradicted", {"return": 3}),
+    }
+    after_rows = before_rows[1:]
+    if case in outcomes:
+        status, observed = outcomes[case]
+        after_rows = [{**before_rows[0], "status": status, "observed": observed}, *after_rows]
+
+    def measure(source, rows):
+        return {"code": "interface:observed", "test_inventory": [], "rows": rows,
+                "receiver_execution": {"source_sha256": source, "observer_sha256": "observer",
+                                       "histories_sha256": interface_repair.histories_sha256(histories),
+                                       "histories_format": interface_repair.HISTORIES_FORMAT}}
+
+    before, after = measure("before", before_rows), measure("after", after_rows)
+    transition = interface_transition.compare(before, after, baseline="before", candidate="after",
+                                              basis="basis", candidate_basis="basis", scope=["prepare"])
+    legacy = receiver_progress.compare(before, after, transition, histories, "observer")
+    current = receiver_progress.compare(before, after, transition, histories, "observer", policy=receiver_progress.CURRENT)
+    assert not legacy["preserved"] and not current["preserved"]
+    assert legacy["completed_prefix_losses"] == current["completed_prefix_losses"] == [point, suffix]
+    assert "checked_losses" not in legacy
+    measured_loss = case in {"raised", "contradicted"}
+    assert current["checked_losses"]["completed_prefix_losses"] == (
+        {point: point, suffix: point} if measured_loss else {}
+    )
+    assert current["unavailable"]["completed_prefix_losses"] == ([] if measured_loss else [point, suffix])
+    assert current["unavailable"]["runnable_boundary_losses"] == (["history:0"] if case == "missing" else [])

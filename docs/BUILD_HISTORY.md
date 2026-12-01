@@ -12,6 +12,7 @@ to determine today's behavior.
 |---|---|
 | Can checked receiver evidence determine the next question and construction? | [Shelf and nested rollback replay](../experiments/naive-workflows-20261128/README.md#replay-an-evidence-driven-decision). The shelf reuses the first live reply and withholds later replies and the grader. It tests the controller's actual next request under an authored finite frame and an unmatched-history control. |
 | Can ordinary receiver builds change their next move from checked evidence? | [Blinded full-corpus decisions](#blinded-full-corpus-decisions). These four cases retain the original public input and withhold later replies and independent grading at the decision cut. |
+| Does a changed literal outcome reach the installed Python writer? | [Scoped outcome intervention, 2026-12-01](#scoped-outcome-intervention-2026-12-01) records the paired live check. |
 | How did the final receiver build fare on matched contract variations and the original 51? | [Final variation and sanity evidence](../experiments/contract-variation-20261130/README.md) records the fresh stock and authored controls, exact checked receipts and independent cohort outcomes. |
 | Does a changed source clause alter first construction and its scoped successor? | [Ordinary relational opening](#ordinary-relational-opening-2026-11-30) records paired controller checks on one implementation and v3 archive integrity controls. |
 | Can distinct source fragments compose in one ordinary build? | [Composed finite public relations](#composed-finite-public-relations-2026-11-30) records the guarded and ordered controls, independent source review, and replay tests. |
@@ -30,6 +31,22 @@ Earlier [build](BUILD_2026_11_12.md), [learning](BUILD_LEARNING_2026_11_12.md),
 [inquiry](INQUIRY_PROGRESS.md) packets keep their recorded bases. The earlier forms
 of the current prose documents are also available in Git at `d0973f5`, for example
 with `git show d0973f5:docs/THESIS.md`.
+
+## Scoped outcome intervention, 2026-12-01
+
+Two installed `uroboros build` invocations used the same supplied class,
+integer validation clause, and worked example. The second brief changed
+only the signed return for `readout("final")`, from 1 to 19. The first build
+checked both outcomes `[1, 1]` with zero writer attempts. The second observed
+1 on the new public obligation, issued a Python request scoped to `readout`,
+and retained the local Qwen3.5 4B reply after observing `[1, 19]` and preserving
+the completed checks. Both invocations exited 0.
+
+The [engineering receipt](../experiments/contract-variation-20261130/installed-outcome-20261201.json)
+retains the supplied inputs, native invocation options, contradiction,
+issued request, real reply and selected observation rows with their hashes.
+This pair measures the finite source-to-observation-to-writer path. It carries
+no independent grade or claim about broader receiver coverage.
 
 ## Composed finite public relations, 2026-11-30
 

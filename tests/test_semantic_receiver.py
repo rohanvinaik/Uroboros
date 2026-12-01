@@ -79,6 +79,54 @@ def _semantic(authored):
     }
 
 
+@pytest.mark.parametrize("initial", [False, True])
+def test_receiver_identity_prediction_requires_its_bound_read(tmp_path, initial):
+    source = f"""class Latch:
+    def __init__(self):
+        self.flag = {initial!r}
+
+    def peek(self) -> bool:
+        return self.flag
+
+    def keep(self) -> bool:
+        return self.flag
+"""
+    signed = "Keep returns the state observed immediately before it."
+    rule = {"id": "identity", "predicate": {"op": "eq", "args": [{"ref": "out"}, {"ref": "before"}]},
+            "source": signed}
+    roles = {name: {"sort": "bool", "domain": [False, True]} for name in ("before", "out")}
+    semantic = {
+        "contract": {"format": "semantic.contract/1", "id": "latch", "roles": roles,
+                     "definitions": {}, "obligations": [rule]},
+        "authority": {"kind": "authored", "source": signed},
+        "probes": [{"id": "keep_false", "mode": "receiver", "bind": {"before": False}, "output": "out",
+                    "execution": {"history": {"steps": [{"method": "peek", "expect": {"return": False}},
+                                                        {"method": "keep"}]}, "point": 1}}],
+        "policy": {"format": "semantic.policy/1", "sites": [
+            {"id": "constant", "operator": "replace_relation", "owner": "obligation",
+             "name": "identity", "path": ["args", 1], "alternatives": [{"literal": True}]},
+        ]},
+    }
+
+    def withheld(*_):
+        raise model.TransportError("writer reply withheld")
+
+    run = tmp_path / "run"
+    result = build.build({"path": "latch.py", "prose": signed + "\n\npeek() returns False\nkeep() returns False\n",
+                          "interface": {"module": None, "source": source, "starter": source, "semantic": semantic}},
+                         run, "qwen3.5-4b", chat=withheld, interface_attempts=1)
+    residual = _read(run / "semantic_baseline.json")["behavioral"]
+    if initial:
+        [blocked] = residual["blockers"]
+        assert blocked["reason"] == "unmatched_normative_prefix" and not residual["direct"]
+        assert blocked["rows"][0]["outcome"] == {"return": True}
+        assert residual["target"]["source_fit"]["standing"] == "unclassified"
+        assert not result["attempts"][0]["semantic_request"].get("construction_requirement", {}).get("rule_out")
+    else:
+        assert result["outcome"] == "checked_histories" and not residual["blockers"]
+        assert residual["target"]["source_fit"]["standing"] == "consistent_on_checked_points"
+
+
 def test_checked_semantic_probe_changes_delivery_to_repair_before_writer_reply(
     tmp_path, monkeypatch
 ):

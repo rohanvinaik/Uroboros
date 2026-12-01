@@ -165,6 +165,12 @@ def _stub(method):
     return isinstance(exc, ast.Name) and exc.id == "NotImplementedError"
 
 
+def empty_shell(frame):
+    """Recognize declarations whose concrete and inherited methods are all placeholders."""
+    starter = interface_shape._shape(frame["source"], frame["starter"], frame["module"], frame.get("methods"))
+    return all(_stub(method) for method in {**starter.public, **starter.current}.values())
+
+
 def _inert_init(method, receiver):
     """Allow existing writes of empty builtin containers to plain private fields."""
     for stmt in _body(method):

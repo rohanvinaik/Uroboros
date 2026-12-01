@@ -34,6 +34,7 @@ _MAX_TEXT = 1_000_000
 _MAX_INTEGER = 1024  # input bits
 _MAX_ROLES = 256
 _BUILTIN = {"bool": bool, "int": int, "str": str, "null": type(None)}
+OUTCOME_SORT = "receiver_outcome"
 _ARITY = {
     "add": 2,
     "sub": 2,
@@ -121,15 +122,39 @@ def _digest(value):
     return hashlib.sha256(encoded.encode("ascii")).hexdigest()
 
 
+def _structural_key(value):
+    kind = type(value)
+    if kind is list:
+        return kind, tuple(map(_structural_key, value))
+    if kind is dict:
+        return kind, tuple((key, _structural_key(member)) for key, member in sorted(value.items()))
+    if kind is float:
+        return kind, value.hex()
+    return kind, value
+
+
+def is_outcome(value):
+    """Recognize one native outcome channel within an already validated wire."""
+    return type(value) is dict and (
+        set(value) in ({"return"}, {"projected"}) or set(value) == {"raises"}
+        and type(value["raises"]) is str and value["raises"].isidentifier()
+    )
+
+
+def same_outcome(left, right):
+    """Match the observer's recursive equality on complete typed outcomes."""
+    return _structural_key(left) == _structural_key(right)
+
+
 def _value_key(value):
     # Same scalar type and value. The basis still preserves the wire spelling
     # of signed zero; unlike Python's untyped equality, True never equals 1.
-    return type(value), value
+    return _structural_key(value) if type(value) is dict else (type(value), value)
 
 
 def _form(term):
     """Return a checked outer form for a term in a checked wire tree."""
-    if _fields(term, "literal") and type(term["literal"]) not in (list, dict):
+    if _fields(term, "literal") and (type(term["literal"]) not in (list, dict) or is_outcome(term["literal"])):
         return "literal", term["literal"], ()
     if _fields(term, "ref"):
         return "ref", _name(term["ref"]), ()
@@ -196,7 +221,7 @@ def _compile(term, names, kinds, definitions, local=None):
     if local is None:
         local = {}
     if tag == "literal":
-        return _Term(tag, value, (), (None, type(value)), frozenset())
+        return _Term(tag, value, (), (OUTCOME_SORT if is_outcome(value) else None, type(value)), frozenset())
     if tag == "ref":
         if value in local:
             slot, kind = local[value]
@@ -284,7 +309,10 @@ def _roles(roles: dict[str, Any]):
         if type(domain) is not list or not domain:
             raise _Invalid(f"expected a nonempty domain: {name}")
         underlying = sort_types.setdefault(sort, type(domain[0]))
-        if underlying in (list, dict) or any(
+        if sort == OUTCOME_SORT:
+            if not all(is_outcome(value) for value in domain):
+                raise _Invalid(f"expected complete receiver outcome values: {name}")
+        elif underlying in (list, dict) or any(
             type(value) is not underlying for value in domain
         ):
             raise _Invalid(f"inconsistent domain scalar types: {name}")

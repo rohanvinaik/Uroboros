@@ -1,0 +1,461 @@
+{
+  "format": "uroboros-installed-outcome-receipt/1",
+  "date": "2026-12-01",
+  "entrypoint": "uroboros build",
+  "independent_grade": "not_measured",
+  "source": "class Fixture:\n    def adjust(self, count: int) -> None:\n        if type(count) is not int or count <= 0:\n            raise ValueError\n\n    def readout(self, mode: str) -> int:\n        return 1\n\n    def state(self) -> int:\n        return 0\n",
+  "arms": {
+    "stable": {
+      "brief": "Requirements:\n- adjust(self, count: int) -> None:\n  Validate count is positive int (not bool); else raise ValueError.\n- readout(self, mode: str) -> int:\n  If mode is 'initial', return 1.\n  If mode is 'final', return 1.\n\nadjust(3) returns None\nreadout('initial') returns 1\nstate() returns 0\n",
+      "invocation": {
+        "command": "build",
+        "cwd": "/private/var/folders/y3/9hy3l65d7xvdl89kh19dnlf40000gp/T/uroboros-installed-authority-c1oynk1d/stable",
+        "exit_code": 0,
+        "finished_utc": "2026-12-01T18:57:48.152076+00:00",
+        "format": "uroboros-invocation/1",
+        "id": "20261201T185747883100Z-6f6049ca",
+        "inputs": [
+          {
+            "copy": "inputs/input",
+            "field": "input",
+            "path": "brief.txt",
+            "sha256": "a17d1e75fd410fc8e98b86b4c030a83b09d06cc55ad0dc4c2486d5e1b5db682f",
+            "size": 290,
+            "status": "captured"
+          },
+          {
+            "copy": "inputs/interface",
+            "field": "interface",
+            "path": "instrument.py",
+            "sha256": "63295794dfbe2ef344bf482db5f714934ab1ea50e9849c903b902977f3f5230d",
+            "size": 240,
+            "status": "captured"
+          }
+        ],
+        "options": {
+          "behavior_python": null,
+          "behavior_test": null,
+          "ceiling": 2,
+          "command": "build",
+          "derive_receiver_semantics": false,
+          "derive_state_bindings": false,
+          "design_budget": 2,
+          "input": "brief.txt",
+          "inquiry_budget": 2,
+          "interface": "instrument.py",
+          "interface_attempts": 2,
+          "learning_budget": 2,
+          "learning_memory": null,
+          "method": null,
+          "model": "qwen3.5-4b",
+          "operation_frames": false,
+          "out": "run",
+          "path": "instrument.py",
+          "source_expressions": false,
+          "starter": null,
+          "state_bindings": null,
+          "target": null,
+          "taste": false
+        },
+        "python": "3.14.7",
+        "started_utc": "2026-12-01T18:57:47.888591+00:00",
+        "status": "exited"
+      },
+      "invocation_sha256": "9c9324f514d090414c257b5cbf4752d47b7042933022169bcd549d59be11aa59",
+      "build_sha256": "dd442aa140334e8aa930b327bf38df10dd200ae4b5c70f6f9fc17fadd7808548",
+      "relation": "3cd723866f780bb349a664c0de82400231054614ae1144f74c5e3fa5f1956300",
+      "outcome": "checked_histories",
+      "writer_attempts": 0,
+      "baseline": {
+        "file_sha256": "8b82eb7bd78919ca86f7c64089f4fa8f4c242d0ad03fc2004472e08fc9173038",
+        "execution": {
+          "source_sha256": "63295794dfbe2ef344bf482db5f714934ab1ea50e9849c903b902977f3f5230d",
+          "observer_sha256": {
+            "interface_observer.py": "e769703d7e4c85bb7713c1d67fdcb8f5db160be2992a0af605a31fb58330f14d",
+            "receiver_changes.py": "5be5bd3fad25b7249ccdbe9981cd95e8a11e8184c3d5c0b1c0710c33595cc49d"
+          },
+          "histories_sha256": "4be21f78d6129097738354df70e8764d907b88d0690f84f60ee7aee1dd6c7355",
+          "histories_format": "receiver_histories/2"
+        },
+        "readout_rows": [
+          {
+            "id": "history:5:1",
+            "args": [
+              "initial"
+            ],
+            "expected": {
+              "return": 1
+            },
+            "observed": {
+              "return": 1
+            },
+            "status": "passed"
+          },
+          {
+            "id": "history:6:1",
+            "args": [
+              "final"
+            ],
+            "expected": {
+              "return": 1
+            },
+            "observed": {
+              "return": 1
+            },
+            "status": "passed"
+          }
+        ]
+      },
+      "selected_source": "class Fixture:\n    def adjust(self, count: int) -> None:\n        if type(count) is not int or count <= 0:\n            raise ValueError\n\n    def readout(self, mode: str) -> int:\n        return 1\n\n    def state(self) -> int:\n        return 0\n",
+      "selected_source_sha256": "63295794dfbe2ef344bf482db5f714934ab1ea50e9849c903b902977f3f5230d",
+      "selected_observation": {
+        "file_sha256": "8b82eb7bd78919ca86f7c64089f4fa8f4c242d0ad03fc2004472e08fc9173038",
+        "execution": {
+          "source_sha256": "63295794dfbe2ef344bf482db5f714934ab1ea50e9849c903b902977f3f5230d",
+          "observer_sha256": {
+            "interface_observer.py": "e769703d7e4c85bb7713c1d67fdcb8f5db160be2992a0af605a31fb58330f14d",
+            "receiver_changes.py": "5be5bd3fad25b7249ccdbe9981cd95e8a11e8184c3d5c0b1c0710c33595cc49d"
+          },
+          "histories_sha256": "4be21f78d6129097738354df70e8764d907b88d0690f84f60ee7aee1dd6c7355",
+          "histories_format": "receiver_histories/2"
+        },
+        "readout_rows": [
+          {
+            "id": "history:5:1",
+            "args": [
+              "initial"
+            ],
+            "expected": {
+              "return": 1
+            },
+            "observed": {
+              "return": 1
+            },
+            "status": "passed"
+          },
+          {
+            "id": "history:6:1",
+            "args": [
+              "final"
+            ],
+            "expected": {
+              "return": 1
+            },
+            "observed": {
+              "return": 1
+            },
+            "status": "passed"
+          }
+        ]
+      }
+    },
+    "altered": {
+      "brief": "Requirements:\n- adjust(self, count: int) -> None:\n  Validate count is positive int (not bool); else raise ValueError.\n- readout(self, mode: str) -> int:\n  If mode is 'initial', return 1.\n  If mode is 'final', return 19.\n\nadjust(3) returns None\nreadout('initial') returns 1\nstate() returns 0\n",
+      "invocation": {
+        "command": "build",
+        "cwd": "/private/var/folders/y3/9hy3l65d7xvdl89kh19dnlf40000gp/T/uroboros-installed-authority-c1oynk1d/altered",
+        "exit_code": 0,
+        "finished_utc": "2026-12-01T18:58:07.020182+00:00",
+        "format": "uroboros-invocation/1",
+        "id": "20261201T185748373004Z-00d21444",
+        "inputs": [
+          {
+            "copy": "inputs/input",
+            "field": "input",
+            "path": "brief.txt",
+            "sha256": "c3442813662fe3cf7a5c71afd3cef4c4a236a125434b6aecb9f3c85c73ae7501",
+            "size": 291,
+            "status": "captured"
+          },
+          {
+            "copy": "inputs/interface",
+            "field": "interface",
+            "path": "instrument.py",
+            "sha256": "63295794dfbe2ef344bf482db5f714934ab1ea50e9849c903b902977f3f5230d",
+            "size": 240,
+            "status": "captured"
+          }
+        ],
+        "options": {
+          "behavior_python": null,
+          "behavior_test": null,
+          "ceiling": 2,
+          "command": "build",
+          "derive_receiver_semantics": false,
+          "derive_state_bindings": false,
+          "design_budget": 2,
+          "input": "brief.txt",
+          "inquiry_budget": 2,
+          "interface": "instrument.py",
+          "interface_attempts": 2,
+          "learning_budget": 2,
+          "learning_memory": null,
+          "method": null,
+          "model": "qwen3.5-4b",
+          "operation_frames": false,
+          "out": "run",
+          "path": "instrument.py",
+          "source_expressions": false,
+          "starter": null,
+          "state_bindings": null,
+          "target": null,
+          "taste": false
+        },
+        "python": "3.14.7",
+        "started_utc": "2026-12-01T18:57:48.375857+00:00",
+        "status": "exited"
+      },
+      "invocation_sha256": "e69cdc54c6e530e55073115f42c9e25701cd47c14a69c9cddb5840ce88edf9e6",
+      "build_sha256": "68a7426de7a5c646f7e70abdb079dffd78974568b16389c30cea9674b37784b9",
+      "relation": "21c62cf520c44063b7b7a82586b8254b31e4481634c1a2a914d2b82723d9a510",
+      "outcome": "checked_histories",
+      "writer_attempts": 1,
+      "baseline": {
+        "file_sha256": "91bd4ded0739ce21a4ff6c9fce9f10e146c54a0a90bd50ccfe630ea06d8cd55a",
+        "execution": {
+          "source_sha256": "63295794dfbe2ef344bf482db5f714934ab1ea50e9849c903b902977f3f5230d",
+          "observer_sha256": {
+            "interface_observer.py": "e769703d7e4c85bb7713c1d67fdcb8f5db160be2992a0af605a31fb58330f14d",
+            "receiver_changes.py": "5be5bd3fad25b7249ccdbe9981cd95e8a11e8184c3d5c0b1c0710c33595cc49d"
+          },
+          "histories_sha256": "eda0f69712c7041c0e412a9d4627aab1fa32118c81e248723b35bbde9ff45032",
+          "histories_format": "receiver_histories/2"
+        },
+        "readout_rows": [
+          {
+            "id": "history:5:1",
+            "args": [
+              "initial"
+            ],
+            "expected": {
+              "return": 1
+            },
+            "observed": {
+              "return": 1
+            },
+            "status": "passed"
+          },
+          {
+            "id": "history:6:1",
+            "args": [
+              "final"
+            ],
+            "expected": {
+              "return": 19
+            },
+            "observed": {
+              "return": 1
+            },
+            "status": "contradicted"
+          }
+        ]
+      },
+      "selected_source": "class Fixture:\n\n    def adjust(self, count: int) -> None:\n        if type(count) is not int or count <= 0:\n            raise ValueError\n\n    def readout(self, mode: str) -> int:\n        if mode == 'initial':\n            return 1\n        elif mode == 'final':\n            return 19\n        else:\n            raise ValueError\n\n    def state(self) -> int:\n        return 0\n",
+      "selected_source_sha256": "e1529c88ebd3e12fa631d498b64609c12dd45a4d403c7de2297fc9ec96aa1acf",
+      "selected_observation": {
+        "file_sha256": "9b25b00f448e07e5bed9429b237f184e3a8f320c1e8c4763d856cd6c0a317f4d",
+        "execution": {
+          "source_sha256": "e1529c88ebd3e12fa631d498b64609c12dd45a4d403c7de2297fc9ec96aa1acf",
+          "observer_sha256": {
+            "interface_observer.py": "e769703d7e4c85bb7713c1d67fdcb8f5db160be2992a0af605a31fb58330f14d",
+            "receiver_changes.py": "5be5bd3fad25b7249ccdbe9981cd95e8a11e8184c3d5c0b1c0710c33595cc49d"
+          },
+          "histories_sha256": "eda0f69712c7041c0e412a9d4627aab1fa32118c81e248723b35bbde9ff45032",
+          "histories_format": "receiver_histories/2"
+        },
+        "readout_rows": [
+          {
+            "id": "history:5:1",
+            "args": [
+              "initial"
+            ],
+            "expected": {
+              "return": 1
+            },
+            "observed": {
+              "return": 1
+            },
+            "status": "passed"
+          },
+          {
+            "id": "history:6:1",
+            "args": [
+              "final"
+            ],
+            "expected": {
+              "return": 19
+            },
+            "observed": {
+              "return": 19
+            },
+            "status": "passed"
+          }
+        ]
+      },
+      "attempt": {
+        "decision_sha256": "2bdee6fab00a9b9d2e1503ea7d5f95594ae9ac91963bc847e8b7f377d5234fef",
+        "request_sha256": "9aace6e635420da0ad32550f1ad0c53e7c8b60c39faf89d87e2b63886eb96869",
+        "request": {
+          "model": "qwen3.5:4b",
+          "messages": [
+            {
+              "role": "system",
+              "content": "Return one Python code block containing complete definitions of the new or changed methods. Keep declared signatures. Omitted methods stay as they are. Define only these methods: readout."
+            },
+            {
+              "role": "user",
+              "content": "Requirements:\n- adjust(self, count: int) -> None:\n  Validate count is positive int (not bool); else raise ValueError.\n- readout(self, mode: str) -> int:\n  If mode is 'initial', return 1.\n  If mode is 'final', return 19.\n\nadjust(3) returns None\nreadout('initial') returns 1\nstate() returns 0\n\n\nPublic declarations in scope:\ndef adjust(self, count: int) -> None:\ndef readout(self, mode: str) -> int:\ndef state(self) -> int:\ndef __init__(self):\n\nChecked contract to implement (each sequence starts with a fresh receiver):\n[[{\"method\": \"adjust\", \"args\": [3], \"kwargs\": {}, \"expect\": {\"return\": null}}, {\"method\": \"readout\", \"args\": [\"initial\"], \"kwargs\": {}, \"expect\": {\"return\": 1}}, {\"method\": \"state\", \"args\": [], \"kwargs\": {}, \"expect\": {\"return\": 0}}], {\"construct\": {\"args\": [], \"kwargs\": {}}, \"steps\": [{\"method\": \"adjust\", \"args\": [-1], \"kwargs\": {}, \"expect\": {\"raises\": \"ValueError\"}}]}, {\"construct\": {\"args\": [], \"kwargs\": {}}, \"steps\": [{\"method\": \"adjust\", \"args\": [\"2\"], \"kwargs\": {}, \"expect\": {\"raises\": \"ValueError\"}}]}, {\"construct\": {\"args\": [], \"kwargs\": {}}, \"steps\": [{\"method\": \"adjust\", \"args\": [0], \"kwargs\": {}, \"expect\": {\"raises\": \"ValueError\"}}]}, {\"construct\": {\"args\": [], \"kwargs\": {}}, \"steps\": [{\"method\": \"adjust\", \"args\": [true], \"kwargs\": {}, \"expect\": {\"raises\": \"ValueError\"}}]}, {\"construct\": {\"args\": [], \"kwargs\": {}}, \"steps\": [{\"method\": \"adjust\", \"args\": [3], \"kwargs\": {}, \"expect\": {\"return\": null}}, {\"method\": \"readout\", \"args\": [\"initial\"], \"kwargs\": {}, \"expect\": {\"return\": 1}}]}, {\"construct\": {\"args\": [], \"kwargs\": {}}, \"steps\": [{\"method\": \"adjust\", \"args\": [3], \"kwargs\": {}, \"expect\": {\"return\": null}}, {\"method\": \"readout\", \"args\": [\"final\"], \"kwargs\": {}, \"expect\": {\"return\": 19}}]}]\n\nCurrent editable module:\nclass Fixture:\n    def adjust(self, count: int) -> None:\n        if type(count) is not int or count <= 0:\n            raise ValueError\n\n    def readout(self, mode: str) -> int:\n        return 1\n\n    def state(self) -> int:\n        return 0\n\n\nPython ran the retained source. Trace the observed disagreement through this receiver's calls. A correct return may still leave a later call without the state it needs.\n{\"history\": {\"id\": \"history:6:1\", \"status\": \"contradicted\", \"source\": {\"kind\": \"keyed_relation\", \"basis\": \"21c62cf520c44063b7b7a82586b8254b31e4481634c1a2a914d2b82723d9a510\", \"operation\": \"public_relation\", \"law\": \"relation3:literal_branch\", \"cone\": [\"readout\"], \"history\": \"relation3:literal_branch\", \"source\": {\"line\": 6, \"text\": \"  If mode is 'final', return 19.\", \"span\": [187, 219], \"kind\": \"exact_literal_branch\", \"scope\": \"readout\"}}, \"construct\": {\"args\": [], \"kwargs\": {}}, \"executed_prefix\": [{\"method\": \"adjust\", \"args\": [3], \"kwargs\": {}, \"expect\": {\"return\": null}, \"observed\": {\"return\": null}, \"status\": \"passed\", \"brief\": \"adjust(3) returns None\", \"attributes\": {\"code\": \"receiver:compared\", \"scope\": \"stored_attributes_builtin_values\", \"comparison\": \"tagged_sha256\", \"excluded\": [\"identity_and_alias_topology\", \"computed_and_external_state\"], \"created\": [], \"removed\": [], \"changed\": [], \"equal\": [], \"unobserved\": [], \"inventory_gaps\": [], \"omitted_counts\": {}}}, {\"method\": \"readout\", \"args\": [\"final\"], \"kwargs\": {}, \"expect\": {\"return\": 19}, \"observed\": {\"return\": 1}, \"status\": \"contradicted\", \"attributes\": {\"code\": \"receiver:compared\", \"scope\": \"stored_attributes_builtin_values\", \"comparison\": \"tagged_sha256\", \"excluded\": [\"identity_and_alias_topology\", \"computed_and_external_state\"], \"created\": [], \"removed\": [], \"changed\": [], \"equal\": [], \"unobserved\": [], \"inventory_gaps\": [], \"omitted_counts\": {}}}]}}\nResolve this checked public obligation within the opened scope:\n{\"type\": \"checked_opening_relation\", \"basis\": \"21c62cf520c44063b7b7a82586b8254b31e4481634c1a2a914d2b82723d9a510\", \"behavior_basis\": \"64e7736023bf75c8167a1086d70ad4f5e611904b57535ff74a1d131d3bd13254\", \"source_sha256\": \"63295794dfbe2ef344bf482db5f714934ab1ea50e9849c903b902977f3f5230d\", \"observer_sha256\": {\"interface_observer.py\": \"e769703d7e4c85bb7713c1d67fdcb8f5db160be2992a0af605a31fb58330f14d\", \"receiver_changes.py\": \"5be5bd3fad25b7249ccdbe9981cd95e8a11e8184c3d5c0b1c0710c33595cc49d\"}, \"standing\": \"contradiction\", \"row\": \"history:6:1\", \"link\": {\"operation\": \"public_relation\", \"law\": \"relation3:literal_branch\", \"cone\": [\"readout\"], \"history\": \"relation3:literal_branch\", \"source\": {\"line\": 6, \"text\": \"  If mode is 'final', return 19.\", \"span\": [187, 219], \"kind\": \"exact_literal_branch\", \"scope\": \"readout\"}}, \"scope\": [\"readout\"], \"observation\": {\"id\": \"history:6:1\", \"step\": {\"method\": \"readout\", \"args\": [\"final\"], \"kwargs\": {}, \"source\": {\"kind\": \"keyed_relation\", \"basis\": \"21c62cf520c44063b7b7a82586b8254b31e4481634c1a2a914d2b82723d9a510\", \"operation\": \"public_relation\", \"law\": \"relation3:literal_branch\", \"cone\": [\"readout\"], \"history\": \"relation3:literal_branch\", \"source\": {\"line\": 6, \"text\": \"  If mode is 'final', return 19.\", \"span\": [187, 219], \"kind\": \"exact_literal_branch\", \"scope\": \"readout\"}}, \"expect\": {\"return\": 19}}, \"prefix_length\": 2, \"method_position\": {\"qualname\": \"Fixture.readout\", \"path\": \"/private/var/folders/y3/9hy3l65d7xvdl89kh19dnlf40000gp/T/uroboros-installed-authority-c1oynk1d/altered/run/baseline/instrument.py\", \"line\": 6}, \"scalar_state\": {\"before\": {}, \"after\": {}}, \"observed\": {\"return\": 1}, \"status\": \"contradicted\", \"receiver_change\": {\"code\": \"receiver:compared\", \"scope\": \"stored_attributes_builtin_values\", \"comparison\": \"tagged_sha256\", \"excluded\": [\"identity_and_alias_topology\", \"computed_and_external_state\"], \"created\": [], \"removed\": [], \"changed\": [], \"equal\": [], \"unobserved\": [], \"inventory_gaps\": [], \"omitted_counts\": {}}}, \"protected\": [\"history:0:0\", \"history:0:1\", \"history:0:2\", \"history:1:0\", \"history:2:0\", \"history:3:0\", \"history:4:0\", \"history:5:0\", \"history:5:1\", \"history:6:0\"], \"public_site\": {\"prefix_sha256\": \"3fb29503af391a8a654dc13f24bab75642d2feb8a5dec3ad434784cd4aeafca8\", \"law\": \"relation3:literal_branch\"}}\nGrounded public relations and enrolled history identities:\n{\"authority\": {\"format\": \"receiver_public_relation/4\", \"bindings\": {\"relation1\": {\"standing\": \"exact_scoped_source\", \"source_sha256\": \"c3442813662fe3cf7a5c71afd3cef4c4a236a125434b6aecb9f3c85c73ae7501\", \"format\": \"receiver_public_relation/1\"}, \"relation2\": {\"standing\": \"exact_scoped_source\", \"source_sha256\": \"c3442813662fe3cf7a5c71afd3cef4c4a236a125434b6aecb9f3c85c73ae7501\", \"format\": \"receiver_public_relation/4\"}, \"relation3\": {\"standing\": \"exact_scoped_source\", \"source_sha256\": \"c3442813662fe3cf7a5c71afd3cef4c4a236a125434b6aecb9f3c85c73ae7501\", \"format\": \"receiver_public_relation/4\"}}}, \"basis\": \"21c62cf520c44063b7b7a82586b8254b31e4481634c1a2a914d2b82723d9a510\", \"relation\": {\"format\": \"receiver_public_relation/4\", \"public_experiment\": true, \"operators\": {\"relation1\": {\"authority\": {\"standing\": \"exact_scoped_source\", \"source_sha256\": \"c3442813662fe3cf7a5c71afd3cef4c4a236a125434b6aecb9f3c85c73ae7501\", \"format\": \"receiver_public_relation/1\"}, \"basis\": \"6f57293d5adddc966e4ade6c653306989876f88f0a05e37d3ab487f2d1481471\", \"guard\": \"adjust\", \"formal\": \"count\", \"boundary\": \"positive\", \"valid_result\": \"unstated_by_guard\", \"public_experiment\": true, \"format\": \"receiver_public_relation/1\", \"kind\": \"argument_guard\", \"open_clauses\": [{\"id\": \"R5.1\", \"line\": 5, \"text\": \"  If mode is 'initial', return 1.\", \"span\": [153, 186], \"method\": \"readout\"}, {\"id\": \"R6.1\", \"line\": 6, \"text\": \"  If mode is 'final', return 19.\", \"span\": [187, 219], \"method\": \"readout\"}]}, \"relation2\": {\"authority\": {\"standing\": \"exact_scoped_source\", \"source_sha256\": \"c3442813662fe3cf7a5c71afd3cef4c4a236a125434b6aecb9f3c85c73ae7501\", \"format\": \"receiver_public_relation/4\"}, \"basis\": \"d88656c07eb1e9bdadf6877b36d35b6c8436c0b8886ec7c8290e77d60de2108e\", \"public_experiment\": true, \"format\": \"receiver_public_relation/4\", \"kind\": \"literal_branch\", \"open_clauses\": []}, \"relation3\": {\"authority\": {\"standing\": \"exact_scoped_source\", \"source_sha256\": \"c3442813662fe3cf7a5c71afd3cef4c4a236a125434b6aecb9f3c85c73ae7501\", \"format\": \"receiver_public_relation/4\"}, \"basis\": \"b758cbf9e88f72feb9020d296e098a01850ef9593e3b2fea30d6e22eb6fb218a\", \"public_experiment\": true, \"format\": \"receiver_public_relation/4\", \"kind\": \"literal_branch\", \"open_clauses\": []}}, \"open_clauses\": [], \"covered_gaps\": [], \"open_readings\": []}, \"laws\": {\"relation1:integer_guard\": {\"source\": {\"kind\": \"exact_argument_guard\", \"scope\": \"adjust\", \"line\": 3, \"span\": [50, 117], \"text\": \"  Validate count is positive int (not bool); else raise ValueError.\"}, \"args\": [\"ValueError\", \"count\", true, \"positive\", false]}, \"relation2:literal_branch\": {\"source\": {\"line\": 5, \"text\": \"  If mode is 'initial', return 1.\", \"span\": [153, 186], \"kind\": \"exact_literal_branch\", \"scope\": \"readout\"}}, \"relation3:literal_branch\": {\"source\": {\"line\": 6, \"text\": \"  If mode is 'final', return 19.\", \"span\": [187, 219], \"kind\": \"exact_literal_branch\", \"scope\": \"readout\"}}}, \"selected\": [\"relation1:below\", \"relation1:wrong_type\", \"relation1:zero\", \"relation1:boolean\", \"relation2:literal_branch\", \"relation3:literal_branch\"], \"comparisons\": {\"relation1:below\": [], \"relation1:wrong_type\": [], \"relation1:zero\": [], \"relation1:boolean\": [], \"relation2:literal_branch\": [], \"relation3:literal_branch\": []}, \"observation_links\": {\"history:1:0\": {\"operation\": \"guard\", \"law\": \"relation1:integer_guard\", \"cone\": [\"adjust\"], \"history\": \"relation1:below\", \"source\": {\"kind\": \"exact_argument_guard\", \"scope\": \"adjust\", \"line\": 3, \"span\": [50, 117], \"text\": \"  Validate count is positive int (not bool); else raise ValueError.\"}}, \"history:2:0\": {\"operation\": \"guard\", \"law\": \"relation1:integer_guard\", \"cone\": [\"adjust\"], \"history\": \"relation1:wrong_type\", \"source\": {\"kind\": \"exact_argument_guard\", \"scope\": \"adjust\", \"line\": 3, \"span\": [50, 117], \"text\": \"  Validate count is positive int (not bool); else raise ValueError.\"}}, \"history:3:0\": {\"operation\": \"guard\", \"law\": \"relation1:integer_guard\", \"cone\": [\"adjust\"], \"history\": \"relation1:zero\", \"source\": {\"kind\": \"exact_argument_guard\", \"scope\": \"adjust\", \"line\": 3, \"span\": [50, 117], \"text\": \"  Validate count is positive int (not bool); else raise ValueError.\"}}, \"history:4:0\": {\"operation\": \"guard\", \"law\": \"relation1:integer_guard\", \"cone\": [\"adjust\"], \"history\": \"relation1:boolean\", \"source\": {\"kind\": \"exact_argument_guard\", \"scope\": \"adjust\", \"line\": 3, \"span\": [50, 117], \"text\": \"  Validate count is positive int (not bool); else raise ValueError.\"}}, \"history:5:1\": {\"operation\": \"public_relation\", \"law\": \"relation2:literal_branch\", \"cone\": [\"readout\"], \"history\": \"relation2:literal_branch\", \"source\": {\"line\": 5, \"text\": \"  If mode is 'initial', return 1.\", \"span\": [153, 186], \"kind\": \"exact_literal_branch\", \"scope\": \"readout\"}}, \"history:6:1\": {\"operation\": \"public_relation\", \"law\": \"relation3:literal_branch\", \"cone\": [\"readout\"], \"history\": \"relation3:literal_branch\", \"source\": {\"line\": 6, \"text\": \"  If mode is 'final', return 19.\", \"span\": [187, 219], \"kind\": \"exact_literal_branch\", \"scope\": \"readout\"}}}}\nSemantic receiver decision from checked evidence:\n{\"code\": \"semantic_epoch:ready\", \"action\": \"repair\", \"evidence\": {\"source\": \"63295794dfbe2ef344bf482db5f714934ab1ea50e9849c903b902977f3f5230d\", \"basis\": \"fb9b10daee91e2f44268a51f34aa865abbec957e57f766d2cf1442501049fc73\", \"observer\": \"741252a7287d7e55f0f426b69f96c77c198047763631f2a60dfd27e27bbd6f80\", \"reason\": \"contradicted_behavior\", \"obligations\": [\"history:6:1\"], \"gained\": [], \"lost\": [], \"adopted\": \"63295794dfbe2ef344bf482db5f714934ab1ea50e9849c903b902977f3f5230d\"}}\n\nWithin the supplied receiver histories, the minimum teaching-set size has standing exact (bounds 2 to 2). Examples covering the measured contradictions in this scope: [\"history:6\"]. At history:6:1, readout(['final'], {}) must produce {'return': 19}; the observer recorded {'return': 1} on selected source 63295794dfbe2ef344bf482db5f714934ab1ea50e9849c903b902977f3f5230d.\nSubmit methods for Fixture."
+            }
+          ],
+          "stream": true,
+          "options": {
+            "temperature": 0,
+            "num_ctx": 32768,
+            "num_predict": 16384
+          },
+          "think": false,
+          "keep_alive": "5m"
+        },
+        "reply_sha256": "fc312b477be55cc3ddd1755bc39d9649414a2eb05ba82659431cf04a6a193adf",
+        "reply": "```python\nclass Fixture:\n    def adjust(self, count: int) -> None:\n        if type(count) is not int or count <= 0:\n            raise ValueError\n\n    def readout(self, mode: str) -> int:\n        if mode == 'initial':\n            return 1\n        elif mode == 'final':\n            return 19\n        else:\n            raise ValueError\n\n    def state(self) -> int:\n        return 0\n```",
+        "scope": [
+          "readout"
+        ],
+        "warrant": {
+          "type": "checked_opening_relation",
+          "basis": "21c62cf520c44063b7b7a82586b8254b31e4481634c1a2a914d2b82723d9a510",
+          "behavior_basis": "64e7736023bf75c8167a1086d70ad4f5e611904b57535ff74a1d131d3bd13254",
+          "source_sha256": "63295794dfbe2ef344bf482db5f714934ab1ea50e9849c903b902977f3f5230d",
+          "observer_sha256": {
+            "interface_observer.py": "e769703d7e4c85bb7713c1d67fdcb8f5db160be2992a0af605a31fb58330f14d",
+            "receiver_changes.py": "5be5bd3fad25b7249ccdbe9981cd95e8a11e8184c3d5c0b1c0710c33595cc49d"
+          },
+          "standing": "contradiction",
+          "row": "history:6:1",
+          "link": {
+            "operation": "public_relation",
+            "law": "relation3:literal_branch",
+            "cone": [
+              "readout"
+            ],
+            "history": "relation3:literal_branch",
+            "source": {
+              "line": 6,
+              "text": "  If mode is 'final', return 19.",
+              "span": [
+                187,
+                219
+              ],
+              "kind": "exact_literal_branch",
+              "scope": "readout"
+            }
+          },
+          "scope": [
+            "readout"
+          ],
+          "observation": {
+            "id": "history:6:1",
+            "step": {
+              "method": "readout",
+              "args": [
+                "final"
+              ],
+              "kwargs": {},
+              "source": {
+                "kind": "keyed_relation",
+                "basis": "21c62cf520c44063b7b7a82586b8254b31e4481634c1a2a914d2b82723d9a510",
+                "operation": "public_relation",
+                "law": "relation3:literal_branch",
+                "cone": [
+                  "readout"
+                ],
+                "history": "relation3:literal_branch",
+                "source": {
+                  "line": 6,
+                  "text": "  If mode is 'final', return 19.",
+                  "span": [
+                    187,
+                    219
+                  ],
+                  "kind": "exact_literal_branch",
+                  "scope": "readout"
+                }
+              },
+              "expect": {
+                "return": 19
+              }
+            },
+            "prefix_length": 2,
+            "method_position": {
+              "qualname": "Fixture.readout",
+              "path": "/private/var/folders/y3/9hy3l65d7xvdl89kh19dnlf40000gp/T/uroboros-installed-authority-c1oynk1d/altered/run/baseline/instrument.py",
+              "line": 6
+            },
+            "scalar_state": {
+              "before": {},
+              "after": {}
+            },
+            "observed": {
+              "return": 1
+            },
+            "status": "contradicted",
+            "receiver_change": {
+              "code": "receiver:compared",
+              "scope": "stored_attributes_builtin_values",
+              "comparison": "tagged_sha256",
+              "excluded": [
+                "identity_and_alias_topology",
+                "computed_and_external_state"
+              ],
+              "created": [],
+              "removed": [],
+              "changed": [],
+              "equal": [],
+              "unobserved": [],
+              "inventory_gaps": [],
+              "omitted_counts": {}
+            }
+          },
+          "protected": [
+            "history:0:0",
+            "history:0:1",
+            "history:0:2",
+            "history:1:0",
+            "history:2:0",
+            "history:3:0",
+            "history:4:0",
+            "history:5:0",
+            "history:5:1",
+            "history:6:0"
+          ],
+          "public_site": {
+            "prefix_sha256": "3fb29503af391a8a654dc13f24bab75642d2feb8a5dec3ad434784cd4aeafca8",
+            "law": "relation3:literal_branch"
+          }
+        },
+        "selected": true,
+        "model": "qwen3.5:4b",
+        "progress": {
+          "policy": "receiver_selection_progress/1",
+          "baseline": "63295794dfbe2ef344bf482db5f714934ab1ea50e9849c903b902977f3f5230d",
+          "candidate": "e1529c88ebd3e12fa631d498b64609c12dd45a4d403c7de2297fc9ec96aa1acf",
+          "behavior_basis": "64e7736023bf75c8167a1086d70ad4f5e611904b57535ff74a1d131d3bd13254",
+          "baseline_observation": "80baa6ce35413d8493ffc4d82106cd097e6d0326255133a580a58e9fa9b82354",
+          "candidate_observation": "3d9ea6b6547941e79b9a9e51eb970907b15e3415d50848186dc22e3b2f356fd3",
+          "code": "receiver_progress:checked",
+          "progress": true,
+          "preserved": true,
+          "completed_prefix_losses": [],
+          "runnable_boundary_losses": [],
+          "standalone_test_losses": [],
+          "completed_prefix_gains": [
+            "history:6:1"
+          ],
+          "constructor_progress": [],
+          "standalone_test_gains": [],
+          "raw_gains_outside_complete_prefixes": []
+        }
+      }
+    }
+  }
+}

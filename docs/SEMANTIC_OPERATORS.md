@@ -387,10 +387,16 @@ records after this loop can produce them reliably. [Reusable distinctions and ru
 - A `semantic.contract/1` document has exactly `format, id, roles, definitions, obligations`.
   `roles` maps identifiers to `{"sort": STRING, "domain": [TYPED_LITERAL, ...]}`. Sort names
   are nominal. `int`, `bool`, `str`, and `null` require their exact built-in value types.
-  Other sort names have nonempty, homogeneous domains of exact scalar values and one
-  consistent underlying scalar type throughout the contract. All domains
-  are nonempty and deduplicated by exact typed identity. A semantic role can remain unbound
-  at runtime even when its finite domain is declared.
+  The built-in `receiver_outcome` sort has a domain of complete channel objects, with one
+  key per object. It accepts `{"return": VALUE}`, `{"projected": VALUE}`, and
+  `{"raises": NAME}`. A `VALUE` is a bounded JSON literal tree of null, Booleans,
+  integers, finite floats, strings, arrays and string-keyed objects. A `NAME` is an
+  exact string satisfying Python's `str.isidentifier()`, representing the exception
+  class name. A domain can contain members from different channels.
+  Other sort names have homogeneous domains of exact scalar values and one consistent
+  underlying scalar type throughout the contract. All domains are nonempty and
+  deduplicated by exact typed identity. A semantic role can remain unbound at runtime
+  even when its finite domain is declared.
 - `definitions` maps a relation name to `{"parameters": [ROLE, ...], "body": TERM}`.
   Names in the parameter list are local at application and each has the declared role's sort.
   Arguments are substituted simultaneously with capture avoidance. Free role references in
@@ -400,9 +406,14 @@ records after this loop can produce them reliably. [Reusable distinctions and ru
 - Term forms are `{"literal": TYPED_LITERAL}`, `{"ref": ROLE}`,
   `{"call": NAME, "args": [TERM, ...]}`, and `{"op": NAME, "args": [TERM, ...]}`.
   Integer operators are binary `add, sub, mul, lt, le`. Boolean operators are `not, and,
-  or, implies` with arities one or two. `eq` compares exact values. Lazy `if` takes a
-  Boolean condition and two branches with compatible kinds. A bounded quantifier is
-  `{"quantifier": "all" | "any", "binder": NAME, "body": TERM}` with optional
+  or, implies` with arities one or two. `eq` compares exact values. Complete outcome
+  objects are accepted as literals. Equality and domain membership for those objects
+  compare the channel and payload recursively with exact types. Array order matters.
+  Objects compare by keys and corresponding values regardless of key order. Float
+  comparison distinguishes signed zero. An order projection exposes order as an array,
+  and the receiver's execution identity preserves visible argument and mapping order.
+  Lazy `if` takes a Boolean condition and two branches with compatible kinds. A bounded
+  quantifier is `{"quantifier": "all" | "any", "binder": NAME, "body": TERM}` with optional
   `"domain": ROLE`. Without that field the binder names the domain role. The separate
   domain field allows capture-free binder renaming while keeping the finite domain fixed.
   Branches are validated even when
@@ -466,15 +477,23 @@ roles. `output` names an unbound role whose allowed outcomes the planner compare
 Modes `receiver`, `call`, and `project` also require a literal `execution` descriptor.
 For a receiver it is `{"history": {"steps": [...]}, "point": INT}` with an optional
 literal `construct` inside the history, using the existing receiver wire. The point indexes
-one method return. For a direct call or project it is `{"name": STRING, "args": [...],
-"kwargs": {...}}`. A mode of `intent` uses no execution field. Initial observer modes
-support exact singleton return effects; unequal allowed sets with incomplete or nonsingleton
-labels can still warrant an intent question. An unknown output is separate from a permitted
-null. The receiver and line adapters are responsible for applicability of the concrete probe
-to the actual observer. An executable probe can separate an alternative on its declared
-return channel when the target is an exact singleton and that value is outside the rival's
-decided allowed outcomes. A difference with overlapping allowed outcomes contributes to an
-explicit intent probe's membership question. It supplies no executable cover. The planner
+a public call. For a direct call or project it is `{"name": STRING, "args": [...],
+"kwargs": {...}}`. A mode of `intent` uses no execution field. A `receiver_outcome`
+output is available to receiver and intent probes. For a receiver trial, the compiler
+lowers an exact singleton outcome object directly to the call step's `expect`. A scalar
+expectation instead gets the step's return or projection channel. Seating validates
+projected payloads where the projection fixes the result type. Membership, precedence
+and identity require Booleans. Order and aliases require arrays, and alias labels
+follow first occurrence order. The native observer emits a return, a projection at
+the declared event, or an exception name.
+The semantic comparison consumes the whole observed channel object from the applicable
+public prefix. An observed value outside the finite output domain is a residual.
+
+An executable probe can separate an alternative when the target is an exact singleton
+and that value is outside the rival's decided allowed outcomes. The receiver and line
+adapters check whether the concrete probe applies to the actual observer. Unequal allowed
+sets with incomplete or nonsingleton labels can still warrant an explicit intent probe's
+membership question. An unknown output is separate from a permitted null. The planner
 preserves the original probe's mode and execution descriptor.
 
 `plan(seated, family, epoch, limits=None, *, receiver=None) -> dict` takes the ready seat, the generated family,
@@ -666,6 +685,19 @@ reviewed authority can continue through the factored program route.
 
 ### Bind finite public clauses
 
+Ruling, 2026-12-01. “The entire point of the refactor around the "Semantic
+operators" was to make the joins clean and unambiguous.”
+
+Pass brief, 2026-12-01. Join independently scoped obligations on their own
+source authority and distinguish compatible duplicates, exact conflicts,
+unresolved readings and unavailable measurements. Compile a finite comparison
+catalog from source-bound roles and eligible public prefixes. Use the shared
+question planner to select a separating trial and revisit the same relation family
+with checked observations. Compare complete typed outcomes at their original
+channels. Protect completed prefixes and independent tests, and retain open
+obligations and source conflicts even when a sibling relation completes. Follow
+the checked observation into the ordinary Python construction request.
+
 The ordinary class build can ground source fragments before choosing a whole
 state program. It uses exact worked calls as givens and preserves their
 constructor, bindings, typed outcomes and order. It enumerates roles from
@@ -691,6 +723,16 @@ exception. A Boolean remains distinct from an integer. A guard and a later
 effect compose as separate obligations. A conflict with an explicit worked
 outcome keeps both source positions and prevents a delivery decision on
 that disputed basis.
+
+The current public relation review asks for the actor, meaning and exact
+source citation for each disputed role. A required setup assumption is named
+separately. The reviewer sees source wording and declarations. The compiler
+keeps calculated outcomes and rival predictions in the trial receipt.
+Review cannot enroll a binding for a different actor or citation. A checked
+terminal outcome applies only to the enrolled ordered call prefix and the
+observed source. A rival's fit can reach a scoped writer request. A source edit
+requires fresh observation, and a result outside the family leaves the original
+obligation in force.
 
 Unsettled bindings get a bounded question in the user's terms. The reply
 chooses one publicly observable consequence or leaves it open. An inferred
@@ -1054,12 +1096,17 @@ compiler compares the assembled AST to the checked rejected realizations
 whose source and basis still apply, including on broad requests. A widened
 scope or alternate serialization leaves that comparison in effect.
 
-An unavailable formerly protected outcome leaves measurement work open.
-If the same transition also contains an observed loss, that loss can
-supply an exclusion warrant. A refused exact duplicate of a mixed trial
-can reuse its earlier transition and linked repair scope on the same basis.
+An unavailable formerly protected outcome leaves preservation unproven and
+warrants another measurement. In `receiver_selection_progress/2`,
+`checked_losses` names the observation that defeats each protected check.
+A failed constructor or reached prerequisite can defeat a dependent prefix.
+An unavailable or unsupported result leaves that prefix open. A proper-subpatch
+experiment requires a checked gain and a checked loss. A refused exact duplicate
+of a mixed trial can reuse its earlier transition and linked repair scope on the
+same basis.
 The reused rows and probes retain their original measurement identities.
-The v3 verifier applies the policy version recorded with that decision.
+The v3 verifier applies the recorded policy and reconstructs the original
+`receiver_selection_progress/1` evidence for archived runs.
 
 The v3 record verifies the checked support behind a reasoning decision.
 It links a successor request when the transmitted warrant, scope, slot or
@@ -1078,11 +1125,15 @@ that an applicable observation changes the actual next action before another
 writer responds. A fresh local run tests the writer's application of the
 handoff. Keep those determinations and independent acceptance distinct.
 
-Receiver evidence includes a checked shelf transition, an inapplicable-history
-control, state-relative nested rollback, reviewed prose and an authored
-live return-phase pair. The 51 cases serve as the sanity check. Changing
-one requirement while holding the declarations, starter and worked examples
-fixed tests whether that requirement actually changes the measured path.
+Receiver acceptance varies a scoped requirement while holding declarations,
+starter and worked examples fixed. The supported variation must change the
+compiled relation, an eligible separating experiment and the actual next
+action when the observation separates the readings. Check compatible and
+competing source facts, failed prerequisites, and withdrawal of evidence
+after source, observer or authority changes. Required independent checks
+keep their standing throughout. A retained shelf transition, state-relative
+nested rollback, reviewed prose, an authored return-phase pair and prior
+cohort grades are dated evidence.
 The remaining breadth questions concern which public protocols and distinctions
 need further coverage, such as identity of equal-valued occurrences and
 feasibility versus ranked choice in other problem families. Extend the

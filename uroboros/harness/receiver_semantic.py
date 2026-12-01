@@ -162,13 +162,15 @@ class Session:
     coverage_start: int = 0
     coverage_histories: tuple = ()
     active_residual: dict | None = None
+    normative_prefix: bool = False
 
     def plan(self, *, repair=False, subject=None):
         from . import semantic_questions
 
         if subject is None and self.epoch is not None:
             subject = self.epoch["incumbent"]
-        receiver = ({"source": subject["source"], "observer": subject["observer"], "repair": repair}
+        receiver = ({"source": subject["source"], "observer": subject["observer"], "repair": repair,
+                     **({"normative_prefix": True} if self.normative_prefix else {})}
                     if subject is not None else None)
         return semantic_questions.plan(
             self.seated, self.family, self.epoch or {"asked": []}, None, receiver=receiver
@@ -194,7 +196,8 @@ class Session:
         snapshot = {
             "source": source,
             "observer": observer,
-            "rows": _rows(receipt, semantics, behavior_basis, self.seated["probes"]),
+            "rows": _rows(receipt, semantics, behavior_basis, self.seated["probes"],
+                          normative_prefix=self.normative_prefix),
             "public": {
                 "basis": self.seated["basis"], "behavior_basis": behavior_basis,
                 "points": _public_points(receipt, histories, self.seated["probes"]),
@@ -251,7 +254,7 @@ class Session:
             return None
         key = execution_keys(execution["history"], execution["point"])[-1]
         step = execution["history"]["steps"][execution["point"]]
-        expected = {state_contract.outcome_channel(step): probe["expected"]}
+        expected = expected_outcome(step, probe["expected"])
         anchor = next((p for p in evidence["public"]["points"]
                        if p["key"] == key and p["row"] == row_id and p["standing"] == "contradicted"
                        and "outcome" in p and _wire(p.get("expected")) == _wire(expected)), None)
@@ -356,6 +359,13 @@ def execution_receipt(source, observer, behavior_basis, histories):
             "histories": _digest(histories)}
 
 
+def expected_outcome(step, value):
+    """Lower an evaluator result through the receiver's public outcome wire."""
+    from ..semantics.relational_contract import is_outcome
+
+    return value if is_outcome(value) else {state_contract.outcome_channel(step): value}
+
+
 def _public_points(receipt, histories, probes):
     from .semantic_questions import execution_keys
 
@@ -443,7 +453,7 @@ def history(plan):
         if index < point and "expect" in step:
             call["expect"] = deepcopy(step["expect"])
         steps.append(call)
-    steps[-1]["expect"] = {state_contract.outcome_channel(steps[-1]): deepcopy(probe["expected"])}
+    steps[-1]["expect"] = expected_outcome(steps[-1], deepcopy(probe["expected"]))
     prefix = {"steps": steps}
     if "construct" in raw:
         prefix["construct"] = deepcopy(raw["construct"])
@@ -631,7 +641,10 @@ def _unreached_probe(probe):
     return _unreached(f"probe:{probe['id']}", [*prefix, {"expect": None}])
 
 
-def _history_rows(actual, histories, behavior_basis):
+PREFIX_POLICY = "receiver_normative_prefix/1"
+
+
+def _history_rows(actual, histories, behavior_basis, *, normative_prefix=False):
     out = {}
     for number, (item, scope) in enumerate(zip(histories, _history_scopes(histories), strict=True)):
         origin = f"history:{number}"
@@ -651,6 +664,7 @@ def _history_rows(actual, histories, behavior_basis):
         elif started:
             init["standing"] = "passed"
         rows = [init]
+        broken_prefix = halted
         for index, step in enumerate(item["steps"]):
             observed = actual.get(f"{origin}:{index}")
             expected = "expect" in step
@@ -659,6 +673,9 @@ def _history_rows(actual, histories, behavior_basis):
                 observed, expected=expected, halted=halted, handle_action=handle_action
             )
             kind = "behavior" if expected else "prerequisite"
+            if normative_prefix and broken_prefix:
+                rows.append({"id": f"{scope}:{index}", "standing": "unreached", "kind": kind})
+                continue
             row = {"id": f"{scope}:{index}", "standing": standing, "kind": kind}
             if standing != "passed":
                 row["witness"] = {
@@ -667,6 +684,7 @@ def _history_rows(actual, histories, behavior_basis):
                     "behavior_basis": behavior_basis,
                 }
             rows.append(row)
+            broken_prefix = broken_prefix or standing != "passed"
             halted = halted or (
                 observed is not None
                 and (observed["status"] == "interrupted" or handle_action and standing == "unavailable")
@@ -686,7 +704,7 @@ def _actual(receipt):
     return indexed if len(indexed) == len(rows) else None
 
 
-def _rows(receipt, semantics, behavior_basis, probes):
+def _rows(receipt, semantics, behavior_basis, probes, *, normative_prefix=False):
     if receipt["code"] != "interface:observed":
         return [
             {
@@ -709,7 +727,7 @@ def _rows(receipt, semantics, behavior_basis, probes):
                 "kind": "prerequisite",
             }
         ]
-    projected = _history_rows(actual, semantics["histories"], behavior_basis)
+    projected = _history_rows(actual, semantics["histories"], behavior_basis, normative_prefix=normative_prefix)
     receiver_probes = [probe for probe in probes if probe["mode"] == "receiver"]
     semantic_rows = [
         projected.pop(f"probe:{probe['id']}", None) or _unreached_probe(probe)

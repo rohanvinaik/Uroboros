@@ -6,11 +6,11 @@ outcome. A discovered supplied test retains its own complete verdict.
 ``reached`` joins source-bound observations to enrolled opening obligations.
 """
 
-import json
-
-from . import interface_repair, interface_transition, receiver_semantic, state_contract
+from ..semantics.relational_contract import is_outcome, same_outcome
+from . import interface_repair, interface_transition, receiver_public_trial, receiver_semantic, state_contract
 
 POLICY = "receiver_selection_progress/1"
+CURRENT = "receiver_selection_progress/2"
 
 
 def setup_completed(row, step):
@@ -44,13 +44,7 @@ def project(measured, source, histories, observer):
         for index, step in enumerate(history["steps"]):
             key = f"{scope}:{index}"
             row = rows.get(key)
-            if (
-                row is None
-                or type(row.get("prefix_length")) is not int
-                or row["prefix_length"] != index + 1
-                or json.dumps(row.get("step"), ensure_ascii=False) != json.dumps(step, ensure_ascii=False)
-                or not isinstance(row.get("observed"), dict)
-            ):
+            if not receiver_public_trial.row_matches(row, step, index) or not isinstance(row.get("observed"), dict):
                 break
             # A row produced after construction establishes that boundary
             # even if the call itself raised or its projection was unavailable.
@@ -82,6 +76,46 @@ def losses(old, new):
     }
 
 
+def _observed_blocker(scope, steps, projection, rows):
+    if scope in projection["interrupted"]:
+        return f"{scope}:init"
+    for index, step in enumerate(steps):
+        key = f"{scope}:{index}"
+        if key in projection["completed_steps"]:
+            continue
+        row = rows.get(key)
+        if not receiver_public_trial.row_matches(row, step, index):
+            return None
+        observed = row.get("observed")
+        if not is_outcome(observed) or set(observed) not in ({"raises"}, {state_contract.outcome_channel(step)}):
+            return None
+        if "expect" in step:
+            return key if row["status"] == "contradicted" and not same_outcome(observed, step["expect"]) else None
+        return key if row["status"] == "interrupted" and "raises" in observed else None
+    return None
+
+
+def _loss_evidence(removed, projection, candidate, histories):
+    """Classify lost proof by the first observed blocker of its original prefix."""
+    rows = interface_transition._index(candidate)
+    blockers = {f"history:{number}": _observed_blocker(f"history:{number}", history["steps"], projection, rows)
+                for number, history in enumerate(histories)}
+    witnessed = {
+        "completed_prefix_losses": {key: blockers[key.rsplit(":", 1)[0]] for key in removed["completed_prefix_losses"]
+                                    if blockers[key.rsplit(":", 1)[0]] is not None},
+        "runnable_boundary_losses": {key: f"{key}:init" for key in removed["runnable_boundary_losses"]
+                                     if key in projection["interrupted"]},
+        "standalone_test_losses": {key: key for key in removed["standalone_test_losses"]
+                                   if rows[key]["status"] == "contradicted"},
+    }
+    return {"checked_losses": witnessed,
+            "unavailable": {channel: sorted(set(ids) - witnessed[channel].keys()) for channel, ids in removed.items()}}
+
+
+def checked_loss(progress):
+    return any(progress.get("checked_losses", {}).values())
+
+
 def ready(projection, histories):
     """Delivery requires every authored judgment and successful setup in each history."""
     return projection is not None and all(
@@ -92,7 +126,8 @@ def ready(projection, histories):
     )
 
 
-def reached(links, measured, source, histories, observer, behavior_basis, authority, *, observer_basis, tried=()):
+def reached(links, measured, source, histories, observer, behavior_basis, authority, *, observer_basis, tried=(),
+            public_plan=None, tried_public=()):
     """Return a checked prerequisite or reached contradiction and its allowed edit scope."""
     if measured.get("semantic_execution") != receiver_semantic.execution_receipt(source, observer_basis, behavior_basis, histories):
         return None
@@ -103,7 +138,8 @@ def reached(links, measured, source, histories, observer, behavior_basis, author
     for row, link in links.items():
         _, index, point = row.split(":")
         boundary = f"history:{index}"
-        step = histories[int(index)]["steps"][int(point)]
+        point = int(point)
+        step = histories[int(index)]["steps"][point]
         if step["source"].get("basis") != authority:
             continue
         observation = rows.get(row)
@@ -115,8 +151,8 @@ def reached(links, measured, source, histories, observer, behavior_basis, author
             standing = "prerequisite"
             cone = ["__init__"]
         else:
-            prefix = {f"{boundary}:{i}" for i in range(int(point))}
-            if (not observation or observation.get("step") != step or not prefix <= projection["completed_steps"]
+            prefix = {f"{boundary}:{i}" for i in range(point)}
+            if (not receiver_public_trial.row_matches(observation, step, point) or not prefix <= projection["completed_steps"]
                     or observation.get("status") not in {"contradicted", "interrupted"}):
                 continue
             cone = link["cone"]
@@ -125,22 +161,36 @@ def reached(links, measured, source, histories, observer, behavior_basis, author
                     continue
                 standing = "prerequisite"
                 cone = [step["method"]]
-        if (source, tuple(cone)) in tried:
-            continue
-        return {"type": "checked_opening_relation", "basis": authority, "behavior_basis": behavior_basis,
+        warrant = {"type": "checked_opening_relation", "basis": authority, "behavior_basis": behavior_basis,
                 "source_sha256": source, "observer_sha256": observer, "standing": standing, "row": observation["id"],
                 "link": link, "scope": cone, "observation": observation,
                 "protected": sorted(projection["completed"] | projection["tests"])}
+        if public_plan is None:
+            if (source, tuple(cone)) not in tried:
+                return warrant
+            continue
+        warrant["public_site"] = receiver_public_trial.site(
+            observation["id"], link, histories, prerequisite=cone if standing == "prerequisite" else None,
+        )
+        if receiver_public_trial.issued_key(warrant) in tried_public:
+            continue
+        if standing == "contradiction" and (comparison := receiver_public_trial.comparison(
+            public_plan, row, link, histories, observation, projection,
+        )) is not None:
+            if comparison["requirement_matches"] is not False:
+                continue
+            warrant["checked_trial"] = comparison
+        return warrant
     return None
 
 
-def compare(before, after, transition, histories, observer):
+def compare(before, after, transition, histories, observer, *, policy=POLICY):
     """Return a scoped progress receipt for two observations on one frozen basis."""
     basis = transition["basis"]
     baseline, candidate = transition["baseline"], transition["candidate"]
     old = project(before, baseline, histories, observer)
     new = project(after, candidate, histories, observer)
-    receipt = {"policy": POLICY, "baseline": baseline, "candidate": candidate, "behavior_basis": basis,
+    receipt = {"policy": policy, "baseline": baseline, "candidate": candidate, "behavior_basis": basis,
                "baseline_observation": transition["baseline_observation"],
                "candidate_observation": transition["candidate_observation"]}
     if (
@@ -154,6 +204,8 @@ def compare(before, after, transition, histories, observer):
     runnable = sorted(new["runnable"] & old["interrupted"])
     tests = sorted(new["tests"] - old["tests"])
     lost = losses(old, new)
+    if policy == CURRENT:
+        receipt.update(_loss_evidence(lost, new, after, histories))
     return {**receipt, "code": "receiver_progress:checked", "progress": bool(gained or runnable or tests),
             "preserved": not any(lost.values()), **lost,
             "completed_prefix_gains": gained, "constructor_progress": runnable,
