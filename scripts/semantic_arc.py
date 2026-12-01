@@ -1048,6 +1048,7 @@ class _Index:
             try:
                 plan = receiver_ast.plan(frame, source, {**route, "behavior_basis": basis} if route else None,
                                          basis, exclusions=exclusions, version=version)
+                plan = self.typed_python_plan(scope, event, row, frame, source, plan, exclusions)
             except (KeyError, TypeError, ValueError, SyntaxError):
                 return None
             if any(not _same(wire.get(k), plan.get(k)) for k in (
@@ -1077,7 +1078,8 @@ class _Index:
                 response = request.get("response_format")
                 wrapped = response.get("json_schema") if isinstance(response, dict) else None
                 schema = request.get("format") or (wrapped.get("schema") if isinstance(wrapped, dict) else None)
-                if (schema == expected_schema and schema_sha256(schema) == expected_digest
+                if ((schema is None if receiver_ast.python_surface(plan)
+                     else schema == expected_schema and schema_sha256(schema) == expected_digest)
                         and (not (exclusions or version >= receiver_ast.LEAF_VERSION)
                              or self.request_ref(event, plan["instruction"]) == ref
                              or version == 5
@@ -1085,6 +1087,43 @@ class _Index:
                         and self.request_ref(event, f"Current editable module:\n{source}\n\n") == ref):
                     return ref, source_path, source, digest
         return None
+
+    def typed_python_plan(self, scope, event, row, frame, source, plan, exclusions):
+        """Rebuild a narrowed wire from the actual prior proposal and refusal."""
+        from uroboros.harness import receiver_ast
+
+        repair = row["wire_construction"].get("python_repair")
+        if repair is None:
+            return plan
+        ordinal = repair["attempt"]
+        if type(ordinal) is not int or not 0 < ordinal < event["ordinal"]:
+            raise ValueError("The retained proposal must identify an earlier attempt.")
+        directory = scope / f"attempt_{ordinal:02d}"
+        prior = self.object(directory / "decision.json")
+        build = self.object(scope / "build.json") or {}
+        combined = next((item for item in build.get("attempts", []) if item.get("number") == ordinal), {})
+        prior_wire = prior.get("wire_construction", {}) if prior else {}
+        reply = directory / "reply.txt"
+        request = directory / "request.json"
+        if (reply not in self.files or request not in self.files or not prior
+                or prior_wire.get("python_repair") or prior.get("next_action") != "revise_unresolved_python_methods"
+                or prior.get("behavioral_observation", ...) is not None
+                or not _same(repair, prior.get("python_repair")) or not _same(repair, combined.get("python_repair"))
+                or not _same(row.get("construction"), prior.get("construction"))
+                or not _same(prior_wire.get("exclusions", []), exclusions)):
+            raise ValueError("The retained proposal has no checked prior construction.")
+        original = {"ordinal": ordinal, "evidence": {"request": [_ref(request)]}}
+        issued = self.typed_request(scope, original, prior)
+        if issued is None or issued[2] != source:
+            raise ValueError("The narrowed reply is for a different retained source.")
+        raw = (self.raw / reply).read_bytes().decode("utf-8")
+        patch = receiver_ast.decode(frame, source, raw, plan, basis=plan["behavior_basis"])
+        refusal = prior.get("construction_refusal", {})
+        if (patch["outcome"] != "refused" or prior.get("code") != patch["code"]
+                or any(not _same(refusal.get(key), patch.get(key)) for key in ("code", "site", "proposal_sha256"))
+                or not _same(repair, receiver_ast.python_repair(frame, source, raw, plan, patch, ordinal))):
+            raise ValueError("The retained proposal does not reproduce its checked refusal and siblings.")
+        return receiver_ast.continue_python(plan, repair)
 
     def early_v5_instruction(self, scope, request, instruction):
         """Match the exact earlier system message only on the recorded installed study."""
@@ -1123,7 +1162,7 @@ class _Index:
 
         form = wire.get("form")
         if isinstance(form, str):
-            for version in (*receiver_ast.ARCHIVED_VERSIONS, receiver_ast.COMPACT_VERSION):
+            for version in (*receiver_ast.ARCHIVED_VERSIONS, receiver_ast.PYTHON_VERSION):
                 if form.endswith(f"-v{version}"):
                     return version
         return receiver_ast.ARCHIVED_VERSION
@@ -1161,6 +1200,7 @@ class _Index:
         basis = wire["behavior_basis"]
         plan = receiver_ast.plan(frame, issued[2], {**route, "behavior_basis": basis} if route else None,
                                  basis, exclusions=wire.get("exclusions", []), version=self.typed_version(wire))
+        plan = self.typed_python_plan(scope, event, row, frame, issued[2], plan, wire.get("exclusions", []))
         if "inline_normalization" in row:
             raw = (self.raw / reply).read_bytes().decode("utf-8")
             result = receiver_ast.recover_inline(frame, issued[2], raw, plan, basis=basis)
@@ -1213,6 +1253,9 @@ class _Index:
         action = row.get("next_action")
         if action in {"revise_typed_fill", "revise_without_checked_rejected_ast"}:
             if prior != wire:
+                return None
+        elif action == "revise_unresolved_python_methods":
+            if not _same(row.get("python_repair"), wire.get("python_repair")):
                 return None
         elif action == "reissue_broad_with_checked_exclusions":
             if (refusal.get("code") != "construction:checked_rejected_ast" or child.get("construction") is not None
@@ -2154,6 +2197,8 @@ class _Index:
             construction = row.get("construction")
             warrant = construction.get("warrant") if isinstance(construction, dict) else None
             issued = self.typed_request(scope, event, row)
+            if row.get("wire_construction", {}).get("python_repair") is not None and issued is None:
+                raise ValueError(f"Unbound retained receiver proposal: {path}")
             if issued:
                 ev["wire_construction"] = [_ref(path, base + "/wire_construction")]
                 if isinstance(warrant, dict) and "propagation" in warrant:

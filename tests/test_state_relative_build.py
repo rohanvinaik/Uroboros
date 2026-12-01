@@ -379,7 +379,7 @@ def _run(case, path, writer, *, monkeypatch, use_cli):
     ("make_case", "use_cli"), [(_docstore, True), (_transactions, False)]
 )
 def test_checked_state_binding_reaches_the_next_writer(
-    make_case, use_cli, tmp_path, monkeypatch, typed_receiver_reply
+    make_case, use_cli, tmp_path, monkeypatch, python_receiver_reply
 ):
     if detective.sandbox_state() != "sandboxed":
         pytest.skip("requires the candidate sandbox")
@@ -393,7 +393,7 @@ def test_checked_state_binding_reaches_the_next_writer(
         assert case["binding"] in content
         if len(requests) == 1:
             assert case["subject"] in content
-            return typed_receiver_reply(case["replies"][0])
+            return python_receiver_reply(case["replies"][0])
         assert len(requests) == 2, "unexpected writer call"
         attempt = out / "attempt_01"
         decision = _load(attempt / "decision.json")
@@ -420,7 +420,7 @@ def test_checked_state_binding_reaches_the_next_writer(
         assert point["witness"]["references"] == [case["binding"]]
         assert point["witness"]["source_lines"] == [4]
         assert point["source_sha256"] in content and point["binding_basis"] in content
-        return typed_receiver_reply(case["replies"][1])
+        return python_receiver_reply(case["replies"][1])
 
     result = _run(case, out, writer, monkeypatch=monkeypatch, use_cli=use_cli)
     assert result["outcome"] == "checked_histories", result

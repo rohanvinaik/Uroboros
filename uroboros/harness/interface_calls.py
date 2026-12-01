@@ -3,8 +3,10 @@
 The call receives the same receiver contract as the observer. A narrowed method
 uses its own teaching-set measurement and reply form. A group of methods uses the
 whole measured histories and its own scoped reply form. Each returned budget
-describes the exact messages and wire options it sized. prepare_archive and
-decode_archive are the historical text wire, not a production fallback.
+describes the exact messages and wire options it sized. A Python suite plan
+has a receipt schema and no backend response format. Exact-site plans send
+their structured schema. prepare_archive and decode_archive retain the
+historical text wire.
 """
 
 import hashlib
@@ -89,7 +91,8 @@ def _prepare(
     content = messages[-1]["content"].removesuffix(instruction)
     if wire_plan is not None:
         messages[0]["content"] = wire_plan["instruction"]
-        instruction = "Submit the typed slots for " + shape["class_name"] + "."
+        submission = "the changed method definitions" if receiver_ast.python_surface(wire_plan) else "the typed slots"
+        instruction = f"Submit {submission} for {shape['class_name']}."
         identity = {key: wire_plan[key] for key in ("source_sha256", "behavior_basis", "scope", "site")}
         content += "\nAST construction identity:\n" + json.dumps(identity, ensure_ascii=False)
     elif construction:
@@ -122,7 +125,7 @@ def _prepare(
     messages[-1]["content"] = content + _basis_text(measure) + "\n" + instruction
     schema = None
     if wire_plan is not None:
-        schema = wire_plan["schema"]
+        schema = receiver_ast.response_schema(wire_plan)
         fixed = wire_plan["headers"]
         form = interface_budget.ast_form(
             site=wire_plan["site"] is not None, scoped=construction is not None, version=wire_plan["version"],
@@ -150,7 +153,8 @@ def _prepare(
         method=method,
         previous_telemetry=previous_telemetry,
         minimum_reply=minimum_reply,
-        scope=wire_plan["scope"] if wire_plan is not None else list(construction["scope"]) if group else None,
+        scope=(wire_plan["schema"]["methods"] if receiver_ast.python_surface(wire_plan) else wire_plan["scope"])
+        if wire_plan is not None else list(construction["scope"]) if group else None,
     )
     if sizing["outcome"] != "ready":
         return sizing, None

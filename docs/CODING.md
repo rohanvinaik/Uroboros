@@ -395,19 +395,18 @@ If the exact public prefix cannot run, read `semantic_remaining.json` beside the
 selected source. A known contradiction at a prerequisite can warrant a scoped
 repair before the later question is runnable. The later question remains open.
 
-The first construction request and each repair carry a versioned JSON AST
-schema. The compiler owns public method declarations, suite structure and
-Python layout. A v5 body is an array of statement objects. A branch can use
-`{"if":"if limit < count:","body":[{"line":"return count"}]}`. The condition
-`"limit < count"` supplies the same clause. A loop can use
-`{"for":"key, value in items.items()","body":[{"line":"total += value"}]}`.
-The compiler parses each supported header spelling in its declared role and
-requires one canonical AST. A line cell supplies exactly one simple statement.
-A new class helper has separate `def` and `body` fields. The opening requires
-`bodies`, with `"bodies": {}` for a helper-only edit. Filled methods follow
-the schema's declared order on the native wire. The compiler checks scope,
-policy and the assembled Python before observation. Archived v1–v4 records
-retain their own wire identities.
+On the v6 receiver wire, the first request and scoped suite repairs ask for
+complete Python definitions of the methods being changed. The compiler checks
+each offered header against the retained interface, lowers the body to the
+canonical AST and grafts it into the compiler's class layout. Omitted methods
+stay in the incumbent. An exact echo of an out-of-scope incumbent method
+leaves that method fixed. New helpers and module imports need authority from
+the request and pass the ordinary declaration and import gates.
+
+Read `wire_construction` for the form and schema digest. A suite request
+records its allowed method slots under the Python wire identity while the
+backend receives a text request. Exact-site requests carry the structured
+schema on the wire. Archived v1–v5 requests retain their recorded grammars.
 
 A checked lookup can open an exact expression at a `Name` path. That
 request can also admit a concrete assignment at an unambiguous lexical
@@ -450,15 +449,14 @@ Named in-memory operations also include `csv.reader`, `writer`, `DictReader` and
 
 On a supplied-class build, open `RUN/specification_complexity.json` to see the finite contract that existed before writing began. Its policy changes one explicitly required outcome at one public call prefix. Each declared history is an available test. `full` gives the minimum number of those tests needed to distinguish the stated outcomes, or bounds with their search limit. `chosen_histories` names the witnesses. Supplemental Python tests keep their own results.
 
-Each `attempt_*/budget.json` records the model, reply form, actual schema and its cost, measured complexity, output allowance, context window and HTTP deadline. The AST form uses the profile's uncalibrated allowance, with its configured floor and headroom, rather than estimates from text replies. `--interface-attempts` bounds completed replies. Incomplete replies use a separate bounded wire allowance, and a length stop can raise the allowance for the same construction. A scoped single-method construction gets the complexity for the histories that exercise that method and its downstream effects.
+Each `attempt_*/budget.json` records the model, reply form, actual backend schema and its cost when present, measured complexity, output allowance, context window and HTTP deadline. The AST form uses the profile's uncalibrated allowance with its configured floor and headroom. `--interface-attempts` bounds completed replies. Incomplete replies use a separate bounded wire allowance, and a length stop can raise the allowance for the same construction. A scoped single-method construction gets the complexity for the histories that exercise that method and its downstream effects.
 
-Current v5 builds can recover an equivalent inline `if`, `while`, `for`, or
-`with` from a method-body line cell after a checked statement-role refusal.
-The form must be one physical line with one simple child. The compiler
-encodes the header and suite in existing statement cells, verifies an exact
-AST round trip, then runs its ordinary gates. Read `reply.txt` for the
-received bytes, `normalized_reply.json` for the reissued form, and
-`inline_normalization` in the decision for both identities. The v3 outcome
-shows the normalization and the subsequent checked disposition.
+A refusal can yield `revise_unresolved_python_methods`. Read `python_repair`
+for the exact prior reply, the retained sibling proposals and the methods
+still open. The compiler checks those siblings separately for construction,
+then combines them with the narrowed reply and rechecks the whole AST before
+any observation. The original refusal has no runtime result. Historical v5
+inline normalization continues to replay from the received and normalized
+artifacts.
 
 On an executed failure, the source directory's `repair_guidance.json` records type, lint and receiver evidence used in repair. `ty` and Ruff each report whether they found a problem, completed cleanly, or could not measure the source. The public trace decides whether a proposed correction restores behavior. A malformed fill or AST no-op produces no observation; its checked refusal can change or narrow the next request and survives transport-only retries. Consult `decision.json`, `request.json` and `reply.txt` to see what changed on that call.

@@ -16,9 +16,9 @@ def _run(spec, directory, **kw):
 
 
 @pytest.fixture
-def solution(typed_receiver_reply):
+def solution(python_receiver_reply):
     def reply(*unused):
-        return typed_receiver_reply(
+        return python_receiver_reply(
             "def __init__(self): self.on = False\ndef press(self): self.on = not self.on\ndef read(self): return self.on"
         )
 

@@ -268,16 +268,20 @@ def inspect_interface(interface_source, starter_source, interface_module, *, act
         return {"outcome": "refused", "code": "interface:syntax", "detail": str(error)}
 
 
-def _patch_nodes(raw, shape):
+def _patch_text(raw, *, strict_layout=False):
     if not isinstance(raw, str):
         raise _Refusal("patch_source", "Supply Python method definitions.")
     source = raw.strip("\n")
-    if "```" in source:
+    if (source.lstrip().startswith("```") if strict_layout else "```" in source):
         match = re.fullmatch(r"\s*```(?:python|py)?[ \t]*\n(.*?)\n```\s*", source, re.DOTALL)
         if match is None:
             raise _Refusal("patch_envelope", "Supply exactly one Python block or ordinary definitions.")
         source = match.group(1)
-    tree = ast.parse(textwrap.dedent(source), type_comments=True)
+    return textwrap.dedent(source)
+
+
+def _patch_nodes(raw, shape, *, strict_layout=False):
+    tree = ast.parse(_patch_text(raw, strict_layout=strict_layout), type_comments=True)
     if tree.type_ignores:
         raise _Refusal("type_comment", "Type-ignore declarations cannot be relocated.")
     wrapped = False
@@ -295,7 +299,7 @@ def _patch_nodes(raw, shape):
                 raise _Refusal("class_change", shape.target.name)
             wrapped = True
             for member in node.body:
-                if not isinstance(member, ast.FunctionDef) and not _doc(member):
+                if not isinstance(member, ast.FunctionDef) and (strict_layout or not _doc(member)):
                     raise _Refusal("patch_member", type(member).__name__)
                 yield member
         else:
@@ -547,8 +551,8 @@ def _fixed_methods(shape):
 
 
 def apply_bodies(interface_source, selected_source, interface_module, bodies, imports, active=None, *, helpers=(),
-                 diagnostic_cells=False):
-    """Fill trusted headers from ASTs; optional new typed helpers share the atomic gate."""
+                 diagnostic_cells=False, offered_headers=None):
+    """Fill trusted headers from ASTs and check any offered spelling before discarding it."""
     try:
         shape = _shape(interface_source, selected_source, interface_module, active)
         fixed = _fixed_methods(shape)
@@ -556,8 +560,10 @@ def apply_bodies(interface_source, selected_source, interface_module, bodies, im
         for name, statements in bodies.items():
             if name not in fixed:
                 raise _Refusal("inactive_method", name)
-            method = copy.copy(fixed[name])
-            method.decorator_list = []
+            offered = (offered_headers or {}).get(name)
+            method = copy.copy(fixed[name] if offered is None else offered)
+            if offered is None:
+                method.decorator_list = []
             method.body = statements
             methods.append(method)
         for helper in helpers:

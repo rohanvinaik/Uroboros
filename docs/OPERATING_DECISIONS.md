@@ -25,9 +25,11 @@ He confirmed the requirement in his follow-up.
 > Work through and address all the findings here with API workers and sub-agents
 
 For a supplied class, the compiler owns the declarations and renders Python.
-The writer fills typed AST slots from the first request. The source and
-observation basis determine which slots can open on a repair. Read grammar,
-compiler and execution refusals at their respective boundaries. The
+The writer proposes Python definitions for open method suites. The compiler
+validates each offered header and grafts the checked AST into its layout.
+The source and observation basis determine which suites or exact expression
+slots can open on a repair. Read construction and execution refusals at
+their respective boundaries. The
 [typed receiver evidence](BUILD_HISTORY.md#typed-receiver-construction-and-evidence-2026-11-29)
 records the construction failure and its follow-up.
 
@@ -51,9 +53,9 @@ experiment. [General reasoning loop contract](THEORY_OF_THE_CASE_INTENT_AND_COMM
 | `interface:receiver_source_coverage_open` leaves a measured partial source | Read `method_disposition` in `receiver_contract.json` and the open work beside `receiver_partial_source` in `build.json`. Use the exact retained file to describe checked progress. Close the named obligations before reporting delivery. |
 | An authored experiment returns `receiver_semantic:authored_observation_open` | Inspect the authored observation and its finite bindings. A target that becomes a single authorized result can be measured even when every represented rival agrees. |
 | A supplied suite returns `interface:test_load` | Read the suite load observation and repair the instrument or its fixture before asking for an implementation change. |
-| A supplied class reaches its first writer call | Read the fixed declarations and `receiver_ast` schema in the request. The compiler opens the authorized method body slots and checks the assembled class before execution. |
-| A v5 clause is refused before execution | Read the cell path and declared role in the construction receipt. A full header or its clause is admissible when the compiler derives one AST. Put nested statements in the named suite and supply an unambiguous clause if more than one AST parses. |
-| A v5 method-body line recovers as a structural statement | Read `inline_normalization` for the original refusal, changed cells and AST identities. The same attempt keeps the received `reply.txt` and the exact `normalized_reply.json`. Use the normal decision and runtime evidence for the resulting source. |
+| A supplied class reaches its first writer call | Read the fixed declarations and `wire_construction`. The writer proposes Python method definitions for the open suites. The compiler checks their AST, grafts the bodies and checks the assembled class before observation. |
+| A Python proposal contains a construction refusal with independently admissible siblings | Read `python_repair` for the retained proposal parts and unresolved method names. Read the actual next request for that narrowed scope and use subsequent runtime evidence to judge the assembled candidate. |
+| An archived v5 clause is refused or normalized | Replay its recorded cell grammar. Read `inline_normalization`, when present, together with the received and normalized replies and the subsequent checked disposition. |
 | A supplied class has a complete or partial compiled opening | Read `receiver_construction.json` for the settled laws and `compiled_opening/decision.json` for the measured gains, protected outcomes and selected source. On a partial opening, inspect the first request for the remaining cells and verify the successor on the same public checks. |
 | Ordinary build enrolls derived public checks | Read `receiver_keyed.json` for directly grounded clauses or `receiver_semantic_opening.json` for the independently reviewed public cover. The first request carries the enrolled history identities and relation. Keep unseparated rivals and open clauses with this finite scope. |
 | A derived opening warrants a scoped repair | Read the `checked_opening_relation` warrant in the actual attempt. Confirm the row, retained source, exact observation basis, opened methods and protected prefixes. A prerequisite failure leaves dependent outcomes open. On delivery, use `receiver_opening_checked.json` to identify the exact selected source and checked obligations. |

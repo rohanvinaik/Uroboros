@@ -342,13 +342,15 @@ The [case specification](THEORY_OF_THE_CASE_INTENT_AND_COMMUNICATION.md#build-sp
 defines what the initial construction and successor repair must communicate.
 The [engineering contract](PROFESSIONAL_CODING.md) defines change verification.
 
-A current v5 statement-role refusal can license a compiler-only conversion
-within an existing method-body suite. A single physical-line compound with
-one admitted simple child is re-encoded in the typed suite and compared by
-exact AST. The conversion supplies construction evidence. Scope, imports,
-declarations, rejected realizations, selection and runtime remain governed
-by their ordinary checks. The v3 outcome binds both forms to the issued wire
-and incumbent. Historical strict decoding retains its original behavior.
+V6 uses Python definitions to propose open method suites. Offered headers
+pass the compiler's declaration checks before the compiler grafts their
+canonical body ASTs into its layout. Scope, imports and checked rejected
+realizations are decided at construction. Runtime observations still decide
+selection. A partial syntax or declaration refusal can preserve independently
+admitted siblings and open the unresolved methods on the same source and
+basis. The v3 outcome binds that narrower request to the raw refused reply.
+V5 records retain their typed statement grammar and inline normalization
+receipts.
 
 ### Next-move rules
 
@@ -758,12 +760,11 @@ The module line records its representation recovery under
 based on comparable behavior measurements stays under `semantic_decisions`
 and is indexed as a checked action.
 
-The production receiver writer fills role-tagged AST cells. Whole simple
-statements and header clauses preserve Python syntax inside their roles.
-Compound cells carry named nested suites. A complete header and its clause
-can describe the same AST. The compiler requires one canonical result before
-using it for source identities, exact site grafting and behavioral exclusions.
-An ambiguous clause leaves the construction open at its cell. A direct misplaced import can
+The production receiver writer fills compiler-owned suites with Python method
+definitions. The compiler checks their previously declared headers and derives
+one canonical AST before using it for source identities, exact site grafting
+and behavioral exclusions. A genuinely changed method outside the issued
+scope is refused. A direct misplaced import can
 warrant a compiler-owned module binding after the ordinary import gate
 admits it. Checked failed lookups admit an exact expression replacement,
 one named import or an unambiguous local assignment. Constructor refusals

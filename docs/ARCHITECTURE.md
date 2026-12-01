@@ -223,22 +223,19 @@ interface in its owning module's docstring.
 
 | Scope | Required behavior |
 |---|---|
-| Construction (implemented) | `receiver_ast` seats initial, scoped and site requests. `receiver_constituents` parses whole Python statements and header clauses in declared roles and lowers suites through the shared AST codec. The budget counts the issued schema and uses the profile's uncalibrated AST allowance. |
+| Construction (implemented) | `receiver_ast` seats initial, scoped and site requests. The Python suite wire uses `interface_shape` to parse proposals and check offered headers. It lowers suites through the shared AST codec. A bounded construction retry can retain independently admitted sibling proposals and reopen only the unresolved methods. The budget counts the actual request and uses the profile's uncalibrated AST allowance. |
 | Prerequisite repair (implemented) | Exact source, observation, basis and load path control the next expression or binding slot. A disjoint checked trial can supply the source for another edit. The run record projects an issued successor when its receipt and actual schema attest the join. |
 | Coverage inquiry | For a declared two-branch ordered selection, derive addressed public call sheets from checked sibling histories. A closed reply selects a sheet and labels only unlocked points. Independently review that exact call domain and both channels before use. If the planner cannot support the prefix, keep its refusal and allow the named reviewed witness fallback on the same basis. The legacy literal-case recipe remains explicitly distinct. |
 | Public history before construction | Use given calls to pose an immediate result or a later effect. Preserve the reviewed witness through a complete-program review when possible. If only the finite witness is warranted, keep uncovered behavior open and measure any applicable scoped repair. |
 | Return phase trial | A reached mismatch can justify moving a direct scalar read across its checked mutation. Measure the resulting typed body and retain it only after a gain on the triggering prefix with protected behavior intact. |
 
-Receiver AST v5 keeps a required `bodies` object on the initial wire and
-explicit recursive suites for control flow and lexical helpers. An assignment
-keeps its target and value in one line. A loop keeps its target and iterator
-in one clause. The parser recognizes a complete header or a clause in the
-declared role and requires one canonical AST. Python sets Load, Store and
-Del contexts before the shared codec checks that AST. The native grammar
-preserves declared method order and the closed object root. The compiler
-checks syntax, scope and imports before the observer runs the assembled
-program. V2–v4 use their original ordered schemas in offline replay.
-V1 verification regenerates its original schema and sorted digest.
+Receiver AST v6 admits Python method definitions on the initial and scoped
+suite wires. The compiler owns their scope, declaration and assembly, then
+observes the assembled source on the public contract. An exact-site wire
+still requests a structured expression or binding. The receipts tie each
+form to the actual request, source and behavior basis. V2–v5 use their
+original ordered schemas in offline replay. V1 verification regenerates its
+original schema and sorted digest.
 
 The answer-withheld replay converts a permitted historical opening offline
 only if both compilers produce identical bytes. Order Book then issues an

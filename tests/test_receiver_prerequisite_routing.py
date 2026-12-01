@@ -101,7 +101,7 @@ class Public(TestCase):
 
 
 @pytest.mark.parametrize("case", ["value", "explicit_name", "unbound_local", "foreign_source", "wrong_site", "static_only"])
-def test_noncorroborated_observations_stay_on_ordinary_wire(tmp_path, monkeypatch, case, typed_receiver_reply):
+def test_noncorroborated_observations_stay_on_ordinary_wire(tmp_path, monkeypatch, case, python_receiver_reply):
     _tools()
     body = {
         "value": "if False: return rest\n        raise ValueError('rest')",
@@ -133,8 +133,8 @@ def test_noncorroborated_observations_stay_on_ordinary_wire(tmp_path, monkeypatc
         monkeypatch.setattr(source_diagnostics, "observe", omit_throwing_site)
 
     def writer(endpoint, payload, timeout, api):
-        assert "bodies" in payload["format"]["properties"]
-        return typed_receiver_reply("def get(self): return 1")
+        assert "format" not in payload
+        return python_receiver_reply("def get(self): return 1")
 
     result = build.build(spec, tmp_path / "control", "qwen3.5-4b", chat=writer, interface_attempts=1)
     assert result["outcome"] == "checked_histories", result["residuals"]

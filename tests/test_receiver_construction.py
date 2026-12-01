@@ -2,6 +2,7 @@
 
 import ast
 import json
+import textwrap
 from pathlib import Path
 
 import pytest
@@ -271,8 +272,8 @@ class Acceptance(unittest.TestCase):
     def write(_endpoint, payload, _timeout, _api):
         payloads.append(payload)
         assert partial
-        scope = payload["format"]["properties"]["bodies"]["properties"]
-        assert set(scope) == {"distance"}
+        assert "format" not in payload
+        assert "Define only these methods: distance." in payload["messages"][0]["content"]
         body = """\
 seen = {start}
 frontier = [start] if start in self._uroboros_edges else []
@@ -292,10 +293,7 @@ return -1
 """
         if case == "destructive":
             body = body.replace("        return distance", "        self._uroboros_edges.clear()\n        return distance")
-        from uroboros.harness import receiver_constituents
-
-        cells = list(map(receiver_constituents.encode_statement, ast.parse(body).body))
-        return json.dumps({"bodies": {"distance": cells}}), {"done_reason": "stop"}
+        return "def distance(self, start, end):\n" + textwrap.indent(body, "    "), {"done_reason": "stop"}
 
     result = build.build(
         {"path": "routes.py", "prose": prose, "interface": {**_frame(starter), "tests": independent}},

@@ -15,8 +15,19 @@ def archived_receiver_wire(monkeypatch):
 
 
 @pytest.fixture
-def typed_receiver_reply():
-    """Encode trusted fixture definitions before handing them to production transport."""
+def archived_v5_receiver_wire(monkeypatch):
+    """Use the v5 compiler and current policy for recorded v5 wire fixtures."""
+    from uroboros.harness import interface_build, receiver_ast
+
+    def replay(*args):
+        return interface_build.run_archived_ast(*args, wire_version=receiver_ast.COMPACT_VERSION, current_policy=True)
+
+    monkeypatch.setattr(interface_build, "run", replay)
+
+
+@pytest.fixture
+def typed_receiver_reply(archived_v5_receiver_wire):
+    """Encode fixture definitions for the explicitly selected v5 replay."""
     from uroboros.harness import receiver_constituents
 
     def encode(definitions):
@@ -31,6 +42,16 @@ def typed_receiver_reply():
         return json.dumps({"bodies": bodies, "imports": imports}), {}
 
     return encode
+
+
+@pytest.fixture
+def python_receiver_reply():
+    """Hand trusted fixture Python through the stock proposal transport."""
+    def reply(definitions):
+        text = definitions if isinstance(definitions, str) else ast.unparse(ast.Module(definitions, []))
+        return text, {}
+
+    return reply
 
 from uroboros.harness import contract
 

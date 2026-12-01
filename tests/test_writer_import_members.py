@@ -47,7 +47,7 @@ def test_named_imports_contribute_the_actual_binding_and_class_attributes():
 
 
 @pytest.mark.parametrize(("statement", "expression", "examples"), MEMBER_CASES)
-def test_selected_members_reach_schema_classic_fill_and_sandboxed_class_run(statement, expression, examples, tmp_path, typed_receiver_reply):
+def test_selected_members_reach_schema_classic_fill_and_sandboxed_class_run(statement, expression, examples, tmp_path, python_receiver_reply):
     opened, reply = _open_contract()
     proposed = statement_node(statement)
     assert _holds([proposed], import_schema(opened)) == ""
@@ -66,7 +66,7 @@ def test_selected_members_reach_schema_classic_fill_and_sandboxed_class_run(stat
         "prose": "\n".join(f"convert({value!r}) returns {expected!r}" for value, expected in examples),
         "interface": {"module": None, "source": declaration, "starter": declaration},
     }
-    result = build.build(spec, tmp_path / "run", "qwen3.5-4b", interface_attempts=1, chat=lambda *args: typed_receiver_reply(edit))
+    result = build.build(spec, tmp_path / "run", "qwen3.5-4b", interface_attempts=1, chat=lambda *args: python_receiver_reply(edit))
     assert result["outcome"] == "checked_histories", result
     assert result["attempts"][0]["selected"] and result["observations_passed"] == len(examples)
 

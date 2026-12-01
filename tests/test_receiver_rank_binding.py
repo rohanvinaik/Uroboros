@@ -103,7 +103,7 @@ def _build(folder, prose, source, encode, *, archive=False, tests=None, keep=Tru
     author_calls = []
 
     def chat(endpoint, payload, timeout, api):
-        if "answer" in payload["format"]["properties"]:
+        if "answer" in payload.get("format", {}).get("properties", {}):
             assert not calls and not author_calls, "role reading precedes the only writer reply"
             author_calls.append(payload)
             return json.dumps({"answer": {"decision": "abstain", "reason": "This reading remains open."}}), {}
@@ -111,7 +111,7 @@ def _build(folder, prose, source, encode, *, archive=False, tests=None, keep=Tru
         calls.append(payload)
         tree = ast.parse(source)
         proposal = [*([tree.body[1]] if archive else []), *cls.body]
-        assert payload['format']['properties']['bodies']['type'] == 'object'
+        assert "format" not in payload
         return encode(proposal)
 
     result = {'original': {'path': path, 'prose': prose, 'interface': {
@@ -136,10 +136,10 @@ def _build(folder, prose, source, encode, *, archive=False, tests=None, keep=Tru
     return result, compiled, before, Path(checked['path']).read_text()
 
 
-def test_archived_prefix_repaired_in_ordinary_build_with_no_later_reply(tmp_path, typed_receiver_reply):
+def test_archived_prefix_repaired_in_ordinary_build_with_no_later_reply(tmp_path, python_receiver_reply):
     source = _archive_source()
     prose = (ARCHIVE / 'inputs' / 'brief.txt').read_text()
-    result, compiled, before, after = _build(tmp_path, prose, source, typed_receiver_reply, archive=True)
+    result, compiled, before, after = _build(tmp_path, prose, source, python_receiver_reply, archive=True)
     assert result["residuals"][0]["code"] == "receiver_roles:author_abstained"
     assert len(result['receiver_coverage_status']['checked_scope']['passed_ids']) == 31
     # The compiled move is independent of delivery gates for other clauses.
@@ -153,7 +153,7 @@ def test_archived_prefix_repaired_in_ordinary_build_with_no_later_reply(tmp_path
     assert after == before.replace('self._insertion_order.index(job_id)', 'self._queue.index(job_id)', 1)
 
 
-def test_portable_control_flow_and_supplied_test_are_preserved(tmp_path, typed_receiver_reply):
+def test_portable_control_flow_and_supplied_test_are_preserved(tmp_path, python_receiver_reply):
     suite = '''import unittest
 from dispatch_register import Register
 
@@ -168,7 +168,7 @@ class Contract(unittest.TestCase):
         self.assertFalse(receiver.reschedule('left', 2))
         self.assertEqual(receiver.dispatch(2), 'right')
 '''
-    result, compiled, before, after = _build(tmp_path, PORTABLE_PROSE, PORTABLE, typed_receiver_reply, tests={'test_nominal.py': suite})
+    result, compiled, before, after = _build(tmp_path, PORTABLE_PROSE, PORTABLE, python_receiver_reply, tests={'test_nominal.py': suite})
     assert result.get('outcome') == 'checked_histories', result['residuals']
     assert result['observations_passed'] == 12
     assert any(p.startswith('test:') for p in compiled['warrant']['protected'])
@@ -176,7 +176,7 @@ class Contract(unittest.TestCase):
     assert compiled['warrant']['edit']['method'] == 'dispatch'
 
 
-def test_observer_rejects_tie_candidate_that_loses_a_protected_test(tmp_path, typed_receiver_reply):
+def test_observer_rejects_tie_candidate_that_loses_a_protected_test(tmp_path, python_receiver_reply):
     # Deliberately conflicting supplied obligation, solely to exercise rollback.
     suite = '''import unittest
 from dispatch_register import Register
@@ -191,7 +191,7 @@ class Protected(unittest.TestCase):
         self.assertEqual(receiver.dispatch(2), 'x')
 '''
     result, compiled, _, _ = _build(
-        tmp_path, PORTABLE_PROSE, PORTABLE, typed_receiver_reply, tests={'test_protected.py': suite}, keep=False,
+        tmp_path, PORTABLE_PROSE, PORTABLE, python_receiver_reply, tests={'test_protected.py': suite}, keep=False,
     )
     assert compiled['transition']['code'] == 'interface:probe_mixed'
     assert compiled['transition']['gained'] == ['history:1:4']

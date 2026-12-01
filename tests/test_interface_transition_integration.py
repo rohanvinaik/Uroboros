@@ -91,7 +91,7 @@ def _run(out, encode, *edits, extra_tests="", extra_methods=""):
 
     def writer(endpoint, payload, timeout, api):
         calls.append(payload)
-        assert "bodies" in payload["format"]["properties"]
+        assert "format" not in payload
         return encode(edits[len(calls) - 1])
 
     result = build.build(
@@ -122,9 +122,9 @@ def _assert_kept_starter(result, out):
     )
 
 
-def test_checked_proper_subset_preserves_label_and_accumulates_messages(tmp_path, typed_receiver_reply):
+def test_checked_proper_subset_preserves_label_and_accumulates_messages(tmp_path, python_receiver_reply):
     out = tmp_path / "run"
-    result, _ = _run(out, typed_receiver_reply, MIXED_EDIT)
+    result, _ = _run(out, python_receiver_reply, MIXED_EDIT)
     baseline = _observe(out / "baseline")
     attempted = _observe(out / "attempt_01" / "candidate")
     assert _passed(attempted) - _passed(baseline)
@@ -148,10 +148,10 @@ def test_checked_proper_subset_preserves_label_and_accumulates_messages(tmp_path
     assert "return self.waiting" in source
 
 
-def test_regression_without_any_gain_keeps_the_starter(tmp_path, typed_receiver_reply):
+def test_regression_without_any_gain_keeps_the_starter(tmp_path, python_receiver_reply):
     out = tmp_path / "run"
     result, _ = _run(
-        out, typed_receiver_reply,
+        out, python_receiver_reply,
         'def label(self): return "broken"\ndef enqueue(self, message): return None',
     )
     original = _passed(_observe(out / "baseline"))
@@ -161,7 +161,7 @@ def test_regression_without_any_gain_keeps_the_starter(tmp_path, typed_receiver_
 
 
 @pytest.mark.parametrize("standalone", [False, True])
-def test_matching_empty_read_counts_by_its_observed_scope(tmp_path, typed_receiver_reply, standalone):
+def test_matching_empty_read_counts_by_its_observed_scope(tmp_path, python_receiver_reply, standalone):
     if detective.sandbox_state() != "sandboxed":
         pytest.skip("requires the candidate sandbox")
     starter = """class Store:
@@ -189,9 +189,9 @@ class StoreTests(TestCase):
     def writer(endpoint, payload, timeout, api):
         calls.append(payload)
         if len(calls) == 1:
-            return typed_receiver_reply("def read(self, key): return None")
+            return python_receiver_reply("def read(self, key): return None")
         assert "def remove" in payload["messages"][-1]["content"]
-        return typed_receiver_reply("def remove(self, key): return True")
+        return python_receiver_reply("def remove(self, key): return True")
 
     out = tmp_path / "run"
     result = build.build(spec, out, "qwen3.5-4b", chat=writer, interface_attempts=1 if standalone else 2)
@@ -304,18 +304,18 @@ def test_constructor_boundary_and_unused_opaque_return_are_checked_in_progress_a
         _pack_progress(root, "forged-progress")
 
 
-def test_changed_inventory_cannot_seed_subset_selection(tmp_path, typed_receiver_reply):
+def test_changed_inventory_cannot_seed_subset_selection(tmp_path, python_receiver_reply):
     out = tmp_path / "run"
-    result, _ = _run(out, typed_receiver_reply, MIXED_EDIT, extra_tests=INVENTORY_CHANGE)
+    result, _ = _run(out, python_receiver_reply, MIXED_EDIT, extra_tests=INVENTORY_CHANGE)
     baseline = _observe(out / "baseline")
     attempted = _observe(out / "attempt_01" / "candidate")
     assert set(attempted["test_inventory"]) < set(baseline["test_inventory"])
     _assert_kept_starter(result, out)
 
 
-def test_unobserved_test_cannot_be_learned_as_a_behavioral_loss(tmp_path, typed_receiver_reply):
+def test_unobserved_test_cannot_be_learned_as_a_behavioral_loss(tmp_path, python_receiver_reply):
     out = tmp_path / "run"
-    result, _ = _run(out, typed_receiver_reply, MIXED_EDIT, extra_tests=UNOBSERVED)
+    result, _ = _run(out, python_receiver_reply, MIXED_EDIT, extra_tests=UNOBSERVED)
     baseline = _observe(out / "baseline")
     attempted = _observe(out / "attempt_01" / "candidate")
     assert attempted["test_inventory"] == baseline["test_inventory"]
@@ -334,7 +334,7 @@ def test_unobserved_test_cannot_be_learned_as_a_behavioral_loss(tmp_path, typed_
     assert unknown not in {change["id"] for change in transition["changes"]}
 
 
-def test_next_writer_starts_from_the_checked_subset(tmp_path, typed_receiver_reply):
+def test_next_writer_starts_from_the_checked_subset(tmp_path, python_receiver_reply):
     extra_methods = """
     def next_message(self):
         return ""
@@ -354,7 +354,7 @@ def next_message(self):
 """
     out = tmp_path / "run"
     result, calls = _run(
-        out, typed_receiver_reply, MIXED_EDIT, finish, extra_tests=extra_tests, extra_methods=extra_methods
+        out, python_receiver_reply, MIXED_EDIT, finish, extra_tests=extra_tests, extra_methods=extra_methods
     )
 
     assert result["outcome"] == "checked_histories", result
@@ -376,7 +376,7 @@ def next_message(self):
     )
 
 
-def test_repeated_mixed_fill_retains_exact_probe_evidence_without_reexecution(tmp_path, typed_receiver_reply):
+def test_repeated_mixed_fill_retains_exact_probe_evidence_without_reexecution(tmp_path, python_receiver_reply):
     mixed = """def enqueue(self, message):
     self.waiting += 1
 
@@ -384,7 +384,7 @@ def pending(self):
     return self.waiting if self.waiting else -1
 """
     out = tmp_path / "run"
-    result, _ = _run(out, typed_receiver_reply, mixed, mixed)
+    result, _ = _run(out, python_receiver_reply, mixed, mixed)
 
     assert result["outcome"] == "refused", result
     assert "selected" not in result
@@ -406,7 +406,7 @@ def pending(self):
     assert not any(p.is_dir() for p in (out / "attempt_02").iterdir())
 
 
-def test_skipped_previously_passing_test_routes_to_measurement(tmp_path, typed_receiver_reply):
+def test_skipped_previously_passing_test_routes_to_measurement(tmp_path, python_receiver_reply):
     extra_tests = """
 
 class ExtraTests(unittest.TestCase):
@@ -424,7 +424,7 @@ def pending(self):
     return self.waiting
 """
     out = tmp_path / "out"
-    result, calls = _run(out, typed_receiver_reply, edit, edit, extra_tests=extra_tests)
+    result, calls = _run(out, python_receiver_reply, edit, edit, extra_tests=extra_tests)
 
     assert result["outcome"] == "refused"
     assert "selected" not in result

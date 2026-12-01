@@ -28,7 +28,7 @@ def _read(path):
     return json.loads(path.read_text())
 
 
-def _cli(root, monkeypatch, source, prose, replies, attempts, *, wire_version=None):
+def _cli(root, monkeypatch, source, prose, replies, attempts, *, wire_version=receiver_ast.COMPACT_VERSION):
     if detective.sandbox_state() != "sandboxed":
         pytest.skip("requires stock candidate sandbox")
     root.mkdir()
@@ -691,7 +691,7 @@ def test_inline_form_cannot_clear_an_ast_no_op_or_open_an_archived_version():
     current = receiver_ast.plan(frame, source, None, "basis")
     patch, _, _ = receiver_ast.recover_inline(frame, source, raw, current, basis="basis")
     assert patch["code"] == "construction:no_op"
-    for version in receiver_ast.ARCHIVED_VERSIONS:
+    for version in (*receiver_ast.ARCHIVED_VERSIONS[:-1], receiver_ast.PYTHON_VERSION):
         archived = receiver_ast.plan(frame, source, None, "basis", version=version)
         assert receiver_ast.recover_inline(frame, source, raw, archived, basis="basis") is None
 

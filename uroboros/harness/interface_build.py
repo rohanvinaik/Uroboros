@@ -6,9 +6,10 @@ and supplied tests. It carries neither mutation standing nor Git placement.
 Current ordinary receiver builds seat bounded keyed relations or independently
 reviewed relational openings before observing the first writer source. Their
 checks and scoped successors use the same frozen public-history observer.
-Routing plans may be absent; production requests always have a compact AST
-wire plan. run_archived and run_archived_ast reproduce historical text and v2
-traces through explicit offline entries.
+Routing plans may be absent; production requests use canonical AST construction
+plans with Python suite proposals or structured exact-site replies.
+run_archived and run_archived_ast reproduce historical text and v2–v5 traces
+through explicit offline entries.
 After a checked production edit, receiver_reasoning can constrain the next
 typed construction on the source selected by the ordinary observer and epoch
 rules. Receipts link only to a request issued on the same source and basis.
@@ -50,6 +51,7 @@ from . import (
     receiver_phase_repair,
     receiver_program_python,
     receiver_progress,
+    receiver_python,
     receiver_reasoning,
     receiver_repair_move,
     receiver_roles,
@@ -1101,11 +1103,13 @@ def _allowance_key(context, construction, wire_plan=None):
 
 
 def _prepare_route(args, frame, start, move, context, whole, retry, archive_floors, retired, *, archival, exclusions=(),
-                   wire_version=receiver_ast.COMPACT_VERSION):
+                   wire_version=receiver_ast.PYTHON_VERSION, python_repair=None):
     try:
         typed = None if archival else receiver_ast.plan(
             frame, start, move, context["history"], exclusions=exclusions, version=wire_version,
         )
+        if python_repair is not None:
+            typed = receiver_ast.continue_python(typed, python_repair)
     except receiver_ast._Refused as error:
         return None, error.receipt, None
     key = _allowance_key(context, move, typed)
@@ -1245,7 +1249,7 @@ def _reviewed_opening(prose, signatures, model_key, chat, semantics):
     return authored, prepared, receiver_semantic.opening(session, semantics, signatures)
 
 
-def _run(folder, result, model_key, chat, attempts, python, *, archival, wire_version=receiver_ast.COMPACT_VERSION,
+def _run(folder, result, model_key, chat, attempts, python, *, archival, wire_version=receiver_ast.PYTHON_VERSION,
          current_policy=True):
     from .build import _write
 
@@ -1281,7 +1285,7 @@ def _run(folder, result, model_key, chat, attempts, python, *, archival, wire_ve
     opening_block = None
     original_method_evidence = None
     observer = None
-    enabled = current_policy and not archival and wire_version == receiver_ast.COMPACT_VERSION
+    enabled = current_policy and not archival and wire_version >= receiver_ast.COMPACT_VERSION
     ordinary_opening = enabled and opening is None and not (frame.keys() & {
         "semantic", "derive_receiver_semantics", "state_bindings", "derive_state_bindings"
     })
@@ -1660,6 +1664,7 @@ def _run(folder, result, model_key, chat, attempts, python, *, archival, wire_ve
     retired = {}
     issued_typed = set()
     pending_recovery = False
+    pending_python = None
     refused_fills = {}
     recovery_wires = set()
     binding_transport_retries = set()
@@ -1749,7 +1754,8 @@ def _run(folder, result, model_key, chat, attempts, python, *, archival, wire_ve
             )
 
     for i in range(1, wire_limit + 2):
-        while not ready and program_trials < 3 and keyed is not None and keyed_links is not None and construction is None:
+        while (not ready and program_trials < 3 and keyed is not None and keyed_links is not None
+               and construction is None and pending_python is None):
             plan = receiver_program_python.prepare(
                 keyed, keyed_links, frame, start, current_measurement, histories, result["observer_sha256"],
                 semantic_observer, frozen, seen,
@@ -1793,7 +1799,7 @@ def _run(folder, result, model_key, chat, attempts, python, *, archival, wire_ve
                             json.dumps(_feedback(measured, histories, basis=whole, source_sha256=candidate), ensure_ascii=False)
                             + interface_repair.render(evidence)
                         )
-        if not ready and construction is None:
+        if not ready and construction is None and pending_python is None:
             phase = phase_trial(i, start, current_measurement, selected)
             if phase is not None:
                 adopt_phase(phase)
@@ -1867,7 +1873,7 @@ def _run(folder, result, model_key, chat, attempts, python, *, archival, wire_ve
                     feedback = behavioral_feedback
         prerequisite = deferred_prerequisite_row = None
         remaining = None
-        transport_pending = not archival and (pending_key is not None or pending_recovery)
+        transport_pending = not archival and (pending_key is not None or pending_recovery or pending_python is not None)
         construction_pending = transport_pending or construction and (
             "fixed_headers" in construction or construction.get("warrant", {}).get("type") in {
                 receiver_operation_repair.TYPE, receiver_reasoning.TYPE,
@@ -2166,9 +2172,9 @@ def _run(folder, result, model_key, chat, attempts, python, *, archival, wire_ve
         args = (model_key, profile, spec, shape, semantics, messages, current_measurement, digest, thinking)
         wire_plan, sizing, wire = _prepare_route(
             args, frame, start, construction, recovery_context, whole, retry, archive_floors, retired, archival=archival,
-            exclusions=exclusions, wire_version=wire_version,
+            exclusions=exclusions, wire_version=wire_version, python_repair=pending_python,
         )
-        if sizing["outcome"] == "decompose" and construction is None:
+        if sizing["outcome"] == "decompose" and construction is None and pending_python is None:
             _save(directory / "decomposition.json", sizing)
             construction = route(interface_repair.next_construction(evidence, start, shape, tried_methods))
             if construction is not None:
@@ -2192,6 +2198,8 @@ def _run(folder, result, model_key, chat, attempts, python, *, archival, wire_ve
             }
             entry["wire_construction"]["form"] = sizing["write_budget"]["form"]
             entry["wire_construction"]["schema_sha256"] = receiver_ast.schema_sha256(wire_plan["schema"])
+            if pending_python is not None:
+                entry["wire_construction"]["python_repair"] = pending_python
             if "fixed_module_import" in wire_plan:
                 entry["wire_construction"]["fixed_module_import"] = wire_plan["fixed_module_import"]
             if wire_plan.get("required_bodies"):
@@ -2265,7 +2273,9 @@ def _run(folder, result, model_key, chat, attempts, python, *, archival, wire_ve
             fixed_retry = construction and (
                 "fixed_headers" in construction or warrant.get("type") == receiver_reasoning.TYPE
             )
-            if room and not candidate_observed and wire_plan is not None:
+            if pending_python is not None:
+                moved = None
+            elif room and not candidate_observed and wire_plan is not None:
                 identity = (_construction_wire(wire_plan), digest, frozen)
                 if fixed_retry and wire_plan["site"] is not None and identity not in binding_transport_retries:
                     # A checked exact prerequisite keeps one transport recovery on its own wire.
@@ -2342,7 +2352,10 @@ def _run(folder, result, model_key, chat, attempts, python, *, archival, wire_ve
                         length_evidence["prior"] = prior
                         if prior["input_sha256"] == input_digest:
                             prior_reply = folder / f"attempt_{prior['attempt']:02d}" / "reply.txt"
-                            prefix = receiver_output.compare_prefix(prior_reply.read_bytes(), raw.encode(), wire_plan["scope"])
+                            locate = receiver_python.body_prefix if receiver_ast.python_surface(wire_plan) else receiver_output.body_prefix
+                            prefix = receiver_output.compare_prefix(
+                                prior_reply.read_bytes(), raw.encode(), wire_plan["scope"], locate=locate,
+                            )
                             if prefix is not None:
                                 length_evidence["prefix"] = prefix
                                 progress = prefix.get("body_progress")
@@ -2357,7 +2370,7 @@ def _run(folder, result, model_key, chat, attempts, python, *, archival, wire_ve
                                             "prefix_sha256": prefix["prefix_sha256"]}
                     entry["construction_refusal"] = refusal
                     retired[used_key] = {"wire_sha256": used_key[1], "attempt": i, "why": decision}
-                    if room:
+                    if room and pending_python is None:
                         def preflight(move, plan):
                             check, _ = interface_calls.prepare(
                                 *args, whole=whole, wire_plan=plan, construction=move,
@@ -2383,6 +2396,8 @@ def _run(folder, result, model_key, chat, attempts, python, *, archival, wire_ve
                             _save(directory / "decision.json", entry)
                             continue
                         retired[used_key]["blocker"] = entry["construction_recovery"].get("blocker")
+                    if pending_python is not None:
+                        retired[used_key]["blocker"] = "no_distinct_admissible_wire"
                     room = False
             if not room:
                 entry["next_action"] = "stop_for_reply_incomplete"
@@ -2399,6 +2414,7 @@ def _run(folder, result, model_key, chat, attempts, python, *, archival, wire_ve
             _save(directory / "decision.json", entry)
             continue
         completed += 1
+        pending_python = None
         entry["counters"] = {
             "wire_attempts": i,
             "incomplete_replies": incomplete,
@@ -2445,10 +2461,14 @@ def _run(folder, result, model_key, chat, attempts, python, *, archival, wire_ve
                     if wire_plan.get("fixed_module_import") else
                     receiver_repair_move.prepare_module_import(start, shape, frame, module_refusal, basis=frozen)
                 )
+            if room and module_move is None:
+                pending_python = receiver_ast.python_repair(frame, start, raw, wire_plan, patch, i)
             if module_move is not None:
                 construction = route(module_move)
                 entry.update(next_action="construct_module_binding", construction_move=construction["warrant"],
                              binding_refusal=module_refusal)
+            elif pending_python is not None:
+                entry.update(next_action="revise_unresolved_python_methods", python_repair=pending_python)
             elif room and exact_repeat and warrant.get("type") == receiver_reasoning.TYPE:
                 alternative, construction = receiver_reasoning.next_move(warrant, start, shape, issued_reasoning)
                 entry["reasoning_retry"] = alternative

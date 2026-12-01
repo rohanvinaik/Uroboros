@@ -69,7 +69,7 @@ def _build(root, source, histories, monkeypatch, typed_reply=None, semantic=None
     return status, json.loads((output / "build.json").read_text()), output, requests
 
 
-def test_order_collision_changes_the_next_compiler_request(tmp_path, monkeypatch, typed_receiver_reply):
+def test_order_collision_changes_the_next_compiler_request(tmp_path, monkeypatch, python_receiver_reply):
     histories = [
         {"steps": [_step("active route", "order", ["pier", "market"], target=_target())]},
         {"steps": [
@@ -78,8 +78,8 @@ def test_order_collision_changes_the_next_compiler_request(tmp_path, monkeypatch
             _step("market still belongs", "member", True, target=_target(), item="market"),
         ]},
     ]
-    reply = [typed_receiver_reply('def view(self): return {"market": 2, "pier": 1}'),
-             typed_receiver_reply('def advance(self): self.route = dict(reversed(list(self.route.items())))')]
+    reply = [python_receiver_reply('def view(self): return {"market": 2, "pier": 1}'),
+             python_receiver_reply('def advance(self): self.route = dict(reversed(list(self.route.items())))')]
     root = tmp_path / "input"
     root.mkdir()
     status, build, output, requests = _build(root, ROUTE, histories, monkeypatch, reply)
@@ -92,7 +92,8 @@ def test_order_collision_changes_the_next_compiler_request(tmp_path, monkeypatch
     assert proof["projection"]["kind"] == "declared_receiver_collection_component"
     assert proof["projection"]["declaration"]["relation"] == "order"
     assert all(point["observed"] == {"projected": ["pier", "market"]} for point in proof["obligations"])
-    assert requests[1]["format"]["properties"]["bodies"]["required"] == ["advance"]
+    assert "format" not in requests[1]
+    assert "Change these required method bodies: advance." in requests[1]["messages"][0]["content"]
     selected = Path(build["selected"])
     checked = json.loads((selected.parent / "observations.json").read_text())["rows"]
     assert all(row["status"] == "passed" for row in checked)

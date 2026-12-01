@@ -1,6 +1,5 @@
 """Public source questions precede complete receiver attribution."""
 
-import ast
 import json
 import runpy
 
@@ -10,7 +9,6 @@ from scripts import record_run
 from uroboros.harness import (
     build,
     detective,
-    receiver_constituents,
     receiver_history,
     receiver_roles,
 )
@@ -77,11 +75,12 @@ def test_public_history_gains_scoped_repair_and_retains_full_source_residual(tmp
             ]
             return json.dumps({"answer": {"decision": "confirm", "reason": "Only the removed label changes."}}), {}
         assert len(sent) == 3
-        bodies = payload["format"]["properties"]["bodies"]["properties"]
-        assert set(bodies) == {"clear", "weight"}
-        code = {"clear": "return self.weights.pop(label, None) is not None", "weight": "return self.weights.get(label, 0)"}
-        return json.dumps({"bodies": {name: [receiver_constituents.encode_statement(statement)
-                                              for statement in ast.parse(code[name]).body] for name in bodies}}), {}
+        assert "format" not in payload
+        assert "Define only these methods: clear, weight." in payload["messages"][0]["content"]
+        return (
+            "def clear(self, label): return self.weights.pop(label, None) is not None\n"
+            "def weight(self, label): return self.weights.get(label, 0)"
+        ), {}
 
     result = build.build({"path": "box.py", "prose": PROSE, "interface": {
         "source": SOURCE, "starter": SOURCE, "module": None,

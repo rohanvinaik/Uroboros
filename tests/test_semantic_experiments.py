@@ -230,7 +230,8 @@ def _assert_needs_repair(code, result, out, requests, scope):
     assert attempt["construction"]["scope"] == scope
     assert attempt["counters"]["completed_replies"] == 0
     [request] = requests
-    assert set(request["format"]["properties"]["bodies"]["properties"]) == set(scope)
+    assert "format" not in request
+    assert f"Define only these methods: {', '.join(scope)}." in request["messages"][0]["content"]
     attempt_path = out / "attempt_01"
     assert _read(attempt_path / "request.json") == request
     assert not (attempt_path / "reply.txt").exists()
@@ -252,7 +253,7 @@ def test_synthesized_sweep_checks_the_fills_when_the_final_quote_matches(tmp_pat
     [attempt] = result["attempts"]
     assert attempt["code"] == "interface:transport_unavailable"
     assert attempt["construction"]["scope"] == ["add_order"]
-    assert set(requests[0]["format"]["properties"]["bodies"]["properties"]) == {"add_order"}
+    assert "Define only these methods: add_order." in requests[0]["messages"][0]["content"]
     question = _read(out / "semantic_question_01.json")
     assert question["plan"]["selected"]["expected"] == 99
     assert question["checked"]["action"] == "repair"

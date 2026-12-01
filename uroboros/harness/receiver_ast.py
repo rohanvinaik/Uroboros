@@ -1,4 +1,4 @@
-"""Typed wire for supplied-class construction (receiver AST v5).
+"""Scoped AST construction for supplied-class builds.
 
 plan projects a routing decision onto source/basis-bound slots. Compact cells
 lower to the same checked AST as the recorded v1/v2/v3 grammar. The incumbent owns
@@ -21,16 +21,17 @@ import math
 import re
 from functools import partial
 
-from . import contract, interface_shape, receiver_cells, receiver_constituents
+from . import contract, interface_shape, receiver_cells, receiver_constituents, receiver_python
 
 EXCLUDE = (*contract.BODY_EXCLUDES, "ClassDef", "Global")
 SITE_EXCLUDE = (*EXCLUDE, "NamedExpr")
 EXCLUSION_WIRE_PREFIX = "Exclude these assembled module AST SHA-256 digests "
 COMPACT_VERSION = 5
+PYTHON_VERSION = 6
 OPCODE_VERSION = 4
 LEAF_VERSION = 3
 ARCHIVED_VERSION = 2
-ARCHIVED_VERSIONS = (ARCHIVED_VERSION, LEAF_VERSION, OPCODE_VERSION)
+ARCHIVED_VERSIONS = (ARCHIVED_VERSION, LEAF_VERSION, OPCODE_VERSION, COMPACT_VERSION)
 INLINE_POLICY = "receiver_inline_compound/1"
 _CELL_PATH = re.compile(r"\.([^.[\]]+)|\[([0-9]+)\]")
 
@@ -155,7 +156,7 @@ def _reachable(defs, properties):
 
 def plan(frame, source, routing, basis, *, exclusions=None, version=COMPACT_VERSION):
     """Project current authority into named AST cells or reconstruct an archived wire."""
-    if version not in (*ARCHIVED_VERSIONS, COMPACT_VERSION):
+    if version not in (*ARCHIVED_VERSIONS, PYTHON_VERSION):
         raise ValueError("Unknown receiver AST version.")
     shape = interface_shape._shape(frame["source"], source, frame["module"], frame.get("methods"))
     fixed = interface_shape._fixed_methods(shape)
@@ -243,13 +244,34 @@ def plan(frame, source, routing, basis, *, exclusions=None, version=COMPACT_VERS
     schema = {"type": "object", "required": [required], "properties": properties, "additionalProperties": False}
     if compact:
         options = {"helpers": helpers, "site": site is not None, "binding": lookup}
-        schema = (receiver_constituents.schema(schema, **options) if version == COMPACT_VERSION
+        schema = (receiver_constituents.schema(schema, **options) if version >= COMPACT_VERSION
                   else receiver_cells.schema(schema, **options, closed=version == OPCODE_VERSION))
-        direction, example = _compact_direction(scope, site, warrant, required_bodies, helpers, fixed_import, version)
+        direction, example = _compact_direction(scope, site, warrant, required_bodies, helpers, fixed_import,
+                                                min(version, COMPACT_VERSION))
         prefix = "Return raw JSON for these receiver AST cells. "
     else:
         schema["$defs"] = _reachable(contract.grammar_defs(SITE_EXCLUDE if site is not None else EXCLUDE), properties)
         prefix = "Return only JSON AST slots conforming to the schema, not Python source. "
+    if version == PYTHON_VERSION and site is None:
+        schema = {"wire": "python-methods/1", "methods": scope, "required": required_bodies,
+                  "helpers": helpers, "imports": not fixed_import}
+        prefix = "Implement Python instance methods for a supplied class. "
+        direction = (
+            "Return only the complete Python definitions of the new or changed methods, optionally in one Python code block. "
+            "Keep the declared parameter names and signatures. "
+            "The compiler keeps methods you omit. Choose the representation yourself and implement the general "
+            "requirements for arbitrary valid inputs. Omit the class wrapper, outer declarations and tests."
+        )
+        if helpers:
+            direction += " You may define new instance helper methods."
+        else:
+            direction += " Define only these methods: " + ", ".join(scope) + "."
+        if fixed_import:
+            direction += " The editor supplies this binding at module scope: " + fixed_import["statement"] + "."
+        else:
+            direction += " Put any new imports above the methods."
+        if required_bodies:
+            direction += " Change these required method bodies: " + ", ".join(required_bodies) + "."
     if excluded:
         direction += (" The assembled class must differ from each checked rejected module AST. "
                       "A different AST serialization has the same construction standing.")
@@ -268,6 +290,45 @@ def plan(frame, source, routing, basis, *, exclusions=None, version=COMPACT_VERS
             + "\n".join(headers.values())
         ),
     }
+
+
+def python_surface(plan):
+    return plan["version"] == PYTHON_VERSION and plan["site"] is None
+
+
+def response_schema(plan):
+    """Return the actual backend format; the Python wire descriptor remains in the receipt."""
+    return None if python_surface(plan) else plan["schema"]
+
+
+def continue_python(plan, repair):
+    """Open only unresolved method definitions while retaining checked siblings."""
+    if repair is None:
+        return plan
+    scope = plan["scope"]
+    unresolved, retained = repair["unresolved"], repair["retained"]
+    if (not python_surface(plan) or plan.get("python_repair") or not retained or not unresolved
+            or set(unresolved) & retained.keys()
+            or not (set(unresolved) | retained.keys()) <= set(scope)
+            or not set(plan["required_bodies"]) <= (set(unresolved) | retained.keys())
+            or repair["source_sha256"] != plan["source_sha256"]
+            or repair["behavior_basis"] != plan["behavior_basis"]
+            or repair["schema_sha256"] != schema_sha256(plan["schema"])):
+        raise _Refused("stale_scope", "The retained proposals do not belong to this construction.")
+    schema = {"wire": plan["schema"]["wire"], "methods": unresolved, "required": unresolved,
+              "helpers": False, "imports": False, "retained_sha256": _sha(_json(retained))}
+    instruction = (
+        "Return only the complete Python definitions for the unresolved methods. Keep their declared headers. "
+        "The editor will assemble them with the retained proposals below. These proposals passed construction "
+        "checks. Their public behavior will be checked after assembly.\n"
+        "Retained proposals:\n" + "\n\n".join(retained.values())
+    )
+    if fixed := plan.get("fixed_module_import"):
+        instruction += "\nThe editor supplies this binding at module scope: " + fixed["statement"] + "."
+    if plan["exclusions"]:
+        instruction += "\n" + EXCLUSION_WIRE_PREFIX + ", ".join(sorted({item["ast_sha256"] for item in plan["exclusions"]}))
+    instruction += "\nFixed headers:\n" + "\n".join(plan["headers"][name] for name in unresolved)
+    return {**plan, "schema": schema, "instruction": instruction, "python_repair": repair}
 
 
 def _compact_direction(scope, site, warrant, required, helpers, fixed_import, version):
@@ -461,7 +522,7 @@ def _site_fill(source, plan, value):
         raise _Refused("site", "The path or incumbent expression no longer matches the checked lookup.")
     compact = plan["version"] >= LEAF_VERSION
     closed = plan["version"] >= OPCODE_VERSION
-    expression = (receiver_constituents.expression if plan["version"] == COMPACT_VERSION
+    expression = (receiver_constituents.expression if plan["version"] >= COMPACT_VERSION
                   else partial(receiver_cells.expression, closed=closed))
     if compact and warrant.get("type") == "checked_binding_prerequisite" and isinstance(value, dict):
         if value.keys() == {"import"}:
@@ -682,6 +743,97 @@ def _imports(values):
     return imports
 
 
+def _python_cells(raw, shape, plan):
+    offered, imports, helpers = {}, [], []
+    seen, echoed = set(), False
+    reserved = shape.public.keys() | shape.current.keys()
+    for node in interface_shape._patch_nodes(raw, shape, strict_layout=True):
+        if isinstance(node, ast.FunctionDef):
+            if node.name in seen:
+                raise _Refused("duplicate_method", f"{node.name} was offered more than once.", method=node.name)
+            seen.add(node.name)
+        if isinstance(node, (ast.Import, ast.ImportFrom)) and plan["schema"]["imports"]:
+            imports.append(node)
+        elif isinstance(node, ast.FunctionDef) and node.name in plan["schema"]["methods"]:
+            offered[node.name] = node
+        elif (isinstance(node, ast.FunctionDef) and not plan.get("python_repair")
+              and interface_shape._dump(shape.current.get(node.name)) == ast.dump(node)):
+            echoed = True
+        elif isinstance(node, ast.FunctionDef) and plan["schema"]["helpers"] and node.name not in reserved:
+            helpers.append(node)
+        else:
+            raise _Refused("scope", "The proposal contains a declaration outside the construction.",
+                           method=getattr(node, "name", None))
+    if missing := set(plan["schema"]["required"]) - offered.keys():
+        raise _Refused("missing_body", "Fill the required method bodies: " + ", ".join(sorted(missing)))
+    if not offered and not helpers:
+        if echoed and not imports:
+            raise _Refused("no_op", "The filled module has the incumbent AST. Change the implicated subtree.",
+                           proposal_sha256=_sha(ast.dump(shape.tree)))
+        raise _Refused("missing_body", "Supply at least one method definition.")
+    if repair := plan.get("python_repair"):
+        for name, retained in repair["retained"].items():
+            node, = interface_shape._patch_nodes(retained, shape, strict_layout=True)
+            if not isinstance(node, ast.FunctionDef) or node.name != name:
+                raise _Refused("stale_scope", "A retained proposal no longer names its original method.")
+            offered[name] = node
+    if fixed := plan.get("fixed_module_import"):
+        imports = _compact_cell(receiver_cells.imports, fixed["statement"].splitlines(), "$.imports")
+    imports = _canonical(imports, "stmt", "*", "$.imports", exclude=())
+    bodies = {name: _python_body(offered[name], f"$.bodies.{name}") for name in plan["scope"] if name in offered}
+    for index, helper in enumerate(helpers):
+        helper.body = _python_body(helper, f"$.helpers[{index}].body")
+    return bodies, imports, helpers, offered
+
+
+def _python_body(method, cell):
+    """Keep the direct declaration location needed by compiler-owned import recovery."""
+    try:
+        return _canonical(method.body, "stmt", "+", cell, method.name)
+    except _Refused as error:
+        site = interface_shape.body_declaration_site(method.body, method.name)
+        if (error.receipt["code"] == "construction:declaration" and site
+                and error.receipt["site"]["path"].removeprefix(cell).startswith(f"[{site['statement']}]")):
+            error.receipt["site"].update(site)
+        raise
+
+
+def python_repair(frame, source, raw, plan, refusal, attempt):
+    """Hold admitted siblings as construction evidence for one narrower request."""
+    if (not python_surface(plan) or plan.get("python_repair") or refusal["outcome"] != "refused"
+            or _sha(source) != plan["source_sha256"]):
+        return None
+    shape = interface_shape._shape(frame["source"], source, frame["module"], frame.get("methods"))
+    parts = receiver_python.parts(raw, shape, plan["scope"])
+    if len(parts) < 2:
+        return None
+    retained, unresolved = {}, []
+    trial_schema = {**plan["schema"], "required": [], "helpers": False, "imports": False}
+    trial_plan = {**plan, "schema": trial_schema}
+    for name in plan["scope"]:
+        if name not in parts:
+            if name in plan["required_bodies"]:
+                unresolved.append(name)
+            continue
+        try:
+            bodies, imports, helpers, offered = _python_cells(parts[name], shape, trial_plan)
+            _check_declarations(shape, bodies, [], helpers)
+            patch = interface_shape.apply_bodies(frame["source"], source, frame["module"], bodies, imports,
+                                                 frame.get("methods"), offered_headers=offered, diagnostic_cells=True)
+            if patch["outcome"] == "written":
+                _check_required_changes(shape, bodies, [name] if name in plan["required_bodies"] else ())
+                retained[name] = parts[name]
+                continue
+        except (SyntaxError, ValueError, RecursionError, interface_shape._Refusal):
+            pass
+        unresolved.append(name)
+    if not retained or not unresolved:
+        return None
+    return {"attempt": attempt, "source_sha256": plan["source_sha256"], "behavior_basis": plan["behavior_basis"],
+            "schema_sha256": schema_sha256(plan["schema"]), "reply_sha256": _sha(raw), "unresolved": unresolved,
+            "retained": retained, "standing": "checked_construction_only"}
+
+
 def decode(frame, source, raw, plan, *, basis):
     """Validate the exact slots, graft atomically and distinguish AST no-op from malformed fill."""
     proposal = _sha(raw)
@@ -690,11 +842,12 @@ def decode(frame, source, raw, plan, *, basis):
             raise _Refused("source", "Construction is for a different source.")
         if not basis or basis != plan["behavior_basis"]:
             raise _Refused("basis", "Construction is for a different observation basis.")
-        try:
-            data = json.loads(raw, object_pairs_hook=_fields, parse_float=_number, parse_constant=_number)
-            proposal = _sha(_json(data))
-        except ValueError as error:
-            raise _Refused("payload", "Supply raw JSON AST, not Python source or a fenced block. " + str(error)) from None
+        if not python_surface(plan):
+            try:
+                data = json.loads(raw, object_pairs_hook=_fields, parse_float=_number, parse_constant=_number)
+                proposal = _sha(_json(data))
+            except ValueError as error:
+                raise _Refused("payload", "Supply raw JSON AST, not Python source or a fenced block. " + str(error)) from None
         shape = interface_shape._shape(frame["source"], source, frame["module"], frame.get("methods"))
         fixed = interface_shape._fixed_methods(shape)
         if plan["headers"] != {n: interface_shape._signature(fixed[n]) for n in plan["scope"]}:
@@ -710,7 +863,12 @@ def decode(frame, source, raw, plan, *, basis):
             _fixed_import(frame, source, plan["scope"], plan["warrant"], basis) != plan.get("fixed_module_import")
         ):
             raise _Refused("imports", "The wire does not attest this compiler-owned module import.")
-        bodies, imports, helpers, edit = _cells(data, source, plan)
+        offered = None
+        if python_surface(plan):
+            bodies, imports, helpers, offered = _python_cells(raw, shape, plan)
+            edit = None
+        else:
+            bodies, imports, helpers, edit = _cells(data, source, plan)
         proposal = _sha(_json({"bodies": {n: contract.json_from_ast(b)[1] for n, b in bodies.items()},
                                "imports": contract.json_from_ast(imports)[1],
                                "helpers": contract.json_from_ast(helpers)[1]}))
@@ -719,9 +877,13 @@ def decode(frame, source, raw, plan, *, basis):
                 raise _Refused("missing_body", "Fill all required method bodies.")
             _check_required_changes(shape, bodies, required)
         if plan["site"] is None or imports:
-            _check_declarations(shape, bodies, [] if plan.get("fixed_module_import") else imports, helpers)
+            # The interface compiler deduplicates incumbent imports before
+            # applying the ordinary policy to new bindings.
+            inspect_imports = [] if offered is not None or plan.get("fixed_module_import") else imports
+            _check_declarations(shape, bodies, inspect_imports, helpers)
         patch = interface_shape.apply_bodies(frame["source"], source, frame["module"], bodies, imports,
-                                             frame.get("methods"), helpers=helpers, diagnostic_cells=True)
+                                             frame.get("methods"), helpers=helpers, diagnostic_cells=True,
+                                             offered_headers=offered)
         if patch["outcome"] == "written":
             normalized = source_ast_sha256(patch["source"])
             if normalized == _sha(ast.dump(shape.tree)):
@@ -738,8 +900,12 @@ def decode(frame, source, raw, plan, *, basis):
                 patch["binding_edit"] = edit
         return {**patch, "proposal_sha256": proposal}
     except _Refused as error:
-        return {**error.receipt, "proposal_sha256": proposal}
-    except (KeyError, TypeError, ValueError, RecursionError, SyntaxError, OverflowError, interface_shape._Refusal) as error:
+        return {"proposal_sha256": proposal, **error.receipt}
+    except interface_shape._Refusal as error:
+        if python_surface(plan):
+            return {**error.result, "proposal_sha256": proposal}
+        return {"outcome": "refused", "code": "construction:payload", "detail": str(error), "proposal_sha256": proposal}
+    except (KeyError, TypeError, ValueError, RecursionError, SyntaxError, OverflowError) as error:
         return {"outcome": "refused", "code": "construction:payload", "detail": str(error), "proposal_sha256": proposal}
 
 

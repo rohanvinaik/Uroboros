@@ -2,6 +2,7 @@
 
 import ast
 import json
+import textwrap
 from copy import deepcopy
 from pathlib import Path
 
@@ -9,6 +10,7 @@ import pytest
 
 from scripts import record_run, session_arc
 from uroboros.harness import (
+    build,
     contract,
     detective,
     model,
@@ -48,11 +50,18 @@ COMMON = {
 }
 
 
-def _reply(bodies):
+def _v5_reply(bodies):
     return json.dumps({"bodies": {
         name: [receiver_constituents.encode_statement(s) for s in ast.parse(body).body]
         for name, body in bodies.items()
     }}), {"done_reason": "stop"}
+
+
+def _reply(bodies):
+    cls, = ast.parse(SOURCE).body
+    definitions = [f"def {node.name}({ast.unparse(node.args)}):\n" + textwrap.indent(bodies[node.name], "    ")
+                   for node in cls.body if node.name in bodies]
+    return "\n\n".join(definitions), {"done_reason": "stop"}
 
 
 def _case_for(tmp_path):
@@ -66,7 +75,7 @@ def _case_for(tmp_path):
 
 
 @pytest.mark.parametrize("inline", [True, False], ids=["inline", "historical-projection"])
-def test_rejected_trial_uses_entering_exclusions(tmp_path, monkeypatch, inline):
+def test_rejected_trial_uses_entering_exclusions(tmp_path, monkeypatch, inline, archived_v5_receiver_wire):
     if detective.sandbox_state() != "sandboxed":
         pytest.skip("requires the normal candidate sandbox")
     raw = tmp_path / "raw"
@@ -89,10 +98,12 @@ class Supply:
         nodes = next(replies)
         if not inline:
             body = "\n".join(node["line"].replace(": ", ":\n    ", 1) for node in nodes)
-            return _reply({"book": body})
+            return _v5_reply({"book": body})
         return json.dumps({"bodies": {"book": nodes}}), {"done_reason": "stop"}
 
     monkeypatch.setattr(model, "chat", write)
+    original = build.build
+    monkeypatch.setattr(build, "build", lambda *args, **kwargs: original(*args, **kwargs, chat=write))
     status = contract.main(["--model", "qwen3.5-4b", "build", str(brief), "--interface", str(source),
                             "--path", source.name, "--out", str(out), "--interface-attempts", "2"])
     result = json.loads((out / "build.json").read_text())
@@ -182,7 +193,8 @@ def test_ordinary_build_checks_the_changed_transition_and_issues_scoped_repair(t
     assert checked["source_sha256"] == result["selected_sha256"]
     if policy == "refuse":
         assert len(requests) == 2
-        assert requests[1]["format"]["properties"]["bodies"]["properties"].keys() == {"book"}
+        assert "format" not in requests[1]
+        assert "Define only these methods: book." in requests[1]["messages"][0]["content"]
         attempt = result["attempts"][1]
         warrant = attempt["construction"]["warrant"]
         assert warrant["standing"] == "contradiction" and warrant["link"]["law"] == "refuse"

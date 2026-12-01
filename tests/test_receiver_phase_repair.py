@@ -2,15 +2,15 @@
 
 from __future__ import annotations
 
-import ast
 import copy
 import json
+import textwrap
 from pathlib import Path
 
 import pytest
 
 from scripts import record_run
-from uroboros.harness import build, detective, receiver_constituents, receiver_phase_repair
+from uroboros.harness import build, detective, receiver_phase_repair
 
 
 SOURCE = """\
@@ -88,9 +88,8 @@ def test_rejected_writer_return_enables_a_measured_phase_trial(tmp_path, phase):
         calls.append(payload)
         body = ("self.level -= distance\nreturn self.level" if phase == "before" else
                 "saved = self.level\nself.level -= distance\nreturn saved")
-        return json.dumps({"bodies": {"shift": [
-            receiver_constituents.encode_statement(node) for node in ast.parse(body).body
-        ]}}), {}
+        assert "format" not in payload
+        return "def shift(self, distance):\n" + textwrap.indent(body, "    "), {}
 
     out = raw / "run"
     result = build.build(frame, out, "qwen3.5-4b", chat=chat, interface_attempts=1)

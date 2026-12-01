@@ -144,6 +144,19 @@ preflighted narrower construction or return a typed blocker. Record the wire,
 allowances, telemetry and disposition before decoding any successful reply.
 Length and prefix reproduction carry construction standing alone.
 
+#### Receiver Python proposal surface, 2026-11-30
+
+Give open receiver suites a native Python proposal surface. Validate offered
+method declarations against the compiler's headers, then lower their suites
+to the same canonical AST cells. Keep the checked expression wire for exact
+site moves. Preserve the method scope, permitted bindings and helpers, exact
+checked exclusions, and ordinary observation and selection. Replay v1–v5
+under their recorded wire rules. Record the new wire and budget from its
+actual request. When construction can independently admit sibling proposals
+on the same source and basis, retain them as construction evidence and
+request the unresolved methods. Reassemble and revalidate before observing
+any candidate.
+
 ### Interfaces and ownership
 
 | Interface | Purpose and authority |

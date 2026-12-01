@@ -1,6 +1,5 @@
 """Ordinary receiver builds distinguish normative references from examples."""
 
-import ast
 import json
 
 import pytest
@@ -10,7 +9,6 @@ from uroboros.harness import (
     contract,
     detective,
     model,
-    receiver_constituents,
     receiver_norms,
     state_contract,
 )
@@ -87,7 +85,7 @@ def _launch(tmp_path, monkeypatch, source, prose, answers):
         reply = next(remaining)
         if isinstance(reply, Exception):
             raise reply
-        return json.dumps(reply), {"done_reason": "stop"}
+        return (reply if isinstance(reply, str) else json.dumps(reply)), {"done_reason": "stop"}
 
     monkeypatch.setattr(model, "chat", transport)
     code = contract.main(["--model", "qwen3.5-4b", "build", str(brief), "--interface", str(module),
@@ -100,12 +98,6 @@ def _answer(bindings, *, decision="confirm", open_=()):
         {"answer": {"decision": "propose", "bindings": bindings, "non_normative": [], "open": list(open_)}},
         {"answer": {"decision": decision, "reason": "Source-to-role review for the fixture."}},
     ]
-
-
-def _reply(name, body):
-    return {"bodies": {name: [
-        receiver_constituents.encode_statement(stmt) for stmt in ast.parse(body).body
-    ]}}
 
 
 def test_ordinary_natural_prose_grounding_drives_scoped_repair(tmp_path, monkeypatch):
@@ -140,7 +132,7 @@ number() returns 1
         {"answer": {"decision": "confirm", "reason": "The known reservation has value 6 and contributes one label."}},
         {"answer": {"decision": "bind", "operations": ["reserve"]}},
         {"answer": {"decision": "outside", "reason": "The recorded quantity is 6."}},
-        *_answer(bindings), _reply("reserve", "self.stock.setdefault(tag, amount)"),
+        *_answer(bindings), "def reserve(self, tag, amount): self.stock.setdefault(tag, amount)",
     ])
     assert code == 0
     authority = json.loads((out / "receiver_roles.json").read_text())["authority"]
@@ -211,5 +203,6 @@ adjust(4) returns 4
     assert histories["zero"]["steps"][0]["source"]["line"] == 4
     assert histories["zero"]["steps"][-1]["expect"] == {"raises": "ValueError"}
     assert histories["boolean"]["steps"][-1]["args"] == [True]
-    assert list(sent[2]["format"]["properties"]["bodies"]["properties"]) == ["adjust"]
+    assert "format" not in sent[2]
+    assert "Define only these methods: adjust." in sent[2]["messages"][0]["content"]
     assert result["residuals"][0]["code"] == "interface:transport_unavailable"

@@ -152,9 +152,8 @@ def test_checked_semantic_probe_changes_delivery_to_repair_before_writer_reply(
     assert attempt["code"] == "interface:transport_unavailable"
     assert attempt["semantic_request"]["action"] == "repair"
     assert attempt["construction"]["scope"] == ["put", "save", "restore", "visible_at"]
-    assert set(requested[0]["format"]["properties"]["bodies"]["properties"]) == set(
-        attempt["construction"]["scope"]
-    )
+    assert "format" not in requested[0]
+    assert "Define only these methods: put, save, restore, visible_at." in requested[0]["messages"][0]["content"]
     assert attempt["counters"]["completed_replies"] == 0
     assert _read(out / "attempt_01" / "request.json") == requested[0]
     assert not (out / "attempt_01" / "reply.txt").exists()

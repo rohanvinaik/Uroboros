@@ -114,15 +114,15 @@ def body_prefix(text, scope):
         return None
 
 
-def compare_prefix(prior, current, scope):
+def compare_prefix(prior, current, scope, *, locate=body_prefix):
     """Check byte reproduction and whether the two replies still occupy one cell."""
     if not prior or not current.startswith(prior):
         return None
     evidence = {"relationship": "equal" if current == prior else "proper_prefix",
                 "prefix_sha256": hashlib.sha256(prior).hexdigest(),
                 "prior_bytes": len(prior), "current_bytes": len(current)}
-    first = body_prefix(prior.decode("utf-8"), scope)
-    second = body_prefix(current.decode("utf-8"), scope)
+    first = locate(prior.decode("utf-8"), scope)
+    second = locate(current.decode("utf-8"), scope)
     if first is not None and first == second:
         evidence["body_progress"] = {**first, "disposition": "same_open_body"}
     return evidence
