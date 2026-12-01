@@ -99,6 +99,19 @@ def _limit(code, **detail):
     return {"code": _NS + code, **detail}
 
 
+def pending(coverage):
+    """Return source-bound obligations eligible to withhold ordinary delivery."""
+    review = coverage.get("review_needed")
+    blocked = [item for item in coverage["obligations"]
+               if item.get("kind") != "repeated_key_guard" and
+               (item.get("standing") in {"language_gap", "conflict"}
+                or item.get("standing") == "observation_gap" and review is None)]
+    return [*blocked, *(item for item in coverage.get("limits", ()) if item.get("source")
+                        and item["code"].rsplit(":", 1)[-1] in {
+                            "unsupported_guard", "unsupported_observer", "unbound_partition_role", "competing_partition",
+                        })]
+
+
 def _source_rows(prose, signatures):
     offset, method = 0, None
     for number, raw in enumerate(prose.splitlines(keepends=True), 1):

@@ -52,6 +52,7 @@ from . import (
     receiver_phase_repair,
     receiver_program_python,
     receiver_progress,
+    receiver_public_relation,
     receiver_python,
     receiver_reasoning,
     receiver_repair_move,
@@ -1215,14 +1216,7 @@ def _ordinary_coverage(prose, signatures, semantics, inquiry, model_key, chat, *
                 block = {"code": "interface:coverage_review_basis", "detail": "Review does not attest this coverage basis."}
         else:
             block = {"code": authored["code"], "detail": authored.get("detail")}
-    unsupported = [item for item in coverage["obligations"]
-                   if item.get("kind") != "repeated_key_guard" and
-                   (item.get("standing") in {"language_gap", "conflict"}
-                    or item.get("standing") == "observation_gap" and review is None)]
-    unsupported.extend(item for item in coverage.get("limits", ()) if item.get("source")
-                       and item["code"].rsplit(":", 1)[-1] in {
-                           "unsupported_guard", "unsupported_observer", "unbound_partition_role", "competing_partition",
-                       })
+    unsupported = receiver_coverage.pending(coverage)
     # A search limit stays in the coverage receipt. Only a recognized open
     # obligation can withhold delivery after the public histories pass.
     planning = coverage.get("call_planning", {})
@@ -1346,6 +1340,7 @@ def _run(folder, result, model_key, chat, attempts, python, *, archival, wire_ve
     keyed_links = None
     norms = None
     reviewed_opening = None
+    public_reading = None
     opening_block = None
     original_method_evidence = None
     observer = None
@@ -1417,14 +1412,22 @@ def _run(folder, result, model_key, chat, attempts, python, *, archival, wire_ve
             original_method_evidence = receiver_basis.unexamined(signatures, semantics["histories"])
             exact_norms = receiver_norms.catalog(prose, signatures) if norms and norms["excluded"] else norms
             keyed = receiver_keyed.prepare(prose, signatures) if not exact_norms or not exact_norms["excluded"] else None
-            if norms is not None and (keyed is None or keyed["code"] != "receiver_keyed:ready"):
-                if frame.get("tests"):
-                    observer, result["observer_sha256"] = _freeze_observer(folder)
-                    preflight = _measure(folder / "test_preflight", spec, shape, {"histories": []}, frame["starter"], python, observer)
-                    if preflight["code"] in {"interface:test_load", "interface:observer_unavailable"}:
-                        _write(folder, "receiver_contract", {"interface": shape, "semantics": semantics}, result)
-                        result.update(stage="interface_check", attempts=[])
-                        return _failure(result, preflight["code"], preflight.get("detail"))
+            unresolved_opening = keyed is None or keyed["code"] != "receiver_keyed:ready"
+            question = (receiver_public_relation.make(prose, signatures, semantics, norms)
+                        if unresolved_opening and wire_version == receiver_ast.PYTHON_VERSION else None)
+            if frame.get("tests") and unresolved_opening and (question is not None or norms is not None):
+                observer, result["observer_sha256"] = _freeze_observer(folder)
+                preflight = _measure(folder / "test_preflight", spec, shape, {"histories": []}, frame["starter"], python, observer)
+                if preflight["code"] in {"interface:test_load", "interface:observer_unavailable"}:
+                    _write(folder, "receiver_contract", {"interface": shape, "semantics": semantics}, result)
+                    result.update(stage="interface_check", attempts=[])
+                    return _failure(result, preflight["code"], preflight.get("detail"))
+            if question is not None:
+                public_reading = receiver_public_relation.seat(prose, signatures, semantics, question, model_key, chat)
+                _write(folder, "receiver_public_relation", public_reading, result)
+                if public_reading["code"] == "receiver_public_relation:ready":
+                    keyed = public_reading["plan"]
+            if norms is not None and unresolved_opening and (keyed is None or keyed["code"] != "receiver_keyed:ready"):
                 receipt = receiver_roles.seat(prose, signatures, norms, semantics, model_key, chat=chat)
                 _write(folder, "receiver_roles", receipt, result)
                 if receipt["code"] != "receiver_roles:ready":
@@ -1436,6 +1439,8 @@ def _run(folder, result, model_key, chat, attempts, python, *, archival, wire_ve
                 else:
                     keyed = receipt["plan"]
                     opening_block = receipt.get("coverage_residual")
+            if public_reading is not None and public_reading["code"] == "receiver_public_relation:conflict":
+                opening_block = {"code": public_reading["code"], "detail": public_reading["detail"]}
             if keyed is not None:
                 _write(folder, "receiver_keyed", keyed, result)
             if keyed and keyed["code"] == "receiver_keyed:ready":
@@ -2484,7 +2489,7 @@ def _run(folder, result, model_key, chat, attempts, python, *, archival, wire_ve
                     entry["construction_refusal"] = refusal
                     retired[used_key] = {"wire_sha256": used_key[1], "attempt": i, "why": decision}
                     if room and pending_python is None:
-                        def preflight(move, plan):
+                        def preflight(move, plan, args=args, whole=whole):
                             check, _ = interface_calls.prepare(
                                 *args, whole=whole, wire_plan=plan, construction=move,
                                 previous_limit=None, previous_telemetry=None,
@@ -3147,6 +3152,16 @@ def _run(folder, result, model_key, chat, attempts, python, *, archival, wire_ve
             "protected": sorted(projection["completed"] | projection["tests"]),
             "observer_sha256": result["observer_sha256"],
         }, result)
+        if public_reading is not None and public_reading.get("plan") is keyed:
+            public_checks = receiver_public_relation.checks(keyed, opening_links, projection["completed"])
+            public_checks.update(source_sha256=recorded, behavior_basis=frozen)
+            public_checks["residual"] = receiver_public_relation.residual(
+                prose, signatures, semantics, inquiry, public_checks, keyed,
+                histories, projection["completed"],
+            )
+            _write(folder, "receiver_public_relation_checked", public_checks, result)
+            if public_checks["residual"] is not None:
+                opening_block = public_checks["residual"]
     if "receiver_coverage_status" in result:
         reviewed = _reviewed_checks(coverage_review, semantic, semantics, passed)
         if coverage_block is None and any(item["standing"] != "checked" for item in reviewed):

@@ -268,6 +268,7 @@ class _Index:
             "receiver_keyed_obligations.json",
             "receiver_norms.json",
             "receiver_roles.json",
+            "receiver_public_relation.json",
             "semantic_synthesis.json",
         ):
             path = scope / leaf
@@ -612,7 +613,11 @@ class _Index:
 
     def receiver_phase_trials(self, scope, events, add_event, build, build_path, source_name):
         """Rebuild each measured phase trial from its exact incumbent and proposal."""
-        from uroboros.harness import interface_build, receiver_phase_repair, receiver_semantic
+        from uroboros.harness import (
+            interface_build,
+            receiver_phase_repair,
+            receiver_semantic,
+        )
 
         rows = build.get("compiled_phases", [])
         directories = {path.parent for path in self.files if path.parent.parent == scope and _PHASE.fullmatch(path.parent.name)}
@@ -731,6 +736,7 @@ class _Index:
             interface_build,
             interface_shape,
             receiver_progress,
+            receiver_public_relation,
             receiver_semantic,
         )
 
@@ -767,23 +773,34 @@ class _Index:
         if not _same(execution, receiver_semantic.execution_receipt(starter, observer_basis, basis, semantics["histories"])):
             raise ValueError(f"unbound pre-runtime receiver opening execution: {scope}")
         evidence["entering_source"] = [_ref(source)]
-        if build["outcome"] == "checked_histories":
+        public_receipt = self.object(scope / "receiver_public_relation.json")
+        public_path = scope / "receiver_public_relation_checked.json"
+        public_checked = self.object(public_path)
+        public_approved = public_receipt is not None and public_receipt["code"] == "receiver_public_relation:ready"
+        delivered = build["outcome"] == "checked_histories"
+        if public_approved and delivered and public_checked is None:
+            raise ValueError(f"missing finite public clause evidence: {scope}")
+        if delivered or public_checked is not None:
             path = scope / "receiver_opening_checked.json"
             checked = self.object(path)
             anchor = build_path.parent if build_path and build_path.name == "build.json" else scope
-            selected = _native_receiver_relative(build.get("selected"), anchor)
+            selected = _native_receiver_relative(
+                build.get("selected") if delivered else build.get("receiver_partial_source", {}).get("path"), anchor,
+            )
             if not (selected and checked):
                 raise ValueError(f"unbound receiver relation delivery: {scope}")
             source = scope / selected
             if source.name != source_name or not self.receiver_folder(scope, source.parent):
                 raise ValueError(f"invalid receiver relation delivery path: {scope}")
-            digest = build["selected_sha256"]
+            digest = build["selected_sha256"] if delivered else build["receiver_partial_source"]["source_sha256"]
             observation = source.parent / "observations.json"
             runtime = self.object(observation) or {}
             if not self.matches(source, digest) or not self.opening_execution(runtime, digest, checked["behavior_basis"], build):
                 raise ValueError(f"unbound receiver relation observation: {scope}")
             self.progress_workspace(build, source)
-            _, histories, observer, basis = self.progress_histories(scope, build, policy, (source, observation, runtime), digest)
+            contract, histories, observer, basis = self.progress_histories(
+                scope, build, policy, (source, observation, runtime), digest,
+            )
             projection = receiver_progress.project(runtime, digest, histories, observer)
             if projection is None or not receiver_progress.ready(projection, histories) or not _same(checked, {
                 "authority": authority, "source_sha256": digest, "behavior_basis": basis,
@@ -793,6 +810,24 @@ class _Index:
                 raise ValueError(f"receiver relation delivery differs from its observations: {scope}")
             evidence.update(candidate_source=[_ref(source)], observation=[_ref(observation)], checked_action=[_ref(path)])
             self.receiver_observer(evidence, scope, build)
+            if public_checked is not None:
+                if not public_approved:
+                    raise ValueError(f"finite public clause evidence has no reviewed basis: {scope}")
+                from uroboros.harness import receiver_inquiry
+
+                plan = public_receipt["plan"]
+                completed = projection["completed"]
+                public_expected = receiver_public_relation.checks(plan, links, completed)
+                public_expected.update(source_sha256=digest, behavior_basis=basis)
+                prose, signatures = spec["prose"], shape["signatures"]
+                inquiry = receiver_inquiry.plan(prose, signatures, contract["semantics"])
+                public_expected["residual"] = receiver_public_relation.residual(
+                    prose, signatures, contract["semantics"], inquiry, public_expected, plan, histories, completed,
+                )
+                if (not _same(public_checked, public_expected)
+                        or delivered and public_expected["residual"] is not None):
+                    raise ValueError(f"finite public clause standing differs from checked histories: {scope}")
+                evidence["checked_action"].append(_ref(public_path))
         add_event(scope, "semantic_question", 1).update(evidence)
         self.episode("receiver", scope, evidence, events[scope.as_posix(), "semantic_question", 1])
 
@@ -1015,7 +1050,12 @@ class _Index:
         return None
 
     def typed_request(self, scope, event, row, *, allowed_sources=None):
-        from uroboros.harness import interface_budget, interface_calls, receiver_ast, receiver_communication
+        from uroboros.harness import (
+            interface_budget,
+            interface_calls,
+            receiver_ast,
+            receiver_communication,
+        )
 
         wire = row.get("wire_construction")
         if not isinstance(wire, dict) or wire.get("source_sha256") != row.get("baseline"):
@@ -1113,7 +1153,11 @@ class _Index:
     def natural_opening_wire(self, scope, event, row, plan, build, source_path, source, request, request_path):
         """Regenerate the public opening from its exact entering source and observer."""
         from uroboros.harness import (
-            interface_build, interface_calls, interface_repair, receiver_ast, receiver_communication,
+            interface_build,
+            interface_calls,
+            interface_repair,
+            receiver_ast,
+            receiver_communication,
             receiver_specification,
         )
 
@@ -1171,7 +1215,11 @@ class _Index:
     def focused_repair_wire(self, scope, event, row, plan, build, source_path, source, request, path):
         """Reproduce the displayed delta from the earlier real reply and its checked basis."""
         from uroboros.harness import (
-            interface_build, interface_calls, receiver_communication, receiver_specification, state_contract,
+            interface_build,
+            interface_calls,
+            receiver_communication,
+            receiver_specification,
+            state_contract,
         )
 
         spec = build["original"]
@@ -1774,6 +1822,7 @@ class _Index:
         from uroboros.harness import (
             receiver_keyed,
             receiver_norms,
+            receiver_public_relation,
             receiver_roles,
             receiver_semantic,
             semantic_contract,
@@ -1795,11 +1844,15 @@ class _Index:
         links = self.object(scope / "receiver_keyed_obligations.json")
         if links is not None:
             roles = self.object(scope / "receiver_roles.json")
+            public = self.object(scope / "receiver_public_relation.json")
             if (roles and roles.get("public_history") and not roles.get("public_completion")
                     and build.get("outcome") == "checked_histories"):
                 raise ValueError(f"receiver delivery exceeds its confirmed finite history: {scope}")
-            plan = (receiver_roles.reconstruct(prose, signatures, norms, semantics, roles)
-                    if roles is not None else receiver_keyed.prepare(prose, signatures))
+            if public is not None and public.get("code") == "receiver_public_relation:ready":
+                plan = receiver_public_relation.reconstruct(prose, signatures, semantics, norms, public)
+            else:
+                plan = (receiver_roles.reconstruct(prose, signatures, norms, semantics, roles)
+                        if roles is not None else receiver_keyed.prepare(prose, signatures))
             if plan is None or not _same(plan, self.object(scope / "receiver_keyed.json")):
                 raise ValueError(f"receiver keyed grounding differs from original authority: {scope}")
             attached = receiver_keyed.attach(plan, semantics, signatures)

@@ -14,6 +14,7 @@ to determine today's behavior.
 | Can ordinary receiver builds change their next move from checked evidence? | [Blinded full-corpus decisions](#blinded-full-corpus-decisions). These four cases retain the original public input and withhold later replies and independent grading at the decision cut. |
 | How did the final receiver build fare on matched contract variations and the original 51? | [Final variation and sanity evidence](../experiments/contract-variation-20261130/README.md) records the fresh stock and authored controls, exact checked receipts and independent cohort outcomes. |
 | Does a changed source clause alter first construction and its scoped successor? | [Ordinary relational opening](#ordinary-relational-opening-2026-11-30) records paired controller checks on one implementation and v3 archive integrity controls. |
+| Can distinct source fragments compose in one ordinary build? | [Composed finite public relations](#composed-finite-public-relations-2026-11-30) records the guarded and ordered controls, independent source review, and replay tests. |
 | When can a receiver guard or matching tail return affect selection? | [Repeated-key coverage and candidate selection](#repeated-key-coverage-and-candidate-selection-2026-11-30) records original public checks and replayed selection evidence. |
 | What did typed receiver construction change, and where did fresh local runs stop? | [Typed receiver construction and evidence](#typed-receiver-construction-and-evidence-2026-11-29). The packet ties the native grammar probe, blinded controller checks and fresh local outcomes to their recorded conditions. |
 | Do compact receiver AST cells preserve the previous construction vocabulary? | [Compact receiver AST construction](#compact-receiver-ast-construction-2026-11-30) records the offline AST round-trip census and native grammar controls. |
@@ -29,6 +30,49 @@ Earlier [build](BUILD_2026_11_12.md), [learning](BUILD_LEARNING_2026_11_12.md),
 [inquiry](INQUIRY_PROGRESS.md) packets keep their recorded bases. The earlier forms
 of the current prose documents are also available in Git at `d0973f5`, for example
 with `git show d0973f5:docs/THESIS.md`.
+
+## Composed finite public relations, 2026-11-30
+
+The installed-entry-point control held one supplied class and retained
+implementation fixed while changing a copy instruction to preservation.
+The public inputs included indexed reads, a separate string-valued read and
+an exact integer guard. The copy arm issued a scoped request for the action
+that contradicted the enrolled history and checked the replacement. The
+preservation arm needed no writer call. Both arms composed the independently
+checked signed guard with the reviewed public relation. Reordering the
+declarations preserved the same public decisions. The v3 recorder verified
+the native captures and rejected a repacked change to the checked clause
+standing. A distinct control refused an exact signed guard that disagreed
+with a given literal outcome.
+
+Ordered membership controls bind the same key on a present and an absent
+prefix. Reusing authored ordered projections still requires source authority
+for which observed order serves the guard and which producer supplies the hit
+result. Negative controls include an unrelated observer, a placement that
+leaves the tested order unchanged, an open ordered effect and a separate
+unrepresented clause on the same physical line.
+
+The fresh stock measurements use separate frozen snapshots. The compound
+role sheet at `6d1789a82e32` left both copy/preserve readings open before
+review. A short effect choice in a separate diagnostic selected copy in both
+cases. On the signed snapshot `0549b57c809b`, the copy arm delivered and
+passed all 17 original independent checks. The preserve reviewer dissented
+after misreading setup labels. An intermediate ordered-cache run used an
+independently reviewed hypothetical setup. Its get-only repair gained ten
+checks with no losses and the selected source passed all 13 original
+independent checks. The native record starts with digest `80ed6944` and the
+grade receipt with `e5c6e08b`. The anchored planner and review with concrete
+calls is the current path.
+
+In the frozen anchored `3ab28c92599b` run, the cache plan reused two original
+order projections for the same key. The independent reader abstained about
+the producer premise. Its captured JSON closed the reason mid-explanation.
+Ollama recorded a normal stop after 60 output tokens against a 4,096-token
+allowance. The response leaves the premise unsettled. The build checked
+all 13 original public rows on its first candidate and stopped at the
+unresolved guard. That run did not execute the proposed anchored histories
+or ask for another admissible experiment. Its native record starts with
+digest `b12d3bb5`.
 
 ## Ordinary relational opening, 2026-11-30
 

@@ -631,21 +631,45 @@ Confirmed points narrow compatible programs and can seat finite experiments
 even when a full program remains outside the current language. Complete
 reviewed authority can continue through the factored program route.
 
-In a fresh plain-prose pair, the controller found a useful sequence about
-the difference between a shown and a saved value. The source readers failed
-to confirm the differing consequence. The question stayed open and
-authorized neither measurement of that consequence nor a scoped repair.
-[Public history results](BUILD_HISTORY.md#public-history-before-whole-source-binding-2026-11-30)
+### Bind finite public clauses
 
-In the scripted removal control, a worked prefix seeds two keys. A candidate
-returns the expected result of clearing one key but leaves its weight behind.
-A read of the target weight reaches the contradiction. The count and the
-other key's weight distinguish broader effects on the same prefix. The
-reached observation scopes the actual v5 request to the trigger and the
-dependent reader. The observer checks later candidates against those
-histories and the completed original checks. The run retains a measured
-partial repair while uncovered obligations prevent delivery.
-[Public history control](BUILD_HISTORY.md#public-history-before-whole-source-binding-2026-11-30)
+The ordinary class build can ground source fragments before choosing a whole
+state program. It uses exact worked calls as givens and preserves their
+constructor, bindings, typed outcomes and order. It enumerates roles from
+declared public calls, including calls with arguments and more than one
+return sort. A supported result can refer to a named prior reading. A
+separate effect can copy that value to another public slot or preserve the
+slot's previous value. An observer's read-only contract supplies the control.
+Preservation by the triggering operation requires its own action premise.
+
+For ordered membership, the planner prefers histories with an authored order
+observation on each side of the guard. It holds the action and typed key
+fixed and finds a member whose position can distinguish the proposed ordered
+effect from preservation. A producer's cited key/value role can ground the
+hit value. A miss has its own outcome and history. With no suitable existing
+anchor, a separating setup is a hypothesis for review. A position that
+would be the same under both effect readings earns no separation. A
+no-action control and a history without the inserted order read can check
+the contribution of the action on the finite prefix.
+
+An exact scoped integer guard uses the argument type and boundary with a
+given valid control. It derives separate out-of-domain calls and their named
+exception. A Boolean remains distinct from an integer. A guard and a later
+effect compose as separate obligations. A conflict with an explicit worked
+outcome keeps both source positions and prevents a delivery decision on
+that disputed basis.
+
+Unsettled bindings get a bounded question in the user's terms. The reply
+chooses one publicly observable consequence or leaves it open. An inferred
+role and its exact source spans require fresh independent review. The review
+sees the original request and concrete calls. Source authority precedes
+execution. A `checked` clause receipt requires the linked prefix and named
+outcome on the exact selected source. It describes that finite observation,
+including the required controls. It gives no authority to infer a broader
+meaning or discharge a separate fragment on the same line. The recorder
+reconstructs the source binding and request, then the checked result. It
+retains distinct standing for unreviewed, unsupported and unobserved clauses.
+[Dated controls](BUILD_HISTORY.md#composed-finite-public-relations-2026-11-30)
 
 ### Compose factored state transitions
 

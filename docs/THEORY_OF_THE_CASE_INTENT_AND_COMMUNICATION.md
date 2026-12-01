@@ -483,6 +483,34 @@ measure a singleton observation on the first call after a licensed
 constructor. A constructor, givens and authored outcomes must agree
 before joining their checks.
 
+### Bind finite public relations to individual source clauses, 2026-11-30
+
+Start with a literal public history, the supplied signatures and the exact
+source clauses. Ask for the missing relation in terms of the public calls
+and typed values already in scope. A prior result can supply a later return
+or a write to a different observable slot. An ordered sequence read can
+expose membership before an operation and its effect on the same key after
+the operation. These are commitments about a receiver's observable
+behavior. The writer owns its storage and means of realizing the effect.
+
+The ordinary `build` command asks for an attributed source reading on a
+bounded reply form, then obtains a fresh independent review of the exact
+role bindings and legal witness histories. Compute the consequences from
+the bindings. Keep setup expectations distinct from newly grounded
+expectations, preserve unchanged-slot controls, and keep missing or
+unrepresented clauses open. Record source authority and execution as
+separate evidence. A finite witness can discharge only the clause and
+channels it establishes on its own domain, after the ordinary observer
+confirms them on the selected source. Replay reconstructs the question,
+reading, reviewed scope and derived histories before reusing that evidence.
+
+Verify ordinary prose that varies a copy and a preserve effect on the same
+interface and prefix, and an ordered membership guard with distinct hit
+and miss histories. Use a renamed receiver, an unrelated observer, missing
+and contradictory source controls, and a forged recording. Verify that a
+reached disagreement changes the actual repair request and that the
+candidate keeps other checked obligations. Preserve historical run replay.
+
 ### Recover an equivalent inline statement, 2026-11-30
 
 On the ordinary current v5 construction path, a checked statement-role

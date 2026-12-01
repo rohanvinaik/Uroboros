@@ -37,10 +37,20 @@ proposals are allowed to establish. A contradiction can reopen a specific
 semantic decision while the valid parts of the candidate remain available.
 
 In the supplied-class build, this distinction reaches the first writer request:
-the model fills AST nodes under known declarations and the compiler owns layout.
+the model proposes Python for open suites and the compiler owns declarations
+and layout. A checked expression site has its own constrained reply form.
 A refused construction can change the legal slots without changing a public
 judgment. A failed name lookup can reopen a single expression without asking
 the writer to recreate surrounding statements or guessing the missing value.
+
+The same distinction also applies to authoring. A public read can name the
+value that an operation returns or copies to another observable slot. A
+worked collection projection can establish which branch a later call should
+exercise. The compiler joins those facts, asks only about a remaining role or
+effect, and derives the finite histories on which the implementation will be
+judged. A passed history establishes the behavior of the measured source on
+that history. Source authority establishes which behavior the person asked
+for. Either can remain open while the other is known.
 
 ## Specification complexity and semantic degrees of freedom
 

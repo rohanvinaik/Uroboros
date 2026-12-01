@@ -303,6 +303,15 @@ operation in a prose contract can have a question for its immediate result and
 another for its effect on a later read. Source questions use requirement IDs
 from the customer's wording. A known unexamined operation prevents delivery.
 
+Read `receiver_public_relation.json` when the ordinary build grounds one or
+more public clauses from the declarations and given histories. It records
+the proposed source spans, any focused questions, and the deciding authority.
+Read `receiver_public_relation_checked.json` for the linked outcomes that
+completed on the retained source. A typed branch check carries the scope of
+its legal history. Missing observation, source conflict and open source
+coverage require separate decisions. Follow `checked_opening_relation` into
+the actual writer request when a reached contradiction opens a method.
+
 When `receiver_roles.json` contains `public_history`, the first source query
 describes a constructor, given calls and the specific public distinction.
 `receiver_history_review` records the fresh source reading. A reached

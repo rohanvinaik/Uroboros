@@ -207,6 +207,19 @@ the writer receives the remaining body. The selected source must preserve
 settled graph behavior after that open operation executes.
 [Directed opening](SEMANTIC_OPERATORS.md#open-a-directed-receiver) · [Dated evidence](BUILD_HISTORY.md#within-run-propagation-and-openings-2026-11-29)
 
+`receiver_public_relation` seats finite, source-linked commitments before the
+ordinary full-program role reader. The planner binds signed input guards,
+references to prior public values, and ordered membership to supplied
+declarations and literal histories. `receiver_public_reading` renders one
+open distinction when source and typed candidates leave a choice. The exact
+guard reader retains supplied source authority. Inferred bindings require
+fresh independent review. The controller joins compatible readings on the
+same history and sends their checked consequences through the existing
+observer and `receiver_progress` repair path. A declined reading leaves
+other source paths available. The v3 recorder independently reconstructs
+reviewed bindings and their completed observations on the selected source.
+[Finite public relations](SEMANTIC_OPERATORS.md#bind-finite-public-clauses)
+
 On the prose-project path, the source reader binds explicit ownership, module
 count, import direction and command behavior to the design and delivered graph.
 Restore recomputes these commitments on the original brief and checks them
