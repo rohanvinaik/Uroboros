@@ -11,15 +11,17 @@ from __future__ import annotations
 import ast
 import hashlib
 import json
+import shutil
 import subprocess
 import sys
 from pathlib import Path
 
 import pytest
 
+from scripts import record_run, session_arc
 from tests.test_build import AGREE, MODEL
 from tests.test_project import _line_result, _write
-from uroboros.harness import contract, detective, line, model, module_project, premises
+from uroboros.harness import contract, detective, line, model, module_project, premises, project_translation
 
 BRIEF = (
     "Count the characters in text with width. Return that count plus one with measure. "
@@ -27,6 +29,13 @@ BRIEF = (
     "For any other arity write bad argument to stderr and exit 9."
 )
 ABSTAIN = {"outcome": "abstain", "reason": "The requested project interface could not be represented."}
+
+
+def source_choice(prose, exact, *, choice="parent", replaces=None):
+    rows = project_translation.source_scope(prose)["residuals"]
+    citation, = [f"S{index}" for index, row in enumerate(rows, 1) if row["source"]["text"] == exact]
+    return {"choice": choice, "citation": citation, "reason": "The cited source selects the public premise.",
+            **({"replaces": replaces} if replaces else {})}
 
 
 def proposal(*, width="Return the length of text.", measure="Return width(text) plus 1.", cli_module="measure_cmd"):
@@ -417,6 +426,8 @@ def test_reviewed_replan_preserves_first_confirmed_public_contract(world, monkey
         revised["command"]["error_exit"] = 8
     line_calls = scripted_selection(monkeypatch, measure_expression=expression, decompose_first=True)
     responses.extend([proposal(), AGREE, AGREE, AGREE, revised, AGREE, AGREE, AGREE])
+    if change == "behavior":
+        responses.append(source_choice(BRIEF, "Return that count plus one with measure."))
     options = ("--taste", "--learning-budget", "0" if change == "behavior_without_questions" else "2")
     status, receipt = invoke(*options)
     initial = read_report(root, 0)
@@ -436,9 +447,9 @@ def test_reviewed_replan_preserves_first_confirmed_public_contract(world, monkey
     elif change == "behavior_without_questions":
         assert len(line_calls) == 2
         assert later["unit"]["outcome"] == "done" and later["assembly"]["outcome"] == "written"
-        assert receipt["code"] in {"project:parent_intent_failed", "project:parent_public_case_failed"}, receipt
+        assert receipt["code"] == "project:source_dispute_open", receipt
         checked = later["integration"]
-        assert checked["intent"]["exit"] == 0 and checked["code"] == receipt["code"]
+        assert checked["intent"]["exit"] == 0
         if checked["code"] == "project:parent_intent_failed":
             assert checked["parent_intent"]["exit"] == 1 and "AssertionError" in checked["parent_intent"]["stdout"]
         else:
@@ -451,6 +462,127 @@ def test_reviewed_replan_preserves_first_confirmed_public_contract(world, monkey
     status, restored = invoke(*options, "--resume")
     assert status == 1 and restored == {**receipt, "restored": True}
     assert (len(requests), len(line_calls)) == counts
+
+
+@pytest.mark.parametrize("choice", ["candidate", "open"])
+def test_conflicting_derived_parent_defers_to_scoped_source_review(world, monkeypatch, choice):
+    _, root, responses, requests, invoke = world
+    if detective.sandbox_state() != "sandboxed":
+        pytest.skip("Parent definitions require Detective's sandbox")
+    scripted_selection(monkeypatch, decompose_first=True)
+    responses.extend([proposal(measure="Return width(text) plus 2."), AGREE, AGREE, AGREE,
+                      proposal(), AGREE, AGREE, AGREE])
+    responses.append(source_choice(BRIEF, "Return that count plus one with measure.", choice="candidate", replaces="r1")
+                     if choice == "candidate" else {"choice": "open", "reason": "Scoped authority withdrawn."})
+    status, result = invoke("--learning-budget", "1", budget=1)
+    report = read_report(root, 1)
+    assert report["design_learning"]["witness"]["call"] == "measure('')"
+    assert "semantic_epoch" not in report and "design_memory" not in report
+    prompt = json.loads(requests[-1]["messages"][0]["content"])
+    assert prompt["protocol"] == "project_source_dispute/1" and "observations" not in prompt
+    if choice == "candidate":
+        assert status == 0 and result["code"] == "project:checked", result
+        assert report["integration"]["parent_obligations"]["retired"] == ["r1"]
+    else:
+        assert status == 1 and result["code"] == "project:source_dispute_open", result
+        assert "assembly" not in report
+    assert invoke("--resume", "--learning-budget", "1", budget=1) == (status, {**result, "restored": True})
+    assert len(requests) == 9
+
+
+@pytest.mark.parametrize("latest", ["parent", "open"])
+def test_source_supersession_governs_next_design_and_v3_record(world, monkeypatch, latest):
+    if detective.sandbox_state() != "sandboxed":
+        pytest.skip("Definition comparisons require Detective's sandbox")
+    source, root, responses, requests, invoke = world
+    line_calls = []
+
+    def defer(candidate, out, *_args, **_options):
+        line_calls.append(candidate)
+        assert len(line_calls) <= 2, "The third design should stop before writing"
+        result = _line_result(candidate, out, "escalated")
+        result["escalated"] = [{"function": "measure", "why": "decompose"}]
+        _write(out / "line.json", result)
+        return result
+
+    monkeypatch.setattr(line, "execute_line", defer)
+    citation = "Return that count plus one with measure."
+    replacement = source_choice(BRIEF, citation, choice="candidate", replaces="r1")
+    if latest == "parent":
+        final_review = source_choice(BRIEF, citation)
+    else:
+        final_review = {"choice": "open", "reason": "The source reviewer leaves the point unresolved."}
+    responses.extend([
+        proposal(measure="Return width(text) plus 2."), AGREE, AGREE, AGREE,
+        proposal(), AGREE, AGREE, AGREE, replacement,
+        proposal(measure="Return width(text) plus 3."), AGREE, AGREE, AGREE, final_review,
+    ])
+    options = ("--learning-budget", "2")
+    status, result = invoke(*options, budget=2)
+    assert status == 1
+    second, third = read_report(root, 1), read_report(root, 2)
+    supersession = second["source_dispute"]["authority"]
+    assert supersession["choice"] == "candidate"
+    assert (second["code"], second["revisable"]) == ("design:budget", True)
+    assert "design_memory" not in second
+    assert third["parent"]["design"] == "design_01"
+    assert third["source_dispute"]["authority"]["parent"] == supersession["candidate"]
+    assert third["source_dispute"]["authority"]["choice"] == latest
+    assert result["code"] == (
+        "project:design_contradicts_parent" if latest == "parent" else "project:source_dispute_open"
+    )
+    assert invoke(*options, "--resume", budget=2) == (status, {**result, "restored": True})
+    assert not responses and len(requests) == 14 and len(line_calls) == 2
+
+    raw = root.parent / "raw"
+    raw.mkdir()
+    shutil.copytree(root, raw / "project")
+    shutil.copy2(source, raw / "brief.txt")
+    _write(raw / "provenance.json", {"argv": [
+        "uroboros", "--model", MODEL, "project", str(source), "--from-brief",
+        "--out", str(root), "--design-budget", "2", *options,
+    ]})
+    case = root.parent / "case.json"
+    _write(case, {"project_id": "test", "family_id": "project-source", "run_id": "supersession",
+                  "split": "development", "mode": "scripted", "entrypoint": "project",
+                  "inputs": ["brief.txt"], "execution_roots": ["project"], "provenance": "provenance.json"})
+    bundle = root.parent / "bundle"
+    record = record_run.pack(raw, case, bundle)
+    assert record_run.verify(bundle) == record
+    assert record["format"] == record_run.FORMAT
+    channels = record["trajectory"]["channels"]
+    for index, review in ((1, replacement), (2, final_review)):
+        report = read_report(root, index)
+        scope = f"project/design_{index:02d}"
+        ordinal = len(report["translation"]["calls"])
+        event = f"{scope}:design_call:{ordinal}"
+        question = session_arc.question(bundle, record, event)
+        [wire] = question["requests"]
+        prompt = json.loads(wire["messages"][0]["content"])
+        assert prompt["protocol"] == "project_source_dispute/1"
+        assert review["reason"] not in json.dumps(question)
+        assert "source_dispute" not in question and "design_learning" not in question
+        answer = session_arc.outcome(bundle, record, event)
+        assert answer["answers"]["value"][0]["value"] == review
+        outcome = session_arc.outcome(bundle, record, f"project:project_design:{index}")
+        assert outcome["answers"]["source_dispute"][0]["value"] == report["source_dispute"]
+        assert {"artifact": f"{scope}/source-dispute.json"} in channels["contract"]
+        assert {"artifact": f"{scope}/design-learning.json"} in channels["inquiry"]
+    assert [ref for ref in channels["retained_learning"] if ref["artifact"].endswith("design-learning-memory.json")] == (
+        [{"artifact": "project/design_02/design-learning-memory.json"}] if latest == "parent" else []
+    )
+
+
+def test_source_question_restores_with_unchanged_organization(world):
+    source, root, responses, requests, invoke = world
+    source.write_text("Expose measure(text: str) -> int from the importable module measure_cmd. "
+                      "The invalid-input exit status is undecided between 8 and 2.")
+    organization = root.parent / "organization.json"
+    organization.write_text(json.dumps({"module_count": 2, "owners": {"measure": "measure_logic"}}))
+    status, first = invoke("--organization", str(organization))
+    assert status == 1 and first["code"] == "project:source_intent_open"
+    assert invoke("--resume") == (1, {**first, "restored": True})
+    assert not requests and not responses
 
 
 def test_checked_line_receipt_cannot_override_failed_module_integration(world, monkeypatch):

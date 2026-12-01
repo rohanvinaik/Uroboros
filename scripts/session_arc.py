@@ -200,7 +200,9 @@ def project(raw, case, files, events):
             channel = {
                 "contract": "contract",
                 "observation": "implementation_measurement",
-                "comparison": "retained_learning",
+                "comparison": "inquiry" if "source_dispute" in ev else "retained_learning",
+                "source_dispute": "contract",
+                "committed_design_memory": "retained_learning",
                 "receiver_progress": "retained_learning",
                 "receiver_probe_progress": "retained_learning",
                 "selection": "inquiry",

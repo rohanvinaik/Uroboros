@@ -7,9 +7,11 @@ import pytest
 
 from tests.test_build import AGREE
 from tests.test_module_project import (  # noqa: F401 — shared CLI fixture
+    BRIEF,
     proposal,
     read_report,
     scripted_selection,
+    source_choice,
     world,
 )
 from tests.test_project import _line_result, _write
@@ -39,7 +41,9 @@ def test_helper_only_bad_revision_rechecks_public_caller_then_replans_and_restor
     wrong = proposal(width="Return the length of text times 2.")
     replacement = relocated("new_width")
     line_calls = scripted_selection(monkeypatch, decompose_first=True)
-    replies(responses, parent, wrong, replacement)
+    replies(responses, parent, wrong)
+    responses.append(source_choice(BRIEF, "Count the characters in text with width."))
+    replies(responses, replacement)
     status, delivered = invoke("--learning-budget", "1", budget=2)
     assert status == 0 and delivered["code"] == "project:checked", delivered
     rejected, tried = read_report(root, 1), read_report(root, 2)
@@ -55,16 +59,16 @@ def test_helper_only_bad_revision_rechecks_public_caller_then_replans_and_restor
     assert observed["parent"]["outcome"] != observed["candidate"]["outcome"]
     assert receipt["witness"]["candidate"] == observed["candidate"]["outcome"]
     assert receipt["witness"]["judgment"]["verdict"].startswith("contradicts:")
-    next_prompt = json.loads(requests[8]["messages"][0]["content"])
+    next_prompt = json.loads(requests[9]["messages"][0]["content"])
     assert next_prompt["previous_attempts"][1]["residuals"] == rejected["residuals"]
     assert "retained_project_distinctions" not in next_prompt
     [point] = tried["design_learning"]["points"]
     assert point["origin"] == "retained" and point["status"] == "same_outcome"
     assert tried["integration"]["code"] == "project:integration_checked"
-    assert len(requests) == 12 and len(line_calls) == 2
+    assert len(requests) == 13 and len(line_calls) == 2
     status, restored = invoke("--resume", "--learning-budget", "1", budget=2)
     assert status == 0 and restored == {**delivered, "restored": True}
-    assert len(requests) == 12 and len(line_calls) == 2
+    assert len(requests) == 13 and len(line_calls) == 2
 
 
 def test_historical_only_exclusion_is_exposed_on_real_translation_wire(request, monkeypatch):

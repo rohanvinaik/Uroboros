@@ -187,7 +187,26 @@ def check_semantic(cli, delivery, *, files, seat, plans):
     return receipt
 
 
-def check(unit: dict, layout: dict, cli: dict, delivery: Path, *, parent=None) -> dict:
+def _retained_parent(parent, cli, retired):
+    from . import premises, project_examples, teaching
+
+    qualname, entry = next((name, node) for name, kind, node, _ in contract.elements(parent)
+                           if kind == "function" and node["function"] == cli["function"])
+    taught = teaching.derive(parent, qualname)
+    if isinstance(taught, str) or entry["intent_test"]["source"] != teaching.render(taught):
+        return None
+    compiled = premises.compile_premises(parent, qualname)
+    if isinstance(compiled, str) or any(name not in {row["id"] for row in (*compiled["rules"], *compiled["relations"])}
+                                        for name in retired):
+        return None
+    retained = {**taught, "tests": [test for test in taught["tests"] if test["premise"] not in retired]}
+    examples = project_examples._receipt(retained, cli.get("return_type"))
+    if examples["code"] == "project:examples_no_success":
+        examples = {**examples, "outcome": "ready", "code": "project:retained_parent_examples"}
+    return (teaching.render(retained) if retained["tests"] else ""), examples, {"retired": list(retired), "retained": [test["premise"] for test in retained["tests"]]}
+
+
+def check(unit: dict, layout: dict, cli: dict, delivery: Path, *, parent=None, parent_retired=()) -> dict:
     from . import project_examples
 
     if detective.sandbox_state() != "sandboxed":
@@ -229,14 +248,22 @@ def check(unit: dict, layout: dict, cli: dict, delivery: Path, *, parent=None) -
         if parent is not None:
             entry = next(node for _, kind, node, _ in contract.elements(parent)
                          if kind == "function" and node["function"] == cli["function"])
+            retained_tests = entry["intent_test"]["source"]
+            if parent_retired:
+                preserved = _retained_parent(parent, cli, parent_retired)
+                if preserved is None:
+                    return {"outcome": "refused", "code": "project:parent_retirement_unavailable", **receipt}
+                retained_tests, prior, receipt["parent_obligations"] = preserved
+            else:
+                prior = project_examples.examples(parent, cli["function"], return_type=cli.get("return_type"))
             original_tests = "\n\n".join([f"from {cli['module']} import {cli['function']}",
-                                          entry["intent_test"]["source"], contract._derived_tests(entry)])
-            (suite / "test_parent.py").write_text(original_tests)
-            parent_intent = observe(["-I", "-B", "-c", bootstrap, "obligations/test_parent.py"])
-            receipt["parent_intent"] = parent_intent
-            if parent_intent.get("exit") != 0:
-                return {"outcome": "refused", "code": parent_intent.get("code", "project:parent_intent_failed"), **receipt}
-            prior = project_examples.examples(parent, cli["function"], return_type=cli.get("return_type"))
+                                          retained_tests, contract._derived_tests(entry)])
+            if retained_tests.strip() or contract._derived_tests(entry).strip():
+                (suite / "test_parent.py").write_text(original_tests)
+                parent_intent = observe(["-I", "-B", "-c", bootstrap, "obligations/test_parent.py"])
+                receipt["parent_intent"] = parent_intent
+                if parent_intent.get("exit") != 0:
+                    return {"outcome": "refused", "code": parent_intent.get("code", "project:parent_intent_failed"), **receipt}
             if prior["outcome"] != "ready":
                 return {"outcome": "refused", "code": prior["code"], "parent_examples": prior, **receipt}
             suites.append(("parent_", prior))

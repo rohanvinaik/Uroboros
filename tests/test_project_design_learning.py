@@ -11,6 +11,7 @@ from tests.test_module_project import (  # noqa: F401 — shared CLI fixture
     proposal,
     read_report,
     scripted_selection,
+    source_choice,
     world,
 )
 from uroboros.harness import (
@@ -94,15 +95,16 @@ def test_cli_excludes_comparison_before_writer_and_rechecks_on_restore(request, 
         options += ["--learning-memory", str(seed)]
     line_calls = scripted_selection(monkeypatch, decompose_first=True)
     responses.extend([first, AGREE, AGREE, AGREE, second, AGREE, AGREE, AGREE])
+    responses.append(source_choice(BRIEF, "Return that count plus one with measure."))
     status, result = invoke(*options)
     assert status == 1 and result["code"] == "project:design_contradicts_parent", result
     receipt = read_report(root, 1)
     assert receipt["design_learning"]["questions_used"] == budget
     assert bool(receipt.get("design_memory")) is bool(budget)
-    assert len(requests) == 8 and len(line_calls) == 1
+    assert len(requests) == 9 and len(line_calls) == 1
     status, restored = invoke("--resume", *options)
     assert status == 1 and restored == {**result, "restored": True}
-    assert len(requests) == 8 and len(line_calls) == 1
+    assert len(requests) == 9 and len(line_calls) == 1
 
     checkpoint = root / "project.json"
     state = json.loads(checkpoint.read_text())
@@ -116,7 +118,7 @@ def test_cli_excludes_comparison_before_writer_and_rechecks_on_restore(request, 
     checkpoint.write_text(json.dumps(state))
     status, changed = invoke("--resume", *options)
     assert status == 2 and changed["code"] == "project:design_learning_evidence_changed"
-    assert len(requests) == 8 and len(line_calls) == 1
+    assert len(requests) == 9 and len(line_calls) == 1
 
 
 def test_family_question_revisits_an_older_viable_design(tmp_path):
@@ -159,6 +161,7 @@ def test_controller_loads_prior_viable_design_into_next_family(request, monkeypa
     monkeypatch.setattr(line, "execute_line", unresolved)
     for choice in (parent, earlier, current):
         responses.extend([choice, AGREE, AGREE, AGREE])
+    responses.append(source_choice(BRIEF, "Return that count plus one with measure."))
     status, result = invoke("--learning-budget", "1", budget=2)
     assert status == 1 and result["code"] == "project:design_contradicts_parent"
     previous, latest = read_report(root, 1), read_report(root, 2)
@@ -168,7 +171,7 @@ def test_controller_loads_prior_viable_design_into_next_family(request, monkeypa
     assert set(comparison["family"]["start"]) == {"candidate", "design_01"}
     assert comparison["family"]["after"] == ["design_01"]
     assert comparison["questions"][0]["separated_pairs"] == 2
-    assert len(line_calls) == 2 and len(requests) == 12
+    assert len(line_calls) == 2 and len(requests) == 13
     status, restored = invoke("--resume", "--learning-budget", "1", budget=2)
     assert status == 1 and restored == {**result, "restored": True}
-    assert len(line_calls) == 2 and len(requests) == 12
+    assert len(line_calls) == 2 and len(requests) == 13

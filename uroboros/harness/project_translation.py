@@ -488,6 +488,8 @@ def translate(brief: str, directory: Path, model_key: str, previous: list, chat=
     source = source_scope(brief, reading)
     result = {"stage": "proposal", "original": {"prose": brief}, "interface_reading": reading, "calls": [], "artifacts": {},
               "source_reading": source, "confirmations": [], "residuals": [], "code": "project:proposal_unavailable"}
+    if organization is not None:
+        result["organization"] = organization
     if source["conflicts"]:
         code = "project:source_conflict"
         result.update(stage="interface", code=code, residuals=[{"code": code, "facts": source["conflicts"]}])
@@ -497,8 +499,6 @@ def translate(brief: str, directory: Path, model_key: str, previous: list, chat=
         result.update(stage="interface", code=intent["code"], residuals=[intent], semantic_intent=intent)
         build._write(directory, "source_intent", intent, result)
         return result
-    if organization is not None:
-        result["organization"] = organization
     try:
         form = proposal_form(reading, source)
     except ValueError as error:

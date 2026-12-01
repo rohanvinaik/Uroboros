@@ -111,13 +111,17 @@ and original wording. The controller validates what its declarations and
 receipts can decide, and retains the reviewer's attributed judgment. A
 revised design faces the relevant review and assembly checks again.
 
-For compatible finalized designs, the first confirmed public authority
-governs comparison. Use an existing retained point or select a separating
-defined outcome from the represented family. A fresh observation can rule
-out a design under the confirmed premises. Retain the checked witness and
-its dependency scope for the next design or scoped repair. Earlier supported
-proposals remain inspectable after rejection. The `design-learning.json`
-receipt records the evidence and remaining budget.
+For compatible finalized designs, a confirmed parent supplies the reference
+for comparison at a retained point or a separating input from the represented
+family. A supplied, independently confirmed binding contract retains its
+authority. When two model-derived readings of the same brief disagree, a
+fresh source review decides which scoped premise the original wording supports.
+It sees the exact competing premises and the original wording. Their computed
+outcomes stay in the comparison receipt. If the review supports one replacement,
+the controller can retire that exact premise, preserve the other executable
+premises, and check the assembled candidate again. If the source remains open,
+the project records the precise disagreement and gives it back. The
+`source-dispute.json` and `design-learning.json` receipts retain their own bases.
 [Project question policy](LEARNING_LAYER.md#questions-over-project-designs)
 
 The controller can offer bounded inquiry during a supported scoped design

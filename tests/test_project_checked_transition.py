@@ -11,6 +11,7 @@ from tests.test_build import AGREE
 from tests.test_module_project import (
     read_report,
     scripted_selection,
+    source_choice,
     world,  # noqa: F401 -- shared CLI fixture
 )
 from tests.test_project_translation import composed_proposal
@@ -48,9 +49,12 @@ def test_folio_fee_helper_revision_replans_restores_and_cli_acceptance(
         "outcome": "replace",
         "behavior": copy.deepcopy(first["helpers"][0]["behavior"]),
     }
-    for choice in (first, wrong, focused):
+    for choice in (first, wrong):
         responses.extend([choice, AGREE, AGREE, AGREE])
-    assert len(responses) == 12
+    responses.append(source_choice(source.read_text(),
+                                   "Fee is five times the length of the Python string, including empty and Unicode strings."))
+    responses.extend([focused, AGREE, AGREE, AGREE])
+    assert len(responses) == 13
 
     line_calls = scripted_selection(
         monkeypatch,
@@ -76,7 +80,7 @@ def test_folio_fee_helper_revision_replans_restores_and_cli_acceptance(
     assert semantic["evidence"]["lost"] == [receipt["witness"]["call"]]
     assert semantic["evidence"]["adopted"] == receipt["parent"]
 
-    next_prompt = json.loads(requests[8]["messages"][0]["content"])
+    next_prompt = json.loads(requests[9]["messages"][0]["content"])
     assert next_prompt["target"] == "width"
     assert next_prompt["checked_point"]["input"] == receipt["witness"]["call"]
     assert next_prompt["checked_point"]["retained_rule"] == receipt["retained_rule"]
@@ -133,10 +137,10 @@ def test_folio_fee_helper_revision_replans_restores_and_cli_acceptance(
         json.dumps(records, ensure_ascii=False, indent=2)
     )
 
-    assert len(requests) == 12 and len(line_calls) == 2
+    assert len(requests) == 13 and len(line_calls) == 2
     status, restored = invoke("--resume", "--learning-budget", "1", budget=2)
     assert status == 0 and restored == {**delivered, "restored": True}
-    assert len(requests) == 12 and len(line_calls) == 2
+    assert len(requests) == 13 and len(line_calls) == 2
 
     report_path = root / "design_01" / "report.json"
     rejected["semantic_epoch"]["action"] = "deliver"
@@ -147,4 +151,4 @@ def test_folio_fee_helper_revision_replans_restores_and_cli_acceptance(
     checkpoint_path.write_text(json.dumps(checkpoint))
     status, tampered = invoke("--resume", "--learning-budget", "1", budget=2)
     assert status == 2 and tampered["code"] == "project:semantic_epoch_evidence_changed"
-    assert len(requests) == 12 and len(line_calls) == 2
+    assert len(requests) == 13 and len(line_calls) == 2
