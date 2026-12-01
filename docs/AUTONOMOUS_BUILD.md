@@ -50,6 +50,10 @@ reply and a behavioral counterexample all remain distinct. Finite choice
 products can be narrowed by applicable checked constraints. An open AST cell
 may retain a scoped exclusion without a complete enumeration of its choices.
 
+For a failed direct call or generated exact comparison, the failed assertion
+can identify a literal input to reobserve. The reexecution supplies the typed
+return or exception. The current confirmed premises supply its judgment.
+
 The next request can change in several ways. A behavioral observation can
 identify a remaining obligation. A blocked execution can make its prerequisite
 the next obligation to repair. A construction refusal can narrow where a statement
@@ -101,6 +105,11 @@ For a project, the [project controller](PROJECT_CONTROLLER.md) uses the unit
 line and checks the assembled public interface separately. For Git placement,
 use the existing admission route. Certificate qualification and exact source
 identity remain visible through placement and checkpoint restore.
+
+Module admission compares the native certificate with the current definition,
+runs the current suite through Detective's two-sign audit gate, and decides
+the pinned observations against the current confirmed premises. The original
+play keeps its earlier observations and judgments.
 
 ## Acceptance
 

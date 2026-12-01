@@ -319,13 +319,14 @@ def _attested(unit, authored: dict, confirmer: dict) -> None:
 
 def test_admission_records_both_identities_and_the_commit_names_the_confirmer(tmp_path, monkeypatch):
     """The confirmer is the author's model in another call (allowed): admission records both, and the commit says so."""
-    from tests.test_admission import _admissible, _repo
+    from tests.test_admission import _admissible, _repo, script_admission_gate
 
     def labels(target, _module, entries, _engine):
         (target / "tests/detective/certificates.json").write_text(json.dumps(entries))
         return "placed"
 
     monkeypatch.setattr(admission.detective, "place_certificates", labels)
+    script_admission_gate(monkeypatch)
     unit = _admissible(tmp_path)
     _attested(unit, MODEL_AUTHOR, OTHER_CALL)
     repo = _repo(tmp_path)

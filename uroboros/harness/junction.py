@@ -607,18 +607,3 @@ def run(unit: Path, contract: dict, qualname: str, pin_file: str, writer_key: st
         "derived": proposed,
         "handbacks": handbacks(qualname, records, judged, proposed, code),
     }
-
-
-def reusable(junction: dict, unit: Path) -> bool:
-    """Whether admission may reuse a recorded junction: its pin file is unchanged (same digest), its records were
-    decided by the premises (``JUDGE``, never self-judged; a junction a first-stage model judge left is decided
-    again), and its check left verdicts (``check`` ``checked`` or ``nothing_to_check``): a failed check is made again,
-    never reused."""
-    if not isinstance(junction, dict) or junction.get("check") not in CHECKED:
-        return False
-    pin, digest = junction.get("pin_file"), junction.get("pin_digest")
-    if not (isinstance(pin, str) and pin and isinstance(digest, str) and digest):
-        return False
-    if junction.get("judge") != JUDGE or junction.get("self_judged") is not False:
-        return False
-    return _digest(Path(unit) / pin) == digest

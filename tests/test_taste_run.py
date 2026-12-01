@@ -6,7 +6,6 @@ their scripts use the actual CLI argument and payload contracts. These tests
 establish routing and isolation, not Detective's or a model's measured ability.
 """
 
-import hashlib
 import json
 import shlex
 import subprocess
@@ -117,9 +116,19 @@ class Engine:
         elif verb == "regime":
             payload = {"decision": {"verb": verb, "code": "clean", "step": {"kind": "done"}}}
         elif verb == "audit":
-            payload = {"decision": {"verb": verb, "code": "continue", "step": {"kind": "run", "argv": ["converge", REGION]}}}
+            if "--check" in argv:
+                assert argv == ["audit", REGION, "--check", "--two-sign", "--project-root", str(cwd.resolve())]
+                assert (cwd / "unit.py").is_file() and (cwd / "tests/test_unit.py").is_file()
+                payload = {
+                    "function": REGION, "exit_code": 0, "exit_causes": [],
+                    "gate": {"exit": 0, "strict": False, "causes": [], "spec_gap": False, "measurement_incomplete": False},
+                }
+            else:
+                payload = {"decision": {"verb": verb, "code": "continue", "step": {"kind": "run", "argv": ["converge", REGION]}}}
         elif verb == "converge":
-            digest = hashlib.sha256((cwd / "unit.py").read_bytes()).hexdigest()
+            digests = detective.definition_digests(cwd, "unit.py", [REGION], detective.engine())
+            assert digests is not None
+            digest = digests[REGION]
             if not self.admission_missing_label:
                 labels = cwd / "tests/detective/certificates.json"
                 labels.parent.mkdir(parents=True, exist_ok=True)
@@ -166,7 +175,14 @@ class Chat:
 
 
 @pytest.fixture
-def baseline(tmp_path):
+def scripted_admission(monkeypatch):
+    """Run admission's current audit through the deterministic CLI boundary."""
+    engine = Engine()
+    monkeypatch.setattr(detective, "run", lambda argv, cwd, _eng: engine(argv, cwd))
+
+
+@pytest.fixture
+def baseline(tmp_path, scripted_admission):
     source = source_contract()
     input_path = tmp_path / "input.json"
     input_path.write_text(json.dumps(source))
@@ -174,7 +190,9 @@ def baseline(tmp_path):
     engine = Engine()
     result = contract.play(input_path, played, MODEL, runner=lambda argv: engine(argv, played))
     assert result["done"] is True, result
-    assert admission.admit(played)["outcome"] == "checked"
+    admitted = admission.admit(played)
+    assert admitted["outcome"] == "checked", admitted
+    assert admitted["current_audit"]["runs"][REGION]["gate"]["exit"] == 0
     return played, source
 
 
@@ -196,6 +214,7 @@ def test_rewrite_is_preserved_recertified_and_admitted_without_touching_baseline
     result, engine, chat = run_case(tmp_path, baseline)
     assert result["outcome"] == "improved", result
     assert result["admission"]["outcome"] == "checked"
+    assert result["admission"]["current_audit"]["runs"][REGION]["gate"]["exit"] == 0
     selected = Path(result["selected"])
     assert selected != baseline[0] and selected.is_dir()
     assert admission.admit(selected)["outcome"] == "checked"
@@ -361,7 +380,7 @@ def test_output_must_be_fresh_and_outside_baseline(tmp_path, baseline):
         assert result["reason"] == "output_not_fresh"
 
 
-def test_fixed_template_reports_contract_limit_without_widening(tmp_path):
+def test_fixed_template_reports_contract_limit_without_widening(tmp_path, scripted_admission):
     source = source_contract()
     node = source["body"][0]
     node["ast_template"] = {

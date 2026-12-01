@@ -1,5 +1,7 @@
 """Admit a unit from its terminal Detective records and carry its evidence into a target repository.
 
+Detective supplies current definition identity and the audit gate. The junction
+judges the pin records against the current confirmed premises.
 The target gate runs on the placed module and tests. A successful placement copies Detective's
 certificate and commits the paths. A failed placement restores them.
 """
@@ -7,6 +9,7 @@ certificate and commits the paths. A failed placement restores them.
 from __future__ import annotations
 
 import argparse
+import hashlib
 import json
 import os
 import shutil
@@ -14,6 +17,7 @@ import subprocess
 import sys
 from collections.abc import Callable
 from pathlib import Path, PurePosixPath
+from tempfile import TemporaryDirectory
 
 from . import contract, decisions, detective, junction, premises
 
@@ -119,12 +123,14 @@ def placed_files(unit: Path, source: dict, pinned: list) -> list:
     return out + [[str(unit / p), p] for p in pinned if p]
 
 
-def place(unit: Path, source: dict, pinned: list, target: Path, message: str, run: Callable | None = None, *, labels: dict | None = None, project_files: list | None = None) -> tuple:
+def place(unit: Path, source: dict, pinned: list, target: Path, message: str, run: Callable | None = None, *,
+          labels: dict | None = None, project_files: list | None = None, audit_basis=None, destination_audit=None) -> tuple:
     """Place a checked unit or explicit project manifest and undo failed placement."""
     sh = run or subprocess.run
 
-    def git(*args: str) -> subprocess.CompletedProcess:
-        return sh(["git", "-C", str(target), *args], capture_output=True, text=True, check=False)
+    def git(*args: str, index: Path | None = None) -> subprocess.CompletedProcess:
+        options = {} if index is None else {"env": {**os.environ, "GIT_INDEX_FILE": str(index)}}
+        return sh(["git", "-C", str(target), *args], capture_output=True, text=True, check=False, **options)
 
     top = git("rev-parse", "--show-toplevel")
     if top.returncode or Path(top.stdout.strip()).resolve() != target.resolve():
@@ -140,7 +146,17 @@ def place(unit: Path, source: dict, pinned: list, target: Path, message: str, ru
     except OSError as exc:
         return "target:lock", str(exc)
     try:
-        return _place_locked(unit, source, pinned, target, message, sh, git, labels, project_files)
+        if audit_basis is None:
+            return _place_locked(unit, source, pinned, target, message, sh, git, labels, project_files)
+        with TemporaryDirectory() as temporary:
+            index_path = Path(temporary) / "index"
+
+            def isolated_git(*args):
+                return git(*args, index=index_path)
+
+            return _place_locked(unit, source, pinned, target, message, sh, git, labels, project_files,
+                                 audit_basis=audit_basis, destination_audit=destination_audit,
+                                 isolated_git=isolated_git)
     finally:
         lock.rmdir()
 
@@ -156,12 +172,63 @@ def _valid_project_files(names, ledger):
     return True
 
 
-def _place_locked(unit, source, pinned, target, message, sh, git, labels, project_files=None):
+def _placement_audit(target, module, labels, pinned, paths, basis, git):
+    """Audit the staged destination without writing Detective state into the target."""
+    if _file_digests(target, basis) != basis:
+        return "target:audit_basis_changed", {}
+    staged = git("add", "-A", "--", *paths)
+    if staged.returncode:
+        return "target:audit_stage", {"detail": staged.stderr}
+    with TemporaryDirectory() as directory:
+        snapshot = Path(directory)
+        copied = git("checkout-index", "--all", f"--prefix={snapshot}/")
+        if copied.returncode:
+            return "target:audit_snapshot", {"detail": copied.stderr}
+        if _file_digests(snapshot, basis) != basis:
+            return "target:audit_basis_changed", {}
+        status, evidence = _audit_current(snapshot, module, labels, pinned, detective.engine())
+    if status != "checked":
+        return "target:" + status, evidence
+    if _file_digests(target, basis) != basis or git("diff", "--quiet", "--", *paths).returncode:
+        return "target:audit_basis_changed", evidence
+    return "checked", evidence
+
+
+def _commit_audited(git, isolated_git, parent, message, paths, ledger, carry_ledger, undo):
+    """Commit exactly the audited index plus the newly installed certificate ledger."""
+    if carry_ledger:
+        staged = isolated_git("add", "--", ledger)
+        if staged.returncode:
+            return undo(f"stage:{staged.returncode}", staged.stderr)
+    tree = isolated_git("write-tree")
+    if tree.returncode:
+        return undo("target:audit_tree", tree.stderr)
+    if git("rev-parse", "HEAD").stdout.strip() != parent:
+        return undo("target:head_changed")
+    committed = isolated_git("commit", "-q", "--allow-empty", "-m", message)
+    if committed.returncode:
+        return undo(f"commit:{committed.returncode}", committed.stderr)
+    revision = git("rev-parse", "HEAD", "HEAD^", "HEAD^{tree}")
+    identities = revision.stdout.splitlines()
+    if revision.returncode or len(identities) != 3:
+        return "target:commit_unproven", revision.stderr
+    commit, actual_parent, actual_tree = identities
+    if actual_parent != parent or actual_tree != tree.stdout.strip():
+        return "target:commit_basis_changed", {"commit": commit, "expected_tree": tree.stdout.strip()}
+    reset = git("reset", "-q", commit, "--", *paths)
+    if reset.returncode:
+        return "target:index_sync_unproven", reset.stderr
+    return "placed", commit
+
+
+def _place_locked(unit, source, pinned, target, message, sh, git, labels, project_files=None, *,
+                  audit_basis=None, destination_audit=None, isolated_git=None):
     status = git("status", "--porcelain")
     if status.returncode or status.stdout.strip():
         return "target:dirty", ""
     if git("rev-parse", "--abbrev-ref", "HEAD").stdout.strip() != "main":
         return "target:not_main", ""
+    parent = git("rev-parse", "HEAD").stdout.strip() if isolated_git is not None else None
     module = source["path"]
     ledger = "tests/detective/certificates.json"
     subject = f"admit {module}:"
@@ -224,10 +291,14 @@ def _place_locked(unit, source, pinned, target, message, sh, git, labels, projec
         return (code if result == "undone" else result), {"undo": result, "detail": detail}
 
     try:
+        if audit_basis is not None and (set(audit_basis) != current or _file_digests(unit, audit_basis) != audit_basis):
+            return "unit:audit_basis_changed", ""
         for origin, to in files:
             where = target / to
             where.parent.mkdir(parents=True, exist_ok=True)
             shutil.copyfile(origin, where)
+        if audit_basis is not None and _file_digests(target, audit_basis) != audit_basis:
+            return undo("target:audit_basis_changed")
         for to in stale:
             (target / to).unlink()
         env = {**os.environ, "PYTHONDONTWRITEBYTECODE": "1"}
@@ -237,15 +308,30 @@ def _place_locked(unit, source, pinned, target, message, sh, git, labels, projec
         (unit / "admission_gate.log").write_text(f"{gate.stdout}\n--- stderr ---\n{gate.stderr}")
         if gate.returncode:
             return undo(f"gate:{gate.returncode}")
+        if audit_basis is not None:
+            entered = isolated_git("read-tree", parent)
+            if entered.returncode:
+                return undo("target:audit_index", entered.stderr)
+            status, evidence = _placement_audit(
+                target, module, labels, pinned, [*sorted(current), *stale], audit_basis, isolated_git,
+            )
+            if destination_audit is not None:
+                destination_audit.update(evidence)
+            if status != "checked":
+                return undo(status)
         if carry_ledger:
             code = detective.place_certificates(target, module, labels, detective.engine())
             if code != "placed":
                 return undo(code)
+        if audit_basis is not None and _file_digests(target, audit_basis) != audit_basis:
+            return undo("target:audit_basis_changed")
+        if labels is not None:
+            message = f"{message}\nfiles {json.dumps(sorted(current))}"
+        if isolated_git is not None:
+            return _commit_audited(git, isolated_git, parent, message, paths, ledger, carry_ledger, undo)
         staged = git("add", "-A", "--", *paths)
         if staged.returncode:
             return undo(f"stage:{staged.returncode}", staged.stderr)
-        if labels is not None:
-            message = f"{message}\nfiles {json.dumps(sorted(current))}"
         done = git("commit", "-q", "--allow-empty", "-m", message, "--", *paths)
         if done.returncode:
             return undo(f"commit:{done.returncode}", done.stderr)
@@ -372,6 +458,43 @@ def judged_line(attested: dict) -> str:
     return "judged by premises confirmed by " + ", ".join(names) if names else "judged by premises"
 
 
+def _file_digests(workspace, names):
+    return {name: hashlib.sha256((workspace / name).read_bytes()).hexdigest() for name in names}
+
+
+def _audit_current(unit, module, labels, pinned, eng):
+    """Check the current native audit receipt while its delivered inputs stay fixed."""
+    asked = Path("tests", f"test_{PurePosixPath(module).stem}_asked.py")
+    names = [module, f"tests/test_{PurePosixPath(module).stem}.py", *dict.fromkeys(pinned)]
+    if (unit / asked).is_file():
+        names.append(str(asked))
+
+    try:
+        before = _file_digests(unit, names)
+        runs = {}
+        for key in labels:
+            result = detective.run(["audit", key, "--check", "--two-sign", "--project-root", str(unit.resolve())], unit, eng)
+            if _file_digests(unit, names) != before:
+                return "current_audit:basis_changed", {"basis": before, "runs": runs, "unbound": result}
+            payload = result.get("payload")
+            gate = payload.get("gate") if isinstance(payload, dict) else None
+            if (not isinstance(gate, dict) or payload.get("function") != key
+                    or type(result.get("exit")) is not int or payload.get("exit_code") != result["exit"]
+                    or gate.get("exit") != result["exit"] or gate.get("strict") is not False
+                    or type(gate.get("causes")) is not list or gate["causes"] != payload.get("exit_causes")):
+                return f"current_audit:unavailable:{key}", {"basis": before, "runs": runs, "refusal": result}
+            runs[key] = {"sandbox": result["sandbox"], "gate": gate, "decision": payload.get("decision")}
+            if result["exit"] == 2:
+                return f"current_audit:setup:{key}", {"basis": before, "runs": runs}
+            if result["exit"] == 1 and gate.get("spec_gap") is True:
+                return f"current_audit:gap:{key}", {"basis": before, "runs": runs}
+            if result["exit"] or gate.get("spec_gap") is not False or gate.get("measurement_incomplete") is not False:
+                return f"current_audit:unavailable:{key}", {"basis": before, "runs": runs}
+        return "checked", {"basis": before, "runs": runs}
+    except OSError as exc:
+        return "current_audit:unavailable", {"detail": str(exc)}
+
+
 def admit(unit: Path, target: Path | None = None, model_key: str | None = None, run: Callable | None = None) -> dict:
     """Check or place a unit using the contract, Detective's terminal routes, its recorded labels, the integrity of its
     pins and the junction over what they pin. The writer is the model the unit's own play names, else ``model_key``,
@@ -418,13 +541,14 @@ def admit(unit: Path, target: Path | None = None, model_key: str | None = None, 
         if rendered != ("ok", actual):
             return finish(f"unit:changed:{path}")
     certs = detective._json_file(unit / "tests/detective/certificates.json")
-    labels, finals, pinned, owners = {}, [], [], []
+    labels, finals, pin_paths = {}, [], {}
     archived = None
     for qualname, key in contract.detective_targets(source):
         cert = certs.get(key)
         if not isinstance(cert, dict) or cert.get("standing") != "complete" or not cert.get("function_digest"):
             return finish(f"label_missing:{key}")
-        runs = driven["functions"][qualname].get("runs") or []
+        function = driven["functions"][qualname]
+        runs = function.get("runs") or []
         decision = (runs[-1].get("decision") or {}) if runs else {}
         final = decision.get("final")
         if not isinstance(final, str) or not final.startswith(f"FINAL {key}:"):
@@ -438,20 +562,37 @@ def admit(unit: Path, target: Path | None = None, model_key: str | None = None, 
             run_record = archived.get(key, run_record)
         if run_record.get("function_digest") and run_record["function_digest"] != cert["function_digest"]:
             return finish(f"label_stale:{key}")
-        path = run_record.get("written_path") or pinned_file(played, qualname)
-        if "written_path" not in run_record and not path:
+        written = contract._pin_write(function)
+        if written is not None and written.get("function_digest") and written["function_digest"] != cert["function_digest"]:
+            return finish(f"label_stale:{key}")
+        path = (written or run_record).get("written_path") or pinned_file(played, qualname)
+        pin_paths[key] = path or None
+        if not path and "written_path" not in run_record:
             return finish(f"pin_evidence_missing:{key}")
-        if path:
-            origin = (unit / path).resolve()
-            if not origin.is_relative_to((unit / "tests/detective").resolve()):
-                return finish(f"unit:invalid_pin:{key}")
-            if not origin.is_file():
-                return finish(f"unit:missing_pin:{key}")
-            pinned.append(str(origin.relative_to(unit.resolve())))
-            owners.append((key, str(origin)))
     # A certificate is admitted with the tests that earned it. Detective stamps each file it writes with a content
     # digest; one edited since, or never stamped, is no longer Detective's measurement, so it is refused by name.
-    eng = detective.engine() if owners else None
+    eng = detective.engine() if labels else None
+    pinned, owners = [], []
+    if pin_paths:
+        identities = detective.pin_identities(unit, pin_paths, eng)
+        if identities is None:
+            return finish("unit:pin_unverified:unavailable")
+        for key, identity in identities.items():
+            if identity is None:
+                if pin_paths[key]:
+                    return finish(f"unit:missing_pin:{key}")
+                continue
+            if identity.get("invalid"):
+                return finish(f"unit:invalid_pin:{key}")
+            if (identity["owner"] or not pin_paths[key]) and identity["owner"] != key:
+                return finish(f"unit:pin_foreign:{key}")
+            if (identity["digest"] or not pin_paths[key]) and identity["digest"] != labels[key]["function_digest"]:
+                return finish(f"unit:pin_stale:{key}")
+            origin = (unit / identity["path"]).resolve()
+            if not origin.is_relative_to(unit.resolve() / "tests/detective"):
+                return finish(f"unit:invalid_pin:{key}")
+            pinned.append(str(origin.relative_to(unit.resolve())))
+            owners.append((key, str(origin)))
     if owners:
         integrity = detective.pins_integrity([path for _key, path in owners], eng)
         if isinstance(integrity, str):
@@ -463,8 +604,8 @@ def admit(unit: Path, target: Path | None = None, model_key: str | None = None, 
     # The junction is the gate (docs/ARCHITECTURE.md, The build, items 1 and 7; the founder, 2026-11-12: failing
     # closed). Detective pins what the code does, including the input that tells it from each surviving neighbour; the
     # exact deciders read each pinned record against the function's teacher-confirmed premises, so a unit whose
-    # premises are not confirmed is refused before any record is read. The line's own junction is reused when its pin
-    # file is unchanged. Any hand-back holds the unit back, and so does a derived intent test a model judge proposed
+    # premises are not confirmed is refused before any record is read. Admission reruns that judgment on its current
+    # premises. Any hand-back holds the unit back, and so does a derived intent test a model judge proposed
     # that the teacher has not confirmed. Measured 2026-11-12: an off-by-one past weak intent tests was certified
     # COMPLETE with Detective's own witness ``age_band(12) -> 'teen'`` among its pins, and the check named exactly that
     # record.
@@ -473,9 +614,16 @@ def admit(unit: Path, target: Path | None = None, model_key: str | None = None, 
         if ready != "known":
             return finish(f"{ready}:{key}")
     record["premises"] = attestations(source)
+    record["contract_digest"] = contract.contract_digest(source)
+    if labels:
+        digests = detective.definition_digests(unit, str(module), list(labels), eng)
+        if digests is None:
+            return finish("label_basis_unavailable")
+        for key, label in labels.items():
+            if digests[key] != label["function_digest"]:
+                return finish(f"label_stale:{key}")
     writer = played.get("model") if isinstance(played.get("model"), str) and played.get("model") else (model_key or contract.LINE_MODEL)
     record.update({"judge": junction.JUDGE, "writer": writer, "self_judged": False, "sandbox": detective.sandbox_state()})
-    recorded = played.get("junction") if isinstance(played.get("junction"), dict) else {}
     pinned_at = dict(owners)
     checks, held, unconfirmed = {}, [], []
     for qualname, key in contract.detective_targets(source):
@@ -485,10 +633,8 @@ def admit(unit: Path, target: Path | None = None, model_key: str | None = None, 
             checks[key] = {"check": "nothing_to_check", "reused": False}
             continue
         pin = str(Path(pinned_at[key]).relative_to(unit.resolve()))
-        given = recorded.get(qualname)
-        reused = junction.reusable(given, unit) and given.get("pin_file") == pin
-        found = given if reused else junction.run(unit, source, qualname, pin, writer, eng=eng)
-        checks[key] = {"check": found["check"], "judge": found["judge"], "reused": reused, "judged": found["judged"]}
+        found = junction.run(unit, source, qualname, pin, writer, eng=eng)
+        checks[key] = {"check": found["check"], "judge": found["judge"], "reused": False, "judged": found["judged"]}
         if found["check"] not in junction.CHECKED:
             record["intent_check"] = {"functions": checks}
             return finish(f"intent_check:{found['check']}:{key}")
@@ -497,12 +643,20 @@ def admit(unit: Path, target: Path | None = None, model_key: str | None = None, 
     if held or unconfirmed:
         record["held_back"], record["unconfirmed"] = held, unconfirmed
         return finish("held_back")
-    record["contract_digest"] = contract.contract_digest(source)
+    if labels:
+        audit, record["current_audit"] = _audit_current(unit, str(module), labels, pinned, eng)
+        if audit != "checked":
+            return finish(audit)
     if target is None:
         return finish("checked")
     unsandboxed = [f"sandbox: {record['sandbox']}"] if record["sandbox"] != "sandboxed" else []
     message = "\n".join([f"admit {module}:", f"contract {record['contract_digest']}", *finals, "measured in the unit", judged_line(record["premises"]), *unsandboxed])
-    code, detail = place(unit, source, pinned, target, message, run, labels=labels)
+    destination_audit = {}
+    code, detail = place(unit, source, pinned, target, message, run, labels=labels,
+                         audit_basis=record.get("current_audit", {}).get("basis"),
+                         destination_audit=destination_audit)
+    if destination_audit:
+        record["destination_audit"] = destination_audit
     record["placement"] = {"code": code, "detail": detail}
     return finish("admitted" if code == "placed" else code)
 

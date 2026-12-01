@@ -362,6 +362,69 @@ print(json.dumps(out))
     return read if isinstance(read, dict) and set(read) == set(paths) else "unavailable"
 
 
+def pin_identities(workspace: Path, paths: dict, eng: dict) -> dict | None:
+    """Read recorded suites or their canonical retained paths through Detective's owner grammar."""
+    program = r"""
+import json
+import sys
+from pathlib import Path
+from Detective.certify import generated_function_digest, generated_owner, synth_filename
+
+root = Path.cwd() / "tests/detective"
+out = {}
+for key, recorded in json.load(sys.stdin).items():
+    path = Path(recorded) if recorded else Path("tests/detective", synth_filename(key))
+    if not path.resolve().is_relative_to(root):
+        out[key] = {"path": str(path), "invalid": True}
+    elif path.is_file():
+        out[key] = {"path": str(path), "owner": generated_owner(str(path)), "digest": generated_function_digest(str(path))}
+    else:
+        out[key] = None
+print(json.dumps(out))
+"""
+    env = {**os.environ, "PYTHONPATH": eng["pythonpath"]}
+    try:
+        result = subprocess.run(sandboxed([eng["python"], "-B", "-c", program], workspace), cwd=workspace, env=env,
+                                input=json.dumps(paths), text=True, capture_output=True, check=False, timeout=60)
+        read = json.loads(result.stdout) if result.returncode == 0 else None
+    except (OSError, subprocess.TimeoutExpired, ValueError):
+        read = None
+    return read if isinstance(read, dict) and set(read) == set(paths) else None
+
+
+def definition_digests(workspace: Path, module: str, targets: list[str], eng: dict) -> dict[str, str] | None:
+    """Read the current definition identities using Detective's converge resolver."""
+    if eng.get("state") != "ok":
+        return None
+    program = r"""
+import ast
+import json
+import sys
+from pathlib import Path
+from Detective.engine import _resolve
+from Detective.pins import function_digest
+
+module = Path(sys.argv[1])
+tree = ast.parse(module.read_text(encoding="utf-8"), filename=str(module))
+digests = {}
+for target in json.load(sys.stdin):
+    path, _, function = target.partition("::")
+    name, node = _resolve(tree, function)
+    if path == str(module) and name == function and node is not None:
+        digests[target] = function_digest(node)
+print(json.dumps(digests))
+"""
+    argv = [eng["python"], "-B", "-c", program, module]
+    env = {**os.environ, "PYTHONPATH": eng["pythonpath"]}
+    try:
+        done = subprocess.run(sandboxed(argv, workspace), cwd=workspace, env=env, input=json.dumps(targets),
+                              text=True, capture_output=True, check=False, timeout=60)
+        read = json.loads(done.stdout) if done.returncode == 0 else None
+    except (OSError, subprocess.TimeoutExpired, ValueError):
+        return None
+    return read if isinstance(read, dict) and set(read) == set(targets) else None
+
+
 def place_certificates(target: Path, module: str, labels: dict, eng: dict) -> str:
     """Write the unit's certificates using the same Detective package and interpreter that produced them, contained to
     ``target`` (``sandboxed``). Preserve Detective's ``modulo`` and archived ``floor``, including the distinction

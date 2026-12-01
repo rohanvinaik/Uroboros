@@ -3645,15 +3645,23 @@ def _pin_file(outcome: object, out_dir: Path) -> str | None:
     """The test file Detective last wrote one function's pins into in this play, the last non-null ``written_path`` of
     its converge runs, relative to the play folder (both sides resolved); ``None`` when it wrote none (a converge can
     settle on the intent tests alone)."""
+    run = _pin_write(outcome)
+    if run is None:
+        return None
+    path = run["written_path"]
+    try:
+        return str(Path(path).resolve().relative_to(out_dir.resolve()))
+    except ValueError:
+        return path
+
+
+def _pin_write(outcome: object) -> dict | None:
+    """Find the last correctness run that actually wrote a pin in this play."""
     runs = outcome.get("runs") if isinstance(outcome, dict) else None
-    for run in reversed(runs if isinstance(runs, list) else []):
-        path = run.get("written_path") if isinstance(run, dict) else None
-        if isinstance(path, str) and path:
-            try:
-                return str(Path(path).resolve().relative_to(out_dir.resolve()))
-            except ValueError:
-                return path
-    return None
+    return next((run for run in reversed(runs) if (
+        isinstance(run, dict) and not run.get("taste")
+        and isinstance(run.get("written_path"), str) and run["written_path"]
+    )), None) if isinstance(runs, list) else None
 
 
 def _first_handback(found: list) -> dict | None:

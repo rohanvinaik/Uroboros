@@ -265,7 +265,7 @@ def test_a_property_the_witness_breaks_derives_what_it_must_not_be(tmp_path, mon
 def test_a_function_whose_premises_cannot_decide_goes_back_whole_to_the_author(tmp_path, monkeypatch):
     """Strict: without confirmed premises nothing is decided and nothing passes. The function goes back once, to the
     contract author, ``premises:missing`` (none, or none that compile) or ``premises:unconfirmed``, beside the harness's
-    own unread records; and a junction left so is never reused. With nothing to decide, no premise is read."""
+    own unread records. With nothing to decide, no premise is read."""
     records = [returns("r0", "age_band(age=12)", "'teen'"), {"id": "r1", "unread": "form", "source": "test_file"}]
     unit, pin = pinned_unit(tmp_path, records, monkeypatch)
     for built, ending in ((bands(confirm=False), "premises:unconfirmed"), (premised("age-bands.form.json", {}), "premises:missing")):
@@ -275,7 +275,6 @@ def test_a_function_whose_premises_cannot_decide_goes_back_whole_to_the_author(t
             {"function": "age_band", "ending": "intent:unread", "evidence": {"record": records[1], "judged": harness("unread")}, "receivers": ["harness"], "decisions": EVERY},
             {"function": "age_band", "ending": ending, "evidence": {"check": ending}, "receivers": ["contract_author"], "decisions": EVERY},
         ]
-        assert not junction.reusable(found, unit)
     uncompilable = premised("age-bands.form.json", {"age_band": {**BAND_PREMISES, "inputs": {"age": "list"}}})
     assert junction.run(unit, uncompilable, "age_band", pin, WRITER, eng=ENG)["handbacks"][-1]["ending"] == "premises:missing"
     monkeypatch.setattr(junction, "read_records", lambda *_a, **_k: records[1:])
@@ -290,7 +289,6 @@ def test_a_relation_evaluation_that_leaves_no_answer_is_a_machine_fault_never_a_
     found = junction.run(unit, confirmed(premised("usage-bill.form.json", BILL, {})), "total_cents", pin, WRITER, eng=ENG)
     assert (found["check"], found["judged"], found["derived"]) == ("relations_failed:timeout", {}, [])
     assert found["handbacks"] == [{"function": "total_cents", "ending": "intent:unchecked", "evidence": {"check": "relations_failed:timeout"}, "receivers": ["founder"], "decisions": EVERY}]
-    assert not junction.reusable(found, unit)
 
 
 def test_a_billing_input_outside_the_declared_domain_is_recorded_and_never_asked(tmp_path, monkeypatch):
@@ -311,22 +309,6 @@ def test_a_billing_input_outside_the_declared_domain_is_recorded_and_never_asked
     monkeypatch.setattr(junction, "read_records", lambda *_a, **_k: [wrong])
     found = junction.run(unit, built, "total_cents", pin, WRITER, eng=ENG)
     assert [(d["expected"], d["clause"]) for d in found["derived"]] == [("197", "the base fee plus rate_cents per excess unit")]
-
-
-def test_a_recorded_junction_is_reused_only_while_its_pin_file_is_unchanged_and_the_premises_decided_it(tmp_path, monkeypatch):
-    """Admission reuses the loop's verdicts when the pin file's digest is unchanged and the premises decided them. A
-    junction a first-stage model judge left (any other judge, or self-judged), an edited or missing pin file, is decided
-    again."""
-    unit, pin = pinned_unit(tmp_path, [returns("r0", "age_band(age=12)", "'child'")], monkeypatch)
-    found = junction.run(unit, bands(), "age_band", pin, WRITER, eng=ENG)
-    assert found["check"] == "checked" and junction.reusable(found, unit)
-    assert not junction.reusable({**found, "judge": WRITER, "self_judged": True}, unit)
-    assert not junction.reusable({**found, "judge": "other", "self_judged": False}, unit)
-    assert not junction.reusable({**found, "self_judged": True}, unit)
-    assert not junction.reusable({**found, "pin_file": "tests/detective/absent.py"}, unit)
-    assert not junction.reusable(None, unit) and not junction.reusable({}, unit)
-    (unit / found["pin_file"]).write_text("# pinned, then edited\n")
-    assert not junction.reusable(found, unit)
 
 
 def test_the_junction_reads_the_domain_through_the_premises_one_interpreter():
