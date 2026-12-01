@@ -7,6 +7,7 @@ import pytest
 
 from tests.detective_replay import FakeChat
 from tests.test_loop import WRITER, Rounds, jsonl, written
+from tests.test_premises import confirmed
 from tests.test_reissue_learning import (
     POSTCARD,
     no_junction_rules,
@@ -21,6 +22,7 @@ from uroboros.harness import (
     junction,
     learning,
     line,
+    premises,
     repair,
     writer_repair,
 )
@@ -29,6 +31,119 @@ INITIAL = response("17 // postcards")
 GUARDED = response("0 if postcards == 0 else 17 // postcards")
 CORRECT = response("(postcards + 16) // 17")
 WRONG = json.dumps({"decision": "code_wrong"})
+
+
+@pytest.mark.parametrize("render", ["record", "compact", "plain", "prompt"])
+def test_mixed_junction_revision_carries_both_measured_proposal_points(tmp_path, monkeypatch, render):
+    checked_admission(monkeypatch)
+    monkeypatch.setattr(contract, "_pin_file", lambda *_: "tests/detective/scripted.py")
+    initial = response("17 // postcards if postcards == 0 else 1")
+
+    def scripted_junction(folder, unit, name, *_):
+        if folder.name != "round_00":
+            return no_junction_rules()
+        records = [learning.observe(unit, name, json.loads(initial), call)["record"]
+                   for call in ("sheets(0)", "sheets(1)")]
+        code, judgments = premises.decide_records(unit, name, records)
+        derived = junction.derived(records, judgments)
+        return {"check": code, "records": records, "judged": judgments, "derived": derived,
+                "handbacks": junction.handbacks(name, records, judgments, derived), "pin_digest": "scripted"}
+
+    monkeypatch.setattr(junction, "run", scripted_junction)
+    out = tmp_path / "run"
+    clean = postcard_replay("clamp")
+    stop = json.dumps({"answer": {"operation": "stop", "source": "", "claim": "", "revision_of": None}})
+    chat = FakeChat(initial, stop, GUARDED, stop, CORRECT)
+    result = line.execute_line(
+        written(tmp_path, json.loads(POSTCARD.read_text())), out, WRITER, "local", 2, chat=chat,
+        runner=Rounds(out, clean, no_detective, clean), repair_render=render, inquiry_budget=1,
+    )
+    assert result["outcome"] == "done" and chat.calls == 5
+    assert [row["ending"] for row in result["rounds"]] == ["intent:contradicts", "learning:contradicts"]
+    current = json.loads((out / "round_01/contract.json").read_text())
+    assert contract._find(current, "sheets")[0]["code"] is None
+    request, _ = writer_request(out, 2)
+    evidence = request.get("repair", request)["proposal_points"]
+    assert json.loads(chat.payloads[3]["messages"][0]["content"])["proposal_points"] == evidence
+    assert evidence["basis"] == contract.contract_digest(current)
+    assert evidence["standing"] == "rejected_proposal"
+    assert evidence["target"] == "sheets"
+    assert [(point["call"], point["standing"], point["observed"], point["result_type"])
+            for point in evidence["points"]] == [
+        ("sheets(postcards=0)", "compatible", {"returns": "0"}, "int"),
+        ("sheets(postcards=1)", "contradicts", {"returns": "17"}, "int"),
+    ]
+    [call] = jsonl(out / "round_01/calls.jsonl")
+    guarded = json.loads(GUARDED)
+    checked = call["learning"]
+    assert learning.display_proposal(learning.proposal_points(current, "sheets", guarded, checked)) == {
+        key: value for key, value in evidence.items() if key != "comparison"
+    }
+    assert learning.proposal_points(current, "sheets", json.loads(INITIAL), checked) is None
+    assert learning.proposal_points(json.loads(POSTCARD.read_text()), "sheets", guarded, checked) is None
+    assert learning.proposal_points(current, "another_target", guarded, checked) is None
+    comparison = evidence["comparison"]
+    prior = json.loads((out / "round_00/contract.json").read_text())
+    assert comparison["earlier_source_basis"] == contract.contract_digest(prior) != evidence["basis"]
+    assert [(row["call"], row["change"], row["earlier"]["observed"]) for row in comparison["changes"]] == [
+        ("sheets(postcards=0)", "gain", {"raises": "ZeroDivisionError"}),
+        ("sheets(postcards=1)", "loss", {"returns": "1"}),
+    ]
+
+
+@pytest.mark.parametrize("contradiction_size", [1000, 4000])
+def test_mixed_projection_preserves_both_channels_at_capacity(contradiction_size):
+    compatible = {"standing": "compatible", "record_id": "observation:compatible",
+                  "call": "f(0)", "observed": {"returns": "x" * 4000}}
+    contradiction = {"standing": "contradicts", "record_id": "observation:contradiction",
+                     "call": "f(1)", "observed": {"returns": "y" * contradiction_size}}
+    proposal = {"points": [compatible, contradiction]}
+    displayed = learning.display_proposal(proposal)
+    assert displayed["points"][0] == {"standing": "compatible", "record_id": compatible["record_id"],
+                                      "summary": "see_full_checked_record"}
+    assert displayed["points"][1]["standing"] == "contradicts"
+    assert displayed["points"][1]["record_id"] == contradiction["record_id"]
+    assert displayed["omitted_points"] == (1 if contradiction_size == 1000 else 2)
+    assert "call" in proposal["points"][0] and "call" in proposal["points"][1]
+
+
+@pytest.mark.parametrize("sibling", [False, True], ids=["solitary", "independent_sibling"])
+def test_rejected_proposal_is_reobserved_after_independent_function_fill(tmp_path, monkeypatch, sibling):
+    unit = json.loads(POSTCARD.read_text())
+    if sibling:
+        unit["body"].append(json.loads(json.dumps(unit["body"][0]).replace("sheets", "copies")))
+        unit = confirmed(unit)
+    ledger = learning.empty()
+    for point in (0, 1):
+        observed = learning.observe(unit, "sheets", json.loads(INITIAL), f"sheets({point})")
+        ledger = learning.retain(ledger, unit, "sheets", observed["record"])["memory"]
+    monkeypatch.setattr(junction, "run", no_junction_rules)
+
+    def unavailable(_argv):
+        decision = {"verb": "regime", "code": "unavailable", "step": {"kind": "stop"}}
+        return {"exit": 2, "payload": {"decision": decision}, "stdout": "", "stderr": "", "ledger": {}}
+
+    out = tmp_path / "run"
+    replies = [GUARDED, CORRECT, CORRECT] if sibling else [GUARDED, CORRECT]
+    line.execute_line(
+        written(tmp_path, unit), out, WRITER, "local", 1, chat=FakeChat(*replies, "{}"),
+        runner=unavailable, learning_memory_file=written(tmp_path, ledger, "ledger.json"), repair_render="compact",
+    )
+    original = json.loads((out / "round_00/learning.json").read_text())
+    checked_basis = contract.contract_digest(original["check_bases"]["sheets"])
+    final = json.loads((out / "round_00/contract.json").read_text())
+    final_basis = contract.contract_digest(final)
+    assert checked_basis == contract.contract_digest(unit)
+    assert (checked_basis != final_basis) == sibling
+    request, _ = writer_request(out, 1)
+    proposal = request["repair"]["proposal_points"]
+    assert proposal["basis"] == final_basis
+    assert [(row["call"], row["standing"]) for row in proposal["points"]] == [
+        ("sheets(postcards=0)", "compatible"), ("sheets(postcards=1)", "contradicts"),
+    ]
+    substantive = json.loads((out / "repair-memory.json").read_text())["sheets"]
+    checked = repair.recall(substantive, final_basis, json.loads(GUARDED))["learning_check"]
+    assert all(row["representation"]["attestation"]["contract_digest"] == final_basis for row in checked["checks"])
 
 
 @pytest.mark.parametrize("render", ["record", "compact", "plain"])

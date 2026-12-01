@@ -3038,7 +3038,7 @@ def _sized_budget(context: dict, prompt: str, record: dict, *, form: str | None 
 
 def _without_source_history(repair: dict) -> dict:
     """Keep decode history and full revision records out of unprojected diagnostics."""
-    hidden = {"source_history", "revision_evidence"}
+    hidden = {"source_history", "revision_evidence", "proposal_points"}
     visible = {key: value for key, value in repair.items() if key not in hidden}
     diagnosis = visible.get("diagnosis")
     if isinstance(diagnosis, dict):
@@ -3092,11 +3092,12 @@ def call_payload(
         return schema
     shown = repair.get("prompt") if isinstance(repair, dict) and isinstance(repair.get("prompt"), str) else ""
     if repair:
-        from . import revision_evidence
+        from . import learning, revision_evidence
 
         revision = None
         if "revision_evidence" in repair and repair.get("basis") == contract_digest(contract):
             revision = revision_evidence.display(repair, qualname)
+        proposal = learning.proposal_context(repair, contract_digest(contract), qualname)
         if writer_brief is not None:
             context["repair"] = {
                 key: value for key, value in writer_brief.items()
@@ -3114,6 +3115,8 @@ def call_payload(
                 context["inquiry"] = repair["inquiry"]
             if revision is not None:
                 context["revision_evidence"] = revision
+        if proposal is not None:
+            context.get("repair", context)["proposal_points"] = learning.display_proposal(proposal)
         if "learning" in repair:
             context["learning"] = repair["learning"]
         from .constraints import narrow
@@ -4053,6 +4056,7 @@ def play(
                     record["learning"]["checks"][qualname] = checked
                     entries[-1]["learning"] = checked
                     if checked["status"] == "contradicts":
+                        record["learning"].setdefault("check_bases", {})[qualname] = copy.deepcopy(contract)
                         code = "learning:contradicts"
                     else:
                         contract = proposed

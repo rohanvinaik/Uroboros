@@ -58,7 +58,13 @@ import ast
 import copy
 
 from uroboros.harness import contract as contracts
-from uroboros.harness import inquiry, inquiry_schema, inquiry_slots, observer_bindings, repair
+from uroboros.harness import (
+    inquiry,
+    inquiry_schema,
+    inquiry_slots,
+    observer_bindings,
+    repair,
+)
 
 
 def _unavailable(code, residuals=(), **details):
@@ -279,7 +285,8 @@ def _selection_order(report, facts):
     episodes = report.get("episodes", [])
     if not isinstance(episodes, list) or len(episodes) > inquiry.MAX_BUDGET:
         raise ValueError("inquiry_candidate:episodes_invalid")
-    known = {fact["experiment"]: fact for fact in facts}
+    basis = report["basis"]
+    known = {fact["experiment"]: fact for fact in facts if fact["operation"] != "execute" or fact["basis"] == basis}
     selected = {}
     for episode in episodes:
         if not isinstance(episode, dict) or episode.get("status") not in {"observed", "reused"}:
@@ -293,9 +300,11 @@ def _selection_order(report, facts):
         if ("execution_origin" in fact and episode["status"] == "reused"
                 and repair.candidate_key(episode.get("origin")) != repair.candidate_key(fact["provenance"])):
             continue  # an unlinked cache hit cannot change the order of valid proposals
-        selected[key] = max(index, selected.get(key, -1))
-    ordered = sorted(enumerate(facts), key=lambda row: (selected.get(row[1]["experiment"], -1), row[0]), reverse=True)
-    return [(fact, selected.get(fact["experiment"], -1)) for _, fact in ordered]
+        fact_key = inquiry._fact_key(key, fact["operation"], fact["basis"])
+        selected[fact_key] = max(index, selected.get(fact_key, -1))
+    ranked = [(selected.get(inquiry._fact_key(fact["experiment"], fact["operation"], fact["basis"]), -1), index, fact)
+              for index, fact in enumerate(facts)]
+    return [(fact, episode) for episode, _, fact in sorted(ranked, reverse=True)]
 
 
 def select(unit, qualname, report, *, rejected=()):

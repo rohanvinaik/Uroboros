@@ -232,3 +232,59 @@ def test_changed_confirmed_premises_use_current_destination_judgment(tmp_path):
     [fresh] = result["learning"]["checks"]
     assert fresh["result"]["status"] == "compatible"
     assert fresh["result"]["checks"][0]["judgment"]["by"] == ["top"]
+
+
+def test_reselected_execution_freshly_checks_changed_confirmed_premises(tmp_path):
+    unit = whole_body()
+    seed = ledger(unit)
+    answer = experiment("return high", operation="execute")
+    original = inquiry.investigate(unit, "clamp", {}, tmp_path / "original", WRITER,
+                                   chat=FakeChat(answer), learning_memory=seed, budget=1)
+    old, = original["knowledge"]["facts"]
+    assert original["learning"]["checks"][0]["result"]["status"] == "contradicts"
+
+    changed = copy.deepcopy(unit)
+    changed["body"][0]["premises"]["relations"] = [
+        {"id": "top", "when": [], "holds": "result == high", "clause": "This contract returns the upper bound."},
+    ]
+    changed = confirmed(changed)
+    fresh = inquiry.investigate(changed, "clamp", {}, tmp_path / "changed", WRITER,
+                                chat=FakeChat(answer), memory=original, learning_memory=seed, budget=1)
+    assert fresh["episodes"][0]["status"] == "observed"
+    kept, measured = fresh["knowledge"]["facts"]
+    assert kept == old and old["experiment"] == measured["experiment"]
+    assert old["basis"] != measured["basis"] == fresh["basis"]
+    assert fresh["knowledge"]["historical_hypotheses"] == original["knowledge"]["hypotheses"]
+    checked, = fresh["learning"]["checks"]
+    assert checked["result"]["status"] == "compatible"
+    assert checked["result"]["checks"][0]["judgment"]["by"] == ["top"]
+    assert inquiry_candidate.select(changed, "clamp", fresh)["status"] == "proposed"
+
+    again = inquiry.investigate(changed, "clamp", {}, tmp_path / "again", WRITER,
+                                chat=FakeChat(answer), memory=fresh, learning_memory=seed, budget=1)
+    assert again["episodes"][0]["status"] == "reused"
+    assert again["episodes"][0]["origin"] == measured["provenance"]
+    assert again["knowledge"]["facts"] == [kept, measured]
+
+
+def test_rejected_inquiry_proposal_carries_compatible_and_contradictory_points(tmp_path):
+    unit = whole_body()
+    retained = learning.retain(ledger(unit), unit, "clamp", {
+        "id": "below", "call": "clamp(0, 1, 3)", "observed": {"returns": "1"},
+    })
+    assert retained["status"] == "retained"
+    chat = FakeChat(experiment("return low", operation="execute"),
+                    experiment("return min(max(value, low), high)", operation="execute"))
+    result = inquiry.investigate(unit, "clamp", {}, tmp_path, WRITER, chat=chat,
+                                 learning_memory=retained["memory"], budget=2)
+    rejected, = result["learning"]["rejected"]
+    feedback, = prompt(chat.payloads[1])["learning_feedback"]["counterexamples"]
+    evidence = feedback["proposal_points"]
+    assert evidence["standing"] == "rejected_proposal"
+    assert evidence["candidate_sha256"] == feedback["candidate_sha256"]
+    assert evidence["target"] == "clamp"
+    assert [(point["call"], point["standing"], point["observed"]) for point in evidence["points"]] == [
+        ("clamp(value=0, low=1, high=3)", "compatible", {"returns": "1"}),
+        ("clamp(value=2, low=1, high=3)", "contradicts", {"returns": "1"}),
+    ]
+    assert inquiry_candidate.select(unit, "clamp", result, rejected=[rejected["reply"]])["status"] == "proposed"

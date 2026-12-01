@@ -13,6 +13,7 @@ from uroboros.harness import (
     decisions,
     detective,
     inquiry_slots,
+    learning,
     line,
 )
 from uroboros.harness import repair as repair_memory
@@ -23,6 +24,42 @@ def test_typed_expression_requires_acceptance_into_the_play():
             "source_expression": {"code": "writer_expression:typed", "typed_reply": {"holes": {"result": 0}}}}
     with pytest.raises(ValueError, match="writer_expression:unfilled"):
         line._writer_reply(call)
+
+
+def test_checked_rejected_expression_supplies_points_without_play_acceptance(tmp_path, monkeypatch):
+    if detective.sandbox_state() != "sandboxed":
+        pytest.skip("Fresh witness checking requires the sandbox")
+    source = Path(__file__).resolve().parents[1] / "experiments/assisted-print-shop/confirmed.json"
+    unit = json.loads(source.read_text())
+    initial = inquiry_slots.render(unit, "sheets", {"result": "0 if postcards == 0 else 17 // postcards"})["reply"]
+    proposed = inquiry_slots.render(unit, "sheets", {"result": "1"})["reply"]
+    memory = learning.empty()
+    for point in (0, 1):
+        measured = learning.observe(unit, "sheets", proposed, f"sheets({point})")
+        memory = learning.retain(memory, unit, "sheets", measured["record"])["memory"]
+    ledger = tmp_path / "retained.json"
+    ledger.write_text(json.dumps(memory))
+    clean = {"route": "done", "ending": "done", "class": "clean"}
+    monkeypatch.setattr(daemon, "drive", lambda *_args, **_kwargs: {"setup": clean, "functions": {"sheets": clean}})
+    monkeypatch.setattr(admission, "admit", lambda *_args, **_kwargs: {"outcome": "checked"})
+    out = tmp_path / "run"
+    chat = FakeChat(json.dumps(initial), '{"expression":"1"}', '{"expression":"(postcards + 16) // 17"}')
+    result = line.execute_line(source, out, "qwen3.5-4b", "local", 2, chat=chat, runner=object(),
+                               source_expressions=True, learning_memory_file=ledger)
+
+    assert result["outcome"] == "done" and chat.calls == 3
+    [first] = jsonl(out / "round_01/calls.jsonl")
+    assert first["fill"] == "learning:contradicts"
+    with pytest.raises(ValueError, match="writer_expression:unfilled"):
+        line._writer_reply(first)
+    assert line._checked_proposal_reply(first, first["learning"]) == proposed
+    assert line._checked_proposal_reply(first, {**first["learning"], "candidate_key": "{}"}) is None
+    [successor] = jsonl(out / "round_02/calls.jsonl")
+    request = json.loads(successor["request"]["messages"][0]["content"])
+    assert successor["fill"] == "filled"
+    assert [(row["call"], row["standing"]) for row in request["repair"]["proposal_points"]["points"]] == [
+        ("sheets(postcards=1)", "compatible"), ("sheets(postcards=0)", "contradicts"),
+    ]
 
 
 @pytest.mark.parametrize(("source_accepted", "fallback_repeats"), [(True, False), (False, False), (False, True)])

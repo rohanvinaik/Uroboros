@@ -497,3 +497,157 @@ def check(memory: object, unit: dict, qualname: str, reply: object, *, cache: ob
     result["status"] = ("contradicts" if any(row["status"] == "contradicts" for row in checks)
                         else "unresolved" if result["residuals"] else "compatible")
     return result
+
+
+def proposal_points(unit: dict, qualname: str, reply: dict, checked: dict) -> dict | None:
+    """Project a live rejected fill's compatible and contradictory point observations."""
+    if checked.get("status") != "contradicts" or checked.get("candidate_key") != candidate_key(reply):
+        return None
+    points = []
+    for row in checked["checks"]:
+        record, judgment = row["record"], row["judgment"]
+        if row["check"] != "checked" or not _resolved(judgment):
+            continue
+        call = row["call"]
+        standing = "compatible" if judgment["verdict"] == "entailed" else "contradicts"
+        if row["status"] != standing or record["call"] != call:
+            continue
+        try:
+            expected = _experiment(unit, qualname, reply, call)
+            if expected["status"] != "prepared" or candidate_key(expected) != candidate_key(row["representation"]):
+                continue
+            measured = observation_record(row["observation"], call)
+            if not isinstance(measured, dict) or candidate_key(measured) != candidate_key(
+                {key: record[key] for key in ("id", "call", "observed")},
+            ):
+                continue
+        except (*_BAD_LITERAL, KeyError, AttributeError):
+            continue
+        result_type = (row["observation"].get("value") or {}).get("type")
+        points.append({"call": call, "record_id": record["id"], "standing": standing, "observed": record["observed"],
+                       **({"result_type": result_type} if result_type else {}), "judgment": judgment})
+    if {point["standing"] for point in points} != {"compatible", "contradicts"}:
+        return None
+    return {"basis": contracts.contract_digest(unit), "target": qualname, "candidate_sha256": _digest(reply),
+            "standing": "rejected_proposal", "points": points}
+
+
+def recheck_proposal(
+    memory: dict, source: dict, unit: dict, qualname: str, reply: dict, checked: dict,
+) -> dict | None:
+    """Reobserve a live rejected proposal if its exact target and bindings reproduce."""
+    if checked.get("candidate_key") != candidate_key(reply):
+        return None
+    if contracts.contract_digest(source) == contracts.contract_digest(unit):
+        return checked
+    try:
+        if candidate_key(_frame(source, qualname)[2]) != candidate_key(_frame(unit, qualname)[2]):
+            return None
+        measured = [row for row in checked["checks"] if row["check"] == "checked" and _resolved(row["judgment"])]
+        if not measured:
+            return None
+        for row in measured:
+            old = _experiment(source, qualname, reply, row["call"])
+            current = _experiment(unit, qualname, reply, row["call"])
+            if (candidate_key(old) != candidate_key(row["representation"])
+                    or not _same_experiment(old, current)):
+                return None
+    except (*_BAD_LITERAL, KeyError, AttributeError):
+        return None
+    return check(memory, unit, qualname, reply)
+
+
+def _same_experiment(old: dict, current: dict) -> bool:
+    return (
+        old["status"] == current["status"] == "prepared"
+        and old["rendered_source"] == current["rendered_source"]
+        and candidate_key(old["attestation"]["bindings"]) == candidate_key(current["attestation"]["bindings"])
+    )
+
+
+def display_proposal(proposal: dict) -> dict:
+    """Bound the wire independently of the recorded checked proposal and comparison."""
+    points = proposal["points"]
+    shown = _display_points(points)
+    return {**proposal, "points": shown, "omitted_points": len(points) - sum("call" in row for row in shown)}
+
+
+def _display_points(points: list[dict]) -> list[dict]:
+    """Reserve both channels before adding bounded summaries from the full check."""
+    def size(value):
+        return len(candidate_key(value).encode())
+
+    representatives = [
+        min((point for point in points if point["standing"] == standing), key=size)
+        for standing in ("compatible", "contradicts")
+    ]
+    shown = list(representatives)
+    for i in sorted(range(len(shown)), key=lambda i: size(shown[i]), reverse=True):
+        if size(shown) <= 3072:
+            break
+        point = shown[i]
+        shown[i] = {"standing": point["standing"], "record_id": point["record_id"],
+                    "summary": "see_full_checked_record"}
+    for standing in ("compatible", "contradicts"):
+        for point in points:
+            if point["standing"] != standing or any(point is selected for selected in representatives):
+                continue
+            if sum(item["standing"] == standing for item in shown) >= 4:
+                break
+            if size([*shown, point]) <= 3072:
+                shown.append(point)
+    return shown
+
+
+def proposal_context(repair: dict, basis: str, target: str) -> dict | None:
+    """Select the live projection for the exact contract making the request."""
+    evidence = repair.get("proposal_points")
+    if (not isinstance(evidence, dict) or repair.get("restored") or repair.get("basis") != basis
+            or evidence.get("basis") != basis or evidence.get("target") != target):
+        return None
+    rejected = repair.get("rejected", ())
+    if isinstance(rejected, (list, tuple)) and any(
+        isinstance(reply, dict) and _digest(reply) == evidence.get("candidate_sha256") for reply in rejected
+    ):
+        return evidence
+    return None
+
+
+def compare_proposal(
+    unit: dict, qualname: str, proposal: dict, earlier: dict, reply: dict, round_path: str,
+) -> dict | None:
+    """Remeasure earlier executable code on the current proposal's exact displayed points."""
+    changes = []
+    omitted = 0
+    points = [point for standing in ("compatible", "contradicts")
+              for point in [row for row in proposal["points"] if row["standing"] == standing][:4]]
+    for point in points:
+        call = point["call"]
+        try:
+            old = _experiment(earlier, qualname, reply, call)
+            fresh = _experiment(unit, qualname, reply, call)
+            if not _same_experiment(old, fresh):
+                continue
+            checked = _check_point(unit, qualname, reply, call, [])
+        except (*_BAD_LITERAL, KeyError, AttributeError):
+            continue
+        if checked["check"] != "checked" or checked["status"] not in {"compatible", "contradicts"}:
+            continue
+        if checked["status"] != point["standing"]:
+            result_type = (checked["observation"].get("value") or {}).get("type")
+            change = {
+                "call": call,
+                "change": "gain" if point["standing"] == "compatible" else "loss",
+                "earlier": {"standing": checked["status"], "observed": checked["record"]["observed"],
+                            **({"result_type": result_type} if result_type else {}),
+                            "judgment": checked["judgment"]},
+            }
+            if len(candidate_key([*changes, change]).encode()) <= 3072:
+                changes.append(change)
+            else:
+                omitted += 1
+    if not changes:
+        return None
+    return {"earlier_round": round_path, "earlier_candidate_sha256": _digest(reply),
+            "earlier_source_basis": contracts.contract_digest(earlier), "changes": changes, "omitted_changes": omitted,
+            "uncompared_points": len(proposal["points"]) - len(points)}

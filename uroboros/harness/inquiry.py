@@ -141,8 +141,9 @@ return never adopts a hypothesis, and AssertionError is a counterexample to that
 experiment's assertion, not automatically to its prose. Revisions retain all earlier
 alternatives, facts and checks. There is no automatic promotion or generalization.
 The result itself may be supplied as memory on the next
-call. Matching-runtime facts can satisfy the identical self-contained experiment even
-under another contract. Contract/function bases govern hypotheses and checks: other
+call. Matching-runtime evaluation and compilation facts can satisfy the identical
+self-contained experiment under another contract. Selecting an executable function
+again on a changed contract observes it on that basis. Contract/function bases govern hypotheses and checks: other
 bases live in historical_hypotheses/historical_checks and cannot be revision parents.
 A changed runtime/worker/policy reuses nothing. Malformed matching-runtime memory
 refuses inquiry. Reused facts retain original assumption references and provenance,
@@ -795,6 +796,11 @@ def _experiment_key(basis: str, operation: str, source: str) -> str:
     return _digest({"basis": basis, "operation": operation, "source": source})
 
 
+def _fact_key(experiment: str, operation: str, basis: str) -> tuple[str, str]:
+    """Use a current execution to ground a typed candidate on its own contract."""
+    return experiment, basis if operation == "execute" else ""
+
+
 def _execute_origin(fact: dict, selection: dict) -> dict:
     """Bind the exact envelope to the observed fact for same-basis cache reuse."""
     payload = {key: value for key, value in fact.items() if key != "execution_origin"}
@@ -915,6 +921,7 @@ def _knowledge(memory: object, basis: str, runtime: dict, *, unit=None, qualname
             return "inquiry:memory_invalid"
         proposals[hypothesis["id"]] = hypothesis
     scope = _digest(runtime)
+    seen_facts = set()
     for fact in knowledge["facts"]:
         if not isinstance(fact, dict) or fact.get("standing") != "observed" or fact.get("scope") != scope or type(fact.get("basis")) is not str or not fact["basis"] or identities.candidate_key(fact.get("runtime")) != identities.candidate_key(runtime):
             return "inquiry:memory_invalid"
@@ -923,6 +930,10 @@ def _knowledge(memory: object, basis: str, runtime: dict, *, unit=None, qualname
             return "inquiry:memory_invalid"
         if fact.get("experiment") != _experiment_key(scope, operation, source):
             return "inquiry:memory_invalid"
+        fact_key = _fact_key(fact["experiment"], operation, fact["basis"])
+        if fact_key in seen_facts:
+            return "inquiry:memory_invalid"
+        seen_facts.add(fact_key)
         if "execution_origin" in fact:
             origin = fact["execution_origin"]
             if (operation != "execute" or not isinstance(origin, dict) or not isinstance(origin.get("selection"), dict)
@@ -1072,6 +1083,8 @@ def investigate(contract, qualname, repair, folder, model_key, *, chat=None, bud
         return finish("refused")
     result["basis"] = basis
     result["repair"] = copy.deepcopy(repair)
+    from . import contract as contracts
+    from . import learning
     from .inquiry_learning import Session
 
     try:
@@ -1120,7 +1133,7 @@ def investigate(contract, qualname, repair, folder, model_key, *, chat=None, bud
         result["residuals"].append({"code": restored_constructions["code"]})
         return finish("refused")
     result["construction_constraints"] = restored_constructions["constraints"]
-    facts = {fact["experiment"]: fact for fact in knowledge["facts"]}
+    facts = {_fact_key(fact["experiment"], fact["operation"], fact["basis"]): fact for fact in knowledge["facts"]}
     constraints = {row["experiment"]: row for row in knowledge["constraints"]}
     for index in range(budget):
         feedback = rendering.request_feedback(knowledge["constraints"], scope)
@@ -1174,6 +1187,8 @@ def investigate(contract, qualname, repair, folder, model_key, *, chat=None, bud
             "basis": basis,
             "construction_feedback": result["construction_feedback"],
             "learning_feedback": result["learning_feedback"],
+            **({"proposal_points": learning.display_proposal(proposal)}
+               if (proposal := learning.proposal_context(repair, contracts.contract_digest(contract), qualname)) is not None else {}),
             "behavior_exclusions": behavior_context,
             "hypothetical_frames": "Keep alternatives proposed. To revise one, choose its known current-basis id as revision_of and supply your new source and claim. Historical frames are not applicable to this intent. Runtime facts can be reused only for their exact source/runtime check. Compilation/returning checks only that experiment; an assertion failure does not automatically refute unrelated prose.",
             "allowed_names": NAMES, "expression_policy": POLICY,
@@ -1283,9 +1298,11 @@ def investigate(contract, qualname, repair, folder, model_key, *, chat=None, bud
             episode["status"] = "proposed"
             continue
         key = _experiment_key(scope, operation, source)
+        fact_key = _fact_key(key, operation, basis)
         episode["experiment"] = key
-        if key in facts:
-            episode.update({"status": "reused", "observation": copy.deepcopy(facts[key]["observation"]), "origin": facts[key]["provenance"]})
+        if fact_key in facts:
+            previous = facts[fact_key]
+            episode.update({"status": "reused", "observation": copy.deepcopy(previous["observation"]), "origin": previous["provenance"]})
         elif key in constraints:
             prior = constraints[key]
             episode.update({"status": "refusal_reused", "observation": copy.deepcopy(prior["observation"]), "origin": prior["provenance"]})
@@ -1313,7 +1330,7 @@ def investigate(contract, qualname, repair, folder, model_key, *, chat=None, bud
                     fact["representation"] = copy.deepcopy(representation)
                 if operation == "execute":
                     fact["execution_origin"] = _execute_origin(fact, value)
-                facts[key] = fact
+                facts[fact_key] = fact
                 knowledge["facts"].append(fact)
             else:
                 episode["status"] = observation["status"]

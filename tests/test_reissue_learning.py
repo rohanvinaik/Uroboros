@@ -3,6 +3,8 @@
 import json
 from pathlib import Path
 
+import pytest
+
 from tests.detective_replay import FakeChat, fixture
 from tests.test_loop import WRITER, Rounds, expr, jsonl, written
 from tests.test_repair_line import (
@@ -11,7 +13,7 @@ from tests.test_repair_line import (
     replay_round,
     writer_request,
 )
-from uroboros.harness import contract, decisions, junction, learning, line
+from uroboros.harness import contract, decisions, junction, learning, line, teaching
 
 POSTCARD = Path(__file__).resolve().parents[1] / "experiments/assisted-print-shop/confirmed.json"
 
@@ -33,10 +35,17 @@ def no_junction_rules(*args, **kwargs):
     return {"check": "checked", "records": [], "judged": {}, "derived": [], "handbacks": []}
 
 
-def test_postcard_reissue_points_reach_the_writer_and_restore(tmp_path, monkeypatch):
+@pytest.mark.parametrize("wrapped", [False, True], ids=["direct", "generated_exact"])
+def test_postcard_reissue_points_reach_the_writer_and_restore(tmp_path, monkeypatch, wrapped):
     checked_admission(monkeypatch)
     monkeypatch.setattr(junction, "run", no_junction_rules)
     unit = json.loads(POSTCARD.read_text())
+    if wrapped:
+        test = contract._find(unit, "sheets")[0]["intent_test"]
+        cases = [(0, 0), (1, 1), (17, 1), (18, 2), (51, 3)]
+        test["source"] = "def test_sheets():\n" + teaching._EXACT + "".join(
+            f"    assert exact(sheets({point}), {value})\n" for point, value in cases
+        )
     source = written(tmp_path, unit)
     out = tmp_path / "serial"
     failed = postcard_replay("clamp_failing")

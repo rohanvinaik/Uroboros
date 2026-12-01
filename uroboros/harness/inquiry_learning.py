@@ -117,6 +117,7 @@ class Session:
         for row in self.rejected[-2:]:
             provenance = row["provenance"]
             points = [point for point in row["result"]["checks"] if point["status"] == "contradicts"]
+            proposal = learning.proposal_points(self.unit, self.qualname, row["reply"], row["result"])
             counterexamples.append({
                 "candidate_sha256": hashlib.sha256(row["candidate_key"].encode()).hexdigest(), "source": provenance["source"],
                 "provenance": {key: provenance[key] for key in ("basis", "experiment", "origin", "operation", "observation_status", "local_names")},
@@ -124,6 +125,7 @@ class Session:
                             "expected": point["judgment"].get("expected"), "deciding_premise": copy.deepcopy(point["judgment"]),
                             "rules": list(point["rules"])}
                            for point in points[:8]], "omitted_points": max(0, len(points) - 8),
+                **({"proposal_points": learning.display_proposal(proposal)} if proposal is not None else {}),
             })
         return {"standing": "fresh_destination_checks", "contract_digest": self.contract_digest,
                 "ledger_digest": self.ledger_digest, "counterexamples": counterexamples,

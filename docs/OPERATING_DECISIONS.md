@@ -57,9 +57,11 @@ experiment. [General reasoning loop contract](THEORY_OF_THE_CASE_INTENT_AND_COMM
 | An authored experiment returns `receiver_semantic:authored_observation_open` | Inspect the authored observation and its finite bindings. A target that becomes a single authorized result can be measured even when every represented rival agrees. |
 | A supplied suite returns `interface:test_load` | Read the suite load observation and repair the instrument or its fixture before asking for an implementation change. |
 | A supplied class reaches its first writer call | Read the declarations and `wire_construction`. The writer proposes ordinary Python methods. Some scoped repairs use the existing envelope for Python body text. An exact observed site takes one expression. The compiler grafts the parsed AST into the allowed scope and checks the assembled class before observation. |
+| The receiver still consists of method placeholders and has no checked foothold | Use the broad opening request to implement the public behavior and any shared setup it requires. Once the observer reaches behavior on an implementation, read the checked warrant for any narrower repair. |
 | An ordinary initial writer call records `receiver_natural_opening/1` | The unchanged starter and checked baseline supply the writer's full authority for this broad opening. Read the actual natural message and use the rendering receipt to verify its identity. |
 | A scoped writer call records `receiver_checked_repair/1` | Read the earlier no-op or rejected trial, the checked public disagreement and the named edit scope. The writer sees only those editable definitions with relevant read-only context. A trial's measured change remains trial evidence until a new observed candidate is selected. |
 | A Python proposal contains a construction refusal with independently admissible siblings | Read `python_repair` for the retained proposal parts and unresolved method names. Read the actual next request for that narrowed scope and use subsequent runtime evidence to judge the assembled candidate. |
+| A mixed implementation proposal is rejected after observation | Read the attempt's decision for each gain and loss. The incumbent remains selected unless a measured subpatch earns selection in its own receipt. Follow the source digest in `build.json` before handing back any Python. |
 | An archived v5 clause is refused or normalized | Replay its recorded cell grammar. Read `inline_normalization`, when present, together with the received and normalized replies and the subsequent checked disposition. |
 | A supplied class has a complete or partial compiled opening | Read `receiver_construction.json` for the settled laws and `compiled_opening/decision.json` for the measured gains, protected outcomes and selected source. On a partial opening, inspect the first request for the remaining cells and verify the successor on the same public checks. |
 | Ordinary build enrolls derived public checks | Read `receiver_keyed.json` for directly grounded clauses or `receiver_semantic_opening.json` for the independently reviewed public cover. The first request carries the enrolled history identities and relation. Keep unseparated rivals and open clauses with this finite scope. |
@@ -88,6 +90,17 @@ source reading for independent review. Restore recomputes the project source
 constraints from the saved brief and checks the delivered layout, command and
 edges, including for older checkpoints that lack a stored source reading.
 [Project restore](PROJECT_CONTROLLER.md#restore)
+
+For a dispute between two independently reviewed readings of a prose project,
+open the reported design's `source-dispute.json` and `design-learning.json`.
+The former gives the original wording, scoped reviewer decision and exact
+premise identities. The latter gives the measured separation. A source-backed
+replacement must pass the remaining parent obligations and fresh integration.
+On `project:source_dispute_open`, read the design's `report.json` residual and
+ask the person to settle that specific public behavior. If the residual says
+`parent_integration_only`, use the recorded integration failure to frame the
+question. Resume a completed checkpoint with the same brief and options to
+recheck its evidence. Record clarified intent in a new brief and run directory.
 
 The framing reviewer and the writer propose and interpret. The compiler, checked
 premises and observers each establish their own findings. An instrument refusal,

@@ -603,6 +603,29 @@ def _writer_reply(call: dict) -> object:
     return json.loads(call["reply"])
 
 
+def _checked_proposal_reply(call: dict, checked: dict) -> dict | None:
+    """Read a rejected proposal only from the call and its matching play check."""
+    from .repair import candidate_key
+
+    if call.get("fill") != "learning:contradicts" or checked.get("status") != "contradicts":
+        return None
+    try:
+        if candidate_key(call.get("learning")) != candidate_key(checked):
+            return None
+        expression = call.get("source_expression")
+        if isinstance(expression, dict):
+            if expression.get("code") != "writer_expression:typed":
+                return None
+            reply = expression["typed_reply"]
+        else:
+            reply = _writer_reply(call)
+        if isinstance(reply, dict) and candidate_key(reply) == checked.get("candidate_key"):
+            return reply
+    except (KeyError, TypeError, ValueError):
+        pass
+    return None
+
+
 def _expression_rejection(call: dict, folder) -> tuple | None:
     """Read a freshly contradicted expression from its own durable call row."""
     basis = call.get("expression_basis")
@@ -1427,6 +1450,7 @@ def execute_line(source, out, model_key, mode, ceiling, *, contract_writer=None,
     memories = restored  # substantive diagnoses by exact candidate and contract/dependency basis
     inquiries = {}  # scoped experiment facts and defeasible hypotheses, never correctness verdicts
     replies = {}  # each function's last reply that parsed: rejected when the function is reissued
+    observed_proposals = {}  # earlier executable snapshots, available for fresh comparison within this line
     reply_rounds = {}  # a terminal observation can attach only to its own attempt
     measured = {}  # each function's last play folder that measured it; None when its last fill went unmeasured
     junctions = {}  # each play folder's junction records
@@ -1580,6 +1604,7 @@ def execute_line(source, out, model_key, mode, ceiling, *, contract_writer=None,
         save_learning()
         backs = {name: evidence[name] for name in excluded if name in evidence}
         learning_checks = (result.get("learning") or {}).get("checks", {})
+        learning_bases = (result.get("learning") or {}).get("check_bases", {})
         grouped = {}
         for row in (folder / "handbacks.jsonl").read_text().splitlines():
             handback = json.loads(row)
@@ -1596,6 +1621,8 @@ def execute_line(source, out, model_key, mode, ceiling, *, contract_writer=None,
                            "snapshot_digest": snapshot_digest}
             if name in learning_checks:
                 backs[name]["fresh_learning_check"] = learning_checks[name]
+            if name in learning_bases:
+                backs[name]["learning_check_basis"] = learning_bases[name]
             native_repeat = result.get("native_repeats", {}).get(name)
             if native_repeat is not None:
                 backs[name]["native_repeat"] = native_repeat
@@ -1755,7 +1782,36 @@ def execute_line(source, out, model_key, mode, ceiling, *, contract_writer=None,
                 repair["source_history"] = history
         if incomplete:
             repair["instruction"] = "The AST reply exhausted its representation budget. Investigate a compact executable candidate under the unchanged contract; the partial representation is not a rejected implementation."
+        prior = replies.pop(name, None)
+        exact_basis = contract.contract_digest(played_unit) == entry["snapshot_digest"]
         learned_check = call.get("learning") if isinstance(call, dict) else None
+        prefill_rejection = handback["ending"] == "learning:contradicts"
+        if prefill_rejection:
+            source_basis = entry.get("learning_check_basis")
+            checked = entry.get("fresh_learning_check")
+            prior = _checked_proposal_reply(call, checked) if isinstance(checked, dict) else None
+            learned_check = (
+                learning.recheck_proposal(learned, source_basis, updated, name, prior, checked)
+                if exact_basis and isinstance(source_basis, dict) and isinstance(prior, dict)
+                else None
+            )
+            if "fill_failure" in repair:
+                repair["fill_failure"].pop("learning", None)
+            if learned_check is not None and learned_check["status"] == "contradicts":
+                proposal = learning.proposal_points(updated, name, prior, learned_check)
+                if proposal is not None:
+                    earlier = observed_proposals.get(name)
+                    if earlier is not None:
+                        comparison = learning.compare_proposal(updated, name, proposal, *earlier)
+                        if comparison is not None:
+                            proposal["comparison"] = comparison
+                    repair["proposal_points"] = proposal
+            else:
+                repair["origin"] = {"ending": handback["ending"], "evidence_round": entry["round"]}
+                repair["ending"] = "learning:scope_unchecked"
+                repair["judgment"] = "unchecked_on_current_basis"
+                repair["instruction"] = "Propose an implementation for the current contract. Its current evidence determines which points need repair."
+                prior = None
         if isinstance(learned_check, dict):
             repair["learning_check"] = learned_check
             learned_witnesses = [
@@ -1766,12 +1822,10 @@ def execute_line(source, out, model_key, mode, ceiling, *, contract_writer=None,
                 repair["witnesses"] = repair.get("witnesses", []) + learned_witnesses
         repairs[name] = repair
         template = node.get("ast_template", {})
-        prior = replies.pop(name, None)
-        exact_basis = contract.contract_digest(played_unit) == entry["snapshot_digest"]
         if incomplete:
             prior = None  # discard a cached partial representation without assigning a behavior judgment
         options = template.get("choices", {})
-        if not incomplete and prior is None and len(options) == 1 and not template.get("holes"):
+        if not incomplete and not prefill_rejection and prior is None and len(options) == 1 and not template.get("holes"):
             slot, labels = next(iter(options.items()))
             for label in labels:
                 candidate = {slot: label}
@@ -1790,6 +1844,7 @@ def execute_line(source, out, model_key, mode, ceiling, *, contract_writer=None,
                 filled, refilled = contract.fill(played_basis, name, prior)
                 if filled == "filled" and contract.contract_digest(refilled) == entry["snapshot_digest"]:
                     origin["basis"] = contract.contract_digest(played_basis)
+                    observed_proposals[name] = played_unit, prior, entry["round"]
             test_rerun, observed_witnesses, resolved_calls = _observe_repair_failure(
                 entry["round"], played_unit, name, prior if "basis" in origin else None, observations,
             )
@@ -1861,11 +1916,18 @@ def execute_line(source, out, model_key, mode, ceiling, *, contract_writer=None,
                                        **({"provenance": provenance} if provenance is not None else {})}
                 memories[name] = repair_memory.remember(memories.get(name), basis, candidate_reply, candidate_diagnosis)
                 repair["learning_check"] = checked
+                proposal = learning.proposal_points(updated, name, candidate_reply, checked)
+                if proposal is not None:
+                    repair["proposal_points"] = proposal
                 repair["witnesses"] = repair.get("witnesses", []) + witnesses
                 (out / "repair-memory.json").write_text(json.dumps(memories, indent=1, ensure_ascii=False))
 
+            inquiry_repair = contract._without_source_history(repair)
+            inquiry_points = learning.proposal_context(repair, contract.contract_digest(updated), name)
+            if inquiry_points is not None:
+                inquiry_repair["proposal_points"] = inquiry_points
             inquiry = investigate(
-                updated, name, contract._without_source_history(repair), out / f"inquiry_{count:02d}", model_key,
+                updated, name, inquiry_repair, out / f"inquiry_{count:02d}", model_key,
                 chat=chat, budget=inquiry_budget, memory=inquiries.get(name), learning_memory=learned,
             )
             inquiries[name] = inquiry

@@ -18,6 +18,11 @@ implementation cell requires exact compatibility with the originating contract
 and observation. The ordinary checks decide whether to select the resulting
 candidate.
 
+An explicitly reselected execution on a changed contract is observed on that
+contract. Keep the earlier execution and hypotheses under their original basis.
+The same closed evaluation or compilation can still be reused for its runtime
+fact. A fresh candidate check applies the destination's current premises.
+
 For a confirmed, executable return relation in the bounded expression subset,
 the definition offer can test a construction on a legal retained or derived
 input. An integer quotient is admitted when the literal divisor establishes
@@ -30,6 +35,21 @@ domain, dependencies and confirmed premises. Observe the new candidate there.
 A contradiction from those premises can eliminate that candidate. Unknown,
 outside-domain, conflicting and unavailable observations leave it open.
 A changed source, observer, authority or dependency requires a fresh basis.
+
+A rejected module proposal can still contribute exact checked behavior on calls
+where it satisfies the confirmed premises. When a proposal both satisfies and
+contradicts retained points, the next inquiry and writer receive the compatible
+and contradictory observations under that proposal's identity. The observer's
+typed return or exception and the premises' judgment stay attached to each
+call. To report gain or loss, the line reobserves the earlier executable proposal
+at that same call and rejudges it under the current premises. It can make that
+comparison when the earlier source and bindings reproduce. The ordinary line
+still rejects the fill when a retained point is contradicted.
+If a checked point is too large for the request, the displayed reference names
+its standing and its observation in the full check.
+The play also retains the exact checking contract for each rejected proposal.
+If another function is filled before the round ends, the line can reobserve the
+proposal on the new contract when its target code and bindings reproduce.
 
 ## Production responsibilities
 
@@ -66,15 +86,16 @@ shows the explicit `learn` manifest and how to read its receipt.
 
 ### Questions over project designs
 
-The first confirmed public authority governs compatible alternatives in
-`project --from-brief`. A comparison measures each applicable design's defining
-premises with its declared dependencies at admitted inputs. A changed reachable
-helper can affect an unchanged caller. Compare the actual public outcomes before
-drawing an exclusion. Use the compatible retained point where available, or spend
-one `--learning-budget` question to separate observed live designs. The sealed
-`design-learning.json` records the before and after family, measured points,
-judgments, budget and scope. Restore verifies that chain on the original basis.
-The assembled candidate still faces the ordinary project checks.
+A comparison in `project --from-brief` measures each applicable design's defining
+premises with its declared dependencies at admitted inputs. Use a compatible
+retained point or spend a `--learning-budget` question to separate designs. A
+changed helper can affect an unchanged caller. When two derived readings of the
+same original brief disagree, the comparison warrants a source question.
+Source review identifies the supported premise or leaves it open. A rule that
+exists only in a comparison remains prospective. The run record links a written
+ledger separately from the comparison and exposes the actual source review request
+at its own cut. Restore verifies the applicable authority and evidence. The
+assembled candidate still faces the ordinary project checks.
 [Project controller](PROJECT_CONTROLLER.md)
 
 ## Recording a project as a learning trajectory

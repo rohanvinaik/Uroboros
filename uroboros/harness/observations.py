@@ -8,8 +8,9 @@ kept; a requested unparameterized test may cover several recorded cases.
 
 ``asserted_call(observation, qualname)`` recognizes one directly written call to
 a simple target in the recorded assertion of a failed call phase. It returns a
-literal call for fresh observation, or None when the assertion is unavailable
-or outside the supported syntax.
+literal call for fresh observation, including the teaching renderer's exact
+comparison. The comparison's expected value supplies no verdict. An absent
+or unsupported assertion returns None.
 """
 
 from __future__ import annotations
@@ -47,8 +48,11 @@ def asserted_call(observation: object, qualname: str) -> str | None:
 
 
 def _direct_call(test: ast.expr) -> ast.Call | None:
-    """Accept a direct truth test, literal comparison or generated exact-type assertion."""
+    """Accept direct assertions and the teaching renderer's exact comparison."""
     match test:
+        case ast.Call(func=ast.Name(id="exact"), args=[ast.Call() as call, expected], keywords=[]):
+            _literal(expected)
+            return call
         case ast.Compare(
             left=ast.Call(func=ast.Attribute(value=ast.Name(id="builtins"), attr="type"), args=[ast.Call() as call], keywords=[]),
             ops=[ast.Is()], comparators=[ast.Attribute(value=ast.Name(id="builtins"), attr=kind)],
