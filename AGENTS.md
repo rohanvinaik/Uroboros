@@ -1,8 +1,8 @@
 # Uroboros: operate a coding conversation
 
-Uroboros makes the engineering between a request and working Python an executable process. The person supplies intent. The contract records what behaviour that intent settles and leaves implementation choices open. The local writer proposes code. The line uses Python observations, confirmed premises and Detective’s mutation findings to decide what to retain, reopen, ask or deliver. [Project thesis](docs/THESIS.md) · [Worked repair](experiments/assisted-print-shop/README.md#how-the-local-writer-recovered-on-its-own)
+Uroboros makes the engineering between a request and working Python an executable process. Intent, candidate design, construction and repair must share one changing state of warranted commitments, observations and eligible actions. The compiler’s enforced move and the writer’s actual request must derive from the same decision. The next checked execution feeds back into it. The table below describes the current CLI routes. Report any open obligation or missing handoff at the boundary the run actually reached. The [overhaul specification](docs/THEORY_OF_THE_CASE_INTENT_AND_COMMUNICATION.md#the-interwoven-compiler-and-writer-loop) governs changes across them. [Project thesis](docs/THESIS.md) · [Codex-assisted repair](experiments/assisted-print-shop/README.md#how-the-local-writer-recovered-on-its-own)
 
-As the operator, preserve the original prose and use the entry point that matches what the person supplied. With a supported brief, let the local system propose and review the design. In an assisted run you may frame the request, author a proposed contract or supply technical declarations on the person’s behalf. Leave the open implementation to the writer. In the handoff, say which decisions the operator supplied, which the line made, what was checked and where the result landed. [Coding runbook](docs/CODING.md)
+As the operator, preserve the original prose and use the entry point that matches what the person supplied. With a supported brief, let the local system propose and review the design. In an assisted run you may frame the request, author a proposed contract or supply technical declarations on the person’s behalf. Let the writer fill the Python choices the current decision leaves open. An authored attachment supplies attributed input where supported. In the handoff, say which decisions the operator supplied, which the line made, what was checked and where the result landed. [Coding runbook](docs/CODING.md)
 
 **Carry the evidence to the decision it can inform.** Read the actual
 observation, which alternatives it distinguishes, the deciding source or
@@ -10,7 +10,10 @@ contract clause, and the action that consumes it. Tie each claim to its
 deciding basis. For observed behavior, record the source revision, input or
 history, observer and scope. Carry required and forbidden outcomes, allowed
 alternatives, and open questions. Agreement among
-rivals leaves an applicable specification check in force. An instrument
+rivals, a missing separator and exhaustion of a question queue each leave
+an applicable specification check in force. Compare the actual reply schema
+and request with the compiler rule, including exact exclusions and which
+observations belong to the retained and rejected sources. An instrument
 failure can explain why a point is open. It supplies no behavior verdict for
 that point. Recheck transferred facts under the destination's authority. At a
 changed decision, inspect the request really sent and keep every still-valid
@@ -72,7 +75,7 @@ For an authored receiver frame, pass `interface.semantic` in the framed brief. S
 
 ## Change Uroboros
 
-Start with [the theory of the case and build specification](docs/THEORY_OF_THE_CASE_INTENT_AND_COMMUNICATION.md#build-specification). For decision flow, read [the semantic operators](docs/SEMANTIC_OPERATORS.md) and [the architecture](docs/ARCHITECTURE.md). Follow the actual path from authored authority through selected experiment and checked transition to the next request. Preserve each stage's evidence and authority. For corpus changes, keep the blinded question independent of its outcome. [Run record contract](docs/RUN_RECORD.schema.json)
+Start with [the required compiler and writer loop](docs/THEORY_OF_THE_CASE_INTENT_AND_COMMUNICATION.md#the-interwoven-compiler-and-writer-loop) in the build specification. Trace every decision producer, field, enforcement rule, consumer and issued request that the pass changes. For decision flow, read [the semantic operators](docs/SEMANTIC_OPERATORS.md) and [the architecture](docs/ARCHITECTURE.md). Follow the actual path from authored authority through selected experiment and checked transition to the next request. Preserve each stage's evidence and authority. For corpus changes, keep the blinded question independent of its outcome. [Run record contract](docs/RUN_RECORD.schema.json)
 
 Keep functions small and specify their dependencies. A contract can fix AST structure that intent already settles and leave typed subtrees for the local model. Receiver suite requests use Python method definitions or scoped Python body strings. Exact-site requests use a Python expression. Check declarations, scope and canonical AST before grafting the parsed subtree into the class. For a narrowed construction retry, read the retained sibling proposals and unresolved methods before reporting progress. Use intent tests for required and forbidden behavior. Preserve hand-backs and certificate qualifications. Follow Detective's typed decisions and verify changes through the actual command. Run the ordinary pytest suite and an installed-entry-point check when changing the package or runner.
 

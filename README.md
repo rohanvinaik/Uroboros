@@ -3,8 +3,9 @@
 **Uroboros is a coding system that reasons in ordinary Python.** It can take a
 failed attempt, work out what it needs to learn, construct an experiment, and
 use the result to decide what to repair. A small local model proposes Python.
-The reasoning engine uses a computable account of intent and evidence to
-direct the work.
+The design calls for intent, candidate design and checked evidence to drive
+one construction and repair loop. The same supported decisions must determine the compiler’s permitted moves
+and the writer’s requests.
 
 The hard part is getting each fact to the decision it can inform. Python
 can tell you that one call returned 22. A comparison tells you which proposed
@@ -19,7 +20,7 @@ a bounded request. The system around it can decide what a failure means and
 which experiment or construction comes next. Together they make a coding
 assembly line for the work Uroboros can express.
 
-[Run it](#run-it) · [Operate it from prose](AGENTS.md) · [Architecture](docs/ARCHITECTURE.md) · [Thesis](docs/THESIS.md)
+[Run it](#run-it) · [Operate it from prose](AGENTS.md) · [Architecture](docs/ARCHITECTURE.md) · [Thesis](docs/THESIS.md) · [Overhaul specification](docs/THEORY_OF_THE_CASE_INTENT_AND_COMMUNICATION.md#the-interwoven-compiler-and-writer-loop)
 
 ## A repair the model never proposed
 
@@ -89,14 +90,15 @@ another. In fresh plain-prose runs, the system reached a public question about
 a copy effect, then stopped when the source readings did not confirm it.
 [Unexercised operation](docs/BUILD_HISTORY.md#unexercised-public-operations-2026-11-30) · [Public history results](docs/BUILD_HISTORY.md#public-history-before-whole-source-binding-2026-11-30)
 
-## Before there is any code
+## An earlier Codex-assisted run
 
 A print shop fits seventeen postcards on a sheet. Pull enough whole sheets
 for the order. Pull one fewer and the order must no longer fit. These two
 requirements give each nonnegative order exactly one answer while leaving
 the choice of algorithm open.
 
-In a live run from that confirmed contract, the 4B's first expression failed
+In a live run from a Codex-authored, independently confirmed operator
+contract, the 4B's first expression failed
 at zero. Guarding zero exposed a different error. At one postcard the writer
 pulled seventeen sheets. The line carried the corrected zero case and the
 remaining minimality violation into the next construction. It rechecked both

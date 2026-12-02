@@ -1,38 +1,32 @@
 # Semantic degrees of freedom and operator policy
 
-This is the contract for the semantic computer that Uroboros runs. The
-[architecture](ARCHITECTURE.md) identifies the production paths and
-[build history](BUILD_HISTORY.md) preserves earlier proposals and measurements.
+This is the semantic operator policy for the entire coding loop. The
+[build specification](THEORY_OF_THE_CASE_INTENT_AND_COMMUNICATION.md#the-interwoven-compiler-and-writer-loop) governs the overhaul.
+The production paths below describe bounded implementations. The
+[build history](BUILD_HISTORY.md) preserves prior proposals and measurements.
 
 ## The thesis
 
-Writing a program involves two problems. Determine the operations that would fulfill the person's
-intent, then realize those operations in the target language. Each problem admits alternatives and
-has an independent source of evidence. A contract can determine the least sufficient integer
-sheet count before any Python exists. The resulting Python can compute that count with division,
-a loop, or another valid realization. If a writer reverses the operands, the contract can identify
-which role the expression must realize. If the contract instead requires the count of full sheets,
-even a thoroughly pinned implementation can deliver the wrong computation.
+The intended operations and their Python realizations are individually
+computable problems inside one design loop. Candidate designs carry typed
+relations over inputs, results, effects and histories, together with their
+source authority and what remains open. Those relations govern a first
+construction, a language of eligible variations and the questions that can
+change the next design. New construction findings, measured behavior and
+authorized intent decisions return to that same state within their scope.
 
-Uroboros treats the first problem as computation over a language of behavioral commitments. The
-objects are typed relations over inputs, outcomes, effects, and histories. The machine can compose
-them, calculate consequences, form a rival, derive a separating experiment, and choose the next
-permitted action from checked evidence. Those decisions are executable symbolic rules. A model
-can propose a reading, independently review a bounded reading when authorized, or write Python for
-the still-open construction. The symbolic system owns the propagation, contradiction, selection,
-and repair decisions. A scripted writer or a human can occupy the same construction seat.
-
-This is how a small model can write a program whose design it could struggle to discover all at
-once. The hard work of identifying the relevant operation, preserving the compatible part of a
-design, and deciding what the next attempt must settle can happen in the controller. The writer's
-task is the remaining realization. The program is delivered through its ordinary checking and
-admission path. The strength of the demonstration is that a checked consequence changes the next
-move, even when the writer never proposed that move. [Uroboros thesis](THESIS.md) · [Measured evidence](BUILD_HISTORY.md#evidence-index)
+The controller uses symbolic rules to compose relations, compute their
+consequences, derive legal probes, reduce alternatives and choose the next
+permitted action. The compiler's acceptance rule and the writer's issued
+request derive from the same action and support. A model can propose readings,
+independently review them when authorized, or write Python in open cells.
+A scripted writer or a person can occupy the same construction seat.
+[Uroboros thesis](THESIS.md) · [Measured evidence](BUILD_HISTORY.md#evidence-index)
 
 ### What must propagate
 
-Each operator answers a scoped question. Its probe can establish reach and an
-observed outcome. Comparing that outcome with rival predictions can exclude
+An operator generates a lawful variation at an applicable site. A probe
+answers a scoped question and can establish reach and an observed outcome. Comparing that outcome with rival predictions can exclude
 some alternatives. The applicable specification independently supplies the
 judgment. A further rule can act on that judgment if it has the support needed
 for its own question. No single operator owns the resulting acceptance,
@@ -159,8 +153,8 @@ about intent into an adopted requirement.
 
 ## Policy
 
-1. Define a target obligation, its typed roles, allowed events and observations, and source authority before asking a writer to realize it. A source-linked proposal acquires standing through independent review. Explicit authored declarations have their attributed authority. A runtime result attests to an execution.
-2. An operator varies one role or relation while preserving the other commitments and the observing domain. It has an applicability predicate, a canonical variant identity, and an observation procedure. Inapplicable, unobserved, and same prediction on the tested domain have separate standing. Equivalent predictions over a bounded family describe that family alone.
+1. Represent the proposed or authorized obligation, its typed roles, allowed events and observations, source authority, and open choices before asking a writer to realize it. A source-linked proposal acquires standing through independent review. Explicit authored declarations have their attributed authority. A runtime result attests to an execution.
+2. An operator varies one role or relation while preserving the other commitments and the observing domain. It has an applicability predicate and a canonical variant identity. Determine which observation procedures, if any, can ground the distinction on the current basis. Inapplicable, unobserved, and same prediction on the tested domain have separate standing. Equivalent predictions over a bounded family describe that family alone.
 3. Keep call inputs fixed across the target and a rival prediction for each witness. A separating observation has a distinct predicted outcome on that exact history. If the brief selects a reading, its prediction can judge the Python result. If intent is open, Python can expose the difference and an authorized reading must still settle it.
 4. Find a minimum cover of the separated alternatives over whole histories where exhaustive search fits the declared bounds. Keep unseparated variants, unsupported cases, and exhaustion visible. The number of dimensions, the number of passing checks, and the minimum teaching set answer distinct questions.
 5. Carry the same obligation into first construction, evidence selection, repair, and the run record. A failed prerequisite may leave a later assertion unreached. A contradiction identifies the source, observation basis, and intended relation. Reuse checked evidence on the same basis or after revalidation. Give warranted elimination, candidate selection, and compact writer rendering their own consumers.
@@ -180,8 +174,8 @@ determines which of these readings is authoritative. Merely appearing in the ope
 gives a reading no standing.
 
 An operator has a stable name and version, a typed pattern and scope for the site it can own,
-an applicability check, a transformation, and a contract for generating or recognizing a
-separator. Its receipt identifies the changed commitment and the consequences recomputed
+an applicability check and a transformation. The question policy uses supported
+observation procedures to seek or recognize separators. Its receipt identifies the changed commitment and the consequences recomputed
 from it. Claim identity names the normalized relation and binders; evidence identity binds
 the exact theory revision, domain, observer and provenance. A consistent alpha rename or a
 different serialization must never turn one commitment into several counted distinctions.
@@ -202,28 +196,35 @@ of these families; the [build record](#build-specification) defines the intended
 
 | Family | Variations of a commitment | How the symbolic engine decides and acts |
 |---|---|---|
-| **Binding and reference** | Substitute the operand, producer, receiver, scope, or event that supplies a named role. Substitute at a named relation or at one stated use. | Unify compatible typed roles and check lexical, receiver and event scope. Preserve distinctions between same-shaped roles, such as capture time and restore time. Ground the two readings under the same legal history. In nested rollback, the read must use the parent's value. The writer can receive that binding without being told whether to use a stack of mappings. |
+| **Binding and reference** | Substitute the operand, producer, receiver, scope, or event that supplies a named role. Substitute at a named relation or at one stated use. | Unify compatible typed roles and check lexical, receiver and event scope. Preserve distinctions between same-shaped roles, such as capture time and restore time. Ground the two readings under the same legal history. A contract that restores the parent value on nested rollback can bind the read to that event while leaving the storage representation open. |
 | **Domain, guard, and polarity** | Tighten or relax a boundary, move a condition to a different branch, or change the sign of an obligation. | Solve for a legal probe where the guards disagree. Check the required outcome and the forbidden consequence, including preservation on refusal when specified. Expiry at exactly `t = expiry` separates `t < expiry` from `t <= expiry`. Preserve the difference between no warrant, an explicit prohibition, and leaving the supported domain. |
 | **Outcome and type** | Change return versus raise, the required type, or the allowed result relation. | Compare exact typed outcomes on the declared channel. At order size 17, the integer answer `1` and Boolean `True` differ under an exact-integer contract even though Python equality agrees. A policy can allow a particular exception while leaving a different exception or an unexecuted branch incompatible or open for its own reason. |
 | **Identity, scope, and multiplicity** | Change the unit bound or counted, such as occurrence, entity, distinct payload, or qualifying group. Move a quantifier to a different domain or binding site. | Join variables under their declared keys, preserve multiplicity where appropriate, and vary equal payload on distinct occurrences to produce a separator. Two equal queue entries can both count. Two derivations of the same entity contribute one entity when the aggregation declares that unit. Explicit domain and quantifier scope determine what a missing counterexample can prove. |
 | **Effects, order, and preservation** | Change the transition's target region, its pre/post binding, the dependency of a later read on a write, or the required sequence. | Compose events by joining a permitted post-state with the next pre-state. Compare a write/read continuation, keeping earlier operations alike. LeaseLocker's returned view can appear correct until a later mutation changes a subsequent read. A missing restore can be required to preserve the live state. This family needs an observer able to exercise the stated continuation. |
 | **Selection and ties** | Change any-feasible, first, optimal, or a secondary tie rule while holding feasibility fixed. | Construct at least two legal choices on the same basis. Check a strict improvement witness or an equal-primary candidate with the required secondary order. A FIFO retry and lexicographic placement are instances. Feasibility, optimality, tie order, and a deliberate refusal when infeasible retain their own obligations. |
-| **Composition and exposed interface** | Change compatibility of a producer/consumer contract, the owner or dependency of a guaranteed effect, or a required public layout. | Check the import, call, type, or effect relation at the interface, then propagate along declared dependencies. A helper can change without moving the public callable. A contract that demands separate owners makes that layout a checkable obligation. When the contract leaves layout open, cohesion and form can guide choice through the separate taste channel. |
+| **Composition and exposed interface** | Change compatibility of a producer/consumer contract, the owner or dependency of a guaranteed effect, or a required public layout. | Check the import, call, type, or effect relation at the interface, then propagate along declared dependencies. A helper can change without moving the public callable. A contract that demands separate owners makes that layout a checkable obligation. When the contract leaves layout open, cohesion and form can guide choice through advisory taste evidence. |
 
-Register concrete transformations at the granularity at which they can be witnessed.
-Changing the comparison at an interval endpoint, reversing a requirement's polarity, and
-moving a guard between outcomes are separate transformations of the domain family. Likewise,
-changing the identity key and moving a quantifier need distinct applicability and witnesses.
-Within selection, replacing the objective and changing a secondary tie rule have different
-separating cases. This granularity lets the controller explain which commitment failed and
-keep the other commitments in the next construction.
+Define transformations at the granularity of a typed semantic commitment.
+Changing an interval endpoint, reversing polarity and moving a guard across
+outcomes vary separate commitments even when the available observations
+cannot distinguish them. An identity key, a quantifier domain, a primary
+objective and a secondary tie rule each have their own applicability.
+Represent those commitments independently so a checked consequence can
+reopen one and preserve the others.
 
-Each family admits named compositions. For example, an expiry rule can combine a projection
-of saved state, an integer duration, an exclusive bound, and a preservation requirement.
-The named composition belongs in the vocabulary when it can serve as a contract at several
-call sites. A new primitive or observer mode earns its place when two grounded obligations
-collapse under the existing forms and a permitted experiment separates them. This makes the
-universe extensible without adding a separate special case for every method name or brief.
+A variation belongs to the language wherever its operator is structurally
+legal at the site and its declared types, scope and applicability allow it.
+Grounding and prediction are further decisions on a declared finite basis.
+A permitted observation may separate the eligible variants, leave them
+indistinguishable on that basis, or be unavailable. Source authority
+establishes which reading is required, permitted, forbidden or open. Keep
+these determinations independent of which variants are useful to try.
+
+Operators compose across roles. An expiry relation can combine a projection
+of saved state, an integer duration, an exclusive bound and preservation.
+Lower those roles through shared definitions and observers. Give new
+primitives, composition rules and observation modes explicit semantics and
+scoped verification. An example tests their reach.
 
 ### One learning epoch in executable terms
 
@@ -301,7 +302,7 @@ The existing `build` receiver path accepts optional `interface.state_bindings`, 
 - The closed term language is `{"literal": JSON}`, `{"case": NAME}`, `{"ref": NAME}`, or `{"op": OP, "args": [TERM, ...]}`. Initial operations are integer `add`, `sub`, and `lt`, and lazy `if` with a Boolean condition. Return terms may mark alternatives with `{"ref": NAME, "alternatives": [NAME, ...]}`. Each variant substitutes exactly one reference at one return site. The alternative must be in scope and the same exact value type on every declared case, including inactive branches. Arguments and all other obligations stay fixed. No term executes as code.
 - The pure compiler validates the wire, bounds the case space, and computes contract identity, literal target histories, witness provenance, variant predictions, and a minimum cover of the separated variants within its declared search bound. Equal predictions describe the tested cases. Unobserved or unsupported cases remain open. The point-based receiver teaching measure and this policy measure distinct neighborhoods.
 - The controller records the confirmed contract before writing. It uses selected separating histories as ordinary checks. Every compiled target case remains eligible for checking even if it covers no rival. Append validated histories through the ordinary receiver compiler and observer, preserving prior examples, exact expectation identity, and stable case correspondence. The writer receives a compact relation with the same binding ID that appears in inquiry and repair. Record variant standing, source span, obligation identity, and exact observation basis. An existing literal history with a conflicting target is a contract refusal.
-- Existing receiver inquiry can extend the combined basis and preserves checked obligations. A worked example and a separating history may share one execution when their calls and expectations agree and the record preserves both warrants. A new operator earns a place when two grounded obligations collapse under the current representation and an allowed experiment separates them.
+- Existing receiver inquiry can extend the combined basis and preserves checked obligations. A worked example and a separating history may share one execution when their calls and expectations agree and the record preserves both warrants.
 
 ### Observe a collection at a public event
 
@@ -348,6 +349,9 @@ the declared component and its checked capture endpoints. Other state
 dependencies stay open.
 
 ## Build specification
+
+The [owning build specification](THEORY_OF_THE_CASE_INTENT_AND_COMMUNICATION.md#the-interwoven-compiler-and-writer-loop) sets the cross-route requirements.
+This inventory identifies implemented components and production consumers.
 
 | Implemented owner | Responsibility and production consumer |
 |---|---|
@@ -971,7 +975,8 @@ remain distinct.
 ### Use authored semantic contracts on the public module and project paths
 
 The framed module brief can provide a top-level `semantic` frame containing the contract,
-authority, probes and policy with `build --design-budget 0`. The prose-project command
+authority, probes and policy with `build --design-budget 0`. The current default-design
+route refuses that attachment. The prose-project command
 accepts the same authored frame as `--semantic-contract FILE`. Each path binds the frame
 against the confirmed declaration. Existing authoring transforms retain their own input and
 authority.
@@ -1183,9 +1188,11 @@ writer responds. A fresh local run tests the writer's application of the
 handoff. Keep those determinations and independent acceptance distinct.
 
 Receiver acceptance varies a scoped requirement while holding declarations,
-starter and worked examples fixed. The supported variation must change the
-compiled relation, an eligible separating experiment and the actual next
-action when the observation separates the readings. Check compatible and
+starter and worked examples fixed. A change in the authorized commitment must reach the compiled relation and
+its construction consequences. When an available probe separates the
+readings, trace the chosen experiment and the actual next action through
+its result. Keep a legal variant with no available probe visible on its own
+basis. Check compatible and
 competing source facts, failed prerequisites, and withdrawal of evidence
 after source, observer or authority changes. Required independent checks
 keep their standing throughout. A retained shelf transition, state-relative
@@ -1193,6 +1200,6 @@ nested rollback, reviewed prose, an authored return-phase pair and prior
 cohort grades are dated evidence.
 The remaining breadth questions concern which public protocols and distinctions
 need further coverage, such as identity of equal-valued occurrences and
-feasibility versus ranked choice in other problem families. Extend the
-language only when a case distinguishes requirements that the current
-representation treats alike. [Evidence index](BUILD_HISTORY.md#evidence-index) · [Reach goals](ARCHITECTURE.md#reach-goals)
+feasibility versus ranked choice in other problem families. State which
+semantics, type and scope rules a language extension adds. Verify its
+consequences, including a legal variant with no currently available separator. [Evidence index](BUILD_HISTORY.md#evidence-index) · [Reach goals](ARCHITECTURE.md#reach-goals)

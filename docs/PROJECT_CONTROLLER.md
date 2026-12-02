@@ -1,5 +1,11 @@
 # Bounded construction and durable revision
 
+Project proposals and revisions participate in the same reasoning state
+as module construction. The [overhaul specification](THEORY_OF_THE_CASE_INTENT_AND_COMMUNICATION.md#the-interwoven-compiler-and-writer-loop)
+requires owner, interface, behavior and integration evidence to reach each
+applicable child, translation, restore or placement decision. The sections
+below describe the current controller and attachment support.
+
 Uroboros has a controller for construction under a fixed module contract and
 a controller for a bounded assembled project. Both preserve the confirmed
 authority, hold proposals as alternatives, and check the consequences of a

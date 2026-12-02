@@ -1,5 +1,11 @@
 # Reusable distinctions and residual-directed questions
 
+The overhaul requires one checked decision state for design, compiler
+enforcement, the writer's actual request and the next observation. Learning retains
+the warranted distinctions from that loop, including the scoped judgments
+and independent grounds that can survive a changed decision. The future
+strategy learner consumes verified traces. [Overhaul specification](THEORY_OF_THE_CASE_INTENT_AND_COMMUNICATION.md#the-interwoven-compiler-and-writer-loop)
+
 This layer retains a distinction when Uroboros has grounds to use it.
 The [thesis](THESIS.md) explains the learning trajectory. The
 [architecture](ARCHITECTURE.md) identifies the current production routes.
@@ -300,7 +306,9 @@ record with its historical projection. This verifies the consistency of
 the bundle and recorded evidence. Authentication of who produced a run
 requires separate provenance.
 
-Use the 51 cases as the sanity check. To test whether a changed requirement
+Use predeclared cases that exercise each remedy and authority boundary
+under study. Include independently specified problem families when checking
+retained Python construction and transfer. To test whether a changed requirement
 changes the decision, keep the interface, starter and worked examples the same
 and vary one obligation. Inspect the selected public observation, the actual
 typed successor if one was needed, and retention on the original checks.

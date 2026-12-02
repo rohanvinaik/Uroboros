@@ -2,6 +2,38 @@
 
 This record preserves the owner's decisions and their implementation consequences across sessions. It is read with [THESIS.md](THESIS.md), [ARCHITECTURE.md](ARCHITECTURE.md), [AUTONOMOUS_BUILD.md](AUTONOMOUS_BUILD.md) and [PROFESSIONAL_CODING.md](PROFESSIONAL_CODING.md). The [current architecture](ARCHITECTURE.md) describes today’s workflow. The [build history](BUILD_HISTORY.md) holds old measurements and implementation checkpoints.
 
+## Owner ruling, the compiler's enforcement and the writer's request, 2026-12-02
+
+> The whole thing needs to be completely overhauled.
+
+> Forget "using them together", they are supposed to be *completely* interwoven. One speaks to essential states of truth and knowability that the other requires to function. They are two non-severable halves of a whole, being incompatible is completely invalid, a fatal core issue.
+
+> The semantic operators are the fucking POINT. If they don't "earn their place" then you fucked up building them. They are LITERALLY homologs to mutation operators in a mutation testing engine. Do you say that an operator has to "Earn its place" before it can be a valid input to mutation testing? No you don't. If it can be mutated, then mutating it is inherently valid as part of mutation testing.
+
+> There should be no split between what the compiler enforces and what the writer is told, they should be part of ONE loop.
+
+> Just...record all the necessary fixes throughout the documentation and thesis.
+
+Semantic operator policy and the distinctions about what is known, knowable
+and warranted govern the entire coding loop. Alternative design and Python
+construction use the same changing state of commitments, observations and
+eligible actions. The compiler's enforcement and the writer's actual request
+are projections of the same decision and its supports. Audience and wire form
+can change the rendering. Distinctions that change the recipient's action
+must survive. The next execution tests that action and updates the state.
+A structurally legal semantic mutation is valid at an applicable site.
+Available separators and their relevance determine which variants to try.
+The originating authority determines which of the readings holds.
+
+This ruling supersedes earlier engineering choices that restrict those
+obligations to special attachments, treat semantic operators as an optional
+repair aid, enroll required checks only when they separate rivals, or permit
+independent compiler and prompt decisions. Keep scope and authority distinct.
+Meaning and realization remain separately computable, a candidate output has
+execution standing, and taste remains advisory. Historical findings retain
+their recorded basis. The [build specification](THEORY_OF_THE_CASE_INTENT_AND_COMMUNICATION.md#the-interwoven-compiler-and-writer-loop)
+owns implementation order, known gaps and acceptance.
+
 ## Owner ruling, 2026-12-01
 
 > information-theoretic propagation of bits of information to provide the information/analysis to which they have warrant to inform

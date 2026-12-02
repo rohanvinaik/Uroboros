@@ -1,5 +1,10 @@
 # The autonomous coding line
 
+The [required end-to-end loop](THEORY_OF_THE_CASE_INTENT_AND_COMMUNICATION.md#the-interwoven-compiler-and-writer-loop) applies from framing
+and first design through every checked successor. Derive the compiler's
+enforcement and the model's actionable instruction from the same decision.
+The tables describe current calls and where to inspect them.
+
 The line realizes one confirmed module contract. The `build` command can derive and
 confirm the contract before running it. The [architecture](ARCHITECTURE.md) lists the
 current public routes. Earlier engineering packets and campaign results are indexed
@@ -38,8 +43,11 @@ authority in either route. [Operating entry points](CODING.md)
 
 Role-specific evidence travels in the actual request or reply schema. A
 historical prompt or fixture retains the text issued under its policy. Review
-current task instructions and typed context together. Where the intended
-derivation does not reach the writer, carry the issue as a build residual.
+current task instructions and typed context together. Compare the actual
+request and reply schema with the enforced rule. An excluded realization
+must be actionable to the writer. Identify the editable retained source
+and keep an observed rejection attached to the rejected candidate. A gap
+belongs in the pass's build residual.
 [Evidence propagation requirements](THEORY_OF_THE_CASE_INTENT_AND_COMMUNICATION.md#evidence-propagation-across-the-build)
 
 The [receiver writer renderer](../uroboros/harness/interface_calls.py)

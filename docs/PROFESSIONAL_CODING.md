@@ -1,5 +1,11 @@
 # Professional engineering contract for Uroboros
 
+For a changed decision, trace the producer, evidence basis, consumed fields,
+actual compiler rule and issued request through the successor invocation.
+Verify distinct remedies with paired cases. Include reflective decoding,
+missing fields and independent support withdrawal in the trace where they
+can change the result. [Overhaul specification](THEORY_OF_THE_CASE_INTENT_AND_COMMUNICATION.md#the-interwoven-compiler-and-writer-loop)
+
 The owner's [Professional Coding and Performance Engineering](</Users/rohanvinaik/Projects/rohan-vinaik.github.io/papers/Core Documents/LLM_WORKFLOW/PROFESSIONAL_CODING_PERFORMANCE_ENGINEERING.md>) is the governing process and must be read in full for an engineering pass. Its cardinal rule is to establish the path from intent to a running project and from input to output, secure behavior, locate work, change one cause, and verify behavior, form and cost through those paths. This document applies that process; it does not replace it.
 
 Trace a fact through the consumer that acts on it. Check whether every

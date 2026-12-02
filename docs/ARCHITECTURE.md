@@ -1,5 +1,13 @@
 # Uroboros architecture
 
+The target architecture is one design and construction loop. Candidate
+designs carry typed commitments, live alternatives and open questions.
+Confirmed intent and independent observations constrain the same next
+decision. That decision governs compiler enforcement, the issued writer
+request, the controller move and the return path from the next invocation.
+The sections below describe current production support and its limits.
+[Overhaul specification](THEORY_OF_THE_CASE_INTENT_AND_COMMUNICATION.md#the-interwoven-compiler-and-writer-loop)
+
 For operation, start with the [coding runbook](CODING.md) or the [agent instructions](../AGENTS.md).
 For the claim this architecture implements, read [the thesis](THESIS.md). The
 [build history](BUILD_HISTORY.md) holds the earlier architecture and engineering packets.
@@ -68,13 +76,15 @@ purpose was to test that alternative. The planner can select a relevant independ
 experiment before the existing behavioral checks are all satisfied. Its prerequisites,
 the runtime answer and the required outcome have their own standing. The next actual
 writer request can include the scoped obligation, observed witnesses and exclusions.
-This route uses the relational evaluator alongside the existing observer and the
-incumbent-preservation rules. [Receiver replay](../experiments/naive-workflows-20261128/README.md#replay-an-evidence-driven-decision)
+This bounded route uses relational predictions and exact receiver observations
+to choose a next action while preserving the applicable incumbent checks. [Receiver replay](../experiments/naive-workflows-20261128/README.md#replay-an-evidence-driven-decision)
 
 Module and project attachments use the same evaluator at their supported public
 boundaries. The module lowers an authorized result to ordinary intent checks. The
 project observes the assembled public callable and revalidates its basis on restore.
-Delivery can leave an explicit residual about any unsupported distinction.
+Delivery can leave an explicit residual about an unsupported distinction.
+The current module design-route refusal and the ordinary and authored receiver
+gaps have separate remedies. [Current repair obligations](THEORY_OF_THE_CASE_INTENT_AND_COMMUNICATION.md#repair-obligations-on-the-current-routes)
 
 ## Scope and evidence
 

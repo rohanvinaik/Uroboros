@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "title": "Uroboros whole-project run record",
-  "description": "record.json indexes an immutable raw/ tree. Source bytes, wire bytes and native receipts retain their own standing. A measured outcome identifies what the exact source did; separate evidence establishes discrimination, applicability, premise judgment and the actual successor action. Absence, refusal, and an observed contradiction describe different states. Ordinals and successor links are local to a recorded scope and kind.",
+  "description": "record.json indexes an immutable raw/ tree. Source bytes, wire bytes and native receipts retain their own standing. A measured outcome identifies what the exact source did; separate evidence establishes discrimination, applicability, premise judgment and the actual successor action. Absence, refusal, and an observed contradiction describe different states. Inspect the recorded enforcement and issued request against their deciding basis and the linked successor outcome. The schema describes current record versions. End-to-end enforcement and request parity require replay checks. Ordinals and successor links are local to a recorded scope and kind.",
   "type": "object",
   "additionalProperties": false,
   "required": [

@@ -1,5 +1,12 @@
 # From a prose brief to verified Python
 
+The commands below describe the current runner. The
+[overhaul specification](THEORY_OF_THE_CASE_INTENT_AND_COMMUNICATION.md#the-interwoven-compiler-and-writer-loop) requires the same
+warranted design and repair state to govern the permitted compiler move
+and the actual writer request. Authored attachment flags select current
+input capabilities. Check the issued requests and the execution or
+hand-back that follows them.
+
 Read [THESIS.md](THESIS.md) and [DESIGN_RECORD.md](DESIGN_RECORD.md) for the learning mechanism and owner decisions. The [professional engineering contract](PROFESSIONAL_CODING.md) applies to changes in this runner as well as the code it produces.
 
 On each handoff, ask what changed and on which evidence. A reached observation
@@ -44,7 +51,9 @@ For a single module, put the frame under the top-level `semantic` key of a frame
 uv run uroboros --model qwen3.5-4b build framed.json --design-budget 0 --out MODULE_RUN
 ```
 
-Read `MODULE_RUN/semantic.json` for the plan, allowed returns, supporting bindings and generated checks. The line runs its original checks and the derived typed return checks. Read `MODULE_RUN/line/line.json` for the checked rounds. The attachment belongs to the direct line. A nonzero design budget on this route returns a named refusal.
+Read `MODULE_RUN/semantic.json` for the plan, allowed returns, supporting bindings and generated checks. The line runs its original checks and the derived typed return checks. Read `MODULE_RUN/line/line.json` for the checked rounds. The attachment belongs to the direct line. A nonzero design budget on this route returns a named refusal, including
+the installed default of two. The overhaul requires the applicable
+obligations to survive the default route and its revisions.
 
 If a probe remains unresolved, read its named finding alongside any independent
 checked rounds. The contract snapshot carries `public_authority_pending`, which
@@ -458,8 +467,11 @@ A framed receiver brief may instead include `interface.semantic` with `contract`
 The finite frame can name a parameterized rule and declare alternatives at the rule's
 definition. Each probe specifies both its role bindings and public execution context.
 The controller can measure a separating history on the starter and scope its first
-writer request from the checked result. The semantic and state-binding forms are separate
-seats. Their exact premises and observer results remain available in the run directory.
+writer request from the checked result. The current CLI seats the relational
+frame and state bindings through distinct wire forms. The overhaul requires
+their applicable event-relative commitments and observation bases to reach
+the same decision. Their exact premises and observer results remain available
+in the run directory.
 
 For a supplied interface and a prose brief, add `--derive-receiver-semantics`
 to request this finite relational frame. The draft cites the supplied requirements

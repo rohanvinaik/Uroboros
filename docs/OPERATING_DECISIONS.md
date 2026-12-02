@@ -1,7 +1,8 @@
 # Operate Uroboros by the decision it returned
 
-Start with the person's original request and preserve its wording. Ask for examples
-in the person's terms. Supply filenames, declarations and a working directory on
+Start with the person's original request and preserve its wording. Ask
+about a specific public distinction when authorized evidence leaves a
+consequential choice open. Examples can supply concrete histories. Supply filenames, declarations and a working directory on
 their behalf. Use the [entry-point guide](CODING.md) to choose the form of delivery.
 A supported run can do its own bounded work between the request and delivery.
 
@@ -70,7 +71,7 @@ experiment. [General reasoning loop contract](THEORY_OF_THE_CASE_INTENT_AND_COMM
 | A supplied suite returns `interface:test_load` | Read the suite load observation and repair the instrument or its fixture before asking for an implementation change. |
 | A supplied class reaches its first writer call | Read the declarations and `wire_construction`. The writer proposes ordinary Python methods. Some scoped repairs use the existing envelope for Python body text. An exact observed site takes one expression. The compiler grafts the parsed AST into the allowed scope and checks the assembled class before observation. |
 | The receiver still consists of method placeholders and has no checked foothold | Use the broad opening request to implement the public behavior and any shared setup it requires. Once the observer reaches behavior on an implementation, read the checked warrant for any narrower repair. |
-| An ordinary initial writer call records `receiver_natural_opening/1` | The unchanged starter and checked baseline supply the writer's full authority for this broad opening. Read the actual natural message and use the rendering receipt to verify its identity. |
+| An ordinary initial writer call records `receiver_natural_opening/1` | The unchanged starter and checked baseline supply construction context and an initial observation. The brief and applicable confirmed commitments govern behavior. Read the actual natural message and use the rendering receipt to verify its identity. |
 | A scoped writer call records `receiver_checked_repair/1` | Read the earlier no-op or rejected trial, the checked public disagreement and the named edit scope. The writer sees only those editable definitions with relevant read-only context. A trial's measured change remains trial evidence until a new observed candidate is selected. |
 | A Python proposal contains a construction refusal with independently admissible siblings | Read `python_repair` for the retained proposal parts and unresolved method names. Read the actual next request for that narrowed scope and use subsequent runtime evidence to judge the assembled candidate. |
 | A mixed implementation proposal is rejected after observation | Read the attempt's decision for each gain and loss. The incumbent remains selected unless a measured subpatch earns selection in its own receipt. Follow the source digest in `build.json` before handing back any Python. |
@@ -122,6 +123,12 @@ recheck its evidence. Record clarified intent in a new brief and run directory.
 On `project:semantic_observation_unavailable`, resume the same sealed run after
 restoring the observer. In `project.json`, read `semantic_retries` for the new
 observation and its link to the original report. [Authored project attachment](PROJECT_CONTROLLER.md#authored-relations-on-the-assembled-public-callable)
+
+Read the actual writer payload, its construction scope and the compiler
+decision together. Check excluded realizations and the provenance of each
+observed discrepancy. Look for applicable obligations even when the planner
+has exhausted its rival questions. The [overhaul specification](THEORY_OF_THE_CASE_INTENT_AND_COMMUNICATION.md#the-interwoven-compiler-and-writer-loop)
+records gaps in current module and receiver routes.
 
 The framing reviewer and the writer propose and interpret. The compiler, checked
 premises and observers each establish their own findings. An instrument refusal,

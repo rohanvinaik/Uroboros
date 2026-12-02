@@ -5,8 +5,10 @@ what they want in ordinary language. When that intent can be made explicit, much
 of the work of understanding a failure and deciding what to try next becomes a
 computation. A small local language model supplies plausible interpretations,
 designs and Python. A deterministic system can test those proposals, work out
-what the evidence settles and choose a next move. The intelligence belongs to
-the assembled system.
+what the evidence settles and choose a next move. The candidate design is
+always relative to the same live state of commitments, possible realizations,
+observations and open questions. That state governs the first construction as
+well as every successor. The intelligence belongs to the assembled system.
 
 [Current architecture](ARCHITECTURE.md) describes the supported workflows and
 their boundaries. [Build history](BUILD_HISTORY.md#evidence-index) indexes the
@@ -45,27 +47,32 @@ occurs when a newly checked transition changes what the system can conclude or
 do. Transfer carries the question or proposed relation to another basis and
 earns its verdict there.
 
-The channel ends at the decision and the actual request it changes. An
-explanation stored in a receipt but omitted from the decision or handoff can
-still be a loss. Two different reasons with different remedies must remain
-distinguishable. [Build requirements](THEORY_OF_THE_CASE_INTENT_AND_COMMUNICATION.md#evidence-propagation-across-the-build) · [Recorded evidence](BUILD_HISTORY.md#evidence-index)
+The compiler's permitted construction and the writer's actual request come
+from one decision on that state. A checked exclusion, for example, becomes
+both a constraint on the legal reply and enough information for the writer to
+avoid the excluded construction. The resulting execution feeds back into
+the same state, and can reopen a question about intent, observability or
+realization. A fact can be lost even when a receipt records it. Every
+distinction that changes a remedy must reach the corresponding consumer in
+a recognizable form. [Build requirements](THEORY_OF_THE_CASE_INTENT_AND_COMMUNICATION.md#the-interwoven-compiler-and-writer-loop) · [Recorded evidence](BUILD_HISTORY.md#evidence-index)
 
 ## Why a small model can do the work
 
-Programming has two kinds of decisions. Some decide **what the program means**,
-such as which state a rollback reveals or which quantity divides another.
-Others decide **how Python will realize that meaning**, such as which state
-representation and control flow to use. These decisions can have very different
-difficulty. Every statement in a solution can be plausible while one reversed
-relationship makes its behavior wrong.
+A programming problem includes **what the program means**, such as which
+state a rollback reveals or which quantity divides another. It also includes
+**how Python will realize that meaning**, such as which state representation
+and control flow to use. Each can be expressed and checked
+within its own scope. They share the same process of choosing a design,
+observing its consequences and deciding what can change. Every statement in a
+solution can be plausible while one reversed relationship makes its behavior
+wrong.
 
-Take a contract for packing seventeen items per sheet. The answer is a whole
-number, enough to hold the order, and one fewer sheet must be insufficient.
-Those constraints identify the result on the stated domain before an algorithm
-exists. Integer ceiling, quotient and remainder, or an equivalent construction
-can realize that result. The compiler can check each proposed implementation
-against the same intent. The operator can leave expression cells open while
-fixing the public interface and any structure that the contract already settles.
+A typed contract can determine a result before any algorithm exists. It can
+also determine a family of permitted results. The controller can derive
+checks and fix the public interface and any construction that the contract
+settles. It leaves the remaining expression and representation choices open.
+A mutation certificate is relative to the behavior and regime it measured.
+The intent judgment retains its own source authority.
 
 This is how Uroboros makes a broad act of generation into bounded work. A model
 can frame an initially plausible problem, select a supported construction, or
@@ -107,6 +114,13 @@ Those states can have the same shape. Which state owns the result is one
 semantic choice, even when its consequences reach many calls. A good contract
 makes that choice explicit in one place. The evaluator can derive its effects
 through shared roles and dependencies. [Operator policy and examples](SEMANTIC_OPERATORS.md)
+
+Semantic variation belongs to the language wherever its operator is applicable.
+A finite available probe can separate some well-formed variants and leave
+others unresolved. The source's authority determines the target independently.
+A required check stays required when every represented rival agrees or when
+there is no available separator. These are distinct facts in one design and
+repair state.
 
 Neither the size of the code edit nor the number of failing assertions is a
 measure of the remaining semantic choices. A gained assertion can share an
@@ -224,6 +238,12 @@ each lead somewhere different. A change in the next action has to remain
 visible through the native record, the writer's actual request and the next
 observed result.
 
+Audit, machine and model projections serve their recipients on the same
+derivation. A model needs an actionable reason and scope. The verifier needs
+the exact relation between the issued request, enforced rule, observation
+and retained source. The specification tests the return path by following
+the next invocation and its measured consequence. [Communicating Determinism](../../Detective/docs/theory/COMMUNICATING_DETERMINISM.md)
+
 The model can exercise judgment, including proposing a design, suggesting
 an experiment or independently reviewing a reading. Its judgment carries
 its own identity and standing. Compiler, runtime, premises, Detective and
@@ -275,8 +295,10 @@ run can test whether the writer can realize that decision. Independent
 acceptance grades the selected output on a separate basis. Broader competence
 requires evidence across fresh families and supported routes.
 
-The current learner retains and revalidates specific distinctions. Learning
-new procedures for solving future problems requires a corpus in which the
+The current learner retains and revalidates specific distinctions on its
+supported routes. The owner has specified the [complete loop overhaul](THEORY_OF_THE_CASE_INTENT_AND_COMMUNICATION.md#the-interwoven-compiler-and-writer-loop).
+The dated evidence tests individual mechanisms on their measured workloads.
+Learning new procedures for solving future problems requires a corpus in which the
 prior state and available alternatives are separated from the measured
 continuation. That learner and broader project revision are the two
 [reach goals](ARCHITECTURE.md#reach-goals). [Operational corpus contract](LEARNING_LAYER.md#operator-protocol-for-corpus-collection)

@@ -11,6 +11,9 @@ discriminating observation can support a changed question while leaving
 correctness and causal localization open. The build specification records the
 [propagation requirements](THEORY_OF_THE_CASE_INTENT_AND_COMMUNICATION.md#evidence-propagation-across-the-build)
 and [current checked scope](THEORY_OF_THE_CASE_INTENT_AND_COMMUNICATION.md#current-scope-of-evidence-propagation).
+The [2026-12-02 overhaul specification](THEORY_OF_THE_CASE_INTENT_AND_COMMUNICATION.md#the-interwoven-compiler-and-writer-loop)
+supersedes earlier engineering choices about where these obligations apply.
+The dated runs below establish their individual recorded results.
 
 ## Evidence index
 
@@ -29,7 +32,7 @@ and [current checked scope](THEORY_OF_THE_CASE_INTENT_AND_COMMUNICATION.md#curre
 | Do compact receiver AST cells preserve the previous construction vocabulary? | [Compact receiver AST construction](#compact-receiver-ast-construction-2026-11-30) records the offline AST round-trip census and native grammar controls. |
 | Can a checked receiver edit change which bodies the next request requires? | [General reasoning loop replays](#general-reasoning-loop-replays-2026-11-29). The model-free boards exercise state and execution evidence on the ordinary build path. |
 | Can the deterministic controller isolate a productive part of a mixed repair? | [Integer Container Level 4 record](../experiments/stateful-build-20261127/results/checked-transition-replay.json). The controller selects a proper subpatch from the archived proposal. An independent grader checks the selected output. |
-| Can a live local writer use a checked repair witness? | [Shelf ownership repair](../experiments/naive-workflows-20261128/README.md#decision-trace) and [postcard repair](../experiments/assisted-print-shop/automatic-repair.json). The first starts from a faulty implementation and an authored frame. The second starts from an independently confirmed contract. |
+| Can a live local writer use a checked repair witness? | [Shelf ownership repair](../experiments/naive-workflows-20261128/README.md#decision-trace) and [postcard repair](../experiments/assisted-print-shop/automatic-repair.json). The first starts from a faulty implementation and an authored frame. The second starts from a Codex-authored operator contract with independent confirmation. |
 | Can a local run take prose to a checked project? | [Stamp-rate delivery and restore](../experiments/project-20261118/results/stamp-rate-prose-delivery.json). This is a bounded public CLI project, with an independent check of the delivered assembly and restored checkpoint. |
 | What did a matched transfer comparison measure? | [Transfer study](../experiments/transfer-20261113/results/local4b-transfer-04/summary.json). Its conditions and results attach to that study's source, tasks and model. |
 | What covers broader stress, refusals and live scope? | [Stress campaign](../experiments/stress-20261127/README.md), [everyday workflows](../experiments/naive-workflows-20261128/README.md), and [project campaign](../experiments/project-20261118/README.md). Each archive describes its own cohort and limits. |

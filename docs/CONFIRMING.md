@@ -1,5 +1,9 @@
 # Confirming premises independently
 
+Confirmation supplies the scoped authority the same loop uses to plan,
+judge, construct and repair. Independently confirmed grounds retain their
+standing when another ground is withdrawn. [Overhaul specification](THEORY_OF_THE_CASE_INTENT_AND_COMMUNICATION.md#the-interwoven-compiler-and-writer-loop)
+
 A function's premises are the typed commitments that can judge a witness within their scope. An independent confirmer reviews the exact executable restatement. The same local model can serve different roles in separate attributed calls. A call that wrote the premises cannot confirm them. The harness checks the recorded identities and reports outcomes such as `premises:not_independent` and `premises:unattested`. This document specifies the ordinary premise sheet. Prose-project review and the optional receiver-frame review retain their own source, authority and exact review receipts. [Current confirmation paths](ARCHITECTURE.md#from-prose-to-checked-behavior)
 
 Confirmation answers a question about source meaning. The confirmer carries
@@ -48,6 +52,12 @@ The seated contracts the confirmer confirms are written beside `SHEET.md`. Confi
 > READ ONLY THIS FILE: `<DIR>/SHEET.md`
 >
 > Do NOT read the example form files, the contract JSON files' premises, any repository source code, docs, tests or git history, or anything else about how the premises were written or judged. Your independence depends on judging the restatement against the brief alone. You may evaluate an expression on probe inputs to understand what the restatement says, in a scratch directory you create with mktemp and delete afterwards. Use the supplied intent and declarations to decide which behavior it requires, permits or forbids.
+>
+> Read each worked example within the scope in which the brief presents it.
+> Preserve exact input and outcome types and any required effect beyond the
+> call's return. Name each source ground that independently warrants a
+> commitment. If the restatement cannot express part of a commitment, specify
+> that limitation and the consequence it leaves unresolved.
 >
 > FOR EACH FUNCTION in the sheet, compare the brief's prose with the generated restatement, and decide CONFIRM, REJECT or ABSTAIN:
 > - **CONFIRM** only if the restatement says what the brief means: every outcome, refusal, formula and domain agrees with the brief, nothing the brief states is missing, and nothing contradicts it.

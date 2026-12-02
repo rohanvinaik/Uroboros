@@ -1,5 +1,11 @@
 # GSE for code: the semantic platform
 
+The semantic platform gives the coding loop its typed roles, relations,
+scope and explicit limits. Use those objects in framing, design,
+construction, observation and revision, projecting each checked decision
+both to enforcement and to its human or model recipient. The registers
+and routes below identify the current lowerings. [Overhaul specification](THEORY_OF_THE_CASE_INTENT_AND_COMMUNICATION.md#the-interwoven-compiler-and-writer-loop)
+
 `uroboros/semantics` adapts the geometric semantic encoding architecture to
 programming briefs. It compiles supported prose into typed claims with exact
 source spans. The [architecture](ARCHITECTURE.md) follows the current callers.
@@ -230,6 +236,12 @@ admitted tree bases agree. A fresh run establishes its own evidence.
   - the predicate it produces;
   - that predicate's `OPERAND_FIELDS` row.
 
-  It also needs tests, including the argument-swap obligation.
+  Verify structural applicability and role preservation, including operand
+  swaps where the relation distinguishes them. GSE lexical operations produce
+  relations. The semantic variation policy defines lawful changes to those
+  relations, with its own applicability and observation standing.
 - **A prime** is a basis migration. It changes `FINGERPRINT`, and every lexicon entry built against the old basis is re-checked. Add one when two briefs that need different contracts collapse to the same claim keys.
-- **A register** (a class of sentences, such as arithmetic) lands only after the platform keeps parity with the brief reader. It is measured by the read/refused table on the eight example briefs and by agreement with their authored premises.
+- **A register** (a class of sentences, such as arithmetic) must preserve the
+  typed relations and source scope when the brief reader lowers it. Keep the
+  original brief set as a regression check. Verify additional constructions,
+  authorized variations and explicit refusals on independent source cases.

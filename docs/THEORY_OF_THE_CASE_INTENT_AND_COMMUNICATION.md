@@ -50,17 +50,17 @@ The attachment was the annotated Python practice sheet, words.pdf.
 
 There are two specification problems. The first identifies the operations the intended behavior commits us to. The second identifies which implementation choices realize those operations. Each identification is relative to a declared neighborhood of alternatives and the evidence that can distinguish them. The first neighborhood contains differences such as rounding down versus choosing the least sufficient count, and changes to the role of an operand. The second can contain changes to Python arithmetic, control flow, call wiring and state. Some changes live in both neighborhoods. The neighborhoods have different authorities and stopping conditions.
 
-The postcard contract requires enough sheets to fit the order and forbids pulling enough that one sheet could be removed. Those two properties settle ceiling division over nonnegative orders and leave its realization open. A program specified to count only full sheets could have a fully pinned implementation under its mutation policy. The certified behavior would still contradict the shop's request. Correcting the contract or its realization creates a new basis for checking and certification. The old evidence retains its historical scope.
+A contract can establish an exact result or a set of allowed results while leaving the Python realization open. A precise implementation of a misread contract can satisfy every measured mutation obligation and still contradict the source request. Correcting authority or realization creates a new basis for checking and certification. The [Codex-assisted print shop](../experiments/assisted-print-shop/README.md) records the earlier construction and qualifications.
 
 The annotated Python sheet separates interface terms, persistent names, local bindings and literals. A capture-free rename can preserve a binding. Exchanging two roles can change behavior even when the names are single letters. A record key can be part of a private schema shared across methods. The useful representation keeps identities, roles and the provenance of a commitment independently of surface spelling. That is how a small semantic repair can preserve the rest of a coherent construction.
 
-The intent stage produces supported, reviewable operations with explicit residuals. The implementation stage receives those operations and writes their still-open realizations. It can use Python as an independent observer. Exact checking is bounded by the represented obligations and the instruments' capabilities. Open intent belongs to the person or an authorized independent review. Typed findings, runtime observations and mutant distinctions each supply their own kind of evidence.
+Intent and realization are independently representable and subject to their own checks. Interpret the owner's earlier wording about solving them independently in that sense. A proposed design and its Python realization participate in the same changing state of supported operations, observations and residuals from first reading through the last successor. Run candidate Python through an independent observer. Exact checking is bounded by the represented obligations and the instruments' capabilities. Open intent belongs to the person or an authorized independent review. Typed findings, runtime observations and mutant distinctions each supply their own kind of evidence.
 
 The handoff is itself an information channel. Detective's *Communicating Determinism* distinguishes the fact established, a complete audit rendering and the message that lets a reader take the proper next action. Different remedies require different emitted signs. A model-facing projection can omit detail with no bearing on its choice while retaining the exact warrant and a path back to the complete record. The rule applies to what the first writer is asked to construct and to what a later writer learns from rejection.
 
 ### How scoped determinations compose
 
-The owner's clarification on 2026-11-27: “Things decide what they can decide, and they only decide their little part, they don't get to decide "success" or "fail".” A formal contract can determine a behavior before any implementation exists. For nonnegative integer order size `n` and integer result `r`, the postcard obligations jointly require `17*(r-1) < n <= 17*r`. The half-open intervals for successive integer values of `r` partition the domain. Every order therefore has one answer while the writer retains a choice of algorithms. The integer-result premise matters. Arithmetic over an unconstrained result also admits `2.5` at 35. See [Exact result type](#exact-result-type).
+The owner's clarification on 2026-11-27: “Things decide what they can decide, and they only decide their little part, they don't get to decide "success" or "fail".” A formal contract can determine behavior before any implementation exists. Explicit result types can change what the same value-level relations allow. Preserve the independent grounds for the value and the type, along with the representation choices still open. See [Exact result type](#exact-result-type).
 
 Specification Complexity identifies a target relative to the alternatives a mutation policy and faithful observations can distinguish. SSL makes the analogous demand on readings of intent. A constraint resolves a distinction when it separates live rivals within the declared frame. An attractive explanation can motivate a question while that explanation remains open. In particular the monotone growth of a distinguishing test set for a fixed neighborhood gives no ordering of successive edits to a program.
 
@@ -222,6 +222,156 @@ Use the original Python writer instructions whenever the entire method patch
 is open. Put additional checked evidence and checked exclusions in the
 user message. Verify the issued system instructions and the evidence-bearing
 request under their recorded rendering policy.
+
+### The interwoven compiler and writer loop
+
+This pass specifies the overhaul required by the [2026-12-02 owner
+ruling](DESIGN_RECORD.md#owner-ruling-the-compilers-enforcement-and-the-writers-request-2026-12-02).
+It governs construction from the first request through repair, restore and
+admission. The following production notes and dated mechanisms describe the
+implementation at the time recorded. A working case establishes only its
+recorded route, authority, domain and observation.
+
+**One derivation for each decision.** Compile the authorized contract and
+reduce checked findings into the current decision state. Derive the legal
+action, its enforcement and its projections from that state. The model's
+issued request and reply schema, the compiler's actual acceptance rule, the
+controller's next move, the operator's hand-back and the replayable receipt
+all refer to that decision. The enforcement rule may be AST equality or
+membership while the writer sees a concrete excluded construction and its
+basis. Auditing can require more detail than writing. Each projection must
+preserve the distinctions, prohibitions and permissions the recipient can
+act on. A bounded directive can forbid retrying a known construction within
+the current basis without making a claim about every possible program.
+
+**Each authority makes its own determination.** Authorized prose, reviewed
+readings and explicit answers govern intended behavior. Typed relations
+compute its scoped consequences. Candidate Python, the compiler and the
+observer supply construction and execution facts. Detective and Wesker
+determine what their declared mutation regimes distinguish. A supported
+localization can constrain a repair, while independent acceptance,
+certification and placement each decide their own results. Optional taste
+findings can guide choices among eligible realizations. Silence, a clean
+lens and an unmeasured lens retain their own standing. Concurrence can
+support a preference. Any candidate selected from that advice must preserve
+behavior and satisfy the same applicable checks and gates.
+
+**Keep the propositions and their bases.** Give the supported conclusion and
+each independent ground a stable identity. Record the subject, alternatives
+or allowed set, positive and negative premises, source spans and confirmer,
+exact candidate and retained sources, public history or input, observer,
+scope and dependencies. Record the observation separately from its judgment.
+Distinguish confirmed, refuted, open intent, contradictory premises, inapplicable
+variant, unsupported operation, bounded search, no distinguishing prediction,
+unattempted observation, blocked prefix, unavailable or invalid measurement,
+and a reached observation with no discrepancy. Keep genuinely permitted
+alternatives together. A failed observer may justify a remedy for the
+observer. Only a comparable observation on an applicable basis can justify
+a behavioral judgment. Where remedies differ, give each state its own
+machine-readable standing and preserve it in the message the recipient uses.
+
+**Close the return path.** Record the actual issued action, its entering
+decision and basis, the next invocation or receipt that consumed it, the
+result, and the subsequent disposition. On the same basis, discharge only
+what the new evidence warrants. On a changed source, dependency, observer,
+history or authority, recompute applicability and dependent conclusions.
+Withdrawing one support leaves any conclusion with a surviving applicable
+ground in force. A public observation always belongs to the source it
+observed. A changed basis can require reexecution, re-adjudication or both.
+Attach a transferred relation or witness to a role mapping and check its
+destination authority and observer before it constrains that destination.
+An admitted move can expose another open or contradicted point.
+
+#### Repair obligations on the current routes
+
+These gaps give concrete checks for the overhaul. The producer and consumer inventory also covers decisions and fields beyond these examples.
+
+| Production gap | Required change and decisive installed-route check |
+|---|---|
+| Module default dispatch. Framed module `build` with a `semantic` attachment currently requires `--design-budget 0`. The installed default of two reaches a refusal. [Dispatch](../uroboros/harness/contract.py) · [Build](../uroboros/harness/build.py) · [Public planner](../uroboros/harness/semantic_public.py) | Seat applicable attached obligations before choosing the direct line or bounded design route. Preserve their support into each design, line check, successor and restore. Vary one attached commitment with the default CLI and with explicit zero. Inspect changed eligibility, generated checks, actual requests and final standing. Include same-call conflicting premises beside an independent check, and withdraw one of two grounds. An authored form's separate input restrictions retain their own refusal. |
+| Ordinary receiver. The completed policy can turn `review_needed` into a source-coverage hand-back before a missing consequence gets an executable, reviewed obligation. A public return can be settled while the subsequent public state remains unmeasured. [Coverage](../uroboros/harness/receiver_coverage.py) · [Build](../uroboros/harness/interface_build.py) · [Public relation](../uroboros/harness/receiver_public_relation.py) | Carry the exact source clause, return, effect and current prefix into the existing source-reading and public-history machinery. When a supported continuation can establish the subsequent state, compile and check it under its own authority and pass any reached consequence to the next action. Preserve an independently established return when the effect remains open. Use ordinary prose and hold the public interface, starter and examples fixed. Reverse one effect while keeping the return equal, then exercise a missing prerequisite and a legitimate measurement or representation limit. Verify the partial result and hand-back when the continuation cannot be checked. |
+| Authored receiver. An unrelated `vary_polarity` rival at `healthy()` can steer selection away from a still-required `invariant()`. The skipped point can be recorded as `unmatched_execution` and the run can reach `checked_histories` with no residual even though the unchanged source returns false at the required invariant. [Receiver attachment](../uroboros/harness/receiver_semantic.py) · [Question selection](../uroboros/harness/semantic_questions.py) · [Build selection](../uroboros/harness/interface_build.py) | Enroll and track applicable target obligations independently of the queue of separators. Ground both from the same authority and share an execution when its exact history and observer support both claims. Exhausted rivalry leaves the invariant eligible for execution. Compare the same faulty source with and without the unrelated rival. Require the same reached contradiction and repair or explicit outstanding obligation if the instrument cannot execute it. Check acceptance, certificate qualification and the actual successor on both runs. |
+| Scoped receiver request. The compiler can forbid the exact checked prior AST while a scoped writer message can omit the exact exclusion that the matched broad message carried. A scoped retry can carry a missing-member observation while presenting evidence about the rejected candidate as evidence about the incumbent. The archive verifier has a broad-path check that misses scoped rendering. [Reasoning](../uroboros/harness/receiver_reasoning.py) · [Construction](../uroboros/harness/interface_build.py) · [Writer calls](../uroboros/harness/interface_calls.py) · [Communication](../uroboros/harness/receiver_communication.py) · [Verifier](../scripts/semantic_arc.py) | Derive the open slots, protected observations, exact canonical exclusion and writer projection together on every form that consumes them. Show the editable retained source and read-only context with their roles. Name the rejected source and exact forbidden realization in the actual request in a form the writer can avoid. Verify both broad and scoped requests and the exact-site projection when applicable. Tamper with the excluded AST, change only its spelling, swap the rejected and retained sources, omit a fact and change an independent support in replay. Require the verifier to distinguish each consequence, including retention when another ground survives. |
+| Bespoke lowering. Existing examples demonstrate tight operation patterns, including least-sufficient count and lower median scaffolds, and narrow receiver transition pieces. [Authoring](../uroboros/harness/authoring.py) · [Writer projection](../uroboros/harness/writer_intent.py) · [Relational evaluator](../uroboros/semantics/relational_eval.py) | Lower typed roles and their scoped compositions into checks, decidable structure and remaining Python cells through the common state. Re-express the existing cases through reusable definitions where supported. Check the same roles on new names and lawful compositions that change a sign, operand, event, effect or selection rule. A bound or unsupported form has its own disposition. Keep the established Python construction surface and check that its previously supported workloads still work. |
+
+#### Order of implementation and acceptance
+
+1. **Inventory the decision interfaces.** For each producer, field, standing
+   and consumer on module, receiver and project paths, record the deciding
+   basis, actual action and emitted projections. Include entry dispatch,
+   planning, selection, construction, repair, restore, reporting, certification
+   and placement. Trace serialized fields through the decoder, including
+   reflection or default reads. Require a production consumer or a named reason
+   and destination. Check that each consumer distinguishes the standing codes
+   it can receive, or record the scoped grounds for a common action. Pin
+   remedy-changing pairs and omissions with fixtures for cold and restored
+   invocations. Freeze the shared decision interfaces in their owning modules.
+2. **Join obligation and experiment planning.** Use the shared typed relation
+   and evidence dependencies in direct and default module builds, ordinary and
+   authored receivers, and assembled projects. An authored attachment is
+   an intake mode. Ordinary fresh prose framing, first design and each design
+   revision produce semantic hypotheses with explicit source authority, typed
+   roles, authorized variation sites, applicable checks, open questions and
+   consequences learned from the exact source. Use them in choosing and
+   constraining the first construction and each revision. Compare fresh prose
+   briefs differing in one source commitment without supplying an attachment.
+   Require the derived relation to change the justified question or eligible
+   construction and the actual downstream request, with separate controls for
+   unsupported language and for a proof reached before any rival is proposed.
+   Carry applicable checks, separators, unavailable boundaries, independent
+   supports and conflicts through the actual controller. Exercise the first three gaps in
+   the table before expanding operator coverage. Check source, observer and
+   history changes separately from authority withdrawal. An all-agreeing or
+   exhausted rival family and a passing applicable obligation have distinct
+   receipts.
+3. **Join construction and communication.** Derive both from the selected
+   action on every writer form and all successive retries. Verify exact issued
+   payloads and schema, any admitted siblings, the opening scope and the
+   compiler's matching refusal. Make archive reconstruction enforce the
+   relationship for every current form. Preserve historical verifiers for
+   their recorded versions and verify the next observation on the actual
+   assembled source.
+4. **Finish the project and delivery path.** Propagate only supported owner,
+   interface, dependency and integration findings to the child and later
+   project translator. Recheck cross-owner bindings on the assembled public
+   boundary. Restore without new inference against the saved basis, and route
+   observer retry to the exact sealed source it can measure. On an explicit
+   revision, re-adjudicate prior observations on the active parent and protect
+   surviving grounds. Verify withheld placement on applicable unresolved
+   authority or failed checks, and a successful admission receipt for a
+   checked target. Test an unchanged restore, changed provenance, a withdrawn
+   premise, an independent surviving premise, a tampered request and an
+   unmeasured assembled observation.
+5. **Measure specificity and preserve capability.** Compare runs that change
+   one commitment with same-basis controls, and genuine scope/observer changes
+   with controls that leave the evidence applicable. Keep declared alternative
+   universe, exact or bounded teaching complexity, separation, behavioral
+   preservation, mutation standing, construction cost and elapsed resources
+   in their own units. Check actual requests before successor replies are visible.
+   Separately demonstrate fresh local construction, repair and independent
+   acceptance on varied supported workloads, including native broad Python,
+   scoped suites, exact expression sites, multi-method edits and project
+   composition. Match each claimed preserved or restored capability to its
+   historical evidence and current observation. Use the
+   [blinded receiver decisions](BUILD_HISTORY.md#blinded-full-corpus-decisions)
+   for scoped body and import permissions, the
+   [receiver construction record](BUILD_HISTORY.md#typed-receiver-construction-and-evidence-2026-11-29)
+   for construction controls and their limitations, the
+   [selected restore subpatch](../experiments/stateful-build-20261127/results/checked-transition-replay.json)
+   for mixed-edit selection, and the
+   [stamp-rate record](../experiments/project-20261118/results/stamp-rate-prose-delivery.json)
+   for composition and restore. Check varied problem families and all
+   affected remedies. Record measured coverage and remaining limits in
+   build history.
+
+Read Detective's [Communicating Determinism](../../Detective/docs/theory/COMMUNICATING_DETERMINISM.md)
+§§3–7, 9 and 11 for the encoding requirement, return path, audience-specific
+rendering, advisory evidence and the checks missing from the reference graph.
+Verify the typed projection mechanically against actual calls and inspect the
+human and model wording for the decision it can convey. A valid bundle proves
+its recorded consistency within its verification scope. It leaves behavioral
+breadth, independent acceptance and the reader's interpretation to their own
+evidence. [Engineering contract](PROFESSIONAL_CODING.md)
 
 ### Evidence propagation across the build
 
@@ -803,5 +953,5 @@ behavior. [Engineering contract](PROFESSIONAL_CODING.md) · [Working evidence](B
 - [Project thesis](THESIS.md), [architecture and completion plan](ARCHITECTURE.md), [semantic platform](SEMANTICS.md) and [operator workflow](CODING.md).
 - [Specification Complexity](../../../resume/Specification_Complexity_Paper/specification_complexity_paper.md).
 - [Understanding as Constrained Resolution](<../../../Projects/rohan-vinaik.github.io/papers/Core Documents/Semantic_Specification_Learning/01_PAPER_SKELETON.md>) and [Exact Specification Learning](<../../../Projects/rohan-vinaik.github.io/papers/Core Documents/Semantic_Specification_Learning/06_EXACT_SPECIFICATION_LEARNING.md>).
-- [Communicating Determinism](../../Detective/docs/theory/COMMUNICATING_DETERMINISM.md), especially sections 3, 5, 6, 8 and 9.
+- [Communicating Determinism](../../Detective/docs/theory/COMMUNICATING_DETERMINISM.md), especially sections 3–7, 9 and 11.
 - [Annotated Python practice sheet](../../../Downloads/words.pdf).
