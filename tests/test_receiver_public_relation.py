@@ -813,6 +813,12 @@ def test_authored_cli_uses_only_incompatible_kind_exclusions(tmp_path, monkeypat
     contract.main(["--model", "qwen3.5-4b", "build", str(brief), "--out", str(run)])
     question = json.loads((run / "semantic_question_01.json").read_text())
     result = json.loads((run / "build.json").read_text())
+    enrolled = question["enrolled_probe"]
+    assert enrolled["id"] == question["plan"]["selected"]["id"]
+    assert enrolled["point_expectations"][:3] == [{"return": None}] * 3
+    assert all(grounds[0]["kind"] == "existing_public_history" for grounds in enrolled["point_supports"][:3])
+    [enforced] = question["coverage"]["checks"]
+    assert [step["expect"] for step in enforced["history"]["steps"][:3]] == [{"return": None}] * 3
     comparison, = question["plan"]["comparisons"]
     assert comparison["target"] == [outcomes["outer"]]
     same, = [key for key, values in comparison["rivals"].items() if values == [outcomes["inner"]]]
@@ -832,6 +838,7 @@ def test_authored_cli_uses_only_incompatible_kind_exclusions(tmp_path, monkeypat
     rendered, _ = json.JSONDecoder().raw_decode(request["messages"][-1]["content"].split(marker, 1)[1])
     warrant = rendered["construction_requirement"]
     assert warrant == question["checked"]["construction_requirement"]
+    assert rendered["enrolled_checks"] == question["checked"]["enrolled_checks"]
     assert warrant["rule_out"] == [different]
     assert warrant["return_kind"] == "list" and warrant["observation"] == {"unsupported_type": "list"}
     assert warrant["witnesses"][direct["probe"]]["return_kind"] == "list"

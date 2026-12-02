@@ -28,7 +28,9 @@ uv run uroboros --model qwen3.5-4b build brief.txt --path module.py --out OTHER_
 
 The ordinary `build`, `project`, `line` and `play` commands also create a sibling `RUN.invocations/`. Each invocation has its own timestamped receipt, options, public input snapshots and process outcome. A subsequent resume has its own record. For a portable, verified stress-test example with family assignment and a view of what was knowable at each decision, use the [collection workflow](LEARNING_LAYER.md#operator-protocol-for-corpus-collection).
 
-Use a fresh output directory. Read `build.json` for the original brief, readings, independent calls, confirmation decisions, final contract, line outcome and residuals. The framing receipt names each proposal and reviewer. A structural objection with excerpts from the brief and proposal can trigger one fresh revision and review. An open intent question comes back to the operator. For one ordinary function on the prose path, a reader refusal can trigger a source-linked restatement through the same reader. It still needs independent confirmation against the original request. The authored-form path covers meaning beyond the current reader's register. [Operating decisions](OPERATING_DECISIONS.md)
+Use a fresh output directory. Read `build.json` for the original brief, readings, independent calls, confirmation decisions, final contract, line outcome and residuals. The framing receipt names each proposal and reviewer. An exact source declaration can supply an empty structural proposal or ground a correction to a conflicting proposal. A structural objection with excerpts from the brief and proposal can trigger one fresh revision and review. An open intent question comes back to the operator.
+
+For a single ordinary function, a reader refusal can trigger a source-linked restatement. Its clauses must cover the behavioral source in order. A stated alternative requires both branches in the source-linked typed return. The independent reviewer compares the restatement, domain and clause mapping with the original. Read `reading-revision.json` for any uncovered clause and the independent premises that were retained. The authored-form path covers meaning beyond the current reader's register. [Operating decisions](OPERATING_DECISIONS.md)
 
 For a two- or three-module command with one string argument, put the original prose in a text file and start the project controller directly. An explicit declaration such as `Expose quote(text: str) -> int from the importable module pricing.` fixes the public interface. Describe the required behavior and command-line outputs in the same brief.
 
@@ -45,15 +47,17 @@ An operator can attach an organization contract with `--organization layout.json
 
 The attachment describes relations, the authority that warrants them, executable probes and an operator policy. It is bound against the confirmed public declaration. Use the [semantic wire](SEMANTIC_OPERATORS.md#shared-wire-and-interfaces) to author it and retain the original brief alongside it.
 
-For a single module, put the frame under the top-level `semantic` key of a framed JSON brief and choose the direct line:
+For a single module, put the frame under the top-level `semantic` key of a framed JSON brief:
 
 ```sh
-uv run uroboros --model qwen3.5-4b build framed.json --design-budget 0 --out MODULE_RUN
+uv run uroboros --model qwen3.5-4b build framed.json --out MODULE_RUN
 ```
 
-Read `MODULE_RUN/semantic.json` for the plan, allowed returns, supporting bindings and generated checks. The line runs its original checks and the derived typed return checks. Read `MODULE_RUN/line/line.json` for the checked rounds. The attachment belongs to the direct line. A nonzero design budget on this route returns a named refusal, including
-the installed default of two. The overhaul requires the applicable
-obligations to survive the default route and its revisions.
+Read `MODULE_RUN/semantic.json` for the plan, allowed returns, supporting bindings and generated checks.
+The line runs its original checks and the derived typed return checks. The default
+controller records each attempt under `MODULE_RUN/project`. With `--design-budget 0`,
+read `MODULE_RUN/line/line.json`. Each round's `semantic-checks.json` links observed
+results to the exact candidate and projected assertions.
 
 If a probe remains unresolved, read its named finding alongside any independent
 checked rounds. The contract snapshot carries `public_authority_pending`, which
@@ -104,6 +108,17 @@ For a raw prose build, `--operation-frames` lets the local framing call propose 
 ```sh
 uv run uroboros --model qwen3.5-4b build experiments/assisted-print-shop/framed-operation.json --out NEW_RUN --design-budget 0 --source-expressions
 ```
+
+For a live supplied class, the actual request is
+`attempt_NN/request.json`. Its companion `decision.json` names the internal
+construction schema, selected scope and witness. Keep it next to
+`reply.txt`, the baseline and any measured candidate. A scope refusal can
+warrant a separate `scope_projection.py` under `receiver_scope_projection/1`.
+The receipt keeps the rejected reply's construction standing and projected
+candidate's source identity. If projection cannot be admitted and a retry
+remains, an eligible request can keep the same methods and ask for scoped
+body strings. Compare observations on the retained and candidate sources.
+[Worked evidence packet](../experiments/contract-variation-20261130/reports/20261202-ordinary-loop/README.md)
 
 ## Investigate and repair
 
@@ -412,9 +427,9 @@ contradiction can guide a scoped edit while further source coverage stays
 open. On an ordinary checked delivery, report the `selected` file and the
 remaining scope in `receiver_unmeasured`.
 `public_completion` records a later complete program when review can settle
-it. An explicit authored receiver frame with singleton outcomes and no usable
-rival uses those outcomes as required checks. A legally constructed receiver
-can expose an authored result on its first method call. That result joins the
+it. An authored receiver frame enrolls each grounded target check alongside
+the questions that distinguish rivals. A legally constructed receiver can
+expose an authored result on its first method call. That result joins the
 given histories on the same constructor and observation basis.
 
 The ordinary route can compile a complete finite-domain receiver or settle
@@ -434,23 +449,28 @@ and any unavailable dependency. [Public projection wire](SEMANTIC_OPERATORS.md#o
 
 On the ordinary receiver route, read `RUN/receiver_coverage.json` for the public
 commitments the bounded reader recognized and the histories that cover them.
-For a supported missing ordered branch, `call_planning` contains compiler-owned
-call sheets with addressed action, projection, and same-call contrast points.
-`awaiting_values` is not a behavioral assertion. The proposer can select a
-sheet and cite returns at its unlocked points, or abstain; it cannot edit
-calls or overwrite a checked return. Read `RUN/receiver_semantic_authoring.json`
-for the selection, per-point origins, compiled frame and independent review.
-A type-correct trial still needs review of its domain and all asserted outcomes.
-If the planner records `plan_unavailable`, the receipt keeps the exact reason.
-For a case that already qualifies for source-linked review, the named fallback
-`independently_reviewed_source_linked_witness` uses the closed
-`receiver.coverage.witness/1` form to propose a finite history, not a compiler
-call sheet. It still needs source citations, a separating contrast, and fresh
-independent confirmation on the same basis. A missing outcome, non-separating
-result, or review refusal leaves the branch open even if supplied tests pass.
-The legacy literal-case recipe is unchanged. A finite witness says nothing
-about unexplored inputs; without an enumerated domain, coverage is of the known
-cases only. Preserve the original brief and declarations when continuing.
+`call_planning` records candidate call sheets and their bounds. The current
+build can also ask for a finite witness on a missing source clause using
+`receiver.coverage.witness/2`. The writer's checks may include either the
+action return, a supported later public read, or both. A separating contrast
+is optional. The source reviewer checks each asserted outcome, its cited
+lines and the full public prefix on which it applies. The authoring receipt
+names a directly specified literal or an independently reviewed finite
+assertion for each channel. Read `RUN/receiver_semantic_authoring.json` for
+the exact proposal and review and `RUN/receiver_coverage_checked.json` for the
+checked channels. A missing continuation or review refusal leaves its source
+scope open. Preserve the original brief and declarations when continuing.
+For source role programs, the ordinary proposer and its bounded reread use
+the same exact operand sorts as the compiler. Each candidate state sort
+retains its legal scalar or keyed operations. The proposal can refer to an
+argument only where its type supports that effect or return.
+When an independent reviewer cites a source discrepancy, the bounded reread
+receives the exact rejected hypothesis and the finding. A reviewer-proposed
+trace can compare outcomes on the rejected hypothesis. It supplies no new
+expected behavior. The trace uses typed public calls on the program's nullary
+constructor. The revised program needs fresh independent confirmation.
+If the reread cannot settle the issue, the history proposer receives the
+outstanding source finding with its attribution.
 
 For requirements that refer to a value from a prior event, supply confirmed bindings with
 `--state-bindings FILE` or embed the object as `interface.state_bindings` in a framed JSON brief.
@@ -466,12 +486,16 @@ A framed receiver brief may instead include `interface.semantic` with `contract`
 [shared evaluator wire](SEMANTIC_OPERATORS.md#shared-wire-and-interfaces).
 The finite frame can name a parameterized rule and declare alternatives at the rule's
 definition. Each probe specifies both its role bindings and public execution context.
-The controller can measure a separating history on the starter and scope its first
-writer request from the checked result. The current CLI seats the relational
-frame and state bindings through distinct wire forms. The overhaul requires
-their applicable event-relative commitments and observation bases to reach
-the same decision. Their exact premises and observer results remain available
-in the run directory.
+The controller seats its required outcomes separately from rival selection.
+`RUN/receiver_semantic_opening.json` records the bound calls, signed outcomes
+and their authorization. A lone separating singleton uses the existing
+question path with its target evidence in `RUN/receiver_public_target_question.json`.
+The question keeps its planner identity and executes the composed judgments
+on that same receiver. Its receipt identifies the enforced prefix and the
+checked evidence used by the writer.
+For an enrolled set, `RUN/receiver_public_targets_checked.json` records observed
+prefixes, contradictions and unavailable measurements. The writer receives
+the same allowed outcomes and the checked discrepancy.
 
 For a supplied interface and a prose brief, add `--derive-receiver-semantics`
 to request this finite relational frame. The draft cites the supplied requirements

@@ -35,13 +35,14 @@ from . import (
     project_integration,
     project_organization,
     project_partition,
+    project_public,
     project_translation,
     semantic_continuation,
 )
 
 FORMAT = "uroboros.module-project/1"
 SEMANTIC_UNAVAILABLE = "project:semantic_observation_unavailable"
-REVISION = {"project:duplicate_binding", "project:semantic_residual", "project:authoring_residual",
+REVISION = {project_public.CONTRADICTED, "project:duplicate_binding", "project:semantic_residual", "project:authoring_residual",
             "project:repeated_translation", "project:interrupted", "project:integration_cli_failed",
             "project:integration_intent_failed", "project:public_case_failed", "build:project_translation_review:dissent",
             "build:build_confirm:dissent", "project:parent_interface_changed",
@@ -88,6 +89,14 @@ def _summary(report, *, partition_history=False, directory=None):
         basis = project_translation.behavior_basis(translation, recorded_calls=recorded)
         if basis is not None:
             summary["behavior_basis"] = basis
+    semantic = report.get("semantic", {})
+    if report["code"] == project_public.CONTRADICTED:
+        if "measurements" in semantic:
+            summary["public_observation"] = {
+                key: semantic[key] for key in ("source", "files", "seat", "observer", "measurements")
+            }
+        elif report.get("unit", {}).get("decisions"):
+            summary["public_child_observation"] = report["unit"]["decisions"][-1]["evidence"]
     return summary
 
 
@@ -213,28 +222,22 @@ def _scoped_transition(project_transition, decision):
     }
 
 
-def _semantic_receipt(frame, unit, cli, delivery, files):
-    """Use only the confirmed command export as authority for a public probe."""
-    import ast
-
-    from . import premises, semantic_public
-
-    name = cli["function"]
-    node = next(node for _, kind, node, _ in contract.elements(unit)
-                if kind == "function" and node["function"] == name)
-    signature = project._effective_signature(node)
-    args = premises.parameters(node)
-    _, returns = contract.ast_from_json(signature.get("returns"), "expr", "?")
-    declaration = f"{name}({ast.unparse(args)})"
-    if returns is not None:
-        declaration += f" -> {ast.unparse(returns)}"
-    prepared = semantic_public.prepare(frame, {name: declaration}, mode="project")
+def _semantic_receipt(frame, unit, cli, delivery, files, *, legacy=False):
+    """Observe the exact assembly under its confirmed public declaration."""
+    prepared = project_public.prepare(frame, unit, cli)
     if prepared["code"] != "semantic_public:ready":
         return prepared
     observed = project_integration.check_semantic(cli, delivery, files=files,
                                                   seat=prepared["seated"]["basis"], plans=prepared["checks"])
-    if observed["code"] == "project:semantic_checked" and prepared["pending"] is not None:
-        observed.update(code=prepared["pending"], residuals=prepared["residuals"])
+    if legacy:
+        if observed["code"] == "project:semantic_checked" and prepared["pending"] is not None:
+            observed.update(code=prepared["pending"], residuals=prepared["residuals"])
+        return {**observed, "preparation": prepared}
+    if prepared["pending"] is not None:
+        observed["pending"] = prepared["pending"]
+        observed["residuals"].extend(row for row in prepared["residuals"] if row["code"] == prepared["pending"])
+        if observed["code"] == "project:semantic_checked":
+            observed["code"] = prepared["pending"]
     return {**observed, "preparation": prepared}
 
 
@@ -251,10 +254,13 @@ def _attempt(brief, folder, model, history, options, memory, parent, question_bu
         parent["unit"], parent["cli"]["function"], project._load(memory), history, root=folder.parent,
     ) if parent and memory else None
     transition = _scoped_transition(transition, history[-1].get("semantic_epoch") if history else None)
+    if project_public.revision(previous) is not None:
+        transition = None
     translation = project_translation.translate(brief, folder, model, previous, chat, taste=guidance,
                                                 design_inquiry_budget=min(2, options["inquiry_budget"]),
                                                 reconsider_objection=options["inquiry_budget"] > 0,
                                                 **({"organization": organization} if organization is not None else {}),
+                                                **({"semantic_frame": semantic_frame} if semantic_frame is not None else {}),
                                                 **({"learning_feedback": feedback} if feedback else {}),
                                                 **({"checked_transition": transition} if transition else {}))
     code = translation["code"]
@@ -263,6 +269,7 @@ def _attempt(brief, folder, model, history, options, memory, parent, question_bu
     if code != "project:ready":
         return report
     retired = ()
+    comparison = None
     if parent:
         cli = translation["cli"]
         candidate = project._load(folder / "contract.json")
@@ -299,18 +306,38 @@ def _attempt(brief, folder, model, history, options, memory, parent, question_bu
                     memory = _retain_comparison(folder, report, transferred)
         else:
             memory = _retain_comparison(folder, report, ledger) or memory
-    child = project.run(folder / "contract.json", folder / "unit", model, design_budget=0,
+    source = folder / "contract.json"
+    semantic_preparation = None
+    if semantic_frame is not None:
+        augmented, semantic_preparation = project_public.construction(
+            semantic_frame, project._load(source), translation["cli"],
+        )
+        report["semantic_construction"] = semantic_preparation
+        project._save(folder / "semantic-construction.json", semantic_preparation)
+        if augmented is None:
+            project._save(folder / "semantic.json", semantic_preparation)
+            return {**report, "semantic": semantic_preparation, "code": semantic_preparation["code"],
+                    "residuals": semantic_preparation["residuals"], "revisable": False}
+        source = folder / "construction-contract.json"
+        project._save(source, augmented)
+
+    child = project.run(source, folder / "unit", model, design_budget=0,
                         learning_memory_file=memory, chat=chat, runner=runner, **options)
     report["unit"] = {"code": child.get("code"), "outcome": child["outcome"], "decisions": child.get("decisions", [])}
+    if child["outcome"] == "refused" and not (folder / "unit" / "project.json").exists():
+        finding = {"code": child["code"], "standing": "child_checkpoint_unavailable", "detail": child.get("detail")}
+        return {**report, "code": child["code"], "residuals": [finding], "child_launch": finding, "revisable": False}
     if "learning_memory" in child:
         report["memory"] = "unit/" + child["learning_memory"]
-    if child["outcome"] != "done":
+    chosen = _selected_child(folder, child, source)
+    if chosen is None:
         decisions = child.get("decisions", [])
-        report.update(code=child["code"], residuals=decisions or child.get("residuals", []),
-                      revisable=child["code"] == "design:budget" and bool(decisions) and decisions[-1]["action"] == "propose")
+        code = child["code"]
+        report.update(code=code, residuals=decisions or child.get("residuals", []),
+                      revisable=(code == "design:budget" and bool(decisions) and decisions[-1]["action"] == "propose")
+                      or (code == project_public.CONTRADICTED and semantic_preparation is not None
+                          and not semantic_preparation["pending"]))
         return report
-    line = child["line"]
-    chosen = project._owned_path(folder / "unit", line.get("selected", line["played"]), directory=True)
     unit = project._load(chosen / "contract.json")
     materialized = module_layout.materialize(unit, (chosen / unit["path"]).read_text(), translation["layout"],
                                             translation["cli"], folder / "delivery")
@@ -328,29 +355,35 @@ def _attempt(brief, folder, model, history, options, memory, parent, question_bu
         if residual is not None:
             report.update(code=residual["code"], residuals=[residual], revisable=True)
             return report
+    if semantic_preparation is not None:
+        unit = project_public.integration_unit(unit, semantic_preparation)
     integrated = project_integration.check(unit, translation["layout"], translation["cli"], folder / "delivery",
                                            parent=parent["unit"] if parent else None,
                                            **({"parent_retired": retired} if retired else {}))
     project._save(folder / "integration.json", integrated)
     report["integration"] = integrated
-    if integrated["outcome"] != "checked":
-        if (parent and not retired and "source_dispute" not in report
-                and integrated["code"] in {"project:parent_intent_failed", "project:parent_public_case_failed"}
-                and not project_authority.person_confirmed(parent["unit"], translation["cli"]["function"])):
-            return {**report, "code": project_authority.OPEN, "revisable": False,
-                    "residuals": [{"code": project_authority.OPEN, "detail": {"standing": "parent_integration_only",
-                                    "comparison": report["design_learning"]["code"], "integration": integrated}}]}
-        report.update(code=integrated["code"], residuals=[integrated], revisable=integrated["code"] in REVISION)
-        return report
+    semantic = None
     if semantic_frame is not None:
         semantic = _semantic_receipt(semantic_frame, unit, translation["cli"], folder / "delivery",
                                      materialized["files"])
         project._save(folder / "semantic.json", semantic)
         report["semantic"] = semantic
-        if semantic["code"] != "project:semantic_checked":
-            # A public observation does not locate a fault in a particular helper.
-            report.update(code=semantic["code"], residuals=semantic["residuals"], revisable=False)
-            return report
+    if integrated["outcome"] != "checked":
+        if (parent and comparison is not None and not retired and "source_dispute" not in report
+                and integrated["code"] in {"project:parent_intent_failed", "project:parent_public_case_failed"}
+                and not project_authority.person_confirmed(parent["unit"], translation["cli"]["function"])):
+            return {**report, "code": project_authority.OPEN, "revisable": False,
+                    "residuals": [{"code": project_authority.OPEN, "detail": {"standing": "parent_integration_only",
+                                    "comparison": comparison["code"], "integration": integrated}}]}
+        report.update(code=integrated["code"], residuals=[integrated], revisable=integrated["code"] in REVISION)
+        return report
+    if semantic is not None and semantic["code"] != "project:semantic_checked":
+        # A public observation does not locate a fault in a particular helper.
+        report.update(code=semantic["code"], residuals=semantic["residuals"],
+                      revisable=semantic["code"] == project_public.CONTRADICTED and "pending" not in semantic)
+        return report
+    if child["outcome"] != "done":
+        raise ValueError("project:selection_unchecked")
     return {**report, "outcome": "done", "code": "project:checked", "revisable": False,
             "selected_unit": chosen.relative_to(folder).as_posix(), "delivery": "delivery"}
 
@@ -362,15 +395,115 @@ def _seal(root, state, folder, report):
     project._save(root / "project.json", state)
 
 
-def _check_child(folder, report, basis, memory):
+def _selected_child(folder, child, source):
+    """Select an admitted child or an ordinary completed play for diagnostics."""
+    result = child.get("line", {})
+    if child["outcome"] == "done":
+        return project._owned_path(folder / "unit", result.get("selected", result["played"]), directory=True)
+    if result.get("outcome") != "unresolved" or contract.PUBLIC_AUTHORITY_PENDING not in result:
+        return None
+    played = project._owned_path(folder / "unit", result["played"], directory=True)
+    run = project._load(project._local(played, "play.json"))
+    if run.get("done") is not True or "admission" in result or "selected" in result:
+        return None
+    authored = project._load(source)
+    selected = project._load(project._local(played, "contract.json"))
+    project._delivery_authority(authored, selected)
+    if not project._same(authored[contract.PUBLIC_AUTHORITY_PENDING], result[contract.PUBLIC_AUTHORITY_PENDING]):
+        raise ValueError("project:child_authority_changed")
+    return played
+
+
+def _check_translation(folder, report, semantic_frame):
     translation = report["translation"]
     final = project._load(project._local(folder, "finalized.json"))
     source = project._local(folder, "contract.json")
-    if (final.get("outcome") != "written" or not project._same(final.get("contract"), project._load(source))
-            or not project._same(translation.get("calls"), project._load(project._local(folder, "calls.json")))):
+    calls = project._load(project._local(folder, "calls.json"))
+    unit = project._load(source)
+    if (final.get("outcome") != "written" or not project._same(final.get("contract"), unit)
+            or not project._same(translation.get("calls"), calls)):
         raise ValueError("project:translation_evidence_changed")
+    if semantic_frame is None:
+        return source
+    current, prepared = project_public.construction(semantic_frame, unit, translation["cli"])
+    if (not project._same(prepared, report.get("semantic_construction"))
+            or not project._same(prepared, project._load(project._local(folder, "semantic-construction.json")))):
+        raise ValueError("project:semantic_construction_changed")
+    if current is None:
+        return None
+    path = project._local(folder, "construction-contract.json")
+    if not project._same(current, project._load(path)):
+        raise ValueError("project:semantic_construction_changed")
+    return path
+
+
+def _check_public_wire(folder, report, frame, history):
+    translation = report.get("translation", {})
+    if translation.get("stage") in (None, "interface"):
+        return
+    calls = translation["calls"]
+    brief = project._local(folder.parent, "brief.txt").read_text()
+    reading = read_interface(brief)
+    entering = project_public.projection(frame, project_public.declared(frame, reading))
+    confirmed = translation.get("review_public_authority")
+    if not project._same(entering, translation.get("public_authority")):
+        raise ValueError("project:semantic_authority_changed")
+    if confirmed is not None:
+        if "semantic_construction" in report:
+            prepared = report["semantic_construction"]
+        else:
+            public = translation["spec"]["functions"][0]
+            parameter, = public["inputs"]
+            prepared = project_public.proposed(frame, {"name": public["name"], "parameter": parameter,
+                                                       "return_type": translation["cli"]["return_type"]})
+        if not project._same(project_public.projection(frame, prepared), confirmed):
+            raise ValueError("project:semantic_authority_changed")
+    if calls and not project._same(calls, project._load(project._local(folder, "calls.json"))):
+        raise ValueError("project:semantic_request_changed")
+    previous = [_summary(old, directory=folder.parent / f"design_{index:02d}") for index, old in enumerate(history)]
+    revision = project_public.revision(previous)
+    scoped = None
+    if any(call["operation"].startswith("project_behavior_") for call in calls):
+        source = project_translation.source_scope(brief, reading)
+        form = project_translation.proposal_form(reading, source)
+        scoped = project_translation._revision_basis(brief, previous, form)
+        if scoped is None:
+            raise ValueError("project:semantic_request_changed")
+    for call in calls:
+        wire = call.get("request", {}).get("payload", {}).get("messages")
+        if wire is None and call.get("outcome") != "admitted":
+            continue
+        prompt = json.loads(wire[0]["content"])
+        operation = call["operation"]
+        if operation == "build_confirm":
+            prompt = prompt["sheet"]
+            public = call["function"].rsplit(".", 1)[-1] == translation["cli"]["function"]
+            expected = confirmed if public else None
+        elif operation == "project_checked_design_revision":
+            expected = project_public.scoped(entering, prompt.get("target", prompt.get("targets")))
+        elif operation.startswith("project_behavior_"):
+            expected = project_public.scoped(entering, call["function"], scoped)
+        else:
+            expected = confirmed if operation == "project_translation_review" else entering
+        if (not project._same(prompt.get("public_authority"), expected)
+                or (operation == "project_translation" and not project._same(prompt.get("checked_public_revision"), revision))):
+            raise ValueError("project:semantic_request_changed")
+
+
+def _current_public_protocol(basis):
+    """The trusted implementation manifest determines the public protocol version."""
+    return "harness/project_public.py" in json.loads(basis["implementation"])
+
+
+def _check_child(folder, report, basis, memory, semantic_frame=None):
+    current = _current_public_protocol(basis)
+    source = _check_translation(folder, report, semantic_frame if current else None)
+    if source is None:
+        raise ValueError("project:semantic_construction_changed")
     options = {**basis["options"], "target": None, "learning_memory_file": str(memory) if memory else None}
     child_basis = project._basis(source.read_bytes(), basis["model"], 0, options, memory.read_bytes() if memory else None)
+    if not current:
+        child_basis["implementation"] = basis["implementation"]
     child = project._restore(project._local(folder, "unit", directory=True), child_basis)
     expected = {"code": child.get("code"), "outcome": child["outcome"], "decisions": child["decisions"]}
     outgoing = "unit/" + child["learning_memory"] if "learning_memory" in child else None
@@ -380,24 +513,53 @@ def _check_child(folder, report, basis, memory):
     return child
 
 
+def _check_child_launch(folder, report, semantic_frame):
+    source = _check_translation(folder, report, semantic_frame)
+    finding = report["child_launch"]
+    if (source is None or (folder / "unit" / "project.json").exists()
+            or report.get("unit") != {"code": report["code"], "outcome": "refused", "decisions": []}
+            or finding.get("standing") != "child_checkpoint_unavailable" or finding.get("code") != report["code"]
+            or not project._same(report.get("residuals"), [finding])
+            or report["revisable"] or "memory" in report):
+        raise ValueError("project:child_evidence_changed")
+
+
 def _check_delivery(folder, report, basis, memory, *, semantic_frame=None, observations=None, parent=None,
-                    observation_pending=False):
+                    observation_pending=False, semantic_stop=False):
     """A report's own status cannot supply missing selection or integration."""
     from . import module_layout
 
     translation = report.get("translation", {})
-    expected = (SEMANTIC_UNAVAILABLE, None) if observation_pending else ("project:checked", "delivery")
+    integration_stop = semantic_stop and report["integration"]["outcome"] != "checked"
+    if integration_stop:
+        integration = report["integration"]
+        status = report["code"]
+        if status not in (integration["code"], project_authority.OPEN):
+            raise ValueError("project:integration_unchecked")
+        expected = (status, None)
+    elif semantic_stop:
+        expected = (report["semantic"]["code"], None)
+    elif observation_pending:
+        expected = (SEMANTIC_UNAVAILABLE, None)
+    else:
+        expected = ("project:checked", "delivery")
+    if integration_stop:
+        revisable = expected[0] in REVISION
+    else:
+        revisable = semantic_stop and expected[0] == project_public.CONTRADICTED and "pending" not in report["semantic"]
     if ((report.get("code"), report.get("delivery")) != expected
-            or report.get("revisable") is not False or translation.get("code") != "project:ready"):
+            or report.get("revisable") is not revisable or translation.get("code") != "project:ready"):
         raise ValueError("project:checkpoint_invalid")
-    child = _check_child(folder, report, basis, memory)
-    if child["phase"] != "finished" or child["outcome"] != "done" or project.next_action(child["line"])["action"] != "done":
+    current = _current_public_protocol(basis)
+    child = _check_child(folder, report, basis, memory, semantic_frame)
+    source_path = folder / ("construction-contract.json" if current and semantic_frame is not None else "contract.json")
+    selected_unit = _selected_child(folder, child, source_path)
+    if selected_unit is None or (not (observation_pending or semantic_stop) and child["outcome"] != "done"):
         raise ValueError("project:selection_unchecked")
-    selected = child["line"].get("selected", child["line"]["played"])
-    selected_unit = project._owned_path(folder, selected, directory=True)
-    if not observation_pending and str(project._local(folder, report.get("selected_unit"), directory=True)) != selected:
+    if not (observation_pending or semantic_stop) and project._local(folder, report.get("selected_unit"), directory=True) != selected_unit:
         raise ValueError("project:selected_unit_changed")
-    for name, status in (("assembly", "written"), ("integration", "checked")):
+    integration_status = "refused" if integration_stop else "checked"
+    for name, status in (("assembly", "written"), ("integration", integration_status)):
         record = project._load(project._local(folder, name + ".json"))
         if record.get("outcome") != status or not project._same(report.get(name), record):
             raise ValueError("project:" + name + "_unchecked")
@@ -453,10 +615,12 @@ def _check_delivery(folder, report, basis, memory, *, semantic_frame=None, obser
     if retired:
         if parent is None:
             raise ValueError("project:source_dispute_changed")
-        verified = project_integration.check(unit, layout, cli, delivery, parent=parent["unit"], parent_retired=retired)
+        integrated_unit = (project_public.integration_unit(unit, report["semantic_construction"])
+                           if current and semantic_frame is not None else unit)
+        verified = project_integration.check(integrated_unit, layout, cli, delivery, parent=parent["unit"], parent_retired=retired)
         if observations is not None:
             observations["parent_retirement"] = verified
-        if (verified.get("outcome") != "checked"
+        if ((not integration_stop and verified.get("outcome") != "checked")
                 or not project._same(_stable_integration(verified), _stable_integration(report["integration"]))):
             raise ValueError("project:retained_parent_obligations_changed")
     receipt_path = folder / "semantic.json"
@@ -466,7 +630,7 @@ def _check_delivery(folder, report, basis, memory, *, semantic_frame=None, obser
         stored = project._load(project._local(folder, receipt_path.name))
         if not project._same(report.get("semantic"), stored):
             raise ValueError("project:semantic_evidence_changed")
-        verified = _semantic_receipt(semantic_frame, unit, translation["cli"], delivery, files)
+        verified = _semantic_receipt(semantic_frame, unit, translation["cli"], delivery, files, legacy=not current)
         if observations is not None:
             observations["semantic"] = verified
         if observation_pending:
@@ -475,9 +639,10 @@ def _check_delivery(folder, report, basis, memory, *, semantic_frame=None, obser
                     or not _same_semantic_basis(stored, verified)):
                 raise ValueError("project:semantic_evidence_changed")
             return selected_unit.relative_to(folder).as_posix(), verified
-        if verified["code"] == SEMANTIC_UNAVAILABLE:
+        if verified["code"] == SEMANTIC_UNAVAILABLE and not integration_stop:
             raise ValueError(verified["code"])
-        if verified["code"] != "project:semantic_checked" or not project._same(stored, verified):
+        expected_semantic = report["semantic"]["code"] if semantic_stop else "project:semantic_checked"
+        if verified["code"] != expected_semantic or not project._same(stored, verified):
             raise ValueError("project:semantic_evidence_changed")
     elif "semantic" in report or receipt_path.exists():
         raise ValueError("project:semantic_evidence_changed")
@@ -637,6 +802,7 @@ def _restore(root, basis, *, semantic_frame=None, observations=None, retry_seman
     sealed = state["sealed"]
     if not isinstance(sealed, list) or len(sealed) > 1 + basis["design_budget"]:
         raise ValueError("project:checkpoint_invalid")
+    current = _current_public_protocol(basis)
     reports = []
     memory = root / "memory.json" if basis["initial_learning"] is not None else None
     parent = None
@@ -656,6 +822,8 @@ def _restore(root, basis, *, semantic_frame=None, observations=None, retry_seman
                 and report.get("translation", {}).get("organization") != basis.get("organization")
                 and not _legacy_early_source(root, report)):
             raise ValueError("project:checkpoint_organization_changed")
+        if current and semantic_frame is not None:
+            _check_public_wire(attempt, report, semantic_frame, reports)
         observed = observations.setdefault(name, {}) if observations is not None else None
         prior = parent
         parent, budget = _check_comparison(attempt, report, reports, parent, memory, budget, observations=observed)
@@ -667,12 +835,22 @@ def _restore(root, basis, *, semantic_frame=None, observations=None, retry_seman
             raise ValueError("project:checkpoint_invalid")
         elif report["code"] == SEMANTIC_UNAVAILABLE:
             pending = (memory, prior, observed)
-        elif report.get("design_memory") or report.get("memory"):
+        elif current and "semantic" in report and "integration" in report:
+            _check_delivery(attempt, report, basis, memory, semantic_frame=semantic_frame,
+                            observations=observed, parent=prior, semantic_stop=True)
+        elif current and "child_launch" in report:
+            _check_child_launch(attempt, report, semantic_frame)
+        elif current and "semantic_construction" in report and "unit" not in report:
+            if (_check_translation(attempt, report, semantic_frame) is not None
+                    or not project._same(report.get("semantic"), report["semantic_construction"])
+                    or not project._same(project._load(project._local(attempt, "semantic.json")), report["semantic"])):
+                raise ValueError("project:semantic_construction_changed")
+        elif report.get("design_memory") or report.get("memory") or (current and "unit" in report):
             if report["code"] == "project:design_contradicts_parent":
                 if {"unit", "memory"} & report.keys() or "unit/project.json" in entry["files"]:
                     raise ValueError("project:child_evidence_changed")
             else:
-                _check_child(attempt, report, basis, memory)
+                _check_child(attempt, report, basis, memory, semantic_frame)
         if report.get("memory"):
             memory = project._local(attempt, report["memory"])
             learning.validate(project._load(memory))
@@ -882,7 +1060,7 @@ def _read_semantic(path):
     data = path.read_bytes()
     frame = json.loads(data.decode("utf-8"), object_pairs_hook=unique)
     if not isinstance(frame, dict):
-        raise ValueError("expected a semantic frame object")
+        raise TypeError("expected a semantic frame object")
     # Reject non-finite numbers (including overflowed exponents) and surrogates.
     json.dumps(frame, ensure_ascii=False, allow_nan=False).encode("utf-8")
     return data, frame
@@ -1240,7 +1418,7 @@ def run(source, out, model_key, *, design_budget=2, resume=False, ceiling=2, inq
                 if pinned.exists() or pinned.is_symlink():
                     try:
                         saved_data, saved_frame = _read_semantic(project._local(root, pinned.name))
-                    except (OSError, ValueError, RecursionError) as exc:
+                    except (OSError, TypeError, ValueError, RecursionError) as exc:
                         raise ValueError("project:checkpoint_semantic_invalid") from exc
                     if semantic_data is not None and semantic_data != saved_data:
                         raise ValueError("project:checkpoint_basis_changed")

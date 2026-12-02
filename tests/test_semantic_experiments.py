@@ -7,7 +7,13 @@ from pathlib import Path
 
 import pytest
 
-from uroboros.harness import contract, detective, interface_observer, model
+from uroboros.harness import (
+    contract,
+    detective,
+    interface_observer,
+    model,
+    receiver_ast,
+)
 from uroboros.semantics import relational_contract, semantic_operators
 
 FIXTURE = Path(__file__).parent / "fixtures" / "semantic_evaluator.json"
@@ -222,7 +228,7 @@ def _view_frame():
     }
 
 
-def _assert_needs_repair(code, result, out, requests, scope):
+def _assert_needs_repair(code, result, out, requests, scope, *, native=False):
     assert code == 1 and result["outcome"] == "refused", result
     [attempt] = result["attempts"]
     assert attempt["code"] == "interface:transport_unavailable"
@@ -230,12 +236,44 @@ def _assert_needs_repair(code, result, out, requests, scope):
     assert attempt["construction"]["scope"] == scope
     assert attempt["counters"]["completed_replies"] == 0
     [request] = requests
-    assert request["format"]["additionalProperties"] is False
-    assert request["format"]["properties"] == dict.fromkeys(scope, {"type": "string", "minLength": 1})
+    if native:
+        _assert_checked_opening_scope(result, out, attempt, request, scope)
+    else:
+        assert request["format"]["additionalProperties"] is False
+        assert request["format"]["properties"] == {name: {"type": "string", "minLength": 1} for name in scope}
     attempt_path = out / "attempt_01"
     assert _read(attempt_path / "request.json") == request
     assert not (attempt_path / "reply.txt").exists()
     assert not (attempt_path / "candidate").exists()
+
+
+def _assert_checked_opening_scope(result, out, attempt, request, scope):
+    wire, route = attempt["wire_construction"], attempt["construction"]
+    warrant = route["warrant"]
+    assert warrant["type"] == "checked_opening_relation" and warrant["scope"] == scope
+    assert warrant["behavior_basis"] == wire["behavior_basis"] and warrant["source_sha256"] == attempt["baseline"]
+    entering = out / wire["rendering"]["entering_source"]
+    observed = _read(entering / "observations.json")
+    witnessed = next(row for row in observed["rows"] if row["id"] == warrant["row"])
+    assert warrant["observation"] == witnessed and witnessed["status"] == "contradicted"
+    assert warrant["link"]["expected"] == witnessed["step"]["expect"] == {"return": False}
+    assert warrant["link"]["support"] and warrant["protected"]
+    assert set(warrant["protected"]) <= {row["id"] for row in observed["rows"] if row["status"] == "passed"}
+    assert "format" not in request and "response_format" not in request
+    assert "Define only these methods: " + ", ".join(scope) + "." in request["messages"][0]["content"]
+    assert json.dumps(warrant, ensure_ascii=False) in request["messages"][-1]["content"]
+    spec = result["original"]
+    source = (entering / spec["path"]).read_text()
+    basis = wire["behavior_basis"]
+    plan = receiver_ast.plan(spec["interface"], source, {**route, "behavior_basis": basis}, basis,
+                             version=receiver_ast.CURRENT_VERSION, exclusions=wire.get("exclusions", []))
+    assert plan["schema"]["methods"] == scope and plan["schema"]["helpers"] is False
+    assert receiver_ast.schema_sha256(plan["schema"]) == wire["schema_sha256"]
+    fill = f"{wire['headers'][scope[-1]]}\n    return False"
+    compiled = receiver_ast.decode(spec["interface"], source, fill, plan, basis=basis)
+    assert compiled["outcome"] == "written" and compiled["methods"] == [scope[-1]]
+    refused = receiver_ast.decode(spec["interface"], source, fill + "\ndef extra(self): pass", plan, basis=basis)
+    assert refused["code"] == "construction:scope" and refused["method"] == "extra"
 
 
 def test_synthesized_sweep_checks_the_fills_when_the_final_quote_matches(tmp_path, monkeypatch):
@@ -280,22 +318,25 @@ def test_synthesized_lifetime_histories_change_the_next_real_request(
         tmp_path, "lifetime", LIFETIME_PROSE, LIFETIME_SOURCE, frame
     )
     _assert_needs_repair(
-        code, result, out, requests, ["put", "save", "restore", "visible_at"]
+        code, result, out, requests, ["put", "save", "restore", "visible_at"], native=True,
     )
     assert (out / "baseline" / "receiver.py").read_bytes() == Path(
         control["selected"]
     ).read_bytes()
 
     expected = {2: True, 7: False}
-    questioned = {}
-    for receipt in sorted(out.glob("semantic_question_*.json")):
-        row = _read(receipt)
-        assert row["question"]["action"] == "observe", row
-        selected = row["plan"]["selected"]
-        capture = selected["bind"]["capture_time"]
-        assert capture not in questioned
-        assert selected["expected"] is expected[capture]
-        steps = selected["execution"]["history"]["steps"]
+    opening = _read(out / "receiver_semantic_opening.json")
+    assert opening["policy"] == "receiver_public_targets/1" and not opening["unresolved"]
+    assert not list(out.glob("semantic_question_*.json"))
+    [attempt] = result["attempts"]
+    rows = _read(out / attempt["wire_construction"]["rendering"]["entering_source"] / "observations.json")["rows"]
+    observed = {row["id"]: row for row in rows}
+    enrolled = {}
+    for check in opening["checks"]:
+        probe = check["probe"]
+        capture = probe["bind"]["capture_time"]
+        assert capture not in enrolled and probe["expected"] is expected[capture]
+        steps = probe["execution"]["history"]["steps"]
         assert [step["method"] for step in steps] == [
             "put",
             "save",
@@ -303,16 +344,15 @@ def test_synthesized_lifetime_histories_change_the_next_real_request(
             "visible_at",
         ]
         assert [step["args"] for step in steps] == [[10], [capture], [20], [25]]
-        questioned[capture] = row
-    assert set(questioned) == set(expected)
-    assert questioned[7]["checked"]["action"] == "repair"
-    [witness] = [
-        row
-        for row in _read(out / "semantic_observations_02" / "observations.json")["rows"]
-        if row["status"] == "contradicted"
-    ]
-    assert witness["step"]["expect"] == {"return": False}
-    assert witness["observed"] == {"return": True}
+        terminal = f"history:{check['history']}:3"
+        row = observed[terminal]
+        assert row["step"]["expect"] == {"return": expected[capture]}
+        assert row["observed"] == {"return": True}
+        assert row["status"] == ("passed" if capture == 2 else "contradicted")
+        enrolled[capture] = terminal
+    assert set(enrolled) == set(expected)
+    warrant = attempt["construction"]["warrant"]
+    assert enrolled[2] in warrant["protected"] and enrolled[7] == warrant["row"]
 
 
 def test_normative_lifetime_clauses_remain_open_when_the_reader_abstains(tmp_path, monkeypatch):

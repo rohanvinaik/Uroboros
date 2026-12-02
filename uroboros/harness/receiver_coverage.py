@@ -113,6 +113,18 @@ def pending(coverage):
                         })]
 
 
+def missing_reviewed_channels(review, cases):
+    """Keep the unbound channels of a partially reviewed case on their source authority."""
+    by_case = {item["obligation"]: item["witnesses"] for item in cases}
+    pending = []
+    for case in review["obligations"]:
+        represented = {channel for witness in by_case[case["id"]] for channel in witness["channels"]}
+        missing = [channel for channel in case["channels"] if channel not in represented]
+        if missing:
+            pending.append({**case, "channels": missing})
+    return pending
+
+
 def _source_rows(prose, signatures):
     offset, method = 0, None
     for number, raw in enumerate(prose.splitlines(keepends=True), 1):

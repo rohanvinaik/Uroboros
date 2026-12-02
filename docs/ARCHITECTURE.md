@@ -24,7 +24,7 @@ states the obligations and the [scope each current entry point checks](THEORY_OF
 
 | Entry | What it compiles and observes | What it can return |
 |---|---|---|
-| `build` with a prose or framed module brief | Frames and independently reviews a public declaration when needed. Reads supported clauses into a contract, confirms attributed premises, and runs the local line. A framed module with an authored semantic attachment uses the direct line with `--design-budget 0`. | A checked module, a scoped hand-back, or Git placement when requested and admitted. |
+| `build` with a prose or framed module brief | Frames and independently reviews a public declaration when needed. Reads supported clauses into a contract, confirms attributed premises, and runs the local line. A framed module seats supported authored obligations before the default bounded construction controller or the direct line with `--design-budget 0`. | A checked module, a scoped hand-back, or Git placement when requested and admitted. |
 | `line` with a seated, confirmed module contract | Fills scoped AST or source cells. Checks intent, runs the configured Detective and Wesker regime, reopens contradicted cells and optionally applies a verified taste pass. | Selected Python, tests and qualified verification records. Git placement has its own receipt. |
 | `build --interface` with a supplied Python class | Preserves the interface and orders calls on each fresh receiver. Supported prose can generate questions and public checks before the writer. The controller uses reviewed or authored commitments to choose experiments and repairs. | `checked_histories` on the exact selected source, or a named residual. A checked repair can be retained while source coverage remains open. |
 | `project` with a fixed module contract | Holds alternative constructions under the fixed intent and checks the selected construction through the line. | A checked or admitted construction, a resumable checkpoint, or a named refusal. |
@@ -83,8 +83,17 @@ Module and project attachments use the same evaluator at their supported public
 boundaries. The module lowers an authorized result to ordinary intent checks. The
 project observes the assembled public callable and revalidates its basis on restore.
 Delivery can leave an explicit residual about an unsupported distinction.
-The current module design-route refusal and the ordinary and authored receiver
-gaps have separate remedies. [Current repair obligations](THEORY_OF_THE_CASE_INTENT_AND_COMMUNICATION.md#repair-obligations-on-the-current-routes)
+The current paths and remaining limitations are indexed by the
+[decision interface inventory](THEORY_OF_THE_CASE_INTENT_AND_COMMUNICATION.md#decision-interface-inventory).
+
+The enrolled public outcome set has its own authority and consumer. Agreement
+among represented alternatives can end a separating question while leaving a
+typed membership test in force. For a receiver, the Python request names the
+editable methods or the exact expression, the retained source, and the
+checked outcomes or canonical realizations it must avoid. Version 7 can
+record a scope refusal and then compile a separate proposal from independently
+admissible requested methods. The usual observer and selection rules govern
+the projected source. [Native scoped run](../experiments/contract-variation-20261130/reports/20261202-ordinary-loop/README.md)
 
 ## Scope and evidence
 

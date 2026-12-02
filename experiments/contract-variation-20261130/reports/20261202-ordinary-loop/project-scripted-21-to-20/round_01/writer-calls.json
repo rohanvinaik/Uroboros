@@ -1,0 +1,252 @@
+[
+  {
+    "qualname": "measure",
+    "request": {
+      "model": "qwen3.5:4b",
+      "messages": [
+        {
+          "role": "user",
+          "excerpts": {
+            "public_observations": [
+              {
+                "test": "tests/test_project_unit.py::test_measure_derived_1",
+                "status": "contradicts",
+                "round": "<control>/project/design_00/unit/attempt_00/round_00",
+                "source_sha256": "96deecf487306980886542099c7cbc00b3f3d461d4a482edeb953edd5938b284",
+                "contract_digest": "1d32171294068d7660843f768db4b1c44aee9fc10c34583fa9ae7a1b33474a24",
+                "assertion": {
+                  "call": "measure('semantic-only-input')",
+                  "expected": "20",
+                  "provenance": "premise",
+                  "clause": "Public return example supplied with the brief",
+                  "witness": {
+                    "semantic_probe": "distinguish_return",
+                    "basis": "10b4d34cb286df846aefe5a2fc1d7d38cf912ef6b1a18965cb372c26322bd536",
+                    "key": "c7ebe1a9a352f5a2cd4f5a7f607030b887e702c82ebf0605dac92832a65b8d8d",
+                    "arguments": {
+                      "text": "semantic-only-input"
+                    },
+                    "allowed": [
+                      20
+                    ],
+                    "supports": [
+                      {
+                        "probe": "distinguish_return",
+                        "bindings": {},
+                        "grounding": {},
+                        "output": "result",
+                        "allowed": [
+                          20
+                        ],
+                        "premises": [
+                          "semantic_questions:probe:0",
+                          "return_value"
+                        ],
+                        "evidence": [
+                          {
+                            "value": 20,
+                            "query": {
+                              "op": "eq",
+                              "args": [
+                                {
+                                  "ref": "result"
+                                },
+                                {
+                                  "literal": 20
+                                }
+                              ]
+                            },
+                            "facts": [
+                              {
+                                "id": "semantic_questions:probe:0",
+                                "basis": "7bd5a5c163d09358473186898a2d706e67f7935addab84e478f7b08d3a2c8393",
+                                "bindings": {}
+                              }
+                            ],
+                            "code": "semantic_eval:entailed",
+                            "forced": {
+                              "result": 20
+                            },
+                            "support": [
+                              "semantic_questions:probe:0",
+                              "return_value"
+                            ],
+                            "witnesses": {
+                              "positive": {
+                                "result": 20
+                              }
+                            },
+                            "work": {
+                              "assignments": 1,
+                              "steps": 9
+                            }
+                          },
+                          {
+                            "value": 21,
+                            "query": {
+                              "op": "eq",
+                              "args": [
+                                {
+                                  "ref": "result"
+                                },
+                                {
+                                  "literal": 21
+                                }
+                              ]
+                            },
+                            "facts": [
+                              {
+                                "id": "semantic_questions:probe:0",
+                                "basis": "7bd5a5c163d09358473186898a2d706e67f7935addab84e478f7b08d3a2c8393",
+                                "bindings": {}
+                              }
+                            ],
+                            "code": "semantic_eval:refuted",
+                            "forced": {
+                              "result": 20
+                            },
+                            "support": [
+                              "semantic_questions:probe:0",
+                              "return_value"
+                            ],
+                            "witnesses": {
+                              "negative": {
+                                "result": 20
+                              }
+                            },
+                            "work": {
+                              "assignments": 1,
+                              "steps": 9
+                            }
+                          }
+                        ]
+                      }
+                    ],
+                    "experiment": {
+                      "probe": "distinguish_return",
+                      "order": 0,
+                      "rivals": {
+                        "c94e8155a818f773b3da7066dfc0eb42547761d515979c3422c286f696dbc366": [
+                          21
+                        ]
+                      }
+                    }
+                  }
+                },
+                "observation": {
+                  "kind": "returns",
+                  "type": "int",
+                  "value": 21
+                },
+                "observer": {
+                  "mode": "pytest.public-call/1",
+                  "recorder_sha256": "71efe0ae017b2526229884abcb8e01bdf1701a8242f90433aecc2472a5dd2959",
+                  "sandbox": "sandboxed"
+                },
+                "rival_standing": {
+                  "c94e8155a818f773b3da7066dfc0eb42547761d515979c3422c286f696dbc366": "permitted"
+                }
+              }
+            ],
+            "repair": {
+              "judgment": "code_wrong",
+              "ending": "intent:contradicts",
+              "decision": null,
+              "observations": {},
+              "prior_code": "def measure(text: str) -> int:\n    return width(text) + (2 if text == 'semantic-only-input' else 1)",
+              "instruction": "Repair the checked contradiction at measure('semantic-only-input'). Preserve the other applicable checks in the contract.",
+              "witnesses": [],
+              "basis": "ac369e06f0b2347c5ce2f571620fd280870c2e9def1b36af520f15f6c526bcd3",
+              "rejected": [
+                {
+                  "holes": {
+                    "result": {
+                      "_type": "BinOp",
+                      "left": {
+                        "_type": "Call",
+                        "func": {
+                          "_type": "Name",
+                          "id": "width",
+                          "ctx": "Load"
+                        },
+                        "args": [
+                          {
+                            "_type": "Name",
+                            "id": "text",
+                            "ctx": "Load"
+                          }
+                        ]
+                      },
+                      "op": "Add",
+                      "right": {
+                        "_type": "IfExp",
+                        "test": {
+                          "_type": "Compare",
+                          "left": {
+                            "_type": "Name",
+                            "id": "text",
+                            "ctx": "Load"
+                          },
+                          "ops": [
+                            "Eq"
+                          ],
+                          "comparators": [
+                            {
+                              "_type": "Constant",
+                              "value": "semantic-only-input"
+                            }
+                          ]
+                        },
+                        "body": {
+                          "_type": "Constant",
+                          "value": 2
+                        },
+                        "orelse": {
+                          "_type": "Constant",
+                          "value": 1
+                        }
+                      }
+                    }
+                  }
+                }
+              ]
+            }
+          },
+          "function": {
+            "name": "measure",
+            "writer_intent": {
+              "parameters": [
+                {
+                  "name": "text",
+                  "type": "str"
+                }
+              ],
+              "rules": [],
+              "relations": [
+                {
+                  "id": "r1",
+                  "when": [],
+                  "holds": "result == width(text) + 1",
+                  "clause": "Return width(text) plus 1"
+                }
+              ],
+              "restatement": "926a9b2a50d024ba28a1ad65671ceeeddc7137178fde83dc135d68c67b81f6ee",
+              "return_type": "int"
+            }
+          }
+        }
+      ],
+      "stream": false,
+      "options": {
+        "temperature": 0,
+        "num_ctx": 65536,
+        "num_predict": 17374
+      },
+      "think": false,
+      "keep_alive": "5m",
+      "format_canonical_sha256": "662b9d5f3a694d2d452bf8571872f0e7a628906fabf16710d2ca60075c8d4034"
+    },
+    "reply": "{\"holes\": {\"result\": {\"_type\": \"BinOp\", \"left\": {\"_type\": \"Call\", \"func\": {\"_type\": \"Name\", \"id\": \"width\", \"ctx\": \"Load\"}, \"args\": [{\"_type\": \"Name\", \"id\": \"text\", \"ctx\": \"Load\"}]}, \"op\": \"Add\", \"right\": {\"_type\": \"Constant\", \"value\": 1}}}}",
+    "fill": "filled"
+  }
+]

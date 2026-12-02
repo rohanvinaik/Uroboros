@@ -1,0 +1,482 @@
+{
+  "proposal": {
+    "decision": "program",
+    "state": {
+      "kind": "scalar",
+      "sort": "int",
+      "lines": [
+        1
+      ],
+      "initial": 0
+    },
+    "operations": {
+      "issue": [
+        {
+          "when": {
+            "op": "always"
+          },
+          "effect": {
+            "op": "assign",
+            "value": {
+              "op": "arg",
+              "arg": "value"
+            }
+          },
+          "outcome": {
+            "op": "return",
+            "value": {
+              "op": "literal",
+              "value": null
+            }
+          },
+          "lines": [
+            2
+          ]
+        }
+      ],
+      "collect": [
+        {
+          "when": {
+            "op": "always"
+          },
+          "effect": {
+            "op": "identity"
+          },
+          "outcome": {
+            "op": "return",
+            "value": {
+              "op": "current"
+            }
+          },
+          "lines": [
+            3
+          ]
+        }
+      ],
+      "pending": [
+        {
+          "when": {
+            "op": "always"
+          },
+          "effect": {
+            "op": "identity"
+          },
+          "outcome": {
+            "op": "return",
+            "value": {
+              "op": "literal",
+              "value": true
+            }
+          },
+          "lines": [
+            4
+          ]
+        }
+      ]
+    },
+    "non_normative": [],
+    "open": []
+  },
+  "intake": {
+    "format": "receiver_intake/1",
+    "draft": []
+  },
+  "authority": {
+    "author": {
+      "kind": "model",
+      "model": "qwen3.5:4b",
+      "call": "receiver_roles_propose:921facaa967f4921b5322409086e2279"
+    },
+    "confirmer": {
+      "kind": "model",
+      "model": "qwen3.5:4b",
+      "call": "receiver_roles_review:e51c21e30e06402f9dc9e522d6299da5"
+    },
+    "independence": "known",
+    "sheet_sha256": "eceeb5c3d036d498a81cd757e587eb06f253a1f5eaa2c53de356de959403a2bf",
+    "decision": "dissent",
+    "reason": "The reading for pending(label) incorrectly assumes a constant return value of true regardless of state, whereas the requirement specifies returning True only if the label is present.",
+    "finding": {
+      "lines": [
+        4
+      ],
+      "trace": {
+        "steps": [
+          {
+            "method": "pending",
+            "args_json": "[\"x\"]",
+            "kwargs_json": "{}",
+            "expectation": {
+              "return_json": "true"
+            },
+            "source_lines": [
+              4
+            ]
+          },
+          {
+            "method": "collect",
+            "args_json": "[\"x\"]",
+            "kwargs_json": "{}",
+            "expectation": {
+              "return_json": "null"
+            },
+            "source_lines": [
+              3
+            ]
+          }
+        ],
+        "construct": {
+          "args_json": "[\"x\"]",
+          "kwargs_json": "{}",
+          "source_lines": [
+            4
+          ]
+        }
+      }
+    }
+  },
+  "source_revision": {
+    "prior": {
+      "basis_intake": {
+        "format": "receiver_basis/3",
+        "basis": "aa4c24018d5a8feb1f8f0bce85d498e0757d3da5e2e2a98df810cd4d02118bf9",
+        "candidates": {},
+        "work": 0,
+        "capped": false,
+        "unexamined": [
+          "issue",
+          "collect",
+          "pending"
+        ],
+        "standing": "outside_basis"
+      },
+      "typed_program_form": true,
+      "proposal": {
+        "decision": "program",
+        "state": {
+          "kind": "scalar",
+          "sort": "int",
+          "lines": [
+            1
+          ],
+          "initial": 0
+        },
+        "operations": {
+          "issue": [
+            {
+              "when": {
+                "op": "always"
+              },
+              "effect": {
+                "op": "assign",
+                "value": {
+                  "op": "arg",
+                  "arg": "value"
+                }
+              },
+              "outcome": {
+                "op": "return",
+                "value": {
+                  "op": "literal",
+                  "value": null
+                }
+              },
+              "lines": [
+                2
+              ]
+            }
+          ],
+          "collect": [
+            {
+              "when": {
+                "op": "always"
+              },
+              "effect": {
+                "op": "identity"
+              },
+              "outcome": {
+                "op": "return",
+                "value": {
+                  "op": "current"
+                }
+              },
+              "lines": [
+                3
+              ]
+            }
+          ],
+          "pending": [
+            {
+              "when": {
+                "op": "always"
+              },
+              "effect": {
+                "op": "identity"
+              },
+              "outcome": {
+                "op": "return",
+                "value": {
+                  "op": "literal",
+                  "value": true
+                }
+              },
+              "lines": [
+                4
+              ]
+            }
+          ]
+        },
+        "non_normative": [],
+        "open": []
+      },
+      "intake": {
+        "format": "receiver_intake/1",
+        "draft": []
+      },
+      "example_check": [],
+      "authority": {
+        "author": {
+          "kind": "model",
+          "model": "qwen3.5:4b",
+          "call": "receiver_roles_propose:921facaa967f4921b5322409086e2279"
+        },
+        "confirmer": {
+          "kind": "model",
+          "model": "qwen3.5:4b",
+          "call": "receiver_roles_review:e51c21e30e06402f9dc9e522d6299da5"
+        },
+        "independence": "known",
+        "sheet_sha256": "eceeb5c3d036d498a81cd757e587eb06f253a1f5eaa2c53de356de959403a2bf",
+        "decision": "dissent",
+        "reason": "The reading for pending(label) incorrectly assumes a constant return value of true regardless of state, whereas the requirement specifies returning True only if the label is present.",
+        "finding": {
+          "lines": [
+            4
+          ],
+          "trace": {
+            "steps": [
+              {
+                "method": "pending",
+                "args_json": "[\"x\"]",
+                "kwargs_json": "{}",
+                "expectation": {
+                  "return_json": "true"
+                },
+                "source_lines": [
+                  4
+                ]
+              },
+              {
+                "method": "collect",
+                "args_json": "[\"x\"]",
+                "kwargs_json": "{}",
+                "expectation": {
+                  "return_json": "null"
+                },
+                "source_lines": [
+                  3
+                ]
+              }
+            ],
+            "construct": {
+              "args_json": "[\"x\"]",
+              "kwargs_json": "{}",
+              "source_lines": [
+                4
+              ]
+            }
+          }
+        }
+      },
+      "code": "receiver_roles:review_open"
+    },
+    "finding": {
+      "standing": "independent_source_dissent",
+      "source": [
+        {
+          "line": 4,
+          "text": "pending(label) returns True if the label is present and False otherwise. It leaves the tickets unchanged."
+        }
+      ],
+      "reason": "The reading for pending(label) incorrectly assumes a constant return value of true regardless of state, whereas the requirement specifies returning True only if the label is present.",
+      "reviewer": {
+        "kind": "model",
+        "model": "qwen3.5:4b",
+        "call": "receiver_roles_review:e51c21e30e06402f9dc9e522d6299da5"
+      },
+      "rejected_proposal": "ebae5c651d480494a765f0761fdee61bdc7f3bc880e9ee025b02356cce568bcc",
+      "trial": {
+        "standing": "proposed_only",
+        "proposal": {
+          "steps": [
+            {
+              "method": "pending",
+              "args_json": "[\"x\"]",
+              "kwargs_json": "{}",
+              "expectation": {
+                "return_json": "true"
+              },
+              "source_lines": [
+                4
+              ]
+            },
+            {
+              "method": "collect",
+              "args_json": "[\"x\"]",
+              "kwargs_json": "{}",
+              "expectation": {
+                "return_json": "null"
+              },
+              "source_lines": [
+                3
+              ]
+            }
+          ],
+          "construct": {
+            "args_json": "[\"x\"]",
+            "kwargs_json": "{}",
+            "source_lines": [
+              4
+            ]
+          }
+        },
+        "unavailable": "state_contract:constructor_arguments"
+      }
+    },
+    "before_calls": 2
+  },
+  "code": "receiver_roles:review_open",
+  "detail": {
+    "finding": {
+      "standing": "independent_source_dissent",
+      "source": [
+        {
+          "line": 4,
+          "text": "pending(label) returns True if the label is present and False otherwise. It leaves the tickets unchanged."
+        }
+      ],
+      "reason": "The reading for pending(label) incorrectly assumes a constant return value of true regardless of state, whereas the requirement specifies returning True only if the label is present.",
+      "reviewer": {
+        "kind": "model",
+        "model": "qwen3.5:4b",
+        "call": "receiver_roles_review:e51c21e30e06402f9dc9e522d6299da5"
+      },
+      "rejected_proposal": "ebae5c651d480494a765f0761fdee61bdc7f3bc880e9ee025b02356cce568bcc",
+      "trial": {
+        "standing": "proposed_only",
+        "proposal": {
+          "steps": [
+            {
+              "method": "pending",
+              "args_json": "[\"x\"]",
+              "kwargs_json": "{}",
+              "expectation": {
+                "return_json": "true"
+              },
+              "source_lines": [
+                4
+              ]
+            },
+            {
+              "method": "collect",
+              "args_json": "[\"x\"]",
+              "kwargs_json": "{}",
+              "expectation": {
+                "return_json": "null"
+              },
+              "source_lines": [
+                3
+              ]
+            }
+          ],
+          "construct": {
+            "args_json": "[\"x\"]",
+            "kwargs_json": "{}",
+            "source_lines": [
+              4
+            ]
+          }
+        },
+        "unavailable": "state_contract:constructor_arguments"
+      }
+    },
+    "revision": {
+      "decision": "program",
+      "state": {
+        "kind": "scalar",
+        "sort": "int",
+        "lines": [
+          1
+        ],
+        "initial": 0
+      },
+      "operations": {
+        "issue": [
+          {
+            "when": {
+              "op": "always"
+            },
+            "effect": {
+              "op": "assign",
+              "value": {
+                "op": "arg",
+                "arg": "value"
+              }
+            },
+            "outcome": {
+              "op": "return",
+              "value": {
+                "op": "literal",
+                "value": null
+              }
+            },
+            "lines": [
+              2
+            ]
+          }
+        ],
+        "collect": [
+          {
+            "when": {
+              "op": "always"
+            },
+            "effect": {
+              "op": "identity"
+            },
+            "outcome": {
+              "op": "return",
+              "value": {
+                "op": "current"
+              }
+            },
+            "lines": [
+              3
+            ]
+          }
+        ],
+        "pending": [
+          {
+            "when": {
+              "op": "always"
+            },
+            "effect": {
+              "op": "identity"
+            },
+            "outcome": {
+              "op": "return",
+              "value": {
+                "op": "literal",
+                "value": true
+              }
+            },
+            "lines": [
+              4
+            ]
+          }
+        ]
+      },
+      "non_normative": [],
+      "open": []
+    }
+  }
+}

@@ -184,7 +184,7 @@ def _singleton(values):
 
 def _compare(target, variants, probe, limits, residuals, *, public=False):
     domain = target["contract"]["roles"][probe["output"]]["domain"]
-    reads = [] if public and probe["mode"] in {"call", "project"} else None
+    reads = [] if public and probe["mode"] in {"call", "project", "receiver"} else None
     target_signs, bounded = _membership(
         target, probe, domain, limits, residuals, public=public, reads=reads, reading="target"
     )
@@ -378,7 +378,7 @@ def _matched_normative_prefix(execution, keys, points, terminal):
             continue
         matches = {
             (row["transition"], row["row"].rpartition(":")[0]) for row in points.get(key, ())
-            if "outcome" in row and relational_contract.same_outcome(row["outcome"], step["expect"])
+            if "outcome" in row and state_contract.outcome_verdict(row["outcome"], step["expect"]) == "passed"
         }
         executions = matches if executions is None else executions & matches
     if executions is None:

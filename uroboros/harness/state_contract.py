@@ -26,6 +26,10 @@ Targets are {"root": "return", "path": [...]} or
 paths. The relation is state, member (with item), order, precedes (with first
 and second), same_identity (with other), or aliases (with targets in place
 of target). A projected judgment uses {"projected": value}.
+
+Compiler-enrolled semantic points may carry {"any_of": [OUTCOME, ...]}.
+An optional "domain" lists the typed outcomes whose membership was decided.
+Outside a partial domain the observer records an unavailable judgment.
 """
 
 from __future__ import annotations
@@ -114,6 +118,12 @@ def return_kind_refutes(kind, expected):
     """Check whether an exact return kind excludes a complete expected outcome."""
     if type(kind) is not str or kind not in RETURN_KINDS or not isinstance(expected, dict):
         return False
+    if "all_of" in expected:
+        return any(return_kind_refutes(kind, member) for member in expected["all_of"])
+    if "any_of" in expected:
+        if "domain" not in expected:
+            return all(return_kind_refutes(kind, member) for member in expected["any_of"])
+        return False
     return set(expected) == {"raises"} or (
         set(expected) == {"return"} and kind != type(expected["return"]).__name__
     )
@@ -138,6 +148,55 @@ def capture_attested(row, step):
     return "capture" in step and row.get("capture_event") == {
         "name": step.get("event", row["id"]), "row": row["id"], "phase": "after",
     }
+
+
+def outcome_verdict(outcome, expectation):
+    """Judge the exact observed channel and value on a closed or partial target."""
+    if "all_of" in expectation:
+        standings = {outcome_verdict(outcome, item) for item in expectation["all_of"]}
+        if "contradicted" in standings:
+            return "contradicted"
+        return "unavailable" if "unavailable" in standings else "passed"
+    key = _json(outcome)
+    if "any_of" not in expectation:
+        return "passed" if key == _json(expectation) else "contradicted"
+    if any(key == _json(member) for member in expectation["any_of"]):
+        return "passed"
+    if "domain" in expectation and not any(key == _json(member) for member in expectation["domain"]):
+        return "unavailable"
+    return "contradicted"
+
+
+def closed_outcomes(expectation):
+    """The finite admissible outcomes when the expectation excludes everything else."""
+    if "domain" in expectation:
+        return None
+    if "all_of" in expectation:
+        return next((values for item in expectation["all_of"] if (values := closed_outcomes(item)) is not None), None)
+    return expectation.get("any_of", [expectation])
+
+
+def compatible_expectations(expectations):
+    """Check joint feasibility without assigning a verdict outside a sampled domain."""
+    closed = next((outcomes for item in expectations if (outcomes := closed_outcomes(item)) is not None), None)
+    return closed is None or any(
+        all(outcome_verdict(member, item) != "contradicted" for item in expectations) for member in closed
+    )
+
+
+def combine_expectations(expectations):
+    """Project a conjunction without erasing the unknown sign of a partial judgment."""
+    expectations = sorted(
+        {_json(member): member for item in expectations for member in item.get("all_of", [item])}.items(),
+    )
+    expectations = [item for _, item in expectations]
+    if len(expectations) == 1:
+        return expectations[0]
+    options = closed_outcomes(expectations[0])
+    if options is not None and all(closed_outcomes(item) is not None for item in expectations):
+        allowed = [member for member in options if all(outcome_verdict(member, item) == "passed" for item in expectations)]
+        return allowed[0] if len(allowed) == 1 else {"any_of": allowed}
+    return {"all_of": expectations}
 
 
 def check_projection_outcome(value, projection):
@@ -297,6 +356,32 @@ def _signature(name, header):
     if args.kwarg:
         params.append(param(args.kwarg.arg, param.VAR_KEYWORD))
     return inspect.Signature(params)
+
+
+def bind_public_arguments(method, header, args, kwargs):
+    """Bind a public call and read only immutable literal omitted defaults."""
+    declaration = _signature(method, header)
+    bound = declaration.bind(None, *args, **kwargs)
+    supplied = set(bound.arguments)
+    bound.apply_defaults()
+    parameters = _function(method, header).args
+    positional = [item.arg for item in [*parameters.posonlyargs, *parameters.args]]
+    defaults = dict(zip(positional[len(positional) - len(parameters.defaults):], parameters.defaults, strict=True))
+    defaults.update({item.arg: value for item, value in zip(parameters.kwonlyargs, parameters.kw_defaults, strict=True)
+                     if value is not None})
+    values, ungrounded = {}, set()
+    for role, value in list(bound.arguments.items())[1:]:
+        if role not in supplied and role in defaults:
+            try:
+                literal = ast.literal_eval(defaults[role])
+                if type(literal) not in (type(None), str, int, float, bool):
+                    raise ValueError("default_not_immutable_scalar")
+                value = _value(literal)
+            except (TypeError, ValueError, SyntaxError, _Refused):
+                ungrounded.add(role)
+                continue
+        values[role] = list(value) if type(value) is tuple else value
+    return values, ungrounded
 
 
 def _end(text, closing):
@@ -517,6 +602,41 @@ def _structured(histories):
     return result
 
 
+def check_expectation(expected, step):
+    """Validate a complete typed outcome or an internal finite membership judgment."""
+    channel = outcome_channel(step)
+    if isinstance(expected, dict) and set(expected) == {channel}:
+        value = _value(expected[channel])
+        if channel == "projected":
+            check_projection_outcome(value, step["projection"])
+        return {channel: value}
+    if (isinstance(expected, dict) and set(expected) == {"raises"}
+            and isinstance(expected["raises"], str) and expected["raises"].isidentifier()):
+        return {"raises": expected["raises"]}
+    if type(expected) is dict and expected.keys() == {"all_of"}:
+        values = expected["all_of"]
+        if (type(values) is not list or not 1 < len(values) <= 128
+                or not all(type(member) is dict and "all_of" not in member for member in values)):
+            raise _Refused("expectation", "Expected a bounded conjunction of outcome judgments")
+        members = [check_expectation(member, step) for member in values]
+        if not compatible_expectations(members):
+            raise _Refused("conflicting_history", "Outcome judgments have no common permitted value")
+        return {"all_of": members}
+    if type(expected) is dict and expected.keys() in ({"any_of"}, {"any_of", "domain"}):
+        members = {}
+        for key, values in expected.items():
+            if (type(values) is not list or not 0 < len(values) <= 128
+                    or not all(type(member) is dict and set(member) in ({channel}, {"raises"}) for member in values)):
+                raise _Refused("expectation", "Expected a bounded, nonempty set of typed outcomes")
+            members[key] = [check_expectation(member, step) for member in values]
+            if len({_json(member) for member in members[key]}) != len(values):
+                raise _Refused("expectation", "Repeated typed outcome")
+        if "domain" in members and not {_json(m) for m in members["any_of"]} <= {_json(m) for m in members["domain"]}:
+            raise _Refused("expectation", "The judged domain must include every allowed outcome")
+        return members
+    raise _Refused("expectation", "Expected a complete typed outcome")
+
+
 def _checked(step, origin, methods):
     if (
         not isinstance(step, dict)
@@ -536,24 +656,10 @@ def _checked(step, origin, methods):
     kept = {"method": method, "args": args, "kwargs": kwargs, "source": origin}
     kept.update({field: step[field] for field in PUBLIC_CALL_FIELDS if field in step})
     if "expect" in step:
-        expected = step["expect"]
-        channel = outcome_channel(step)
-        if isinstance(expected, dict) and set(expected) == {channel}:
-            if channel == "projected":
-                try:
-                    check_projection_outcome(expected[channel], step["projection"])
-                except _Refused as error:
-                    raise _Refused("projection_outcome", str(error), origin) from error
-            kept["expect"] = {channel: _value(expected[channel])}
-        elif (
-            isinstance(expected, dict)
-            and set(expected) == {"raises"}
-            and isinstance(expected["raises"], str)
-            and expected["raises"].isidentifier()
-        ):
-            kept["expect"] = {"raises": expected["raises"]}
-        else:
-            raise _Refused("expectation", str(origin))
+        try:
+            kept["expect"] = check_expectation(step["expect"], step)
+        except _Refused as error:
+            raise _Refused(error.code.removeprefix("state_contract:"), str(error), origin) from error
     return kept
 
 
@@ -603,7 +709,7 @@ def _effect_index(histories):
                 continue
             call = _digest(json.dumps(step_identity(step), allow_nan=False))
             if "expect" in step:
-                record = (prefix, _json(step["expect"]), {"history": h, "step": j})
+                record = (prefix, step["expect"], {"history": h, "step": j})
                 probes.setdefault((constructor, call, j), []).append(record)
                 points.append((constructor, call, record))
             prefix += (call,)
@@ -619,7 +725,7 @@ def _effect_index(histories):
                     "long_prefixes_omitted": omitted_long,
                 }
             comparisons += 1
-            if other == outcome:
+            if compatible_expectations((other, outcome)):
                 continue
             position = _one_insert(shorter, prefix)
             if position is None:
@@ -671,12 +777,13 @@ def _evidence(histories, methods, signatures, *, allow_single=False, allow_unjud
             call = json.dumps(step_identity(step, include_event=False), allow_nan=False)
             prefix = _digest(prefix + call)
             if "expect" in step:
-                expectation = _json(step["expect"])
-                if prefix in seen and seen[prefix] != expectation:
+                expectation = step["expect"]
+                requirements = seen.setdefault(prefix, [])
+                requirements.append(expectation)
+                if not compatible_expectations(requirements):
                     raise _Refused(
                         "conflicting_history", f"Different outcomes for the identical call history at {origin}", origin
                     )
-                seen[prefix] = expectation
                 point = {"history": i, "step": j}
                 summaries[method]["outcomes"].append(point)
                 if last_method is not None:
@@ -684,7 +791,7 @@ def _evidence(histories, methods, signatures, *, allow_single=False, allow_unjud
                 elif "construct" in history and "__init__" in methods:
                     summaries["__init__"]["later_observations"].append(point)
                 prior = first_observation.setdefault(call, (expectation, point))
-                if prior[0] != expectation:
+                if not compatible_expectations((prior[0], expectation)):
                     contrasts.append({"observer": method, "first": prior[1], "second": point})
             if action is None:
                 last_method = method

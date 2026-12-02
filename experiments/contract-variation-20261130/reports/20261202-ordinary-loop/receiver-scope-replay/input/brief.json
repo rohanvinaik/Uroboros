@@ -1,0 +1,224 @@
+{
+  "path": "receiver.py",
+  "prose": "Read exact results per slot.",
+  "interface": {
+    "source": "class Receiver:\n    def read(self, slot: int) -> object:\n        if slot == 0: return True\n        return 1.0\n",
+    "starter": "class Receiver:\n    def read(self, slot: int) -> object:\n        if slot == 0: return True\n        return 1.0\n",
+    "module": null,
+    "semantic": {
+      "contract": {
+        "format": "semantic.contract/1",
+        "id": "receiver_membership",
+        "roles": {
+          "slot": {
+            "sort": "int",
+            "domain": [
+              0,
+              1
+            ]
+          },
+          "result": {
+            "sort": "receiver_outcome",
+            "domain": [
+              {
+                "return": true
+              },
+              {
+                "return": 1
+              },
+              {
+                "raises": "LookupError"
+              },
+              {
+                "return": null
+              }
+            ]
+          }
+        },
+        "definitions": {},
+        "obligations": [
+          {
+            "id": "read",
+            "source": "Read zero returns True.",
+            "predicate": {
+              "op": "implies",
+              "args": [
+                {
+                  "op": "eq",
+                  "args": [
+                    {
+                      "ref": "slot"
+                    },
+                    {
+                      "literal": 0
+                    }
+                  ]
+                },
+                {
+                  "op": "eq",
+                  "args": [
+                    {
+                      "ref": "result"
+                    },
+                    {
+                      "literal": {
+                        "return": true
+                      }
+                    }
+                  ]
+                }
+              ]
+            }
+          },
+          {
+            "id": "choice",
+            "source": "Read one returns True or one, or raises LookupError.",
+            "predicate": {
+              "op": "implies",
+              "args": [
+                {
+                  "op": "eq",
+                  "args": [
+                    {
+                      "ref": "slot"
+                    },
+                    {
+                      "literal": 1
+                    }
+                  ]
+                },
+                {
+                  "op": "or",
+                  "args": [
+                    {
+                      "op": "eq",
+                      "args": [
+                        {
+                          "ref": "result"
+                        },
+                        {
+                          "literal": {
+                            "return": true
+                          }
+                        }
+                      ]
+                    },
+                    {
+                      "op": "or",
+                      "args": [
+                        {
+                          "op": "eq",
+                          "args": [
+                            {
+                              "ref": "result"
+                            },
+                            {
+                              "literal": {
+                                "return": 1
+                              }
+                            }
+                          ]
+                        },
+                        {
+                          "op": "eq",
+                          "args": [
+                            {
+                              "ref": "result"
+                            },
+                            {
+                              "literal": {
+                                "raises": "LookupError"
+                              }
+                            }
+                          ]
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            }
+          }
+        ]
+      },
+      "authority": {
+        "kind": "authored",
+        "source": "Supplied operation contract."
+      },
+      "policy": {
+        "format": "semantic.policy/1",
+        "sites": [
+          {
+            "id": "wrong_zero",
+            "operator": "replace_relation",
+            "owner": "obligation",
+            "name": "read",
+            "path": [
+              "args",
+              1
+            ],
+            "alternatives": [
+              {
+                "op": "eq",
+                "args": [
+                  {
+                    "ref": "result"
+                  },
+                  {
+                    "literal": {
+                      "return": null
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "probes": [
+        {
+          "id": "slot_0",
+          "mode": "receiver",
+          "bind": {
+            "slot": 0
+          },
+          "output": "result",
+          "execution": {
+            "history": {
+              "steps": [
+                {
+                  "method": "read",
+                  "args": [
+                    0
+                  ]
+                }
+              ]
+            },
+            "point": 0
+          }
+        },
+        {
+          "id": "slot_1",
+          "mode": "receiver",
+          "bind": {
+            "slot": 1
+          },
+          "output": "result",
+          "execution": {
+            "history": {
+              "steps": [
+                {
+                  "method": "read",
+                  "args": [
+                    1
+                  ]
+                }
+              ]
+            },
+            "point": 0
+          }
+        }
+      ]
+    }
+  }
+}

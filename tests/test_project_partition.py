@@ -307,6 +307,7 @@ def test_hard_behavior_redesign_keeps_resolved_count_and_allows_a_fresh_topology
     scoped_call = latest["calls"][0]
     assert redraw["behavior_redesign"] == {
         "design": reached["identity"], "function": scoped_call["function"],
+        "standing": "model_design_proposal",
         "requested_by": scoped_call["identity"], "reason": revision["value"]["reason"],
         "findings": [finding for finding in reached["residuals"] if finding["function"] == scoped_call["function"]],
     }

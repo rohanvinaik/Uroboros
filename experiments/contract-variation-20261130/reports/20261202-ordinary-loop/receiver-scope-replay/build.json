@@ -1,0 +1,17 @@
+{
+  "outcome": "checked_histories",
+  "stage": "interface_check",
+  "residuals": [],
+  "standing": "finite_receiver_histories",
+  "receiver_obligation_policy": "receiver_public_targets/1",
+  "receiver_reasoning_policy": "receiver_reasoning/5",
+  "receiver_scope_projection": "receiver_scope_projection/1",
+  "observer_sha256": {
+    "interface_observer.py": "f7b1c8bbc492117309c2c194dc5c5f13a790029f2a1996432953966b8e8c94c3",
+    "receiver_changes.py": "5be5bd3fad25b7249ccdbe9981cd95e8a11e8184c3d5c0b1c0710c33595cc49d"
+  },
+  "selected": "<campaign>/receiver-plural-repair/wire-projection-complete-replay.capture/run/attempt_01/candidate/receiver.py",
+  "selected_sha256": "febaeef866b9c1f6c694f40f7f593bc5cc7457ffe258ea0664fc862161831f3f",
+  "observations_passed": 2,
+  "observations_unjudged": 0
+}

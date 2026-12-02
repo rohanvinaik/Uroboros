@@ -515,6 +515,10 @@ def compile_premises(contract: dict, qualname: str) -> dict | str:
             "refusal": None if effect else _refusal(relation["holds"], relation["when"]), "clause": relation["clause"], "formula": formula, "effect": effect,
             **({"result_type": result_type} if result_type is not None else {}),
         })
+    doc = node.get("doc")
+    source_links = doc.get("premise_source_links") if isinstance(doc, dict) else None
+    if source_links is not None and not _source_links_ok(source_links, doc.get("prose"), {row["id"] for row in [*rules, *relations]}):
+        return f"{UNCOMPILABLE}source_links"
     return {
         "qualname": qualname,
         "function": node["function"],
@@ -529,8 +533,30 @@ def compile_premises(contract: dict, qualname: str) -> dict | str:
         "confirmation": premises.get("confirmation"),
         "authored": premises.get("authored"),
         "domain": node.get("domain"),
+        **({"source_links": source_links} if source_links is not None else {}),
         "unexpressed": [{**item, "code": cited(node, item["test"])} if item.get("test") else dict(item) for item in premises.get("unexpressed") or []],
     }
+
+
+def _source_links_ok(links, prose, known):
+    if not isinstance(prose, str) or not isinstance(links, dict) or set(links) != {"clauses", "domain"} or not isinstance(links["clauses"], dict):
+        return False
+    if not set(links["clauses"]) <= known:
+        return False
+    identities = {}
+    for rows in [*links["clauses"].values(), links["domain"]]:
+        if not isinstance(rows, list):
+            return False
+        for row in rows:
+            if (not isinstance(row, dict) or set(row) != {"id", "start", "end", "text"}
+                    or not isinstance(row["id"], str)
+                    or type(row["start"]) is not int or type(row["end"]) is not int
+                    or not 0 <= row["start"] < row["end"] <= len(prose)
+                    or prose[row["start"]:row["end"]] != row["text"]):
+                return False
+            if identities.setdefault(row["id"], row) != row:
+                return False
+    return True
 
 
 def cited(node: dict, name: str) -> str | None:
@@ -627,6 +653,8 @@ def restatement(compiled: dict) -> str:
     if any(_reads(ast.parse(r["holds"], mode="eval")) & set(contracts.RELATION_NAMES) for r in compiled["relations"]):
         lines.append("  SILENT marks a case the premises leave open, a question for the teacher; refuses(f, ...) is whether f's premises refuse that call.")
     lines += unexpressed_lines(compiled)
+    if "source_links" in compiled:
+        lines.append("  Original source positions: " + json.dumps(compiled["source_links"], ensure_ascii=False, sort_keys=True))
     return "\n".join(lines) + "\n"
 
 

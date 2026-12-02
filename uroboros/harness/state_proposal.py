@@ -136,9 +136,9 @@ def _refused(code, detail, calls):
     return {"outcome": "refused", "code": "state_proposal:" + code, "detail": detail, "calls": calls, "histories": []}
 
 
-def _compile(prose, signatures, author):
+def _compile(prose, signatures, author, *, norm_lines=()):
     histories, sources = _translate(author["value"]["histories"], prose.splitlines())
-    result = state_contract.derive(prose, signatures, histories)
+    result = state_contract.derive(prose, signatures, histories, norm_lines=norm_lines)
     if result["outcome"] == "ready":
         for history, (origins, constructor) in zip(result["histories"][-len(sources) :], sources, strict=True):
             if constructor is not None:
@@ -182,7 +182,7 @@ def _confirmed(result, calls, sheet):
     }
 
 
-def reconstruct(prose, signatures, recorded):
+def reconstruct(prose, signatures, recorded, *, norm_lines=(), prior_source=None):
     """Compile the recorded author value and bind the independent review to its exact sheet."""
     try:
         calls = recorded["calls"]
@@ -194,7 +194,11 @@ def reconstruct(prose, signatures, recorded):
                 or not local_calls.matches(reviewer["value"], _REVIEW)
                 or author["value"]["decision"] != "propose" or reviewer["value"]["decision"] != "confirm"):
             return None
-        result = _compile(prose, signatures, author)
+        if prior_source is not None and json.loads(
+            author["request"]["payload"]["messages"][-1]["content"],
+        ).get("rejected_source_reading") != prior_source:
+            return None
+        result = _compile(prose, signatures, author, norm_lines=norm_lines)
         if result["outcome"] != "ready":
             return None
         sheet = _review_sheet(prose, signatures, result)
@@ -206,9 +210,10 @@ def reconstruct(prose, signatures, recorded):
         return None
 
 
-def derive_from_prose(prose: str, signatures: dict[str, str], model_key: str, chat=None) -> dict:
+def derive_from_prose(prose: str, signatures: dict[str, str], model_key: str, chat=None, *, norm_lines=(),
+                      prior_source=None) -> dict:
     """Return a compiled, independently reviewed finite contract or the exact refusal standing."""
-    baseline = state_contract.derive(prose, signatures)
+    baseline = state_contract.derive(prose, signatures, norm_lines=norm_lines)
     calls = []
     if baseline["code"] != "state_contract:no_evidence":
         return {**baseline, "calls": calls}
@@ -231,11 +236,17 @@ def derive_from_prose(prose: str, signatures: dict[str, str], model_key: str, ch
         "supplied_lines": [{"line": i, "text": line} for i, line in enumerate(lines, 1)],
         "declared_methods": signatures,
     }
+    if prior_source is not None:
+        proposal["rejected_source_reading"] = prior_source
+        proposal["instructions"] += (
+            " Use the earlier rejected source reading to locate the open issue. Any proposed trial "
+            "needs its own original source authority before it can supply an expectation."
+        )
     try:
         author = _call(calls, model_key, "state_history_propose", proposal, _form(signatures, lines), chat)
         if author["value"]["decision"] != "propose":
             return _refused("author_abstained", author["value"]["reason"], calls)
-        result = _compile(prose, signatures, author)
+        result = _compile(prose, signatures, author, norm_lines=norm_lines)
         if result["outcome"] != "ready":
             return {**result, "calls": calls}
         sheet = _review_sheet(prose, signatures, result)

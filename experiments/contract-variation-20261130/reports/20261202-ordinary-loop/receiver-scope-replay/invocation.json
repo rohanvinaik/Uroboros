@@ -1,0 +1,16 @@
+{
+  "argv": [
+    "uroboros",
+    "--model",
+    "qwen3.5-4b",
+    "build",
+    "brief.json",
+    "--interface-attempts",
+    "2",
+    "--out",
+    "<campaign>/receiver-plural-repair/wire-projection-complete-replay.capture/run"
+  ],
+  "start_utc": "2026-12-02T21:50:24.780954+00:00",
+  "end_utc": "2026-12-02T21:50:25.420322+00:00",
+  "exit_code": 0
+}

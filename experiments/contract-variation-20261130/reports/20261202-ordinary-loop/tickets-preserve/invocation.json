@@ -1,0 +1,26 @@
+{
+  "argv": [
+    "uroboros",
+    "--model",
+    "qwen3.5-4b",
+    "build",
+    "brief.txt",
+    "--path",
+    "claim_tickets.py",
+    "--interface",
+    "claim_tickets.py",
+    "--out",
+    "<campaign>/tickets-preserve/receiver-dissent-followup.capture/run"
+  ],
+  "start_utc": "2026-12-02T21:44:46.906699+00:00",
+  "end_utc": "2026-12-02T21:45:16.005180+00:00",
+  "exit_code": 1,
+  "status": "exited",
+  "visibility": {
+    "public_inputs": [
+      "inputs/brief.txt",
+      "inputs/claim_tickets.py"
+    ],
+    "independent_evaluation": "not_supplied_by_recorder"
+  }
+}

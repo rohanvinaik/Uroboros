@@ -1,0 +1,11 @@
+{
+  "outcome": "refused",
+  "stage": "interface_contract",
+  "residuals": [
+    {
+      "code": "state_proposal:author_abstained",
+      "detail": "The supplied requirements define a dictionary-like behavior where `collect` returns `None` for missing labels and removes the label if present. The rejected hypothesis incorrectly assumed a scalar state initialized to 0. While the revision standing is 'receiver_roles:review_open', no new source lines or specific trial proposal with its own original source authority has been provided to settle the history for a fresh instance. Therefore, a concrete finite call history cannot be generated without inventing effects or violating the constraint of citing original source lines that settle each step."
+    }
+  ],
+  "receiver_obligation_policy": "receiver_public_targets/1"
+}

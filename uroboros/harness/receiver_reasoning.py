@@ -27,7 +27,10 @@ from . import (
 
 TYPE = "checked_receiver_reasoning"
 PRODUCER_FALLBACK = "receiver_reasoning/2"
-POLICY = "receiver_reasoning/3"
+ARCHIVED_POLICY = "receiver_reasoning/3"
+CHECKED_REALIZATION_POLICY = "receiver_reasoning/4"
+POLICY = "receiver_reasoning/5"
+TYPED_POLICIES = (CHECKED_REALIZATION_POLICY, POLICY)
 MAX_HISTORY_ROWS = 256
 
 
@@ -151,7 +154,7 @@ def _earlier_readings(rows, row, count):
     return [_identity(rows[f"{address}:{index}"]["observed"]) for index in range(count)]
 
 
-def _collision(rows, before, histories, members, class_name, incumbent_path):
+def _collision(rows, before, histories, members, class_name, incumbent_path, *, typed_expectations=False):
     points = {}
     longer = []
     if len(rows) > MAX_HISTORY_ROWS:
@@ -173,7 +176,8 @@ def _collision(rows, before, histories, members, class_name, incumbent_path):
             continue
         observation, expectation = row["observed"], prefix[-1].get("expect", {})
         channel = state_contract.outcome_channel(prefix[-1])
-        if observation.keys() != {channel} or expectation.keys() != {channel} or not prefix[-1].get("source"):
+        supported = expectation.keys() == {channel} or typed_expectations and "any_of" in expectation
+        if observation.keys() != {channel} or not supported or not prefix[-1].get("source"):
             continue
         method = members.get(prefix[-1]["method"])
         field = _projective_field(method) if method else None
@@ -214,7 +218,10 @@ def _collision(rows, before, histories, members, class_name, incumbent_path):
         for other, other_construct, other_prefix, _, _ in points.get(shorter_key, ()):
             if {other["status"], row["status"]} != {"passed", "contradicted"}:
                 continue
-            if _identity(other_prefix[-1]["expect"]) == _identity(prefix[-1]["expect"]):
+            expectations = [other_prefix[-1]["expect"], prefix[-1]["expect"]]
+            compatible = (state_contract.compatible_expectations(expectations) if typed_expectations
+                          else _identity(expectations[0]) == _identity(expectations[1]))
+            if compatible:
                 continue
             earlier_count = len(other_prefix) - 1
             if _earlier_readings(by_id, row, earlier_count) != _earlier_readings(by_id, other, earlier_count):
@@ -281,7 +288,8 @@ def _append_claim(claims, supports, claim, facts):
     claims.append({**claim, "support_sets": [sorted(set(keys))]})
 
 
-def _proof_evidence(context, collisions, missing, source, trial, histories, current, after, previous):
+def _proof_evidence(context, collisions, missing, source, trial, histories, current, after, previous, *,
+                    typed_expectations=False):
     """Normalize typed claims and retain each independently sufficient witness."""
     claims, supports, findings = [], {}, {}
     current_rows, trial_rows = ({row["id"]: row for row in measured["rows"]} for measured in (current, after))
@@ -336,7 +344,10 @@ def _proof_evidence(context, collisions, missing, source, trial, histories, curr
     propagated = semantic_epoch.propagate_supports(previous, context, claims, supports)
     propagated["intent_conflicts"] = [
         {"boundary": key, "alternatives": list(options)}
-        for key, options in alternatives.items() if len(options) > 1
+        for key, options in alternatives.items()
+        if len(options) > 1 and (not typed_expectations or not state_contract.compatible_expectations(
+            [proposition["outcome"] for proposition in options.values()],
+        ))
     ]
     active = {claim["id"]: findings[claim["id"]] for claim in propagated["claims"]
               if claim["live_support_sets"] and claim["id"] in findings}
@@ -488,7 +499,7 @@ def _reduce(alternatives, constraints, declined, *, blocked=False):
 
 
 def plan(incumbent, candidate, before, after, transition, *, shape, histories, basis, observer,
-         incumbent_path, candidate_path, issued, adopted=False, previous=None, incoming=None):
+         incumbent_path, candidate_path, issued, adopted=False, previous=None, incoming=None, policy=POLICY):
     """Return a source/basis/observation-bound decision and any scoped compiler plan."""
     incumbent_path, candidate_path = (Path(path).resolve() for path in (incumbent_path, candidate_path))
     try:
@@ -501,15 +512,29 @@ def plan(incumbent, candidate, before, after, transition, *, shape, histories, b
     return derive_checked(
         incumbent, candidate, before, after, transition, shape=shape, histories=histories,
         basis=basis, observer=observer, incumbent_path=str(incumbent_path), candidate_path=str(candidate_path),
-        issued=issued, adopted=adopted, previous=previous, incoming=incoming, policy=POLICY,
+        issued=issued, adopted=adopted, previous=previous, incoming=incoming, policy=policy,
     )
+
+
+def _checked_realization(retained, rejected, transition):
+    def outcome(row):
+        return {key: row[key] for key in ("status", "observed") if key in row}
+
+    return {
+        "python_diff": receiver_ast.realization_diff(retained, rejected),
+        "transition": transition["code"],
+        "changed_checks": [
+            {"check": row["id"], "retained": outcome(row["before"]), "rejected": outcome(row["after"])}
+            for row in transition["changes"]
+        ],
+    }
 
 
 def derive_checked(incumbent, candidate, before, after, transition, *, shape, histories, basis, observer,
                    incumbent_path, candidate_path, issued, adopted=False, previous=None,
                    incoming=None, policy=None):
     """Reapply the reducer to exact source bytes and their verified native paths."""
-    if policy not in (None, PRODUCER_FALLBACK, POLICY):
+    if policy not in (None, PRODUCER_FALLBACK, ARCHIVED_POLICY, *TYPED_POLICIES):
         return {"code": "receiver_reasoning:unavailable_policy"}, None
     baseline, trial = map(interface_transition.source_sha256, (incumbent, candidate))
     if (baseline == trial or not basis
@@ -536,14 +561,14 @@ def derive_checked(incumbent, candidate, before, after, transition, *, shape, hi
     collision, state_gap = _collision(
         [row for row in current["rows"] if row["id"].startswith("history:")], current, histories,
         {name: method for name, method in selected_members.items() if name in active},
-        shape["class_name"], str(selected_path),
+        shape["class_name"], str(selected_path), typed_expectations=policy in TYPED_POLICIES,
     )
     changed = {name for name in active & members[1].keys() if name not in members[0]
                or ast.dump(members[0][name]) != ast.dump(members[1][name])}
     prerequisite, dependency_gap = _absent_member(after["rows"], after, histories, members[1],
                                                    str(candidate_path), shape, active if adopted else changed)
     protected_unverified = any(item["before"] == "passed" for item in transition["unavailable"])
-    measurement_open = policy == POLICY and protected_unverified and not transition["lost"]
+    measurement_open = policy in (ARCHIVED_POLICY, *TYPED_POLICIES) and protected_unverified and not transition["lost"]
     normalize = None if adopted or measurement_open else receiver_ast.source_ast_sha256(candidate)
     identity = {name: transition[name] for name in ("baseline", "candidate", "basis", "baseline_observation",
                                                     "candidate_observation", "gained", "lost", "code")}
@@ -554,6 +579,7 @@ def derive_checked(incumbent, candidate, before, after, transition, *, shape, hi
     }
     propagated, findings = _proof_evidence(
         context, collision, prerequisite, source_digest, trial, histories, current, after, previous,
+        typed_expectations=policy in TYPED_POLICIES,
     )
     exclusions = dict((previous or {}).get("exclusions", {}))
     if normalize:
@@ -561,6 +587,8 @@ def derive_checked(incumbent, candidate, before, after, transition, *, shape, hi
                      "rejected_source_sha256": trial, "context": context,
                      "baseline_observation": observation,
                      "candidate_observation": transition["candidate_observation"]}
+        if policy in TYPED_POLICIES:
+            exclusion["checked_realization"] = _checked_realization(incumbent, candidate, transition)
         exclusions[_identity(exclusion)] = exclusion
     propagated["exclusions"] = exclusions
     alternatives, constraints = _problem(findings, normalize, adopted=adopted)

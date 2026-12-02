@@ -1,0 +1,11 @@
+{
+  "outcome": "refused",
+  "stage": "interface_contract",
+  "residuals": [
+    {
+      "code": "state_proposal:author_abstained",
+      "detail": "The provided `rejected_source_reading` explicitly identifies a flaw in the previous hypothesis regarding `pending(label)`: it incorrectly assumed a constant return value of `true`, whereas the requirement (line 4) specifies returning `True` only if the label is present. The `revision_standing` indicates `receiver_roles:review_open`, and the `trial` section notes that the proposed test case lacks necessary constructor arguments (`state_contract:constructor_arguments`) to establish a valid initial state where the label might be missing or present. Without defining an instance with specific internal state (e.g., containing label 'x' or not), one cannot deterministically predict the return value of `pending("
+    }
+  ],
+  "receiver_obligation_policy": "receiver_public_targets/1"
+}

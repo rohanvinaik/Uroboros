@@ -6,7 +6,7 @@ outcome. A discovered supplied test retains its own complete verdict.
 ``reached`` joins source-bound observations to enrolled opening obligations.
 """
 
-from ..semantics.relational_contract import is_outcome, same_outcome
+from ..semantics.relational_contract import is_outcome
 from . import (
     interface_repair,
     interface_transition,
@@ -61,7 +61,7 @@ def project(measured, source, histories, observer):
                     break
             elif (
                 row["status"] == "passed"
-                and state_contract._json(row["observed"]) == state_contract._json(step["expect"])
+                and state_contract.outcome_verdict(row["observed"], step["expect"]) == "passed"
             ):
                 completed.add(key)
             else:
@@ -98,7 +98,7 @@ def _observed_blocker(scope, steps, projection, rows):
         if not is_outcome(observed) or set(observed) not in ({"raises"}, {state_contract.outcome_channel(step)}):
             return None
         if "expect" in step:
-            return key if row["status"] == "contradicted" and not same_outcome(observed, step["expect"]) else None
+            return key if row["status"] == "contradicted" and state_contract.outcome_verdict(observed, step["expect"]) == "contradicted" else None
         return key if row["status"] == "interrupted" and "raises" in observed else None
     return None
 
@@ -168,7 +168,7 @@ def reached(links, measured, source, histories, observer, behavior_basis, author
             if verdict == "contradicted" and not state_contract.unencoded_return(observation):
                 observed = observation.get("observed")
                 if (not is_outcome(observed) or set(observed) not in ({state_contract.outcome_channel(step)}, {"raises"})
-                        or same_outcome(observed, step.get("expect"))):
+                        or "expect" not in step or state_contract.outcome_verdict(observed, step["expect"]) != "contradicted"):
                     continue
             cone = link["cone"]
             if verdict == "interrupted":

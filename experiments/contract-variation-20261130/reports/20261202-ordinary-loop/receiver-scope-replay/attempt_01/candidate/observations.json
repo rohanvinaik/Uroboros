@@ -1,0 +1,321 @@
+{
+  "code": "interface:observed",
+  "rows": [
+    {
+      "id": "history:0:0",
+      "step": {
+        "method": "read",
+        "args": [
+          0
+        ],
+        "kwargs": {},
+        "source": {
+          "kind": "semantic_probe",
+          "probe": "slot_0",
+          "basis": "895fd33756f8bbd792ee6b13ef8046f733c414753a3af2c67e0d19128cf4bc57",
+          "separates": [
+            "6a2566b3670b2ef9c105c40dce77d4fdd880643c02872fa5a574ca97c43610af"
+          ],
+          "step": 0,
+          "grounds": [
+            {
+              "kind": "relational_target",
+              "expected": {
+                "return": true
+              },
+              "probe": "slot_0",
+              "bindings": {
+                "slot": 0
+              },
+              "execution": {
+                "history": {
+                  "steps": [
+                    {
+                      "method": "read",
+                      "args": [
+                        0
+                      ]
+                    }
+                  ]
+                },
+                "point": 0
+              },
+              "authority": {
+                "kind": "authored",
+                "source": "Supplied operation contract."
+              },
+              "target": [
+                {
+                  "return": true
+                }
+              ],
+              "closure": [
+                "read"
+              ],
+              "bound_arguments": {
+                "slot": 0
+              },
+              "membership": [
+                {
+                  "value": {
+                    "return": true
+                  },
+                  "code": "semantic_eval:entailed",
+                  "support": [
+                    "semantic_questions:probe:0",
+                    "read",
+                    "choice"
+                  ]
+                },
+                {
+                  "value": {
+                    "return": 1
+                  },
+                  "code": "semantic_eval:refuted",
+                  "support": [
+                    "semantic_questions:probe:0",
+                    "read",
+                    "choice"
+                  ]
+                },
+                {
+                  "value": {
+                    "raises": "LookupError"
+                  },
+                  "code": "semantic_eval:refuted",
+                  "support": [
+                    "semantic_questions:probe:0",
+                    "read",
+                    "choice"
+                  ]
+                },
+                {
+                  "value": {
+                    "return": null
+                  },
+                  "code": "semantic_eval:refuted",
+                  "support": [
+                    "semantic_questions:probe:0",
+                    "read",
+                    "choice"
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        "expect": {
+          "return": true
+        }
+      },
+      "prefix_length": 1,
+      "method_position": {
+        "qualname": "Receiver.read",
+        "path": "<campaign>/receiver-plural-repair/wire-projection-complete-replay.capture/run/attempt_01/candidate/receiver.py",
+        "line": 3
+      },
+      "scalar_state": {
+        "before": {},
+        "after": {}
+      },
+      "observed": {
+        "return": true
+      },
+      "status": "passed",
+      "receiver_change": {
+        "code": "receiver:compared",
+        "scope": "stored_attributes_builtin_values",
+        "comparison": "tagged_sha256",
+        "excluded": [
+          "identity_and_alias_topology",
+          "computed_and_external_state"
+        ],
+        "created": [],
+        "removed": [],
+        "changed": [],
+        "equal": [],
+        "unobserved": [],
+        "inventory_gaps": [],
+        "omitted_counts": {}
+      }
+    },
+    {
+      "id": "history:1:0",
+      "step": {
+        "method": "read",
+        "args": [
+          1
+        ],
+        "kwargs": {},
+        "source": {
+          "kind": "semantic_probe",
+          "probe": "slot_1",
+          "basis": "895fd33756f8bbd792ee6b13ef8046f733c414753a3af2c67e0d19128cf4bc57",
+          "separates": [],
+          "step": 0,
+          "grounds": [
+            {
+              "kind": "relational_target",
+              "expected": {
+                "any_of": [
+                  {
+                    "return": true
+                  },
+                  {
+                    "return": 1
+                  },
+                  {
+                    "raises": "LookupError"
+                  }
+                ]
+              },
+              "probe": "slot_1",
+              "bindings": {
+                "slot": 1
+              },
+              "execution": {
+                "history": {
+                  "steps": [
+                    {
+                      "method": "read",
+                      "args": [
+                        1
+                      ]
+                    }
+                  ]
+                },
+                "point": 0
+              },
+              "authority": {
+                "kind": "authored",
+                "source": "Supplied operation contract."
+              },
+              "target": [
+                {
+                  "return": true
+                },
+                {
+                  "return": 1
+                },
+                {
+                  "raises": "LookupError"
+                }
+              ],
+              "closure": [
+                "choice"
+              ],
+              "bound_arguments": {
+                "slot": 1
+              },
+              "membership": [
+                {
+                  "value": {
+                    "return": true
+                  },
+                  "code": "semantic_eval:open",
+                  "support": [
+                    "semantic_questions:probe:0",
+                    "read",
+                    "choice"
+                  ]
+                },
+                {
+                  "value": {
+                    "return": 1
+                  },
+                  "code": "semantic_eval:open",
+                  "support": [
+                    "semantic_questions:probe:0",
+                    "read",
+                    "choice"
+                  ]
+                },
+                {
+                  "value": {
+                    "raises": "LookupError"
+                  },
+                  "code": "semantic_eval:open",
+                  "support": [
+                    "semantic_questions:probe:0",
+                    "read",
+                    "choice"
+                  ]
+                },
+                {
+                  "value": {
+                    "return": null
+                  },
+                  "code": "semantic_eval:refuted",
+                  "support": [
+                    "semantic_questions:probe:0",
+                    "read",
+                    "choice"
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        "expect": {
+          "any_of": [
+            {
+              "return": true
+            },
+            {
+              "return": 1
+            },
+            {
+              "raises": "LookupError"
+            }
+          ]
+        }
+      },
+      "prefix_length": 1,
+      "method_position": {
+        "qualname": "Receiver.read",
+        "path": "<campaign>/receiver-plural-repair/wire-projection-complete-replay.capture/run/attempt_01/candidate/receiver.py",
+        "line": 3
+      },
+      "scalar_state": {
+        "before": {},
+        "after": {}
+      },
+      "observed": {
+        "raises": "LookupError"
+      },
+      "status": "passed",
+      "receiver_change": {
+        "code": "receiver:compared",
+        "scope": "stored_attributes_builtin_values",
+        "comparison": "tagged_sha256",
+        "excluded": [
+          "identity_and_alias_topology",
+          "computed_and_external_state"
+        ],
+        "created": [],
+        "removed": [],
+        "changed": [],
+        "equal": [],
+        "unobserved": [],
+        "inventory_gaps": [],
+        "omitted_counts": {}
+      }
+    }
+  ],
+  "test_inventory": [],
+  "receiver_execution": {
+    "source_sha256": "febaeef866b9c1f6c694f40f7f593bc5cc7457ffe258ea0664fc862161831f3f",
+    "observer_sha256": {
+      "interface_observer.py": "f7b1c8bbc492117309c2c194dc5c5f13a790029f2a1996432953966b8e8c94c3",
+      "receiver_changes.py": "5be5bd3fad25b7249ccdbe9981cd95e8a11e8184c3d5c0b1c0710c33595cc49d"
+    },
+    "histories_sha256": "a7dd34e8dbcfbeffcabbe6feacac4bf543a2011dc5a07bfb054939dc41e234ee",
+    "histories_format": "receiver_histories/2"
+  },
+  "semantic_execution": {
+    "source": "febaeef866b9c1f6c694f40f7f593bc5cc7457ffe258ea0664fc862161831f3f",
+    "observer": "1545546f30e0d2a5c8aaf96af6476da98fd5ff8299873ceb3473bcdf20bed8fd",
+    "behavior_basis": "116224884cc1017fdad14a6896e89c6039b0eae041544ee772e6740b6a9740a8",
+    "histories": "7d5cb1be45289cd6f114e08c985d783dd82061439c948cef1d16c73504933f41"
+  }
+}

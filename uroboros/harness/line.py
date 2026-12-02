@@ -494,13 +494,61 @@ _FAILURES_FILE = "failures.json"
 # arguments of the call it made into the module (the next frame's), and the exception's message.
 _FAILURE_RECORDER = '''
 import json
+import math
+import pytest
+from pathlib import Path
 
 _REPORTS = []
+_PLAN = Path("public-calls.json")
+_OWNERS = json.loads(_PLAN.read_text()) if _PLAN.is_file() else {}
+_OUTCOMES = {}
+
+
+@pytest.hookimpl(hookwrapper=True)
+def pytest_runtest_call(item):
+    name = _OWNERS.get(item.nodeid)
+    if name is None:
+        yield
+        return
+    scope = item.obj.__globals__
+    original = scope.get(name)
+    if not callable(original):
+        yield
+        return
+
+    def observe(*args, **kwargs):
+        try:
+            value = original(*args, **kwargs)
+        except Exception as error:
+            _OUTCOMES.setdefault(item.nodeid, []).append({"kind": "raises", "type": type(error).__name__})
+            raise
+        kind = type(value)
+        scalar = (kind in (bool, type(None)) or kind is int and value.bit_length() <= 4096
+                  or kind is str and len(value) <= 4096 or kind is float and math.isfinite(value))
+        if scalar:
+            row = {"kind": "returns", "type": kind.__name__, "value": value}
+        else:
+            row = {"kind": "unsupported_value", "type": kind.__name__}
+        _OUTCOMES.setdefault(item.nodeid, []).append(row)
+        return value
+
+    scope[name] = observe
+    try:
+        yield
+    finally:
+        scope[name] = original
+
+@pytest.hookimpl(hookwrapper=True)
+def pytest_runtest_makereport(item, call):
+    outcome = yield
+    if item.nodeid in _OWNERS and call.excinfo is not None:
+        outcome.get_result().uroboros_exception = call.excinfo.typename
 
 
 def pytest_runtest_logreport(report):
+    extra = {"public_outcomes": _OUTCOMES.get(report.nodeid, [])} if report.when == "call" and report.nodeid in _OWNERS else {}
     if not report.failed:
-        _REPORTS.append({"test": report.nodeid, "phase": report.when, "status": report.outcome})
+        _REPORTS.append({"test": report.nodeid, "phase": report.when, "status": report.outcome, **extra})
         return
     crash = getattr(report.longrepr, "reprcrash", None)
     traceback = getattr(report.longrepr, "reprtraceback", None)
@@ -508,7 +556,10 @@ def pytest_runtest_logreport(report):
     line = next((row[1:].strip() for entry in entries[:1] for row in getattr(entry, "lines", None) or [] if row.startswith(">")), "")
     args = [[str(a), str(v)] for entry in entries[1:2] for a, v in getattr(getattr(entry, "reprfuncargs", None), "args", None) or []]
     message = getattr(crash, "message", None) or str(report.longrepr)
-    _REPORTS.append({"test": report.nodeid, "phase": report.when, "status": "failed", "line": line, "args": args, "message": message[:600]})
+    if report.nodeid in _OWNERS:
+        extra["exception"] = getattr(report, "uroboros_exception", None)
+    _REPORTS.append({"test": report.nodeid, "phase": report.when, "status": "failed", "line": line, "args": args,
+                     "message": message[:600], **extra})
 
 
 def pytest_collectreport(report):
@@ -881,7 +932,7 @@ def repair_prompt(repair: dict, holes: dict, render: str = "prompt", *, scopes: 
     return "\n".join(lines)
 
 
-def rerun_failures(played: object, unit: object, tests: list, timeout_s: float = 120) -> tuple:
+def rerun_failures(played: object, unit: object, tests: list, timeout_s: float = 120, *, public=None) -> tuple:
     """What each failing intent test saw, read again (item 15a's B). The audit keeps test ids only (Wesker's baseline
     drops the assertion's text), so only ``tests`` (Detective's ids, ``<path>::<name>``) are run again, under pytest in
     the sandbox (``detective.sandboxed``), against copies of the play's module and intent test file in a scratch folder
@@ -911,6 +962,8 @@ def rerun_failures(played: object, unit: object, tests: list, timeout_s: float =
             shutil.copyfile(Path(played) / f, root / f)
         (root / "pytest.ini").write_text("[pytest]\npythonpath = .\n")
         (root / "conftest.py").write_text(_FAILURE_RECORDER)
+        if public:
+            (root / "public-calls.json").write_text(json.dumps(public, ensure_ascii=False))
         python = detective.engine().get("python") or sys.executable
         command = detective.sandboxed([python, "-I", "-B", "-m", "pytest", "--tb=long", "-p", "no:cacheprovider", "-c", str(root / "pytest.ini"), "--rootdir", str(root), *ids], root)
         try:
@@ -1081,16 +1134,21 @@ def with_public_checks(unit, prepared):
         allowed = selected["allowed"]
         expected = allowed[0]
         exact_type = f"type:{type(expected).__name__}"
-        expectations = ((exact_type, repr(expected)) if len(allowed) == 1 and contract._derived_type(exact_type)
+        expectations = ((exact_type, repr(expected)) if len(allowed) == 1 and "native_authority" not in selected and contract._derived_type(exact_type)
                         else (f"one_of:{tuple(allowed)!r}",))
         call = _public_call(selected["execution"])
         witness = {
             "semantic_probe": probe, "basis": selected["basis"], "key": selected["key"],
             "arguments": selected["arguments"], "allowed": allowed,
             "supports": [{key: support[key] for key in ("probe", "bindings", "grounding", "output", "allowed")}
-                         | {"premises": support["evidence"][0]["support"]}
+                         | {"premises": list(dict.fromkeys(ground for row in support["evidence"] for ground in row["support"])),
+                            "evidence": support["evidence"]}
                          for support in selected["supports"]],
         }
+        if "native_authority" in selected:
+            witness["authority"] = selected["native_authority"]
+        if "experiment" in selected:
+            witness["experiment"] = selected["experiment"]
         derived = [
             {"call": call, "expected": expectation, "provenance": "premise",
              "clause": prepared["seated"]["authority"]["source"],
@@ -1106,11 +1164,33 @@ def with_public_checks(unit, prepared):
     return unit, lowered, residuals
 
 
+def public_checks_from_contract(unit):
+    """Recover exact test identities from the executable contract on each attempt."""
+    from . import contract
+
+    checks = {}
+    if contract.contract_verdict(unit) != "ok":
+        return []
+    for name, kind, node, _ in contract.elements(unit):
+        if kind != "function":
+            continue
+        for index, item in enumerate(node["intent_test"].get("derived", ())):
+            witness = item["witness"]
+            probe, basis = witness.get("semantic_probe"), witness.get("basis")
+            if item["provenance"] != "premise" or not isinstance(probe, str) or not isinstance(basis, str):
+                continue
+            check = checks.setdefault((name, probe, basis), {
+                "probe": {"execution": {"name": name}, "id": probe, "basis": basis}, "tests": {},
+            })
+            check["tests"][f"test_{node['function']}_derived_{index}"] = item
+    return list(checks.values())
+
+
 def _public_check_run(folder, unit, snapshot_digest, played, checks):
     """Link lowered tests to their actual source and ordinary play evidence."""
     import hashlib
 
-    from . import contract
+    from . import contract, detective
 
     path = unit.get("path")
     module = folder / path if path else None
@@ -1119,37 +1199,107 @@ def _public_check_run(folder, unit, snapshot_digest, played, checks):
     source_sha256 = hashlib.sha256(module.read_bytes()).hexdigest() if module is not None and module.is_file() else None
     test_bytes = test_file.read_bytes() if test_file is not None and test_file.is_file() else None
     test_sha256 = hashlib.sha256(test_bytes).hexdigest() if test_bytes is not None else None
-    functions = (played.get("detective") or {}).get("functions") or {}
-    observations = []
+    observations, enrolled, owners = [], {}, {}
     for check in checks:
         selected = check["probe"]
         name = selected["execution"]["name"]
-        runs = functions.get(name, {}).get("runs") or []
-        terminal = runs[-1] if runs else {}
-        failed = {test_id(test) for test in terminal.get("failing_tests") or ()}
-        errored = {test_id(test) for test in terminal.get("errored_tests") or ()}
         node = contract._find(unit, name)[0] if unit else None
         held = ((node or {}).get("intent_test") or {}).get("derived") or []
         tests = {}
         for test, item in check["tests"].items():
             index = int(test.rsplit("_", 1)[-1])
             test_id_ = f"{test_path}::{test}"
-            standing = "unavailable"
             if (source_sha256 and test_bytes is not None and index < len(held) and held[index] == item
                     and contract._derived_test(name, index, item).strip().encode() in test_bytes):
-                if test_id_ in failed:
-                    standing = "failed"
-                elif test_id_ in errored:
-                    standing = "errored"
-                elif played["done"]:
-                    standing = "passed"
-                else:
-                    standing = "unverified"
-            tests[test] = standing
+                enrolled[test_id_] = tests, test, item
+                owners[test_id_] = name
+            tests[test] = "unavailable"
         observations.append({"probe": selected["id"], "basis": selected["basis"], "tests": tests})
+    status, outcomes = rerun_failures(folder, unit, list(enrolled), public=owners)
+    for test_id_, (tests, name, item) in enrolled.items():
+        outcome = outcomes.get(test_id_, {})
+        tests[name] = public_test_standing(item, outcome)
     return {"round": str(folder), "contract_digest": snapshot_digest, "sandbox": played.get("sandbox"),
             "source": path, "source_sha256": source_sha256, "test_file": test_path, "test_sha256": test_sha256,
-            "checks": observations}
+            "checks": observations, "observer": {
+                "status": status, "outcomes": outcomes, "mode": "pytest.public-call/1",
+                "recorder_sha256": hashlib.sha256(_FAILURE_RECORDER.encode()).hexdigest(),
+                "sandbox": detective.sandbox_state(),
+            }}
+
+
+def public_checks_complete(receipt):
+    """Only a reached pass for every enrolled assertion closes this check boundary."""
+    return bool(receipt["checks"]) and all(
+        check["tests"] and all(standing == "passed" for standing in check["tests"].values())
+        for check in receipt["checks"]
+    )
+
+
+def _public_comparison(raw, allowed):
+    from .semantic_contract import _wire
+
+    if allowed is None or raw["kind"] == "unsupported_value":
+        return "unavailable"
+    if raw["kind"] == "returns" and _wire(raw["value"]) in map(_wire, allowed):
+        return "permitted"
+    return "refuted"
+
+
+def public_test_standing(item, outcome):
+    """Grade one native assertion independently of the observer's phase label."""
+    import ast
+
+    from . import contract
+
+    standing = outcome.get("status", "unavailable")
+    if standing not in ("passed", "failed"):
+        return standing
+    raw = outcome.get("public_outcomes", ())
+    if len(raw) != 1 or raw[0].get("kind") == "unsupported_value":
+        return "unavailable"
+    raw = raw[0]
+    if raw.get("kind") == "raises":
+        correct = False
+    elif raw.get("kind") == "returns" and "value" in raw and type(raw["value"]).__name__ == raw.get("type"):
+        expression = item["expected"]
+        required_type = contract._derived_type(expression)
+        members = contract._derived_members(expression)
+        if required_type is not None:
+            correct = raw["type"] == required_type
+        elif members is not None:
+            correct = _public_comparison(raw, members) == "permitted"
+        else:
+            correct = raw["value"] == ast.literal_eval(expression)
+    else:
+        return "inconsistent"
+    return standing if correct == (standing == "passed") else "inconsistent"
+
+
+def _public_findings(checks, receipt):
+    """Project a checked assertion and its warrant to its owning action."""
+    findings = {}
+    for check in checks:
+        for test, item in check["tests"].items():
+            test_id_ = f"{receipt['test_file']}::{test}"
+            observed = receipt["observer"]["outcomes"].get(test_id_, {})
+            raw = observed.get("public_outcomes", ())
+            if public_test_standing(item, observed) != "failed" or len(raw) != 1:
+                continue
+            witness = item["witness"]
+            if _public_comparison(raw[0], witness["allowed"]) != "refuted":
+                continue
+            experiment = witness.get("experiment", {})
+            name = check["probe"]["execution"]["name"]
+            findings.setdefault(name, []).append({
+                "test": test_id_, "status": "contradicts", "round": receipt["round"],
+                "source_sha256": receipt["source_sha256"], "contract_digest": receipt["contract_digest"],
+                "assertion": item, "observation": raw[0],
+                "observer": {key: receipt["observer"][key] for key in ("mode", "recorder_sha256", "sandbox")},
+                "rival_standing": {rival: _public_comparison(raw[0], allowed)
+                                   for rival, allowed in experiment.get("rivals", {}).items()},
+            })
+    return findings
 
 
 def without_request(entry: dict) -> dict:
@@ -1436,6 +1586,8 @@ def execute_line(source, out, model_key, mode, ceiling, *, contract_writer=None,
     except (OSError, ValueError):
         seated = {}
     seated = seated if isinstance(seated, dict) else {}
+    if public_checks is None:
+        public_checks = public_checks_from_contract(seated)
     unready = premises_unready(seated)
     if unready:
         writer = [contract_writer or "contract_author"]
@@ -1586,10 +1738,12 @@ def execute_line(source, out, model_key, mode, ceiling, *, contract_writer=None,
         snapshot = folder / "contract.json"
         unit = json.loads(snapshot.read_text()) if snapshot.exists() else {}
         snapshot_digest = contract.contract_digest(unit)
+        public_findings = {}
         if public_checks:
             receipt = _public_check_run(folder, unit, snapshot_digest, result, public_checks)
             (folder / "semantic-checks.json").write_text(json.dumps(receipt, indent=1, ensure_ascii=False))
             public_observations.append(receipt)
+            public_findings = _public_findings(public_checks, receipt)
         for name, read in junctions[folder].items():
             for observed in read.get("records", []):
                 if not isinstance(observed, dict):
@@ -1612,6 +1766,11 @@ def execute_line(source, out, model_key, mode, ceiling, *, contract_writer=None,
             handback = json.loads(row)
             if handback["function"] not in excluded:
                 grouped.setdefault(handback["function"], []).append(handback)
+        for name, findings in public_findings.items():
+            if name not in excluded and name not in grouped:
+                grouped[name] = [{"function": name, "ending": INTENT_CONTRADICTS,
+                                  "evidence": {"public": findings},
+                                  "receivers": decisions.handback_receivers(INTENT_CONTRADICTS)}]
         for name, found in grouped.items():
             handback = contract._first_handback(found)
             node = contract._find(unit, name)[0] if unit else None
@@ -1621,6 +1780,8 @@ def execute_line(source, out, model_key, mode, ceiling, *, contract_writer=None,
             observations = {key: terminal[key] for key in ("failing_tests", "errored_tests", "load_failed") if key in terminal}
             backs[name] = {"handback": handback, "contract_entry": node, "round": str(folder), "observations": observations,
                            "snapshot_digest": snapshot_digest}
+            if name in public_findings:
+                backs[name]["public_findings"] = public_findings[name]
             if name in learning_checks:
                 backs[name]["fresh_learning_check"] = learning_checks[name]
             if name in learning_bases:
@@ -1650,6 +1811,8 @@ def execute_line(source, out, model_key, mode, ceiling, *, contract_writer=None,
             stable["call"] = {key: call[key] for key in ("reply", "fill", "transport") if key in call}
             if "learning" in call:
                 stable["learning"] = call["learning"]
+            if "public_findings" in entry:
+                stable["public_findings"] = entry["public_findings"]
             read = [h.get("evidence") for h in entry.get("handbacks", [handback]) if str(h.get("ending", "")).startswith("intent:")]
             if read:
                 stable["junction"] = read  # the witnesses the junction read: the same ones again are no new evidence
@@ -1768,11 +1931,23 @@ def execute_line(source, out, model_key, mode, ceiling, *, contract_writer=None,
                            "to check your replacement. Return a different implementation that satisfies the contract.",
             # The call's own record, without the request it sent: a reissue never carries the previous prompt.
             **({"fill_failure": {key: value for key, value in call.items() if key not in ("request", "prior_source_repair")}} if failed else {}),
-            **({"witnesses": [witness(h) for h in contradictions]} if contradictions else {}),
+            **({"witnesses": [witness(h) for h in contradictions if "record" in (h.get("evidence") or {})]} if contradictions else {}),
             "basis": basis,
             "rejected": rejected,
         }
         semantic_action = None
+        if entry.get("public_findings"):
+            repair["public_checks"] = entry["public_findings"]
+            semantic_action = "repair"
+            primary = repair["public_checks"][0]
+            repair["instruction"] = (
+                f"Repair the checked contradiction at {primary['assertion']['call']}. "
+                "Preserve the other applicable checks in the contract."
+            )
+            semantic_decisions.append({"function": name, "round": entry["round"], "decision": {
+                "code": "semantic_public:contradicts", "action": semantic_action, "basis": basis,
+                "first_check": primary["test"], "findings": repair["public_checks"],
+            }})
         source_repair = entry.get("source_repair")
         if isinstance(source_repair, dict) and source_repair.get("basis") == basis:
             repair["source_repair"] = source_repair
@@ -1892,6 +2067,8 @@ def execute_line(source, out, model_key, mode, ceiling, *, contract_writer=None,
             memories[name] = repair_memory.remember(memories.get(name), basis, prior, substantive)
         if repair["ending"] == REPEATED and diagnosis is not None:
             repair["diagnosis"] = diagnosis
+            if diagnosis.get("public_checks"):
+                repair["public_checks"] = diagnosis["public_checks"]
             repeat = entry.get("native_repeat")
             if (not source_expressions and repeat is not None and repeat["round"] == entry["round"]
                     and repeat["candidate_key"] == repair_memory.candidate_key(prior)):
@@ -2075,6 +2252,10 @@ def execute_line(source, out, model_key, mode, ceiling, *, contract_writer=None,
         result.update({"outcome": "questions", "questions": str(path), "contract": str(snapshot)})
     elif result["outcome"] == "done" and public_pending is not None:
         result.update(outcome="unresolved", contract=str(snapshot))
+    elif result["outcome"] == "done" and public_checks and (
+        not public_observations or not public_checks_complete(public_observations[-1])
+    ):
+        result.update(outcome="unresolved", contract=str(snapshot), semantic_pending="semantic_public:observation_incomplete")
     elif result["outcome"] == "done" and folder is not None:
         checked = admission.admit(folder, target, model_key)
         result["admission"] = checked

@@ -284,17 +284,52 @@ An admitted move can expose another open or contradicted point.
 
 #### Repair obligations on the current routes
 
-These gaps give concrete checks for the overhaul. The producer and consumer inventory also covers decisions and fields beyond these examples.
+These baseline defects and capability limits motivated the overhaul. The
+[decision interface inventory](#decision-interface-inventory) records the
+implemented paths, observed returns and outstanding scope.
 
-| Production gap | Required change and decisive installed-route check |
+| Baseline defect or capability limit | Required behavior and decisive installed-route check |
 |---|---|
-| Module default dispatch. Framed module `build` with a `semantic` attachment currently requires `--design-budget 0`. The installed default of two reaches a refusal. [Dispatch](../uroboros/harness/contract.py) · [Build](../uroboros/harness/build.py) · [Public planner](../uroboros/harness/semantic_public.py) | Seat applicable attached obligations before choosing the direct line or bounded design route. Preserve their support into each design, line check, successor and restore. Vary one attached commitment with the default CLI and with explicit zero. Inspect changed eligibility, generated checks, actual requests and final standing. Include same-call conflicting premises beside an independent check, and withdraw one of two grounds. An authored form's separate input restrictions retain their own refusal. |
-| Ordinary receiver. The completed policy can turn `review_needed` into a source-coverage hand-back before a missing consequence gets an executable, reviewed obligation. A public return can be settled while the subsequent public state remains unmeasured. [Coverage](../uroboros/harness/receiver_coverage.py) · [Build](../uroboros/harness/interface_build.py) · [Public relation](../uroboros/harness/receiver_public_relation.py) | Carry the exact source clause, return, effect and current prefix into the existing source-reading and public-history machinery. When a supported continuation can establish the subsequent state, compile and check it under its own authority and pass any reached consequence to the next action. Preserve an independently established return when the effect remains open. Use ordinary prose and hold the public interface, starter and examples fixed. Reverse one effect while keeping the return equal, then exercise a missing prerequisite and a legitimate measurement or representation limit. Verify the partial result and hand-back when the continuation cannot be checked. |
-| Authored receiver. An unrelated `vary_polarity` rival at `healthy()` can steer selection away from a still-required `invariant()`. The skipped point can be recorded as `unmatched_execution` and the run can reach `checked_histories` with no residual even though the unchanged source returns false at the required invariant. [Receiver attachment](../uroboros/harness/receiver_semantic.py) · [Question selection](../uroboros/harness/semantic_questions.py) · [Build selection](../uroboros/harness/interface_build.py) | Enroll and track applicable target obligations independently of the queue of separators. Ground both from the same authority and share an execution when its exact history and observer support both claims. Exhausted rivalry leaves the invariant eligible for execution. Compare the same faulty source with and without the unrelated rival. Require the same reached contradiction and repair or explicit outstanding obligation if the instrument cannot execute it. Check acceptance, certificate qualification and the actual successor on both runs. |
-| Scoped receiver request. The compiler can forbid the exact checked prior AST while a scoped writer message can omit the exact exclusion that the matched broad message carried. A scoped retry can carry a missing-member observation while presenting evidence about the rejected candidate as evidence about the incumbent. The archive verifier has a broad-path check that misses scoped rendering. [Reasoning](../uroboros/harness/receiver_reasoning.py) · [Construction](../uroboros/harness/interface_build.py) · [Writer calls](../uroboros/harness/interface_calls.py) · [Communication](../uroboros/harness/receiver_communication.py) · [Verifier](../scripts/semantic_arc.py) | Derive the open slots, protected observations, exact canonical exclusion and writer projection together on every form that consumes them. Show the editable retained source and read-only context with their roles. Name the rejected source and exact forbidden realization in the actual request in a form the writer can avoid. Verify both broad and scoped requests and the exact-site projection when applicable. Tamper with the excluded AST, change only its spelling, swap the rejected and retained sources, omit a fact and change an independent support in replay. Require the verifier to distinguish each consequence, including retention when another ground survives. |
+| Module default dispatch. Before the pass, a framed module with a `semantic` attachment refused the default design route and required `--design-budget 0`. [Dispatch](../uroboros/harness/contract.py) · [Build](../uroboros/harness/build.py) · [Public planner](../uroboros/harness/semantic_public.py) | Seat applicable attached obligations before choosing the direct line or bounded design route. Preserve their support into each design, line check, successor and restore. Vary one attached commitment with the default CLI and with explicit zero. Inspect changed eligibility, generated checks, actual requests and final standing. Include same-call conflicting premises beside an independent check, and withdraw one of two grounds. An authored form's separate input restrictions retain their own refusal. |
+| Ordinary receiver. The baseline policy could turn `review_needed` into a source-coverage hand-back before a missing consequence gets an executable, reviewed obligation. A public return can be settled while the subsequent public state remains unmeasured. [Coverage](../uroboros/harness/receiver_coverage.py) · [Build](../uroboros/harness/interface_build.py) · [Public relation](../uroboros/harness/receiver_public_relation.py) | Carry the exact source clause, return, effect and current prefix into the existing source-reading and public-history machinery. When a supported continuation can establish the subsequent state, compile and check it under its own authority and pass any reached consequence to the next action. Preserve an independently established return when the effect remains open. Use ordinary prose and hold the public interface, starter and examples fixed. Reverse one effect while keeping the return equal, then exercise a missing prerequisite and a legitimate measurement or representation limit. Verify the partial result and hand-back when the continuation cannot be checked. |
+| Authored receiver. Previously, an unrelated `vary_polarity` rival at `healthy()` could steer selection away from a still-required `invariant()`. The skipped point can be recorded as `unmatched_execution` and the run can reach `checked_histories` with no residual even though the unchanged source returns false at the required invariant. [Receiver attachment](../uroboros/harness/receiver_semantic.py) · [Question selection](../uroboros/harness/semantic_questions.py) · [Build selection](../uroboros/harness/interface_build.py) | Enroll and track applicable target obligations independently of the queue of separators. Ground both from the same authority and share an execution when its exact history and observer support both claims. Exhausted rivalry leaves the invariant eligible for execution. Compare the same faulty source with and without the unrelated rival. Require the same reached contradiction and repair or explicit outstanding obligation if the instrument cannot execute it. Check acceptance, certificate qualification and the actual successor on both runs. |
+| Scoped receiver request. The baseline scoped writer message could omit an enforced exact exclusion or misattribute a missing-member observation to the incumbent. The historical archive verifier could miss those defects. [Reasoning](../uroboros/harness/receiver_reasoning.py) · [Construction](../uroboros/harness/interface_build.py) · [Writer calls](../uroboros/harness/interface_calls.py) · [Communication](../uroboros/harness/receiver_communication.py) · [Verifier](../scripts/semantic_arc.py) | Derive the open slots, protected observations, exact canonical exclusion and writer projection together on every form that consumes them. Show the editable retained source and read-only context with their roles. Name the rejected source and exact forbidden realization in the actual request in a form the writer can avoid. Verify both broad and scoped requests and the exact-site projection when applicable. Tamper with the excluded AST, change only its spelling, swap the rejected and retained sources, omit a fact and change an independent support in replay. Require the verifier to distinguish each consequence, including retention when another ground survives. |
 | Bespoke lowering. Existing examples demonstrate tight operation patterns, including least-sufficient count and lower median scaffolds, and narrow receiver transition pieces. [Authoring](../uroboros/harness/authoring.py) · [Writer projection](../uroboros/harness/writer_intent.py) · [Relational evaluator](../uroboros/semantics/relational_eval.py) | Lower typed roles and their scoped compositions into checks, decidable structure and remaining Python cells through the common state. Re-express the existing cases through reusable definitions where supported. Check the same roles on new names and lawful compositions that change a sign, operand, event, effect or selection rule. A bound or unsupported form has its own disposition. Keep the established Python construction surface and check that its previously supported workloads still work. |
 
+#### Decision interface inventory
+
+The table follows the serialized decision to the action that can use it.
+Read the linked run records at the reached boundary. The closing column
+specifies the observed level and where the route remains open.
+
+| Channel | Producer and binding | Consumer, enforcement and issued action | Checked return and limit |
+|---|---|---|---|
+| Module intake and dispatch | `build` preserves original source and declarations. Independent framing and premise review attribute their own readings and dissent. `module_semantics` binds typed checks into the finalized contract, including applicable authored checks and unresolved authority. | `build` dispatches the same tests and premises to the bounded controller or direct line. Framing, dissent and uncovered source go to the source-authoring or operator action before construction. | The fresh framed net case reached construction, its converse stopped on positional-order dissent, and both fresh raw surcharge briefs stopped at source reading. Scripted default and zero-budget attachment checks exercise pending authority and independent supports. |
+| Module construct, check and reopen | The attempt contract identifies the writer's open cells, confirmed source clauses, derived `intent_test` assertions and typed witness support. A reached Python result has its own source and point. | The writer receives the exact declaration, allowed cells and applicable assertions in the actual `calls.jsonl` payload. The compiler checks the fill. A typed contradiction carries the rejected realization and surviving supports into the repair request. Joint premise conflict routes to contract revision. | The fresh framed net source passed the bounded checks and 25 independent points. Scripted repair and source restore controls check counterfactual or missing supports. Independent acceptance and Git placement are separate. |
+| Receiver source and public observations | Given histories, source-scoped finite review and authored frames supply scoped obligations. `receiver_public_targets_checked.json` binds exact histories, allowed sets, source and observer. Prospective or unconfirmed effects retain a residual. | The planner uses rivalry to choose useful questions and enrolls applicable target checks independently. Independent dissent goes to a bounded source revision or an operator hand-back. The observer checks the exact ordered prefix and keeps independent returned facts when later measurements are unavailable. | The fresh plural target refuted float `1.0` and preserved the independent slot. The two ordinary ticket variants carried dissent into source revision and stopped without a candidate. Scripted controls exercise later effects and blocked or unavailable observations. |
+| Receiver construct and select | The checked retained/rejected sources, exact witness and behavior basis determine the next permitted methods or expression. Canonical exclusions apply on their own basis. | Version 7 writes native Python suites, scoped body strings or an exact expression. The decoder fixes headers and untouched context, rejects the canonical forbidden realization and can compile an independently admissible scope projection after refusing the original. The actual request carries scope, source roles and applicable evidence. | The fresh and archived-reply plural runs measured the same projected candidate and selected it with 20/20 independent observations each. Scripted broad, scoped, exact-site, and body-retry controls cover other moves and limit cases. |
+| Project scope and continuation | A reviewed public declaration, authored targets and layout give the assembled check its scope. A destination owner receives only its warranted obligations. Each frozen public observation belongs to its observed source. | Translation, review and the public owner request carry applicable public authority. Localized obligations go to the unit writer, while assembly-only points stay at integration. The resumed controller verifies checkpoint evidence and applies the recorded protocol before any new action. | A scripted project measures 21, carries it into the retry expecting 20, observes 20 and checks assembly. Fresh label points stopped before the unit and assembly, then restored that unresolved disposition with zero new model calls. |
+| Restore, certificate and placement | The recorder binds native inputs, policies, requests and returns. Tests, observer bindings and certificate metadata identify the subject and its scope. | Receiver replay reconstructs recorded requests using the attested wire and observation policy. Module construction restore verifies the scoped successor request and checked source receipts. Assembled project restore can reobserve delivered public behavior or retry a sealed unavailable observation. Admission and placement make their own decision on exact source, tests, gates and unresolved authority. | A fresh run, archived reply, scripted runtime and restored checkpoint each have their own warrant. Versioned replay cannot establish fresh model application. The live packet records finite checked or unresolved results without Git placement evidence. |
+
+[Native ordinary-loop evidence](../experiments/contract-variation-20261130/reports/20261202-ordinary-loop/README.md) ·
+[Module and project tests](../tests/test_module_runtime_loop.py) ·
+[Receiver replay tests](../tests/test_receiver_reasoning_replay.py) ·
+[Project runtime tests](../tests/test_project_runtime_loop.py)
+
 #### Order of implementation and acceptance
+
+The module pass binds declaration-scoped public obligations into the finalized
+contract before the direct and bounded construction routes diverge. Each line
+attempt recovers its observation plan from the executable intent tests carried
+by its exact contract. A design revision may change the scaffold while keeping
+those tests and their authority. Confirmed relations and the corresponding
+scaffold and check plans must reach the initial writer and each reissue.
+The source intake keeps exact declaration spans separate from the behavioral
+clauses, including scope and both branches of a stated choice. A replacement
+reading must account for the behavioral source and obtain independent review
+before its compiled premises enter construction. Replay compares the actual
+successor request with independently reconstructed native source and check
+records on the same basis.
 
 1. **Inventory the decision interfaces.** For each producer, field, standing
    and consumer on module, receiver and project paths, record the deciding
@@ -324,6 +359,13 @@ These gaps give concrete checks for the overhaul. The producer and consumer inve
    history changes separately from authority withdrawal. An all-agreeing or
    exhausted rival family and a passing applicable obligation have distinct
    receipts.
+   The assembled-project pass seats a pinned public frame at the declared
+   export, carries its scoped outcomes through translation and review, and
+   projects executable checks onto the finalized public child. Restore
+   rederives that child contract and verifies the issued projections. The
+   assembled observer has its own source and observer identity. A reached
+   contradiction can enter the next project translation with its public
+   scope while its cause remains open.
 3. **Join construction and communication.** Derive both from the selected
    action on every writer form and all successive retries. Verify exact issued
    payloads and schema, any admitted siblings, the opening scope and the
@@ -403,6 +445,15 @@ to the ordinary line and the assembled project observer. Exercise the same sourc
 under changed rival coverage and changed target support, as well as legal and
 illegal Python calls and exceptions raised by the callable itself.
 
+**Receiver pass, 2026-12-02.** Carry normative source classification into
+fallback and replay. Enroll authored public targets before selecting rival
+questions. Keep the same signed outcomes and their source support in the
+observer's history, the checked repair decision and the issued Python request.
+An inferred outcome domain bounds evaluation. An independently grounded
+outcome constraint determines the verdict outside that domain. Keep the
+action return and each later public effect on their own checked rows, so a
+missing continuation cannot discharge the applicable effect.
+
 Independent checks for a change exercise both directions. Add or withdraw
 one support while the source and other bases stay fixed and trace the
 difference through to the actual decision or request. Also keep a still-valid
@@ -431,8 +482,10 @@ intersection names a conflict. Independent applicable checks run beside
 conflicts or descriptor-local refusals. A malformed attachment or duplicate
 probe identity can prevent seating the catalog.
 
-Framed module `build` with `--design-budget 0` lowers accepted checks into the
-line and includes their support in the writer request. The contract snapshot
+Framed module `build` lowers accepted checks into the finalized contract
+before the default bounded construction controller or the direct line with
+`--design-budget 0`. Either route derives the writer request and line checks
+from the exact attempt contract. The contract snapshot
 and play record carry `public_authority_pending` for unresolved authority.
 Admission, taste and placement use that standing even from a copied round.
 `project --from-brief` observes the assembled callable under its pinned

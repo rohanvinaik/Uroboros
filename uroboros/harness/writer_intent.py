@@ -46,6 +46,8 @@ def project(unit: dict, qualname: str) -> dict | None:
     }
     if domain is not None:
         intent["domain"] = domain
+    if "source_links" in compiled:
+        intent["source_links"] = compiled["source_links"]
     if compiled["results"]:
         intent["results"] = compiled["results"]
     body = template.get("code")

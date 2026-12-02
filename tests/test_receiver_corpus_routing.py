@@ -138,12 +138,21 @@ def test_unsupported_read_preserves_checked_scope_without_authoring(tmp_path):
     assert authored["source"]["source"]["kind"] == "exact_literal_branch"
 
 
-def test_ordinary_build_repairs_the_signed_branch_and_keeps_the_unmeasured_effect(tmp_path):
+@pytest.mark.parametrize("source_read", ["abstain", "transport"])
+def test_ordinary_build_repairs_the_signed_branch_and_keeps_the_unmeasured_effect(tmp_path, source_read):
+    from uroboros.harness import model
+
     seen = []
 
     def writer(_endpoint, payload, _timeout, _api):
-        assert not seen
         seen.append(payload)
+        if len(seen) == 1:
+            prompt = json.loads(payload["messages"][-1]["content"])
+            assert prompt["protocol"] == "receiver.coverage.witness/2"
+            if source_read == "transport":
+                raise model.TransportError("Missing source-review transport")
+            return json.dumps({"answer": {"decision": "abstain", "reason": "No grounded continuation"}}), {}
+        assert len(seen) == 2
         assert "Define only these methods: actuate." in payload["messages"][0]["content"]
         return "def actuate(self, route, /):\n    return route is True\n", {"done_reason": "stop"}
 
@@ -151,8 +160,12 @@ def test_ordinary_build_repairs_the_signed_branch_and_keeps_the_unmeasured_effec
     assert result["outcome"] == "checked_histories", result["residuals"]
     [attempt] = result["attempts"]
     assert attempt["selected"] and "history:2:0" in attempt["gained"] and not attempt["lost"]
-    assert any(row["code"] == "interface:receiver_coverage_open" for row in result["receiver_unmeasured"])
-    assert not (tmp_path / "run" / "receiver_semantic_authoring.json").exists()
+    assert {row["code"] for row in result["receiver_unmeasured"]} == {
+        "interface:receiver_coverage_reading_open", "interface:receiver_source_coverage_open",
+    }
+    authoring = json.loads((tmp_path / "run" / "receiver_semantic_authoring.json").read_text())
+    expected = "author_abstained" if source_read == "abstain" else "call:failed"
+    assert authoring["code"] == f"receiver_semantic_authoring:{expected}"
 
 
 def test_conflicting_source_guard_still_blocks_passing_literal_histories(tmp_path):

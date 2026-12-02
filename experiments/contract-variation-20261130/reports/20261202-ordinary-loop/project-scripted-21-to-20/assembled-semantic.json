@@ -1,0 +1,703 @@
+{
+  "code": "project:semantic_checked",
+  "seat": "10b4d34cb286df846aefe5a2fc1d7d38cf912ef6b1a18965cb372c26322bd536",
+  "files": {
+    "measure_logic.py": "12e03230e00fa2e563a13bd95be0fc81eb381f6c66a141c2b95a13ff7474ae8b",
+    "width_logic.py": "668d05943384f1bdfa4fd9ed82be354dcc3213da7d345047610dc33b5f950f7e",
+    "measure_cmd.py": "b2c07788ec33c34f58c6a823e8d7d23f1c260b001a4f27687565a15e94ca5b32"
+  },
+  "source": "11aa4cd32545bbe09015e47dff2767802301e665b30f03015e9147681dd7db31",
+  "measurements": [
+    {
+      "probe": "distinguish_return",
+      "plan": {
+        "id": "distinguish_return",
+        "mode": "project",
+        "bind": {},
+        "output": "result",
+        "execution": {
+          "name": "measure",
+          "args": [
+            "semantic-only-input"
+          ],
+          "kwargs": {}
+        },
+        "key": "c7ebe1a9a352f5a2cd4f5a7f607030b887e702c82ebf0605dac92832a65b8d8d",
+        "arguments": {
+          "text": "semantic-only-input"
+        },
+        "basis": "10b4d34cb286df846aefe5a2fc1d7d38cf912ef6b1a18965cb372c26322bd536",
+        "supports": [
+          {
+            "probe": "distinguish_return",
+            "basis": "10b4d34cb286df846aefe5a2fc1d7d38cf912ef6b1a18965cb372c26322bd536",
+            "bindings": {},
+            "execution": {
+              "name": "measure",
+              "args": [
+                "semantic-only-input"
+              ],
+              "kwargs": {}
+            },
+            "output": "result",
+            "allowed": [
+              20
+            ],
+            "evidence": [
+              {
+                "value": 20,
+                "query": {
+                  "op": "eq",
+                  "args": [
+                    {
+                      "ref": "result"
+                    },
+                    {
+                      "literal": 20
+                    }
+                  ]
+                },
+                "facts": [
+                  {
+                    "id": "semantic_questions:probe:0",
+                    "basis": "7bd5a5c163d09358473186898a2d706e67f7935addab84e478f7b08d3a2c8393",
+                    "bindings": {}
+                  }
+                ],
+                "code": "semantic_eval:entailed",
+                "forced": {
+                  "result": 20
+                },
+                "support": [
+                  "semantic_questions:probe:0",
+                  "return_value"
+                ],
+                "witnesses": {
+                  "positive": {
+                    "result": 20
+                  }
+                },
+                "work": {
+                  "assignments": 1,
+                  "steps": 9
+                }
+              },
+              {
+                "value": 21,
+                "query": {
+                  "op": "eq",
+                  "args": [
+                    {
+                      "ref": "result"
+                    },
+                    {
+                      "literal": 21
+                    }
+                  ]
+                },
+                "facts": [
+                  {
+                    "id": "semantic_questions:probe:0",
+                    "basis": "7bd5a5c163d09358473186898a2d706e67f7935addab84e478f7b08d3a2c8393",
+                    "bindings": {}
+                  }
+                ],
+                "code": "semantic_eval:refuted",
+                "forced": {
+                  "result": 20
+                },
+                "support": [
+                  "semantic_questions:probe:0",
+                  "return_value"
+                ],
+                "witnesses": {
+                  "negative": {
+                    "result": 20
+                  }
+                },
+                "work": {
+                  "assignments": 1,
+                  "steps": 9
+                }
+              }
+            ],
+            "grounding": {}
+          }
+        ],
+        "allowed": [
+          20
+        ],
+        "separates": [
+          "c94e8155a818f773b3da7066dfc0eb42547761d515979c3422c286f696dbc366"
+        ],
+        "expected": 20
+      },
+      "seat": "10b4d34cb286df846aefe5a2fc1d7d38cf912ef6b1a18965cb372c26322bd536",
+      "source": "11aa4cd32545bbe09015e47dff2767802301e665b30f03015e9147681dd7db31",
+      "allowed": [
+        20
+      ],
+      "observed": {
+        "kind": "returns",
+        "value": 20,
+        "type": "int",
+        "annotation_matches": true
+      },
+      "expected": 20,
+      "code": "project:semantic_probe_passed",
+      "standing": "passed"
+    }
+  ],
+  "residuals": [],
+  "observer": {
+    "mode": "project.public-call/1",
+    "flags": [
+      "-E",
+      "-s",
+      "-S",
+      "-B",
+      "-X",
+      "utf8"
+    ],
+    "program": "1cd18076f48c7f46669762f624dcccfcfd3ae93ce49dcd7a7bcb8f5ec4cc2869",
+    "adapter": "852b3b0ed1fb2736286dfd17579fd311ba69d4b028bb73d2696e06d63c824ddb",
+    "runtime": {
+      "executable": "<operator-home>/.local/share/uv/python/cpython-3.14.7-macos-aarch64-none/bin/python3.14",
+      "sha256": "e925fab5e8f595817ff36ff28e214b91520c040d5b7d47249b0199bc5f68015e",
+      "version": "3.14.7 (main, Sep  1 2026, 14:05:28) [Clang 22.1.3 ]"
+    },
+    "sandbox": {
+      "command": "/usr/bin/sandbox-exec",
+      "sha256": "10cf4a46a575e4747d2419cf343800db0d11ae6e6e9b8415998d3d8f336b2a92",
+      "adapter": "26922234a1a77dadbe5046509f950be458f5e35065e7b85f323f6c720c9d045b"
+    }
+  },
+  "preparation": {
+    "code": "semantic_public:ready",
+    "seated": {
+      "code": "semantic_seat:ready",
+      "validated": {
+        "code": "semantic_contract:ready",
+        "contract": {
+          "format": "semantic.contract/1",
+          "id": "public_return",
+          "roles": {
+            "result": {
+              "sort": "int",
+              "domain": [
+                20,
+                21
+              ]
+            }
+          },
+          "definitions": {},
+          "obligations": [
+            {
+              "id": "return_value",
+              "predicate": {
+                "op": "eq",
+                "args": [
+                  {
+                    "ref": "result"
+                  },
+                  {
+                    "literal": 20
+                  }
+                ]
+              },
+              "source": "Authored public return."
+            }
+          ]
+        },
+        "basis": "7bd5a5c163d09358473186898a2d706e67f7935addab84e478f7b08d3a2c8393",
+        "meaning": "067bc35ba6d938c813cfcd8bc6e2fa4edfc71bbbc7f28c2bc7580af224f035fa"
+      },
+      "basis": "10b4d34cb286df846aefe5a2fc1d7d38cf912ef6b1a18965cb372c26322bd536",
+      "authority": {
+        "kind": "authored",
+        "source": "Public return example supplied with the brief"
+      },
+      "declarations": {
+        "measure": "measure(text: str) -> int"
+      },
+      "probes": [
+        {
+          "id": "distinguish_return",
+          "mode": "project",
+          "bind": {},
+          "output": "result",
+          "execution": {
+            "name": "measure",
+            "args": [
+              "semantic-only-input"
+            ],
+            "kwargs": {}
+          }
+        }
+      ],
+      "policy": {
+        "format": "semantic.policy/1",
+        "sites": [
+          {
+            "id": "other_return",
+            "operator": "replace_relation",
+            "owner": "obligation",
+            "name": "return_value",
+            "path": [],
+            "alternatives": [
+              {
+                "op": "eq",
+                "args": [
+                  {
+                    "ref": "result"
+                  },
+                  {
+                    "literal": 21
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    },
+    "checks": [
+      {
+        "id": "distinguish_return",
+        "mode": "project",
+        "bind": {},
+        "output": "result",
+        "execution": {
+          "name": "measure",
+          "args": [
+            "semantic-only-input"
+          ],
+          "kwargs": {}
+        },
+        "key": "c7ebe1a9a352f5a2cd4f5a7f607030b887e702c82ebf0605dac92832a65b8d8d",
+        "arguments": {
+          "text": "semantic-only-input"
+        },
+        "basis": "10b4d34cb286df846aefe5a2fc1d7d38cf912ef6b1a18965cb372c26322bd536",
+        "supports": [
+          {
+            "probe": "distinguish_return",
+            "basis": "10b4d34cb286df846aefe5a2fc1d7d38cf912ef6b1a18965cb372c26322bd536",
+            "bindings": {},
+            "execution": {
+              "name": "measure",
+              "args": [
+                "semantic-only-input"
+              ],
+              "kwargs": {}
+            },
+            "output": "result",
+            "allowed": [
+              20
+            ],
+            "evidence": [
+              {
+                "value": 20,
+                "query": {
+                  "op": "eq",
+                  "args": [
+                    {
+                      "ref": "result"
+                    },
+                    {
+                      "literal": 20
+                    }
+                  ]
+                },
+                "facts": [
+                  {
+                    "id": "semantic_questions:probe:0",
+                    "basis": "7bd5a5c163d09358473186898a2d706e67f7935addab84e478f7b08d3a2c8393",
+                    "bindings": {}
+                  }
+                ],
+                "code": "semantic_eval:entailed",
+                "forced": {
+                  "result": 20
+                },
+                "support": [
+                  "semantic_questions:probe:0",
+                  "return_value"
+                ],
+                "witnesses": {
+                  "positive": {
+                    "result": 20
+                  }
+                },
+                "work": {
+                  "assignments": 1,
+                  "steps": 9
+                }
+              },
+              {
+                "value": 21,
+                "query": {
+                  "op": "eq",
+                  "args": [
+                    {
+                      "ref": "result"
+                    },
+                    {
+                      "literal": 21
+                    }
+                  ]
+                },
+                "facts": [
+                  {
+                    "id": "semantic_questions:probe:0",
+                    "basis": "7bd5a5c163d09358473186898a2d706e67f7935addab84e478f7b08d3a2c8393",
+                    "bindings": {}
+                  }
+                ],
+                "code": "semantic_eval:refuted",
+                "forced": {
+                  "result": 20
+                },
+                "support": [
+                  "semantic_questions:probe:0",
+                  "return_value"
+                ],
+                "witnesses": {
+                  "negative": {
+                    "result": 20
+                  }
+                },
+                "work": {
+                  "assignments": 1,
+                  "steps": 9
+                }
+              }
+            ],
+            "grounding": {}
+          }
+        ],
+        "allowed": [
+          20
+        ],
+        "separates": [
+          "c94e8155a818f773b3da7066dfc0eb42547761d515979c3422c286f696dbc366"
+        ],
+        "expected": 20
+      }
+    ],
+    "plans": [
+      {
+        "code": "semantic_questions:ready",
+        "basis": "10b4d34cb286df846aefe5a2fc1d7d38cf912ef6b1a18965cb372c26322bd536",
+        "comparisons": [
+          {
+            "probe": "distinguish_return",
+            "target": [
+              20
+            ],
+            "rivals": {
+              "c94e8155a818f773b3da7066dfc0eb42547761d515979c3422c286f696dbc366": [
+                21
+              ]
+            },
+            "differs": [
+              "c94e8155a818f773b3da7066dfc0eb42547761d515979c3422c286f696dbc366"
+            ],
+            "separates": [
+              "c94e8155a818f773b3da7066dfc0eb42547761d515979c3422c286f696dbc366"
+            ],
+            "witnesses": {
+              "c94e8155a818f773b3da7066dfc0eb42547761d515979c3422c286f696dbc366": {
+                "value": 20,
+                "target_allows": true,
+                "rival_allows": false
+              }
+            },
+            "target_evidence": [
+              {
+                "value": 20,
+                "query": {
+                  "op": "eq",
+                  "args": [
+                    {
+                      "ref": "result"
+                    },
+                    {
+                      "literal": 20
+                    }
+                  ]
+                },
+                "facts": [
+                  {
+                    "id": "semantic_questions:probe:0",
+                    "basis": "7bd5a5c163d09358473186898a2d706e67f7935addab84e478f7b08d3a2c8393",
+                    "bindings": {}
+                  }
+                ],
+                "code": "semantic_eval:entailed",
+                "forced": {
+                  "result": 20
+                },
+                "support": [
+                  "semantic_questions:probe:0",
+                  "return_value"
+                ],
+                "witnesses": {
+                  "positive": {
+                    "result": 20
+                  }
+                },
+                "work": {
+                  "assignments": 1,
+                  "steps": 9
+                }
+              },
+              {
+                "value": 21,
+                "query": {
+                  "op": "eq",
+                  "args": [
+                    {
+                      "ref": "result"
+                    },
+                    {
+                      "literal": 21
+                    }
+                  ]
+                },
+                "facts": [
+                  {
+                    "id": "semantic_questions:probe:0",
+                    "basis": "7bd5a5c163d09358473186898a2d706e67f7935addab84e478f7b08d3a2c8393",
+                    "bindings": {}
+                  }
+                ],
+                "code": "semantic_eval:refuted",
+                "forced": {
+                  "result": 20
+                },
+                "support": [
+                  "semantic_questions:probe:0",
+                  "return_value"
+                ],
+                "witnesses": {
+                  "negative": {
+                    "result": 20
+                  }
+                },
+                "work": {
+                  "assignments": 1,
+                  "steps": 9
+                }
+              }
+            ]
+          }
+        ],
+        "selected": {
+          "id": "distinguish_return",
+          "mode": "project",
+          "bind": {},
+          "output": "result",
+          "execution": {
+            "name": "measure",
+            "args": [
+              "semantic-only-input"
+            ],
+            "kwargs": {}
+          },
+          "expected": 20,
+          "separates": [
+            "c94e8155a818f773b3da7066dfc0eb42547761d515979c3422c286f696dbc366"
+          ],
+          "basis": "10b4d34cb286df846aefe5a2fc1d7d38cf912ef6b1a18965cb372c26322bd536"
+        },
+        "coverage": {
+          "standing": "exact",
+          "size": 1,
+          "chosen": [
+            "distinguish_return"
+          ],
+          "scope": "known_separations",
+          "unit": "probe",
+          "lower": 1,
+          "upper": 1
+        },
+        "residuals": []
+      },
+      {
+        "code": "semantic_questions:open",
+        "basis": "10b4d34cb286df846aefe5a2fc1d7d38cf912ef6b1a18965cb372c26322bd536",
+        "comparisons": [],
+        "selected": null,
+        "coverage": {
+          "standing": "exact",
+          "size": 0,
+          "chosen": [],
+          "scope": "known_separations",
+          "unit": "probe",
+          "lower": 0,
+          "upper": 0
+        },
+        "residuals": [
+          {
+            "code": "semantic_questions:unseparated",
+            "variant": "c94e8155a818f773b3da7066dfc0eb42547761d515979c3422c286f696dbc366",
+            "scope": "remaining_measured_probes"
+          },
+          {
+            "code": "semantic_questions:exhausted"
+          }
+        ]
+      }
+    ],
+    "question_decisions": [
+      {
+        "code": "semantic_epoch:ready",
+        "action": "observe",
+        "epoch": {
+          "basis": "10b4d34cb286df846aefe5a2fc1d7d38cf912ef6b1a18965cb372c26322bd536",
+          "incumbent": null,
+          "asked": [
+            "distinguish_return"
+          ],
+          "history": []
+        },
+        "evidence": {
+          "basis": "10b4d34cb286df846aefe5a2fc1d7d38cf912ef6b1a18965cb372c26322bd536",
+          "plan_code": "semantic_questions:ready",
+          "plan_digest": "eead145ad6b607c466037cf6debc0b51b473e32d4846d57a10b48414dc3639eb",
+          "probe": {
+            "id": "distinguish_return",
+            "mode": "project",
+            "bind": {},
+            "output": "result",
+            "execution": {
+              "name": "measure",
+              "args": [
+                "semantic-only-input"
+              ],
+              "kwargs": {}
+            },
+            "expected": 20,
+            "separates": [
+              "c94e8155a818f773b3da7066dfc0eb42547761d515979c3422c286f696dbc366"
+            ],
+            "basis": "10b4d34cb286df846aefe5a2fc1d7d38cf912ef6b1a18965cb372c26322bd536"
+          },
+          "reason": "selected_probe"
+        }
+      },
+      {
+        "code": "semantic_epoch:ready",
+        "action": "open",
+        "epoch": {
+          "basis": "10b4d34cb286df846aefe5a2fc1d7d38cf912ef6b1a18965cb372c26322bd536",
+          "incumbent": null,
+          "asked": [
+            "distinguish_return"
+          ],
+          "history": []
+        },
+        "evidence": {
+          "basis": "10b4d34cb286df846aefe5a2fc1d7d38cf912ef6b1a18965cb372c26322bd536",
+          "plan_code": "semantic_questions:open",
+          "plan_digest": "4a1bf1304f9a80c71218400c6b8d57f1fee9e9c5021d98b5f621bd3d1d2d1963",
+          "reason": "no_selected_probe",
+          "residuals": [
+            {
+              "code": "semantic_questions:unseparated",
+              "variant": "c94e8155a818f773b3da7066dfc0eb42547761d515979c3422c286f696dbc366",
+              "scope": "remaining_measured_probes"
+            },
+            {
+              "code": "semantic_questions:exhausted"
+            }
+          ]
+        }
+      }
+    ],
+    "pending": null,
+    "residuals": [],
+    "authority_basis": "cca8586386cdbf594b723009fe42df23e361179953ba216b56f32f7173698569",
+    "family": {
+      "code": "semantic_variants:ready",
+      "basis": "7bd5a5c163d09358473186898a2d706e67f7935addab84e478f7b08d3a2c8393",
+      "variants": [
+        {
+          "id": "c94e8155a818f773b3da7066dfc0eb42547761d515979c3422c286f696dbc366",
+          "site": "other_return",
+          "operator": "replace_relation",
+          "operator_version": 1,
+          "change": {
+            "owner": "obligation",
+            "name": "return_value",
+            "path": [],
+            "before": {
+              "op": "eq",
+              "args": [
+                {
+                  "ref": "result"
+                },
+                {
+                  "literal": 20
+                }
+              ]
+            },
+            "after": {
+              "op": "eq",
+              "args": [
+                {
+                  "ref": "result"
+                },
+                {
+                  "literal": 21
+                }
+              ]
+            }
+          },
+          "separator": {
+            "kind": "output_membership",
+            "binding": "same_probe"
+          },
+          "contract": {
+            "code": "semantic_contract:ready",
+            "contract": {
+              "format": "semantic.contract/1",
+              "id": "public_return",
+              "roles": {
+                "result": {
+                  "sort": "int",
+                  "domain": [
+                    20,
+                    21
+                  ]
+                }
+              },
+              "definitions": {},
+              "obligations": [
+                {
+                  "id": "return_value",
+                  "predicate": {
+                    "op": "eq",
+                    "args": [
+                      {
+                        "ref": "result"
+                      },
+                      {
+                        "literal": 21
+                      }
+                    ]
+                  },
+                  "source": "Authored public return."
+                }
+              ]
+            },
+            "basis": "e78512e365d1f80761f3bc3f176d52f20cf7be3560738e3efb59575fbf63e7b6",
+            "meaning": "93a0cf720e3fd2ce66d70b6148419537e1485b52b17bdc5e75a7f1e8dbfba4bf"
+          }
+        }
+      ],
+      "residuals": []
+    }
+  }
+}

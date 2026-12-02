@@ -191,14 +191,12 @@ class Meter:
     report = build.build({"path": "meter.py", "prose": prose, "interface": {
         "source": source, "starter": source, "module": None, "semantic": semantic,
     }}, tmp_path / "run", "qwen3.5-4b", chat=no_writer, interface_attempts=1)
-    if singleton:
-        assert report["outcome"] == "checked_histories", report["residuals"]
-        assert report["observations_passed"] == 6
-        checked = json.loads((tmp_path / "run" / "receiver_opening_checked.json").read_text())
-        assert len(checked["obligations"]) == 4
-    else:
-        assert report["outcome"] == "refused"
-        assert report["residuals"][0]["code"] == "receiver_semantic:authored_observation_open"
+    assert report["outcome"] == "checked_histories", report["residuals"]
+    assert report["observations_passed"] == 6
+    checked = json.loads((tmp_path / "run" / "receiver_public_targets_checked.json").read_text())
+    chosen = next(row["link"]["expected"] for row in checked["checks"].values() if row["link"]["probe"] == "load_2"
+                  and row["link"]["point"] == 1)
+    assert chosen == ({"return": 2} if singleton else {"any_of": [{"return": 2}, {"return": 3}]})
 
 
 @pytest.mark.parametrize("given", [False, True])

@@ -68,6 +68,12 @@ def next_action(result: object) -> dict:
         if not isinstance(admission, dict) or admission.get("outcome") not in ("checked", "admitted"):
             return {"action": "stop", "code": "design:admission_unchecked"}
         return {"action": "done", "code": "done"}
+    if outcome == "unresolved":
+        if result.get("semantic_pending") == "semantic_public:observation_incomplete":
+            return {"action": "stop", "code": result["semantic_pending"], "evidence": result.get("semantic_checks", [])}
+        pending = result.get(contract.PUBLIC_AUTHORITY_PENDING)
+        if isinstance(pending, dict) and isinstance(pending.get("code"), str):
+            return {"action": "stop", "code": pending["code"], "evidence": pending}
     if outcome == "escalated":
         entries = result.get("escalated")
         if not isinstance(entries, list) or not entries:
@@ -79,12 +85,36 @@ def next_action(result: object) -> dict:
         construction_reasons = ("decompose", "scaffold:fixed_unpack_contradiction", "scaffold:fixed_empty_path_contradiction")
         unresolved = [e for e in entries if e["why"] not in construction_reasons and not e["why"].startswith("blocked_by:")]
         if unresolved:
+            checked = _checked_public_handback(result, unresolved)
+            if checked:
+                return {"action": "stop", "code": "project:semantic_probe_contradicted", "evidence": checked}
             return {"action": "stop", "code": "design:unresolved", "evidence": unresolved}
         candidates = [e for e in entries if e["why"] in construction_reasons and isinstance(e.get("function"), str) and e["function"]]
         if candidates:
             return {"action": "propose", "code": candidates[0]["why"], "function": candidates[0]["function"], "evidence": candidates[0]}
         return {"action": "stop", "code": "design:no_owner"}
     return {"action": "stop", "code": "line:" + outcome}
+
+
+def _checked_public_handback(result, unresolved):
+    """Retain a reached refutation on the terminal source for each stopping owner."""
+    receipts = result.get("semantic_checks")
+    if not isinstance(receipts, list) or not receipts or not isinstance(receipts[-1], dict):
+        return []
+    latest = receipts[-1]
+    if not latest.get("source_sha256") or not latest.get("contract_digest") or latest.get("round") != result.get("played"):
+        return []
+    checked = []
+    for entry in unresolved:
+        findings = entry.get("public_findings")
+        if not isinstance(findings, list) or not findings or not all(
+            isinstance(row, dict) and row.get("status") == "contradicts"
+            and all(row.get(key) == latest[key] for key in ("round", "source_sha256", "contract_digest"))
+            for row in findings
+        ):
+            return []
+        checked.extend(findings)
+    return checked
 
 
 def _hash(path: Path) -> str:
@@ -298,6 +328,14 @@ def _completed(folder: Path, state: dict, entry: dict) -> None:
     held = {name for name in state["artifacts"] if name.startswith(entry["directory"] + "/")}
     if actual != held:
         raise ValueError("design:checkpoint_evidence_changed")
+    started = _load(_checked_file(folder, state, entry["contract"]))
+    if line.public_checks_from_contract(started):
+        from . import module_replay
+
+        try:
+            module_replay.verify_path(attempt, initial=started)
+        except ValueError as error:
+            raise ValueError("design:public_successor_evidence_changed") from error
     _delivery(folder, state, entry)
 
 

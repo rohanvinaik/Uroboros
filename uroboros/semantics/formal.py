@@ -30,12 +30,14 @@ from .predicates import (
 
 RETURN = "Return typed result: "
 REFUSE = "Refuse with ValueError when: "
+DOMAIN = "Input domain: "
+TOTAL = "All declared inputs are admitted."
 MAX_PARTS = 16
 MAX_DIGITS = 128
 MAX_DELIMITER = 8
 _MAX_PROSE = 4096
 _MAX_NODES = 192
-_OPERATORS: dict[type[ast.operator], str] = {ast.Mult: "*", ast.Sub: "-"}
+_OPERATORS: dict[type[ast.operator], str] = {ast.Add: "+", ast.Mult: "*", ast.Sub: "-"}
 _SIGNS: dict[type[ast.cmpop], set[int]] = {
     ast.Eq: {0}, ast.NotEq: {-1, 1}, ast.Lt: {-1}, ast.LtE: {-1, 0}, ast.Gt: {1}, ast.GtE: {0, 1},
 }
@@ -91,6 +93,12 @@ def _term(node: ast.AST, inputs: dict):
         return Var(node.id, inputs[node.id]), inputs[node.id]
     if isinstance(node, ast.Constant):
         return Literal(_size(node, 0, 2**31 - 1), "int"), "int"
+    if isinstance(node, ast.IfExp):
+        yes, yes_kind = _term(node.body, inputs)
+        no, no_kind = _term(node.orelse, inputs)
+        if yes_kind != no_kind:
+            raise _Unsupported("typed_operand")
+        return Conditional(_condition(node.test, inputs), yes, no), yes_kind
     if isinstance(node, ast.UnaryOp) and isinstance(node.op, ast.USub):
         value = _size(node.operand, 0, 2**31)
         return Literal(-value, "int"), "int"
@@ -106,6 +114,8 @@ def _term(node: ast.AST, inputs: dict):
 
 
 def _condition(node: ast.AST, inputs: dict):
+    if isinstance(node, ast.Constant) and type(node.value) is bool:
+        return Literal(node.value, "bool")
     if isinstance(node, ast.BoolOp):
         terms = tuple(_condition(value, inputs) for value in node.values)
         return Conjunction(terms) if isinstance(node.op, ast.And) else Disjunction(terms)
@@ -136,6 +146,10 @@ def _parse(text: str) -> ast.AST:
 def _claim(line: str, offset: int, inputs: dict) -> Claim:
     span = (offset, offset + len(line))
     try:
+        if line == TOTAL:
+            return Claim(Literal(True, "bool"), "domain", span, {"register": "typed-result/1"})
+        if line.startswith(DOMAIN):
+            return Claim(_condition(_parse(line.removeprefix(DOMAIN)), inputs), "domain", span, {"register": "typed-result/1"})
         if line.startswith(REFUSE):
             condition = _condition(_parse(line.removeprefix(REFUSE)), inputs)
             predicate = Conditional(Conjunction((condition,)), Refusal(Literal("ValueError", "exception")))
@@ -181,6 +195,11 @@ def _warrant(predicate: object, facts: list, shadowed: set[str]) -> None:
             _warrant(part, pending, shadowed)
             pending.extend(_assume(part, isinstance(predicate, Conjunction)))
         return
+    if isinstance(predicate, Conditional) and predicate.alternative is not None:
+        _warrant(predicate.condition, facts, shadowed)
+        _warrant(predicate.consequent, [*facts, *_assume(predicate.condition, True)], shadowed)
+        _warrant(predicate.alternative, [*facts, *_assume(predicate.condition, False)], shadowed)
+        return
     if isinstance(predicate, Apply):
         if predicate.callee in ("len", "@split_count", "@ascii_decimal") and "len" in shadowed:
             raise _Unsupported("typed_shadowed_length")
@@ -203,7 +222,10 @@ def _checked(claims: list[Claim], shadowed: set[str]) -> list[Claim]:
     for claim in claims:
         predicate = claim.predicate
         try:
-            if isinstance(predicate, Conditional) and isinstance(predicate.condition, Conjunction):
+            if claim.commitment == "domain":
+                _warrant(predicate, [], shadowed)
+                facts.extend(_assume(predicate, True))
+            elif isinstance(predicate, Conditional) and isinstance(predicate.condition, Conjunction):
                 _warrant(predicate.condition, facts, shadowed)
                 facts.extend(_assume(predicate.condition.parts[0], False))
             elif isinstance(predicate, Outcome):
@@ -216,13 +238,17 @@ def _checked(claims: list[Claim], shadowed: set[str]) -> list[Claim]:
 
 def read(prose: str, inputs: dict, functions: list[str]) -> list[Claim] | None:
     """Read this explicitly marked register, or defer entirely to ordinary prose."""
-    if not prose.startswith((REFUSE, RETURN)):
+    markers = (DOMAIN, REFUSE, RETURN, TOTAL)
+    if not prose.startswith(markers):
         return None
     lines = prose.split("\n") if len(prose) <= _MAX_PROSE else []
     shadowed = set(inputs) | set(functions)
-    if len(lines) == 1 and lines[0].startswith(RETURN):
-        return _checked([_claim(lines[0], 0, inputs)], shadowed)
-    if len(lines) == 2 and lines[0].startswith(REFUSE) and lines[1].startswith(RETURN):
-        return _checked([_claim(lines[0], 0, inputs), _claim(lines[1], len(lines[0]) + 1, inputs)], shadowed)
+    if (0 < len(lines) <= MAX_PARTS and all(line.startswith(markers) for line in lines)
+            and lines[-1].startswith(RETURN) and sum(line.startswith(RETURN) for line in lines) == 1):
+        claims, offset = [], 0
+        for line in lines:
+            claims.append(_claim(line, offset, inputs))
+            offset += len(line) + 1
+        return _checked(claims, shadowed)
     span = (0, len(prose))
     return [Claim(Unread(span, "typed_layout"), "unresolved", span)]

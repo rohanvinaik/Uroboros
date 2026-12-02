@@ -1,0 +1,14 @@
+{
+  "path": "balance.py",
+  "doc": "Calculate a signed balance.",
+  "functions": [
+    {
+      "name": "balance",
+      "prose": "Inputs are integers. Return received minus spent.\n",
+      "inputs": {
+        "received": "int",
+        "spent": "int"
+      }
+    }
+  ]
+}

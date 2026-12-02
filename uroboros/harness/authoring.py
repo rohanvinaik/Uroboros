@@ -17,10 +17,12 @@ has confirmed each function through ``premises.confirm``. It returns
 ``{outcome: written|refused, contract: dict|None, residuals: list, derivations: list, readings: dict}``.
 The readings map records each comparison performed at the final prose gate, keyed by qualified name.
 Real intent tests and both signs of coverage are derived from those confirmed premises.
-Finite rules fix their predicates and outcomes and emit filled code. One unconditional
-definition leaves an expression hole, preceded by fixed refusal guards where stated.
-Unexpressed obligations and unsupported/partial/property-only scaffolds are named
-residuals. No model is called here and no file is written.
+Finite rules fix their predicates and outcomes and emit filled code. A confirmed
+definition or an independently typed returned value leaves an expression hole,
+preceded by fixed refusal guards where stated. An applicable effect can require
+opening the body so the writer can realize both the return and the effect.
+Unexpressed obligations and unsupported or partial scaffolds retain a named
+residual. No model is called here and no file is written.
 
 A successful finalization checks fixed syntax against the AST grammar, policy and
 declared scope, then passes the existing seat, contract verdict and authoring gate.
@@ -96,7 +98,9 @@ def _signature(inputs: dict, returns: str | None = None) -> dict:
     return {"args": {"args": args}, "returns": annotation, "decorator_list": []}
 
 
-def _template(signature: dict, guards: list | None = None) -> dict:
+def _template(signature: dict, guards: list | None = None, *, body: bool = False) -> dict:
+    if body:
+        return {"signature": signature, "code": {"$slot": "body"}, "choices": {}, "holes": {"body": "body"}}
     return {"signature": signature, "code": [*(guards or []), {"_type": "Return", "value": {"$slot": "result"}}], "choices": {}, "holes": {"result": "expr"}}
 
 
@@ -110,7 +114,8 @@ def _applied(predicate: object) -> set:
     return names
 
 
-def draft(spec: object, author: object, *, reading_prose: dict[str, str] | None = None) -> dict:
+def draft(spec: object, author: object, *, reading_prose: dict[str, str] | None = None,
+          source_links: dict[str, list] | None = None) -> dict:
     """Read complete framed prose into proposed premises and a non-runnable contract."""
     findings = _spec_findings(spec, author)
     readings: list = []
@@ -122,7 +127,7 @@ def draft(spec: object, author: object, *, reading_prose: dict[str, str] | None 
     for function in spec["functions"]:
         name = function["name"]
         text = (reading_prose or {}).get(name, function["prose"])
-        reading = read(text, {"inputs": function["inputs"], "functions": names})
+        reading = read(text, {"inputs": function["inputs"], "functions": names}, source_links=(source_links or {}).get(name, ()))
         lowered = operation_roles.lower_from_frame(function) if "operation" in function else None
         report = {"function": name, "trace": reading.trace, "refused": list(reading.refused), "non_bearing": list(reading.non_bearing)}
         if lowered is not None:
@@ -141,13 +146,16 @@ def draft(spec: object, author: object, *, reading_prose: dict[str, str] | None 
         if lowered is not None and any(other in applied for other in names):
             findings.append(_residual("authoring:operation:dependencies", "the declared operation does not authorize the named applications", name))
             continue
+        selected = copy.deepcopy(selected)
         node = {
             "function": name, "doc": {"prose": function["prose"], "operations": []},
             "intent_test": {"source": None, "covers": [], "never": []},
             "objects": [], "combines": [other for other in names if other in applied],
-            "premises": {**copy.deepcopy(selected), "authored": copy.deepcopy(author)},
+            "premises": {**selected, "authored": copy.deepcopy(author)},
             "signature": None, "code": None, "ast_template": _template(_signature(function["inputs"], function.get("returns"))),
         }
+        if reading.source_links:
+            node["doc"]["premise_source_links"] = reading.source_links
         domain = lowered["domain"] if lowered is not None else reading.domain
         if domain is not None:
             node["domain"] = domain
@@ -194,24 +202,30 @@ def _refusal_guards(relations: list, *, instantiate: bool = False) -> list[ast.I
 
 
 def _scaffold(compiled: dict) -> tuple:
-    """A settled finite body, or fixed refusal guards and one expression obligation."""
+    """Lower the confirmed return, refusal and effect roles into Python cells."""
     relations, rules = compiled["relations"], compiled["rules"]
     operation = operation_roles.least_sufficient_count(compiled) or operation_roles.lower_median(compiled)
     if operation is not None:
         status, guards = contracts.json_from_ast(_refusal_guards(relations, instantiate=True))
         return status, {"kind": operation["operation"], "guards": guards}
-    unsupported = [r["id"] for r in relations if r["defines"] is None and r["refusal"] is None and "result_type" not in r]
-    if unsupported:
-        return "authoring:unsupported_property", {"premises": unsupported}
     guards = _refusal_guards(relations)
     definitions = [r for r in relations if r["defines"] is not None]
+    properties = [r for r in relations if r["defines"] is None and r["refusal"] is None]
+    typed_return = any(r.get("result_type") and not r["when"] for r in properties)
     if definitions:
         if rules:
             return "authoring:mixed_scaffold", {"detail": "finite rules combined with defining relations are not scaffolded"}
         if not any(not r["when"] and r["open"] is None for r in definitions):
             return "authoring:partial_definition", {"premises": [r["id"] for r in definitions]}
+    if any(r["effect"] for r in properties) and (definitions or typed_return or rules):
+        return "ok", {"kind": "relational_body", "guards": []}
+    if definitions or (typed_return and not rules):
         status, code = contracts.json_from_ast(guards)
-        return status, {"kind": "refusal_definition" if guards else "definition", "guards": code}
+        kind = "refusal_definition" if guards else "definition"
+        return status, {"kind": kind if definitions else "typed_properties", "guards": code}
+    unsupported = [r["id"] for r in properties if "result_type" not in r]
+    if unsupported:
+        return "authoring:unsupported_property", {"premises": unsupported}
     if not rules:
         return "authoring:missing_definition", {"detail": "refusal alone leaves the returned result open"}
     statements: list[ast.stmt] = list(guards)
@@ -344,7 +358,7 @@ def _scaffold_finding(contract: dict, qualname: str, scaffold: dict) -> list:
     return [_residual("authoring:scaffold_scope", offender, qualname)] if offender else []
 
 
-def finalize(confirmed_draft: object) -> dict:
+def finalize(confirmed_draft: object, *, derive_public: bool = False) -> dict:
     """Derive executable obligations only after each function is independently confirmed."""
     compiled_nodes, findings = _confirmed_nodes(confirmed_draft)
     derivations: list = []
@@ -352,6 +366,8 @@ def finalize(confirmed_draft: object) -> dict:
     if findings:
         return result
     contract = copy.deepcopy(cast(dict, confirmed_draft))  # _confirmed_nodes checked the seated mapping.
+    if derive_public:
+        result["public_frames"] = []
     for qualname, compiled in compiled_nodes:
         node = contracts._find(contract, qualname)[0]
         status, scaffold = _delegation(contract, qualname, compiled) or _scaffold(compiled)
@@ -373,12 +389,16 @@ def finalize(confirmed_draft: object) -> dict:
             node.pop("ast_template", None)
         else:
             node["signature"], node["code"] = None, None
-            node["ast_template"] = _template(signature, scaffold["guards"])
+            node["ast_template"] = _template(signature, scaffold["guards"], body=scaffold["kind"] == "relational_body")
         taught = teaching.derive(contract, qualname)
         if isinstance(taught, str):
             findings.append(_residual(taught, "teaching did not produce executable obligations", qualname))
             continue
         derivations.append({"function": qualname, "kind": scaffold["kind"], "premise_digest": taught["digest"], "premises": [p["id"] for p in [*compiled["rules"], *compiled["relations"]]], "skipped": taught["skipped"]})
+        if derive_public:
+            from . import module_semantics
+
+            result["public_frames"].extend(module_semantics.frames(contract, compiled, taught))
         if any(taught["skipped"].values()):
             findings.append(_residual("authoring:teaching_residual", taught["skipped"], qualname))
             continue

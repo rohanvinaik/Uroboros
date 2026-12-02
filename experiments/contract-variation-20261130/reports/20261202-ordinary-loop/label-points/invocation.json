@@ -1,0 +1,25 @@
+{
+  "argv": [
+    "uroboros",
+    "--model",
+    "qwen3.5-4b",
+    "project",
+    "--from-brief",
+    "brief.txt",
+    "--semantic-contract",
+    "semantic.json",
+    "--out",
+    "<campaign>/label-points/project-final-followup.capture/run"
+  ],
+  "start_utc": "2026-12-02T21:53:41.851851+00:00",
+  "end_utc": "2026-12-02T21:54:26.243234+00:00",
+  "exit_code": 1,
+  "status": "exited",
+  "visibility": {
+    "public_inputs": [
+      "inputs/brief.txt",
+      "inputs/semantic.json"
+    ],
+    "independent_evaluation": "not_supplied_by_recorder"
+  }
+}

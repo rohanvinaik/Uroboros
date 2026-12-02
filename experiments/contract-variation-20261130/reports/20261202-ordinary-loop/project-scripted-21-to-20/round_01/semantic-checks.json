@@ -1,0 +1,47 @@
+{
+  "round": "<control>/project/design_00/unit/attempt_00/round_01",
+  "contract_digest": "0d153dbfe98ca458f1fb904972a244314db30681fe2275568a18eb28126102bb",
+  "sandbox": "sandboxed",
+  "source": "project_unit.py",
+  "source_sha256": "38e41df9623e2c26715a60685ca6729ed2f290fa0c8fb85641ca5714fbd357e3",
+  "test_file": "tests/test_project_unit.py",
+  "test_sha256": "a833d67020665f3c7830c11c89570e2ef9d1d8a96c33d20658ab30489ba1fa9f",
+  "checks": [
+    {
+      "probe": "distinguish_return",
+      "basis": "10b4d34cb286df846aefe5a2fc1d7d38cf912ef6b1a18965cb372c26322bd536",
+      "tests": {
+        "test_measure_derived_0": "passed",
+        "test_measure_derived_1": "passed"
+      }
+    }
+  ],
+  "observer": {
+    "status": "ran",
+    "outcomes": {
+      "tests/test_project_unit.py::test_measure_derived_0": {
+        "status": "passed",
+        "public_outcomes": [
+          {
+            "kind": "returns",
+            "type": "int",
+            "value": 20
+          }
+        ]
+      },
+      "tests/test_project_unit.py::test_measure_derived_1": {
+        "status": "passed",
+        "public_outcomes": [
+          {
+            "kind": "returns",
+            "type": "int",
+            "value": 20
+          }
+        ]
+      }
+    },
+    "mode": "pytest.public-call/1",
+    "recorder_sha256": "71efe0ae017b2526229884abcb8e01bdf1701a8242f90433aecc2472a5dd2959",
+    "sandbox": "sandboxed"
+  }
+}

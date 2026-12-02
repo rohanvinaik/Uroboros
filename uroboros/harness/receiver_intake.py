@@ -28,19 +28,26 @@ def _start(program):
     return {} if state["kind"] == "keyed" else state["initial"]
 
 
-def _call(program, signatures, step):
+def _call(program, signatures, step, *, literal_defaults=False):
     method = step["method"]
     if "projection" in step or method not in program["methods"]:
         raise ValueError("unsupported public observation")
-    sign = state_contract._signature(method, signatures[method])
-    arguments = sign.bind(None, *step["args"], **step.get("kwargs", {})).arguments
     formals = program["methods"][method]["parameters"]
+    if literal_defaults:
+        arguments, ungrounded = state_contract.bind_public_arguments(
+            method, signatures[method], step["args"], step.get("kwargs", {}),
+        )
+        if unresolved := [role for role in formals if role in ungrounded]:
+            raise ValueError(f"Nonliteral or mutable default for {unresolved[0]}")
+    else:
+        sign = state_contract._signature(method, signatures[method])
+        arguments = sign.bind(None, *step["args"], **step.get("kwargs", {})).arguments
     values = {name: arguments[name] for name in formals}
     outside = [name for name, sort in formals.items() if receiver_program._sort(values[name]) != sort]
     return method, values, outside
 
 
-def replay(program, signatures, histories):
+def replay(program, signatures, histories, *, literal_defaults=False):
     """Audit exact literal judgments; leave a blocked prefix on its own standing."""
     results = []
     if sum(len(history["steps"]) for history in histories) > _EXAMPLE_STEPS:
@@ -54,7 +61,7 @@ def replay(program, signatures, histories):
         for index, step in enumerate(history["steps"]):
             identity = {"row": f"history:{number}:{index}", "source": step["source"]}
             try:
-                calls.append(_call(program, signatures, step))
+                calls.append(_call(program, signatures, step, literal_defaults=literal_defaults))
                 _, predictions, _ = receiver_program._history(program, _start(program), calls)
                 if len(predictions) != len(calls) or "expect" not in predictions[-1]:
                     raise ValueError("The model leaves this reached point open.")

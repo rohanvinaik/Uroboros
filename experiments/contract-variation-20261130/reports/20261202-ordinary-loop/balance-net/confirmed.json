@@ -1,0 +1,99 @@
+{
+ "format": "uroboros.contract/1",
+ "path": "balance.py",
+ "doc": "Calculate a signed balance.",
+ "imports": [],
+ "objects": [],
+ "body": [
+  {
+   "function": "balance",
+   "doc": {
+    "prose": "Inputs are integers. Return received minus spent.\n",
+    "operations": []
+   },
+   "intent_test": {
+    "source": null,
+    "covers": []
+   },
+   "objects": [],
+   "premises": {
+    "status": "known",
+    "inputs": {
+     "received": "int",
+     "spent": "int"
+    },
+    "rules": [],
+    "relations": [
+     {
+      "id": "r1",
+      "when": [],
+      "holds": "result == received - spent",
+      "clause": "Return received minus spent"
+     }
+    ],
+    "authored": {
+     "kind": "person",
+     "model": null,
+     "call": "supplied-brief:8ecaec43a0d88bbe74462e6c7817014e2a1aaf7924dbd4a4824ab722f357dc6a"
+    },
+    "confirmation": {
+     "by": "independent local comparison with supplied intent",
+     "restatement": "f6529ed737b4a1978345a5c73688e0cc97528a088c6f9a71e026b7f17edce099",
+     "confirmer": {
+      "kind": "model",
+      "model": "qwen3.5:4b",
+      "call": "build_confirm:bb0aed6e9b2a45538c40d00477cf256c"
+     }
+    }
+   },
+   "signature": null,
+   "code": null,
+   "ast_template": {
+    "signature": {
+     "args": {
+      "args": [
+       {
+        "arg": "received",
+        "annotation": {
+         "_type": "Name",
+         "id": "int",
+         "ctx": "Load"
+        }
+       },
+       {
+        "arg": "spent",
+        "annotation": {
+         "_type": "Name",
+         "id": "int",
+         "ctx": "Load"
+        }
+       }
+      ]
+     },
+     "returns": null,
+     "decorator_list": []
+    },
+    "code": [
+     {
+      "_type": "Return",
+      "value": {
+       "$slot": "result"
+      }
+     }
+    ],
+    "choices": {},
+    "holes": {
+     "result": "expr"
+    }
+   },
+   "functions": []
+  }
+ ],
+ "test_imports": [
+  "from balance import balance"
+ ],
+ "detective": [
+  "regime",
+  "audit"
+ ]
+}

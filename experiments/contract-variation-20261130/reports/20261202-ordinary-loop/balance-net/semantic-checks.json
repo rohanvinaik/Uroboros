@@ -1,0 +1,87 @@
+{
+  "round": "<campaign>/balance-net/integrated-module-followup.capture/run/project/attempt_00/round_00",
+  "contract_digest": "f8b68e44bc2b0e71d48382ccbd99ebd24bc1624c746eb094787e21cf035cf630",
+  "sandbox": "sandboxed",
+  "source": "balance.py",
+  "source_sha256": "d23e2da1558def91e8b7177448d6a038db06ee15895a8a8b62e66c659b732f43",
+  "test_file": "tests/test_balance.py",
+  "test_sha256": "a7dc7204bd9199d32e9a5bcda60a273ee961df4568dc8bd2b7d0f870ef33505f",
+  "checks": [
+    {
+      "probe": "balance_r1_point_1",
+      "basis": "9d4c1baba1364445bb2789f354c490ef4454f4436c285ea4111566b389a44a1c",
+      "tests": {
+        "test_balance_derived_0": "passed"
+      }
+    },
+    {
+      "probe": "balance_r1_point_2",
+      "basis": "9d4c1baba1364445bb2789f354c490ef4454f4436c285ea4111566b389a44a1c",
+      "tests": {
+        "test_balance_derived_1": "passed"
+      }
+    },
+    {
+      "probe": "balance_r1_point_3",
+      "basis": "9d4c1baba1364445bb2789f354c490ef4454f4436c285ea4111566b389a44a1c",
+      "tests": {
+        "test_balance_derived_2": "passed"
+      }
+    },
+    {
+      "probe": "balance_r1_point_0",
+      "basis": "9d4c1baba1364445bb2789f354c490ef4454f4436c285ea4111566b389a44a1c",
+      "tests": {
+        "test_balance_derived_3": "passed"
+      }
+    }
+  ],
+  "observer": {
+    "status": "ran",
+    "outcomes": {
+      "tests/test_balance.py::test_balance_derived_0": {
+        "status": "passed",
+        "public_outcomes": [
+          {
+            "kind": "returns",
+            "type": "int",
+            "value": -5
+          }
+        ]
+      },
+      "tests/test_balance.py::test_balance_derived_1": {
+        "status": "passed",
+        "public_outcomes": [
+          {
+            "kind": "returns",
+            "type": "int",
+            "value": -6
+          }
+        ]
+      },
+      "tests/test_balance.py::test_balance_derived_2": {
+        "status": "passed",
+        "public_outcomes": [
+          {
+            "kind": "returns",
+            "type": "int",
+            "value": -7
+          }
+        ]
+      },
+      "tests/test_balance.py::test_balance_derived_3": {
+        "status": "passed",
+        "public_outcomes": [
+          {
+            "kind": "returns",
+            "type": "int",
+            "value": 0
+          }
+        ]
+      }
+    },
+    "mode": "pytest.public-call/1",
+    "recorder_sha256": "71efe0ae017b2526229884abcb8e01bdf1701a8242f90433aecc2472a5dd2959",
+    "sandbox": "sandboxed"
+  }
+}

@@ -13,7 +13,15 @@ import pytest
 
 from scripts import record_run, session_arc
 from tests.test_harness import _holds
-from uroboros.harness import build, contract, detective, model, receiver_ast
+from uroboros.harness import (
+    build,
+    contract,
+    detective,
+    model,
+    receiver_ast,
+    receiver_communication,
+    receiver_reasoning,
+)
 
 
 def _return(value):
@@ -526,6 +534,50 @@ def test_checked_site_refuses_ambiguous_or_unadmitted_fills(reply, code):
         assert result["site"]["remedy"] == {
             "for": "for item in items:", "body": [{"line": "action(item)"}],
         }
+
+
+@pytest.mark.parametrize("form", ["expression", "body"])
+def test_exact_expression_and_body_share_the_whole_assembled_exclusion(form):
+    frame = {"source": TRIAL, "starter": TRIAL, "module": None}
+    expr = ast.parse(TRIAL).body[0].body[0].body[0].value.left
+    site = {"name": "rest", "line": expr.lineno, "column": expr.col_offset,
+            "end_line": expr.end_lineno, "end_column": expr.end_col_offset}
+    digest = hashlib.sha256(TRIAL.encode()).hexdigest()
+    warrant = {"type": "checked_binding_prerequisite", "method": "double", "site": site,
+               "slot": {"path": [0, "value", "left"], "incumbent": {"_type": "Name", "id": "rest", "ctx": "Load"}},
+               "source_sha256": digest, "behavior_basis": "basis", "observation_sha256": "row",
+               "observer_sha256": "observer"}
+    if form == "expression":
+        generate, alternative = ("quantity", "(quantity)"), "quantity + 1"
+        heading = "Editable expression: double."
+    else:
+        warrant = {"type": "semantic_epoch", "behavior_basis": "basis", "source_sha256": digest}
+        generate = ('{"body":"return quantity + rest"}', '{"body":"return (quantity) + rest"}')
+        alternative = '{"body":"return quantity + 1"}'
+        heading = "Editable method scope: double."
+    route = {"scope": ["double"], "source_sha256": digest, "behavior_basis": "basis", "warrant": warrant}
+    plan = receiver_ast.plan(frame, TRIAL, route, "basis", version=receiver_ast.CURRENT_VERSION)
+    candidate = receiver_ast.decode(frame, TRIAL, generate[0], plan, basis="basis")["source"]
+    item = {
+        "ast_sha256": receiver_ast.source_ast_sha256(candidate), "source_sha256": digest,
+        "rejected_source_sha256": hashlib.sha256(candidate.encode()).hexdigest(),
+        "context": {"behavior_basis": "basis"}, "baseline_observation": "row", "candidate_observation": "trial",
+        "checked_realization": {
+            "python_diff": receiver_ast.realization_diff(TRIAL, candidate),
+            "transition": "interface:probe_no_change", "changed_checks": [],
+        },
+    }
+    plan = receiver_ast.plan(frame, TRIAL, route, "basis", version=receiver_ast.CURRENT_VERSION,
+                             exclusions=[{"id": receiver_reasoning._identity(item), **item}])
+    request = receiver_communication.exclusion_instruction(plan)
+    assert heading in request
+    assert "+        return quantity + rest" in request
+    for spelling in generate:
+        refused = receiver_ast.decode(frame, TRIAL, spelling, plan, basis="basis")
+        assert refused["code"] == "construction:checked_rejected_ast"
+        assert refused["proposal_sha256"] == item["ast_sha256"]
+    admitted = receiver_ast.decode(frame, TRIAL, alternative, plan, basis="basis")
+    assert admitted["outcome"] == "written"
 
 
 def test_compact_cell_roles_preserve_python_contexts():

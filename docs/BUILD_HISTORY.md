@@ -19,6 +19,7 @@ The dated runs below establish their individual recorded results.
 
 | Question | Evidence and its scope |
 |---|---|
+| What reaches the next action on ordinary builds and prose projects? | [Native ordinary-loop readout](#ordinary-build-native-readout-2026-12-02) records scoped receiver projection, bounded framed module delivery, fresh source refusals, and the scripted 21-to-20 project control. |
 | Does withdrawing one ground change the next action while an independent ground survives? | [Module premise decisions](#module-premise-decisions-2026-12-02), [receiver derivations](#receiver-derivations-and-unavailable-values-2026-12-02) and [project evidence continuation](#project-evidence-continuation-2026-12-02) vary support along ordinary command paths. |
 | Can an authored public obligation be checked when rivals agree? | [Authored public obligations](#authored-public-obligations-2026-12-02) records the agreement and withdrawal controls, plus scoped refusals. |
 | Can checked receiver evidence determine the next question and construction? | [Shelf and nested rollback replay](../experiments/naive-workflows-20261128/README.md#replay-an-evidence-driven-decision). The shelf reuses the first live reply and withholds later replies and the grader. It tests the controller's actual next request under an authored finite frame and an unmatched-history control. |
@@ -46,6 +47,120 @@ with `git show d0973f5:docs/THESIS.md`.
 The December 2 regressions below exercise the public build or prose-project
 command path with scripted model replies and Python observations. They check
 the recorded transitions and what reaches the next action.
+
+## Ordinary build native readout, 2026-12-02
+
+The fresh Qwen3.5 4B passage and archived-reply replay each asked for only
+`Receiver.read` after a typed target check rejected float `1.0`. Both raw
+replies included a constructor outside the editable scope. The controller
+kept that refusal, separately compiled the allowed method, and selected the
+same projected source with 20/20 independent observations per condition.
+
+The ordinary default controller delivered the operator-framed balance-net
+module at 25/25 independent points. The converse framing stopped at
+independent parameter-order dissent. Both raw surcharge variants stopped
+at source reading. Two fresh ordinary ticket builds sent attributed dissent
+into a source revision and stopped at abstention. The fresh label-points
+project reached a behavior revision and restored its unresolved checkpoint
+without reaching assembly. A separate scripted project regression measures
+21 at a public input, sends the value and allowed result 20 to the public
+owner's retry, then checks the changed source and assembly.
+[Inputs, issued requests, replies, observations and grading](../experiments/contract-variation-20261130/reports/20261202-ordinary-loop/README.md)
+
+## Receiver construction and issued exclusions, 2026-12-02
+
+The installed `build` command ran two ordinary class briefs against scripted
+replies delivered over its Ollama transport. In the first, the observer
+reached a missing member on the rejected source. The scoped successor and
+later broad successor each displayed the concrete edit, retained and
+rejected source identities, and opposed outcomes. Refilling either wire
+with that same assembled AST produced `construction:checked_rejected_ast`
+before observation. Both requests matched the verified replay. In the
+second, an adopted candidate supplied the checked exact expression to
+replace. The next request named the observation's retained source, and its
+scripted replacement reached `checked_histories`.
+
+Controls exercise expression exclusion with equivalent Python spellings,
+tampered live requests with updated request hashes, compatible and disjoint
+outcome sets, and surviving grounds after an occurrence is withdrawn.
+The complete request replay rejects contradictory instructions prepended to
+an otherwise valid prompt, changed brief copies that diverge from the native
+invocation, response-format substitutions and a downgraded request policy.
+The scoped request explicitly keeps the constructor read-only.
+An ordinary scoped run submits a complete class with an extra constructor.
+The original reply receives a scope refusal. The compiler separately grafts
+and measures the admitted method. One run selects the resulting source. A
+counterfactual loses a protected point and keeps the earlier source. An
+unbound state dependency leaves the initial reply refused and changes the
+next request to the same scope through the body map.
+Repeat the installed traces with
+`uv run pytest -q tests/test_receiver_reasoning_replay.py -k installed_receiver_projects_the_checked_action`.
+[Receiver tests](../tests/test_receiver_reasoning_replay.py)
+
+## Receiver target enrollment and finite source review, 2026-12-02
+
+The installed receiver command checks a plural set containing a Boolean
+return, an integer return and a named exception while an independent rival
+separates on another call. A float outside the closed target produces a
+writer request carrying the same allowed outcomes. A sampled domain retains
+its negative sign and leaves an outside observation open.
+
+A prose regression holds the starter and action return fixed while changing
+the stated subsequent count. The compiler independently reviews the finite
+return and subsequent read, the observer finds the changed effect, and the
+writer request carries that discrepancy. A scripted repair preserves the
+return and reaches delivery. A return-only review leaves the later effect
+open. The archive verifier reconstructs each witness and the checked
+successor. A native projection failure retains the first return and
+records the later measurement as unavailable. These checks use scripted
+source readings and writer replies. [Receiver target tests](../tests/test_receiver_public_targets.py)
+
+The same public call with different event labels now retains all applicable
+grounds. Reversing the order of a contradictory prerequisite and a direct
+target leaves the same conflict and the same independent check. The source
+role reply forms allow a string argument to update string state and refuse
+the same reference for integer state. A return check can still proceed when
+the source reader abstains or its transport fails, with the later effect
+reported as open.
+
+A planner-selected singleton with previously grounded prerequisites executes
+the composed prefix. In the nominal-return intervention, the outer result
+and one incompatible rival can be ruled out without claiming the unencoded
+value. Withdrawing nominal evidence leaves both rivals open and produces no
+repair request. A separate scripted source review rejects a role program
+that omits an increment. The bounded reread sees the original clause and a
+hypothetical trial, and a fresh review confirms the revised program. When the
+reread abstains, the following history request retains that source finding.
+
+## Module construction and checked public return, 2026-12-02
+
+The installed module command now seats authored public checks before direct or
+bounded construction. In the fresh-prose regression, reversing the operands of
+an integer difference changes the typed relation and the concrete expectation
+in the issued writer request. Withholding candidate variants leaves every
+applicable return check in force and removes the selected separator from the
+request. The scripted writer submits a wrong expression, and the isolated
+public observer returns its exact value. The next request carries that value,
+its source digest, the expected result, the rival judgments and the excluded
+assignment. A second case records a reached exception and the compiler's
+refusal of the same assignment before execution.
+
+The direct and default attachment tests use the actual CLI dispatch with
+scripted model and Detective transport. The default checkpoint restores the
+same check receipt without claiming a new observation. A planned verification
+with no reached observation holds both line delivery and standalone admission.
+The fresh projection covers the typed integer fragment described in the
+[semantic operators](SEMANTIC_OPERATORS.md#use-authored-semantic-contracts-on-the-public-module-and-project-paths).
+[Module route regressions](../tests/test_module_runtime_loop.py)
+
+A subsequent source-intake check uses the same public Python signature in
+an exact declaration and a prose comparison. It independently confirms the
+domain and both branches. The equality witness reaches a repair of the strict
+comparison, while an omitted alternative stops before construction. An
+equally reviewed framed brief also derives native checks. Replay rejects the
+same false value written into both the entered repair and the issued request
+when their predecessor's recorded observation still contains the real value.
+[Source and replay regressions](../tests/test_module_runtime_loop.py)
 
 ## Module premise decisions, 2026-12-02
 
@@ -103,6 +218,30 @@ historical basis.
 Further controls reject a changed observer or a resealed child whose input
 ledger changed. A mixed source review carries the surviving older-design
 warrant into the child and the later translation request.
+The project attachment now participates in the initial translator request,
+whole-project review, public callable review and the actual child writer. A
+scripted installed-route case observed 21 against the authored return of 20,
+carried that observation and the excluded fill into the next writer request,
+then independently observed 20 from the assembled export. Restore rejected
+a resealed translation payload that omitted public authority. Another case
+withheld project and standalone placement while independently observing a
+surviving check. A changed assembly carried its public contradiction to the
+next translator without assigning a helper cause.
+The fresh baseline for the label-points command stopped before construction.
+Its helper experiment observed the correct counts 0 and 1 for the empty and
+one-character labels, within the helper's local scope. The model treated
+that helper return as a discrepancy with the public cost formula and chose
+a full retranslation. That choice is a model design proposal. The run reached
+no assembled public observation and provides no public contradiction or checked
+delivery for that brief. An intermediate authored overlay exposed the same
+scope problem when it gave a helper repair the public return labels. The
+scoped projection now keeps those labels at the export until a reviewed,
+unconditional identity dependency provides the argument and return mapping.
+Replay checks cover unmapped helpers, transformed dependencies, identity
+dependencies, head and child payload tampering, and the previous authored
+archive receipt shape.
+[Project runtime checks](../tests/test_project_runtime_loop.py)
+
 [Recovery check](../tests/test_semantic_public.py) · [Comparison and authority checks](../tests/test_project_learning_feedback.py)
 
 ## Scoped outcome intervention, 2026-12-01

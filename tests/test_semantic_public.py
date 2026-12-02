@@ -2,6 +2,7 @@ import ast
 import hashlib
 import json
 import shutil
+from pathlib import Path
 
 import pytest
 
@@ -100,7 +101,7 @@ def test_public_build_renders_and_executes_the_seated_exact_scalar(tmp_path, mon
         (folder / "contract.json").write_text(source.read_text())
         (folder / unit["path"]).write_text("def offset(x):\n    return x + 8\n")
         (folder / test_path).parent.mkdir()
-        (folder / test_path).write_text(source_text)
+        (folder / test_path).write_text(f"from {Path(unit['path']).stem} import offset\n\n" + source_text)
         if not interrupt:
             handback = {"function": "offset", "ending": "transport", "decision": None,
                         "doctor": None, "receivers": ["admission"]}
@@ -126,7 +127,9 @@ def test_public_build_renders_and_executes_the_seated_exact_scalar(tmp_path, mon
     source = snapshot["path"]
     test_path = f"tests/test_{(folder / source).stem}.py"
     receipt = json.loads((folder / "semantic-checks.json").read_text())
-    standings = {"type:int": "unverified", "1": "failed"}
+    observer = receipt.pop("observer")
+    assert observer["status"] == "ran"
+    standings = {"type:int": "passed", "1": "failed"}
     assert receipt == {
         "round": str(folder), "contract_digest": contract.contract_digest(snapshot), "sandbox": None,
         "source": source, "source_sha256": hashlib.sha256((folder / source).read_bytes()).hexdigest(),
@@ -139,7 +142,7 @@ def test_public_build_renders_and_executes_the_seated_exact_scalar(tmp_path, mon
     if interrupt:
         assert not terminal.exists()
     else:
-        assert json.loads(terminal.read_text())["semantic_checks"][0] == receipt
+        assert json.loads(terminal.read_text())["semantic_checks"][0] == {**receipt, "observer": observer}
     assert "semantic_checks" not in planning
 
 

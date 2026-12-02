@@ -1,0 +1,2150 @@
+{
+  "route": "confirmed_module_premises",
+  "functions": [
+    {
+      "function": "balance",
+      "authority": {
+        "author": {
+          "kind": "person",
+          "model": null,
+          "call": "supplied-brief:8ecaec43a0d88bbe74462e6c7817014e2a1aaf7924dbd4a4824ab722f357dc6a"
+        },
+        "confirmation": {
+          "by": "independent local comparison with supplied intent",
+          "restatement": "f6529ed737b4a1978345a5c73688e0cc97528a088c6f9a71e026b7f17edce099",
+          "confirmer": {
+            "kind": "model",
+            "model": "qwen3.5:4b",
+            "call": "build_confirm:bb0aed6e9b2a45538c40d00477cf256c"
+          }
+        },
+        "premise_digest": "f6529ed737b4a1978345a5c73688e0cc97528a088c6f9a71e026b7f17edce099"
+      },
+      "premise": "r1",
+      "source": "Return received minus spent",
+      "identity": "aa3f8bfb8a5c57c2f64b4a997771351e5699c2d9c3d195dd0753cf2e9ca5f253",
+      "code": "module_semantics:framed",
+      "selected": "balance_r1_point_1",
+      "lowered": [
+        {
+          "probe": {
+            "id": "balance_r1_point_1",
+            "bind": {
+              "received": -7,
+              "spent": -2
+            },
+            "mode": "call",
+            "output": "return_value",
+            "execution": {
+              "name": "balance",
+              "args": [],
+              "kwargs": {
+                "received": -7,
+                "spent": -2
+              }
+            },
+            "key": "212c3135d14c9334f6024a0fd2ff9819377fa15ce2354e9cee6e81a6f546607e",
+            "arguments": {
+              "received": -7,
+              "spent": -2
+            },
+            "basis": "9d4c1baba1364445bb2789f354c490ef4454f4436c285ea4111566b389a44a1c",
+            "supports": [
+              {
+                "probe": "balance_r1_point_1",
+                "basis": "9d4c1baba1364445bb2789f354c490ef4454f4436c285ea4111566b389a44a1c",
+                "bindings": {
+                  "received": -7,
+                  "spent": -2
+                },
+                "execution": {
+                  "name": "balance",
+                  "args": [],
+                  "kwargs": {
+                    "received": -7,
+                    "spent": -2
+                  }
+                },
+                "output": "return_value",
+                "allowed": [
+                  -5
+                ],
+                "evidence": [
+                  {
+                    "value": -7,
+                    "query": {
+                      "op": "eq",
+                      "args": [
+                        {
+                          "ref": "return_value"
+                        },
+                        {
+                          "literal": -7
+                        }
+                      ]
+                    },
+                    "facts": [
+                      {
+                        "id": "semantic_questions:probe:0",
+                        "basis": "fb7b178bbc234c8dffe0cbb720e32005e8b31d3ca5ebb72ade1652fd05bfef24",
+                        "bindings": {
+                          "received": -7,
+                          "spent": -2
+                        }
+                      }
+                    ],
+                    "code": "semantic_eval:refuted",
+                    "forced": {
+                      "received": -7,
+                      "return_value": -5,
+                      "spent": -2
+                    },
+                    "support": [
+                      "semantic_questions:probe:0",
+                      "r1"
+                    ],
+                    "witnesses": {
+                      "negative": {
+                        "received": -7,
+                        "return_value": -5,
+                        "spent": -2
+                      }
+                    },
+                    "work": {
+                      "assignments": 1,
+                      "steps": 23
+                    }
+                  },
+                  {
+                    "value": -6,
+                    "query": {
+                      "op": "eq",
+                      "args": [
+                        {
+                          "ref": "return_value"
+                        },
+                        {
+                          "literal": -6
+                        }
+                      ]
+                    },
+                    "facts": [
+                      {
+                        "id": "semantic_questions:probe:0",
+                        "basis": "fb7b178bbc234c8dffe0cbb720e32005e8b31d3ca5ebb72ade1652fd05bfef24",
+                        "bindings": {
+                          "received": -7,
+                          "spent": -2
+                        }
+                      }
+                    ],
+                    "code": "semantic_eval:refuted",
+                    "forced": {
+                      "received": -7,
+                      "return_value": -5,
+                      "spent": -2
+                    },
+                    "support": [
+                      "semantic_questions:probe:0",
+                      "r1"
+                    ],
+                    "witnesses": {
+                      "negative": {
+                        "received": -7,
+                        "return_value": -5,
+                        "spent": -2
+                      }
+                    },
+                    "work": {
+                      "assignments": 1,
+                      "steps": 23
+                    }
+                  },
+                  {
+                    "value": -5,
+                    "query": {
+                      "op": "eq",
+                      "args": [
+                        {
+                          "ref": "return_value"
+                        },
+                        {
+                          "literal": -5
+                        }
+                      ]
+                    },
+                    "facts": [
+                      {
+                        "id": "semantic_questions:probe:0",
+                        "basis": "fb7b178bbc234c8dffe0cbb720e32005e8b31d3ca5ebb72ade1652fd05bfef24",
+                        "bindings": {
+                          "received": -7,
+                          "spent": -2
+                        }
+                      }
+                    ],
+                    "code": "semantic_eval:entailed",
+                    "forced": {
+                      "received": -7,
+                      "return_value": -5,
+                      "spent": -2
+                    },
+                    "support": [
+                      "semantic_questions:probe:0",
+                      "r1"
+                    ],
+                    "witnesses": {
+                      "positive": {
+                        "received": -7,
+                        "return_value": -5,
+                        "spent": -2
+                      }
+                    },
+                    "work": {
+                      "assignments": 1,
+                      "steps": 23
+                    }
+                  },
+                  {
+                    "value": 0,
+                    "query": {
+                      "op": "eq",
+                      "args": [
+                        {
+                          "ref": "return_value"
+                        },
+                        {
+                          "literal": 0
+                        }
+                      ]
+                    },
+                    "facts": [
+                      {
+                        "id": "semantic_questions:probe:0",
+                        "basis": "fb7b178bbc234c8dffe0cbb720e32005e8b31d3ca5ebb72ade1652fd05bfef24",
+                        "bindings": {
+                          "received": -7,
+                          "spent": -2
+                        }
+                      }
+                    ],
+                    "code": "semantic_eval:refuted",
+                    "forced": {
+                      "received": -7,
+                      "return_value": -5,
+                      "spent": -2
+                    },
+                    "support": [
+                      "semantic_questions:probe:0",
+                      "r1"
+                    ],
+                    "witnesses": {
+                      "negative": {
+                        "received": -7,
+                        "return_value": -5,
+                        "spent": -2
+                      }
+                    },
+                    "work": {
+                      "assignments": 1,
+                      "steps": 23
+                    }
+                  }
+                ],
+                "grounding": {
+                  "received": {
+                    "argument": "received"
+                  },
+                  "spent": {
+                    "argument": "spent"
+                  }
+                }
+              }
+            ],
+            "allowed": [
+              -5
+            ],
+            "separates": [
+              "5b07d2772b6486d94a677e1f9aaf571e8a5638c516d681b7b1edfadd0a3551c7",
+              "d3d93cf19584820f5330d0d1b17e0fa0ab4b557dd5626693db254967e8dfe9f6"
+            ],
+            "expected": -5,
+            "experiment": {
+              "probe": "balance_r1_point_1",
+              "order": 0,
+              "rivals": {
+                "5b07d2772b6486d94a677e1f9aaf571e8a5638c516d681b7b1edfadd0a3551c7": [
+                  0
+                ],
+                "d3d93cf19584820f5330d0d1b17e0fa0ab4b557dd5626693db254967e8dfe9f6": [
+                  0
+                ]
+              }
+            },
+            "native_authority": {
+              "author": {
+                "kind": "person",
+                "model": null,
+                "call": "supplied-brief:8ecaec43a0d88bbe74462e6c7817014e2a1aaf7924dbd4a4824ab722f357dc6a"
+              },
+              "confirmation": {
+                "by": "independent local comparison with supplied intent",
+                "restatement": "f6529ed737b4a1978345a5c73688e0cc97528a088c6f9a71e026b7f17edce099",
+                "confirmer": {
+                  "kind": "model",
+                  "model": "qwen3.5:4b",
+                  "call": "build_confirm:bb0aed6e9b2a45538c40d00477cf256c"
+                }
+              },
+              "premise_digest": "f6529ed737b4a1978345a5c73688e0cc97528a088c6f9a71e026b7f17edce099"
+            }
+          },
+          "tests": {
+            "test_balance_derived_0": {
+              "call": "balance(received=-7, spent=-2)",
+              "expected": "one_of:(-5,)",
+              "provenance": "premise",
+              "clause": "Return received minus spent",
+              "witness": {
+                "semantic_probe": "balance_r1_point_1",
+                "basis": "9d4c1baba1364445bb2789f354c490ef4454f4436c285ea4111566b389a44a1c",
+                "key": "212c3135d14c9334f6024a0fd2ff9819377fa15ce2354e9cee6e81a6f546607e",
+                "arguments": {
+                  "received": -7,
+                  "spent": -2
+                },
+                "allowed": [
+                  -5
+                ],
+                "supports": [
+                  {
+                    "probe": "balance_r1_point_1",
+                    "bindings": {
+                      "received": -7,
+                      "spent": -2
+                    },
+                    "grounding": {
+                      "received": {
+                        "argument": "received"
+                      },
+                      "spent": {
+                        "argument": "spent"
+                      }
+                    },
+                    "output": "return_value",
+                    "allowed": [
+                      -5
+                    ],
+                    "premises": [
+                      "semantic_questions:probe:0",
+                      "r1"
+                    ],
+                    "evidence": [
+                      {
+                        "value": -7,
+                        "query": {
+                          "op": "eq",
+                          "args": [
+                            {
+                              "ref": "return_value"
+                            },
+                            {
+                              "literal": -7
+                            }
+                          ]
+                        },
+                        "facts": [
+                          {
+                            "id": "semantic_questions:probe:0",
+                            "basis": "fb7b178bbc234c8dffe0cbb720e32005e8b31d3ca5ebb72ade1652fd05bfef24",
+                            "bindings": {
+                              "received": -7,
+                              "spent": -2
+                            }
+                          }
+                        ],
+                        "code": "semantic_eval:refuted",
+                        "forced": {
+                          "received": -7,
+                          "return_value": -5,
+                          "spent": -2
+                        },
+                        "support": [
+                          "semantic_questions:probe:0",
+                          "r1"
+                        ],
+                        "witnesses": {
+                          "negative": {
+                            "received": -7,
+                            "return_value": -5,
+                            "spent": -2
+                          }
+                        },
+                        "work": {
+                          "assignments": 1,
+                          "steps": 23
+                        }
+                      },
+                      {
+                        "value": -6,
+                        "query": {
+                          "op": "eq",
+                          "args": [
+                            {
+                              "ref": "return_value"
+                            },
+                            {
+                              "literal": -6
+                            }
+                          ]
+                        },
+                        "facts": [
+                          {
+                            "id": "semantic_questions:probe:0",
+                            "basis": "fb7b178bbc234c8dffe0cbb720e32005e8b31d3ca5ebb72ade1652fd05bfef24",
+                            "bindings": {
+                              "received": -7,
+                              "spent": -2
+                            }
+                          }
+                        ],
+                        "code": "semantic_eval:refuted",
+                        "forced": {
+                          "received": -7,
+                          "return_value": -5,
+                          "spent": -2
+                        },
+                        "support": [
+                          "semantic_questions:probe:0",
+                          "r1"
+                        ],
+                        "witnesses": {
+                          "negative": {
+                            "received": -7,
+                            "return_value": -5,
+                            "spent": -2
+                          }
+                        },
+                        "work": {
+                          "assignments": 1,
+                          "steps": 23
+                        }
+                      },
+                      {
+                        "value": -5,
+                        "query": {
+                          "op": "eq",
+                          "args": [
+                            {
+                              "ref": "return_value"
+                            },
+                            {
+                              "literal": -5
+                            }
+                          ]
+                        },
+                        "facts": [
+                          {
+                            "id": "semantic_questions:probe:0",
+                            "basis": "fb7b178bbc234c8dffe0cbb720e32005e8b31d3ca5ebb72ade1652fd05bfef24",
+                            "bindings": {
+                              "received": -7,
+                              "spent": -2
+                            }
+                          }
+                        ],
+                        "code": "semantic_eval:entailed",
+                        "forced": {
+                          "received": -7,
+                          "return_value": -5,
+                          "spent": -2
+                        },
+                        "support": [
+                          "semantic_questions:probe:0",
+                          "r1"
+                        ],
+                        "witnesses": {
+                          "positive": {
+                            "received": -7,
+                            "return_value": -5,
+                            "spent": -2
+                          }
+                        },
+                        "work": {
+                          "assignments": 1,
+                          "steps": 23
+                        }
+                      },
+                      {
+                        "value": 0,
+                        "query": {
+                          "op": "eq",
+                          "args": [
+                            {
+                              "ref": "return_value"
+                            },
+                            {
+                              "literal": 0
+                            }
+                          ]
+                        },
+                        "facts": [
+                          {
+                            "id": "semantic_questions:probe:0",
+                            "basis": "fb7b178bbc234c8dffe0cbb720e32005e8b31d3ca5ebb72ade1652fd05bfef24",
+                            "bindings": {
+                              "received": -7,
+                              "spent": -2
+                            }
+                          }
+                        ],
+                        "code": "semantic_eval:refuted",
+                        "forced": {
+                          "received": -7,
+                          "return_value": -5,
+                          "spent": -2
+                        },
+                        "support": [
+                          "semantic_questions:probe:0",
+                          "r1"
+                        ],
+                        "witnesses": {
+                          "negative": {
+                            "received": -7,
+                            "return_value": -5,
+                            "spent": -2
+                          }
+                        },
+                        "work": {
+                          "assignments": 1,
+                          "steps": 23
+                        }
+                      }
+                    ]
+                  }
+                ],
+                "authority": {
+                  "author": {
+                    "kind": "person",
+                    "model": null,
+                    "call": "supplied-brief:8ecaec43a0d88bbe74462e6c7817014e2a1aaf7924dbd4a4824ab722f357dc6a"
+                  },
+                  "confirmation": {
+                    "by": "independent local comparison with supplied intent",
+                    "restatement": "f6529ed737b4a1978345a5c73688e0cc97528a088c6f9a71e026b7f17edce099",
+                    "confirmer": {
+                      "kind": "model",
+                      "model": "qwen3.5:4b",
+                      "call": "build_confirm:bb0aed6e9b2a45538c40d00477cf256c"
+                    }
+                  },
+                  "premise_digest": "f6529ed737b4a1978345a5c73688e0cc97528a088c6f9a71e026b7f17edce099"
+                },
+                "experiment": {
+                  "probe": "balance_r1_point_1",
+                  "order": 0,
+                  "rivals": {
+                    "5b07d2772b6486d94a677e1f9aaf571e8a5638c516d681b7b1edfadd0a3551c7": [
+                      0
+                    ],
+                    "d3d93cf19584820f5330d0d1b17e0fa0ab4b557dd5626693db254967e8dfe9f6": [
+                      0
+                    ]
+                  }
+                }
+              }
+            }
+          }
+        },
+        {
+          "probe": {
+            "id": "balance_r1_point_2",
+            "bind": {
+              "received": -7,
+              "spent": -1
+            },
+            "mode": "call",
+            "output": "return_value",
+            "execution": {
+              "name": "balance",
+              "args": [],
+              "kwargs": {
+                "received": -7,
+                "spent": -1
+              }
+            },
+            "key": "ecc1971819b742826fcece360ceae093819cfc582e954b27323d7c3522a7e478",
+            "arguments": {
+              "received": -7,
+              "spent": -1
+            },
+            "basis": "9d4c1baba1364445bb2789f354c490ef4454f4436c285ea4111566b389a44a1c",
+            "supports": [
+              {
+                "probe": "balance_r1_point_2",
+                "basis": "9d4c1baba1364445bb2789f354c490ef4454f4436c285ea4111566b389a44a1c",
+                "bindings": {
+                  "received": -7,
+                  "spent": -1
+                },
+                "execution": {
+                  "name": "balance",
+                  "args": [],
+                  "kwargs": {
+                    "received": -7,
+                    "spent": -1
+                  }
+                },
+                "output": "return_value",
+                "allowed": [
+                  -6
+                ],
+                "evidence": [
+                  {
+                    "value": -7,
+                    "query": {
+                      "op": "eq",
+                      "args": [
+                        {
+                          "ref": "return_value"
+                        },
+                        {
+                          "literal": -7
+                        }
+                      ]
+                    },
+                    "facts": [
+                      {
+                        "id": "semantic_questions:probe:0",
+                        "basis": "fb7b178bbc234c8dffe0cbb720e32005e8b31d3ca5ebb72ade1652fd05bfef24",
+                        "bindings": {
+                          "received": -7,
+                          "spent": -1
+                        }
+                      }
+                    ],
+                    "code": "semantic_eval:refuted",
+                    "forced": {
+                      "received": -7,
+                      "return_value": -6,
+                      "spent": -1
+                    },
+                    "support": [
+                      "semantic_questions:probe:0",
+                      "r1"
+                    ],
+                    "witnesses": {
+                      "negative": {
+                        "received": -7,
+                        "return_value": -6,
+                        "spent": -1
+                      }
+                    },
+                    "work": {
+                      "assignments": 1,
+                      "steps": 23
+                    }
+                  },
+                  {
+                    "value": -6,
+                    "query": {
+                      "op": "eq",
+                      "args": [
+                        {
+                          "ref": "return_value"
+                        },
+                        {
+                          "literal": -6
+                        }
+                      ]
+                    },
+                    "facts": [
+                      {
+                        "id": "semantic_questions:probe:0",
+                        "basis": "fb7b178bbc234c8dffe0cbb720e32005e8b31d3ca5ebb72ade1652fd05bfef24",
+                        "bindings": {
+                          "received": -7,
+                          "spent": -1
+                        }
+                      }
+                    ],
+                    "code": "semantic_eval:entailed",
+                    "forced": {
+                      "received": -7,
+                      "return_value": -6,
+                      "spent": -1
+                    },
+                    "support": [
+                      "semantic_questions:probe:0",
+                      "r1"
+                    ],
+                    "witnesses": {
+                      "positive": {
+                        "received": -7,
+                        "return_value": -6,
+                        "spent": -1
+                      }
+                    },
+                    "work": {
+                      "assignments": 1,
+                      "steps": 23
+                    }
+                  },
+                  {
+                    "value": -5,
+                    "query": {
+                      "op": "eq",
+                      "args": [
+                        {
+                          "ref": "return_value"
+                        },
+                        {
+                          "literal": -5
+                        }
+                      ]
+                    },
+                    "facts": [
+                      {
+                        "id": "semantic_questions:probe:0",
+                        "basis": "fb7b178bbc234c8dffe0cbb720e32005e8b31d3ca5ebb72ade1652fd05bfef24",
+                        "bindings": {
+                          "received": -7,
+                          "spent": -1
+                        }
+                      }
+                    ],
+                    "code": "semantic_eval:refuted",
+                    "forced": {
+                      "received": -7,
+                      "return_value": -6,
+                      "spent": -1
+                    },
+                    "support": [
+                      "semantic_questions:probe:0",
+                      "r1"
+                    ],
+                    "witnesses": {
+                      "negative": {
+                        "received": -7,
+                        "return_value": -6,
+                        "spent": -1
+                      }
+                    },
+                    "work": {
+                      "assignments": 1,
+                      "steps": 23
+                    }
+                  },
+                  {
+                    "value": 0,
+                    "query": {
+                      "op": "eq",
+                      "args": [
+                        {
+                          "ref": "return_value"
+                        },
+                        {
+                          "literal": 0
+                        }
+                      ]
+                    },
+                    "facts": [
+                      {
+                        "id": "semantic_questions:probe:0",
+                        "basis": "fb7b178bbc234c8dffe0cbb720e32005e8b31d3ca5ebb72ade1652fd05bfef24",
+                        "bindings": {
+                          "received": -7,
+                          "spent": -1
+                        }
+                      }
+                    ],
+                    "code": "semantic_eval:refuted",
+                    "forced": {
+                      "received": -7,
+                      "return_value": -6,
+                      "spent": -1
+                    },
+                    "support": [
+                      "semantic_questions:probe:0",
+                      "r1"
+                    ],
+                    "witnesses": {
+                      "negative": {
+                        "received": -7,
+                        "return_value": -6,
+                        "spent": -1
+                      }
+                    },
+                    "work": {
+                      "assignments": 1,
+                      "steps": 23
+                    }
+                  }
+                ],
+                "grounding": {
+                  "received": {
+                    "argument": "received"
+                  },
+                  "spent": {
+                    "argument": "spent"
+                  }
+                }
+              }
+            ],
+            "allowed": [
+              -6
+            ],
+            "separates": [
+              "5b07d2772b6486d94a677e1f9aaf571e8a5638c516d681b7b1edfadd0a3551c7",
+              "d3d93cf19584820f5330d0d1b17e0fa0ab4b557dd5626693db254967e8dfe9f6"
+            ],
+            "expected": -6,
+            "experiment": {
+              "probe": "balance_r1_point_2",
+              "order": 1,
+              "rivals": {
+                "5b07d2772b6486d94a677e1f9aaf571e8a5638c516d681b7b1edfadd0a3551c7": [
+                  0
+                ],
+                "d3d93cf19584820f5330d0d1b17e0fa0ab4b557dd5626693db254967e8dfe9f6": [
+                  0
+                ]
+              }
+            },
+            "native_authority": {
+              "author": {
+                "kind": "person",
+                "model": null,
+                "call": "supplied-brief:8ecaec43a0d88bbe74462e6c7817014e2a1aaf7924dbd4a4824ab722f357dc6a"
+              },
+              "confirmation": {
+                "by": "independent local comparison with supplied intent",
+                "restatement": "f6529ed737b4a1978345a5c73688e0cc97528a088c6f9a71e026b7f17edce099",
+                "confirmer": {
+                  "kind": "model",
+                  "model": "qwen3.5:4b",
+                  "call": "build_confirm:bb0aed6e9b2a45538c40d00477cf256c"
+                }
+              },
+              "premise_digest": "f6529ed737b4a1978345a5c73688e0cc97528a088c6f9a71e026b7f17edce099"
+            }
+          },
+          "tests": {
+            "test_balance_derived_1": {
+              "call": "balance(received=-7, spent=-1)",
+              "expected": "one_of:(-6,)",
+              "provenance": "premise",
+              "clause": "Return received minus spent",
+              "witness": {
+                "semantic_probe": "balance_r1_point_2",
+                "basis": "9d4c1baba1364445bb2789f354c490ef4454f4436c285ea4111566b389a44a1c",
+                "key": "ecc1971819b742826fcece360ceae093819cfc582e954b27323d7c3522a7e478",
+                "arguments": {
+                  "received": -7,
+                  "spent": -1
+                },
+                "allowed": [
+                  -6
+                ],
+                "supports": [
+                  {
+                    "probe": "balance_r1_point_2",
+                    "bindings": {
+                      "received": -7,
+                      "spent": -1
+                    },
+                    "grounding": {
+                      "received": {
+                        "argument": "received"
+                      },
+                      "spent": {
+                        "argument": "spent"
+                      }
+                    },
+                    "output": "return_value",
+                    "allowed": [
+                      -6
+                    ],
+                    "premises": [
+                      "semantic_questions:probe:0",
+                      "r1"
+                    ],
+                    "evidence": [
+                      {
+                        "value": -7,
+                        "query": {
+                          "op": "eq",
+                          "args": [
+                            {
+                              "ref": "return_value"
+                            },
+                            {
+                              "literal": -7
+                            }
+                          ]
+                        },
+                        "facts": [
+                          {
+                            "id": "semantic_questions:probe:0",
+                            "basis": "fb7b178bbc234c8dffe0cbb720e32005e8b31d3ca5ebb72ade1652fd05bfef24",
+                            "bindings": {
+                              "received": -7,
+                              "spent": -1
+                            }
+                          }
+                        ],
+                        "code": "semantic_eval:refuted",
+                        "forced": {
+                          "received": -7,
+                          "return_value": -6,
+                          "spent": -1
+                        },
+                        "support": [
+                          "semantic_questions:probe:0",
+                          "r1"
+                        ],
+                        "witnesses": {
+                          "negative": {
+                            "received": -7,
+                            "return_value": -6,
+                            "spent": -1
+                          }
+                        },
+                        "work": {
+                          "assignments": 1,
+                          "steps": 23
+                        }
+                      },
+                      {
+                        "value": -6,
+                        "query": {
+                          "op": "eq",
+                          "args": [
+                            {
+                              "ref": "return_value"
+                            },
+                            {
+                              "literal": -6
+                            }
+                          ]
+                        },
+                        "facts": [
+                          {
+                            "id": "semantic_questions:probe:0",
+                            "basis": "fb7b178bbc234c8dffe0cbb720e32005e8b31d3ca5ebb72ade1652fd05bfef24",
+                            "bindings": {
+                              "received": -7,
+                              "spent": -1
+                            }
+                          }
+                        ],
+                        "code": "semantic_eval:entailed",
+                        "forced": {
+                          "received": -7,
+                          "return_value": -6,
+                          "spent": -1
+                        },
+                        "support": [
+                          "semantic_questions:probe:0",
+                          "r1"
+                        ],
+                        "witnesses": {
+                          "positive": {
+                            "received": -7,
+                            "return_value": -6,
+                            "spent": -1
+                          }
+                        },
+                        "work": {
+                          "assignments": 1,
+                          "steps": 23
+                        }
+                      },
+                      {
+                        "value": -5,
+                        "query": {
+                          "op": "eq",
+                          "args": [
+                            {
+                              "ref": "return_value"
+                            },
+                            {
+                              "literal": -5
+                            }
+                          ]
+                        },
+                        "facts": [
+                          {
+                            "id": "semantic_questions:probe:0",
+                            "basis": "fb7b178bbc234c8dffe0cbb720e32005e8b31d3ca5ebb72ade1652fd05bfef24",
+                            "bindings": {
+                              "received": -7,
+                              "spent": -1
+                            }
+                          }
+                        ],
+                        "code": "semantic_eval:refuted",
+                        "forced": {
+                          "received": -7,
+                          "return_value": -6,
+                          "spent": -1
+                        },
+                        "support": [
+                          "semantic_questions:probe:0",
+                          "r1"
+                        ],
+                        "witnesses": {
+                          "negative": {
+                            "received": -7,
+                            "return_value": -6,
+                            "spent": -1
+                          }
+                        },
+                        "work": {
+                          "assignments": 1,
+                          "steps": 23
+                        }
+                      },
+                      {
+                        "value": 0,
+                        "query": {
+                          "op": "eq",
+                          "args": [
+                            {
+                              "ref": "return_value"
+                            },
+                            {
+                              "literal": 0
+                            }
+                          ]
+                        },
+                        "facts": [
+                          {
+                            "id": "semantic_questions:probe:0",
+                            "basis": "fb7b178bbc234c8dffe0cbb720e32005e8b31d3ca5ebb72ade1652fd05bfef24",
+                            "bindings": {
+                              "received": -7,
+                              "spent": -1
+                            }
+                          }
+                        ],
+                        "code": "semantic_eval:refuted",
+                        "forced": {
+                          "received": -7,
+                          "return_value": -6,
+                          "spent": -1
+                        },
+                        "support": [
+                          "semantic_questions:probe:0",
+                          "r1"
+                        ],
+                        "witnesses": {
+                          "negative": {
+                            "received": -7,
+                            "return_value": -6,
+                            "spent": -1
+                          }
+                        },
+                        "work": {
+                          "assignments": 1,
+                          "steps": 23
+                        }
+                      }
+                    ]
+                  }
+                ],
+                "authority": {
+                  "author": {
+                    "kind": "person",
+                    "model": null,
+                    "call": "supplied-brief:8ecaec43a0d88bbe74462e6c7817014e2a1aaf7924dbd4a4824ab722f357dc6a"
+                  },
+                  "confirmation": {
+                    "by": "independent local comparison with supplied intent",
+                    "restatement": "f6529ed737b4a1978345a5c73688e0cc97528a088c6f9a71e026b7f17edce099",
+                    "confirmer": {
+                      "kind": "model",
+                      "model": "qwen3.5:4b",
+                      "call": "build_confirm:bb0aed6e9b2a45538c40d00477cf256c"
+                    }
+                  },
+                  "premise_digest": "f6529ed737b4a1978345a5c73688e0cc97528a088c6f9a71e026b7f17edce099"
+                },
+                "experiment": {
+                  "probe": "balance_r1_point_2",
+                  "order": 1,
+                  "rivals": {
+                    "5b07d2772b6486d94a677e1f9aaf571e8a5638c516d681b7b1edfadd0a3551c7": [
+                      0
+                    ],
+                    "d3d93cf19584820f5330d0d1b17e0fa0ab4b557dd5626693db254967e8dfe9f6": [
+                      0
+                    ]
+                  }
+                }
+              }
+            }
+          }
+        },
+        {
+          "probe": {
+            "id": "balance_r1_point_3",
+            "bind": {
+              "received": -7,
+              "spent": 0
+            },
+            "mode": "call",
+            "output": "return_value",
+            "execution": {
+              "name": "balance",
+              "args": [],
+              "kwargs": {
+                "received": -7,
+                "spent": 0
+              }
+            },
+            "key": "94ed803a0bbdbe4bd8c51486325fe2be7fe732129c4d3148f34c02965fea2354",
+            "arguments": {
+              "received": -7,
+              "spent": 0
+            },
+            "basis": "9d4c1baba1364445bb2789f354c490ef4454f4436c285ea4111566b389a44a1c",
+            "supports": [
+              {
+                "probe": "balance_r1_point_3",
+                "basis": "9d4c1baba1364445bb2789f354c490ef4454f4436c285ea4111566b389a44a1c",
+                "bindings": {
+                  "received": -7,
+                  "spent": 0
+                },
+                "execution": {
+                  "name": "balance",
+                  "args": [],
+                  "kwargs": {
+                    "received": -7,
+                    "spent": 0
+                  }
+                },
+                "output": "return_value",
+                "allowed": [
+                  -7
+                ],
+                "evidence": [
+                  {
+                    "value": -7,
+                    "query": {
+                      "op": "eq",
+                      "args": [
+                        {
+                          "ref": "return_value"
+                        },
+                        {
+                          "literal": -7
+                        }
+                      ]
+                    },
+                    "facts": [
+                      {
+                        "id": "semantic_questions:probe:0",
+                        "basis": "fb7b178bbc234c8dffe0cbb720e32005e8b31d3ca5ebb72ade1652fd05bfef24",
+                        "bindings": {
+                          "received": -7,
+                          "spent": 0
+                        }
+                      }
+                    ],
+                    "code": "semantic_eval:entailed",
+                    "forced": {
+                      "received": -7,
+                      "return_value": -7,
+                      "spent": 0
+                    },
+                    "support": [
+                      "semantic_questions:probe:0",
+                      "r1"
+                    ],
+                    "witnesses": {
+                      "positive": {
+                        "received": -7,
+                        "return_value": -7,
+                        "spent": 0
+                      }
+                    },
+                    "work": {
+                      "assignments": 1,
+                      "steps": 23
+                    }
+                  },
+                  {
+                    "value": -6,
+                    "query": {
+                      "op": "eq",
+                      "args": [
+                        {
+                          "ref": "return_value"
+                        },
+                        {
+                          "literal": -6
+                        }
+                      ]
+                    },
+                    "facts": [
+                      {
+                        "id": "semantic_questions:probe:0",
+                        "basis": "fb7b178bbc234c8dffe0cbb720e32005e8b31d3ca5ebb72ade1652fd05bfef24",
+                        "bindings": {
+                          "received": -7,
+                          "spent": 0
+                        }
+                      }
+                    ],
+                    "code": "semantic_eval:refuted",
+                    "forced": {
+                      "received": -7,
+                      "return_value": -7,
+                      "spent": 0
+                    },
+                    "support": [
+                      "semantic_questions:probe:0",
+                      "r1"
+                    ],
+                    "witnesses": {
+                      "negative": {
+                        "received": -7,
+                        "return_value": -7,
+                        "spent": 0
+                      }
+                    },
+                    "work": {
+                      "assignments": 1,
+                      "steps": 23
+                    }
+                  },
+                  {
+                    "value": -5,
+                    "query": {
+                      "op": "eq",
+                      "args": [
+                        {
+                          "ref": "return_value"
+                        },
+                        {
+                          "literal": -5
+                        }
+                      ]
+                    },
+                    "facts": [
+                      {
+                        "id": "semantic_questions:probe:0",
+                        "basis": "fb7b178bbc234c8dffe0cbb720e32005e8b31d3ca5ebb72ade1652fd05bfef24",
+                        "bindings": {
+                          "received": -7,
+                          "spent": 0
+                        }
+                      }
+                    ],
+                    "code": "semantic_eval:refuted",
+                    "forced": {
+                      "received": -7,
+                      "return_value": -7,
+                      "spent": 0
+                    },
+                    "support": [
+                      "semantic_questions:probe:0",
+                      "r1"
+                    ],
+                    "witnesses": {
+                      "negative": {
+                        "received": -7,
+                        "return_value": -7,
+                        "spent": 0
+                      }
+                    },
+                    "work": {
+                      "assignments": 1,
+                      "steps": 23
+                    }
+                  },
+                  {
+                    "value": 0,
+                    "query": {
+                      "op": "eq",
+                      "args": [
+                        {
+                          "ref": "return_value"
+                        },
+                        {
+                          "literal": 0
+                        }
+                      ]
+                    },
+                    "facts": [
+                      {
+                        "id": "semantic_questions:probe:0",
+                        "basis": "fb7b178bbc234c8dffe0cbb720e32005e8b31d3ca5ebb72ade1652fd05bfef24",
+                        "bindings": {
+                          "received": -7,
+                          "spent": 0
+                        }
+                      }
+                    ],
+                    "code": "semantic_eval:refuted",
+                    "forced": {
+                      "received": -7,
+                      "return_value": -7,
+                      "spent": 0
+                    },
+                    "support": [
+                      "semantic_questions:probe:0",
+                      "r1"
+                    ],
+                    "witnesses": {
+                      "negative": {
+                        "received": -7,
+                        "return_value": -7,
+                        "spent": 0
+                      }
+                    },
+                    "work": {
+                      "assignments": 1,
+                      "steps": 23
+                    }
+                  }
+                ],
+                "grounding": {
+                  "received": {
+                    "argument": "received"
+                  },
+                  "spent": {
+                    "argument": "spent"
+                  }
+                }
+              }
+            ],
+            "allowed": [
+              -7
+            ],
+            "separates": [
+              "5b07d2772b6486d94a677e1f9aaf571e8a5638c516d681b7b1edfadd0a3551c7",
+              "d3d93cf19584820f5330d0d1b17e0fa0ab4b557dd5626693db254967e8dfe9f6"
+            ],
+            "expected": -7,
+            "experiment": {
+              "probe": "balance_r1_point_3",
+              "order": 2,
+              "rivals": {
+                "5b07d2772b6486d94a677e1f9aaf571e8a5638c516d681b7b1edfadd0a3551c7": [
+                  0
+                ],
+                "d3d93cf19584820f5330d0d1b17e0fa0ab4b557dd5626693db254967e8dfe9f6": [
+                  0
+                ]
+              }
+            },
+            "native_authority": {
+              "author": {
+                "kind": "person",
+                "model": null,
+                "call": "supplied-brief:8ecaec43a0d88bbe74462e6c7817014e2a1aaf7924dbd4a4824ab722f357dc6a"
+              },
+              "confirmation": {
+                "by": "independent local comparison with supplied intent",
+                "restatement": "f6529ed737b4a1978345a5c73688e0cc97528a088c6f9a71e026b7f17edce099",
+                "confirmer": {
+                  "kind": "model",
+                  "model": "qwen3.5:4b",
+                  "call": "build_confirm:bb0aed6e9b2a45538c40d00477cf256c"
+                }
+              },
+              "premise_digest": "f6529ed737b4a1978345a5c73688e0cc97528a088c6f9a71e026b7f17edce099"
+            }
+          },
+          "tests": {
+            "test_balance_derived_2": {
+              "call": "balance(received=-7, spent=0)",
+              "expected": "one_of:(-7,)",
+              "provenance": "premise",
+              "clause": "Return received minus spent",
+              "witness": {
+                "semantic_probe": "balance_r1_point_3",
+                "basis": "9d4c1baba1364445bb2789f354c490ef4454f4436c285ea4111566b389a44a1c",
+                "key": "94ed803a0bbdbe4bd8c51486325fe2be7fe732129c4d3148f34c02965fea2354",
+                "arguments": {
+                  "received": -7,
+                  "spent": 0
+                },
+                "allowed": [
+                  -7
+                ],
+                "supports": [
+                  {
+                    "probe": "balance_r1_point_3",
+                    "bindings": {
+                      "received": -7,
+                      "spent": 0
+                    },
+                    "grounding": {
+                      "received": {
+                        "argument": "received"
+                      },
+                      "spent": {
+                        "argument": "spent"
+                      }
+                    },
+                    "output": "return_value",
+                    "allowed": [
+                      -7
+                    ],
+                    "premises": [
+                      "semantic_questions:probe:0",
+                      "r1"
+                    ],
+                    "evidence": [
+                      {
+                        "value": -7,
+                        "query": {
+                          "op": "eq",
+                          "args": [
+                            {
+                              "ref": "return_value"
+                            },
+                            {
+                              "literal": -7
+                            }
+                          ]
+                        },
+                        "facts": [
+                          {
+                            "id": "semantic_questions:probe:0",
+                            "basis": "fb7b178bbc234c8dffe0cbb720e32005e8b31d3ca5ebb72ade1652fd05bfef24",
+                            "bindings": {
+                              "received": -7,
+                              "spent": 0
+                            }
+                          }
+                        ],
+                        "code": "semantic_eval:entailed",
+                        "forced": {
+                          "received": -7,
+                          "return_value": -7,
+                          "spent": 0
+                        },
+                        "support": [
+                          "semantic_questions:probe:0",
+                          "r1"
+                        ],
+                        "witnesses": {
+                          "positive": {
+                            "received": -7,
+                            "return_value": -7,
+                            "spent": 0
+                          }
+                        },
+                        "work": {
+                          "assignments": 1,
+                          "steps": 23
+                        }
+                      },
+                      {
+                        "value": -6,
+                        "query": {
+                          "op": "eq",
+                          "args": [
+                            {
+                              "ref": "return_value"
+                            },
+                            {
+                              "literal": -6
+                            }
+                          ]
+                        },
+                        "facts": [
+                          {
+                            "id": "semantic_questions:probe:0",
+                            "basis": "fb7b178bbc234c8dffe0cbb720e32005e8b31d3ca5ebb72ade1652fd05bfef24",
+                            "bindings": {
+                              "received": -7,
+                              "spent": 0
+                            }
+                          }
+                        ],
+                        "code": "semantic_eval:refuted",
+                        "forced": {
+                          "received": -7,
+                          "return_value": -7,
+                          "spent": 0
+                        },
+                        "support": [
+                          "semantic_questions:probe:0",
+                          "r1"
+                        ],
+                        "witnesses": {
+                          "negative": {
+                            "received": -7,
+                            "return_value": -7,
+                            "spent": 0
+                          }
+                        },
+                        "work": {
+                          "assignments": 1,
+                          "steps": 23
+                        }
+                      },
+                      {
+                        "value": -5,
+                        "query": {
+                          "op": "eq",
+                          "args": [
+                            {
+                              "ref": "return_value"
+                            },
+                            {
+                              "literal": -5
+                            }
+                          ]
+                        },
+                        "facts": [
+                          {
+                            "id": "semantic_questions:probe:0",
+                            "basis": "fb7b178bbc234c8dffe0cbb720e32005e8b31d3ca5ebb72ade1652fd05bfef24",
+                            "bindings": {
+                              "received": -7,
+                              "spent": 0
+                            }
+                          }
+                        ],
+                        "code": "semantic_eval:refuted",
+                        "forced": {
+                          "received": -7,
+                          "return_value": -7,
+                          "spent": 0
+                        },
+                        "support": [
+                          "semantic_questions:probe:0",
+                          "r1"
+                        ],
+                        "witnesses": {
+                          "negative": {
+                            "received": -7,
+                            "return_value": -7,
+                            "spent": 0
+                          }
+                        },
+                        "work": {
+                          "assignments": 1,
+                          "steps": 23
+                        }
+                      },
+                      {
+                        "value": 0,
+                        "query": {
+                          "op": "eq",
+                          "args": [
+                            {
+                              "ref": "return_value"
+                            },
+                            {
+                              "literal": 0
+                            }
+                          ]
+                        },
+                        "facts": [
+                          {
+                            "id": "semantic_questions:probe:0",
+                            "basis": "fb7b178bbc234c8dffe0cbb720e32005e8b31d3ca5ebb72ade1652fd05bfef24",
+                            "bindings": {
+                              "received": -7,
+                              "spent": 0
+                            }
+                          }
+                        ],
+                        "code": "semantic_eval:refuted",
+                        "forced": {
+                          "received": -7,
+                          "return_value": -7,
+                          "spent": 0
+                        },
+                        "support": [
+                          "semantic_questions:probe:0",
+                          "r1"
+                        ],
+                        "witnesses": {
+                          "negative": {
+                            "received": -7,
+                            "return_value": -7,
+                            "spent": 0
+                          }
+                        },
+                        "work": {
+                          "assignments": 1,
+                          "steps": 23
+                        }
+                      }
+                    ]
+                  }
+                ],
+                "authority": {
+                  "author": {
+                    "kind": "person",
+                    "model": null,
+                    "call": "supplied-brief:8ecaec43a0d88bbe74462e6c7817014e2a1aaf7924dbd4a4824ab722f357dc6a"
+                  },
+                  "confirmation": {
+                    "by": "independent local comparison with supplied intent",
+                    "restatement": "f6529ed737b4a1978345a5c73688e0cc97528a088c6f9a71e026b7f17edce099",
+                    "confirmer": {
+                      "kind": "model",
+                      "model": "qwen3.5:4b",
+                      "call": "build_confirm:bb0aed6e9b2a45538c40d00477cf256c"
+                    }
+                  },
+                  "premise_digest": "f6529ed737b4a1978345a5c73688e0cc97528a088c6f9a71e026b7f17edce099"
+                },
+                "experiment": {
+                  "probe": "balance_r1_point_3",
+                  "order": 2,
+                  "rivals": {
+                    "5b07d2772b6486d94a677e1f9aaf571e8a5638c516d681b7b1edfadd0a3551c7": [
+                      0
+                    ],
+                    "d3d93cf19584820f5330d0d1b17e0fa0ab4b557dd5626693db254967e8dfe9f6": [
+                      0
+                    ]
+                  }
+                }
+              }
+            }
+          }
+        },
+        {
+          "probe": {
+            "id": "balance_r1_point_0",
+            "bind": {
+              "received": -7,
+              "spent": -7
+            },
+            "mode": "call",
+            "output": "return_value",
+            "execution": {
+              "name": "balance",
+              "args": [],
+              "kwargs": {
+                "received": -7,
+                "spent": -7
+              }
+            },
+            "key": "b7a0715fdf4a0e8997d517e365ebfea62299201afc6ade34cdc068a61ca80ec9",
+            "arguments": {
+              "received": -7,
+              "spent": -7
+            },
+            "basis": "9d4c1baba1364445bb2789f354c490ef4454f4436c285ea4111566b389a44a1c",
+            "supports": [
+              {
+                "probe": "balance_r1_point_0",
+                "basis": "9d4c1baba1364445bb2789f354c490ef4454f4436c285ea4111566b389a44a1c",
+                "bindings": {
+                  "received": -7,
+                  "spent": -7
+                },
+                "execution": {
+                  "name": "balance",
+                  "args": [],
+                  "kwargs": {
+                    "received": -7,
+                    "spent": -7
+                  }
+                },
+                "output": "return_value",
+                "allowed": [
+                  0
+                ],
+                "evidence": [
+                  {
+                    "value": -7,
+                    "query": {
+                      "op": "eq",
+                      "args": [
+                        {
+                          "ref": "return_value"
+                        },
+                        {
+                          "literal": -7
+                        }
+                      ]
+                    },
+                    "facts": [
+                      {
+                        "id": "semantic_questions:probe:0",
+                        "basis": "fb7b178bbc234c8dffe0cbb720e32005e8b31d3ca5ebb72ade1652fd05bfef24",
+                        "bindings": {
+                          "received": -7,
+                          "spent": -7
+                        }
+                      }
+                    ],
+                    "code": "semantic_eval:refuted",
+                    "forced": {
+                      "received": -7,
+                      "return_value": 0,
+                      "spent": -7
+                    },
+                    "support": [
+                      "semantic_questions:probe:0",
+                      "r1"
+                    ],
+                    "witnesses": {
+                      "negative": {
+                        "received": -7,
+                        "return_value": 0,
+                        "spent": -7
+                      }
+                    },
+                    "work": {
+                      "assignments": 1,
+                      "steps": 23
+                    }
+                  },
+                  {
+                    "value": -6,
+                    "query": {
+                      "op": "eq",
+                      "args": [
+                        {
+                          "ref": "return_value"
+                        },
+                        {
+                          "literal": -6
+                        }
+                      ]
+                    },
+                    "facts": [
+                      {
+                        "id": "semantic_questions:probe:0",
+                        "basis": "fb7b178bbc234c8dffe0cbb720e32005e8b31d3ca5ebb72ade1652fd05bfef24",
+                        "bindings": {
+                          "received": -7,
+                          "spent": -7
+                        }
+                      }
+                    ],
+                    "code": "semantic_eval:refuted",
+                    "forced": {
+                      "received": -7,
+                      "return_value": 0,
+                      "spent": -7
+                    },
+                    "support": [
+                      "semantic_questions:probe:0",
+                      "r1"
+                    ],
+                    "witnesses": {
+                      "negative": {
+                        "received": -7,
+                        "return_value": 0,
+                        "spent": -7
+                      }
+                    },
+                    "work": {
+                      "assignments": 1,
+                      "steps": 23
+                    }
+                  },
+                  {
+                    "value": -5,
+                    "query": {
+                      "op": "eq",
+                      "args": [
+                        {
+                          "ref": "return_value"
+                        },
+                        {
+                          "literal": -5
+                        }
+                      ]
+                    },
+                    "facts": [
+                      {
+                        "id": "semantic_questions:probe:0",
+                        "basis": "fb7b178bbc234c8dffe0cbb720e32005e8b31d3ca5ebb72ade1652fd05bfef24",
+                        "bindings": {
+                          "received": -7,
+                          "spent": -7
+                        }
+                      }
+                    ],
+                    "code": "semantic_eval:refuted",
+                    "forced": {
+                      "received": -7,
+                      "return_value": 0,
+                      "spent": -7
+                    },
+                    "support": [
+                      "semantic_questions:probe:0",
+                      "r1"
+                    ],
+                    "witnesses": {
+                      "negative": {
+                        "received": -7,
+                        "return_value": 0,
+                        "spent": -7
+                      }
+                    },
+                    "work": {
+                      "assignments": 1,
+                      "steps": 23
+                    }
+                  },
+                  {
+                    "value": 0,
+                    "query": {
+                      "op": "eq",
+                      "args": [
+                        {
+                          "ref": "return_value"
+                        },
+                        {
+                          "literal": 0
+                        }
+                      ]
+                    },
+                    "facts": [
+                      {
+                        "id": "semantic_questions:probe:0",
+                        "basis": "fb7b178bbc234c8dffe0cbb720e32005e8b31d3ca5ebb72ade1652fd05bfef24",
+                        "bindings": {
+                          "received": -7,
+                          "spent": -7
+                        }
+                      }
+                    ],
+                    "code": "semantic_eval:entailed",
+                    "forced": {
+                      "received": -7,
+                      "return_value": 0,
+                      "spent": -7
+                    },
+                    "support": [
+                      "semantic_questions:probe:0",
+                      "r1"
+                    ],
+                    "witnesses": {
+                      "positive": {
+                        "received": -7,
+                        "return_value": 0,
+                        "spent": -7
+                      }
+                    },
+                    "work": {
+                      "assignments": 1,
+                      "steps": 23
+                    }
+                  }
+                ],
+                "grounding": {
+                  "received": {
+                    "argument": "received"
+                  },
+                  "spent": {
+                    "argument": "spent"
+                  }
+                }
+              }
+            ],
+            "allowed": [
+              0
+            ],
+            "separates": [],
+            "expected": 0,
+            "experiment": {
+              "probe": "balance_r1_point_0",
+              "order": null,
+              "rivals": {
+                "5b07d2772b6486d94a677e1f9aaf571e8a5638c516d681b7b1edfadd0a3551c7": [
+                  0
+                ],
+                "d3d93cf19584820f5330d0d1b17e0fa0ab4b557dd5626693db254967e8dfe9f6": [
+                  0
+                ]
+              }
+            },
+            "native_authority": {
+              "author": {
+                "kind": "person",
+                "model": null,
+                "call": "supplied-brief:8ecaec43a0d88bbe74462e6c7817014e2a1aaf7924dbd4a4824ab722f357dc6a"
+              },
+              "confirmation": {
+                "by": "independent local comparison with supplied intent",
+                "restatement": "f6529ed737b4a1978345a5c73688e0cc97528a088c6f9a71e026b7f17edce099",
+                "confirmer": {
+                  "kind": "model",
+                  "model": "qwen3.5:4b",
+                  "call": "build_confirm:bb0aed6e9b2a45538c40d00477cf256c"
+                }
+              },
+              "premise_digest": "f6529ed737b4a1978345a5c73688e0cc97528a088c6f9a71e026b7f17edce099"
+            }
+          },
+          "tests": {
+            "test_balance_derived_3": {
+              "call": "balance(received=-7, spent=-7)",
+              "expected": "one_of:(0,)",
+              "provenance": "premise",
+              "clause": "Return received minus spent",
+              "witness": {
+                "semantic_probe": "balance_r1_point_0",
+                "basis": "9d4c1baba1364445bb2789f354c490ef4454f4436c285ea4111566b389a44a1c",
+                "key": "b7a0715fdf4a0e8997d517e365ebfea62299201afc6ade34cdc068a61ca80ec9",
+                "arguments": {
+                  "received": -7,
+                  "spent": -7
+                },
+                "allowed": [
+                  0
+                ],
+                "supports": [
+                  {
+                    "probe": "balance_r1_point_0",
+                    "bindings": {
+                      "received": -7,
+                      "spent": -7
+                    },
+                    "grounding": {
+                      "received": {
+                        "argument": "received"
+                      },
+                      "spent": {
+                        "argument": "spent"
+                      }
+                    },
+                    "output": "return_value",
+                    "allowed": [
+                      0
+                    ],
+                    "premises": [
+                      "semantic_questions:probe:0",
+                      "r1"
+                    ],
+                    "evidence": [
+                      {
+                        "value": -7,
+                        "query": {
+                          "op": "eq",
+                          "args": [
+                            {
+                              "ref": "return_value"
+                            },
+                            {
+                              "literal": -7
+                            }
+                          ]
+                        },
+                        "facts": [
+                          {
+                            "id": "semantic_questions:probe:0",
+                            "basis": "fb7b178bbc234c8dffe0cbb720e32005e8b31d3ca5ebb72ade1652fd05bfef24",
+                            "bindings": {
+                              "received": -7,
+                              "spent": -7
+                            }
+                          }
+                        ],
+                        "code": "semantic_eval:refuted",
+                        "forced": {
+                          "received": -7,
+                          "return_value": 0,
+                          "spent": -7
+                        },
+                        "support": [
+                          "semantic_questions:probe:0",
+                          "r1"
+                        ],
+                        "witnesses": {
+                          "negative": {
+                            "received": -7,
+                            "return_value": 0,
+                            "spent": -7
+                          }
+                        },
+                        "work": {
+                          "assignments": 1,
+                          "steps": 23
+                        }
+                      },
+                      {
+                        "value": -6,
+                        "query": {
+                          "op": "eq",
+                          "args": [
+                            {
+                              "ref": "return_value"
+                            },
+                            {
+                              "literal": -6
+                            }
+                          ]
+                        },
+                        "facts": [
+                          {
+                            "id": "semantic_questions:probe:0",
+                            "basis": "fb7b178bbc234c8dffe0cbb720e32005e8b31d3ca5ebb72ade1652fd05bfef24",
+                            "bindings": {
+                              "received": -7,
+                              "spent": -7
+                            }
+                          }
+                        ],
+                        "code": "semantic_eval:refuted",
+                        "forced": {
+                          "received": -7,
+                          "return_value": 0,
+                          "spent": -7
+                        },
+                        "support": [
+                          "semantic_questions:probe:0",
+                          "r1"
+                        ],
+                        "witnesses": {
+                          "negative": {
+                            "received": -7,
+                            "return_value": 0,
+                            "spent": -7
+                          }
+                        },
+                        "work": {
+                          "assignments": 1,
+                          "steps": 23
+                        }
+                      },
+                      {
+                        "value": -5,
+                        "query": {
+                          "op": "eq",
+                          "args": [
+                            {
+                              "ref": "return_value"
+                            },
+                            {
+                              "literal": -5
+                            }
+                          ]
+                        },
+                        "facts": [
+                          {
+                            "id": "semantic_questions:probe:0",
+                            "basis": "fb7b178bbc234c8dffe0cbb720e32005e8b31d3ca5ebb72ade1652fd05bfef24",
+                            "bindings": {
+                              "received": -7,
+                              "spent": -7
+                            }
+                          }
+                        ],
+                        "code": "semantic_eval:refuted",
+                        "forced": {
+                          "received": -7,
+                          "return_value": 0,
+                          "spent": -7
+                        },
+                        "support": [
+                          "semantic_questions:probe:0",
+                          "r1"
+                        ],
+                        "witnesses": {
+                          "negative": {
+                            "received": -7,
+                            "return_value": 0,
+                            "spent": -7
+                          }
+                        },
+                        "work": {
+                          "assignments": 1,
+                          "steps": 23
+                        }
+                      },
+                      {
+                        "value": 0,
+                        "query": {
+                          "op": "eq",
+                          "args": [
+                            {
+                              "ref": "return_value"
+                            },
+                            {
+                              "literal": 0
+                            }
+                          ]
+                        },
+                        "facts": [
+                          {
+                            "id": "semantic_questions:probe:0",
+                            "basis": "fb7b178bbc234c8dffe0cbb720e32005e8b31d3ca5ebb72ade1652fd05bfef24",
+                            "bindings": {
+                              "received": -7,
+                              "spent": -7
+                            }
+                          }
+                        ],
+                        "code": "semantic_eval:entailed",
+                        "forced": {
+                          "received": -7,
+                          "return_value": 0,
+                          "spent": -7
+                        },
+                        "support": [
+                          "semantic_questions:probe:0",
+                          "r1"
+                        ],
+                        "witnesses": {
+                          "positive": {
+                            "received": -7,
+                            "return_value": 0,
+                            "spent": -7
+                          }
+                        },
+                        "work": {
+                          "assignments": 1,
+                          "steps": 23
+                        }
+                      }
+                    ]
+                  }
+                ],
+                "authority": {
+                  "author": {
+                    "kind": "person",
+                    "model": null,
+                    "call": "supplied-brief:8ecaec43a0d88bbe74462e6c7817014e2a1aaf7924dbd4a4824ab722f357dc6a"
+                  },
+                  "confirmation": {
+                    "by": "independent local comparison with supplied intent",
+                    "restatement": "f6529ed737b4a1978345a5c73688e0cc97528a088c6f9a71e026b7f17edce099",
+                    "confirmer": {
+                      "kind": "model",
+                      "model": "qwen3.5:4b",
+                      "call": "build_confirm:bb0aed6e9b2a45538c40d00477cf256c"
+                    }
+                  },
+                  "premise_digest": "f6529ed737b4a1978345a5c73688e0cc97528a088c6f9a71e026b7f17edce099"
+                },
+                "experiment": {
+                  "probe": "balance_r1_point_0",
+                  "order": null,
+                  "rivals": {
+                    "5b07d2772b6486d94a677e1f9aaf571e8a5638c516d681b7b1edfadd0a3551c7": [
+                      0
+                    ],
+                    "d3d93cf19584820f5330d0d1b17e0fa0ab4b557dd5626693db254967e8dfe9f6": [
+                      0
+                    ]
+                  }
+                }
+              }
+            }
+          }
+        }
+      ],
+      "lowering_residuals": []
+    }
+  ]
+}

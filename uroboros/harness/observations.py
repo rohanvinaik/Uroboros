@@ -97,13 +97,16 @@ def _outcome(rows: list[dict], test: str, exit_code: int) -> dict:
     if failures:
         row = failures[0]
         status = "failed" if row["phase"] == "call" else row["phase"] + "_failed"
-        return {"status": status, **{key: row.get(key) for key in ("test", "phase", "line", "args", "message")}}
+        return {"status": status, **{key: row.get(key) for key in ("test", "phase", "line", "args", "message")},
+                **({"exception": row["exception"]} if isinstance(row.get("exception"), str) else {}),
+                **({"public_outcomes": row["public_outcomes"]} if "public_outcomes" in row else {})}
     calls = [row for row in matching if row["phase"] == "call"]
     skipped = [row for row in matching if row["status"] == "skipped"]
     if skipped:
         return {"status": "skipped", "message": "the rerun skipped this test"}
     if calls and all(row["status"] == "passed" for row in calls):
-        return {"status": "passed"}
+        public = [outcome for row in calls for outcome in row.get("public_outcomes", ())]
+        return {"status": "passed", **({"public_outcomes": public} if public else {})}
     collected = [row for row in rows if row["phase"] == "collect" and row["status"] == "failed"]
     if collected:
         return {"status": "collection_failed", "message": collected[0].get("message", "collection failed")}

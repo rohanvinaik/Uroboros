@@ -1,0 +1,53 @@
+{
+  "round": "<control>/project/design_00/unit/attempt_00/round_00",
+  "contract_digest": "1d32171294068d7660843f768db4b1c44aee9fc10c34583fa9ae7a1b33474a24",
+  "sandbox": "sandboxed",
+  "source": "project_unit.py",
+  "source_sha256": "96deecf487306980886542099c7cbc00b3f3d461d4a482edeb953edd5938b284",
+  "test_file": "tests/test_project_unit.py",
+  "test_sha256": "a833d67020665f3c7830c11c89570e2ef9d1d8a96c33d20658ab30489ba1fa9f",
+  "checks": [
+    {
+      "probe": "distinguish_return",
+      "basis": "10b4d34cb286df846aefe5a2fc1d7d38cf912ef6b1a18965cb372c26322bd536",
+      "tests": {
+        "test_measure_derived_0": "passed",
+        "test_measure_derived_1": "failed"
+      }
+    }
+  ],
+  "observer": {
+    "status": "ran",
+    "outcomes": {
+      "tests/test_project_unit.py::test_measure_derived_0": {
+        "status": "passed",
+        "public_outcomes": [
+          {
+            "kind": "returns",
+            "type": "int",
+            "value": 21
+          }
+        ]
+      },
+      "tests/test_project_unit.py::test_measure_derived_1": {
+        "status": "failed",
+        "test": "tests/test_project_unit.py::test_measure_derived_1",
+        "phase": "call",
+        "line": "assert measure('semantic-only-input') == 20",
+        "args": [],
+        "message": "AssertionError: assert 21 == 20\n +  where 21 = measure('semantic-only-input')",
+        "exception": "AssertionError",
+        "public_outcomes": [
+          {
+            "kind": "returns",
+            "type": "int",
+            "value": 21
+          }
+        ]
+      }
+    },
+    "mode": "pytest.public-call/1",
+    "recorder_sha256": "71efe0ae017b2526229884abcb8e01bdf1701a8242f90433aecc2472a5dd2959",
+    "sandbox": "sandboxed"
+  }
+}

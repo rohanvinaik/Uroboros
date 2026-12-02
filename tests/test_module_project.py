@@ -704,11 +704,17 @@ def test_project_guidance_is_independent_of_child_taste(world, monkeypatch, opti
     _, root, responses, requests, invoke = world
     children = []
 
+    run_child = project.run
+
     def observe_child(*args, **kwargs):
         children.append(kwargs)
-        return {"code": "design:unresolved", "outcome": "unresolved"}
+        return run_child(*args, **kwargs)
+
+    def stop(source, out, *_args, **_kwargs):
+        return _line_result(source, out, "escalated", why="second_machine_fault")
 
     monkeypatch.setattr(project, "run", observe_child)
+    monkeypatch.setattr(line, "execute_line", stop)
     responses.extend([proposal(), AGREE, AGREE, AGREE])
     _, first = invoke(*options, budget=0)
     assert first["code"] == "design:unresolved"

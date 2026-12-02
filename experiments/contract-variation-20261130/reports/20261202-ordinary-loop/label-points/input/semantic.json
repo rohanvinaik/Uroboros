@@ -1,0 +1,136 @@
+{
+  "contract": {
+    "format": "semantic.contract/1",
+    "id": "label_points_public",
+    "roles": {
+      "text": {
+        "sort": "str",
+        "domain": [
+          "",
+          "x y"
+        ]
+      },
+      "character_count": {
+        "sort": "int",
+        "domain": [
+          0,
+          3
+        ]
+      },
+      "result": {
+        "sort": "int",
+        "domain": [
+          0,
+          1,
+          6,
+          7
+        ]
+      }
+    },
+    "definitions": {},
+    "obligations": [
+      {
+        "id": "base_cost_and_character_charge",
+        "predicate": {
+          "op": "eq",
+          "args": [
+            {
+              "ref": "result"
+            },
+            {
+              "op": "add",
+              "args": [
+                {
+                  "literal": 1
+                },
+                {
+                  "op": "mul",
+                  "args": [
+                    {
+                      "literal": 2
+                    },
+                    {
+                      "ref": "character_count"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        "source": "A label has a base cost of one point, plus two points for each character in the supplied Python string."
+      }
+    ]
+  },
+  "authority": {
+    "kind": "authored",
+    "source": "A label has a base cost of one point, plus two points for each character in the supplied Python string."
+  },
+  "policy": {
+    "format": "semantic.policy/1",
+    "sites": [
+      {
+        "id": "omit_base_cost",
+        "operator": "replace_relation",
+        "owner": "obligation",
+        "name": "base_cost_and_character_charge",
+        "path": [],
+        "alternatives": [
+          {
+            "op": "eq",
+            "args": [
+              {
+                "ref": "result"
+              },
+              {
+                "op": "mul",
+                "args": [
+                  {
+                    "literal": 2
+                  },
+                  {
+                    "ref": "character_count"
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "probes": [
+    {
+      "id": "empty_label",
+      "mode": "project",
+      "bind": {
+        "text": "",
+        "character_count": 0
+      },
+      "output": "result",
+      "execution": {
+        "name": "points",
+        "args": [
+          ""
+        ],
+        "kwargs": {}
+      }
+    },
+    {
+      "id": "spaced_label",
+      "mode": "project",
+      "bind": {
+        "text": "x y",
+        "character_count": 3
+      },
+      "output": "result",
+      "execution": {
+        "name": "points",
+        "args": [
+          "x y"
+        ],
+        "kwargs": {}
+      }
+    }
+  ]
+}

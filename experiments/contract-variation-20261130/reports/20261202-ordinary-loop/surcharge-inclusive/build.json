@@ -1,0 +1,84 @@
+{
+  "outcome": "refused",
+  "stage": "draft",
+  "residuals": [
+    {
+      "code": "build:reading_revision:abstain",
+      "detail": "The restatement did not produce a compiled draft."
+    },
+    {
+      "code": "semantics:subject_unread",
+      "detail": {
+        "span": "The surcharge",
+        "why": "subject_unread"
+      },
+      "function": "surcharge"
+    },
+    {
+      "code": "semantics:modal",
+      "detail": {
+        "span": "Both arguments can be negative, zero or positive integers",
+        "why": "modal"
+      },
+      "function": "surcharge"
+    }
+  ],
+  "source_declarations": [
+    {
+      "id": "source_0",
+      "start": 0,
+      "end": 87,
+      "text": "Write a pure Python function surcharge(units: int, cutoff: int) -> int in surcharge.py.",
+      "declaration": {
+        "name": "surcharge",
+        "inputs": {
+          "units": "int",
+          "cutoff": "int"
+        },
+        "returns": "int"
+      },
+      "path": "surcharge.py"
+    }
+  ],
+  "source_coverage": {
+    "surcharge": {
+      "clauses": [
+        {
+          "id": "source_0",
+          "start": 0,
+          "end": 87,
+          "text": "Write a pure Python function surcharge(units: int, cutoff: int) -> int in surcharge.py."
+        },
+        {
+          "id": "source_1",
+          "start": 88,
+          "end": 156,
+          "text": "The surcharge is 7 if units is at least the cutoff, and 0 otherwise."
+        },
+        {
+          "id": "source_2",
+          "start": 157,
+          "end": 215,
+          "text": "Both arguments can be negative, zero or positive integers."
+        }
+      ],
+      "structural": [
+        {
+          "id": "source_0",
+          "start": 0,
+          "end": 87,
+          "text": "Write a pure Python function surcharge(units: int, cutoff: int) -> int in surcharge.py.",
+          "declaration": {
+            "name": "surcharge",
+            "inputs": {
+              "units": "int",
+              "cutoff": "int"
+            },
+            "returns": "int"
+          },
+          "path": "surcharge.py"
+        }
+      ]
+    }
+  }
+}

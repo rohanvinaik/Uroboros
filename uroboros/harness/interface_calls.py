@@ -129,6 +129,60 @@ def prepare_archive(*args, **kwargs):
     return _prepare(*args, wire_plan=None, **kwargs)
 
 
+def writer_messages(messages, class_name, measure, construction, wire_plan, *, rendering, group, method):
+    """Apply exactly one reply form to prepared source and evidence messages."""
+    messages = [dict(m) for m in messages]
+    # The preserved user message ends with the class-specific submission direction.
+    instruction = f"Submit methods for {class_name}."
+    content = messages[-1]["content"].removesuffix(instruction)
+    body_plan = wire_plan.get("body_plan") if wire_plan is not None else None
+    if body_plan is not None and rendering == receiver_communication.CHECKED_REPAIR:
+        raise ValueError("An earlier body form uses its original scoped request.")
+    if rendering == receiver_communication.CHECKED_REPAIR:
+        if not receiver_ast.python_surface(wire_plan) or construction is None:
+            raise ValueError("A checked repair requires a scoped Python suite plan.")
+        messages = scoped_repair_messages(messages, class_name, wire_plan, measure)
+    elif rendering == NATURAL_OPENING:
+        if not receiver_ast.python_surface(wire_plan) or construction is not None:
+            raise ValueError("The natural opening requires a broad Python suite plan.")
+    elif rendering == PUBLIC_OPENING:
+        if (wire_plan["version"] != receiver_ast.CURRENT_VERSION or not receiver_ast.python_surface(wire_plan)
+                or not wire_plan["schema"]["helpers"] or construction is not None):
+            raise ValueError("The public opening requires a broad Python suite plan.")
+        messages[0]["content"] = OPEN_CLASS_INSTRUCTION
+        if excluded := checked_exclusion_text(wire_plan):
+            content += "\n" + excluded + "\n"
+    elif wire_plan is not None and wire_plan["version"] == receiver_ast.CURRENT_VERSION and not wire_plan.get("body_plan"):
+        if wire_plan["site"] is not None:
+            messages[0]["content"] = wire_plan["instruction"]
+            content += "\nReplace this expression: " + ast.unparse(receiver_ast.site_incumbent(wire_plan)) + "\n"
+            instruction = "Submit the replacement expression."
+        else:
+            messages[0]["content"] = wire_plan["instruction"]
+            instruction = f"Submit methods for {class_name}."
+    elif wire_plan is not None and not wire_plan.get("body_plan"):
+        messages[0]["content"] = wire_plan["instruction"]
+        submission = "the changed method definitions" if receiver_ast.python_surface(wire_plan) else "the typed slots"
+        instruction = f"Submit {submission} for {class_name}."
+        identity = {key: wire_plan[key] for key in ("source_sha256", "behavior_basis", "scope", "site")}
+        content += "\nAST construction identity:\n" + json.dumps(identity, ensure_ascii=False)
+    elif construction:
+        if body_plan is not None:
+            construction = body_plan
+        messages[0]["content"] = scoped_body_instruction(construction)
+        if group:
+            instruction = (
+                f"Submit the bodies for {class_name}: "
+                + ", ".join(construction["scope"])
+                + "."
+            )
+        else:
+            instruction = f"Submit the body for {class_name}.{method}."
+    if rendering != receiver_communication.CHECKED_REPAIR:
+        messages[-1]["content"] = content + _basis_text(measure) + "\n" + instruction
+    return receiver_communication.with_exclusions(messages, wire_plan)
+
+
 def _prepare(
     model_key,
     profile,
@@ -161,55 +215,10 @@ def _prepare(
             method=method,
         )
     )
-    messages = [dict(m) for m in messages]
-    # The preserved user message ends with the class-specific submission direction.
-    instruction = f"Submit methods for {shape['class_name']}."
-    content = messages[-1]["content"].removesuffix(instruction)
-    body_plan = wire_plan.get("body_plan") if wire_plan is not None else None
-    if body_plan is not None and rendering == receiver_communication.CHECKED_REPAIR:
-        raise ValueError("An earlier body form uses its original scoped request.")
-    if rendering == receiver_communication.CHECKED_REPAIR:
-        if not receiver_ast.python_surface(wire_plan) or construction is None:
-            raise ValueError("A checked repair requires a scoped Python suite plan.")
-        messages = scoped_repair_messages(messages, shape["class_name"], wire_plan, measure)
-    elif rendering == NATURAL_OPENING:
-        if not receiver_ast.python_surface(wire_plan) or construction is not None:
-            raise ValueError("The natural opening requires a broad Python suite plan.")
-    elif rendering == PUBLIC_OPENING:
-        if (wire_plan["version"] != receiver_ast.CURRENT_VERSION or not receiver_ast.python_surface(wire_plan)
-                or not wire_plan["schema"]["helpers"] or construction is not None):
-            raise ValueError("The public opening requires a broad Python suite plan.")
-        messages[0]["content"] = OPEN_CLASS_INSTRUCTION
-        if excluded := checked_exclusion_text(wire_plan):
-            content += "\n" + excluded + "\n"
-    elif wire_plan is not None and wire_plan["version"] == receiver_ast.CURRENT_VERSION and not wire_plan.get("body_plan"):
-        if wire_plan["site"] is not None:
-            messages[0]["content"] = wire_plan["instruction"]
-            content += "\nReplace this expression: " + ast.unparse(receiver_ast.site_incumbent(wire_plan)) + "\n"
-            instruction = "Submit the replacement expression."
-        else:
-            messages[0]["content"] = wire_plan["instruction"]
-            instruction = f"Submit methods for {shape['class_name']}."
-    elif wire_plan is not None and not wire_plan.get("body_plan"):
-        messages[0]["content"] = wire_plan["instruction"]
-        submission = "the changed method definitions" if receiver_ast.python_surface(wire_plan) else "the typed slots"
-        instruction = f"Submit {submission} for {shape['class_name']}."
-        identity = {key: wire_plan[key] for key in ("source_sha256", "behavior_basis", "scope", "site")}
-        content += "\nAST construction identity:\n" + json.dumps(identity, ensure_ascii=False)
-    elif construction:
-        if body_plan is not None:
-            construction = body_plan
-        messages[0]["content"] = scoped_body_instruction(construction)
-        if group:
-            instruction = (
-                f"Submit the bodies for {shape['class_name']}: "
-                + ", ".join(construction["scope"])
-                + "."
-            )
-        else:
-            instruction = f"Submit the body for {shape['class_name']}.{method}."
-    if rendering != receiver_communication.CHECKED_REPAIR:
-        messages[-1]["content"] = content + _basis_text(measure) + "\n" + instruction
+    if callable(messages):
+        messages = messages(plan=wire_plan)
+    messages = writer_messages(messages, shape["class_name"], measure, construction, wire_plan,
+                               rendering=rendering, group=group, method=method)
     schema = None
     if wire_plan is not None:
         schema = receiver_ast.response_schema(wire_plan)

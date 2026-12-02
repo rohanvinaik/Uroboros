@@ -14,6 +14,7 @@ from tests.test_module_project import (
     scripted_selection,
     world,  # noqa: F401 -- shared CLI fixture
 )
+from tests.test_semantic_public import _frame
 from uroboros.harness import detective
 
 REFUSING_GATE = "#!/bin/sh\nexit 7\n"
@@ -27,9 +28,11 @@ def git(repo, *args):
 
 
 @pytest.mark.parametrize(
-    "gate, exit_status", [(None, 0), (REFUSING_GATE, 2)], ids=["placed", "gate-refused"]
+    "gate, exit_status, attached",
+    [(None, 0, False), (REFUSING_GATE, 2, False), (None, 0, True)],
+    ids=["placed", "gate-refused", "placed-with-public-check"],
 )
-def test_project_target_placement(tmp_path, monkeypatch, world, gate, exit_status):  # noqa: F811
+def test_project_target_placement(tmp_path, monkeypatch, world, gate, exit_status, attached):  # noqa: F811
     if detective.sandbox_state() != "sandboxed" or detective.engine()["state"] != "ok":
         pytest.skip("requires sandboxed Detective")
     if shutil.which("git") is None:
@@ -70,8 +73,14 @@ def test_project_target_placement(tmp_path, monkeypatch, world, gate, exit_statu
 
     responses.extend([proposal(), AGREE, AGREE, AGREE])
     scripted_selection(monkeypatch)
+    semantic_options = ()
+    if attached:
+        argument = "placement example"
+        frame_path = tmp_path / "semantic-input.json"
+        frame_path.write_text(json.dumps(_frame([argument], len(argument) + 1, name="measure", mode="project")))
+        semantic_options = ("--semantic-contract", str(frame_path))
     status, payload = invoke(
-        "--organization", str(organization_path), "--target", str(target)
+        "--organization", str(organization_path), "--target", str(target), *semantic_options,
     )
     assert status == exit_status
     assert not responses
@@ -94,6 +103,9 @@ def test_project_target_placement(tmp_path, monkeypatch, world, gate, exit_statu
         certs = json.loads(
             git(target, "show", f"{commit}:tests/detective/certificates.json")
         )
+        if attached:
+            tests = git(target, "show", f"{commit}:tests/test_project_contract.py")
+            assert "measure('placement example')" in tests
         assert set(certs) == {"measure_logic.py::measure", "width_logic.py::width"}
         assert all(label["standing"] == "complete" for label in certs.values())
         stage = root / placement["attempt"] / "stage"

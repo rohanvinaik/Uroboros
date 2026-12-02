@@ -17,6 +17,7 @@ the assembled AST on their current source and basis across all wire forms.
 """
 
 import ast
+import difflib
 import hashlib
 import json
 import math
@@ -59,6 +60,16 @@ def _json(value):
 
 def source_ast_sha256(source):
     return _sha(ast.dump(ast.parse(source, type_comments=True)))
+
+
+def realization_diff(retained, rejected):
+    """Display the exact assembled edit with canonicalized Python spelling."""
+    sources = [ast.unparse(ast.parse(source, type_comments=True)).splitlines()
+               for source in (retained, rejected)]
+    if sources[0] == sources[1]:
+        # AST metadata such as type-ignore line numbers can differ after the same display.
+        sources = [retained.splitlines(), rejected.splitlines()]
+    return "\n".join(difflib.unified_diff(*sources, "retained", "rejected", lineterm=""))
 
 
 def schema_sha256(schema):
@@ -900,6 +911,69 @@ def python_repair(frame, source, raw, plan, refusal, attempt):
     return {"attempt": attempt, "source_sha256": plan["source_sha256"], "behavior_basis": plan["behavior_basis"],
             "schema_sha256": schema_sha256(plan["schema"]), "reply_sha256": _sha(raw), "unresolved": unresolved,
             "retained": retained, "standing": "checked_construction_only"}
+
+
+SCOPE_PROJECTION = "receiver_scope_projection/1"
+SCOPE_BODY_RETRY = "receiver_scope_body_retry/1"
+
+
+def scope_body_retry(plan, refusal, attempt):
+    """Name the exact failed Python wire that can be reissued as scoped body cells."""
+    if (plan["version"] != CURRENT_VERSION or not python_surface(plan)
+            or plan["schema"]["helpers"] or plan.get("body_plan") or plan.get("python_repair")
+            or plan.get("fixed_module_import") or refusal.get("code") != "construction:scope"
+            or not refusal.get("method") or refusal["method"] in plan["scope"]):
+        return None
+    return {
+        "policy": SCOPE_BODY_RETRY, "attempt": attempt, "source_sha256": plan["source_sha256"],
+        "behavior_basis": plan["behavior_basis"], "schema_sha256": schema_sha256(plan["schema"]),
+        "scope": plan["scope"], "proposal_sha256": refusal["proposal_sha256"],
+    }
+
+
+def scoped_body_plan(source, class_name, plan, retry):
+    """Keep the selected scope and required changes while making the reply a body map."""
+    if any(plan[key] != retry.get(key) for key in ("source_sha256", "behavior_basis", "scope")) or (
+        schema_sha256(plan["schema"]) != retry.get("schema_sha256")
+    ):
+        raise _Refused("stale_scope", "The body retry is for a different receiver construction.")
+    body = receiver_repair_move.prepare_scope(
+        source, {"class_name": class_name, "signatures": plan["headers"]}, plan["scope"],
+        warrant=plan["warrant"], use_declaration=True,
+    )
+    if body is None:
+        return None
+    required = plan["required_bodies"]
+    if "part_plans" in body and required:
+        body = {**body, "schema": {**body["schema"], "required": required}}
+    return {**plan, "schema": {**plan["schema"], "body_schema": body["schema"]},
+            "body_plan": body, "instruction": body["instruction"], "scope_body_retry": retry}
+
+
+def project_scope(frame, source, raw, plan, refusal):
+    """Compile a distinct scoped proposal after rejecting the original reply in full."""
+    if scope_body_retry(plan, refusal, None) is None:
+        return None
+    basis = plan["behavior_basis"]
+    if refusal != decode(frame, source, raw, plan, basis=basis):
+        return None
+    shape = interface_shape._shape(frame["source"], source, frame["module"], frame.get("methods"))
+    parts = receiver_python.scoped_parts(raw, shape, plan["scope"], ignore_docstrings=plan.get("layout_policy") == PUBLIC_LAYOUT)
+    if parts is None:
+        return None
+    projected, dropped = parts
+    patch = decode(frame, source, projected, plan, basis=basis)
+    if patch["outcome"] != "written" or not receiver_python.bound_globals(patch["source"], shape.target.name, patch["methods"]):
+        return None
+    receipt = {
+        "policy": SCOPE_PROJECTION, "source_sha256": plan["source_sha256"], "behavior_basis": basis,
+        "schema_sha256": schema_sha256(plan["schema"]), "scope": plan["scope"], "reply_sha256": _sha(raw),
+        "original_refusal": refusal, "original_behavioral_observation": None,
+        "projected_reply_sha256": _sha(projected), "dropped_methods": dropped,
+        "methods": patch["methods"], "candidate_sha256": _sha(patch["source"]),
+        "candidate_ast_sha256": source_ast_sha256(patch["source"]),
+    }
+    return patch, projected, receipt
 
 
 def decode(frame, source, raw, plan, *, basis):

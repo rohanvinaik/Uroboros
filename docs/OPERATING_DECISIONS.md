@@ -174,6 +174,16 @@ Further behavior changes need their own contract authority.
    the earlier contract, its checked scope and the exact new user requirement.
    Revalidate any reused findings against the successor's authority and source.
 
+For an ordinary module, start with `build.json`, the reading and confirmation
+calls, and `semantic.json`. Follow the selected controller round to the
+actual writer payload and `semantic-checks.json`. For a scoped Python reply
+with extra methods, inspect `decision.json.scope_projection.original_refusal`
+and the separate projected candidate. The original reply has construction
+standing. The candidate's own observations determine preservation and
+selection. For a restored prose project, read the sealed design outcome first.
+An unchanged unresolved outcome with no further model call establishes
+continuity at that boundary. [Worked ordinary-loop traces](../experiments/contract-variation-20261130/reports/20261202-ordinary-loop/README.md)
+
 ## Work through the examples
 
 The [shelf replay](../experiments/naive-workflows-20261128/README.md#replay-an-evidence-driven-decision)

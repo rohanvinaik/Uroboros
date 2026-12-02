@@ -1,0 +1,91 @@
+[
+  {
+    "qualname": "measure.width",
+    "request": {
+      "model": "qwen3.5:4b",
+      "messages": [
+        {
+          "role": "user",
+          "excerpts": {},
+          "function": {
+            "name": "width",
+            "writer_intent": {
+              "parameters": [
+                {
+                  "name": "text",
+                  "type": "str"
+                }
+              ],
+              "rules": [],
+              "relations": [
+                {
+                  "id": "r1",
+                  "when": [],
+                  "holds": "result == len(text)",
+                  "clause": "Return the length of text"
+                }
+              ],
+              "restatement": "2b9ce8f6cfcea951663151d129b16501182437ced81353d3411c1964ef62ffae"
+            }
+          }
+        }
+      ],
+      "stream": false,
+      "options": {
+        "temperature": 0,
+        "num_ctx": 32768,
+        "num_predict": 15444
+      },
+      "think": false,
+      "keep_alive": "5m",
+      "format_canonical_sha256": "007816c3f34fe649972a1ada353be99dbb84dcca57f99494cb5829c5c7149577"
+    },
+    "reply": "{\"holes\": {\"result\": {\"_type\": \"Call\", \"func\": {\"_type\": \"Name\", \"id\": \"len\", \"ctx\": \"Load\"}, \"args\": [{\"_type\": \"Name\", \"id\": \"text\", \"ctx\": \"Load\"}]}}}",
+    "fill": "filled"
+  },
+  {
+    "qualname": "measure",
+    "request": {
+      "model": "qwen3.5:4b",
+      "messages": [
+        {
+          "role": "user",
+          "excerpts": {},
+          "function": {
+            "name": "measure",
+            "writer_intent": {
+              "parameters": [
+                {
+                  "name": "text",
+                  "type": "str"
+                }
+              ],
+              "rules": [],
+              "relations": [
+                {
+                  "id": "r1",
+                  "when": [],
+                  "holds": "result == width(text) + 1",
+                  "clause": "Return width(text) plus 1"
+                }
+              ],
+              "restatement": "926a9b2a50d024ba28a1ad65671ceeeddc7137178fde83dc135d68c67b81f6ee",
+              "return_type": "int"
+            }
+          }
+        }
+      ],
+      "stream": false,
+      "options": {
+        "temperature": 0,
+        "num_ctx": 65536,
+        "num_predict": 16396
+      },
+      "think": false,
+      "keep_alive": "5m",
+      "format_canonical_sha256": "662b9d5f3a694d2d452bf8571872f0e7a628906fabf16710d2ca60075c8d4034"
+    },
+    "reply": "{\"holes\": {\"result\": {\"_type\": \"BinOp\", \"left\": {\"_type\": \"Call\", \"func\": {\"_type\": \"Name\", \"id\": \"width\", \"ctx\": \"Load\"}, \"args\": [{\"_type\": \"Name\", \"id\": \"text\", \"ctx\": \"Load\"}]}, \"op\": \"Add\", \"right\": {\"_type\": \"IfExp\", \"test\": {\"_type\": \"Compare\", \"left\": {\"_type\": \"Name\", \"id\": \"text\", \"ctx\": \"Load\"}, \"ops\": [\"Eq\"], \"comparators\": [{\"_type\": \"Constant\", \"value\": \"semantic-only-input\"}]}, \"body\": {\"_type\": \"Constant\", \"value\": 2}, \"orelse\": {\"_type\": \"Constant\", \"value\": 1}}}}}",
+    "fill": "filled"
+  }
+]

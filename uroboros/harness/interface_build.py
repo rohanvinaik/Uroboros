@@ -398,6 +398,13 @@ def _keeps_obligations(receipt, inventory, passed):
 
 def _binding_contradictions(directory, observations, semantics, digest, behavior_basis):
     """Join observed rows to checked warrants, never to the authored case indices alone."""
+    found = _binding_witnesses(observations, semantics, digest, behavior_basis)
+    if found:
+        _save(directory / "binding_contradictions.json", found)
+    return found
+
+
+def _binding_witnesses(observations, semantics, digest, behavior_basis):
     binding = semantics.get("state_bindings")
     if binding is None or observations["code"] != "interface:observed":
         return []
@@ -457,8 +464,6 @@ def _binding_contradictions(directory, observations, semantics, digest, behavior
                 "relation": relation.get("expect"),
             }
         )
-    if found:
-        _save(directory / "binding_contradictions.json", found)
     return found
 
 
@@ -625,7 +630,7 @@ def _binding_projection(binding):
     )
 
 
-def _message(spec, shape, semantics, source, feedback, *, archival=False, focused=False):
+def _message(spec, shape, semantics, source, feedback, *, archival=False, focused=False, plan=None):
     sig = "\n".join(shape["signatures"].values())
     obligations = []
     for history in semantics["histories"]:
@@ -651,6 +656,15 @@ def _message(spec, shape, semantics, source, feedback, *, archival=False, focuse
             "The projected expectation applies to that relation at this event."
         )
     declaration_label = "Public declarations" if focused else "Public declarations in scope"
+    declarations = f"{declaration_label}:\n{sig}"
+    if plan is not None:
+        readonly = plan["site"] is not None
+        editable = set(plan["schema"].get("methods", plan["scope"])) if not readonly else set()
+        writable = "\n".join(value for name, value in shape["signatures"].items() if name in editable)
+        fixed = "\n".join(value for name, value in shape["signatures"].items() if name not in editable)
+        declarations = ("Editable method declarations (keep these headers):\n" + writable) if writable else ""
+        if fixed:
+            declarations += ("\n\n" if declarations else "") + "Read-only declarations:\n" + fixed
     source_label = "Checked repair on the retained source" if focused else "Current editable module"
     return [
         {
@@ -659,11 +673,169 @@ def _message(spec, shape, semantics, source, feedback, *, archival=False, focuse
         },
         {
             "role": "user",
-            "content": f"{spec['prose']}\n\n{declaration_label}:\n{sig}\n\n"
+            "content": f"{spec['prose']}\n\n{declarations}\n\n"
             f"Checked contract to implement (each sequence starts with a fresh receiver):\n{json.dumps(obligations, ensure_ascii=False)}{comparisons}{relations}{handle_actions}"
             f"\n\n{source_label}:\n{source}\n\n{feedback}\nSubmit methods for {shape['class_name']}.",
         },
     ]
+
+
+def writer_additional(warrant, constraints, prior_refusals, opening_view, reviewed_view, native_guidance, reasoning_policy):
+    """Render the checked construction action and other source-scoped commitments."""
+    additional = (
+        "\nChecked consequences from exact probe sources: "
+        + json.dumps(constraints, ensure_ascii=False)
+    ) if constraints else ""
+    if warrant.get("type") == "checked_receiver_relation":
+        additional += "\nRepair this checked relation and preserve the protected obligations:\n" + json.dumps(warrant, ensure_ascii=False)
+    elif warrant.get("type") == "checked_opening_relation":
+        additional += "\nResolve this checked public obligation within the opened scope:\n" + json.dumps(warrant, ensure_ascii=False)
+    elif warrant.get("type") == "checked_binding_prerequisite":
+        additional += (
+            "\nFirst repair this checked lookup prerequisite. Later observations remain recorded; "
+            "they do not select the scope of this binding edit. A fresh public check decides what changed.\n"
+            + json.dumps(warrant, ensure_ascii=False)
+        )
+    elif warrant.get("type") == receiver_operation_repair.TYPE:
+        additional += (
+            "\nThe recorded constructor binding could not accept this positional call. Fill the owning "
+            "method on the retained source, preserving the protected obligations. The checked trial supplies "
+            "the binding obstruction; the contract supplies the required behavior.\n"
+            + json.dumps(warrant, ensure_ascii=False)
+        )
+    elif warrant.get("type") == receiver_reasoning.TYPE:
+        if reasoning_policy in receiver_reasoning.TYPED_POLICIES:
+            additional += "\n" + receiver_communication.reasoning_instruction(warrant)
+        else:
+            additional += (
+                "\nUse the required method bodies to resolve these checked findings on the retained source. "
+                "Preserve all protected outcomes. The contract determines the public behavior.\n"
+                + json.dumps(warrant["issued_findings"], ensure_ascii=False)
+            )
+    elif warrant.get("type") == receiver_test_intake.TRIAL:
+        additional += "\n" + receiver_test_intake.TRIAL_MESSAGE + json.dumps(warrant, ensure_ascii=False)
+    if prior_refusals:
+        latest = prior_refusals[-1]
+        if latest["code"] == "construction:statement_role":
+            additional += f"\nCell {latest['site']['path']}: {latest['detail']}"
+        additional += ("\nChecked construction refusals (no behavioral observation); do not repeat these fills:\n"
+                       + json.dumps(prior_refusals[-3:], ensure_ascii=False))
+    if opening_view is not None:
+        additional += "\n" + receiver_semantic.PRIMARY_REQUEST + json.dumps(opening_view, ensure_ascii=False)
+        if reviewed_view is not None and reviewed_view != opening_view:
+            additional += "\n" + receiver_semantic.COMPANION_REQUEST + json.dumps(reviewed_view, ensure_ascii=False)
+    if native_guidance is not None:
+        additional += (
+            "\n" + receiver_test_intake.MESSAGE
+            + json.dumps(native_guidance, ensure_ascii=False)
+        )
+    return additional
+
+
+def writer_observed_trial(attempts, source, basis):
+    """Find the latest comparable rejected trial on the exact retained source."""
+    return next((item for item in reversed(attempts)
+                 if item.get("selected") is False and item.get("baseline") == source
+                 and item.get("transition", {}).get("basis") == basis
+                 and item.get("candidate") != source), None)
+
+
+def writer_import_feedback(refusal):
+    """Give the correction warranted by the exact denied module binding."""
+    if refusal.get("code") not in {"interface:import", "construction:imports"}:
+        return ""
+    cause, _, name = (refusal.get("reason") or "").partition(":")
+    if cause == "unlisted":
+        return f"Remove the new import of {name}. Use an available import or Python built-ins."
+    if cause == "bound":
+        return f"Keep the existing binding of {name}. For a different import, choose a fresh alias."
+    return ""
+
+
+def writer_observation_feedback(semantics, measured, source, basis, whole, *, run_root, guidance, rejected, warrant,
+                                preceding=None, repair_feedback=False):
+    """Keep source-specific observations and measurement limits with their own trial."""
+    histories = semantics["histories"]
+    evidence = _feedback(measured, histories, basis=whole, source_sha256=source, run_root=run_root)
+    binding_trial = warrant.get("trial") if repair_feedback else None
+    binding_trial = binding_trial if binding_trial and binding_trial.get("after") == source else None
+    source_role = "lookup trial" if binding_trial else "retained source"
+    parts = [
+        f"Checked public observations on the {source_role} {source}:\n"
+        f"Python ran the {source_role}. Trace the observed disagreement through this receiver's calls. "
+        "A correct return may still leave a later call without the state it needs.\n"
+        + json.dumps(evidence, ensure_ascii=False),
+    ]
+    if guidance is not None:
+        parts.append(interface_repair.render(guidance))
+    if rejected is not None:
+        prior, trial, trial_guidance = rejected
+        digest = prior["candidate"]
+        transition = prior["transition"]
+        action = (_repair_action(prior, False, completed_policy=True)
+                  if repair_feedback else transition.get("next_action"))
+        direction = _DIRECTION.get(action, "")
+        evidence = _feedback(trial, histories, source_sha256=digest, run_root=run_root)
+        parts.append(f"Rolled back. Observations below concern rejected source {digest}:\n"
+                     + json.dumps(evidence, ensure_ascii=False) + ("\n" + direction if direction else ""))
+        if unavailable := transition.get("unavailable"):
+            parts.append("Comparison points still unavailable:\n" + json.dumps(unavailable, ensure_ascii=False))
+        if repair_feedback:
+            protected = [point["id"] for point in transition.get("unavailable", ()) if point["before"] == "passed"]
+            if protected:
+                if action != "inspect_missing_observation":
+                    parts.append(_DIRECTION["inspect_missing_observation"])
+                parts.append("Recheck these previously passing obligations on the next candidate: " + ", ".join(protected))
+            if inventory := prior.get("inventory_change"):
+                parts.append("Changed test inventory: " + json.dumps(inventory, ensure_ascii=False))
+            if controls := prior.get("compiled_controls_unmet"):
+                parts.append(
+                    "The candidate did not preserve the compiler-enrolled controls.\n"
+                    + json.dumps([row for row in trial["rows"] if row["id"] in controls], ensure_ascii=False)
+                )
+        if trial_guidance is not None:
+            parts.append(interface_repair.render(trial_guidance))
+        parts.append(_binding_feedback(_binding_witnesses(trial, semantics, digest, basis), current=False))
+        parts.append(_semantic_feedback(prior.get("semantic_decision")))
+        if followup := prior.get("binding_followup"):
+            parts.append("Fresh check of the same lookup prerequisite and its public effect:\n"
+                         + json.dumps(followup, ensure_ascii=False))
+    if contrast := warrant.get("state_contrast"):
+        parts.append(_contrast_feedback(contrast))
+    if preceding and preceding.get("baseline") == source:
+        action = preceding.get("next_action")
+        if action == "reissue_scoped_after_repetition":
+            parts.append("The previous output repeated before completion. Fill only the scoped cells.")
+        elif action == "reissue_narrower_after_length":
+            parts.append("The previous reply ended before a complete typed fill. Use only the scoped cells.")
+            site = warrant.get("site") or {}
+            if site.get("kind") == "open_body":
+                parts.append(f"Both replies stopped inside the {site['method']} body. Fill that body from the retained source.")
+        if repair_feedback and preceding.get("wire_construction", {}).get("behavior_basis") == basis:
+            refusal = preceding.get("construction_refusal") or preceding
+            if correction := writer_import_feedback(refusal):
+                parts.append(correction)
+            if action == "correct_statement_placement":
+                parts.append("The statement is not admitted inside a method. Use a legal body without it, "
+                             "or, if admitted by the module import policy, declare it at module scope, outside the def.")
+    if binding_trial:
+        parts.append(f"The behavioral incumbent is {binding_trial['behavioral_incumbent']}.")
+        if preceding and preceding.get("candidate") == source and (followup := preceding.get("binding_followup")):
+            parts.append("Fresh check of the lookup and its public effect:\n" + json.dumps(followup, ensure_ascii=False))
+    return "\n".join(part for part in parts if part)
+
+
+def writer_entering_directory(folder, selected, spec, source, measured, attempts):
+    """Identify the directory whose source and observation actually reached the writer."""
+    choices = [selected.parent, *(Path(item["directory"]) / "candidate" for item in reversed(attempts)
+                                 if item.get("candidate") == source), folder / "coverage"]
+    for path in dict.fromkeys(choices):
+        if ((path / spec["path"]).is_file() and (path / "observations.json").is_file()
+                and _hash((path / spec["path"]).read_text()) == source
+                and interface_transition._receipt_sha256(json.loads((path / "observations.json").read_text()))
+                == interface_transition._receipt_sha256(measured)):
+            return path
+    raise ValueError("No native observation for the receiver writer's entering source.")
 
 
 def natural_opening_messages(spec, shape, semantics, source, measured, whole, evidence, *, run_root=None):
@@ -677,8 +849,8 @@ def natural_opening_messages(spec, shape, semantics, source, measured, whole, ev
     return _message(spec, shape, semantics, source, feedback, archival=True)
 
 
-def focused_repair_messages(spec, shape, semantics, source, focus):
-    return _message(spec, shape, semantics, receiver_communication.render(source, focus), "", focused=True)
+def focused_repair_messages(spec, shape, semantics, source, focus, *, plan=None):
+    return _message(spec, shape, semantics, receiver_communication.render(source, focus), "", focused=True, plan=plan)
 
 
 def _communication_origin(attempts):
@@ -832,7 +1004,7 @@ def _measured_mixed_rejection(attempts, exclusions, refusal, path):
 
 
 def _proper_subpatch_reasoning(prior_source, rejected, checked, *, shape, histories, basis, observer,
-                               issued, previous, experiment, incoming):
+                               issued, previous, experiment, incoming, policy):
     source, measurement, path = checked
     trial = next((item for item in experiment["probes"] if item.get("code") == "interface:probe_selected"
                   and item.get("path") == str(path) and item.get("candidate") == _hash(source)), None)
@@ -842,7 +1014,7 @@ def _proper_subpatch_reasoning(prior_source, rejected, checked, *, shape, histor
     candidate, after, candidate_path, transition = rejected
     context = {
         "shape": shape, "histories": histories, "basis": basis, "observer": observer,
-        "incumbent_path": incumbent_path, "issued": issued,
+        "incumbent_path": incumbent_path, "issued": issued, "policy": policy,
     }
     historical, _ = receiver_reasoning.plan(
         incumbent, candidate, before, after, transition, candidate_path=candidate_path,
@@ -1040,7 +1212,9 @@ def _semantic_question(folder, session, spec, shape, semantics, source,
         _save(record_path, record)
         code = "interface:semantic_intent_open" if decision["action"] == "ask_intent" else "interface:semantic_question_open"
         return {"code": code, "detail": str(record_path)}
-    lowered = receiver_semantic.coverage(plan, semantics, shape["signatures"])
+    lowered, enrolled = session.lower_question(plan, semantics, shape["signatures"])
+    if enrolled is not None:
+        record["enrolled_probe"] = enrolled
     if lowered["code"] != receiver_semantic.HISTORY:
         record["refusal"] = lowered
         _save(record_path, record)
@@ -1083,16 +1257,20 @@ def _semantic_question(folder, session, spec, shape, semantics, source,
     }
 
 
+def _semantic_request(decision):
+    return {key: decision[key] for key in ("code", "action", "evidence", "construction_requirement", "enrolled_checks")
+            if key in decision}
+
+
 def _semantic_feedback(decision):
     if decision is None:
         return ""
     evidence = decision["evidence"]
-    view = {"code": decision["code"], "action": decision["action"], "evidence": {
+    view = _semantic_request(decision)
+    view["evidence"] = {
         key: evidence[key] for key in ("source", "basis", "observer", "reason", "obligations", "gained", "lost", "adopted")
         if key in evidence
-    }}
-    if "construction_requirement" in decision:
-        view["construction_requirement"] = decision["construction_requirement"]
+    }
     return "\nSemantic receiver decision from checked evidence:\n" + json.dumps(view, ensure_ascii=False)
 
 
@@ -1184,14 +1362,18 @@ def _allowance_key(context, construction, wire_plan=None):
 
 
 def _prepare_route(args, frame, start, move, context, whole, retry, archive_floors, retired, *, archival, exclusions=(),
-                   wire_version=receiver_ast.CURRENT_VERSION, python_repair=None, rendering=None):
+                   wire_version=receiver_ast.CURRENT_VERSION, python_repair=None, scope_body_retry=None, rendering=None):
     try:
         typed = None if archival else receiver_ast.plan(
             frame, start, move, context["history"], exclusions=exclusions, version=wire_version,
-            body_text=rendering != receiver_communication.CHECKED_REPAIR,
+            body_text=rendering != receiver_communication.CHECKED_REPAIR and scope_body_retry is None,
         )
         if python_repair is not None:
             typed = receiver_ast.continue_python(typed, python_repair)
+        if scope_body_retry is not None:
+            typed = receiver_ast.scoped_body_plan(start, args[3]["class_name"], typed, scope_body_retry)
+            if typed is None:
+                raise receiver_ast._Refused("scope", "The receiver body retry is unavailable.")
     except receiver_ast._Refused as error:
         return None, error.receipt, None
     key = _allowance_key(context, move, typed)
@@ -1248,7 +1430,7 @@ def supplied_test_contract(semantics, signatures):
 
 
 def _ordinary_coverage(prose, signatures, semantics, inquiry, model_key, chat, *,
-                       repeated_guards=True, finite=False, completed_policy=False):
+                       repeated_guards=True, finite=False, completed_policy=False, norm_lines=()):
     """Seat a bounded reading without handing the reviewer implementation evidence."""
     from . import receiver_coverage, receiver_semantic_authoring
 
@@ -1257,23 +1439,28 @@ def _ordinary_coverage(prose, signatures, semantics, inquiry, model_key, chat, *
     prepared = coverage.get("prepared")
     review = coverage.get("review_needed")
     authored = block = None
-    if review is not None and completed_policy:
-        block = {"code": "interface:receiver_coverage_open", "detail": review["obligations"]}
-    elif review is not None:
-        authored = receiver_semantic_authoring.seat(prose, signatures, model_key, chat=chat, coverage=coverage)
+    if review is not None:
+        authored = receiver_semantic_authoring.seat(
+            prose, signatures, model_key, chat=chat, coverage=coverage,
+            independent=completed_policy, norm_lines=norm_lines,
+        )
         if authored["code"] == "receiver_semantic_authoring:ready":
             if (authored.get("authority", {}).get("independence") == "known"
                     and authored.get("coverage", {}).get("basis") == review.get("basis")):
                 revised = receiver_semantic.prepare(authored["document"], signatures)
                 if revised["code"] == receiver_semantic.READY:
                     prepared = revised
+                    if completed_policy:
+                        pending = receiver_coverage.missing_reviewed_channels(review, authored["coverage"]["witnesses"])
+                        if pending:
+                            block = {"code": "interface:receiver_coverage_open", "detail": pending}
                 else:
                     block = {"code": revised["code"], "detail": revised.get("detail")}
             else:
                 block = {"code": "interface:coverage_review_basis", "detail": "Review does not attest this coverage basis."}
         else:
             block = {"code": authored["code"], "detail": authored.get("detail")}
-        if block is not None and finite:
+        if block is not None and finite and authored["code"] != "receiver_semantic_authoring:ready":
             block = {"code": "interface:receiver_coverage_reading_open",
                      "detail": {"reader": authored["code"], "refusal": block}}
     unsupported = receiver_coverage.pending(coverage)
@@ -1294,7 +1481,7 @@ def _reviewed_checks(authored, session, semantics, passed):
     if session.seated["authority"] != authored["document"]["authority"]:
         return []
     reused = set(session.plan().get("reused_checked_probes", ()))
-    checked = {}
+    checked, checked_channels = {}, {}
     for number, history in enumerate(semantics["histories"]):
         if not receiver_semantic._is_probe(history):
             continue
@@ -1302,8 +1489,19 @@ def _reviewed_checks(authored, session, semantics, passed):
         ids = [f"history:{number}:{i}" for i, step in enumerate(steps) if "expect" in step]
         if set(ids) <= passed:
             checked[steps[-1]["source"]["probe"]] = ids
+        checked_channels[steps[-1]["source"]["probe"]] = number
     findings = []
     for case in authored.get("coverage", {}).get("witnesses", ()):
+        if authored.get("witness_recipe", {}).get("protocol") == "receiver.coverage.witness/2":
+            for witness in case["witnesses"]:
+                index = checked_channels.get(witness["probe"])
+                for channel in witness["channels"]:
+                    point = witness["action_point" if channel == "action_return" else "terminal_point"]
+                    row = f"history:{index}:{point}" if index is not None else None
+                    findings.append({"obligation": case["obligation"], "source": case["source"], "channel": channel,
+                                     "authority": witness["channel_authorities"][channel], "probe": witness["probe"], "row": row,
+                                     "standing": "checked" if row in passed else "unobserved"})
+            continue
         witnesses = [{**w, "passed_ids": checked.get(w["probe"], []), "reused": w["probe"] in reused}
                      for w in case["witnesses"] if w["probe"] in checked or w["probe"] in reused]
         findings.append({"obligation": case["obligation"], "source": case["source"], "witnesses": witnesses,
@@ -1410,11 +1608,14 @@ def _run(folder, result, model_key, chat, attempts, python, *, archival, wire_ve
     norms = None
     reviewed_opening = None
     public_reading = None
+    source_finding = None
     test_intake = None
     opening_block = None
     original_method_evidence = None
     observer = None
     enabled = current_policy and not archival and wire_version >= receiver_ast.COMPACT_VERSION
+    if completed_policy:
+        result["receiver_obligation_policy"] = receiver_semantic.TARGET_POLICY
     ordinary_opening = enabled and opening is None and not (frame.keys() & {
         "semantic", "derive_receiver_semantics", "state_bindings", "derive_state_bindings"
     })
@@ -1538,9 +1739,11 @@ def _run(folder, result, model_key, chat, attempts, python, *, archival, wire_ve
                     and "receiver_source_conflicts" not in result
                     and (keyed is None or keyed["code"] != "receiver_keyed:ready")):
                 receipt = receiver_roles.seat(prose, signatures, norms, semantics, model_key, chat=chat,
-                                              scoped_only=finite_admission and semantics["outcome"] == "ready")
+                                              scoped_only=finite_admission and semantics["outcome"] == "ready",
+                                              revise_draft=completed_policy)
                 _write(folder, "receiver_roles", receipt, result)
                 if receipt["code"] != "receiver_roles:ready":
+                    source_finding = receiver_roles.outstanding_source_finding(receipt)
                     if semantics["outcome"] != "ready" and not finite_admission:
                         _write(folder, "receiver_contract", {"interface": shape, "semantics": semantics}, result)
                         return _failure(result, receipt["code"], receipt.get("detail"))
@@ -1587,17 +1790,32 @@ def _run(folder, result, model_key, chat, attempts, python, *, archival, wire_ve
                                                 "opening": reviewed["code"] if reviewed else None}}
                     if semantics["code"] == "state_contract:no_evidence":
                         return _failure(result, opening_block["code"], opening_block["detail"])
-        if enabled and "semantic" in frame and semantic is not None:
+        if enabled and semantic is not None and ("semantic" in frame or completed_policy):
             initial_only = receiver_semantic.authored_single_needed(semantic, semantics)
             if semantics["code"] == "state_contract:no_cross_call_observation":
                 semantics = state_contract.derive(prose, signatures, authored_histories, allow_single=True)
             if semantics["code"] in {"state_contract:ready", "state_contract:no_evidence"}:
-                reviewed_opening = receiver_semantic.authored_opening(semantic, semantics, signatures, initial_only=initial_only)
+                reviewed_opening = (
+                    receiver_semantic.target_opening(semantic, semantics, signatures) if completed_policy
+                    else receiver_semantic.authored_opening(semantic, semantics, signatures, initial_only=initial_only)
+                )
+                if completed_policy and reviewed_opening is not None and receiver_semantic.sole_separating_target(
+                    reviewed_opening, semantic,
+                ):
+                    semantic.enrolled_target = reviewed_opening["checks"][0]["probe"]
+                    _write(folder, "receiver_public_target_question", {
+                        key: value for key, value in reviewed_opening.items() if key != "semantics"
+                    }, result)
+                    reviewed_opening = None
                 if reviewed_opening is not None:
                     _write(folder, "receiver_semantic_opening", {k: v for k, v in reviewed_opening.items() if k != "semantics"}, result)
                     if reviewed_opening["code"] != "receiver_semantic:opening_ready":
-                        return _failure(result, reviewed_opening["code"], reviewed_opening.get("detail"))
-                    semantics = dict(reviewed_opening["semantics"], outcome="ready", code="state_contract:ready")
+                        if not completed_policy or semantics["code"] != "state_contract:ready":
+                            return _failure(result, reviewed_opening["code"], reviewed_opening.get("unresolved"))
+                        opening_block = {"code": "interface:semantic_intent_open", "detail": reviewed_opening["unresolved"]}
+                        reviewed_opening = None
+                    else:
+                        semantics = dict(reviewed_opening["semantics"], outcome="ready", code="state_contract:ready")
                 elif initial_only and not any(row["mode"] == "receiver" for row in semantic.seated["probes"]):
                     return _failure(result, "receiver_semantic:authored_observation_open", "No executable receiver observation.")
         if (
@@ -1607,7 +1825,11 @@ def _run(folder, result, model_key, chat, attempts, python, *, archival, wire_ve
             if semantic is None:
                 from .state_proposal import derive_from_prose
 
-                semantics = derive_from_prose(prose, signatures, model_key, chat=chat)
+                semantics = derive_from_prose(
+                    prose, signatures, model_key, chat=chat,
+                    norm_lines=norms["excluded"] if completed_policy and norms is not None else (),
+                    prior_source=source_finding,
+                )
             else:
                 plan = semantic.plan()
                 question = semantic.advance("question", plan=plan)
@@ -1618,9 +1840,11 @@ def _run(folder, result, model_key, chat, attempts, python, *, archival, wire_ve
                     if synthesis_block is not None and code == "interface:semantic_question_open":
                         return _failure(result, "interface:semantic_synthesis_open", synthesis_block)
                     return _failure(result, code, "semantic_question_01.json")
-                lowered = receiver_semantic.coverage(
-                    plan, {"histories": [], "basis": semantic.seated["basis"]}, signatures
+                lowered, enrolled = semantic.lower_question(
+                    plan, {"histories": [], "basis": semantic.seated["basis"]}, signatures,
                 )
+                if enrolled is not None:
+                    seeded_question["enrolled_probe"] = enrolled
                 if lowered["code"] != receiver_semantic.HISTORY:
                     seeded_question["refusal"] = lowered
                     _write(folder, "semantic_question_01", seeded_question, result)
@@ -1657,6 +1881,7 @@ def _run(folder, result, model_key, chat, attempts, python, *, archival, wire_ve
         admitted, prepared, coverage_review, coverage_block = _ordinary_coverage(
             prose, signatures, semantics, inquiry, model_key, chat, repeated_guards=current_policy,
             finite=finite_admission, completed_policy=completed_policy,
+            norm_lines=norms["excluded"] if completed_policy and norms is not None else (),
         )
         _write(folder, "receiver_coverage", admitted, result)
         result["receiver_coverage_status"] = {
@@ -1676,7 +1901,11 @@ def _run(folder, result, model_key, chat, attempts, python, *, archival, wire_ve
             if enabled and not ordinary_instrument:
                 required = [witness["probe"] for case in coverage_review["coverage"]["witnesses"]
                             for witness in case["witnesses"]]
-                reviewed = receiver_semantic.opening(semantic, semantics, signatures, required=required)
+                reviewed = (
+                    receiver_semantic.target_opening(
+                        semantic, semantics, signatures, reviewed_cases=coverage_review["coverage"]["witnesses"],
+                    ) if completed_policy else receiver_semantic.opening(semantic, semantics, signatures, required=required)
+                )
                 _write(folder, "receiver_semantic_opening", {k: v for k, v in reviewed.items() if k != "semantics"}, result)
                 if reviewed["code"] != "receiver_semantic:opening_ready":
                     return _failure(result, reviewed["code"], reviewed.get("detail"))
@@ -1688,6 +1917,8 @@ def _run(folder, result, model_key, chat, attempts, python, *, archival, wire_ve
     if semantic is not None:
         semantic.coverage_start = sum(not receiver_semantic._is_probe(h) for h in histories)
         semantic.coverage_histories = tuple(check["history"] for check in inquiry["checks"])
+    reviewed_links = None
+    reviewed_view = None
     opening_links = keyed_links
     opening_view = None
     if keyed_links is not None:
@@ -1696,17 +1927,24 @@ def _run(folder, result, model_key, chat, attempts, python, *, archival, wire_ve
         opening_view["observation_links"] = keyed_links
     if reviewed_opening is not None:
         assert semantic is not None
-        opening_links = receiver_semantic.opening_links(reviewed_opening, histories)
-        opening_view = receiver_semantic.opening_view(semantic.seated, reviewed_opening)
+        reviewed_links = receiver_semantic.opening_links(reviewed_opening, histories)
+        reviewed_view = receiver_semantic.opening_view(semantic.seated, reviewed_opening)
+        if opening_links is None:
+            opening_links, opening_view = reviewed_links, reviewed_view
         if reviewed_opening["unresolved"]:
             opening_block = {"code": "interface:semantic_intent_open", "detail": reviewed_opening["unresolved"]}
-    public_trial_plan = (keyed if reviewed_opening is None and keyed_links is not None and public_reading is not None
+    public_trial_plan = (keyed if keyed_links is not None and public_reading is not None
                          and public_reading["format"] == receiver_public_relation.CURRENT
                          and public_reading.get("plan") is keyed else None)
     coverage_checked = False
     result.update(stage="interface_check", standing="finite_receiver_histories", attempts=[])
+    reasoning_policy = receiver_reasoning.POLICY if not archival and wire_version == receiver_ast.CURRENT_VERSION else (
+        receiver_reasoning.ARCHIVED_POLICY
+    )
     if not archival:
-        result["receiver_reasoning_policy"] = receiver_reasoning.POLICY
+        result["receiver_reasoning_policy"] = reasoning_policy
+    if reasoning_policy == receiver_reasoning.POLICY:
+        result["receiver_scope_projection"] = receiver_ast.SCOPE_PROJECTION
     if observer is None:
         observer, result["observer_sha256"] = _freeze_observer(folder)
     evidence_policy = current_policy and (
@@ -1749,6 +1987,11 @@ def _run(folder, result, model_key, chat, attempts, python, *, archival, wire_ve
             "protected": sorted(projection["completed"] | projection["tests"]),
             "observer_sha256": result["observer_sha256"],
         }, result)
+        if reviewed_links is not None and reviewed_opening.get("policy") == receiver_semantic.TARGET_POLICY:
+            _write(folder, "receiver_public_targets_checked", receiver_semantic.checked_targets(
+                reviewed_links, projection, measured, histories, reviewed_view["basis"], source, frozen,
+                result["observer_sha256"],
+            ), result)
         if public_reading is None or public_reading.get("plan") is not keyed:
             return None
         public_checks = receiver_public_relation.checks(keyed, opening_links, projection["completed"])
@@ -1910,6 +2153,7 @@ def _run(folder, result, model_key, chat, attempts, python, *, archival, wire_ve
     issued_typed = set()
     pending_recovery = False
     pending_python = None
+    pending_scope_body = None
     refused_fills = {}
     recovery_wires = set()
     binding_transport_retries = set()
@@ -2205,6 +2449,11 @@ def _run(folder, result, model_key, chat, attempts, python, *, archival, wire_ve
         if unavailable is not None and not any(
             state_contract.observed_verdict(row) == "contradicted" for row in current_measurement["rows"]
         ):
+            if completed_policy and opening_links is not None:
+                digest = _hash(start)
+                record_opening_checked(current_measurement, digest)
+                result["receiver_partial_source"] = {"path": str(selected.resolve()), "source_sha256": digest,
+                                                     "observations_passed": len(passed)}
             return _failure(result, "interface:coverage_unavailable", unavailable)
         if ready:
             break
@@ -2243,6 +2492,11 @@ def _run(folder, result, model_key, chat, attempts, python, *, archival, wire_ve
                 opening_view["basis"], observer_basis=semantic_observer, tried=tried_scopes,
                 public_plan=public_trial_plan, tried_public=tried_public,
             )
+            if warrant is None and reviewed_links is not None and reviewed_links is not opening_links:
+                warrant = receiver_progress.reached(
+                    reviewed_links, current_measurement, digest, histories, result["observer_sha256"], frozen,
+                    reviewed_view["basis"], observer_basis=semantic_observer, tried=tried_scopes,
+                )
             if warrant and set(warrant["scope"]) <= signatures.keys():
                 construction = route(receiver_repair_move.prepare_scope(
                     start, shape, warrant["scope"], use_declaration=True, warrant=warrant,
@@ -2386,60 +2640,47 @@ def _run(folder, result, model_key, chat, attempts, python, *, archival, wire_ve
         if construction is None and pending_python is None and result["attempts"]:
             construction = native_trial()
         constraints = [item for item in learning.constraints(digest) if item.get("basis") == frozen]
-        additional = (
-            "\nChecked consequences from exact probe sources: "
-            + json.dumps(constraints, ensure_ascii=False)
-        ) if constraints else ""
         warrant = construction.get("warrant", {}) if construction else {}
-        if warrant.get("type") == "checked_receiver_relation":
-            additional += "\nRepair this checked relation and preserve the protected obligations:\n" + json.dumps(warrant, ensure_ascii=False)
-        elif warrant.get("type") == "checked_opening_relation":
-            additional += "\nResolve this checked public obligation within the opened scope:\n" + json.dumps(warrant, ensure_ascii=False)
-        elif warrant.get("type") == "checked_binding_prerequisite":
-            additional += (
-                "\nFirst repair this checked lookup prerequisite. Later observations remain recorded; "
-                "they do not select the scope of this binding edit. A fresh public check decides what changed.\n"
-                + json.dumps(warrant, ensure_ascii=False)
-            )
-        elif warrant.get("type") == receiver_operation_repair.TYPE:
-            additional += (
-                "\nThe recorded constructor binding could not accept this positional call. Fill the owning "
-                "method on the retained source, preserving the protected obligations. The checked trial supplies "
-                "the binding obstruction; the contract supplies the required behavior.\n"
-                + json.dumps(warrant, ensure_ascii=False)
-            )
-        elif warrant.get("type") == receiver_reasoning.TYPE:
-            additional += (
-                "\nUse the required method bodies to resolve these checked findings on the retained source. "
-                "Preserve all protected outcomes. The contract determines the public behavior.\n"
-                + json.dumps(warrant["issued_findings"], ensure_ascii=False)
-            )
-        elif warrant.get("type") == receiver_test_intake.TRIAL:
-            additional += "\n" + receiver_test_intake.TRIAL_MESSAGE + json.dumps(warrant, ensure_ascii=False)
         prior_refusals = [receipt for key, receipt in refused_fills.items() if key[:2] == (frozen, digest)]
-        if prior_refusals:
-            latest = prior_refusals[-1]
-            if latest["code"] == "construction:statement_role":
-                additional += f"\nCell {latest['site']['path']}: {latest['detail']}"
-            additional += ("\nChecked construction refusals (no behavioral observation); do not repeat these fills:\n"
-                           + json.dumps(prior_refusals[-3:], ensure_ascii=False))
-        if opening_view is not None:
-            additional += "\nGrounded public relations and enrolled history identities:\n" + json.dumps(opening_view, ensure_ascii=False)
-        native_guidance = None
-        if test_intake is not None:
-            native_guidance = receiver_test_intake.guidance(test_intake, current_measurement)
-            additional += (
-                "\n" + receiver_test_intake.MESSAGE
-                + json.dumps(native_guidance, ensure_ascii=False)
+        native_guidance = receiver_test_intake.guidance(test_intake, current_measurement) if test_intake is not None else None
+        additional = writer_additional(
+            warrant, constraints, prior_refusals, opening_view, reviewed_view, native_guidance, reasoning_policy,
+        )
+        entering = None
+        writer_feedback = feedback
+        preserve_measurement_gap = False
+        if reasoning_policy == receiver_reasoning.POLICY:
+            entering = writer_entering_directory(folder, selected, spec, digest, current_measurement, result["attempts"])
+            guide = entering / "repair_guidance.json"
+            previous_trial = writer_observed_trial(result["attempts"], digest, frozen)
+            if previous_trial is not None:
+                preserve_measurement_gap = (
+                    _repair_action(previous_trial, False, completed_policy=True) == "inspect_missing_observation"
+                    or any(point["before"] == "passed"
+                           for point in previous_trial["transition"].get("unavailable", ()))
+                )
+                trial_dir = Path(previous_trial["directory"]) / "candidate"
+                trial_guide = trial_dir / "repair_guidance.json"
+                previous_trial = (
+                    previous_trial, json.loads((trial_dir / "observations.json").read_text()),
+                    json.loads(trial_guide.read_text()) if trial_guide.is_file() else None,
+                )
+            writer_feedback = writer_observation_feedback(
+                semantics, current_measurement, digest, frozen, whole, run_root=folder.resolve(),
+                guidance=json.loads(guide.read_text()) if guide.is_file() else None,
+                rejected=previous_trial, warrant=warrant, preceding=(result["attempts"] or [None])[-1],
+                repair_feedback=True,
             )
-        messages = _message(
+        base_messages = partial(
+            _message,
             spec,
             shape,
             semantics,
             start,
-            feedback + _binding_feedback(active_bindings) + additional + _semantic_feedback(semantic_decision),
+            writer_feedback + _binding_feedback(active_bindings) + additional + _semantic_feedback(semantic_decision),
             archival=archival,
         )
+        messages = base_messages if reasoning_policy == receiver_reasoning.POLICY else base_messages()
         retry = (pending_key, previous_limit, previous_telemetry)
         exclusions = receiver_reasoning.exclusions(
             propagated, digest, frozen, result["observer_sha256"], histories, shape, current_measurement,
@@ -2459,6 +2700,8 @@ def _run(folder, result, model_key, chat, attempts, python, *, archival, wire_ve
                    and interface_calls.ordinary_opening_epoch(semantic_decision, current_measurement, digest))
         focus = None
         if (wire_version >= receiver_ast.PYTHON_VERSION and evidence_policy and ordinary_opening and seated is None
+                and pending_scope_body is None
+                and not preserve_measurement_gap
                 and construction is not None and pending_python is None and opening_view is None
                 and test_intake is None and not constraints and not active_bindings and not binding_trial
                 and all(row["code"] in {"construction:no_op", "construction:checked_rejected_ast"}
@@ -2478,14 +2721,15 @@ def _run(folder, result, model_key, chat, attempts, python, *, archival, wire_ve
             initial_args = (*args[:5], natural_messages, *args[6:])
             rendering = interface_calls.NATURAL_OPENING
         elif focus is not None:
-            focus_messages = focused_repair_messages(spec, shape, semantics, start, focus)
+            focus_base = partial(focused_repair_messages, spec, shape, semantics, start, focus)
+            focus_messages = focus_base if reasoning_policy == receiver_reasoning.POLICY else focus_base()
             initial_args = (*args[:5], focus_messages, *args[6:])
             rendering = receiver_communication.CHECKED_REPAIR
         elif not archival and wire_version == receiver_ast.CURRENT_VERSION and construction is None and pending_python is None:
             rendering = interface_calls.PUBLIC_OPENING
         wire_plan, sizing, wire = _prepare_route(
             initial_args, frame, start, construction, recovery_context, whole, retry, archive_floors, retired, archival=archival,
-            exclusions=exclusions, wire_version=wire_version, python_repair=pending_python,
+            exclusions=exclusions, wire_version=wire_version, python_repair=pending_python, scope_body_retry=pending_scope_body,
             rendering=rendering,
         )
         if sizing["outcome"] == "decompose" and construction is None and pending_python is None:
@@ -2493,6 +2737,17 @@ def _run(folder, result, model_key, chat, attempts, python, *, archival, wire_ve
             construction = route(interface_repair.next_construction(evidence, start, shape, tried_methods))
             if construction is not None:
                 rendering = None
+                if reasoning_policy == receiver_reasoning.POLICY:
+                    warrant = construction.get("warrant", {})
+                    additional = writer_additional(
+                        warrant, constraints, prior_refusals, opening_view, reviewed_view, native_guidance, reasoning_policy,
+                    )
+                    base_messages = partial(
+                        _message, spec, shape, semantics, start,
+                        writer_feedback + _binding_feedback(active_bindings) + additional + _semantic_feedback(semantic_decision),
+                    )
+                    messages = base_messages
+                    args = (*args[:5], messages, *args[6:])
                 wire_plan, sizing, wire = _prepare_route(
                     args, frame, start, construction, recovery_context, whole, retry, archive_floors, retired, archival=archival,
                     exclusions=exclusions, wire_version=wire_version,
@@ -2521,12 +2776,22 @@ def _run(folder, result, model_key, chat, attempts, python, *, archival, wire_ve
                 rendering_details = ({"diagnostics": receiver_communication.RUN_RELATIVE}
                                      if rendering == interface_calls.NATURAL_OPENING else
                                      {"focus": focus} if rendering == receiver_communication.CHECKED_REPAIR else {})
+                if reasoning_policy == receiver_reasoning.POLICY:
+                    assert entering is not None
+                    rendering_details.update(
+                        checked_realization=receiver_communication.CHECKED_REALIZATION,
+                        complete_request=receiver_communication.COMPLETE_REQUEST,
+                        repair_feedback=receiver_communication.REPAIR_FEEDBACK,
+                        entering_source=entering.relative_to(folder).as_posix(),
+                    )
                 entry["wire_construction"]["rendering"] = {
                     "policy": rendering, **rendering_details,
                     "request_sha256": interface_calls.request_sha256(payload),
                 }
             if pending_python is not None:
                 entry["wire_construction"]["python_repair"] = pending_python
+            if pending_scope_body is not None:
+                entry["wire_construction"]["scope_body_retry"] = pending_scope_body
             if "fixed_module_import" in wire_plan:
                 entry["wire_construction"]["fixed_module_import"] = wire_plan["fixed_module_import"]
             if wire_plan.get("required_bodies"):
@@ -2542,13 +2807,11 @@ def _run(folder, result, model_key, chat, attempts, python, *, archival, wire_ve
             if binding_trial is not None:
                 entry["behavioral_incumbent"] = _hash(binding_trial[0])
         if semantic_decision is not None:
-            entry["semantic_request"] = {
-                key: semantic_decision[key]
-                for key in ("code", "action", "evidence", "construction_requirement")
-                if key in semantic_decision
-            }
+            entry["semantic_request"] = _semantic_request(semantic_decision)
         if opening_view is not None:
-            entry["opening_authority"] = opening_view["basis"]
+            entry["opening_authority"] = (
+                warrant["basis"] if warrant.get("type") == "checked_opening_relation" else opening_view["basis"]
+            )
         if construction:
             scope = construction.get("scope") or [construction["method"]]
             entry["construction"] = {"scope": list(scope), "source_sha256": digest}
@@ -2746,6 +3009,7 @@ def _run(folder, result, model_key, chat, attempts, python, *, archival, wire_ve
             continue
         completed += 1
         pending_python = None
+        pending_scope_body = None
         entry["counters"] = {
             "wire_attempts": i,
             "incomplete_replies": incomplete,
@@ -2758,6 +3022,11 @@ def _run(folder, result, model_key, chat, attempts, python, *, archival, wire_ve
             if recovered is not None:
                 patch, normalized, entry["inline_normalization"] = recovered
                 (directory / "normalized_reply.json").write_text(normalized)
+        if (result.get("receiver_scope_projection") == receiver_ast.SCOPE_PROJECTION and wire_plan is not None
+                and patch["code"] == "construction:scope"
+                and (isolated := receiver_ast.project_scope(frame, start, raw, wire_plan, patch)) is not None):
+            patch, projected, entry["scope_projection"] = isolated
+            (directory / "scope_projection.py").write_text(projected)
         if wire_plan is not None and patch["outcome"] != "written":
             schema_digest = receiver_ast.schema_sha256(wire_plan["schema"])
             refusal = {k: v for k, v in patch.items() if k not in {"outcome", "source"}}
@@ -2794,12 +3063,19 @@ def _run(folder, result, model_key, chat, attempts, python, *, archival, wire_ve
                 )
             if room and module_move is None:
                 pending_python = receiver_ast.python_repair(frame, start, raw, wire_plan, patch, i)
+                if (pending_python is None and result.get("receiver_scope_projection") == receiver_ast.SCOPE_PROJECTION
+                        and (retry_body := receiver_ast.scope_body_retry(wire_plan, patch, i)) is not None
+                        and receiver_ast.scoped_body_plan(start, shape["class_name"], wire_plan, retry_body) is not None):
+                    pending_scope_body = retry_body
             if module_move is not None:
                 construction = route(module_move)
                 entry.update(next_action="construct_module_binding", construction_move=construction["warrant"],
                              binding_refusal=module_refusal)
             elif pending_python is not None:
                 entry.update(next_action="revise_unresolved_python_methods", python_repair=pending_python)
+            elif pending_scope_body is not None:
+                entry["next_action"] = "construct_scoped_body_after_refusal"
+                pending_recovery = True
             elif room and exact_repeat and warrant.get("type") == receiver_reasoning.TYPE:
                 alternative, construction = receiver_reasoning.next_move(warrant, start, shape, issued_reasoning)
                 entry["reasoning_retry"] = alternative
@@ -2876,12 +3152,8 @@ def _run(folder, result, model_key, chat, attempts, python, *, archival, wire_ve
                 behavioral_feedback + f"\nThe latest reply could not fill the methods: {patch}. "
                 "That reply produced no new behavioral observation. Edit the supplied baseline."
             )
-            if patch["code"] == "interface:import":
-                cause, _, name = patch["reason"].partition(":")
-                if cause == "unlisted":
-                    feedback += f"\nRemove the new import of {name}. Use an available import or Python built-ins."
-                elif cause == "bound":
-                    feedback += f"\nKeep the existing binding of {name}. For a different import, choose a fresh alias."
+            if correction := writer_import_feedback(patch):
+                feedback += "\n" + correction
             room = completed < attempts and i < wire_limit
             if patch["code"] == "interface:signature_change":
                 moved = interface_repair.signature_construction(frame, start, shape, patch, frozen) if room else None
@@ -3210,7 +3482,7 @@ def _run(folder, result, model_key, chat, attempts, python, *, archival, wire_ve
                         (source, measured, candidate_dir / spec["path"], transition), probe_selection,
                         shape=shape, histories=histories, basis=frozen, observer=result["observer_sha256"],
                         issued=issued_reasoning, previous=propagated, experiment=entry["experiment"],
-                        incoming=warrant,
+                        incoming=warrant, policy=reasoning_policy,
                     )
                     if historical is not None and "propagation" in reasoning:
                         entry["rejected_candidate_reasoning"] = historical
@@ -3232,7 +3504,7 @@ def _run(folder, result, model_key, chat, attempts, python, *, archival, wire_ve
                     prior_source, source, prior_measurement, measured, transition,
                     shape=shape, histories=histories, basis=frozen, observer=result["observer_sha256"],
                     incumbent_path=prior_path, candidate_path=candidate_dir / spec["path"], issued=issued_reasoning,
-                    adopted=keep, previous=propagated, incoming=warrant,
+                    adopted=keep, previous=propagated, incoming=warrant, policy=reasoning_policy,
                 )
                 entry["receiver_reasoning"] = reasoning
                 propagated = reasoning.get("propagation", propagated)
@@ -3414,7 +3686,7 @@ def _run(folder, result, model_key, chat, attempts, python, *, archival, wire_ve
         if isinstance(residual, dict) and not retain_unmeasured(residual, admitted):
             return _failure(result, residual["code"], residual["detail"])
     if opening_block is not None and not retain_unmeasured(opening_block, admitted):
-        if keyed is not None and keyed.get("relation", {}).get("public_experiment"):
+        if reviewed_links is not None and completed_policy or keyed is not None and keyed.get("relation", {}).get("public_experiment"):
             result["receiver_partial_source"] = {"path": str(selected.resolve()), "source_sha256": recorded,
                                                  "observations_passed": len(passed)}
         return _failure(result, opening_block["code"], opening_block["detail"])

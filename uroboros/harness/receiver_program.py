@@ -25,6 +25,7 @@ _TERMS = {"literal": ("value",), "arg": ("arg",), "previous": (), "current": (),
           "new_item": ("arg",), "member": ("arg",), "size": (), "add": ("arg",), "subtract": ("arg",)}
 _OUTCOMES = {"return": ("value",), "raise": ("exception",), "open": ()}
 _SCALAR = {"anyOf": [{"type": kind} for kind in ("integer", "string", "boolean", "null")]}
+_WIRE_TYPES = {"int": "integer", "str": "string", "bool": "boolean", "null": "null"}
 _MAX_ACTIONS = 64
 _MAX_EDGES = 5000
 _MAX_STEPS = 4
@@ -36,6 +37,21 @@ class _Open(ValueError):
 
 class _Inapplicable(_Open):
     """This call is licensed only when its own out-of-sort guard applies."""
+
+
+def _return_types(annotation):
+    """Read the supported exact scalar members of a Python return annotation."""
+    def members(term):
+        if isinstance(term, ast.BinOp) and isinstance(term.op, ast.BitOr):
+            left, right = members(term.left), members(term.right)
+            return left | right if left and right else set()
+        if isinstance(term, ast.Constant) and term.value is None:
+            return {type(None)}
+        if isinstance(term, ast.Name) and term.id in _TYPE_NAMES:
+            return {_TYPE_NAMES[term.id]}
+        return set()
+
+    return members(ast.parse(annotation, mode="eval").body) if annotation else set()
 
 
 def _object(properties):
@@ -63,7 +79,7 @@ def _quoted_literals(rows, method):
     return list(dict.fromkeys(literals))
 
 
-def form(catalog, signatures, intake=None, *, sourced_guards=False):
+def form(catalog, signatures, intake=None, *, sourced_guards=False, typed_references=False):
     lines = {"type": "integer", "enum": [row["line"] for row in catalog["clauses"]]}
     citations = {"type": "array", "minItems": 1, "maxItems": 8, "items": lines}
     methods = [method for method in signatures if not method.startswith("_")]
@@ -71,8 +87,8 @@ def form(catalog, signatures, intake=None, *, sourced_guards=False):
 
     distinct = {row["method"] for row in (intake or {}).get("different_arguments", ())}
 
-    def branch_form(method, kind):
-        parameters, _ = receiver_keyed._signature(signatures, method)
+    def branch_form(method, kind, state):
+        parameters, returned = receiver_keyed._signature(signatures, method)
         arg = {"enum": list(parameters)}
         terms = {name: roles for name, roles in _TERMS.items() if not (roles == ("arg",) and not parameters)}
         if kind == "scalar":
@@ -102,6 +118,9 @@ def form(catalog, signatures, intake=None, *, sourced_guards=False):
                 when["anyOf"].append(_object({"op": {"enum": ["equal"]}, "arg": {"enum": [name]}, "value": value}))
         allowed_effects = {"identity", "assign"} if kind == "scalar" else ({"identity", "store", "erase"} if parameters else {"identity"})
         effects = _choice({name: roles for name, roles in _EFFECTS.items() if name in allowed_effects}, {"key": arg, "value": term})
+        if typed_references:
+            when, effects = _typed_controls(state, parameters, catalog["clauses"], method, sourced_guards)
+
         def branches(low, high, admissible_terms):
             output_terms = _choice(admissible_terms, {"arg": arg, "value": _SCALAR})
             if kind == "scalar" and sourced_guards:
@@ -111,6 +130,13 @@ def form(catalog, signatures, intake=None, *, sourced_guards=False):
                 "value": output_terms,
                 "exception": {"type": "string", "maxLength": 80},
             })
+            if typed_references:
+                allowed = {name for name, kind in _TYPES.items() if kind in _return_types(returned)}
+                output_terms = _typed_terms(state, parameters, allowed, sourced_guards=sourced_guards,
+                                            operations=admissible_terms.keys())
+                outcome = _choice(_OUTCOMES if output_terms["anyOf"] else {"raise": ("exception",), "open": ()}, {
+                    "value": output_terms, "exception": {"type": "string", "maxLength": 80},
+                })
             return {"type": "array", "minItems": low, "maxItems": high, "items": _object({
                 "when": when, "effect": effects, "outcome": outcome, "lines": citations,
             })}
@@ -121,11 +147,24 @@ def form(catalog, signatures, intake=None, *, sourced_guards=False):
         return branches(1, 6, terms)
 
     shapes = []
-    for kind, fields in (("scalar", {"initial": _SCALAR}), ("keyed", {"key_sort": {"enum": ["int", "str"]}})):
+    if typed_references:
+        states = [
+            (kind, {"kind": kind, "sort": sort, **({"key_sort": key} if key is not None else {})})
+            for sort in _TYPES for kind, key in (("scalar", None), ("keyed", "int"), ("keyed", "str"))
+        ]
+    else:
+        states = [("scalar", None), ("keyed", None)]
+    for kind, state in states:
+        fields = ({"initial": _SCALAR} if kind == "scalar" else {"key_sort": {"enum": ["int", "str"]}})
+        state_sort = sorts
+        if state is not None:
+            state_sort = {"enum": [state["sort"]]}
+            fields = ({"initial": {"type": _WIRE_TYPES[state["sort"]]}} if kind == "scalar"
+                      else {"key_sort": {"enum": [state["key_sort"]]}})
         shapes.append(_object({
             "decision": {"enum": ["program"]},
-            "state": _object({"kind": {"enum": [kind]}, "sort": sorts, "lines": citations, **fields}),
-            "operations": _object({method: branch_form(method, kind) for method in methods}),
+            "state": _object({"kind": {"enum": [kind]}, "sort": state_sort, "lines": citations, **fields}),
+            "operations": _object({method: branch_form(method, kind, state) for method in methods}),
             "non_normative": {"type": "array", "items": lines, "maxItems": 400},
             "open": {"type": "array", "maxItems": 400, "items": _object({"line": lines, "reason": {"type": "string"}})},
         }))
@@ -164,6 +203,59 @@ def _term_sort(term, state, parameters, *, effect=False):
     if op == "item" or op == "new_item" and not effect:
         return value
     return None
+
+
+def _roles_of_sort(parameters, sort):
+    return [name for name, declared in parameters.items() if declared == sort]
+
+
+def _typed_terms(state, parameters, wanted, *, effect=False, sourced_guards=False, operations=None):
+    """List the references admitted by the same sort function used for compilation."""
+    forms = []
+    for op, slots in _TERMS.items():
+        if operations is not None and op not in operations:
+            continue
+        operator = {"op": {"enum": [op]}}
+        if op == "literal":
+            values = [{"type": _WIRE_TYPES[sort]} for sort in _TYPES if sort in wanted]
+            if values:
+                forms.append(_object({**operator, "value": {"anyOf": values}}))
+        elif "arg" in slots:
+            names = [name for name in parameters if _term_sort(
+                {"op": op, "arg": name}, state, parameters, effect=effect,
+            ) in wanted]
+            if names:
+                forms.append(_object({**operator, "arg": {"enum": names}}))
+            if sourced_guards and op in {"add", "subtract"} and _term_sort(
+                {"op": op, "value": 0}, state, parameters, effect=effect,
+            ) in wanted:
+                forms.append(_object({**operator, "value": {"type": "integer"}}))
+        elif _term_sort({"op": op}, state, parameters, effect=effect) in wanted:
+            forms.append(_object(operator))
+    return {"anyOf": forms}
+
+
+def _typed_controls(state, parameters, clauses, method, sourced_guards):
+    guards = [_object({"op": {"enum": ["always"]}})]
+    effects = [_object({"op": {"enum": ["identity"]}})]
+    value = _typed_terms(state, parameters, {state["sort"]}, effect=True, sourced_guards=sourced_guards)
+    if state["kind"] == "scalar":
+        effects.append(_object({"op": {"enum": ["assign"]}, "value": value}))
+    elif keys := _roles_of_sort(parameters, state["key_sort"]):
+        key = {"enum": keys}
+        guards.append(_object({"op": {"enum": ["present", "missing"]}, "arg": key}))
+        effects.extend([_object({"op": {"enum": ["store"]}, "key": key, "value": value}),
+                        _object({"op": {"enum": ["erase"]}, "key": key})])
+    if integers := _roles_of_sort(parameters, "int"):
+        guards.append(_object({"op": {"enum": ["invalid_int", "invalid_exact_int"]}, "arg": {"enum": integers},
+                               "limit": {"type": "integer"}}))
+    strings = _quoted_literals(clauses, method)
+    for name, sort in parameters.items():
+        if sort not in _WIRE_TYPES or sourced_guards and sort == "str" and not strings:
+            continue
+        literal = {"enum": strings} if sourced_guards and sort == "str" else {"type": _WIRE_TYPES[sort]}
+        guards.append(_object({"op": {"enum": ["equal"]}, "arg": {"enum": [name]}, "value": literal}))
+    return {"anyOf": guards}, {"anyOf": effects}
 
 
 def _citations(lines, rows, method):
@@ -209,20 +301,21 @@ def _normalize(proposal, catalog, signatures):
         guard, effect, outcome = (branch[key] for key in ("when", "effect", "outcome"))
         role, op = guard.get("arg"), guard["op"]
         if op in {"present", "missing"}:
-            _require(state["kind"] == "keyed" and params.get(role) == state["key_sort"], "Unbound key guard.")
+            _require(state["kind"] == "keyed" and role in _roles_of_sort(params, state["key_sort"]), "Unbound key guard.")
         if op in {"invalid_int", "invalid_exact_int"}:
-            _require(params.get(role) == "int" and abs(guard["limit"]) <= 1_000_000, "Unbound bounded integer guard.")
+            _require(role in _roles_of_sort(params, "int") and abs(guard["limit"]) <= 1_000_000, "Unbound bounded integer guard.")
         if op == "equal":
             _require(params.get(role) == _sort(guard["value"]), "Equality changes the formal sort.")
         if effect["op"] in {"store", "erase"}:
-            _require(state["kind"] == "keyed" and params.get(effect["key"]) == state["key_sort"], "Unbound keyed effect.")
+            _require(state["kind"] == "keyed" and effect["key"] in _roles_of_sort(params, state["key_sort"]),
+                     "Unbound keyed effect.")
         if effect["op"] == "assign":
             _require(state["kind"] == "scalar", "Assignment needs a scalar register.")
         if "value" in effect:
             _require(_term_sort(effect["value"], state, params, effect=True) == state["sort"], "Effect crosses the state sort.")
         if outcome["op"] == "return":
-            _require(_TYPES.get(_term_sort(outcome["value"], state, params)) is _TYPE_NAMES.get(returned)
-                     and returned in _TYPE_NAMES, "Return crosses the public sort.")
+            _require(_TYPES.get(_term_sort(outcome["value"], state, params)) in _return_types(returned),
+                     "Return crosses the public sort.")
         if outcome["op"] == "raise":
             name = outcome["exception"]
             _require(name.isidentifier() and not keyword.iskeyword(name), "Unbound named exception.")
@@ -400,7 +493,7 @@ def _history(program, initial, calls, variant=None):
             _require(all(_sort(key) == storage["key_sort"] and _sort(value) == storage["sort"] for key, value in state.items()),
                      "An executed effect crosses a keyed state sort.")
         if verdict is not None and "return" in verdict:
-            _require(type(verdict["return"]) is _TYPE_NAMES.get(operation["return_sort"]),
+            _require(type(verdict["return"]) in _return_types(operation["return_sort"]),
                      "A reached public return crosses its declared exact sort.")
         step = {"method": method, "args": list(arguments.values())}
         if verdict is not None:

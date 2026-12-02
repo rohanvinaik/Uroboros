@@ -253,6 +253,21 @@ def _empty_path(unit, template, parameter):
     return "fixed_empty_path_unsupported", None
 
 
+def _public_warrant(node, parameter, witness, record):
+    """Read exact declaration-bound return obligations at the fixed input."""
+    from .semantic_contract import _wire
+
+    outcomes = [item for item in node["intent_test"].get("derived", ())
+                if item["provenance"] == "premise"
+                and item["witness"].get("semantic_probe")
+                and item["witness"].get("allowed")
+                and _wire(item["witness"].get("arguments")) == _wire({parameter: witness})]
+    if "raises" in record["observed"]:
+        return outcomes
+    returned = ast.literal_eval(record["observed"]["returns"])
+    return [item for item in outcomes if _wire(returned) not in map(_wire, item["witness"]["allowed"])]
+
+
 def assess(unit, qualname, template):
     """Return a fresh, scoped warrant or an explicit reason no exclusion follows."""
     basis = None
@@ -287,18 +302,15 @@ def assess(unit, qualname, template):
             return _result("unresolved", "binding_scope_unsupported", basis)
         if premises.state(unit, qualname) != "known":
             return _result("unresolved", "premises_unconfirmed", basis)
-        domain = node.get("domain")
-        if not contract._domain_ok(domain):
-            return _result("unresolved", "domain_unknown", basis)
         witness = [] if empty_path else POLICY["witness"]
+        domain = node.get("domain")
         try:
-            admitted = premises._value(ast.parse(domain, mode="eval").body, {parameter: witness})
+            admitted = (premises._value(ast.parse(domain, mode="eval").body, {parameter: witness})
+                        if contract._domain_ok(domain) else None)
         except premises._UNEVALUABLE:
-            return _result("unresolved", "domain_unknown", basis)
+            admitted = None
         if admitted is False:
             return _result("not_ruled_out", "witness_outside_domain", basis)
-        if admitted is not True:
-            return _result("unresolved", "domain_unknown", basis)
         call = f"{node['function']}({parameter}={witness!r})"
         record = {"id": "scaffold_witness", "call": call, "observed": {"raises": "ValueError"}}
         warrant = {"standing": "structural_derivation", "prefix": prefix, "input_type": "str",
@@ -314,6 +326,13 @@ def assess(unit, qualname, template):
             warrant.update(prefix=None, input_type="list", trace=derived["trace"],
                            reason="The exact builtin empty list follows only fixed steps; every loop body is skipped and the fixed return is known.")
             contradiction = "fixed_empty_path_contradiction"
+        public = _public_warrant(node, parameter, witness, record)
+        if public:
+            warrant.update(domain_result=admitted, public=public, check="checked",
+                           judgment={"verdict": "contradicts:public_return"})
+            return _result("ruled_out", contradiction, basis, warrant)
+        if admitted is not True:
+            return _result("unresolved", "domain_unknown", basis)
         check, judged = premises.decide_records(unit, qualname, [record])
         judgment = judged.get(record["id"]) if isinstance(judged, dict) else None
         warrant.update(check=check, judgment=judgment)

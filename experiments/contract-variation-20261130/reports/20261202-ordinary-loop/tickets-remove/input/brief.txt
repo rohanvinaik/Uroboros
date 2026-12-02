@@ -1,0 +1,4 @@
+ClaimTickets tracks claim ticket values by label. Each instance starts empty.
+issue(label, value) stores the integer value under the string label and returns None. Issuing the same label again replaces its previous value. Other labels are unchanged.
+collect(label) returns the stored integer for a present label and removes that label, leaving other labels unchanged. For a missing label, return None and leave the tickets unchanged.
+pending(label) returns True if the label is present and False otherwise. It leaves the tickets unchanged.

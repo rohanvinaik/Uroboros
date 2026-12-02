@@ -1,0 +1,65 @@
+[
+  {
+    "operation": "build_confirm",
+    "function": "balance",
+    "outcome": "admitted",
+    "reason": "admitted",
+    "value": {
+      "decision": "confirm",
+      "reason": "The restatement accurately reflects the supplied intent. It correctly identifies the function name as 'balance', specifies the inputs ('received' and 'spent') with their types (integers), and precisely captures the logic: returning the difference between received and spent, while operating outside any refusal conditions."
+    },
+    "identity": {
+      "kind": "model",
+      "model": "qwen3.5:4b",
+      "call": "build_confirm:bb0aed6e9b2a45538c40d00477cf256c"
+    },
+    "request_payload": {
+      "model": "qwen3.5:4b",
+      "messages": [
+        {
+          "role": "user",
+          "content": "{\"instructions\": \"You are an independent confirmer for Uroboros. You are a fresh, separate call, and did not author the proposed premises. Compare the supplied intent with the generated restatement using only this sheet. Do not rely on earlier reviews, implementation code, or history. Rejecting is a correct and useful outcome wherever the restatement does not say what the brief means.\\n\\nConfirm only if every stated outcome, refusal, formula and domain agrees, nothing the brief states is missing, and nothing contradicts it. If the restatement adds an obligation, misses one, leaves open something the brief decides, or decides something the brief leaves open, dissent and quote the disagreement. Use your own judgment about the brief's words. Abstain when the supplied text does not settle a material distinction. Return the requested decision and reason; the harness records your actual call identity and performs any confirmation.\", \"sheet\": {\"supplied_intent\": {\"doc\": \"Calculate a signed balance.\", \"functions\": [{\"name\": \"balance\", \"prose\": \"Inputs are integers. Return received minus spent.\\n\", \"inputs\": {\"received\": \"int\", \"spent\": \"int\"}}]}, \"function\": \"balance\", \"restatement\": \"balance(received, spent)\\nInput scope (the calls these premises judge; not a rule about behavior):\\n  received is an integer.\\n  spent is an integer.\\n  No narrower domain is declared.\\nClauses (each says something only where its stated condition holds):\\n  Relation r1: the result is received - spent. The brief: \\\"Return received minus spent\\\"\\n  Outside its refusals, it returns.\\n  In a relation, result is the value returned (None when it raises) and raised is the name of the exception raised (None when it returns).\\n\", \"declared_frames\": [{\"name\": \"balance\", \"inputs\": {\"received\": \"int\", \"spent\": \"int\"}}], \"glossary\": [\"Glossary of this review's own terms (what the harness means by them; not guidance on reading any brief):\", \"- Input scope: the typed inputs and declared domain; the calls these premises judge.\", \"- Where C: a clause that says where C applies says nothing at other calls.\", \"- \\\"Not decided by these premises ... It is held by H\\\": an obligation not decided by the witness record, with the separately stated test or evidence that holds it; the test code is shown.\", \"- \\\"Outside its refusals, it returns\\\": a call no refusal condition covers must return rather than raise.\", \"- refuses(f, ...): whether function f's own premises refuse that call.\", \"- after.<input>: the input object after the call; the input name alone denotes its before-call value.\"], \"review_mode\": \"premises-review/1\"}}"
+        }
+      ],
+      "stream": false,
+      "options": {
+        "temperature": 0,
+        "num_ctx": 16384,
+        "num_predict": 4096
+      },
+      "format": {
+        "type": "object",
+        "properties": {
+          "answer": {
+            "type": "object",
+            "properties": {
+              "decision": {
+                "enum": [
+                  "confirm",
+                  "dissent",
+                  "abstain"
+                ]
+              },
+              "reason": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 2000
+              }
+            },
+            "required": [
+              "decision",
+              "reason"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "required": [
+          "answer"
+        ],
+        "additionalProperties": false
+      },
+      "think": false,
+      "keep_alive": "5m"
+    }
+  }
+]

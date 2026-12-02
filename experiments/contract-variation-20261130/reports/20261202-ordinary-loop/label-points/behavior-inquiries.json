@@ -1,0 +1,81 @@
+[
+  {
+    "standing": "design_experiment",
+    "basis": "6a876cb9c99f255219d0b03b7eff75ca8cdd22fa666d5b7c0699a0a643adbb2a",
+    "function": "calculate_points",
+    "origin": {
+      "kind": "model",
+      "model": "qwen3.5:4b",
+      "call": "project_behavior_objection:87efe008e9d843ae9ca1d6219fe03d9a"
+    },
+    "definition": "def calculate_points(text: str) -> int:\n    base = 1\n    char_count = len(text)\n    space_count = text.count(' ')\n    return base + (2 * char_count) + (2 * space_count)",
+    "observations": [
+      {
+        "call": "calculate_points('')",
+        "source": "def calculate_points(text: str) -> int:\n    base = 1\n    char_count = len(text)\n    space_count = text.count(' ')\n    return base + (2 * char_count) + (2 * space_count)\nresult = calculate_points('')",
+        "observation": {
+          "status": "refused",
+          "code": "inquiry:call_not_allowed"
+        }
+      },
+      {
+        "call": "calculate_points('a')",
+        "source": "def calculate_points(text: str) -> int:\n    base = 1\n    char_count = len(text)\n    space_count = text.count(' ')\n    return base + (2 * char_count) + (2 * space_count)\nresult = calculate_points('a')",
+        "observation": {
+          "status": "refused",
+          "code": "inquiry:call_not_allowed"
+        }
+      }
+    ],
+    "runtime": {
+      "implementation": "cpython",
+      "version": "3.14.7 (main, Sep  1 2026, 14:05:28) [Clang 22.1.3 ]",
+      "executable": "<snapshot>/.venv/bin/python",
+      "sandbox": "sandboxed",
+      "policy": "bounded-experiments/8",
+      "observer_sha256": "b4e0d8870e74f7904d78f667c396ae7356020aea5db4aea99b31e39ea2da71ab",
+      "renderer_sha256": "0392c04c142e17d7a54574b2a4f45e27174a88306d764c6a24e509cf0a636dcc"
+    }
+  },
+  {
+    "standing": "design_experiment",
+    "basis": "6a876cb9c99f255219d0b03b7eff75ca8cdd22fa666d5b7c0699a0a643adbb2a",
+    "function": "calculate_points",
+    "origin": {
+      "kind": "model",
+      "model": "qwen3.5:4b",
+      "call": "project_behavior_revision:bb4b892f99a841f18618c9d5a9b57a2c"
+    },
+    "definition": "def calculate_points(text: str) -> int:\n    base = 1\n    char_count = len(text)\n    space_count = text.count(' ')\n    return base + (2 * char_count) + (2 * space_count)\n\ndef points(text: str) -> int:\n    return calculate_points(text)",
+    "observations": [
+      {
+        "call": "calculate_points('')",
+        "observation": {
+          "status": "refused",
+          "code": "inquiry_schema:definition_shape"
+        }
+      },
+      {
+        "call": "calculate_points('a')",
+        "observation": {
+          "status": "refused",
+          "code": "inquiry_schema:definition_shape"
+        }
+      }
+    ],
+    "runtime": {
+      "implementation": "cpython",
+      "version": "3.14.7 (main, Sep  1 2026, 14:05:28) [Clang 22.1.3 ]",
+      "executable": "<snapshot>/.venv/bin/python",
+      "sandbox": "sandboxed",
+      "policy": "bounded-experiments/8",
+      "observer_sha256": "b4e0d8870e74f7904d78f667c396ae7356020aea5db4aea99b31e39ea2da71ab",
+      "renderer_sha256": "0392c04c142e17d7a54574b2a4f45e27174a88306d764c6a24e509cf0a636dcc"
+    },
+    "revision_of": {
+      "kind": "model",
+      "model": "qwen3.5:4b",
+      "call": "project_behavior_objection:87efe008e9d843ae9ca1d6219fe03d9a"
+    }
+  }
+]

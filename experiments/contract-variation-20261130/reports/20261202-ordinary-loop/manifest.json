@@ -1,0 +1,1641 @@
+{
+  "format": "uroboros.ordinary-loop-evidence/1",
+  "source_ledgers": {
+    "wire-projection-complete-ledger.json": "4e235ce8fa5d87ef2a90bcbbd3609790b36fa39fe5c86537e003eb755ea64a0b",
+    "integrated-module-followup-ledger.json": "1566732867fc15e54627cb2fdbbe74ec765a636f3ee0d296833deb1e67bf425f",
+    "receiver-dissent-followup-ledger.json": "eba7537305a02a61c23040c9f1772ee6b9801547ff950a655d3a820f01c0cfb4",
+    "project-final-followup-ledger.json": "fda362873a52e200b69ac92f9253faef6e3782485beeb928f10209e866fafc4b"
+  },
+  "cases": {
+    "receiver-scope-replay": {
+      "condition": "replay",
+      "actual_model": "qwen3.5:4b",
+      "transport": "single archived response without delegating",
+      "transport_telemetry": {
+        "done_reason": "stop",
+        "replayed": true
+      },
+      "record_sha256": "46950fc7d258233c3e0b04779ac1be4e7ad55e58c3bff817f8f5f7d948793e45",
+      "input_sha256": "36fec953e25199603759d5c7d558d5c5927de530cc6d8a487987fc9f0099c61f",
+      "package_basis": {
+        "uroboros": {
+          "standing": "observed",
+          "origin": "<snapshot>/uroboros",
+          "python_source_sha256": "a036830dc307b5ce9d8a83470d8604a58651af52ad0db7be214804b97fc802e0",
+          "files": 164,
+          "git_head": "1bb9ac1fd1a8670f09e4c4010ce1203dd782a5fc"
+        },
+        "Detective": {
+          "standing": "observed",
+          "origin": "<operator-home>/tools/Detective/Detective",
+          "python_source_sha256": "0cf1e619b8c399b3cb882b3723d9d04954b806ef96ffdc9ac70d58d86c19b360",
+          "files": 64,
+          "git_head": "1944857628be409f9b33373bb9066827948a831d"
+        },
+        "Wesker": {
+          "standing": "observed",
+          "origin": "<operator-home>/tools/Wesker/Wesker",
+          "python_source_sha256": "13845c0d6364b7bd3e41dc6e170db5d364c45d8a70e5d34c4c35581df1fb345e",
+          "files": 30,
+          "git_head": "c9dcca95c539f8e37ba02e3d2e24288e2092cbe6"
+        }
+      },
+      "baseline_source_sha256": "c61903df92a1913f97a28310b7aabd0bf8f8025348f883ae06582befcb6d4e0b",
+      "observer_sha256": {
+        "interface_observer.py": "f7b1c8bbc492117309c2c194dc5c5f13a790029f2a1996432953966b8e8c94c3",
+        "receiver_changes.py": "5be5bd3fad25b7249ccdbe9981cd95e8a11e8184c3d5c0b1c0710c33595cc49d"
+      },
+      "actual_writer_request_sha256": "0147f1edc13ec5fada84a059172ddf9bae7fdc1216962b80d5ad43b2f0ffeb86",
+      "candidate_observation_sha256": "a5e3a714f120d0baaa86caa7098afb31c2a6272d0100b0ec68ce6849c5211bc6",
+      "build_outcome": "checked_histories",
+      "delivery_standing": "finite_receiver_histories",
+      "selected_sha256": "febaeef866b9c1f6c694f40f7f593bc5cc7457ffe258ea0664fc862161831f3f",
+      "selected_grader_sha256": "5d1763247f9af558bbe4e41970020bebd9b1f820a8a33950b17ac89348584d1f",
+      "independent_grade": {
+        "source_sha256": "febaeef866b9c1f6c694f40f7f593bc5cc7457ffe258ea0664fc862161831f3f",
+        "count": 20,
+        "passed": 20,
+        "observations": [
+          {
+            "sequence": [
+              0,
+              1
+            ],
+            "keywords": false,
+            "slot": 0,
+            "observed": {
+              "return": true,
+              "type": "bool"
+            },
+            "passed": true
+          },
+          {
+            "sequence": [
+              0,
+              1
+            ],
+            "keywords": false,
+            "slot": 1,
+            "observed": {
+              "raises": "LookupError"
+            },
+            "passed": true
+          },
+          {
+            "sequence": [
+              0,
+              1
+            ],
+            "keywords": true,
+            "slot": 0,
+            "observed": {
+              "return": true,
+              "type": "bool"
+            },
+            "passed": true
+          },
+          {
+            "sequence": [
+              0,
+              1
+            ],
+            "keywords": true,
+            "slot": 1,
+            "observed": {
+              "raises": "LookupError"
+            },
+            "passed": true
+          },
+          {
+            "sequence": [
+              1,
+              0
+            ],
+            "keywords": false,
+            "slot": 1,
+            "observed": {
+              "raises": "LookupError"
+            },
+            "passed": true
+          },
+          {
+            "sequence": [
+              1,
+              0
+            ],
+            "keywords": false,
+            "slot": 0,
+            "observed": {
+              "return": true,
+              "type": "bool"
+            },
+            "passed": true
+          },
+          {
+            "sequence": [
+              1,
+              0
+            ],
+            "keywords": true,
+            "slot": 1,
+            "observed": {
+              "raises": "LookupError"
+            },
+            "passed": true
+          },
+          {
+            "sequence": [
+              1,
+              0
+            ],
+            "keywords": true,
+            "slot": 0,
+            "observed": {
+              "return": true,
+              "type": "bool"
+            },
+            "passed": true
+          },
+          {
+            "sequence": [
+              1,
+              1,
+              0
+            ],
+            "keywords": false,
+            "slot": 1,
+            "observed": {
+              "raises": "LookupError"
+            },
+            "passed": true
+          },
+          {
+            "sequence": [
+              1,
+              1,
+              0
+            ],
+            "keywords": false,
+            "slot": 1,
+            "observed": {
+              "raises": "LookupError"
+            },
+            "passed": true
+          },
+          {
+            "sequence": [
+              1,
+              1,
+              0
+            ],
+            "keywords": false,
+            "slot": 0,
+            "observed": {
+              "return": true,
+              "type": "bool"
+            },
+            "passed": true
+          },
+          {
+            "sequence": [
+              1,
+              1,
+              0
+            ],
+            "keywords": true,
+            "slot": 1,
+            "observed": {
+              "raises": "LookupError"
+            },
+            "passed": true
+          },
+          {
+            "sequence": [
+              1,
+              1,
+              0
+            ],
+            "keywords": true,
+            "slot": 1,
+            "observed": {
+              "raises": "LookupError"
+            },
+            "passed": true
+          },
+          {
+            "sequence": [
+              1,
+              1,
+              0
+            ],
+            "keywords": true,
+            "slot": 0,
+            "observed": {
+              "return": true,
+              "type": "bool"
+            },
+            "passed": true
+          },
+          {
+            "sequence": [
+              0,
+              0,
+              1
+            ],
+            "keywords": false,
+            "slot": 0,
+            "observed": {
+              "return": true,
+              "type": "bool"
+            },
+            "passed": true
+          },
+          {
+            "sequence": [
+              0,
+              0,
+              1
+            ],
+            "keywords": false,
+            "slot": 0,
+            "observed": {
+              "return": true,
+              "type": "bool"
+            },
+            "passed": true
+          },
+          {
+            "sequence": [
+              0,
+              0,
+              1
+            ],
+            "keywords": false,
+            "slot": 1,
+            "observed": {
+              "raises": "LookupError"
+            },
+            "passed": true
+          },
+          {
+            "sequence": [
+              0,
+              0,
+              1
+            ],
+            "keywords": true,
+            "slot": 0,
+            "observed": {
+              "return": true,
+              "type": "bool"
+            },
+            "passed": true
+          },
+          {
+            "sequence": [
+              0,
+              0,
+              1
+            ],
+            "keywords": true,
+            "slot": 0,
+            "observed": {
+              "return": true,
+              "type": "bool"
+            },
+            "passed": true
+          },
+          {
+            "sequence": [
+              0,
+              0,
+              1
+            ],
+            "keywords": true,
+            "slot": 1,
+            "observed": {
+              "raises": "LookupError"
+            },
+            "passed": true
+          }
+        ]
+      },
+      "git_placement": "unrequested"
+    },
+    "receiver-scope-live": {
+      "condition": "live",
+      "actual_model": "qwen3.5:4b",
+      "transport": "local Ollama inference",
+      "transport_telemetry": {
+        "prompt_tokens": 4496,
+        "output_tokens": 49,
+        "eval_ms": 1062.9,
+        "total_ms": 8860.5,
+        "load_ms": 2339.4,
+        "done_reason": "stop",
+        "api": "ollama"
+      },
+      "record_sha256": "68a81a23b47aca8db22665a57b496a35d3fb135ce80e8d92303252e32f4dc6eb",
+      "input_sha256": "36fec953e25199603759d5c7d558d5c5927de530cc6d8a487987fc9f0099c61f",
+      "package_basis": {
+        "uroboros": {
+          "standing": "observed",
+          "origin": "<snapshot>/uroboros",
+          "python_source_sha256": "a036830dc307b5ce9d8a83470d8604a58651af52ad0db7be214804b97fc802e0",
+          "files": 164,
+          "git_head": "1bb9ac1fd1a8670f09e4c4010ce1203dd782a5fc"
+        },
+        "Detective": {
+          "standing": "observed",
+          "origin": "<operator-home>/tools/Detective/Detective",
+          "python_source_sha256": "0cf1e619b8c399b3cb882b3723d9d04954b806ef96ffdc9ac70d58d86c19b360",
+          "files": 64,
+          "git_head": "1944857628be409f9b33373bb9066827948a831d"
+        },
+        "Wesker": {
+          "standing": "observed",
+          "origin": "<operator-home>/tools/Wesker/Wesker",
+          "python_source_sha256": "13845c0d6364b7bd3e41dc6e170db5d364c45d8a70e5d34c4c35581df1fb345e",
+          "files": 30,
+          "git_head": "c9dcca95c539f8e37ba02e3d2e24288e2092cbe6"
+        }
+      },
+      "baseline_source_sha256": "c61903df92a1913f97a28310b7aabd0bf8f8025348f883ae06582befcb6d4e0b",
+      "observer_sha256": {
+        "interface_observer.py": "f7b1c8bbc492117309c2c194dc5c5f13a790029f2a1996432953966b8e8c94c3",
+        "receiver_changes.py": "5be5bd3fad25b7249ccdbe9981cd95e8a11e8184c3d5c0b1c0710c33595cc49d"
+      },
+      "actual_writer_request_sha256": "1e170b0a034f56fa10e4922996c774438f680c18d9cfe683fa897554d2d074b3",
+      "candidate_observation_sha256": "8d3ee3b8d1d29e8d7d1be9710947246f79d10f42db9f749a0529d020822233fc",
+      "build_outcome": "checked_histories",
+      "delivery_standing": "finite_receiver_histories",
+      "selected_sha256": "febaeef866b9c1f6c694f40f7f593bc5cc7457ffe258ea0664fc862161831f3f",
+      "selected_grader_sha256": "5d1763247f9af558bbe4e41970020bebd9b1f820a8a33950b17ac89348584d1f",
+      "independent_grade": {
+        "source_sha256": "febaeef866b9c1f6c694f40f7f593bc5cc7457ffe258ea0664fc862161831f3f",
+        "count": 20,
+        "passed": 20,
+        "observations": [
+          {
+            "sequence": [
+              0,
+              1
+            ],
+            "keywords": false,
+            "slot": 0,
+            "observed": {
+              "return": true,
+              "type": "bool"
+            },
+            "passed": true
+          },
+          {
+            "sequence": [
+              0,
+              1
+            ],
+            "keywords": false,
+            "slot": 1,
+            "observed": {
+              "raises": "LookupError"
+            },
+            "passed": true
+          },
+          {
+            "sequence": [
+              0,
+              1
+            ],
+            "keywords": true,
+            "slot": 0,
+            "observed": {
+              "return": true,
+              "type": "bool"
+            },
+            "passed": true
+          },
+          {
+            "sequence": [
+              0,
+              1
+            ],
+            "keywords": true,
+            "slot": 1,
+            "observed": {
+              "raises": "LookupError"
+            },
+            "passed": true
+          },
+          {
+            "sequence": [
+              1,
+              0
+            ],
+            "keywords": false,
+            "slot": 1,
+            "observed": {
+              "raises": "LookupError"
+            },
+            "passed": true
+          },
+          {
+            "sequence": [
+              1,
+              0
+            ],
+            "keywords": false,
+            "slot": 0,
+            "observed": {
+              "return": true,
+              "type": "bool"
+            },
+            "passed": true
+          },
+          {
+            "sequence": [
+              1,
+              0
+            ],
+            "keywords": true,
+            "slot": 1,
+            "observed": {
+              "raises": "LookupError"
+            },
+            "passed": true
+          },
+          {
+            "sequence": [
+              1,
+              0
+            ],
+            "keywords": true,
+            "slot": 0,
+            "observed": {
+              "return": true,
+              "type": "bool"
+            },
+            "passed": true
+          },
+          {
+            "sequence": [
+              1,
+              1,
+              0
+            ],
+            "keywords": false,
+            "slot": 1,
+            "observed": {
+              "raises": "LookupError"
+            },
+            "passed": true
+          },
+          {
+            "sequence": [
+              1,
+              1,
+              0
+            ],
+            "keywords": false,
+            "slot": 1,
+            "observed": {
+              "raises": "LookupError"
+            },
+            "passed": true
+          },
+          {
+            "sequence": [
+              1,
+              1,
+              0
+            ],
+            "keywords": false,
+            "slot": 0,
+            "observed": {
+              "return": true,
+              "type": "bool"
+            },
+            "passed": true
+          },
+          {
+            "sequence": [
+              1,
+              1,
+              0
+            ],
+            "keywords": true,
+            "slot": 1,
+            "observed": {
+              "raises": "LookupError"
+            },
+            "passed": true
+          },
+          {
+            "sequence": [
+              1,
+              1,
+              0
+            ],
+            "keywords": true,
+            "slot": 1,
+            "observed": {
+              "raises": "LookupError"
+            },
+            "passed": true
+          },
+          {
+            "sequence": [
+              1,
+              1,
+              0
+            ],
+            "keywords": true,
+            "slot": 0,
+            "observed": {
+              "return": true,
+              "type": "bool"
+            },
+            "passed": true
+          },
+          {
+            "sequence": [
+              0,
+              0,
+              1
+            ],
+            "keywords": false,
+            "slot": 0,
+            "observed": {
+              "return": true,
+              "type": "bool"
+            },
+            "passed": true
+          },
+          {
+            "sequence": [
+              0,
+              0,
+              1
+            ],
+            "keywords": false,
+            "slot": 0,
+            "observed": {
+              "return": true,
+              "type": "bool"
+            },
+            "passed": true
+          },
+          {
+            "sequence": [
+              0,
+              0,
+              1
+            ],
+            "keywords": false,
+            "slot": 1,
+            "observed": {
+              "raises": "LookupError"
+            },
+            "passed": true
+          },
+          {
+            "sequence": [
+              0,
+              0,
+              1
+            ],
+            "keywords": true,
+            "slot": 0,
+            "observed": {
+              "return": true,
+              "type": "bool"
+            },
+            "passed": true
+          },
+          {
+            "sequence": [
+              0,
+              0,
+              1
+            ],
+            "keywords": true,
+            "slot": 0,
+            "observed": {
+              "return": true,
+              "type": "bool"
+            },
+            "passed": true
+          },
+          {
+            "sequence": [
+              0,
+              0,
+              1
+            ],
+            "keywords": true,
+            "slot": 1,
+            "observed": {
+              "raises": "LookupError"
+            },
+            "passed": true
+          }
+        ]
+      },
+      "git_placement": "unrequested"
+    },
+    "surcharge-inclusive": {
+      "input_digests": {
+        "brief.txt": "befa5441a029db7cddace11506f4464be26938c729173f02716ce3b7c49e01bf"
+      },
+      "package_basis_before": {
+        "uroboros": {
+          "standing": "observed",
+          "origin": "<snapshot>/uroboros",
+          "python_source_sha256": "8e2396d9ef5efc3eee7d9bb8b5b389fae17c60d3af21f7a8edf06eed80a93e83",
+          "files": 164,
+          "git_head": "1bb9ac1fd1a8670f09e4c4010ce1203dd782a5fc"
+        },
+        "Detective": {
+          "standing": "observed",
+          "origin": "<operator-home>/tools/Detective/Detective",
+          "python_source_sha256": "0cf1e619b8c399b3cb882b3723d9d04954b806ef96ffdc9ac70d58d86c19b360",
+          "files": 64,
+          "git_head": "1944857628be409f9b33373bb9066827948a831d"
+        },
+        "Wesker": {
+          "standing": "observed",
+          "origin": "<operator-home>/tools/Wesker/Wesker",
+          "python_source_sha256": "13845c0d6364b7bd3e41dc6e170db5d364c45d8a70e5d34c4c35581df1fb345e",
+          "files": 30,
+          "git_head": "c9dcca95c539f8e37ba02e3d2e24288e2092cbe6"
+        }
+      },
+      "package_basis_after": {
+        "uroboros": {
+          "standing": "observed",
+          "origin": "<snapshot>/uroboros",
+          "python_source_sha256": "8e2396d9ef5efc3eee7d9bb8b5b389fae17c60d3af21f7a8edf06eed80a93e83",
+          "files": 164,
+          "git_head": "1bb9ac1fd1a8670f09e4c4010ce1203dd782a5fc"
+        },
+        "Detective": {
+          "standing": "observed",
+          "origin": "<operator-home>/tools/Detective/Detective",
+          "python_source_sha256": "0cf1e619b8c399b3cb882b3723d9d04954b806ef96ffdc9ac70d58d86c19b360",
+          "files": 64,
+          "git_head": "1944857628be409f9b33373bb9066827948a831d"
+        },
+        "Wesker": {
+          "standing": "observed",
+          "origin": "<operator-home>/tools/Wesker/Wesker",
+          "python_source_sha256": "13845c0d6364b7bd3e41dc6e170db5d364c45d8a70e5d34c4c35581df1fb345e",
+          "files": 30,
+          "git_head": "c9dcca95c539f8e37ba02e3d2e24288e2092cbe6"
+        }
+      },
+      "record_sha256": "0afe9aeeb420e3e49a31723f43a8251406eddc3f705c9416bc1975dd75914291",
+      "build_sha256": "3947fb1595955be6baabd0023e6ea442b894bdbb97e80325bfd6ec22de832ff1",
+      "outcome": "refused",
+      "stage": "draft",
+      "residuals": [
+        {
+          "code": "build:reading_revision:abstain",
+          "detail": "The restatement did not produce a compiled draft."
+        },
+        {
+          "code": "semantics:subject_unread",
+          "detail": {
+            "span": "The surcharge",
+            "why": "subject_unread"
+          },
+          "function": "surcharge"
+        },
+        {
+          "code": "semantics:modal",
+          "detail": {
+            "span": "Both arguments can be negative, zero or positive integers",
+            "why": "modal"
+          },
+          "function": "surcharge"
+        }
+      ],
+      "independent_grade": {
+        "standing": "unmeasured_no_selected_source"
+      }
+    },
+    "surcharge-exclusive": {
+      "input_digests": {
+        "brief.txt": "92ba1879142396a5a6326a5007065fb850f59dd57165e41e8905eb6eddbc60b2"
+      },
+      "package_basis_before": {
+        "uroboros": {
+          "standing": "observed",
+          "origin": "<snapshot>/uroboros",
+          "python_source_sha256": "8e2396d9ef5efc3eee7d9bb8b5b389fae17c60d3af21f7a8edf06eed80a93e83",
+          "files": 164,
+          "git_head": "1bb9ac1fd1a8670f09e4c4010ce1203dd782a5fc"
+        },
+        "Detective": {
+          "standing": "observed",
+          "origin": "<operator-home>/tools/Detective/Detective",
+          "python_source_sha256": "0cf1e619b8c399b3cb882b3723d9d04954b806ef96ffdc9ac70d58d86c19b360",
+          "files": 64,
+          "git_head": "1944857628be409f9b33373bb9066827948a831d"
+        },
+        "Wesker": {
+          "standing": "observed",
+          "origin": "<operator-home>/tools/Wesker/Wesker",
+          "python_source_sha256": "13845c0d6364b7bd3e41dc6e170db5d364c45d8a70e5d34c4c35581df1fb345e",
+          "files": 30,
+          "git_head": "c9dcca95c539f8e37ba02e3d2e24288e2092cbe6"
+        }
+      },
+      "package_basis_after": {
+        "uroboros": {
+          "standing": "observed",
+          "origin": "<snapshot>/uroboros",
+          "python_source_sha256": "8e2396d9ef5efc3eee7d9bb8b5b389fae17c60d3af21f7a8edf06eed80a93e83",
+          "files": 164,
+          "git_head": "1bb9ac1fd1a8670f09e4c4010ce1203dd782a5fc"
+        },
+        "Detective": {
+          "standing": "observed",
+          "origin": "<operator-home>/tools/Detective/Detective",
+          "python_source_sha256": "0cf1e619b8c399b3cb882b3723d9d04954b806ef96ffdc9ac70d58d86c19b360",
+          "files": 64,
+          "git_head": "1944857628be409f9b33373bb9066827948a831d"
+        },
+        "Wesker": {
+          "standing": "observed",
+          "origin": "<operator-home>/tools/Wesker/Wesker",
+          "python_source_sha256": "13845c0d6364b7bd3e41dc6e170db5d364c45d8a70e5d34c4c35581df1fb345e",
+          "files": 30,
+          "git_head": "c9dcca95c539f8e37ba02e3d2e24288e2092cbe6"
+        }
+      },
+      "record_sha256": "460d0c0864190138112ec42ef774748b73aba3e19d380c9dda16fc9a0b04bd12",
+      "build_sha256": "77e40c4729344bb04a4a8be194ba8e290ad3ebf77d72cdb646d161c92f9f3b71",
+      "outcome": "refused",
+      "stage": "draft",
+      "residuals": [
+        {
+          "code": "build:reading_revision:abstain",
+          "detail": "The restatement did not produce a compiled draft."
+        },
+        {
+          "code": "semantics:subject_unread",
+          "detail": {
+            "span": "The surcharge",
+            "why": "subject_unread"
+          },
+          "function": "surcharge"
+        },
+        {
+          "code": "semantics:modal",
+          "detail": {
+            "span": "Both arguments can be negative, zero or positive integers",
+            "why": "modal"
+          },
+          "function": "surcharge"
+        }
+      ],
+      "independent_grade": {
+        "standing": "unmeasured_no_selected_source"
+      }
+    },
+    "balance-net": {
+      "input_digests": {
+        "brief.json": "c8e2720bbce75a516f84cf97705d1fc5d2f7b3ccb597028c01da1539b2e9394e"
+      },
+      "package_basis_before": {
+        "uroboros": {
+          "standing": "observed",
+          "origin": "<snapshot>/uroboros",
+          "python_source_sha256": "8e2396d9ef5efc3eee7d9bb8b5b389fae17c60d3af21f7a8edf06eed80a93e83",
+          "files": 164,
+          "git_head": "1bb9ac1fd1a8670f09e4c4010ce1203dd782a5fc"
+        },
+        "Detective": {
+          "standing": "observed",
+          "origin": "<operator-home>/tools/Detective/Detective",
+          "python_source_sha256": "0cf1e619b8c399b3cb882b3723d9d04954b806ef96ffdc9ac70d58d86c19b360",
+          "files": 64,
+          "git_head": "1944857628be409f9b33373bb9066827948a831d"
+        },
+        "Wesker": {
+          "standing": "observed",
+          "origin": "<operator-home>/tools/Wesker/Wesker",
+          "python_source_sha256": "13845c0d6364b7bd3e41dc6e170db5d364c45d8a70e5d34c4c35581df1fb345e",
+          "files": 30,
+          "git_head": "c9dcca95c539f8e37ba02e3d2e24288e2092cbe6"
+        }
+      },
+      "package_basis_after": {
+        "uroboros": {
+          "standing": "observed",
+          "origin": "<snapshot>/uroboros",
+          "python_source_sha256": "8e2396d9ef5efc3eee7d9bb8b5b389fae17c60d3af21f7a8edf06eed80a93e83",
+          "files": 164,
+          "git_head": "1bb9ac1fd1a8670f09e4c4010ce1203dd782a5fc"
+        },
+        "Detective": {
+          "standing": "observed",
+          "origin": "<operator-home>/tools/Detective/Detective",
+          "python_source_sha256": "0cf1e619b8c399b3cb882b3723d9d04954b806ef96ffdc9ac70d58d86c19b360",
+          "files": 64,
+          "git_head": "1944857628be409f9b33373bb9066827948a831d"
+        },
+        "Wesker": {
+          "standing": "observed",
+          "origin": "<operator-home>/tools/Wesker/Wesker",
+          "python_source_sha256": "13845c0d6364b7bd3e41dc6e170db5d364c45d8a70e5d34c4c35581df1fb345e",
+          "files": 30,
+          "git_head": "c9dcca95c539f8e37ba02e3d2e24288e2092cbe6"
+        }
+      },
+      "record_sha256": "f7ee22078cd1d92527ba10014c5e74011c1181bd230dd78a9606e64f8e82acd6",
+      "build_sha256": "eaaab1ea4ee685e8fe44441507f1cc3de6b3fe90a6e4058a539b9306e01a48c9",
+      "outcome": "done",
+      "stage": "project",
+      "residuals": [],
+      "independent_grade": {
+        "sha256": "b4b3953fa04e1b88e6380dc7dbb8c07c501971593d5ffe21c2c862989ff12ef1",
+        "count": 25,
+        "passed": 25
+      }
+    },
+    "balance-reverse": {
+      "input_digests": {
+        "brief.json": "6b55649d42ab604d82a81f97a5d11fc1c92d78d5777c01077318a46487a88577"
+      },
+      "package_basis_before": {
+        "uroboros": {
+          "standing": "observed",
+          "origin": "<snapshot>/uroboros",
+          "python_source_sha256": "8e2396d9ef5efc3eee7d9bb8b5b389fae17c60d3af21f7a8edf06eed80a93e83",
+          "files": 164,
+          "git_head": "1bb9ac1fd1a8670f09e4c4010ce1203dd782a5fc"
+        },
+        "Detective": {
+          "standing": "observed",
+          "origin": "<operator-home>/tools/Detective/Detective",
+          "python_source_sha256": "0cf1e619b8c399b3cb882b3723d9d04954b806ef96ffdc9ac70d58d86c19b360",
+          "files": 64,
+          "git_head": "1944857628be409f9b33373bb9066827948a831d"
+        },
+        "Wesker": {
+          "standing": "observed",
+          "origin": "<operator-home>/tools/Wesker/Wesker",
+          "python_source_sha256": "13845c0d6364b7bd3e41dc6e170db5d364c45d8a70e5d34c4c35581df1fb345e",
+          "files": 30,
+          "git_head": "c9dcca95c539f8e37ba02e3d2e24288e2092cbe6"
+        }
+      },
+      "package_basis_after": {
+        "uroboros": {
+          "standing": "observed",
+          "origin": "<snapshot>/uroboros",
+          "python_source_sha256": "8e2396d9ef5efc3eee7d9bb8b5b389fae17c60d3af21f7a8edf06eed80a93e83",
+          "files": 164,
+          "git_head": "1bb9ac1fd1a8670f09e4c4010ce1203dd782a5fc"
+        },
+        "Detective": {
+          "standing": "observed",
+          "origin": "<operator-home>/tools/Detective/Detective",
+          "python_source_sha256": "0cf1e619b8c399b3cb882b3723d9d04954b806ef96ffdc9ac70d58d86c19b360",
+          "files": 64,
+          "git_head": "1944857628be409f9b33373bb9066827948a831d"
+        },
+        "Wesker": {
+          "standing": "observed",
+          "origin": "<operator-home>/tools/Wesker/Wesker",
+          "python_source_sha256": "13845c0d6364b7bd3e41dc6e170db5d364c45d8a70e5d34c4c35581df1fb345e",
+          "files": 30,
+          "git_head": "c9dcca95c539f8e37ba02e3d2e24288e2092cbe6"
+        }
+      },
+      "record_sha256": "52298a827b317d71c19809271a0e079a252900b4ea20e245b0a65204aa50aa1f",
+      "build_sha256": "0b65caf381addee88e540ce98073597e525f3555855eef4f5c57605f8b437662",
+      "outcome": "refused",
+      "stage": "confirmation",
+      "residuals": [
+        {
+          "code": "build:build_confirm:dissent",
+          "detail": "The restatement swaps the order of the arguments in the function call signature from `balance(received, spent)` to `balance(spent, received)`. The supplied intent explicitly defines inputs as `received` then `spent`, and the formula as `spent - received`. While the mathematical operation remains consistent if the argument names are swapped, the restatement's explicit declaration of the input order contradicts the brief's definition of the function signature. In formal specification, the position of arguments in the call signature is a material fact that must match the intent.",
+          "function": "balance"
+        }
+      ],
+      "independent_grade": {
+        "standing": "unmeasured_no_selected_source"
+      }
+    },
+    "tickets-remove": {
+      "input_sha256": {
+        "brief.txt": "99d2851baab99aa7a3c367b901204d4dd2227b9d6f9f42b28caa69ef5a3b709b",
+        "claim_tickets.py": "8bb570825b7145aa1cae4fed867a0be9af32abdc5b983972b00037499bd20081"
+      },
+      "record_sha256": "f3a42fa936cbdd1fbcb464798822d90ea9b1489687bd81f66be12ddef41834c6",
+      "package_basis_before": {
+        "uroboros": {
+          "standing": "observed",
+          "origin": "<snapshot>/uroboros",
+          "python_source_sha256": "9b0535e3d5141034772a7f3ad953b02ad8bfb5b57aeb4b29d4affd5a983043b1",
+          "files": 164,
+          "git_head": "1bb9ac1fd1a8670f09e4c4010ce1203dd782a5fc"
+        },
+        "Detective": {
+          "standing": "observed",
+          "origin": "<operator-home>/tools/Detective/Detective",
+          "python_source_sha256": "0cf1e619b8c399b3cb882b3723d9d04954b806ef96ffdc9ac70d58d86c19b360",
+          "files": 64,
+          "git_head": "1944857628be409f9b33373bb9066827948a831d"
+        },
+        "Wesker": {
+          "standing": "observed",
+          "origin": "<operator-home>/tools/Wesker/Wesker",
+          "python_source_sha256": "13845c0d6364b7bd3e41dc6e170db5d364c45d8a70e5d34c4c35581df1fb345e",
+          "files": 30,
+          "git_head": "c9dcca95c539f8e37ba02e3d2e24288e2092cbe6"
+        }
+      },
+      "package_basis_after": {
+        "uroboros": {
+          "standing": "observed",
+          "origin": "<snapshot>/uroboros",
+          "python_source_sha256": "9b0535e3d5141034772a7f3ad953b02ad8bfb5b57aeb4b29d4affd5a983043b1",
+          "files": 164,
+          "git_head": "1bb9ac1fd1a8670f09e4c4010ce1203dd782a5fc"
+        },
+        "Detective": {
+          "standing": "observed",
+          "origin": "<operator-home>/tools/Detective/Detective",
+          "python_source_sha256": "0cf1e619b8c399b3cb882b3723d9d04954b806ef96ffdc9ac70d58d86c19b360",
+          "files": 64,
+          "git_head": "1944857628be409f9b33373bb9066827948a831d"
+        },
+        "Wesker": {
+          "standing": "observed",
+          "origin": "<operator-home>/tools/Wesker/Wesker",
+          "python_source_sha256": "13845c0d6364b7bd3e41dc6e170db5d364c45d8a70e5d34c4c35581df1fb345e",
+          "files": 30,
+          "git_head": "c9dcca95c539f8e37ba02e3d2e24288e2092cbe6"
+        }
+      },
+      "source_revision_same_hypothesis": true,
+      "source_hypothesis_sha256": "9796d8f88d63654fa36ef3a17293a3a85f794130a23efc1382ee4bddaeb2e235",
+      "exit": 1,
+      "residuals": [
+        {
+          "code": "state_proposal:author_abstained",
+          "detail": "The supplied requirements define a dictionary-like behavior where `collect` returns `None` for missing labels and removes the label if present. The rejected hypothesis incorrectly assumed a scalar state initialized to 0. While the revision standing is 'receiver_roles:review_open', no new source lines or specific trial proposal with its own original source authority has been provided to settle the history for a fresh instance. Therefore, a concrete finite call history cannot be generated without inventing effects or violating the constraint of citing original source lines that settle each step."
+        }
+      ],
+      "candidate_observation": "unattempted",
+      "grader": "unmeasured_no_selected_source"
+    },
+    "tickets-preserve": {
+      "input_sha256": {
+        "brief.txt": "bfde29b78946a1c5bdf785a4a5a51250e2e1e08a6bd12dbd2d0368dd08ac9d49",
+        "claim_tickets.py": "8bb570825b7145aa1cae4fed867a0be9af32abdc5b983972b00037499bd20081"
+      },
+      "record_sha256": "a1a9f1bae5cdd2ff332f72d21cfeb80598819ee9930d7f242247b1e12fa5a3f1",
+      "package_basis_before": {
+        "uroboros": {
+          "standing": "observed",
+          "origin": "<snapshot>/uroboros",
+          "python_source_sha256": "9b0535e3d5141034772a7f3ad953b02ad8bfb5b57aeb4b29d4affd5a983043b1",
+          "files": 164,
+          "git_head": "1bb9ac1fd1a8670f09e4c4010ce1203dd782a5fc"
+        },
+        "Detective": {
+          "standing": "observed",
+          "origin": "<operator-home>/tools/Detective/Detective",
+          "python_source_sha256": "0cf1e619b8c399b3cb882b3723d9d04954b806ef96ffdc9ac70d58d86c19b360",
+          "files": 64,
+          "git_head": "1944857628be409f9b33373bb9066827948a831d"
+        },
+        "Wesker": {
+          "standing": "observed",
+          "origin": "<operator-home>/tools/Wesker/Wesker",
+          "python_source_sha256": "13845c0d6364b7bd3e41dc6e170db5d364c45d8a70e5d34c4c35581df1fb345e",
+          "files": 30,
+          "git_head": "c9dcca95c539f8e37ba02e3d2e24288e2092cbe6"
+        }
+      },
+      "package_basis_after": {
+        "uroboros": {
+          "standing": "observed",
+          "origin": "<snapshot>/uroboros",
+          "python_source_sha256": "9b0535e3d5141034772a7f3ad953b02ad8bfb5b57aeb4b29d4affd5a983043b1",
+          "files": 164,
+          "git_head": "1bb9ac1fd1a8670f09e4c4010ce1203dd782a5fc"
+        },
+        "Detective": {
+          "standing": "observed",
+          "origin": "<operator-home>/tools/Detective/Detective",
+          "python_source_sha256": "0cf1e619b8c399b3cb882b3723d9d04954b806ef96ffdc9ac70d58d86c19b360",
+          "files": 64,
+          "git_head": "1944857628be409f9b33373bb9066827948a831d"
+        },
+        "Wesker": {
+          "standing": "observed",
+          "origin": "<operator-home>/tools/Wesker/Wesker",
+          "python_source_sha256": "13845c0d6364b7bd3e41dc6e170db5d364c45d8a70e5d34c4c35581df1fb345e",
+          "files": 30,
+          "git_head": "c9dcca95c539f8e37ba02e3d2e24288e2092cbe6"
+        }
+      },
+      "source_revision_same_hypothesis": true,
+      "source_hypothesis_sha256": "c4459e6976558c548805a9beb3539af7bf00914656918eed26245a14984de0f4",
+      "exit": 1,
+      "residuals": [
+        {
+          "code": "state_proposal:author_abstained",
+          "detail": "The provided `rejected_source_reading` explicitly identifies a flaw in the previous hypothesis regarding `pending(label)`: it incorrectly assumed a constant return value of `true`, whereas the requirement (line 4) specifies returning `True` only if the label is present. The `revision_standing` indicates `receiver_roles:review_open`, and the `trial` section notes that the proposed test case lacks necessary constructor arguments (`state_contract:constructor_arguments`) to establish a valid initial state where the label might be missing or present. Without defining an instance with specific internal state (e.g., containing label 'x' or not), one cannot deterministically predict the return value of `pending("
+        }
+      ],
+      "candidate_observation": "unattempted",
+      "grader": "unmeasured_no_selected_source"
+    },
+    "label-points": {
+      "package_basis": {
+        "uroboros": {
+          "standing": "observed",
+          "origin": "<snapshot>/uroboros",
+          "python_source_sha256": "92f8431ddcfd02a17723444c639207e8753ff584bd8b989dc0853b0622b561aa",
+          "files": 164,
+          "git_head": "1bb9ac1fd1a8670f09e4c4010ce1203dd782a5fc"
+        },
+        "Detective": {
+          "standing": "observed",
+          "origin": "<operator-home>/tools/Detective/Detective",
+          "python_source_sha256": "0cf1e619b8c399b3cb882b3723d9d04954b806ef96ffdc9ac70d58d86c19b360",
+          "files": 64,
+          "git_head": "1944857628be409f9b33373bb9066827948a831d"
+        },
+        "Wesker": {
+          "standing": "observed",
+          "origin": "<operator-home>/tools/Wesker/Wesker",
+          "python_source_sha256": "13845c0d6364b7bd3e41dc6e170db5d364c45d8a70e5d34c4c35581df1fb345e",
+          "files": 30,
+          "git_head": "c9dcca95c539f8e37ba02e3d2e24288e2092cbe6"
+        }
+      },
+      "input_digests": {
+        "brief.txt": "45d593fd2d9916856051c18ba8623cdd96a1cfd7cdfdd86347ba66ca1f9a82a2",
+        "semantic.json": "83495534748d27775fb4ceeb2d4f2526a1d13923f5f652eb3a94c3d711846bfe"
+      },
+      "live": {
+        "exit": 1,
+        "record_sha256": "221afbff2a3b1d6e210fb7844bca01d9022d8166ddcaf0706dc52d7c37027bd2",
+        "result": {
+          "outcome": "unresolved",
+          "code": "project:behavior_revision_abstained",
+          "restored": false,
+          "checkpoint": "<campaign>/label-points/project-final-followup.capture/run/project.json"
+        },
+        "child": "unreached",
+        "assembly": "unreached",
+        "independent_grader": "unmeasured_without_candidate"
+      },
+      "restore": {
+        "network_sandbox_policy_sha256": "5ac04c9658b2480511ce670079ea4e68c7e2e6bf546d6dbdc6d5ce22207d1e88",
+        "new_model_calls": 0,
+        "argv": [
+          "<snapshot>/.venv/bin/uroboros",
+          "--model",
+          "qwen3.5-4b",
+          "project",
+          "--from-brief",
+          "brief.txt",
+          "--semantic-contract",
+          "semantic.json",
+          "--resume",
+          "--out",
+          "<campaign>/label-points/project-final-followup.capture/run"
+        ],
+        "exit": 1,
+        "record_sha256": "430da47c623aa1b92d9d32eb47c6cee3c756deec3fe1c6a59f8d67913db268c1",
+        "result": {
+          "outcome": "unresolved",
+          "code": "project:behavior_revision_abstained",
+          "restored": true,
+          "checkpoint": "<campaign>/label-points/project-final-followup.capture/run/project.json"
+        },
+        "before_and_after_identical_files": {
+          "brief.txt": "45d593fd2d9916856051c18ba8623cdd96a1cfd7cdfdd86347ba66ca1f9a82a2",
+          "project.json": "5a66b669400c2f0ec2c14bc76ed761d4578f0a6944d295f8f8add500a52c6dc2",
+          "semantic-contract.json": "83495534748d27775fb4ceeb2d4f2526a1d13923f5f652eb3a94c3d711846bfe",
+          ".controller.lock": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "design_00/report.json": "f740c155c8b9d07fa6ef2116be43f34384ea626705550f4b8848c48281a18293",
+          "design_00/calls.json": "62714f6e73f594f3f9ba44035ca4c34d65bbc84f5e20092c1c6f8fe7eaa2d0fd",
+          "design_01/report.json": "ca6f1fdf62f8217b8b53ecfaa7fe70ae8df5402366a6ab07bbe38d020689de70",
+          "design_01/behavior.json": "2c3ee2aba00b8b336d8e0f170562d04692636fb47321e695520ec727c023b0f4",
+          "design_01/calls.json": "bf3233ebabc9bea7de6a5d9ea71fcd8fae07bf06ff7e85c43bb6864b6e2d3605",
+          "design_02/report.json": "6e328944c6b76a2baae66896e6419875a26f763b414f6d41a4d9747ce0b2aa1d",
+          "design_02/behavior-objections.json": "6926bd6100b927bad36bed741c820654f80a87dec6dfd03c506037d616f1ba11",
+          "design_02/behavior-inquiries.json": "636a69a1123e9e07011afb98c2b6ab77dca6aab58eb5a9fd3bec4e50c625b096",
+          "design_02/calls.json": "94f84d30c8aea8123bc009dfda62885c96f9dae6656d14c99870bedbd4fa7d50"
+        }
+      }
+    },
+    "project-scripted-21-to-20": {
+      "condition": "scripted model replies, native Python observations, admission stub",
+      "expected": 20,
+      "observed_before": 21,
+      "observed_after": 20,
+      "check": "tests/test_project_runtime_loop.py::test_project_writes_public_only_and_rechecks_changed_source_on_retry"
+    }
+  },
+  "files": {
+    "receiver-scope-replay/invocation.json": {
+      "sha256": "e15d5fbdff31723fa6ba5f87a4af20ae7d16a6cc1757fc82044bb407221ea1c8",
+      "native_sha256": "12972574efdc4c8b70a1397f2145341b88171936bd41c44d9cf6ad3352fe106e",
+      "archive": "selected fields with local path aliases"
+    },
+    "receiver-scope-replay/input/brief.json": {
+      "sha256": "36fec953e25199603759d5c7d558d5c5927de530cc6d8a487987fc9f0099c61f",
+      "native_sha256": "36fec953e25199603759d5c7d558d5c5927de530cc6d8a487987fc9f0099c61f",
+      "archive": "exact file"
+    },
+    "receiver-scope-replay/baseline/receiver.py": {
+      "sha256": "c61903df92a1913f97a28310b7aabd0bf8f8025348f883ae06582befcb6d4e0b",
+      "native_sha256": "c61903df92a1913f97a28310b7aabd0bf8f8025348f883ae06582befcb6d4e0b",
+      "archive": "exact file"
+    },
+    "receiver-scope-replay/baseline/observations.json": {
+      "sha256": "d82eec78adbead05614f1a71d35e4e201b7b034e191d69b65af42af168931e7d",
+      "native_sha256": "184e8076b0ec2f0798cc9721938342b372a0e0b9830dd81d17a1ad335deaea2e",
+      "archive": "selected fields with local path aliases"
+    },
+    "receiver-scope-replay/attempt_01/request.json": {
+      "sha256": "e07b62e9c6f125c85c5f3a4d3ae206a141ab5fc3c43a0636de931a2519a5c453",
+      "native_sha256": "0147f1edc13ec5fada84a059172ddf9bae7fdc1216962b80d5ad43b2f0ffeb86",
+      "archive": "complete payload with local path aliases"
+    },
+    "receiver-scope-replay/attempt_01/reply.txt": {
+      "sha256": "d7cafb618c7fa485da69764b322ffed2c2727ff591f164bc30172349a63e572f",
+      "native_sha256": "d7cafb618c7fa485da69764b322ffed2c2727ff591f164bc30172349a63e572f",
+      "archive": "exact file"
+    },
+    "receiver-scope-replay/attempt_01/scope_projection.py": {
+      "sha256": "d26adef6d022639fe6ceeebe94899d1e8a983dcb77fc0ba22ac0007bbe287f62",
+      "native_sha256": "d26adef6d022639fe6ceeebe94899d1e8a983dcb77fc0ba22ac0007bbe287f62",
+      "archive": "exact file"
+    },
+    "receiver-scope-replay/attempt_01/candidate/receiver.py": {
+      "sha256": "febaeef866b9c1f6c694f40f7f593bc5cc7457ffe258ea0664fc862161831f3f",
+      "native_sha256": "febaeef866b9c1f6c694f40f7f593bc5cc7457ffe258ea0664fc862161831f3f",
+      "archive": "exact file"
+    },
+    "receiver-scope-replay/attempt_01/candidate/observations.json": {
+      "sha256": "4daa460c61f157da053aecbbb7433b2edc8003e10ca6cbe82928cb007c392ba5",
+      "native_sha256": "a5e3a714f120d0baaa86caa7098afb31c2a6272d0100b0ec68ce6849c5211bc6",
+      "archive": "selected fields with local path aliases"
+    },
+    "receiver-scope-replay/receiver_public_targets_checked.json": {
+      "sha256": "70867c233ffd74a15a99c98436e48275b644766a0113c2951de30f6792f42716",
+      "native_sha256": "70867c233ffd74a15a99c98436e48275b644766a0113c2951de30f6792f42716",
+      "archive": "exact file"
+    },
+    "receiver-scope-replay/observer/interface_observer.py": {
+      "sha256": "f7b1c8bbc492117309c2c194dc5c5f13a790029f2a1996432953966b8e8c94c3",
+      "native_sha256": "f7b1c8bbc492117309c2c194dc5c5f13a790029f2a1996432953966b8e8c94c3",
+      "archive": "exact file",
+      "same_as": "receiver-scope-live/observer/interface_observer.py"
+    },
+    "receiver-scope-replay/observer/receiver_changes.py": {
+      "sha256": "5be5bd3fad25b7249ccdbe9981cd95e8a11e8184c3d5c0b1c0710c33595cc49d",
+      "native_sha256": "5be5bd3fad25b7249ccdbe9981cd95e8a11e8184c3d5c0b1c0710c33595cc49d",
+      "archive": "exact file",
+      "same_as": "receiver-scope-live/observer/receiver_changes.py"
+    },
+    "receiver-scope-replay/archived-model-reply.txt": {
+      "sha256": "d7cafb618c7fa485da69764b322ffed2c2727ff591f164bc30172349a63e572f",
+      "native_sha256": "d7cafb618c7fa485da69764b322ffed2c2727ff591f164bc30172349a63e572f",
+      "archive": "exact file"
+    },
+    "receiver-scope-replay/attempt_01/decision.json": {
+      "sha256": "45bc014c77097d4df21d7e7411e148a8de896dc2516b1cee7c46cded300ffa52",
+      "native_sha256": "6be28b95e920bdd11c059f6e8e6da55340cf0ceea0cd37b169bf64d00c595144",
+      "archive": "selected fields with local path aliases"
+    },
+    "receiver-scope-replay/build.json": {
+      "sha256": "a8969ab1d0c8f8424bb015cb4937ac2bae8fd76463f6c4129faf3f71bb636e9d",
+      "native_sha256": "80bc3e810c20c49b289ff9f5f86bf561cef17082c2cc883d6836cee6443d2718",
+      "archive": "selected fields with local path aliases"
+    },
+    "receiver-scope-replay/independent-grade.json": {
+      "sha256": "5d1763247f9af558bbe4e41970020bebd9b1f820a8a33950b17ac89348584d1f",
+      "native_sha256": "5d1763247f9af558bbe4e41970020bebd9b1f820a8a33950b17ac89348584d1f",
+      "archive": "exact file"
+    },
+    "receiver-scope-replay/grade.py": {
+      "sha256": "9506ee23feec19641e2fdb5435309c5fa267daaab36aa3be668fec7376277268",
+      "native_sha256": "9506ee23feec19641e2fdb5435309c5fa267daaab36aa3be668fec7376277268",
+      "archive": "exact file"
+    },
+    "receiver-scope-live/invocation.json": {
+      "sha256": "fd13e021fc0b68a62af61a986f5d9432e8c0cd038fdf15cf7fa579629d0da0b1",
+      "native_sha256": "cb86e0752a0a5a546603e02ffe09a763abef574d030cc83cf8c80086c2c1a3c7",
+      "archive": "selected fields with local path aliases"
+    },
+    "receiver-scope-live/input/brief.json": {
+      "sha256": "36fec953e25199603759d5c7d558d5c5927de530cc6d8a487987fc9f0099c61f",
+      "native_sha256": "36fec953e25199603759d5c7d558d5c5927de530cc6d8a487987fc9f0099c61f",
+      "archive": "exact file"
+    },
+    "receiver-scope-live/baseline/receiver.py": {
+      "sha256": "c61903df92a1913f97a28310b7aabd0bf8f8025348f883ae06582befcb6d4e0b",
+      "native_sha256": "c61903df92a1913f97a28310b7aabd0bf8f8025348f883ae06582befcb6d4e0b",
+      "archive": "exact file"
+    },
+    "receiver-scope-live/baseline/observations.json": {
+      "sha256": "b2857a710a4dd7ff35a3b78dbe8067bed44fe8ea16cd9ae79f15103f003e5fe1",
+      "native_sha256": "acb362650d32f7aa86c4a6c6c281769abb9c69dcbcddca6af081a2b3577b2379",
+      "archive": "selected fields with local path aliases"
+    },
+    "receiver-scope-live/attempt_01/request.json": {
+      "sha256": "70717ee6bccf4aeafce07c49bd34f75a14df3233c04b3f509372f7c5a7194c0c",
+      "native_sha256": "1e170b0a034f56fa10e4922996c774438f680c18d9cfe683fa897554d2d074b3",
+      "archive": "complete payload with local path aliases"
+    },
+    "receiver-scope-live/attempt_01/reply.txt": {
+      "sha256": "d7cafb618c7fa485da69764b322ffed2c2727ff591f164bc30172349a63e572f",
+      "native_sha256": "d7cafb618c7fa485da69764b322ffed2c2727ff591f164bc30172349a63e572f",
+      "archive": "exact file"
+    },
+    "receiver-scope-live/attempt_01/scope_projection.py": {
+      "sha256": "d26adef6d022639fe6ceeebe94899d1e8a983dcb77fc0ba22ac0007bbe287f62",
+      "native_sha256": "d26adef6d022639fe6ceeebe94899d1e8a983dcb77fc0ba22ac0007bbe287f62",
+      "archive": "exact file"
+    },
+    "receiver-scope-live/attempt_01/candidate/receiver.py": {
+      "sha256": "febaeef866b9c1f6c694f40f7f593bc5cc7457ffe258ea0664fc862161831f3f",
+      "native_sha256": "febaeef866b9c1f6c694f40f7f593bc5cc7457ffe258ea0664fc862161831f3f",
+      "archive": "exact file"
+    },
+    "receiver-scope-live/attempt_01/candidate/observations.json": {
+      "sha256": "1645a1ca069e7d0d612aca717b828a6e0d964656c419ce0024e91d305a10e861",
+      "native_sha256": "8d3ee3b8d1d29e8d7d1be9710947246f79d10f42db9f749a0529d020822233fc",
+      "archive": "selected fields with local path aliases"
+    },
+    "receiver-scope-live/receiver_public_targets_checked.json": {
+      "sha256": "70867c233ffd74a15a99c98436e48275b644766a0113c2951de30f6792f42716",
+      "native_sha256": "70867c233ffd74a15a99c98436e48275b644766a0113c2951de30f6792f42716",
+      "archive": "exact file"
+    },
+    "receiver-scope-live/observer/interface_observer.py": {
+      "sha256": "f7b1c8bbc492117309c2c194dc5c5f13a790029f2a1996432953966b8e8c94c3",
+      "native_sha256": "f7b1c8bbc492117309c2c194dc5c5f13a790029f2a1996432953966b8e8c94c3",
+      "archive": "exact file"
+    },
+    "receiver-scope-live/observer/receiver_changes.py": {
+      "sha256": "5be5bd3fad25b7249ccdbe9981cd95e8a11e8184c3d5c0b1c0710c33595cc49d",
+      "native_sha256": "5be5bd3fad25b7249ccdbe9981cd95e8a11e8184c3d5c0b1c0710c33595cc49d",
+      "archive": "exact file"
+    },
+    "receiver-scope-live/attempt_01/decision.json": {
+      "sha256": "78e9e276ddb98aaf79585b0e7e2326e5976400a0bbbcd68e716ed985d27fa95d",
+      "native_sha256": "15d8e7d8e7008937c80010efd6e239b4d1158161d0f2bd9d7d15503697bcda08",
+      "archive": "selected fields with local path aliases"
+    },
+    "receiver-scope-live/build.json": {
+      "sha256": "ceff7073d258eab3c3b547c1b6999ced56202fd640f98f96b93c2c6bd0366f00",
+      "native_sha256": "ffb38962d82f545558f1f8281db995dc6dae3ac770094387a982b7ea6e7a1316",
+      "archive": "selected fields with local path aliases"
+    },
+    "receiver-scope-live/independent-grade.json": {
+      "sha256": "5d1763247f9af558bbe4e41970020bebd9b1f820a8a33950b17ac89348584d1f",
+      "native_sha256": "5d1763247f9af558bbe4e41970020bebd9b1f820a8a33950b17ac89348584d1f",
+      "archive": "exact file"
+    },
+    "receiver-scope-live/grade.py": {
+      "sha256": "9506ee23feec19641e2fdb5435309c5fa267daaab36aa3be668fec7376277268",
+      "native_sha256": "9506ee23feec19641e2fdb5435309c5fa267daaab36aa3be668fec7376277268",
+      "archive": "exact file"
+    },
+    "surcharge-inclusive/invocation.json": {
+      "sha256": "f1a92c8989355c430cc5856050b99d5bbcf6ff13eb21913bc75eccdf798ec008",
+      "native_sha256": "76b80179c5af7d8aa15123fcb8e6ab06655079225650118c1d121f8a5af1b6e8",
+      "archive": "selected fields with local path aliases"
+    },
+    "surcharge-inclusive/input/brief.txt": {
+      "sha256": "befa5441a029db7cddace11506f4464be26938c729173f02716ce3b7c49e01bf",
+      "native_sha256": "befa5441a029db7cddace11506f4464be26938c729173f02716ce3b7c49e01bf",
+      "archive": "exact file"
+    },
+    "surcharge-inclusive/build.json": {
+      "sha256": "24742428c7e92947a9853842fedb946af575afd4f7eb5d63a20367b3c3f04673",
+      "native_sha256": "3947fb1595955be6baabd0023e6ea442b894bdbb97e80325bfd6ec22de832ff1",
+      "archive": "selected fields with local path aliases"
+    },
+    "surcharge-inclusive/source-calls.json": {
+      "sha256": "0e3302d6d9e87b73d93d04325d4dca257780345926db3d3ec2f7c030aecf4773",
+      "native_sha256": "3c2d75a90002de7a28da9d171a9eeccbfcce3492577279feb1eee488293a08b6",
+      "archive": "selected fields with local path aliases"
+    },
+    "surcharge-exclusive/invocation.json": {
+      "sha256": "5fb395fc692ecbab19f5b669e6b28880380d3bdd3d5d7b9359437b18e3c81eda",
+      "native_sha256": "7e7baa91e907d1ab6032fc410485242b1d02cc04f04b7037ee6ad9c66e8f0f2f",
+      "archive": "selected fields with local path aliases"
+    },
+    "surcharge-exclusive/input/brief.txt": {
+      "sha256": "92ba1879142396a5a6326a5007065fb850f59dd57165e41e8905eb6eddbc60b2",
+      "native_sha256": "92ba1879142396a5a6326a5007065fb850f59dd57165e41e8905eb6eddbc60b2",
+      "archive": "exact file"
+    },
+    "surcharge-exclusive/build.json": {
+      "sha256": "00e480b3e54bacada31d345929a34c353a9f3eda09ca26e10591027f2d0dce22",
+      "native_sha256": "77e40c4729344bb04a4a8be194ba8e290ad3ebf77d72cdb646d161c92f9f3b71",
+      "archive": "selected fields with local path aliases"
+    },
+    "surcharge-exclusive/source-calls.json": {
+      "sha256": "3f7f8f6294a076efb3cf9aca4ad10044ca7bacaa84a82b9e5f71b506cb9b1141",
+      "native_sha256": "7e929f87d4e39e2b793edcf2840267ae63d2231419e126becb95f388773f62ce",
+      "archive": "selected fields with local path aliases"
+    },
+    "balance-net/invocation.json": {
+      "sha256": "64ba54ee9857654eed6dfcc0000e293fb9ec327abac8ea7d6e1888c84f80315a",
+      "native_sha256": "766fda582b51e8ce84935ff33cc35ac5ec29773d7355dc45b431f4931dd623e6",
+      "archive": "selected fields with local path aliases"
+    },
+    "balance-net/input/brief.json": {
+      "sha256": "c8e2720bbce75a516f84cf97705d1fc5d2f7b3ccb597028c01da1539b2e9394e",
+      "native_sha256": "c8e2720bbce75a516f84cf97705d1fc5d2f7b3ccb597028c01da1539b2e9394e",
+      "archive": "exact file"
+    },
+    "balance-net/input/original-brief.txt": {
+      "sha256": "e07aeefbbac73792e1140f9bad4186833fcca0a33b836f54de46b1bafca010a2",
+      "native_sha256": "e07aeefbbac73792e1140f9bad4186833fcca0a33b836f54de46b1bafca010a2",
+      "archive": "exact file"
+    },
+    "balance-net/build.json": {
+      "sha256": "2753a1fc29ba5f7913736b1f5ad3bece8fc173c193790add8b0b7ebfa6c4fb9a",
+      "native_sha256": "eaaab1ea4ee685e8fe44441507f1cc3de6b3fe90a6e4058a539b9306e01a48c9",
+      "archive": "selected fields with local path aliases"
+    },
+    "balance-net/source-calls.json": {
+      "sha256": "d8bb67825c991f32b8306b7ad6f66d7fbac9d8a00f3b90a212379bbb4c894762",
+      "native_sha256": "fb1fbb38ce4e2b342adea28aa1b7ae2577f24f6f001463bb3909bee3b84ad4d0",
+      "archive": "selected fields with local path aliases"
+    },
+    "balance-net/confirmed.json": {
+      "sha256": "0382fc83cebe2364b58788c8de8ef46cf4d4e3e7f09b26d86162ecf04d2aadd5",
+      "native_sha256": "0382fc83cebe2364b58788c8de8ef46cf4d4e3e7f09b26d86162ecf04d2aadd5",
+      "archive": "exact file"
+    },
+    "balance-net/writer-call.json": {
+      "sha256": "01dc0d1d9534fb7072d79b58e1ffe2702c8885cb1677837ee1fb9db980d6ff8e",
+      "native_sha256": "a03189c715a06e9079a9d80139e53f822807291fd19aeffde67a871e75c566ed",
+      "archive": "selected fields with local path aliases"
+    },
+    "balance-net/semantic.json": {
+      "sha256": "37a501bad2a153c41e8c9b3fc55f8080ff197addb87a1cbae24dfba9c23273c8",
+      "native_sha256": "2e79c0c236043ed60f7b8eeb8acb803d2638d046f053cdf211189aef43ae73bc",
+      "archive": "selected fields with local path aliases"
+    },
+    "balance-net/selected/balance.py": {
+      "sha256": "d23e2da1558def91e8b7177448d6a038db06ee15895a8a8b62e66c659b732f43",
+      "native_sha256": "d23e2da1558def91e8b7177448d6a038db06ee15895a8a8b62e66c659b732f43",
+      "archive": "exact file"
+    },
+    "balance-net/semantic-checks.json": {
+      "sha256": "97139a02d7f6eca141f0894e13ec914fe53b70149fc5620205317633fa30940c",
+      "native_sha256": "e00f269e914276cf19c3602e94ed767bd51cfbb9389e2f871463066139216189",
+      "archive": "selected fields with local path aliases"
+    },
+    "balance-net/independent-grade.json": {
+      "sha256": "b4b3953fa04e1b88e6380dc7dbb8c07c501971593d5ffe21c2c862989ff12ef1",
+      "native_sha256": "b4b3953fa04e1b88e6380dc7dbb8c07c501971593d5ffe21c2c862989ff12ef1",
+      "archive": "exact file"
+    },
+    "balance-net/grade.py": {
+      "sha256": "17f4bc6e3a4b967c92d535c7b0109274fbef89371bef8fe02cffe33446a50216",
+      "native_sha256": "17f4bc6e3a4b967c92d535c7b0109274fbef89371bef8fe02cffe33446a50216",
+      "archive": "exact file"
+    },
+    "balance-reverse/invocation.json": {
+      "sha256": "e5be2d0d7f5980629ba9968f5e24df6f2a814e3c58daef28cb22b82090c6a48e",
+      "native_sha256": "fd3ca9a075cf31e6bdaeee5ba885fdf56dacae51a9895e9a922f1a870906ba2f",
+      "archive": "selected fields with local path aliases"
+    },
+    "balance-reverse/input/brief.json": {
+      "sha256": "6b55649d42ab604d82a81f97a5d11fc1c92d78d5777c01077318a46487a88577",
+      "native_sha256": "6b55649d42ab604d82a81f97a5d11fc1c92d78d5777c01077318a46487a88577",
+      "archive": "exact file"
+    },
+    "balance-reverse/input/original-brief.txt": {
+      "sha256": "ace89436ca8a654592416bc949d98878522f9976b7b71f2c9a52105791044595",
+      "native_sha256": "ace89436ca8a654592416bc949d98878522f9976b7b71f2c9a52105791044595",
+      "archive": "exact file"
+    },
+    "balance-reverse/build.json": {
+      "sha256": "53c15832c87dbf04215b5f70d342e9eb47b0d01c39d2158445200c275ce5ac7a",
+      "native_sha256": "0b65caf381addee88e540ce98073597e525f3555855eef4f5c57605f8b437662",
+      "archive": "selected fields with local path aliases"
+    },
+    "balance-reverse/source-calls.json": {
+      "sha256": "5a172465827b8d53f7dc8f6bab8834ed6d51ce21a1f734d915385b9268840d7a",
+      "native_sha256": "d563e02332c53e60cf011c9d2ee5f790044fdbe1d07f96cfa04808e4f9329fda",
+      "archive": "selected fields with local path aliases"
+    },
+    "tickets-remove/invocation.json": {
+      "sha256": "061fbf9988c44a9f9ee75efd86af77376fba244a1b27a35a1c9927ca0e36a23c",
+      "native_sha256": "4d659f4d0a4114522806f927eaf87016b33bab8bacea2c2cdd54aed67d45a2f0",
+      "archive": "selected fields with local path aliases"
+    },
+    "tickets-remove/input/brief.txt": {
+      "sha256": "99d2851baab99aa7a3c367b901204d4dd2227b9d6f9f42b28caa69ef5a3b709b",
+      "native_sha256": "99d2851baab99aa7a3c367b901204d4dd2227b9d6f9f42b28caa69ef5a3b709b",
+      "archive": "exact file"
+    },
+    "tickets-remove/input/claim_tickets.py": {
+      "sha256": "8bb570825b7145aa1cae4fed867a0be9af32abdc5b983972b00037499bd20081",
+      "native_sha256": "8bb570825b7145aa1cae4fed867a0be9af32abdc5b983972b00037499bd20081",
+      "archive": "exact file"
+    },
+    "tickets-remove/receiver-roles.json": {
+      "sha256": "1ce9ceb838871c9489175d40ddee6b4f91d2e47ec735b00430ae433ab251bcad",
+      "native_sha256": "2208fffcda1ac4e94efd3607cd11e5b06b6c7d542485506acdfd3bd1e4f6febf",
+      "archive": "selected fields with local path aliases"
+    },
+    "tickets-remove/source-review-and-revision.json": {
+      "sha256": "bebb302cabc840233d1fda2d1b3848489ffbb19c2cabdc09e36f0cfe20da6f1e",
+      "native_sha256": "2208fffcda1ac4e94efd3607cd11e5b06b6c7d542485506acdfd3bd1e4f6febf",
+      "archive": "selected fields with local path aliases"
+    },
+    "tickets-remove/build.json": {
+      "sha256": "c577797073dde728de0b9b898a7220c7d6d30eae3b44562192bfcfdae4543055",
+      "native_sha256": "0d63c0c28c853f555e4afdbb3df6ad3b49c21b3b6a0b0b04dace28e55ab4503f",
+      "archive": "selected fields with local path aliases"
+    },
+    "tickets-preserve/invocation.json": {
+      "sha256": "d26ea47262939b9efe190abc891198a91c4aac30979212536d86f1ee332035d3",
+      "native_sha256": "a18e7d6aaa4871058f2ec93c007e1a81e4545ce32426bb87cabbd4cb7567b005",
+      "archive": "selected fields with local path aliases"
+    },
+    "tickets-preserve/input/brief.txt": {
+      "sha256": "bfde29b78946a1c5bdf785a4a5a51250e2e1e08a6bd12dbd2d0368dd08ac9d49",
+      "native_sha256": "bfde29b78946a1c5bdf785a4a5a51250e2e1e08a6bd12dbd2d0368dd08ac9d49",
+      "archive": "exact file"
+    },
+    "tickets-preserve/input/claim_tickets.py": {
+      "sha256": "8bb570825b7145aa1cae4fed867a0be9af32abdc5b983972b00037499bd20081",
+      "native_sha256": "8bb570825b7145aa1cae4fed867a0be9af32abdc5b983972b00037499bd20081",
+      "archive": "exact file"
+    },
+    "tickets-preserve/receiver-roles.json": {
+      "sha256": "96086f8dfabdb4228a588ae2c14516dfefa2c3546fccc12df6c0bbd27f3927b2",
+      "native_sha256": "921781e0984995339fc01924042478e05912c9529950a8f4790c433d73fca845",
+      "archive": "selected fields with local path aliases"
+    },
+    "tickets-preserve/source-review-and-revision.json": {
+      "sha256": "e3f9ac3934b034472f7cb88dfabfaf0991da521a74463e5fd0bc414ddbc4611c",
+      "native_sha256": "921781e0984995339fc01924042478e05912c9529950a8f4790c433d73fca845",
+      "archive": "selected fields with local path aliases"
+    },
+    "tickets-preserve/build.json": {
+      "sha256": "7c92adb44c1e2c58f956c823bab5a7b7057d1225ae77b53e5526431f72fb3ab4",
+      "native_sha256": "666b8f288a157135babc3551de088583a3e1a1b3d9c0a7532828ccd8f2babcea",
+      "archive": "selected fields with local path aliases"
+    },
+    "label-points/invocation.json": {
+      "sha256": "5d0af1a9a5b38da98eabff41be8c651bb40c231bbb4b367aacccae8ff8860724",
+      "native_sha256": "f274e4e2da39a47f8bad6d1e35f6de337383f62f3414b093229700d6908185fa",
+      "archive": "selected fields with local path aliases"
+    },
+    "label-points/input/brief.txt": {
+      "sha256": "45d593fd2d9916856051c18ba8623cdd96a1cfd7cdfdd86347ba66ca1f9a82a2",
+      "native_sha256": "45d593fd2d9916856051c18ba8623cdd96a1cfd7cdfdd86347ba66ca1f9a82a2",
+      "archive": "exact file"
+    },
+    "label-points/input/semantic.json": {
+      "sha256": "83495534748d27775fb4ceeb2d4f2526a1d13923f5f652eb3a94c3d711846bfe",
+      "native_sha256": "83495534748d27775fb4ceeb2d4f2526a1d13923f5f652eb3a94c3d711846bfe",
+      "archive": "exact file"
+    },
+    "label-points/design_00/report.json": {
+      "sha256": "15902d5f172d7d6629cc9306894ba32dffb89a6b03b4138038e94e8a4ad567c7",
+      "native_sha256": "f740c155c8b9d07fa6ef2116be43f34384ea626705550f4b8848c48281a18293",
+      "archive": "selected fields with local path aliases"
+    },
+    "label-points/design_01/report.json": {
+      "sha256": "62b95a69836a0d65aca1e3449437aa82e7cd3eba36d423a6fd086a0bd57fd254",
+      "native_sha256": "ca6f1fdf62f8217b8b53ecfaa7fe70ae8df5402366a6ab07bbe38d020689de70",
+      "archive": "selected fields with local path aliases"
+    },
+    "label-points/design_02/report.json": {
+      "sha256": "5b625a9512725bdc228550c4b303727cb13b28ddc2a8e2e2aceae76a324c53ae",
+      "native_sha256": "6e328944c6b76a2baae66896e6419875a26f763b414f6d41a4d9747ce0b2aa1d",
+      "archive": "selected fields with local path aliases"
+    },
+    "label-points/behavior-inquiries.json": {
+      "sha256": "6c8f14ebbbd47e684d4335289f1f17ccb55658150fa0f12a72aadffea8008906",
+      "native_sha256": "636a69a1123e9e07011afb98c2b6ab77dca6aab58eb5a9fd3bec4e50c625b096",
+      "archive": "selected fields with local path aliases"
+    },
+    "label-points/behavior-objections.json": {
+      "sha256": "2585880feeb7756c0f700fd44ff81edfbb7eecae21a0e715e347f95128544307",
+      "native_sha256": "6926bd6100b927bad36bed741c820654f80a87dec6dfd03c506037d616f1ba11",
+      "archive": "selected fields with local path aliases"
+    },
+    "label-points/behavior-calls.json": {
+      "sha256": "50b3116ff43e1030a1b5665286bdc05ba1eedfaec44c9fc9333be6c3efeef5f1",
+      "native_sha256": "94f84d30c8aea8123bc009dfda62885c96f9dae6656d14c99870bedbd4fa7d50",
+      "archive": "selected fields with local path aliases"
+    },
+    "project-scripted-21-to-20/input/brief.txt": {
+      "sha256": "3b126867498710f2e91b150f8dd4e52b82253f1144ada3bb6fb42e1ad5499300",
+      "native_sha256": "3b126867498710f2e91b150f8dd4e52b82253f1144ada3bb6fb42e1ad5499300",
+      "archive": "exact file"
+    },
+    "project-scripted-21-to-20/input/semantic.json": {
+      "sha256": "89ae5f425026a816df7b2b63585201c16afe82cb4b6cf64162ef292ebf2a10d7",
+      "native_sha256": "89ae5f425026a816df7b2b63585201c16afe82cb4b6cf64162ef292ebf2a10d7",
+      "archive": "exact file"
+    },
+    "project-scripted-21-to-20/round_00/project_unit.py": {
+      "sha256": "96deecf487306980886542099c7cbc00b3f3d461d4a482edeb953edd5938b284",
+      "native_sha256": "96deecf487306980886542099c7cbc00b3f3d461d4a482edeb953edd5938b284",
+      "archive": "exact file"
+    },
+    "project-scripted-21-to-20/round_00/semantic-checks.json": {
+      "sha256": "014cf73907dc0def276e0fb215020038d0d0f1f9409980e43c47c01060c41aaf",
+      "native_sha256": "65076eb457e035e3f6755e572bf312bc8806070d4af9f82df7de2268e48bfdf9",
+      "archive": "selected fields with local path aliases"
+    },
+    "project-scripted-21-to-20/round_00/writer-calls.json": {
+      "sha256": "8a198b0bd3b2bda27264fbe7592798af2b44989447fc564bba5887d29a4aa032",
+      "native_sha256": "8c140d11ca13eab84482e446316edf6399bbf9a1ae92860c0d3b9d3e356005d2",
+      "archive": "selected fields with local path aliases"
+    },
+    "project-scripted-21-to-20/round_01/project_unit.py": {
+      "sha256": "38e41df9623e2c26715a60685ca6729ed2f290fa0c8fb85641ca5714fbd357e3",
+      "native_sha256": "38e41df9623e2c26715a60685ca6729ed2f290fa0c8fb85641ca5714fbd357e3",
+      "archive": "exact file"
+    },
+    "project-scripted-21-to-20/round_01/semantic-checks.json": {
+      "sha256": "134589efb7508eed2a4e6ba2506e98da0d87d8a1e98c62298b5fa0efb0caa86b",
+      "native_sha256": "312c52759a3dad8225cbdfe2ea6b7f08e39bb511a47fb528cb5443b442db1498",
+      "archive": "selected fields with local path aliases"
+    },
+    "project-scripted-21-to-20/round_01/writer-calls.json": {
+      "sha256": "8faa540554ce08c56255c25c4de898d4a4477a0afe8139470369ca44fcec2dba",
+      "native_sha256": "779bc7f9992ddcca0171e07b85dbc8a4d78d2e11d249653c4103a2b62e0502db",
+      "archive": "selected fields with local path aliases"
+    },
+    "project-scripted-21-to-20/selected/measure_cmd.py": {
+      "sha256": "b2c07788ec33c34f58c6a823e8d7d23f1c260b001a4f27687565a15e94ca5b32",
+      "native_sha256": "b2c07788ec33c34f58c6a823e8d7d23f1c260b001a4f27687565a15e94ca5b32",
+      "archive": "exact file"
+    },
+    "project-scripted-21-to-20/selected/measure_logic.py": {
+      "sha256": "12e03230e00fa2e563a13bd95be0fc81eb381f6c66a141c2b95a13ff7474ae8b",
+      "native_sha256": "12e03230e00fa2e563a13bd95be0fc81eb381f6c66a141c2b95a13ff7474ae8b",
+      "archive": "exact file"
+    },
+    "project-scripted-21-to-20/selected/width_logic.py": {
+      "sha256": "668d05943384f1bdfa4fd9ed82be354dcc3213da7d345047610dc33b5f950f7e",
+      "native_sha256": "668d05943384f1bdfa4fd9ed82be354dcc3213da7d345047610dc33b5f950f7e",
+      "archive": "exact file"
+    },
+    "project-scripted-21-to-20/assembled-semantic.json": {
+      "sha256": "fe12b5be47b94d09ac1aa526d1ac09a005523d684b3e94cd4529eeddd1560435",
+      "native_sha256": "f4897a5ec0c760e46da9a6a80cc9e9f302146782d31661cc1ad7bdf4204f12c1",
+      "archive": "selected fields with local path aliases"
+    },
+    "receiver-scope-replay/replay.py": {
+      "sha256": "494c1269b96078acf70405ed0b715f0c3838f8f3bd767f3509703e7ad4aa002f",
+      "native_sha256": "494c1269b96078acf70405ed0b715f0c3838f8f3bd767f3509703e7ad4aa002f",
+      "archive": "exact file"
+    }
+  },
+  "wire_preflight_faults": [
+    {
+      "condition": "replay",
+      "record_sha256": "d099351db8d007501153d3da6209bc9f00608702b2ec1c212bebeee66333bedd",
+      "instrument_failure": [
+        {
+          "code": "interface:sandbox_unavailable",
+          "detail": null
+        }
+      ],
+      "recorded_writer_calls": 0
+    },
+    {
+      "condition": "live",
+      "record_sha256": "5f8985a2a32bd8e5b0c5b86e1debb841cd461cdcf590a7a998160378a7104e1d",
+      "instrument_failure": [
+        {
+          "code": "build:interface_check:error",
+          "detail": {
+            "error": "AttributeError",
+            "detail": "module 'uroboros.harness.receiver_ast' has no attribute 'SCOPE_PROJECTION'"
+          }
+        }
+      ],
+      "recorded_writer_calls": 0
+    }
+  ],
+  "normalization": "Exact files preserve bytes. Excerpt native hashes identify original files. Angle-bracket aliases replace machine-specific paths. Canonical schema digests hash sorted compact JSON."
+}

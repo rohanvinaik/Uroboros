@@ -8,14 +8,82 @@ and the applicable obligations govern selection.
 """
 
 import ast
+import json
 import re
 
-from . import interface_repair, interface_shape, interface_transition, receiver_repair_move, semantic_contract
+from . import (
+    interface_repair,
+    interface_shape,
+    interface_transition,
+    receiver_repair_move,
+    semantic_contract,
+)
 
 CHECKED_REPAIR = "receiver_checked_repair/1"
 RUN_RELATIVE = "receiver_run_relative_traceback/1"
+CHECKED_REALIZATION = "receiver_checked_realization/1"
+COMPLETE_REQUEST = "receiver_complete_request/1"
+REPAIR_FEEDBACK = "receiver_repair_feedback/1"
+REALIZATION_HEADING = "Checked exclusions for the assembled Python module"
 _FRAME = re.compile(r'^  File "([^"]+)", line [0-9]+, in ')
 _CHANNELS = {"return", "raises", "projected"}
+
+
+def reasoning_instruction(warrant):
+    """Label issued findings by the exact source named by their checked claim."""
+    claims = {claim["id"]: claim for claim in warrant["propagation"]["claims"]}
+    findings = []
+    for identity, finding in zip(warrant["finding_claims"], warrant["findings"], strict=True):
+        if identity in warrant["selected"]["claims"]:
+            subject = claims[identity]["subject"]
+            role = "retained" if subject["source"] == warrant["source_sha256"] else "rejected"
+            findings.append({"source_role": role, "subject": subject, "observation": finding})
+    return (
+        "Resolve the checked findings on the editable retained Python. Preserve all protected outcomes. "
+        "The contract determines the public behavior.\n"
+        + json.dumps({"protected": warrant["protected"], "findings": findings}, ensure_ascii=False)
+    )
+
+
+def exclusion_instruction(plan):
+    """Show the whole edit forbidden by the compiler, with the two sources' own checks."""
+    excluded = [item for item in plan["exclusions"] if "checked_realization" in item]
+    if not excluded:
+        return ""
+    scope = plan["schema"].get("methods", plan["scope"])
+    direction = (
+        "Editable expression: " + plan["scope"][0] + ". The rest of the retained source is read-only."
+        if plan["site"] is not None else
+        "Editable method scope: " + ", ".join(scope) + ". Unopened source context is read-only."
+    )
+    text = [
+        REALIZATION_HEADING,
+        direction,
+        (
+            "The compiler forbids recreating each complete assembled edit below. A different whole-module AST "
+            "may contain individual fragments when the contract and edit scope allow them."
+        ),
+    ]
+    for item in excluded:
+        realization = item["checked_realization"]
+        text.extend([
+            f"Editable retained source {item['source_sha256']}",
+            f"Checked rejected source {item['rejected_source_sha256']}",
+            f"Forbidden assembled AST {item['ast_sha256']}",
+            "Checked comparison on the same public basis " + item["context"]["behavior_basis"],
+            "Transition " + realization["transition"],
+            "Changed checks " + json.dumps(realization["changed_checks"], ensure_ascii=False),
+            "Complete rejected edit (canonical Python diff):\n" + realization["python_diff"],
+        ])
+    return "\n".join(text)
+
+
+def with_exclusions(messages, plan):
+    """Append the same checked projection after each reply-form-specific message."""
+    if plan is None or not (text := exclusion_instruction(plan)):
+        return messages
+    messages[-1]["content"] += "\n\n" + text
+    return messages
 
 
 def relative_traceback(feedback, run_root):
@@ -42,6 +110,14 @@ def _outcome(observation):
 
 
 def _requirement(expectation):
+    if "all_of" in expectation:
+        return " and ".join(f"({_requirement(member)})" for member in expectation["all_of"])
+    if "any_of" in expectation:
+        options = " or ".join(_requirement(member) for member in expectation["any_of"])
+        if "domain" in expectation:
+            domain = " or ".join(_requirement(member) for member in expectation["domain"])
+            return f"{options} within the decided outcomes ({domain})"
+        return options
     kind, value = next(iter(expectation.items()))
     return {"raises": f"raise {value}", "projected": f"project {value!r}", "return": f"return {value!r}"}[kind]
 
@@ -67,7 +143,7 @@ def _row(receipt, name, histories):
     history = name.rsplit(":", 1)[0]
     rows = interface_transition._index(receipt)
     expected = steps[-1].get("expect", {})
-    if len(expected) != 1 or not expected.keys() <= _CHANNELS:
+    if not expected.keys() & {"any_of", "all_of"} and (len(expected) != 1 or not expected.keys() <= _CHANNELS):
         return None
     for index in range(len(steps)):
         checked = rows[f"{history}:{index}"]

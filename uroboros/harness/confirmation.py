@@ -103,11 +103,13 @@ def project_request(spec: dict, qualname: str, restatement: str, project: dict, 
     functions = {function["name"]: function for function in spec["functions"]}
     name = qualname.rsplit(".", 1)[-1]
     authority = hashlib.sha256(candidate_key({"spec": spec, "project": project}).encode()).hexdigest()
+    public_scope = ({"public_authority": project["public_authority"]}
+                    if name == project["cli"]["function"] and "public_authority" in project else {})
     return {"instructions": PROJECT_INSTRUCTIONS, "sheet": {
         "supplied_intent": functions[name], "function": qualname, "restatement": restatement,
         "callable_role": {"kind": "public_callable" if name == project["cli"]["function"] else "helper"},
         "declared_dependencies": [functions[dependency] for dependency in project["graph"].get(qualname, [])],
-        "authority_sha256": authority,
+        "authority_sha256": authority, **public_scope,
         "glossary": REVIEW_GLOSSARY if view else GLOSSARY,
         **({"review_mode": premises_review.MODE} if view else {}),
     }}

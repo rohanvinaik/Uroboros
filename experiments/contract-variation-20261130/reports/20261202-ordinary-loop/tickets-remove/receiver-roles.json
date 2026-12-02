@@ -1,0 +1,425 @@
+{
+  "proposal": {
+    "decision": "program",
+    "state": {
+      "kind": "scalar",
+      "sort": "int",
+      "lines": [
+        1
+      ],
+      "initial": 0
+    },
+    "operations": {
+      "issue": [
+        {
+          "when": {
+            "op": "always"
+          },
+          "effect": {
+            "op": "assign",
+            "value": {
+              "op": "arg",
+              "arg": "value"
+            }
+          },
+          "outcome": {
+            "op": "return",
+            "value": {
+              "op": "literal",
+              "value": null
+            }
+          },
+          "lines": [
+            2
+          ]
+        }
+      ],
+      "collect": [
+        {
+          "when": {
+            "op": "always"
+          },
+          "effect": {
+            "op": "assign",
+            "value": {
+              "op": "literal",
+              "value": 0
+            }
+          },
+          "outcome": {
+            "op": "return",
+            "value": {
+              "op": "literal",
+              "value": null
+            }
+          },
+          "lines": [
+            3
+          ]
+        }
+      ],
+      "pending": [
+        {
+          "when": {
+            "op": "always"
+          },
+          "effect": {
+            "op": "identity"
+          },
+          "outcome": {
+            "op": "return",
+            "value": {
+              "op": "literal",
+              "value": false
+            }
+          },
+          "lines": [
+            4
+          ]
+        }
+      ]
+    },
+    "non_normative": [],
+    "open": []
+  },
+  "intake": {
+    "format": "receiver_intake/1",
+    "draft": []
+  },
+  "authority": {
+    "author": {
+      "kind": "model",
+      "model": "qwen3.5:4b",
+      "call": "receiver_roles_propose:dead9ff30c444234aabc8942a1ad6ebf"
+    },
+    "confirmer": {
+      "kind": "model",
+      "model": "qwen3.5:4b",
+      "call": "receiver_roles_review:75b4b984585f46aaaab987c821963951"
+    },
+    "independence": "known",
+    "sheet_sha256": "844ecba348c799b71e7a54150bd3f22de8f0133b498de587c9fbb6f418a6792a",
+    "decision": "dissent",
+    "reason": "The reading for collect incorrectly assumes a scalar state initialized to 0 and returns that value when the label is missing, whereas the requirement specifies returning None for missing labels.",
+    "finding": {
+      "lines": [
+        1
+      ],
+      "trace": {
+        "steps": [
+          {
+            "method": "collect",
+            "args_json": "{\"label\": \"missing\"}",
+            "kwargs_json": "{}",
+            "expectation": {
+              "return_json": "null"
+            },
+            "source_lines": [
+              1
+            ]
+          }
+        ]
+      }
+    }
+  },
+  "source_revision": {
+    "prior": {
+      "basis_intake": {
+        "format": "receiver_basis/3",
+        "basis": "54fa01eb3509005f60cb196c1185a9d116d6ef17524588c62b3624b03f6204fb",
+        "candidates": {},
+        "work": 0,
+        "capped": false,
+        "unexamined": [
+          "issue",
+          "collect",
+          "pending"
+        ],
+        "standing": "outside_basis"
+      },
+      "typed_program_form": true,
+      "proposal": {
+        "decision": "program",
+        "state": {
+          "kind": "scalar",
+          "sort": "int",
+          "lines": [
+            1
+          ],
+          "initial": 0
+        },
+        "operations": {
+          "issue": [
+            {
+              "when": {
+                "op": "always"
+              },
+              "effect": {
+                "op": "assign",
+                "value": {
+                  "op": "arg",
+                  "arg": "value"
+                }
+              },
+              "outcome": {
+                "op": "return",
+                "value": {
+                  "op": "literal",
+                  "value": null
+                }
+              },
+              "lines": [
+                2
+              ]
+            }
+          ],
+          "collect": [
+            {
+              "when": {
+                "op": "always"
+              },
+              "effect": {
+                "op": "assign",
+                "value": {
+                  "op": "literal",
+                  "value": 0
+                }
+              },
+              "outcome": {
+                "op": "return",
+                "value": {
+                  "op": "literal",
+                  "value": null
+                }
+              },
+              "lines": [
+                3
+              ]
+            }
+          ],
+          "pending": [
+            {
+              "when": {
+                "op": "always"
+              },
+              "effect": {
+                "op": "identity"
+              },
+              "outcome": {
+                "op": "return",
+                "value": {
+                  "op": "literal",
+                  "value": false
+                }
+              },
+              "lines": [
+                4
+              ]
+            }
+          ]
+        },
+        "non_normative": [],
+        "open": []
+      },
+      "intake": {
+        "format": "receiver_intake/1",
+        "draft": []
+      },
+      "example_check": [],
+      "authority": {
+        "author": {
+          "kind": "model",
+          "model": "qwen3.5:4b",
+          "call": "receiver_roles_propose:dead9ff30c444234aabc8942a1ad6ebf"
+        },
+        "confirmer": {
+          "kind": "model",
+          "model": "qwen3.5:4b",
+          "call": "receiver_roles_review:75b4b984585f46aaaab987c821963951"
+        },
+        "independence": "known",
+        "sheet_sha256": "844ecba348c799b71e7a54150bd3f22de8f0133b498de587c9fbb6f418a6792a",
+        "decision": "dissent",
+        "reason": "The reading for collect incorrectly assumes a scalar state initialized to 0 and returns that value when the label is missing, whereas the requirement specifies returning None for missing labels.",
+        "finding": {
+          "lines": [
+            1
+          ],
+          "trace": {
+            "steps": [
+              {
+                "method": "collect",
+                "args_json": "{\"label\": \"missing\"}",
+                "kwargs_json": "{}",
+                "expectation": {
+                  "return_json": "null"
+                },
+                "source_lines": [
+                  1
+                ]
+              }
+            ]
+          }
+        }
+      },
+      "code": "receiver_roles:review_open"
+    },
+    "finding": {
+      "standing": "independent_source_dissent",
+      "source": [
+        {
+          "line": 1,
+          "text": "ClaimTickets tracks claim ticket values by label. Each instance starts empty."
+        }
+      ],
+      "reason": "The reading for collect incorrectly assumes a scalar state initialized to 0 and returns that value when the label is missing, whereas the requirement specifies returning None for missing labels.",
+      "reviewer": {
+        "kind": "model",
+        "model": "qwen3.5:4b",
+        "call": "receiver_roles_review:75b4b984585f46aaaab987c821963951"
+      },
+      "rejected_proposal": "9e41bb64c239794ac93e3e4a25d5dea6961188067f74ab3ace135b16011f35af",
+      "trial": {
+        "standing": "proposed_only",
+        "proposal": {
+          "steps": [
+            {
+              "method": "collect",
+              "args_json": "{\"label\": \"missing\"}",
+              "kwargs_json": "{}",
+              "expectation": {
+                "return_json": "null"
+              },
+              "source_lines": [
+                1
+              ]
+            }
+          ]
+        },
+        "unavailable": "state_contract:arguments"
+      }
+    },
+    "before_calls": 2
+  },
+  "code": "receiver_roles:review_open",
+  "detail": {
+    "finding": {
+      "standing": "independent_source_dissent",
+      "source": [
+        {
+          "line": 1,
+          "text": "ClaimTickets tracks claim ticket values by label. Each instance starts empty."
+        }
+      ],
+      "reason": "The reading for collect incorrectly assumes a scalar state initialized to 0 and returns that value when the label is missing, whereas the requirement specifies returning None for missing labels.",
+      "reviewer": {
+        "kind": "model",
+        "model": "qwen3.5:4b",
+        "call": "receiver_roles_review:75b4b984585f46aaaab987c821963951"
+      },
+      "rejected_proposal": "9e41bb64c239794ac93e3e4a25d5dea6961188067f74ab3ace135b16011f35af",
+      "trial": {
+        "standing": "proposed_only",
+        "proposal": {
+          "steps": [
+            {
+              "method": "collect",
+              "args_json": "{\"label\": \"missing\"}",
+              "kwargs_json": "{}",
+              "expectation": {
+                "return_json": "null"
+              },
+              "source_lines": [
+                1
+              ]
+            }
+          ]
+        },
+        "unavailable": "state_contract:arguments"
+      }
+    },
+    "revision": {
+      "decision": "program",
+      "state": {
+        "kind": "scalar",
+        "sort": "int",
+        "lines": [
+          1
+        ],
+        "initial": 0
+      },
+      "operations": {
+        "issue": [
+          {
+            "when": {
+              "op": "always"
+            },
+            "effect": {
+              "op": "assign",
+              "value": {
+                "op": "arg",
+                "arg": "value"
+              }
+            },
+            "outcome": {
+              "op": "return",
+              "value": {
+                "op": "literal",
+                "value": null
+              }
+            },
+            "lines": [
+              2
+            ]
+          }
+        ],
+        "collect": [
+          {
+            "when": {
+              "op": "always"
+            },
+            "effect": {
+              "op": "assign",
+              "value": {
+                "op": "literal",
+                "value": 0
+              }
+            },
+            "outcome": {
+              "op": "return",
+              "value": {
+                "op": "literal",
+                "value": null
+              }
+            },
+            "lines": [
+              3
+            ]
+          }
+        ],
+        "pending": [
+          {
+            "when": {
+              "op": "always"
+            },
+            "effect": {
+              "op": "identity"
+            },
+            "outcome": {
+              "op": "return",
+              "value": {
+                "op": "literal",
+                "value": false
+              }
+            },
+            "lines": [
+              4
+            ]
+          }
+        ]
+      },
+      "non_normative": [],
+      "open": []
+    }
+  }
+}

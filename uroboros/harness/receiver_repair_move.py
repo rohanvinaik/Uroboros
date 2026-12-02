@@ -307,8 +307,8 @@ def _call_steps(receipt, histories):
                 return None
             if "expect" not in step:
                 status = "unjudged" if "return" in observed else None
-            elif _result(step["expect"]):
-                status = "passed" if _typed_json(observed) == _typed_json(step["expect"]) else "contradicted"
+            elif _result(step["expect"]) or step["expect"].keys() & {"any_of", "all_of"}:
+                status = state_contract.outcome_verdict(observed, step["expect"])
             else:
                 return None
             if status is None or row["status"] != status:
@@ -548,7 +548,7 @@ def prepare_checked(source, shape, measured, tried_scopes, *, histories, basis, 
         final = prefix[-1]
         observed = row.get("observed")
         if (final["method"] not in active or "expect" not in final or not _result(observed)
-                or _wire(observed) == _wire(final["expect"])):
+                or state_contract.outcome_verdict(observed, final["expect"]) != "contradicted"):
             continue
         if any(
             (p := rows.get(f"history:{h}:{i}")) is None or not _result(p.get("observed"))

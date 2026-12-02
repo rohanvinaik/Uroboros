@@ -69,6 +69,7 @@ from uroboros.semantics.predicates import (
     Apply,
     Arithmetic,
     Comparison,
+    Conditional,
     Conjunction,
     Disjunction,
     Index,
@@ -132,6 +133,8 @@ def python(term: object, top: bool = False) -> str:
         return repr(term.value)
     if isinstance(term, Var):
         return term.name
+    if isinstance(term, Conditional):
+        return f"({python(term.consequent)} if {_part(term.condition, False)} else {python(term.alternative)})"
     if isinstance(term, Arithmetic) and term.op.startswith("round_"):
         return _rounding(term)
     if isinstance(term, Arithmetic) and term.op == "sum":
@@ -182,6 +185,8 @@ def _part(part: object, negated: bool) -> str:
     """One condition of a rule as Python, or its negation: a comparison, a range (``0 <= len(text) <= 12``), "f
     refuses x" (``refuses(f, x)``), a character in a string (``'=' in line``), or ANY over the lines (``any(... for
     _line in text.split('\\n'))``)."""
+    if isinstance(part, Literal) and part.type == "bool":
+        return repr(not part.value if negated else part.value)
     if isinstance(part, Negation):
         return _part(part.part, not negated)
     if isinstance(part, Conjunction | Disjunction):
@@ -314,7 +319,7 @@ def _condition(condition: object) -> str:
     return parts[0] if len(parts) == 1 else "(" + " and ".join(parts) + ")"
 
 
-def _premises(committed: list, inputs: dict, prose: str) -> dict:
+def _premises(committed: list, inputs: dict, cite, attributions: dict) -> dict:
     """The rule and obligation claims as proposed premises in the contract's form, in prose order with unique ids:
     rules, and as relations the rules over two inputs, the rules whose outcome is a term and the obligations.
     ``results`` closes the outcomes only when every one is a literal.
@@ -339,7 +344,7 @@ def _premises(committed: list, inputs: dict, prose: str) -> dict:
     out, relations, placed = [], [], set()
     for rid, claim in zip(ids, committed, strict=True):
         consequent = _consequent(claim)
-        clause = prose[claim.span[0] : claim.span[1]]
+        clause, spans = cite(claim.span)
         if claim.commitment == "obligation":
             relations.append({"id": rid, "when": [], "holds": _said(consequent), "clause": clause})
         elif isinstance(consequent, Refusal) and consequent.exception.value in grouped:
@@ -348,13 +353,19 @@ def _premises(committed: list, inputs: dict, prose: str) -> dict:
                 placed.add(exception)
                 group = grouped[exception]
                 conditions = " or ".join(_condition(c.predicate.condition) for _, c in group)
-                clauses = "; ".join(prose[c.span[0] : c.span[1]] for _, c in group)
+                citations = [cite(c.span) for _, c in group]
+                clauses = "; ".join(text for text, _ in citations)
+                spans = [row for _, points in citations for row in points]
                 relations.append({"id": rid, "when": [], "holds": f"(raised == {exception!r}) == ({conditions})", "clause": clauses})
+            else:
+                continue
         elif not _ruled(claim):
             relations.append({"id": rid, "when": [], "holds": _relation(claim.predicate.condition, consequent), "clause": clause})
         else:
             when = [[c.lhs.name, _OP[c.signs], c.rhs.value] for c in claim.predicate.condition.parts]
             out.append({"id": rid, "when": when, "then": outcome(consequent), "clause": clause})
+        if spans:
+            attributions[rid] = list({row["id"]: row for row in spans}.values())
     premises = {"status": "proposed", "inputs": copy.deepcopy(inputs), "rules": out}
     consequents = [_consequent(claim) for claim in committed]
     if consequents and all(_literal(c) for c in consequents):
@@ -364,7 +375,8 @@ def _premises(committed: list, inputs: dict, prose: str) -> dict:
 
 def domain(claims: list) -> str | None:
     """The domain the ``domain`` claims state: their comparisons conjoined, in order, each once; None for none (pure)."""
-    parts = [f"{c.lhs.name} {_OP[c.signs]} {_side(c.rhs)}" for claim in claims if claim.commitment == "domain" for c in claim.predicate.parts]
+    parts = [_part(c, False) for claim in claims if claim.commitment == "domain"
+             for c in (claim.predicate.parts if isinstance(claim.predicate, Conjunction) else (claim.predicate,))]
     return " and ".join(dict.fromkeys(parts)) or None
 
 
@@ -372,9 +384,29 @@ def _why(claim: object) -> str:
     return claim.provenance.get("why") or ("heading" if claim.predicate is None else "type_restatement")
 
 
+def _citation(prose, links):
+    """Bind reader coordinates to the original spans of each normalized clause."""
+    ranges, start = [], 0
+    for link in links:
+        end = start + len(link["read_as"])
+        ranges.append((start, end, link))
+        start = end + 1
+
+    def cite(span):
+        start, end = span
+        sources = [link for low, high, link in ranges if low < end and start < high]
+        if sources:
+            return "; ".join(link["source"] for link in sources), [row for link in sources for row in link["spans"]]
+        return prose[start:end], []
+
+    return cite
+
+
 def emit(claims: list, frame: dict) -> dict:
     """A function's contract parts from its claims."""
     prose, inputs = frame["prose"], frame["inputs"]
+    cite = _citation(prose, frame.get("source_links", ()))
+    attributions: dict = {}
     rules = [c for c in claims if c.commitment in ("rule", "obligation")]
     refused = [(c.predicate.span, c.predicate.why) for c in claims if c.commitment == "unresolved"]
     refused += [(c.span, "division_inexact") for c in rules if isinstance(_consequent(c), Outcome) and not _literal(_consequent(c)) and _divides(_consequent(c).value)]
@@ -382,13 +414,16 @@ def emit(claims: list, frame: dict) -> dict:
         refused.append(((0, len(prose)), "no_rule"))
     non_bearing = sorted((c.span, _why(c)) for c in claims if c.commitment == "non_bearing")
     refused = [{"span": prose[s:e], "why": why} for (s, e), why in sorted(dict.fromkeys(refused))]
-    premises = None if refused else _premises(rules, inputs, prose)
-    unexpressed = [{"clause": prose[c.span[0] : c.span[1]], "held_by": c.provenance["held_by"]} for c in claims if c.commitment == "abstained" and "held_by" in c.provenance]
+    premises = None if refused else _premises(rules, inputs, cite, attributions)
+    unexpressed = [{"clause": cite(c.span)[0], "held_by": c.provenance["held_by"]} for c in claims if c.commitment == "abstained" and "held_by" in c.provenance]
     if premises is not None and unexpressed:
         premises["unexpressed"] = unexpressed
     then = [outcome(_consequent(c)) for c in rules if _literal(_consequent(c))]  # a literal's, never an exact result's
     return {
         "premises": premises,
+        **({"source_links": {"clauses": attributions, "domain": list({
+            row["id"]: row for claim in claims if claim.commitment == "domain" for row in cite(claim.span)[1]
+        }.values())}} if frame.get("source_links") else {}),
         "domain": None if refused else domain(claims),
         "frame": {
             "inputs": copy.deepcopy(inputs),

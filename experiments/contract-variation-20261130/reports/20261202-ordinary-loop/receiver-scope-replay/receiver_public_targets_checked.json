@@ -1,0 +1,239 @@
+{
+ "authority": "895fd33756f8bbd792ee6b13ef8046f733c414753a3af2c67e0d19128cf4bc57",
+ "source_sha256": "febaeef866b9c1f6c694f40f7f593bc5cc7457ffe258ea0664fc862161831f3f",
+ "behavior_basis": "116224884cc1017fdad14a6896e89c6039b0eae041544ee772e6740b6a9740a8",
+ "observer_sha256": {
+  "interface_observer.py": "f7b1c8bbc492117309c2c194dc5c5f13a790029f2a1996432953966b8e8c94c3",
+  "receiver_changes.py": "5be5bd3fad25b7249ccdbe9981cd95e8a11e8184c3d5c0b1c0710c33595cc49d"
+ },
+ "checks": {
+  "history:0:0": {
+   "link": {
+    "probe": "slot_0",
+    "history": 0,
+    "point": 0,
+    "cone": [
+     "read"
+    ],
+    "relation": "result",
+    "expected": {
+     "return": true
+    },
+    "support": [
+     {
+      "kind": "relational_target",
+      "expected": {
+       "return": true
+      },
+      "probe": "slot_0",
+      "bindings": {
+       "slot": 0
+      },
+      "execution": {
+       "history": {
+        "steps": [
+         {
+          "method": "read",
+          "args": [
+           0
+          ]
+         }
+        ]
+       },
+       "point": 0
+      },
+      "authority": {
+       "kind": "authored",
+       "source": "Supplied operation contract."
+      },
+      "target": [
+       {
+        "return": true
+       }
+      ],
+      "closure": [
+       "read"
+      ],
+      "bound_arguments": {
+       "slot": 0
+      },
+      "membership": [
+       {
+        "value": {
+         "return": true
+        },
+        "code": "semantic_eval:entailed",
+        "support": [
+         "semantic_questions:probe:0",
+         "read",
+         "choice"
+        ]
+       },
+       {
+        "value": {
+         "return": 1
+        },
+        "code": "semantic_eval:refuted",
+        "support": [
+         "semantic_questions:probe:0",
+         "read",
+         "choice"
+        ]
+       },
+       {
+        "value": {
+         "raises": "LookupError"
+        },
+        "code": "semantic_eval:refuted",
+        "support": [
+         "semantic_questions:probe:0",
+         "read",
+         "choice"
+        ]
+       },
+       {
+        "value": {
+         "return": null
+        },
+        "code": "semantic_eval:refuted",
+        "support": [
+         "semantic_questions:probe:0",
+         "read",
+         "choice"
+        ]
+       }
+      ]
+     }
+    ]
+   },
+   "standing": "checked"
+  },
+  "history:1:0": {
+   "link": {
+    "probe": "slot_1",
+    "history": 1,
+    "point": 0,
+    "cone": [
+     "read"
+    ],
+    "relation": "result",
+    "expected": {
+     "any_of": [
+      {
+       "return": true
+      },
+      {
+       "return": 1
+      },
+      {
+       "raises": "LookupError"
+      }
+     ]
+    },
+    "support": [
+     {
+      "kind": "relational_target",
+      "expected": {
+       "any_of": [
+        {
+         "return": true
+        },
+        {
+         "return": 1
+        },
+        {
+         "raises": "LookupError"
+        }
+       ]
+      },
+      "probe": "slot_1",
+      "bindings": {
+       "slot": 1
+      },
+      "execution": {
+       "history": {
+        "steps": [
+         {
+          "method": "read",
+          "args": [
+           1
+          ]
+         }
+        ]
+       },
+       "point": 0
+      },
+      "authority": {
+       "kind": "authored",
+       "source": "Supplied operation contract."
+      },
+      "target": [
+       {
+        "return": true
+       },
+       {
+        "return": 1
+       },
+       {
+        "raises": "LookupError"
+       }
+      ],
+      "closure": [
+       "choice"
+      ],
+      "bound_arguments": {
+       "slot": 1
+      },
+      "membership": [
+       {
+        "value": {
+         "return": true
+        },
+        "code": "semantic_eval:open",
+        "support": [
+         "semantic_questions:probe:0",
+         "read",
+         "choice"
+        ]
+       },
+       {
+        "value": {
+         "return": 1
+        },
+        "code": "semantic_eval:open",
+        "support": [
+         "semantic_questions:probe:0",
+         "read",
+         "choice"
+        ]
+       },
+       {
+        "value": {
+         "raises": "LookupError"
+        },
+        "code": "semantic_eval:open",
+        "support": [
+         "semantic_questions:probe:0",
+         "read",
+         "choice"
+        ]
+       },
+       {
+        "value": {
+         "return": null
+        },
+        "code": "semantic_eval:refuted",
+        "support": [
+         "semantic_questions:probe:0",
+         "read",
+         "choice"
+        ]
+       }
+      ]
+     }
+    ]
+   },
+   "standing": "checked"
+  }
+ }
+}

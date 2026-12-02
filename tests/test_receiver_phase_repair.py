@@ -10,8 +10,7 @@ from pathlib import Path
 import pytest
 
 from scripts import record_run
-from uroboros.harness import build, detective, receiver_phase_repair
-
+from uroboros.harness import build, detective, interface_calls, receiver_phase_repair
 
 SOURCE = """\
 class Rail:
@@ -120,6 +119,30 @@ def test_rejected_writer_return_enables_a_measured_phase_trial(tmp_path, phase):
     }))
     bundle = tmp_path / "bundle"
     assert record_run.pack(raw, case, bundle) == record_run.verify(bundle)
+    grounds = attempt["semantic_request"]["enrolled_checks"]
+    assert grounds[0]["grounds"][0]["kind"] == "authored_prefix_expectation"
+    assert "relational_target" in {item["kind"] for item in grounds[-1]["grounds"]}
+    request_path = out / "attempt_01" / "request.json"
+    decision_path = request_path.with_name("decision.json")
+    original = _read(request_path)
+    supplied = copy.deepcopy(original)
+    changed = copy.deepcopy(result)
+    changed_attempt = changed["attempts"][0]
+    changed_checks = changed_attempt["semantic_request"]["enrolled_checks"]
+    changed_checks[0]["grounds"] = []
+    message = supplied["messages"][-1]
+    message["content"] = message["content"].replace(
+        json.dumps(grounds, ensure_ascii=False), json.dumps(changed_checks, ensure_ascii=False),
+    )
+    assert supplied != original
+    changed_attempt["wire_construction"]["rendering"]["request_sha256"] = interface_calls.request_sha256(supplied)
+    request_path.write_text(json.dumps(supplied))
+    decision_path.write_text(json.dumps(changed_attempt))
+    (out / "build.json").write_text(json.dumps(changed))
+    with pytest.raises(ValueError, match="Unbound receiver request rendering"):
+        record_run.pack(raw, case, tmp_path / "tampered-grounds")
+    request_path.write_text(json.dumps(original))
+    decision_path.write_text(json.dumps(attempt))
     native = out / "phase_trial_01" / "decision.json"
     edited = copy.deepcopy(trial)
     edited["warrant"]["field"] = "latched"

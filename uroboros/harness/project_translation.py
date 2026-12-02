@@ -54,6 +54,7 @@ from . import (
     project_behavior_repair,
     project_organization,
     project_partition,
+    project_public,
     project_review,
     repair,
     semantic_continuation,
@@ -235,12 +236,13 @@ def _rendered_frame(functions, traces):
     return {"rendered_functions": functions, "expression_helper_calls": calls}
 
 
-def _review_prompt(brief, reading, choice, public_interface, partition, rendered, organization=None):
+def _review_prompt(brief, reading, choice, public_interface, partition, rendered, organization=None, public_authority=None):
     return {
         "task": "Independently compare this proposal and its rendered public interface with the entire original brief. Check behavior, exceptions, input alphabet, boundaries, public interfaces and effects. Confirm only if the assembled design covers the brief. On dissent, give one concrete Python call, command argv, or public import. State what the brief requires there, what the proposal permits, and the missing case if relevant.",
         "original": brief, "interface_reading": reading, "source_reading": source_scope(brief, reading),
         "proposal": choice, "public_interface": public_interface,
         **({"partition_revision": partition} if partition is not None else {}), **rendered,
+        **({"public_authority": public_authority} if public_authority is not None else {}),
         **({"organization": organization,
             "organization_note": "Module count, owners, and dependency edges are binding. Only the guidance field is advisory."}
            if organization is not None else {}),
@@ -270,7 +272,7 @@ def _reviewed_composition(translation, choice, proposal, inherited):
         return None
     partition = translation.get("partition_revision") if any(c["operation"] == "project_partition_selection" for c in contributors) else None
     prompt = _review_prompt(brief, reading, choice, _public_interface(choice["public"], cli), partition,
-                            _rendered_frame(functions, traces), translation.get("organization"))
+                            _rendered_frame(functions, traces), translation.get("organization"), translation.get("review_public_authority"))
     source = prompt["source_reading"]
     if "source_reading" in translation:
         if repair.candidate_key(translation["source_reading"]) != repair.candidate_key(source):
@@ -424,6 +426,8 @@ def _joint_revision(directory, result, model_key, brief, transition, chat, guide
         _object({"outcome": {"enum": ["replace"]},
                  "replacements": _object({name: {"anyOf": [keep, forms[name]["anyOf"][0]]} for name in targets})}),
         forms[targets[0]]["anyOf"][1]]}
+    if "public_authority" in result:
+        request["public_authority"] = project_public.scoped(result["public_authority"], request.get("target", request.get("targets")))
     call = build._ask(directory, result, model_key, "project_checked_design_revision", request, form, chat)
     if call is None:
         return _checked_stop(result, result["residuals"][-1]["code"], residuals=result["residuals"])
@@ -466,6 +470,8 @@ def _checked_revision(directory, result, model_key, brief, transition, chat, gui
         "behavior": guide,
     }
     form = project_behavior_repair._form(declared[target], declared, unconfirmed=False)
+    if "public_authority" in result:
+        request["public_authority"] = project_public.scoped(result["public_authority"], request.get("target", request.get("targets")))
     call = build._ask(directory, result, model_key, "project_checked_design_revision", request, form, chat)
     if call is None:
         return _checked_stop(result, result["residuals"][-1]["code"], residuals=result["residuals"])
@@ -483,7 +489,7 @@ def _checked_revision(directory, result, model_key, brief, transition, chat, gui
 
 def translate(brief: str, directory: Path, model_key: str, previous: list, chat=None, *, taste=False,
               learning_feedback=None, design_inquiry_budget=0, reconsider_objection=False,
-              checked_transition=None, organization=None) -> dict:
+              checked_transition=None, organization=None, semantic_frame=None) -> dict:
     reading = read_interface(brief)
     source = source_scope(brief, reading)
     result = {"stage": "proposal", "original": {"prose": brief}, "interface_reading": reading, "calls": [], "artifacts": {},
@@ -504,6 +510,9 @@ def translate(brief: str, directory: Path, model_key: str, previous: list, chat=
     except ValueError as error:
         result.update(stage="interface", code=str(error), residuals=[{"code": str(error), "detail": reading}])
         return result
+    if semantic_frame is not None:
+        prepared = project_public.declared(semantic_frame, reading)
+        result["public_authority"] = project_public.projection(semantic_frame, prepared)
     revision_basis = _revision_basis(brief, previous, form)
     partition = project_partition.constraint(previous, brief=brief, form=form, declarations=_declarations)
     if partition:
@@ -526,6 +535,11 @@ def translate(brief: str, directory: Path, model_key: str, previous: list, chat=
                                if key not in {"behavior_basis", "partition_basis", "partition_memory", "partition_resolution"}}
                               for attempt in previous],
     }
+    if semantic_frame is not None:
+        request["public_authority"] = result["public_authority"]
+    revision = project_public.revision(previous)
+    if revision is not None:
+        request["checked_public_revision"] = revision
     if partition:
         request["required_layout_revision"] = _layout_revision(partition)
     if organization is not None:
@@ -563,6 +577,7 @@ def translate(brief: str, directory: Path, model_key: str, previous: list, chat=
             )
             request["behavior_redesign"] = {
                 "design": revision_basis["identity"], "function": revision["function"],
+                "standing": "model_design_proposal",
                 "requested_by": revision["author"], "reason": revision["reason"],
                 **({"requested_signature": revision["requested_signature"]} if "requested_signature" in revision else {}),
                 "findings": [finding for finding in revision_basis["residuals"]
@@ -653,9 +668,12 @@ def translate(brief: str, directory: Path, model_key: str, previous: list, chat=
     else:
         rendered = {}
     public_interface = _public_interface(choice["public"], cli)
+    if semantic_frame is not None:
+        prepared = project_public.proposed(semantic_frame, choice["public"])
+        result["review_public_authority"] = project_public.projection(semantic_frame, prepared)
     review_prompt = _review_prompt(brief, reading, choice, public_interface,
                                    result["partition_revision"] if partition_author is not None else None, rendered,
-                                   organization)
+                                   organization, result.get("review_public_authority"))
     review = project_review.review(directory, result, model_key, review_prompt, authors[0], chat)
     if review is None:
         result["code"] = result["residuals"][-1]["code"]
@@ -689,6 +707,8 @@ def translate(brief: str, directory: Path, model_key: str, previous: list, chat=
             return result
     project = {"reviewer": review["identity"], "authors": [*identities, *([partition_author] if partition_author else [])],
                "layout": layout, "cli": cli, "graph": contract.callees(draft["contract"]), "public_interface": public_interface}
+    if semantic_frame is not None:
+        project["public_authority"] = result["review_public_authority"]
     result["confirmation_basis"] = {
         "whole_review": review["identity"], "translation": identity,
         "source": source["source_sha256"],

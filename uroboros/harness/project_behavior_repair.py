@@ -58,6 +58,7 @@ from . import (
     project_fragment,
     project_guard_construction,
     project_operand_form,
+    project_public,
     project_signature_repair,
     repair,
 )
@@ -357,6 +358,8 @@ def _checked_prefix(basis, attempts, functions, directory, result):
 
 def _ask_scoped(directory, result, model_key, chat, name, request, form, prior, *, operation=_OPERATION):
     """Check the identity before a selection can execute Python or change a design."""
+    if "public_scopes" in result["behavior_revision"]:
+        request = {**request, "public_authority": result["behavior_revision"]["public_scopes"][name]}
     call = build._ask(directory, result, model_key, operation, request, form, chat, name)
     if call and any(premises.independence(other, call["identity"]) != "known" for other in prior):
         result["residuals"].append({"code": "project:behavior_revision_reused_identity", "detail": call["identity"], "function": name})
@@ -709,6 +712,10 @@ def revise(brief, basis, directory, result, model_key, chat, guide, *, learning_
     fragments = {}
     prefix = []
     result["behavior_revision"] = {"basis": basis["identity"], "standing": basis["standing"], "targets": basis["targets"], "call_budget": MAX_REVISION_CALLS}
+    if "public_authority" in result:
+        authority = result["public_authority"]
+        result["behavior_revision"]["public_scopes"] = {name: project_public.scoped(authority, name, basis)
+                                                         for name in basis["targets"]}
     if type(design_inquiry_budget) is not int or not 0 <= design_inquiry_budget <= MAX_REVISION_CALLS:
         code = "project:design_inquiry_budget_invalid"
         result["residuals"].append({"code": code})

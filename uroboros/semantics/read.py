@@ -42,6 +42,7 @@ class Reading:
     refused: tuple
     non_bearing: tuple
     trace: dict
+    source_links: dict | None = None
 
 
 _IDENT = re.compile(r"[A-Za-z_][A-Za-z0-9_]*")
@@ -83,7 +84,7 @@ def trace_hash(reading: Reading) -> str:
     return hashlib.sha256(json.dumps(reading.trace, sort_keys=True, separators=(",", ":")).encode()).hexdigest()
 
 
-def read(prose: str, frame: dict, lexicon: object = None) -> Reading:
+def read(prose: str, frame: dict, lexicon: object = None, *, source_links=()) -> Reading:
     """The prose read over ``frame`` into contract parts, or refused by span."""
     _check_frame(frame)
     lexicon = lexicon if lexicon is not None else lexicon_module.seed()
@@ -91,16 +92,18 @@ def read(prose: str, frame: dict, lexicon: object = None) -> Reading:
     frame = {"inputs": dict(frame["inputs"]), "functions": list(frame.get("functions", [])), "registers": tuple(sorted(lexicon_module.registers(frame)))}
     typed = formal.read(prose, frame["inputs"], frame["functions"]) if use_typed else None
     if typed is not None:
-        parts = emit.emit(typed, {**frame, "prose": prose})
+        parts = emit.emit(typed, {**frame, "prose": prose, "source_links": source_links})
         trace = {"basis": basis.FINGERPRINT, "lexicon": lexicon.root(), "registers": [*frame["registers"], "typed-result/1"],
                  "typed": [canonical(claim) for claim in typed]}
-        return Reading(parts["premises"], parts["domain"], parts["frame"], tuple(typed), tuple(parts["refused"]), tuple(parts["non_bearing"]), trace)
+        return Reading(parts["premises"], parts["domain"], parts["frame"], tuple(typed), tuple(parts["refused"]), tuple(parts["non_bearing"]), trace,
+                       parts["source_links"] if source_links else None)
     toks = tokens.tokenize(prose, frame)
     trees = parse.parse(toks, lexicon, lexicon_module.registers(frame), bound_names=frozenset((*frame["inputs"], *frame["functions"])))
     found = claims.claims(trees, frame)
-    parts = emit.emit(found, {**frame, "prose": prose})
+    parts = emit.emit(found, {**frame, "prose": prose, "source_links": source_links})
     trace = {"basis": basis.FINGERPRINT, "lexicon": lexicon.root(), "registers": list(frame["registers"]), "tokens": len(toks), "trees": [_tree(t) for t in trees]}
-    return Reading(parts["premises"], parts["domain"], parts["frame"], tuple(found), tuple(parts["refused"]), tuple(parts["non_bearing"]), trace)
+    return Reading(parts["premises"], parts["domain"], parts["frame"], tuple(found), tuple(parts["refused"]), tuple(parts["non_bearing"]), trace,
+                   parts["source_links"] if source_links else None)
 
 
 _PROJECT_NAME = r"[A-Za-z][A-Za-z0-9_]{0,63}"

@@ -37,7 +37,7 @@ For a stress campaign, assign the family, split and condition before running the
 | Prose and a supplied Python class with behavior across calls | `uv run uroboros --model qwen3.5-4b build brief.txt --interface base.py --starter impl.py --path impl.py --out RUN` | `RUN/receiver_contract.json` and `RUN/build.json` |
 | Prose and a supplied class, with a proposed and independently reviewed relational frame | `uv run uroboros --model qwen3.5-4b build brief.txt --interface module.py --path module.py --derive-receiver-semantics --out RUN` | `RUN/receiver_semantic_authoring.json`, then the question and build records |
 | Framed brief after a framing refusal | `uv run uroboros --model qwen3.5-4b build brief.json --out NEW_RUN` | `NEW_RUN/build.json` |
-| Framed module brief with an authored `semantic` frame | `uv run uroboros --model qwen3.5-4b build brief.json --design-budget 0 --out RUN` | `RUN/semantic.json` and `RUN/line/line.json` |
+| Framed module brief with an authored `semantic` frame | `uv run uroboros --model qwen3.5-4b build brief.json --out RUN` | `RUN/semantic.json` and `RUN/project/project.json` (use `RUN/line/line.json` with an explicit zero design budget) |
 | Framed module brief with an operator's proposed seat `form` | `uv run uroboros --model qwen3.5-4b build brief.json --out RUN` | `RUN/confirmations.json` and `RUN/line/line.json` |
 | Confirmed module contract | `uv run uroboros --model qwen3.5-4b line CONFIRMED.json --out RUN --inquiry-budget 2` | `RUN/line.json` |
 | Prose for a two- or three-module command taking one string argument | `uv run uroboros --model qwen3.5-4b project --from-brief brief.txt --out RUN` | `RUN/project.json` and the selected design's report |
@@ -51,6 +51,13 @@ For a single concrete class, use its own filename for `--interface` and `--path`
 Read `receiver_test_intake.json` when a supplied test contributes to the ordinary receiver history. It records the public calls and the original comparisons. Read `receiver_test_intake_checked.json` for the native verdict and the separate public replay on the selected source. Report any remaining source obligation alongside the measured result.
 
 On an ordinary receiver build, read `receiver_contract.json` for given histories and per-method disposition. `receiver_public_relation.json` records scoped source bindings, exact or reviewed authority, and open readings. `receiver_public_relation_checked.json` records which linked histories finished on the selected Python. Follow a reached contradiction into the actual next writer request. In `build.json`, read `compiled_phases` for return-phase trials and `compiled_repairs` for rank repairs. Return the exact Python file at the `selected` path and report any source requirements listed in `receiver_unmeasured`. [Read the decision](docs/OPERATING_DECISIONS.md#read-the-hand-back-and-act)
+
+When a scoped Python reply includes an unopened method, read
+`attempt_NN/reply.txt` and `decision.json`. A `scope_projection` receipt
+preserves the original scope refusal and identifies a separately compiled
+proposal in `scope_projection.py`. Follow the projected candidate's own
+observations and the selected source. If the attempt instead requests scoped
+body strings, inspect the next request for the unchanged editable set.
 
 For an authored receiver frame, pass `interface.semantic` in the framed brief. Supply the relation and its source authority, then the legal public protocol and finite policy. Use `--derive-receiver-semantics` to request a proposed frame and independent review. The ordinary class route also derives supported checks from prose. On either route, follow the question, raw observation and actual next request before reporting what the controller learned. Keep source readings, measured behavior and independent acceptance distinct. [Write and read a semantic experiment](docs/SEMANTIC_OPERATORS.md#production-paths)
 

@@ -50,6 +50,7 @@ from __future__ import annotations
 from . import receiver_coverage as coverage, semantic_contract, state_contract, state_proposal
 
 PROTOCOL = "receiver.coverage.witness/1"
+INDEPENDENT = "receiver.coverage.witness/2"
 _MAX_STEPS = 12
 _SCALAR = {"anyOf": [
     {"type": "null"}, {"type": "boolean"},
@@ -71,7 +72,7 @@ _POINT = {"type": "integer", "minimum": 0, "maximum": _MAX_STEPS - 1}
 _KEYWORDS = _array(_record({"name": {"type": "string", "minLength": 1, "maxLength": 80}, "value": _VALUE}), 12)
 
 
-def form(context, signatures, line_count):
+def form(context, signatures, line_count, *, independent=False):
     invoke = {"args": _array(_VALUE, 12),
               "source_lines": _array({"type": "integer", "minimum": 1, "maximum": line_count}, 8, 1)}
     call = _record({"method": {"enum": [n for n in signatures if not n.startswith("_")]}, **invoke},
@@ -81,7 +82,8 @@ def form(context, signatures, line_count):
                        "required_point": _POINT, "observed_point": _POINT},
                       contrast_point=_POINT, construct=_record(invoke, kwargs=_KEYWORDS))
     return {"anyOf": [
-        _record({"decision": {"enum": ["propose"]}, "witnesses": _array(witness, len(cases), len(cases))}),
+        _record({"decision": {"enum": ["propose"]},
+                 "witnesses": _array(witness, len(cases), 1 if independent else len(cases))}),
         _record({"decision": {"enum": ["abstain"]}, "reason": state_proposal._TEXT}),
     ]}
 
@@ -101,6 +103,17 @@ INSTRUCTIONS = (
     "Otherwise include an earlier such call in your history, with its independently reviewable expect_return, "
     "cite the same projection for it, and give its zero-based contrast_point. Do not supply symbolic terms, inferred private state, "
     "an arbitrary rival value or authority. Abstain if no such grounded witness is supported."
+)
+
+INDEPENDENT_INSTRUCTIONS = (
+    "Supply one finite public witness for each case you can establish from the quoted requirements. "
+    "Leave an unsupported case out. Start each history on a fresh instance. Pass the exact case value "
+    "to its declared parameter at required_point. At observed_point assert the action's return or the "
+    "immediately following stated public read. Use the following read when supported, even if the "
+    "action's return is unsettled. If the effect cannot be observed, retain the supported action return "
+    "on its own. Omit unjudged returns. Cite the exact source lines for each call and outcome. "
+    "If available, contrast_point may name an earlier grounded return of the same call and sort. "
+    "A contrast is optional. Invent neither outcomes nor operation semantics."
 )
 
 
@@ -157,10 +170,11 @@ def _contrast(row, history, index, originals):
     raise Refusal("no_grounded_alternative", "No same-call, distinct-prefix return of the same exact scalar type")
 
 
-def _ground(row, case, lines, methods, context):
+def _ground(row, case, lines, methods, context, *, independent=False):
     required, observed = row["required_point"], row["observed_point"]
     compound = "following_state" in case["channels"]
-    _require(observed == len(row["steps"]) - 1 and observed == required + int(compound),
+    allowed_points = {required, required + 1} if compound and independent else {required + int(compound)}
+    _require(observed == len(row["steps"]) - 1 and observed in allowed_points,
              "coverage_gap", "The required and observed channels must terminate the same ordered history")
     citations = [_refs(step["source_lines"], lines) for step in row["steps"]]
     history = {"steps": []}
@@ -179,51 +193,96 @@ def _ground(row, case, lines, methods, context):
         checked = state_contract._checked(step, {"case": case["id"], "point": point}, methods)
         history["steps"].append(checked)
     terminal = history["steps"][observed]
-    points, conflicts = coverage._case_points(case, [history], methods)
-    _require(not conflicts, "history_conflict", "The action return contradicts the literal source case")
-    _require(any(p["action"] == required and p["point"] == observed for p in points),
-             "coverage_gap", "No joined return and observation on the requested exact typed case argument")
+    if independent:
+        action = history["steps"][required]
+        _require(action["method"] == case["method"], "coverage_gap", "Required point must call the covered method")
+        bound = methods[action["method"]].bind(None, *action["args"], **action["kwargs"]).arguments
+        _require(case["parameter"] in bound and
+                 state_contract._json(bound[case["parameter"]]) == state_contract._json(case["case"]),
+                 "coverage_gap", "The action must bind the exact typed case argument")
+        if "literal_return" in case:
+            _require(state_contract.outcome_verdict(action["expect"], {"return": case["literal_return"]}) == "passed",
+                     "history_conflict", "The action return contradicts the literal source case")
+        channels = ["action_return"] if "expect" in action else []
+        if observed != required:
+            _require(terminal["method"] in case["observer_methods"], "coverage_gap", "Use a declared source-linked read")
+            channels.append("following_state")
+    else:
+        points, conflicts = coverage._case_points(case, [history], methods)
+        _require(not conflicts, "history_conflict", "The action return contradicts the literal source case")
+        _require(any(p["action"] == required and p["point"] == observed for p in points),
+                 "coverage_gap", "No joined return and observation on the requested exact typed case argument")
+        channels = case["channels"]
     _require(case["source"]["line"] in row["steps"][required]["source_lines"], "coverage_gap",
              "The required point must cite the case line")
+    _require("return" in terminal.get("expect", {}), "coverage_gap", "The observed point needs a returned value")
     expected = terminal["expect"]["return"]
     _require(type(expected) in coverage._SCALAR_SORTS, "unsupported_terminal", "Expected an exact scalar observation")
-    if compound:
+    if observed != required:
         projection_lines = {s["line"] for s in case["observer_sources"][terminal["method"]]}
         _require(projection_lines.intersection(row["steps"][observed]["source_lines"]), "coverage_gap",
                  "The observation must cite an authorized projection source")
-    rival, contrast = _contrast(row, history, observed, context["public_histories"])
-    if compound and contrast["origin"] == "proposed_prefix":
+    try:
+        rival, contrast = _contrast(row, history, observed, context["public_histories"])
+    except Refusal:
+        if not independent or "contrast_point" in row:
+            raise
+        rival, contrast = None, None
+    if observed != required and contrast is not None and contrast["origin"] == "proposed_prefix":
         _require(projection_lines.intersection(row["steps"][contrast["point"]]["source_lines"]), "source",
                  "The contrast point must also cite the authorized projection")
     prefix = semantic_contract._digest(coverage._prefix(history, observed))
     execution = coverage._plain(history)
     del execution["steps"][observed]["expect"]  # the finite relation predicts the terminal
+    authorities = {}
+    if independent:
+        for channel in channels:
+            point = required if channel == "action_return" else observed
+            authorities[channel] = {
+                "kind": ("exact_literal_source" if channel == "action_return" and "literal_return" in case else
+                         "independently_reviewed_finite_assertion"),
+                "scope": "exact_public_prefix",
+                "point": point,
+                "source": citations[point],
+                "prefix": semantic_contract._digest(coverage._prefix(history, point)),
+            }
     return (expected, rival, execution, {"case": case["id"], "required_point": required,
                                          "observed_point": observed, "prefix": prefix, "expected": expected,
                                          "contrast": contrast,
+                                         **({"channels": channels, "channel_authorities": authorities} if independent else {}),
                                          "step_sources": citations, "construct_sources": constructor_refs})
 
 
-def assemble(rows, context, lines, methods):
+def assemble(rows, context, lines, methods, *, independent=False):
     """Produce unconfirmed compiler-owned terms, policy and public probe origins."""
     indexed = {}
     for row in rows:
         _require(row["case"] not in indexed, "duplicate_case", f"Repeated case: {row['case']}")
         indexed[row["case"]] = row
     cases = context["obligations"]
-    _require(indexed.keys() == {case["id"] for case in cases}, "coverage_gap", "Expected one witness per requested case")
+    requested = {case["id"] for case in cases}
+    _require(indexed.keys() <= requested if independent else indexed.keys() == requested,
+             "coverage_gap", "Expected one witness per claimed case")
     role = {"sort": "public_prefix", "domain": []}
     roles = {"event": role}
     obligations, probes, sites, origins = [], [], [], {}
     citations = {"obligations": {}, "definitions": {}, "probes": {}, "experiments": {}}
     for case in cases:
-        expected, rival, history, origin = _ground(indexed[case["id"]], case, lines, methods, context)
+        if case["id"] not in indexed:
+            continue
+        expected, rival, history, origin = _ground(
+            indexed[case["id"]], case, lines, methods, context, independent=independent,
+        )
         prefix = origin["prefix"]
         _require(prefix not in role["domain"], "duplicate_witness", "Two cases claim the same terminal prefix")
         role["domain"].append(prefix)
         sort = coverage._SCALAR_SORTS[type(expected)]
         output, intended, alternate = (label + "_" + sort for label in ("result", "at_observation", "at_other_event"))
-        for name, values in [(output, [expected, rival]), (intended, [expected]), (alternate, [rival])]:
+        contrasted = origin["contrast"] is not None
+        declarations = [(output, [expected, rival] if contrasted else [expected]), (intended, [expected])]
+        if contrasted:
+            declarations.append((alternate, [rival]))
+        for name, values in declarations:
             domain = roles.setdefault(name, {"sort": sort, "domain": []})["domain"]
             for value in values:
                 if value not in domain:  # homogeneous exact scalar type
@@ -233,12 +292,13 @@ def assemble(rows, context, lines, methods):
         predicate = {"op": "implies", "args": [coverage._eq("event", prefix),
                      {"op": "eq", "args": [{"ref": output}, {"ref": intended}]}]}
         obligations.append({"id": name, "predicate": predicate})
-        sites.append({"id": "other_event:" + prefix, "operator": "substitute_reference", "owner": "obligation",
-                      "name": name, "path": ["args", 1, "args", 1], "alternatives": [{"ref": alternate}]})
+        if contrasted:
+            sites.append({"id": "other_event:" + prefix, "operator": "substitute_reference", "owner": "obligation",
+                          "name": name, "path": ["args", 1, "args", 1], "alternatives": [{"ref": alternate}]})
         probes.append({"id": pid, "mode": "receiver", "output": output,
-                       "bind": {"event": prefix, intended: expected, alternate: rival},
+                       "bind": {"event": prefix, intended: expected, **({alternate: rival} if contrasted else {})},
                        "execution": {"history": history, "point": origin["observed_point"]}})
-        origins[pid] = {**origin, "roles": {"observation": intended, "contrast": alternate}}
+        origins[pid] = {**origin, "roles": {"observation": intended, **({"contrast": alternate} if contrasted else {})}}
         # Aggregate citations by source line only after verifying all per-point refs.
         # Per-point origin remains separate so an unrelated occurrence cannot cite for it.
         observed_refs = origin["step_sources"][origin["observed_point"]]
@@ -255,4 +315,4 @@ def assemble(rows, context, lines, methods):
                      "roles": roles, "definitions": {}, "obligations": obligations},
         "policy": {"format": "semantic.policy/1", "sites": sites},
         "probes": probes, "citations": citations,
-    }, {"protocol": PROTOCOL, "basis": context["basis"], "probes": origins}
+    }, {"protocol": INDEPENDENT if independent else PROTOCOL, "basis": context["basis"], "probes": origins}

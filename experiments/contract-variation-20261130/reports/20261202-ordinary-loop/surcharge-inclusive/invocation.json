@@ -1,0 +1,23 @@
+{
+  "argv": [
+    "uroboros",
+    "--model",
+    "qwen3.5-4b",
+    "build",
+    "brief.txt",
+    "--path",
+    "surcharge.py",
+    "--out",
+    "<campaign>/surcharge-inclusive/integrated-module-followup.capture/run"
+  ],
+  "start_utc": "2026-12-02T21:23:12.474882+00:00",
+  "end_utc": "2026-12-02T21:23:26.882391+00:00",
+  "exit_code": 1,
+  "status": "exited",
+  "visibility": {
+    "public_inputs": [
+      "inputs/brief.txt"
+    ],
+    "independent_evaluation": "not_supplied_by_recorder"
+  }
+}

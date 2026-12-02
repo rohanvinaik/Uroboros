@@ -19,9 +19,11 @@ from uroboros.harness.state_contract import (
     HANDLE_ACTION,
     PUBLIC_CALL_FIELDS,
     capture_attested,
+    check_expectation,
     check_handle_step,
     observed_verdict,
     outcome_channel,
+    outcome_verdict,
     step_identity,
     unencoded_return,
 )
@@ -96,6 +98,22 @@ def _outcome(outcome):
     )
 
 
+def _point_rival(expect):
+    if "all_of" in expect:
+        return next((rival for member in expect["all_of"] if (rival := _point_rival(member)) is not None), None)
+    if "any_of" not in expect:
+        return {"raises": "AssertionError"} if "return" in expect else {"return": None}
+    domain = expect.get("domain")
+    if domain is None:
+        # A fresh exception name witnesses the complement of any finite set.
+        names = {item["raises"] for item in expect["any_of"] if "raises" in item}
+        name = "ReceiverPointRival"
+        while name in names:
+            name += "_"
+        return {"raises": name}
+    return next((member for member in domain if outcome_verdict(member, expect) == "contradicted"), None)
+
+
 def _args(call):
     args, kwargs = call.get("args", []), call.get("kwargs", {})
     if type(args) is not list or type(kwargs) is not dict:
@@ -166,9 +184,8 @@ def _matrix(histories, method):
             if "expect" not in step:
                 continue
             expect = step.get("expect")
-            if not _outcome(expect) or set(expect) not in ({outcome_channel(step)}, {"raises"}):
-                raise ValueError("expectation")
-            key = tuple(prefix)
+            check_expectation(expect, step)
+            key = (*prefix, _wire(expect, sort=True)) if expect.keys() & {"any_of", "all_of"} else tuple(prefix)
             witness = f"history:{h}:{i}"
             point, expected = origins.setdefault(
                 key, (witness, _wire(expect, sort=True))
@@ -328,11 +345,7 @@ def _observations(receipt, histories, witnesses):
                 if row.get("status") != "unjudged" or channel not in actual:
                     break
                 continue
-            status = (
-                "passed"
-                if _wire(actual, sort=True) == _wire(step["expect"], sort=True)
-                else "contradicted"
-            )
+            status = outcome_verdict(actual, step["expect"])
             if row.get("status") != status:
                 break
             if key in witnesses:
@@ -385,9 +398,7 @@ def measure(
         basis_sha256=basis,
         witnesses=witnesses,
         point_rivals={
-            point: {"raises": "AssertionError"}
-            if "return" in witnesses[point]["expect"]
-            else {"return": None}
+            point: _point_rival(witnesses[point]["expect"])
             for point in columns
         },
         history_matrix={k: sorted(v) for k, v in rows.items()},

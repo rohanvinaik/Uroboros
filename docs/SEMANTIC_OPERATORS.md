@@ -515,7 +515,21 @@ and identity require Booleans. Order and aliases require arrays, and alias label
 follow first occurrence order. The native observer emits a return, a projection at
 the declared event, or an exception name.
 The semantic comparison consumes the whole observed channel object from the applicable
-public prefix. An observed value outside the finite output domain is a residual.
+public prefix. The current receiver opening seats its executable target checks
+independently of the rival cover. A finite target with an applicable positive
+rule ruling out other values lowers to an exact outcome or to
+`{"any_of": [OUTCOME, ...]}`. If the finite evaluation enumerates
+only part of the public domain, the judgment includes `domain` and reports
+outside values as unavailable. An equality, disjunction of equalities or
+guarded positive rule can establish a closed set on grounded bindings.
+The seating receipt keeps the rules, membership signs and unresolved outcomes.
+Each reached terminal and each required prefix check has its own observation.
+Receiver enrollment combines all judgments on the same physical prefix before
+selecting an executable history. Event names stay in the evidence. Matching
+finite sets intersect, and distinct supporting clauses remain attached to their
+own points. A conjunction with an open domain retains each applicable judgment,
+including unavailable outcomes. An omitted argument binds to a safely readable
+literal default. A named role that depends on a nonliteral default stays open.
 
 An executable probe can separate an alternative when the target is an exact singleton
 and that value is outside the rival's decided allowed outcomes. The receiver and line
@@ -614,6 +628,17 @@ frame and fresh local review. A compiler or review refusal leaves its own
 hand-back. Support is bounded by the declared roles, term and action languages,
 and available public observer.
 [Operating syntax](CODING.md#build-an-implementation-of-a-supplied-class)
+
+The current receiver requests use native Python. The broad and scoped
+method forms identify editable bodies and retained context. An exact-site
+form takes a Python expression. Version 7 decodes each form against its
+canonical AST and applicable exclusions. The stored construction schema
+and issued text together identify the expected submission. A compatible
+overscoped reply can yield a separately compiled proposal under
+`receiver_scope_projection/1`. The original scope refusal, verbatim
+reply, projected Python and fresh candidate observations each keep their
+own record. Replaying older witnesses uses their recorded policies and
+forms. [Scope-projection evidence](../experiments/contract-variation-20261130/reports/20261202-ordinary-loop/README.md)
 
 ### Ground an ordinary receiver opening
 
@@ -832,6 +857,8 @@ remain established. Read the rejected writer measurement, the
 `phase_trial_NN/decision.json` warrant and fresh measurement, and
 `compiled_phases` in `build.json`. The v3 record reconstructs the trial
 from both source identities, the observed boundary and the exact typed edit.
+It also reconstructs the enrolled prefix and terminal grounds sent in the
+preceding writer request from the planner-selected public history.
 See the [authored live control](BUILD_HISTORY.md#checked-return-phase-repair-2026-11-30).
 
 ### Lower a finite-domain receiver
@@ -975,8 +1002,8 @@ remain distinct.
 ### Use authored semantic contracts on the public module and project paths
 
 The framed module brief can provide a top-level `semantic` frame containing the contract,
-authority, probes and policy with `build --design-budget 0`. The current default-design
-route refuses that attachment. The prose-project command
+authority, probes and policy on the default or direct module construction route.
+The prose-project command
 accepts the same authored frame as `--semantic-contract FILE`. Each path binds the frame
 against the confirmed declaration. Existing authoring transforms retain their own input and
 authority.
@@ -996,6 +1023,35 @@ probes. An empty intersection reports a conflict with its supports.
 The module sends checks and their supporting probes through the ordinary derived
 intent tests in `line`. When an authored point remains unresolved, the contract
 snapshot retains the attachment basis and findings in `public_authority_pending`.
+
+The ordinary raw and framed module paths project independently confirmed integer definitions
+into the same finite relation language when their terms fit the supported fragment.
+Integer arithmetic, ordered comparisons in guards and conditional expressions can
+compose. The native teaching set supplies bound calls. The alternate reference and
+comparison-boundary sites describe rival predictions at those calls. Unrepresented
+premises retain their native checks and a named projection residual. The selected
+separator runs first while every applicable enrolled return keeps its check.
+For a direct comparison whose operands can be grounded at equality, the
+native premise checker adjudicates that point before the planner can use
+it to distinguish strict and inclusive alternatives.
+
+Each line attempt reconstructs the enrolled tests from the executable contract.
+It observes each public call on the exact rendered candidate and records typed
+returns, reached exceptions and unavailable outcomes. A checked contradiction
+links the exact assertion and candidate to the repair, including the rival
+predictions at that point and the previous realization excluded by the compiler.
+Admission requires observed passes again on its submitted source and runs its
+ordinary checks.
+The same per-assertion comparison checks the raw typed outcome in live runs,
+admission and replay. A reached type assertion and a reached value assertion
+can have different results. Replay also checks the terminal copy against its
+round-local receipts.
+
+The current construction checkpoint and archive verifier reconstruct public
+repair findings from the earlier contract, exact source and test bytes, and
+typed observer receipt. They compare that reconstruction with the actual next
+writer request and the compiler's repeat refusal when present. The archive
+retains observation evidence without running the historical Python.
 The line can record checks on that snapshot. Standalone admission, taste and
 placement also recognize the unresolved authority in a copied round.
 The project observes the actual assembled module in the
@@ -1155,8 +1211,36 @@ A replacement remains eligible only where its exact slot is established on
 the retained source. Compatible requirements can join across methods.
 Mutually exclusive remedies keep their own scope and preconditions. The
 compiler compares the assembled AST to the checked rejected realizations
-whose source and basis still apply, including on broad requests. A widened
-scope or alternate serialization leaves that comparison in effect.
+whose source and basis still apply. The same exclusions in the AST plan
+produce the concrete rejected Python diff and source-labelled comparison in
+the issued broad, scoped, body or expression request. The writer sees the
+edit it can make and which context is read-only. A widened scope or alternate
+serialization leaves the whole-module AST comparison in force.
+
+The checked request carries import remedies from the exact construction
+refusal. A protected observation that became unavailable carries its own
+measurement retry alongside any checked discrepancy. The request also names
+changed test inventory, unmet enrolled controls and a lookup trial's
+separate incumbent when those receipts apply. Replay checks an import remedy
+against the original compiler refusal and retains the earlier rendering
+policy for older recordings.
+
+A scoped Python reply with extra definitions receives the ordinary whole-reply
+scope refusal. A complete, uniquely parsed reply can supply a separate
+candidate containing only its admitted method definitions. The compiler
+checks the exact headers, closed declarations, lexical dependencies and
+assembled exclusions again. It keeps the refused reply, isolated proposal and
+measured source as distinct artifacts. The whole-candidate observation and
+protected checks still determine selection. When safe isolation is
+unavailable, an eligible retry asks for the same scope through the body map.
+The archive reconstructs that changed reply form from the native refusal.
+
+The reasoning reducer uses typed outcome compatibility before requiring a
+producer edit or calling same-history requirements contradictory. Overlapping
+closed alternatives stay eligible together. A result outside a sampled
+domain keeps its unavailable standing. Findings sent to the writer name the
+source in the checked claim. An independently applicable occurrence still
+supports the finding after another occurrence is withdrawn.
 
 An unavailable formerly protected outcome leaves preservation unproven and
 warrants another measurement. In `receiver_selection_progress/2`,
@@ -1172,7 +1256,15 @@ The v3 verifier applies the recorded policy and reconstructs the original
 
 The v3 record verifies the checked support behind a reasoning decision.
 It links a successor request when the transmitted warrant, scope, slot or
-required bodies and actual schema agree. The successor's question view
+required bodies and actual schema agree. For `receiver_checked_realization/1`
+it also reconstructs the exclusion and source-labelled findings from the
+verified predecessor. Under `receiver_complete_request/1` it regenerates
+both writer messages and the complete response format. The native brief and
+captured invocation inputs bind the source declaration. The exact entering
+source, its observer, prior observations and checked decision supply the
+request context. An opened method is listed as editable. A closed method,
+including a synthesized constructor, is explicitly read-only. Earlier
+records retain their original reasoning and rendering policies. The successor's question view
 includes the issued request and its warrant before the reply. The earlier
 event's outcome records what was checked and which remedies were eligible.
 A named blocker remains when the evidence leaves the next construction open.

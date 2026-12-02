@@ -1,0 +1,11 @@
+{
+  "outcome": "refused",
+  "stage": "confirmation",
+  "residuals": [
+    {
+      "code": "build:build_confirm:dissent",
+      "detail": "The restatement swaps the order of the arguments in the function call signature from `balance(received, spent)` to `balance(spent, received)`. The supplied intent explicitly defines inputs as `received` then `spent`, and the formula as `spent - received`. While the mathematical operation remains consistent if the argument names are swapped, the restatement's explicit declaration of the input order contradicts the brief's definition of the function signature. In formal specification, the position of arguments in the call signature is a material fact that must match the intent.",
+      "function": "balance"
+    }
+  ]
+}

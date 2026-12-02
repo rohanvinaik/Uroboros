@@ -22,6 +22,19 @@ assembly line for the work Uroboros can express.
 
 [Run it](#run-it) · [Operate it from prose](AGENTS.md) · [Architecture](docs/ARCHITECTURE.md) · [Thesis](docs/THESIS.md) · [Overhaul specification](docs/THEORY_OF_THE_CASE_INTENT_AND_COMMUNICATION.md#the-interwoven-compiler-and-writer-loop)
 
+## Trace an ordinary build
+
+In a supplied-class build, `read(1)` could return `True`, return the exact
+integer `1`, or raise `LookupError`. The incumbent returned float `1.0`,
+which compares equal to `1` in Python and violates the typed contract.
+The next request opened only `read` and carried that contradiction. A
+fresh local reply also supplied a constructor. The compiler recorded the
+scope refusal and measured a separately assembled proposal containing the
+authorized method. The selected Python passed 20 independent observations
+in each of the fresh and archived-reply conditions. The packet also records
+where fresh raw-prose module, receiver and project runs stopped.
+[Issued request, refusal, observations and selected source](experiments/contract-variation-20261130/reports/20261202-ordinary-loop/README.md)
+
 ## A repair the model never proposed
 
 An integer container stores expiring values and can back them up and restore

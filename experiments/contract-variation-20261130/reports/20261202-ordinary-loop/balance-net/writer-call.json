@@ -1,0 +1,1404 @@
+{
+  "qualname": "balance",
+  "request": {
+    "model": "qwen3.5:4b",
+    "messages": [
+      {
+        "role": "user",
+        "content": "{\n \"format\": \"uroboros.contract/1\",\n \"target\": \"balance\",\n \"file\": {\n  \"path\": \"balance.py\",\n  \"doc\": \"Calculate a signed balance.\",\n  \"imports\": [],\n  \"objects\": []\n },\n \"above\": [],\n \"function\": {\n  \"qualname\": \"balance\",\n  \"name\": \"balance\",\n  \"doc\": {\n   \"prose\": \"Inputs are integers. Return received minus spent.\\n\",\n   \"operations\": [\n    {\n     \"category\": \"BOUNDARY\",\n     \"what\": \"r1: Return received minus spent\"\n    },\n    {\n     \"category\": \"ARITHMETIC\",\n     \"what\": \"r1: Return received minus spent\"\n    },\n    {\n     \"category\": \"OUTPUT\",\n     \"what\": \"the result\"\n    },\n    {\n     \"category\": \"OUTPUT\",\n     \"what\": \"the result\"\n    },\n    {\n     \"category\": \"OUTPUT\",\n     \"what\": \"the result\"\n    },\n    {\n     \"category\": \"OUTPUT\",\n     \"what\": \"the result\"\n    },\n    {\n     \"category\": \"OUTPUT\",\n     \"what\": \"the result\"\n    }\n   ]\n  },\n  \"intent_test\": {\n   \"source\": \"# Intent tests derived by uroboros.harness.teaching from the confirmed premises of balance (restatement sha256 f6529ed737b4a1978345a5c73688e0cc97528a088c6f9a71e026b7f17edce099).\\n# Never written: they are regenerated from the premises, and every expected value is the premises' own, computed in the sandbox.\\n\\n\\ndef test_balance_premise_r1_defines():\\n    \\\"From the confirmed premise r1 (defines: the value it defines at points from the premises' constants). The brief: Return received minus spent\\\"\\n\\n    def exact(got, expected):\\n        if type(got) is not type(expected):\\n            return False\\n        if isinstance(got, (list, tuple)):\\n            return len(got) == len(expected) and all(exact(a, b) for a, b in zip(got, expected))\\n        if isinstance(got, dict):\\n            return got.keys() == expected.keys() and all(exact(got[k], expected[k]) for k in got)\\n        if isinstance(got, (set, frozenset)):\\n            return {(type(x), x) for x in got} == {(type(y), y) for y in expected}\\n        return got == expected\\n\\n    assert exact(balance(-7, -7), 0)\\n    assert exact(balance(-7, -2), -5)\\n    assert exact(balance(-7, -1), -6)\\n    assert exact(balance(-7, 0), -7)\\n    assert exact(balance(-7, 1), -8)\\n    assert exact(balance(-7, 2), -9)\\n    assert exact(balance(-7, 3), -10)\\n    assert exact(balance(-7, 7), -14)\\n    assert exact(balance(-2, -7), 5)\\n    assert exact(balance(-2, -1), -1)\\n    assert exact(balance(-2, 0), -2)\\n    assert exact(balance(-2, 1), -3)\\n    assert exact(balance(-2, 2), -4)\\n    assert exact(balance(-1, -7), 6)\\n    assert exact(balance(-1, -2), 1)\\n    assert exact(balance(0, -7), 7)\\n    assert exact(balance(0, -2), 2)\\n    assert exact(balance(1, -7), 8)\\n    assert exact(balance(1, -2), 3)\\n    assert exact(balance(2, -7), 9)\\n    assert exact(balance(2, -2), 4)\\n    assert exact(balance(3, -7), 10)\\n    assert exact(balance(7, -7), 14)\\n    assert exact(balance(-2, -2), 0)\\n    assert exact(balance(-2, 3), -5)\\n    assert exact(balance(1, 7), -6)\\n    assert exact(balance(0, 7), -7)\\n    assert exact(balance(-1, 7), -8)\\n    assert exact(balance(-2, 7), -9)\\n    assert exact(balance(3, -2), 5)\\n    assert exact(balance(-1, 0), -1)\\n    assert exact(balance(-1, 1), -2)\\n    assert exact(balance(-1, 2), -3)\\n    assert exact(balance(-1, 3), -4)\\n    assert exact(balance(7, 1), 6)\\n    assert exact(balance(0, -1), 1)\\n    assert exact(balance(7, 0), 7)\\n    assert exact(balance(1, -1), 2)\\n    assert exact(balance(7, -1), 8)\\n    assert exact(balance(2, -1), 3)\\n    assert exact(balance(7, -2), 9)\\n    assert exact(balance(3, -1), 4)\\n    assert exact(balance(-1, -1), 0)\\n    assert exact(balance(2, 7), -5)\\n    assert exact(balance(7, 2), 5)\\n    assert exact(balance(0, 1), -1)\\n    assert exact(balance(0, 2), -2)\\n    assert exact(balance(0, 3), -3)\\n    assert exact(balance(3, 7), -4)\\n    assert exact(balance(1, 0), 1)\\n    assert exact(balance(2, 0), 2)\\n    assert exact(balance(3, 0), 3)\\n    assert exact(balance(7, 3), 4)\\n    assert exact(balance(0, 0), 0)\\n    assert exact(balance(1, 2), -1)\\n    assert exact(balance(1, 3), -2)\\n    assert exact(balance(2, 1), 1)\\n    assert exact(balance(3, 1), 2)\\n    assert exact(balance(1, 1), 0)\\n    assert exact(balance(2, 3), -1)\\n    assert exact(balance(3, 2), 1)\\n    assert exact(balance(2, 2), 0)\\n    assert exact(balance(3, 3), 0)\\n    assert exact(balance(7, 7), 0)\\n\",\n   \"covers\": [\n    {\n     \"category\": \"BOUNDARY\",\n     \"subject\": \"r1: Return received minus spent\",\n     \"operator\": \"Eq\",\n     \"range\": \"balance(-7, -7); balance(-7, -2); balance(-7, -1); balance(-7, 0); balance(-7, 1); balance(-7, 2), and 58 more\"\n    },\n    {\n     \"category\": \"ARITHMETIC\",\n     \"subject\": \"r1: Return received minus spent\",\n     \"operator\": \"Sub\",\n     \"range\": \"balance(-7, -7); balance(-7, -2); balance(-7, -1); balance(-7, 0); balance(-7, 1); balance(-7, 2), and 58 more\"\n    },\n    {\n     \"category\": \"OUTPUT\",\n     \"subject\": \"the result\",\n     \"operator\": \"none\",\n     \"range\": \"balance(-7, -7); balance(-7, -2); balance(-7, -1); balance(-7, 0); balance(-7, 1); balance(-7, 2), and 58 more\"\n    },\n    {\n     \"category\": \"OUTPUT\",\n     \"subject\": \"the result\",\n     \"operator\": \"const\",\n     \"range\": \"balance(-7, -7); balance(-7, -2); balance(-7, -1); balance(-7, 0); balance(-7, 1); balance(-7, 2), and 17 more\"\n    },\n    {\n     \"category\": \"OUTPUT\",\n     \"subject\": \"the result\",\n     \"operator\": \"abs\",\n     \"range\": \"balance(-7, -2); balance(-7, -1); balance(-7, 0); balance(-7, 1); balance(-7, 2); balance(-7, 3), and 22 more\"\n    },\n    {\n     \"category\": \"OUTPUT\",\n     \"subject\": \"the result\",\n     \"operator\": \"neg\",\n     \"range\": \"balance(-7, -2); balance(-7, -1); balance(-7, 0); balance(-7, 1); balance(-7, 2); balance(-7, 3), and 50 more\"\n    },\n    {\n     \"category\": \"OUTPUT\",\n     \"subject\": \"the result\",\n     \"operator\": \"±1\",\n     \"range\": \"balance(-7, -7); balance(-7, -2); balance(-7, -1); balance(-7, 0); balance(-7, 1); balance(-7, 2), and 58 more\"\n    }\n   ],\n   \"derived\": [\n    {\n     \"call\": \"balance(received=-7, spent=-2)\",\n     \"expected\": \"one_of:(-5,)\",\n     \"provenance\": \"premise\",\n     \"clause\": \"Return received minus spent\",\n     \"witness\": {\n      \"semantic_probe\": \"balance_r1_point_1\",\n      \"basis\": \"9d4c1baba1364445bb2789f354c490ef4454f4436c285ea4111566b389a44a1c\",\n      \"key\": \"212c3135d14c9334f6024a0fd2ff9819377fa15ce2354e9cee6e81a6f546607e\",\n      \"arguments\": {\n       \"received\": -7,\n       \"spent\": -2\n      },\n      \"allowed\": [\n       -5\n      ],\n      \"supports\": [\n       {\n        \"probe\": \"balance_r1_point_1\",\n        \"bindings\": {\n         \"received\": -7,\n         \"spent\": -2\n        },\n        \"grounding\": {\n         \"received\": {\n          \"argument\": \"received\"\n         },\n         \"spent\": {\n          \"argument\": \"spent\"\n         }\n        },\n        \"output\": \"return_value\",\n        \"allowed\": [\n         -5\n        ],\n        \"premises\": [\n         \"semantic_questions:probe:0\",\n         \"r1\"\n        ],\n        \"evidence\": [\n         {\n          \"value\": -7,\n          \"query\": {\n           \"op\": \"eq\",\n           \"args\": [\n            {\n             \"ref\": \"return_value\"\n            },\n            {\n             \"literal\": -7\n            }\n           ]\n          },\n          \"facts\": [\n           {\n            \"id\": \"semantic_questions:probe:0\",\n            \"basis\": \"fb7b178bbc234c8dffe0cbb720e32005e8b31d3ca5ebb72ade1652fd05bfef24\",\n            \"bindings\": {\n             \"received\": -7,\n             \"spent\": -2\n            }\n           }\n          ],\n          \"code\": \"semantic_eval:refuted\",\n          \"forced\": {\n           \"received\": -7,\n           \"return_value\": -5,\n           \"spent\": -2\n          },\n          \"support\": [\n           \"semantic_questions:probe:0\",\n           \"r1\"\n          ],\n          \"witnesses\": {\n           \"negative\": {\n            \"received\": -7,\n            \"return_value\": -5,\n            \"spent\": -2\n           }\n          },\n          \"work\": {\n           \"assignments\": 1,\n           \"steps\": 23\n          }\n         },\n         {\n          \"value\": -6,\n          \"query\": {\n           \"op\": \"eq\",\n           \"args\": [\n            {\n             \"ref\": \"return_value\"\n            },\n            {\n             \"literal\": -6\n            }\n           ]\n          },\n          \"facts\": [\n           {\n            \"id\": \"semantic_questions:probe:0\",\n            \"basis\": \"fb7b178bbc234c8dffe0cbb720e32005e8b31d3ca5ebb72ade1652fd05bfef24\",\n            \"bindings\": {\n             \"received\": -7,\n             \"spent\": -2\n            }\n           }\n          ],\n          \"code\": \"semantic_eval:refuted\",\n          \"forced\": {\n           \"received\": -7,\n           \"return_value\": -5,\n           \"spent\": -2\n          },\n          \"support\": [\n           \"semantic_questions:probe:0\",\n           \"r1\"\n          ],\n          \"witnesses\": {\n           \"negative\": {\n            \"received\": -7,\n            \"return_value\": -5,\n            \"spent\": -2\n           }\n          },\n          \"work\": {\n           \"assignments\": 1,\n           \"steps\": 23\n          }\n         },\n         {\n          \"value\": -5,\n          \"query\": {\n           \"op\": \"eq\",\n           \"args\": [\n            {\n             \"ref\": \"return_value\"\n            },\n            {\n             \"literal\": -5\n            }\n           ]\n          },\n          \"facts\": [\n           {\n            \"id\": \"semantic_questions:probe:0\",\n            \"basis\": \"fb7b178bbc234c8dffe0cbb720e32005e8b31d3ca5ebb72ade1652fd05bfef24\",\n            \"bindings\": {\n             \"received\": -7,\n             \"spent\": -2\n            }\n           }\n          ],\n          \"code\": \"semantic_eval:entailed\",\n          \"forced\": {\n           \"received\": -7,\n           \"return_value\": -5,\n           \"spent\": -2\n          },\n          \"support\": [\n           \"semantic_questions:probe:0\",\n           \"r1\"\n          ],\n          \"witnesses\": {\n           \"positive\": {\n            \"received\": -7,\n            \"return_value\": -5,\n            \"spent\": -2\n           }\n          },\n          \"work\": {\n           \"assignments\": 1,\n           \"steps\": 23\n          }\n         },\n         {\n          \"value\": 0,\n          \"query\": {\n           \"op\": \"eq\",\n           \"args\": [\n            {\n             \"ref\": \"return_value\"\n            },\n            {\n             \"literal\": 0\n            }\n           ]\n          },\n          \"facts\": [\n           {\n            \"id\": \"semantic_questions:probe:0\",\n            \"basis\": \"fb7b178bbc234c8dffe0cbb720e32005e8b31d3ca5ebb72ade1652fd05bfef24\",\n            \"bindings\": {\n             \"received\": -7,\n             \"spent\": -2\n            }\n           }\n          ],\n          \"code\": \"semantic_eval:refuted\",\n          \"forced\": {\n           \"received\": -7,\n           \"return_value\": -5,\n           \"spent\": -2\n          },\n          \"support\": [\n           \"semantic_questions:probe:0\",\n           \"r1\"\n          ],\n          \"witnesses\": {\n           \"negative\": {\n            \"received\": -7,\n            \"return_value\": -5,\n            \"spent\": -2\n           }\n          },\n          \"work\": {\n           \"assignments\": 1,\n           \"steps\": 23\n          }\n         }\n        ]\n       }\n      ],\n      \"authority\": {\n       \"author\": {\n        \"kind\": \"person\",\n        \"model\": null,\n        \"call\": \"supplied-brief:8ecaec43a0d88bbe74462e6c7817014e2a1aaf7924dbd4a4824ab722f357dc6a\"\n       },\n       \"confirmation\": {\n        \"by\": \"independent local comparison with supplied intent\",\n        \"restatement\": \"f6529ed737b4a1978345a5c73688e0cc97528a088c6f9a71e026b7f17edce099\",\n        \"confirmer\": {\n         \"kind\": \"model\",\n         \"model\": \"qwen3.5:4b\",\n         \"call\": \"build_confirm:bb0aed6e9b2a45538c40d00477cf256c\"\n        }\n       },\n       \"premise_digest\": \"f6529ed737b4a1978345a5c73688e0cc97528a088c6f9a71e026b7f17edce099\"\n      },\n      \"experiment\": {\n       \"probe\": \"balance_r1_point_1\",\n       \"order\": 0,\n       \"rivals\": {\n        \"5b07d2772b6486d94a677e1f9aaf571e8a5638c516d681b7b1edfadd0a3551c7\": [\n         0\n        ],\n        \"d3d93cf19584820f5330d0d1b17e0fa0ab4b557dd5626693db254967e8dfe9f6\": [\n         0\n        ]\n       }\n      }\n     }\n    },\n    {\n     \"call\": \"balance(received=-7, spent=-1)\",\n     \"expected\": \"one_of:(-6,)\",\n     \"provenance\": \"premise\",\n     \"clause\": \"Return received minus spent\",\n     \"witness\": {\n      \"semantic_probe\": \"balance_r1_point_2\",\n      \"basis\": \"9d4c1baba1364445bb2789f354c490ef4454f4436c285ea4111566b389a44a1c\",\n      \"key\": \"ecc1971819b742826fcece360ceae093819cfc582e954b27323d7c3522a7e478\",\n      \"arguments\": {\n       \"received\": -7,\n       \"spent\": -1\n      },\n      \"allowed\": [\n       -6\n      ],\n      \"supports\": [\n       {\n        \"probe\": \"balance_r1_point_2\",\n        \"bindings\": {\n         \"received\": -7,\n         \"spent\": -1\n        },\n        \"grounding\": {\n         \"received\": {\n          \"argument\": \"received\"\n         },\n         \"spent\": {\n          \"argument\": \"spent\"\n         }\n        },\n        \"output\": \"return_value\",\n        \"allowed\": [\n         -6\n        ],\n        \"premises\": [\n         \"semantic_questions:probe:0\",\n         \"r1\"\n        ],\n        \"evidence\": [\n         {\n          \"value\": -7,\n          \"query\": {\n           \"op\": \"eq\",\n           \"args\": [\n            {\n             \"ref\": \"return_value\"\n            },\n            {\n             \"literal\": -7\n            }\n           ]\n          },\n          \"facts\": [\n           {\n            \"id\": \"semantic_questions:probe:0\",\n            \"basis\": \"fb7b178bbc234c8dffe0cbb720e32005e8b31d3ca5ebb72ade1652fd05bfef24\",\n            \"bindings\": {\n             \"received\": -7,\n             \"spent\": -1\n            }\n           }\n          ],\n          \"code\": \"semantic_eval:refuted\",\n          \"forced\": {\n           \"received\": -7,\n           \"return_value\": -6,\n           \"spent\": -1\n          },\n          \"support\": [\n           \"semantic_questions:probe:0\",\n           \"r1\"\n          ],\n          \"witnesses\": {\n           \"negative\": {\n            \"received\": -7,\n            \"return_value\": -6,\n            \"spent\": -1\n           }\n          },\n          \"work\": {\n           \"assignments\": 1,\n           \"steps\": 23\n          }\n         },\n         {\n          \"value\": -6,\n          \"query\": {\n           \"op\": \"eq\",\n           \"args\": [\n            {\n             \"ref\": \"return_value\"\n            },\n            {\n             \"literal\": -6\n            }\n           ]\n          },\n          \"facts\": [\n           {\n            \"id\": \"semantic_questions:probe:0\",\n            \"basis\": \"fb7b178bbc234c8dffe0cbb720e32005e8b31d3ca5ebb72ade1652fd05bfef24\",\n            \"bindings\": {\n             \"received\": -7,\n             \"spent\": -1\n            }\n           }\n          ],\n          \"code\": \"semantic_eval:entailed\",\n          \"forced\": {\n           \"received\": -7,\n           \"return_value\": -6,\n           \"spent\": -1\n          },\n          \"support\": [\n           \"semantic_questions:probe:0\",\n           \"r1\"\n          ],\n          \"witnesses\": {\n           \"positive\": {\n            \"received\": -7,\n            \"return_value\": -6,\n            \"spent\": -1\n           }\n          },\n          \"work\": {\n           \"assignments\": 1,\n           \"steps\": 23\n          }\n         },\n         {\n          \"value\": -5,\n          \"query\": {\n           \"op\": \"eq\",\n           \"args\": [\n            {\n             \"ref\": \"return_value\"\n            },\n            {\n             \"literal\": -5\n            }\n           ]\n          },\n          \"facts\": [\n           {\n            \"id\": \"semantic_questions:probe:0\",\n            \"basis\": \"fb7b178bbc234c8dffe0cbb720e32005e8b31d3ca5ebb72ade1652fd05bfef24\",\n            \"bindings\": {\n             \"received\": -7,\n             \"spent\": -1\n            }\n           }\n          ],\n          \"code\": \"semantic_eval:refuted\",\n          \"forced\": {\n           \"received\": -7,\n           \"return_value\": -6,\n           \"spent\": -1\n          },\n          \"support\": [\n           \"semantic_questions:probe:0\",\n           \"r1\"\n          ],\n          \"witnesses\": {\n           \"negative\": {\n            \"received\": -7,\n            \"return_value\": -6,\n            \"spent\": -1\n           }\n          },\n          \"work\": {\n           \"assignments\": 1,\n           \"steps\": 23\n          }\n         },\n         {\n          \"value\": 0,\n          \"query\": {\n           \"op\": \"eq\",\n           \"args\": [\n            {\n             \"ref\": \"return_value\"\n            },\n            {\n             \"literal\": 0\n            }\n           ]\n          },\n          \"facts\": [\n           {\n            \"id\": \"semantic_questions:probe:0\",\n            \"basis\": \"fb7b178bbc234c8dffe0cbb720e32005e8b31d3ca5ebb72ade1652fd05bfef24\",\n            \"bindings\": {\n             \"received\": -7,\n             \"spent\": -1\n            }\n           }\n          ],\n          \"code\": \"semantic_eval:refuted\",\n          \"forced\": {\n           \"received\": -7,\n           \"return_value\": -6,\n           \"spent\": -1\n          },\n          \"support\": [\n           \"semantic_questions:probe:0\",\n           \"r1\"\n          ],\n          \"witnesses\": {\n           \"negative\": {\n            \"received\": -7,\n            \"return_value\": -6,\n            \"spent\": -1\n           }\n          },\n          \"work\": {\n           \"assignments\": 1,\n           \"steps\": 23\n          }\n         }\n        ]\n       }\n      ],\n      \"authority\": {\n       \"author\": {\n        \"kind\": \"person\",\n        \"model\": null,\n        \"call\": \"supplied-brief:8ecaec43a0d88bbe74462e6c7817014e2a1aaf7924dbd4a4824ab722f357dc6a\"\n       },\n       \"confirmation\": {\n        \"by\": \"independent local comparison with supplied intent\",\n        \"restatement\": \"f6529ed737b4a1978345a5c73688e0cc97528a088c6f9a71e026b7f17edce099\",\n        \"confirmer\": {\n         \"kind\": \"model\",\n         \"model\": \"qwen3.5:4b\",\n         \"call\": \"build_confirm:bb0aed6e9b2a45538c40d00477cf256c\"\n        }\n       },\n       \"premise_digest\": \"f6529ed737b4a1978345a5c73688e0cc97528a088c6f9a71e026b7f17edce099\"\n      },\n      \"experiment\": {\n       \"probe\": \"balance_r1_point_2\",\n       \"order\": 1,\n       \"rivals\": {\n        \"5b07d2772b6486d94a677e1f9aaf571e8a5638c516d681b7b1edfadd0a3551c7\": [\n         0\n        ],\n        \"d3d93cf19584820f5330d0d1b17e0fa0ab4b557dd5626693db254967e8dfe9f6\": [\n         0\n        ]\n       }\n      }\n     }\n    },\n    {\n     \"call\": \"balance(received=-7, spent=0)\",\n     \"expected\": \"one_of:(-7,)\",\n     \"provenance\": \"premise\",\n     \"clause\": \"Return received minus spent\",\n     \"witness\": {\n      \"semantic_probe\": \"balance_r1_point_3\",\n      \"basis\": \"9d4c1baba1364445bb2789f354c490ef4454f4436c285ea4111566b389a44a1c\",\n      \"key\": \"94ed803a0bbdbe4bd8c51486325fe2be7fe732129c4d3148f34c02965fea2354\",\n      \"arguments\": {\n       \"received\": -7,\n       \"spent\": 0\n      },\n      \"allowed\": [\n       -7\n      ],\n      \"supports\": [\n       {\n        \"probe\": \"balance_r1_point_3\",\n        \"bindings\": {\n         \"received\": -7,\n         \"spent\": 0\n        },\n        \"grounding\": {\n         \"received\": {\n          \"argument\": \"received\"\n         },\n         \"spent\": {\n          \"argument\": \"spent\"\n         }\n        },\n        \"output\": \"return_value\",\n        \"allowed\": [\n         -7\n        ],\n        \"premises\": [\n         \"semantic_questions:probe:0\",\n         \"r1\"\n        ],\n        \"evidence\": [\n         {\n          \"value\": -7,\n          \"query\": {\n           \"op\": \"eq\",\n           \"args\": [\n            {\n             \"ref\": \"return_value\"\n            },\n            {\n             \"literal\": -7\n            }\n           ]\n          },\n          \"facts\": [\n           {\n            \"id\": \"semantic_questions:probe:0\",\n            \"basis\": \"fb7b178bbc234c8dffe0cbb720e32005e8b31d3ca5ebb72ade1652fd05bfef24\",\n            \"bindings\": {\n             \"received\": -7,\n             \"spent\": 0\n            }\n           }\n          ],\n          \"code\": \"semantic_eval:entailed\",\n          \"forced\": {\n           \"received\": -7,\n           \"return_value\": -7,\n           \"spent\": 0\n          },\n          \"support\": [\n           \"semantic_questions:probe:0\",\n           \"r1\"\n          ],\n          \"witnesses\": {\n           \"positive\": {\n            \"received\": -7,\n            \"return_value\": -7,\n            \"spent\": 0\n           }\n          },\n          \"work\": {\n           \"assignments\": 1,\n           \"steps\": 23\n          }\n         },\n         {\n          \"value\": -6,\n          \"query\": {\n           \"op\": \"eq\",\n           \"args\": [\n            {\n             \"ref\": \"return_value\"\n            },\n            {\n             \"literal\": -6\n            }\n           ]\n          },\n          \"facts\": [\n           {\n            \"id\": \"semantic_questions:probe:0\",\n            \"basis\": \"fb7b178bbc234c8dffe0cbb720e32005e8b31d3ca5ebb72ade1652fd05bfef24\",\n            \"bindings\": {\n             \"received\": -7,\n             \"spent\": 0\n            }\n           }\n          ],\n          \"code\": \"semantic_eval:refuted\",\n          \"forced\": {\n           \"received\": -7,\n           \"return_value\": -7,\n           \"spent\": 0\n          },\n          \"support\": [\n           \"semantic_questions:probe:0\",\n           \"r1\"\n          ],\n          \"witnesses\": {\n           \"negative\": {\n            \"received\": -7,\n            \"return_value\": -7,\n            \"spent\": 0\n           }\n          },\n          \"work\": {\n           \"assignments\": 1,\n           \"steps\": 23\n          }\n         },\n         {\n          \"value\": -5,\n          \"query\": {\n           \"op\": \"eq\",\n           \"args\": [\n            {\n             \"ref\": \"return_value\"\n            },\n            {\n             \"literal\": -5\n            }\n           ]\n          },\n          \"facts\": [\n           {\n            \"id\": \"semantic_questions:probe:0\",\n            \"basis\": \"fb7b178bbc234c8dffe0cbb720e32005e8b31d3ca5ebb72ade1652fd05bfef24\",\n            \"bindings\": {\n             \"received\": -7,\n             \"spent\": 0\n            }\n           }\n          ],\n          \"code\": \"semantic_eval:refuted\",\n          \"forced\": {\n           \"received\": -7,\n           \"return_value\": -7,\n           \"spent\": 0\n          },\n          \"support\": [\n           \"semantic_questions:probe:0\",\n           \"r1\"\n          ],\n          \"witnesses\": {\n           \"negative\": {\n            \"received\": -7,\n            \"return_value\": -7,\n            \"spent\": 0\n           }\n          },\n          \"work\": {\n           \"assignments\": 1,\n           \"steps\": 23\n          }\n         },\n         {\n          \"value\": 0,\n          \"query\": {\n           \"op\": \"eq\",\n           \"args\": [\n            {\n             \"ref\": \"return_value\"\n            },\n            {\n             \"literal\": 0\n            }\n           ]\n          },\n          \"facts\": [\n           {\n            \"id\": \"semantic_questions:probe:0\",\n            \"basis\": \"fb7b178bbc234c8dffe0cbb720e32005e8b31d3ca5ebb72ade1652fd05bfef24\",\n            \"bindings\": {\n             \"received\": -7,\n             \"spent\": 0\n            }\n           }\n          ],\n          \"code\": \"semantic_eval:refuted\",\n          \"forced\": {\n           \"received\": -7,\n           \"return_value\": -7,\n           \"spent\": 0\n          },\n          \"support\": [\n           \"semantic_questions:probe:0\",\n           \"r1\"\n          ],\n          \"witnesses\": {\n           \"negative\": {\n            \"received\": -7,\n            \"return_value\": -7,\n            \"spent\": 0\n           }\n          },\n          \"work\": {\n           \"assignments\": 1,\n           \"steps\": 23\n          }\n         }\n        ]\n       }\n      ],\n      \"authority\": {\n       \"author\": {\n        \"kind\": \"person\",\n        \"model\": null,\n        \"call\": \"supplied-brief:8ecaec43a0d88bbe74462e6c7817014e2a1aaf7924dbd4a4824ab722f357dc6a\"\n       },\n       \"confirmation\": {\n        \"by\": \"independent local comparison with supplied intent\",\n        \"restatement\": \"f6529ed737b4a1978345a5c73688e0cc97528a088c6f9a71e026b7f17edce099\",\n        \"confirmer\": {\n         \"kind\": \"model\",\n         \"model\": \"qwen3.5:4b\",\n         \"call\": \"build_confirm:bb0aed6e9b2a45538c40d00477cf256c\"\n        }\n       },\n       \"premise_digest\": \"f6529ed737b4a1978345a5c73688e0cc97528a088c6f9a71e026b7f17edce099\"\n      },\n      \"experiment\": {\n       \"probe\": \"balance_r1_point_3\",\n       \"order\": 2,\n       \"rivals\": {\n        \"5b07d2772b6486d94a677e1f9aaf571e8a5638c516d681b7b1edfadd0a3551c7\": [\n         0\n        ],\n        \"d3d93cf19584820f5330d0d1b17e0fa0ab4b557dd5626693db254967e8dfe9f6\": [\n         0\n        ]\n       }\n      }\n     }\n    },\n    {\n     \"call\": \"balance(received=-7, spent=-7)\",\n     \"expected\": \"one_of:(0,)\",\n     \"provenance\": \"premise\",\n     \"clause\": \"Return received minus spent\",\n     \"witness\": {\n      \"semantic_probe\": \"balance_r1_point_0\",\n      \"basis\": \"9d4c1baba1364445bb2789f354c490ef4454f4436c285ea4111566b389a44a1c\",\n      \"key\": \"b7a0715fdf4a0e8997d517e365ebfea62299201afc6ade34cdc068a61ca80ec9\",\n      \"arguments\": {\n       \"received\": -7,\n       \"spent\": -7\n      },\n      \"allowed\": [\n       0\n      ],\n      \"supports\": [\n       {\n        \"probe\": \"balance_r1_point_0\",\n        \"bindings\": {\n         \"received\": -7,\n         \"spent\": -7\n        },\n        \"grounding\": {\n         \"received\": {\n          \"argument\": \"received\"\n         },\n         \"spent\": {\n          \"argument\": \"spent\"\n         }\n        },\n        \"output\": \"return_value\",\n        \"allowed\": [\n         0\n        ],\n        \"premises\": [\n         \"semantic_questions:probe:0\",\n         \"r1\"\n        ],\n        \"evidence\": [\n         {\n          \"value\": -7,\n          \"query\": {\n           \"op\": \"eq\",\n           \"args\": [\n            {\n             \"ref\": \"return_value\"\n            },\n            {\n             \"literal\": -7\n            }\n           ]\n          },\n          \"facts\": [\n           {\n            \"id\": \"semantic_questions:probe:0\",\n            \"basis\": \"fb7b178bbc234c8dffe0cbb720e32005e8b31d3ca5ebb72ade1652fd05bfef24\",\n            \"bindings\": {\n             \"received\": -7,\n             \"spent\": -7\n            }\n           }\n          ],\n          \"code\": \"semantic_eval:refuted\",\n          \"forced\": {\n           \"received\": -7,\n           \"return_value\": 0,\n           \"spent\": -7\n          },\n          \"support\": [\n           \"semantic_questions:probe:0\",\n           \"r1\"\n          ],\n          \"witnesses\": {\n           \"negative\": {\n            \"received\": -7,\n            \"return_value\": 0,\n            \"spent\": -7\n           }\n          },\n          \"work\": {\n           \"assignments\": 1,\n           \"steps\": 23\n          }\n         },\n         {\n          \"value\": -6,\n          \"query\": {\n           \"op\": \"eq\",\n           \"args\": [\n            {\n             \"ref\": \"return_value\"\n            },\n            {\n             \"literal\": -6\n            }\n           ]\n          },\n          \"facts\": [\n           {\n            \"id\": \"semantic_questions:probe:0\",\n            \"basis\": \"fb7b178bbc234c8dffe0cbb720e32005e8b31d3ca5ebb72ade1652fd05bfef24\",\n            \"bindings\": {\n             \"received\": -7,\n             \"spent\": -7\n            }\n           }\n          ],\n          \"code\": \"semantic_eval:refuted\",\n          \"forced\": {\n           \"received\": -7,\n           \"return_value\": 0,\n           \"spent\": -7\n          },\n          \"support\": [\n           \"semantic_questions:probe:0\",\n           \"r1\"\n          ],\n          \"witnesses\": {\n           \"negative\": {\n            \"received\": -7,\n            \"return_value\": 0,\n            \"spent\": -7\n           }\n          },\n          \"work\": {\n           \"assignments\": 1,\n           \"steps\": 23\n          }\n         },\n         {\n          \"value\": -5,\n          \"query\": {\n           \"op\": \"eq\",\n           \"args\": [\n            {\n             \"ref\": \"return_value\"\n            },\n            {\n             \"literal\": -5\n            }\n           ]\n          },\n          \"facts\": [\n           {\n            \"id\": \"semantic_questions:probe:0\",\n            \"basis\": \"fb7b178bbc234c8dffe0cbb720e32005e8b31d3ca5ebb72ade1652fd05bfef24\",\n            \"bindings\": {\n             \"received\": -7,\n             \"spent\": -7\n            }\n           }\n          ],\n          \"code\": \"semantic_eval:refuted\",\n          \"forced\": {\n           \"received\": -7,\n           \"return_value\": 0,\n           \"spent\": -7\n          },\n          \"support\": [\n           \"semantic_questions:probe:0\",\n           \"r1\"\n          ],\n          \"witnesses\": {\n           \"negative\": {\n            \"received\": -7,\n            \"return_value\": 0,\n            \"spent\": -7\n           }\n          },\n          \"work\": {\n           \"assignments\": 1,\n           \"steps\": 23\n          }\n         },\n         {\n          \"value\": 0,\n          \"query\": {\n           \"op\": \"eq\",\n           \"args\": [\n            {\n             \"ref\": \"return_value\"\n            },\n            {\n             \"literal\": 0\n            }\n           ]\n          },\n          \"facts\": [\n           {\n            \"id\": \"semantic_questions:probe:0\",\n            \"basis\": \"fb7b178bbc234c8dffe0cbb720e32005e8b31d3ca5ebb72ade1652fd05bfef24\",\n            \"bindings\": {\n             \"received\": -7,\n             \"spent\": -7\n            }\n           }\n          ],\n          \"code\": \"semantic_eval:entailed\",\n          \"forced\": {\n           \"received\": -7,\n           \"return_value\": 0,\n           \"spent\": -7\n          },\n          \"support\": [\n           \"semantic_questions:probe:0\",\n           \"r1\"\n          ],\n          \"witnesses\": {\n           \"positive\": {\n            \"received\": -7,\n            \"return_value\": 0,\n            \"spent\": -7\n           }\n          },\n          \"work\": {\n           \"assignments\": 1,\n           \"steps\": 23\n          }\n         }\n        ]\n       }\n      ],\n      \"authority\": {\n       \"author\": {\n        \"kind\": \"person\",\n        \"model\": null,\n        \"call\": \"supplied-brief:8ecaec43a0d88bbe74462e6c7817014e2a1aaf7924dbd4a4824ab722f357dc6a\"\n       },\n       \"confirmation\": {\n        \"by\": \"independent local comparison with supplied intent\",\n        \"restatement\": \"f6529ed737b4a1978345a5c73688e0cc97528a088c6f9a71e026b7f17edce099\",\n        \"confirmer\": {\n         \"kind\": \"model\",\n         \"model\": \"qwen3.5:4b\",\n         \"call\": \"build_confirm:bb0aed6e9b2a45538c40d00477cf256c\"\n        }\n       },\n       \"premise_digest\": \"f6529ed737b4a1978345a5c73688e0cc97528a088c6f9a71e026b7f17edce099\"\n      },\n      \"experiment\": {\n       \"probe\": \"balance_r1_point_0\",\n       \"order\": null,\n       \"rivals\": {\n        \"5b07d2772b6486d94a677e1f9aaf571e8a5638c516d681b7b1edfadd0a3551c7\": [\n         0\n        ],\n        \"d3d93cf19584820f5330d0d1b17e0fa0ab4b557dd5626693db254967e8dfe9f6\": [\n         0\n        ]\n       }\n      }\n     }\n    }\n   ]\n  },\n  \"objects\": [],\n  \"ast_template\": {\n   \"signature\": {\n    \"args\": {\n     \"args\": [\n      {\n       \"arg\": \"received\",\n       \"annotation\": {\n        \"_type\": \"Name\",\n        \"id\": \"int\",\n        \"ctx\": \"Load\"\n       }\n      },\n      {\n       \"arg\": \"spent\",\n       \"annotation\": {\n        \"_type\": \"Name\",\n        \"id\": \"int\",\n        \"ctx\": \"Load\"\n       }\n      }\n     ]\n    },\n    \"returns\": null,\n    \"decorator_list\": []\n   },\n   \"code\": [\n    {\n     \"_type\": \"Return\",\n     \"value\": {\n      \"$slot\": \"result\"\n     }\n    }\n   ],\n   \"choices\": {},\n   \"holes\": {\n    \"result\": \"expr\"\n   }\n  },\n  \"writer_intent\": {\n   \"parameters\": [\n    {\n     \"name\": \"received\",\n     \"type\": \"int\"\n    },\n    {\n     \"name\": \"spent\",\n     \"type\": \"int\"\n    }\n   ],\n   \"rules\": [],\n   \"relations\": [\n    {\n     \"id\": \"r1\",\n     \"when\": [],\n     \"holds\": \"result == received - spent\",\n     \"clause\": \"Return received minus spent\"\n    }\n   ],\n   \"restatement\": \"f6529ed737b4a1978345a5c73688e0cc97528a088c6f9a71e026b7f17edce099\"\n  }\n },\n \"below\": [],\n \"reply\": {\n  \"holes\": {\n   \"result\": \"expr\"\n  }\n }\n}"
+      }
+    ],
+    "stream": false,
+    "options": {
+      "temperature": 0,
+      "num_ctx": 65536,
+      "num_predict": 12152
+    },
+    "format": {
+      "type": "object",
+      "properties": {
+        "holes": {
+          "type": "object",
+          "properties": {
+            "result": {
+              "$ref": "#/$defs/expr"
+            }
+          },
+          "required": [
+            "result"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "holes"
+      ],
+      "additionalProperties": false,
+      "$defs": {
+        "constant": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "integer"
+            },
+            {
+              "type": "number"
+            },
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "null"
+            },
+            {
+              "type": "object",
+              "properties": {
+                "ellipsis": {
+                  "const": true
+                }
+              },
+              "required": [
+                "ellipsis"
+              ],
+              "additionalProperties": false
+            },
+            {
+              "type": "object",
+              "properties": {
+                "bytes": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "bytes"
+              ],
+              "additionalProperties": false
+            },
+            {
+              "type": "object",
+              "properties": {
+                "complex": {
+                  "type": "array",
+                  "items": {
+                    "type": "number"
+                  },
+                  "minItems": 2,
+                  "maxItems": 2
+                }
+              },
+              "required": [
+                "complex"
+              ],
+              "additionalProperties": false
+            }
+          ]
+        },
+        "expr": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/BoolOp"
+            },
+            {
+              "$ref": "#/$defs/NamedExpr"
+            },
+            {
+              "$ref": "#/$defs/BinOp"
+            },
+            {
+              "$ref": "#/$defs/UnaryOp"
+            },
+            {
+              "$ref": "#/$defs/Lambda"
+            },
+            {
+              "$ref": "#/$defs/IfExp"
+            },
+            {
+              "$ref": "#/$defs/Dict"
+            },
+            {
+              "$ref": "#/$defs/Set"
+            },
+            {
+              "$ref": "#/$defs/ListComp"
+            },
+            {
+              "$ref": "#/$defs/SetComp"
+            },
+            {
+              "$ref": "#/$defs/DictComp"
+            },
+            {
+              "$ref": "#/$defs/GeneratorExp"
+            },
+            {
+              "$ref": "#/$defs/Await"
+            },
+            {
+              "$ref": "#/$defs/Yield"
+            },
+            {
+              "$ref": "#/$defs/YieldFrom"
+            },
+            {
+              "$ref": "#/$defs/Compare"
+            },
+            {
+              "$ref": "#/$defs/Call"
+            },
+            {
+              "$ref": "#/$defs/FormattedValue"
+            },
+            {
+              "$ref": "#/$defs/JoinedStr"
+            },
+            {
+              "$ref": "#/$defs/Constant"
+            },
+            {
+              "$ref": "#/$defs/Attribute"
+            },
+            {
+              "$ref": "#/$defs/Subscript"
+            },
+            {
+              "$ref": "#/$defs/Starred"
+            },
+            {
+              "$ref": "#/$defs/Name"
+            },
+            {
+              "$ref": "#/$defs/List"
+            },
+            {
+              "$ref": "#/$defs/Tuple"
+            },
+            {
+              "$ref": "#/$defs/Slice"
+            }
+          ]
+        },
+        "BoolOp": {
+          "type": "object",
+          "properties": {
+            "_type": {
+              "const": "BoolOp"
+            },
+            "op": {
+              "enum": [
+                "And",
+                "Or"
+              ]
+            },
+            "values": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/expr"
+              }
+            }
+          },
+          "required": [
+            "_type",
+            "op"
+          ],
+          "additionalProperties": false
+        },
+        "NamedExpr": {
+          "type": "object",
+          "properties": {
+            "_type": {
+              "const": "NamedExpr"
+            },
+            "target": {
+              "$ref": "#/$defs/expr"
+            },
+            "value": {
+              "$ref": "#/$defs/expr"
+            }
+          },
+          "required": [
+            "_type",
+            "target",
+            "value"
+          ],
+          "additionalProperties": false
+        },
+        "BinOp": {
+          "type": "object",
+          "properties": {
+            "_type": {
+              "const": "BinOp"
+            },
+            "left": {
+              "$ref": "#/$defs/expr"
+            },
+            "op": {
+              "enum": [
+                "Add",
+                "Sub",
+                "Mult",
+                "MatMult",
+                "Div",
+                "Mod",
+                "Pow",
+                "LShift",
+                "RShift",
+                "BitOr",
+                "BitXor",
+                "BitAnd",
+                "FloorDiv"
+              ]
+            },
+            "right": {
+              "$ref": "#/$defs/expr"
+            }
+          },
+          "required": [
+            "_type",
+            "left",
+            "op",
+            "right"
+          ],
+          "additionalProperties": false
+        },
+        "UnaryOp": {
+          "type": "object",
+          "properties": {
+            "_type": {
+              "const": "UnaryOp"
+            },
+            "op": {
+              "enum": [
+                "Invert",
+                "Not",
+                "UAdd",
+                "USub"
+              ]
+            },
+            "operand": {
+              "$ref": "#/$defs/expr"
+            }
+          },
+          "required": [
+            "_type",
+            "op",
+            "operand"
+          ],
+          "additionalProperties": false
+        },
+        "Lambda": {
+          "type": "object",
+          "properties": {
+            "_type": {
+              "const": "Lambda"
+            },
+            "args": {
+              "$ref": "#/$defs/arguments"
+            },
+            "body": {
+              "$ref": "#/$defs/expr"
+            }
+          },
+          "required": [
+            "_type",
+            "args",
+            "body"
+          ],
+          "additionalProperties": false
+        },
+        "IfExp": {
+          "type": "object",
+          "properties": {
+            "_type": {
+              "const": "IfExp"
+            },
+            "test": {
+              "$ref": "#/$defs/expr"
+            },
+            "body": {
+              "$ref": "#/$defs/expr"
+            },
+            "orelse": {
+              "$ref": "#/$defs/expr"
+            }
+          },
+          "required": [
+            "_type",
+            "test",
+            "body",
+            "orelse"
+          ],
+          "additionalProperties": false
+        },
+        "Dict": {
+          "type": "object",
+          "properties": {
+            "_type": {
+              "const": "Dict"
+            },
+            "keys": {
+              "type": "array",
+              "items": {
+                "anyOf": [
+                  {
+                    "$ref": "#/$defs/expr"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              }
+            },
+            "values": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/expr"
+              }
+            }
+          },
+          "required": [
+            "_type"
+          ],
+          "additionalProperties": false
+        },
+        "Set": {
+          "type": "object",
+          "properties": {
+            "_type": {
+              "const": "Set"
+            },
+            "elts": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/expr"
+              }
+            }
+          },
+          "required": [
+            "_type"
+          ],
+          "additionalProperties": false
+        },
+        "ListComp": {
+          "type": "object",
+          "properties": {
+            "_type": {
+              "const": "ListComp"
+            },
+            "elt": {
+              "$ref": "#/$defs/expr"
+            },
+            "generators": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/comprehension"
+              }
+            }
+          },
+          "required": [
+            "_type",
+            "elt"
+          ],
+          "additionalProperties": false
+        },
+        "SetComp": {
+          "type": "object",
+          "properties": {
+            "_type": {
+              "const": "SetComp"
+            },
+            "elt": {
+              "$ref": "#/$defs/expr"
+            },
+            "generators": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/comprehension"
+              }
+            }
+          },
+          "required": [
+            "_type",
+            "elt"
+          ],
+          "additionalProperties": false
+        },
+        "DictComp": {
+          "type": "object",
+          "properties": {
+            "_type": {
+              "const": "DictComp"
+            },
+            "key": {
+              "$ref": "#/$defs/expr"
+            },
+            "value": {
+              "$ref": "#/$defs/expr"
+            },
+            "generators": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/comprehension"
+              }
+            }
+          },
+          "required": [
+            "_type",
+            "key",
+            "value"
+          ],
+          "additionalProperties": false
+        },
+        "GeneratorExp": {
+          "type": "object",
+          "properties": {
+            "_type": {
+              "const": "GeneratorExp"
+            },
+            "elt": {
+              "$ref": "#/$defs/expr"
+            },
+            "generators": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/comprehension"
+              }
+            }
+          },
+          "required": [
+            "_type",
+            "elt"
+          ],
+          "additionalProperties": false
+        },
+        "Await": {
+          "type": "object",
+          "properties": {
+            "_type": {
+              "const": "Await"
+            },
+            "value": {
+              "$ref": "#/$defs/expr"
+            }
+          },
+          "required": [
+            "_type",
+            "value"
+          ],
+          "additionalProperties": false
+        },
+        "Yield": {
+          "type": "object",
+          "properties": {
+            "_type": {
+              "const": "Yield"
+            },
+            "value": {
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/expr"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            }
+          },
+          "required": [
+            "_type"
+          ],
+          "additionalProperties": false
+        },
+        "YieldFrom": {
+          "type": "object",
+          "properties": {
+            "_type": {
+              "const": "YieldFrom"
+            },
+            "value": {
+              "$ref": "#/$defs/expr"
+            }
+          },
+          "required": [
+            "_type",
+            "value"
+          ],
+          "additionalProperties": false
+        },
+        "Compare": {
+          "type": "object",
+          "properties": {
+            "_type": {
+              "const": "Compare"
+            },
+            "left": {
+              "$ref": "#/$defs/expr"
+            },
+            "ops": {
+              "type": "array",
+              "items": {
+                "enum": [
+                  "Eq",
+                  "NotEq",
+                  "Lt",
+                  "LtE",
+                  "Gt",
+                  "GtE",
+                  "Is",
+                  "IsNot",
+                  "In",
+                  "NotIn"
+                ]
+              }
+            },
+            "comparators": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/expr"
+              }
+            }
+          },
+          "required": [
+            "_type",
+            "left"
+          ],
+          "additionalProperties": false
+        },
+        "Call": {
+          "type": "object",
+          "properties": {
+            "_type": {
+              "const": "Call"
+            },
+            "func": {
+              "anyOf": [
+                {
+                  "type": "object",
+                  "properties": {
+                    "_type": {
+                      "const": "Name"
+                    },
+                    "id": {
+                      "enum": [
+                        "ArithmeticError",
+                        "Exception",
+                        "IndexError",
+                        "KeyError",
+                        "LookupError",
+                        "OverflowError",
+                        "TypeError",
+                        "ValueError",
+                        "ZeroDivisionError",
+                        "abs",
+                        "all",
+                        "any",
+                        "bin",
+                        "bool",
+                        "chr",
+                        "dict",
+                        "divmod",
+                        "enumerate",
+                        "filter",
+                        "float",
+                        "frozenset",
+                        "hex",
+                        "int",
+                        "isinstance",
+                        "iter",
+                        "len",
+                        "list",
+                        "map",
+                        "max",
+                        "min",
+                        "next",
+                        "oct",
+                        "ord",
+                        "pow",
+                        "range",
+                        "repr",
+                        "reversed",
+                        "round",
+                        "set",
+                        "sorted",
+                        "str",
+                        "sum",
+                        "tuple",
+                        "zip"
+                      ]
+                    },
+                    "ctx": {
+                      "enum": [
+                        "Load"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "_type",
+                    "id",
+                    "ctx"
+                  ],
+                  "additionalProperties": false
+                },
+                {
+                  "$ref": "#/$defs/Attribute"
+                }
+              ]
+            },
+            "args": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/expr"
+              }
+            },
+            "keywords": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/keyword"
+              }
+            }
+          },
+          "required": [
+            "_type",
+            "func"
+          ],
+          "additionalProperties": false
+        },
+        "FormattedValue": {
+          "type": "object",
+          "properties": {
+            "_type": {
+              "const": "FormattedValue"
+            },
+            "value": {
+              "$ref": "#/$defs/expr"
+            },
+            "conversion": {
+              "type": "integer"
+            },
+            "format_spec": {
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/expr"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            }
+          },
+          "required": [
+            "_type",
+            "value",
+            "conversion"
+          ],
+          "additionalProperties": false
+        },
+        "JoinedStr": {
+          "type": "object",
+          "properties": {
+            "_type": {
+              "const": "JoinedStr"
+            },
+            "values": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/expr"
+              }
+            }
+          },
+          "required": [
+            "_type"
+          ],
+          "additionalProperties": false
+        },
+        "Constant": {
+          "type": "object",
+          "properties": {
+            "_type": {
+              "const": "Constant"
+            },
+            "value": {
+              "$ref": "#/$defs/constant"
+            },
+            "kind": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            }
+          },
+          "required": [
+            "_type",
+            "value"
+          ],
+          "additionalProperties": false
+        },
+        "Attribute": {
+          "type": "object",
+          "properties": {
+            "_type": {
+              "const": "Attribute"
+            },
+            "value": {
+              "$ref": "#/$defs/expr"
+            },
+            "attr": {
+              "enum": [
+                "add",
+                "append",
+                "capitalize",
+                "casefold",
+                "center",
+                "clear",
+                "copy",
+                "count",
+                "difference",
+                "difference_update",
+                "discard",
+                "encode",
+                "endswith",
+                "expandtabs",
+                "extend",
+                "find",
+                "fromkeys",
+                "get",
+                "index",
+                "insert",
+                "intersection",
+                "intersection_update",
+                "isalnum",
+                "isalpha",
+                "isascii",
+                "isdecimal",
+                "isdigit",
+                "isdisjoint",
+                "isidentifier",
+                "islower",
+                "isnumeric",
+                "isprintable",
+                "isspace",
+                "issubset",
+                "issuperset",
+                "istitle",
+                "isupper",
+                "items",
+                "join",
+                "keys",
+                "ljust",
+                "lower",
+                "lstrip",
+                "maketrans",
+                "partition",
+                "pop",
+                "popitem",
+                "remove",
+                "removeprefix",
+                "removesuffix",
+                "replace",
+                "reverse",
+                "rfind",
+                "rindex",
+                "rjust",
+                "rpartition",
+                "rsplit",
+                "rstrip",
+                "setdefault",
+                "sort",
+                "split",
+                "splitlines",
+                "startswith",
+                "strip",
+                "swapcase",
+                "symmetric_difference",
+                "symmetric_difference_update",
+                "title",
+                "translate",
+                "union",
+                "update",
+                "upper",
+                "values",
+                "zfill"
+              ]
+            },
+            "ctx": {
+              "enum": [
+                "Load",
+                "Store",
+                "Del"
+              ]
+            }
+          },
+          "required": [
+            "_type",
+            "value",
+            "attr",
+            "ctx"
+          ],
+          "additionalProperties": false
+        },
+        "Subscript": {
+          "type": "object",
+          "properties": {
+            "_type": {
+              "const": "Subscript"
+            },
+            "value": {
+              "$ref": "#/$defs/expr"
+            },
+            "slice": {
+              "$ref": "#/$defs/expr"
+            },
+            "ctx": {
+              "enum": [
+                "Load",
+                "Store",
+                "Del"
+              ]
+            }
+          },
+          "required": [
+            "_type",
+            "value",
+            "slice",
+            "ctx"
+          ],
+          "additionalProperties": false
+        },
+        "Starred": {
+          "type": "object",
+          "properties": {
+            "_type": {
+              "const": "Starred"
+            },
+            "value": {
+              "$ref": "#/$defs/expr"
+            },
+            "ctx": {
+              "enum": [
+                "Load",
+                "Store",
+                "Del"
+              ]
+            }
+          },
+          "required": [
+            "_type",
+            "value",
+            "ctx"
+          ],
+          "additionalProperties": false
+        },
+        "Name": {
+          "anyOf": [
+            {
+              "type": "object",
+              "properties": {
+                "_type": {
+                  "const": "Name"
+                },
+                "id": {
+                  "enum": [
+                    "ArithmeticError",
+                    "Exception",
+                    "IndexError",
+                    "KeyError",
+                    "LookupError",
+                    "OverflowError",
+                    "TypeError",
+                    "ValueError",
+                    "ZeroDivisionError",
+                    "a",
+                    "abs",
+                    "acc",
+                    "all",
+                    "any",
+                    "b",
+                    "bin",
+                    "bool",
+                    "c",
+                    "ch",
+                    "char",
+                    "chr",
+                    "count",
+                    "current",
+                    "d",
+                    "dict",
+                    "digit",
+                    "divmod",
+                    "e",
+                    "entry",
+                    "enumerate",
+                    "f",
+                    "filter",
+                    "first",
+                    "float",
+                    "found",
+                    "frozenset",
+                    "g",
+                    "h",
+                    "hex",
+                    "high",
+                    "i",
+                    "index",
+                    "int",
+                    "isinstance",
+                    "item",
+                    "iter",
+                    "j",
+                    "k",
+                    "key",
+                    "last",
+                    "left",
+                    "len",
+                    "line",
+                    "list",
+                    "low",
+                    "m",
+                    "map",
+                    "max",
+                    "min",
+                    "n",
+                    "next",
+                    "number",
+                    "oct",
+                    "ord",
+                    "p",
+                    "pair",
+                    "part",
+                    "piece",
+                    "pow",
+                    "prev",
+                    "q",
+                    "r",
+                    "range",
+                    "received",
+                    "repr",
+                    "rest",
+                    "reversed",
+                    "right",
+                    "round",
+                    "s",
+                    "seen",
+                    "set",
+                    "sorted",
+                    "spent",
+                    "str",
+                    "sum",
+                    "t",
+                    "token",
+                    "tuple",
+                    "u",
+                    "unit",
+                    "v",
+                    "value",
+                    "w",
+                    "word",
+                    "x",
+                    "y",
+                    "z",
+                    "zip"
+                  ]
+                },
+                "ctx": {
+                  "enum": [
+                    "Load"
+                  ]
+                }
+              },
+              "required": [
+                "_type",
+                "id",
+                "ctx"
+              ],
+              "additionalProperties": false
+            },
+            {
+              "type": "object",
+              "properties": {
+                "_type": {
+                  "const": "Name"
+                },
+                "id": {
+                  "enum": [
+                    "a",
+                    "acc",
+                    "b",
+                    "c",
+                    "ch",
+                    "char",
+                    "count",
+                    "current",
+                    "d",
+                    "digit",
+                    "e",
+                    "entry",
+                    "f",
+                    "first",
+                    "found",
+                    "g",
+                    "h",
+                    "high",
+                    "i",
+                    "index",
+                    "item",
+                    "j",
+                    "k",
+                    "key",
+                    "last",
+                    "left",
+                    "line",
+                    "low",
+                    "m",
+                    "n",
+                    "number",
+                    "p",
+                    "pair",
+                    "part",
+                    "piece",
+                    "prev",
+                    "q",
+                    "r",
+                    "received",
+                    "rest",
+                    "right",
+                    "s",
+                    "seen",
+                    "spent",
+                    "t",
+                    "token",
+                    "u",
+                    "unit",
+                    "v",
+                    "value",
+                    "w",
+                    "word",
+                    "x",
+                    "y",
+                    "z"
+                  ]
+                },
+                "ctx": {
+                  "enum": [
+                    "Store",
+                    "Del"
+                  ]
+                }
+              },
+              "required": [
+                "_type",
+                "id",
+                "ctx"
+              ],
+              "additionalProperties": false
+            }
+          ]
+        },
+        "List": {
+          "type": "object",
+          "properties": {
+            "_type": {
+              "const": "List"
+            },
+            "elts": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/expr"
+              }
+            },
+            "ctx": {
+              "enum": [
+                "Load",
+                "Store",
+                "Del"
+              ]
+            }
+          },
+          "required": [
+            "_type",
+            "ctx"
+          ],
+          "additionalProperties": false
+        },
+        "Tuple": {
+          "type": "object",
+          "properties": {
+            "_type": {
+              "const": "Tuple"
+            },
+            "elts": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/expr"
+              }
+            },
+            "ctx": {
+              "enum": [
+                "Load",
+                "Store",
+                "Del"
+              ]
+            }
+          },
+          "required": [
+            "_type",
+            "ctx"
+          ],
+          "additionalProperties": false
+        },
+        "Slice": {
+          "type": "object",
+          "properties": {
+            "_type": {
+              "const": "Slice"
+            },
+            "lower": {
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/expr"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "upper": {
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/expr"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "step": {
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/expr"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            }
+          },
+          "required": [
+            "_type"
+          ],
+          "additionalProperties": false
+        },
+        "arguments": {
+          "type": "object",
+          "properties": {
+            "posonlyargs": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/arg"
+              }
+            },
+            "args": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/arg"
+              }
+            },
+            "vararg": {
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/arg"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "kwonlyargs": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/arg"
+              }
+            },
+            "kw_defaults": {
+              "type": "array",
+              "items": {
+                "anyOf": [
+                  {
+                    "$ref": "#/$defs/expr"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              }
+            },
+            "kwarg": {
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/arg"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "defaults": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/expr"
+              }
+            }
+          },
+          "required": [],
+          "additionalProperties": false
+        },
+        "arg": {
+          "type": "object",
+          "properties": {
+            "arg": {
+              "enum": [
+                "a",
+                "acc",
+                "b",
+                "c",
+                "ch",
+                "char",
+                "count",
+                "current",
+                "d",
+                "digit",
+                "e",
+                "entry",
+                "f",
+                "first",
+                "found",
+                "g",
+                "h",
+                "high",
+                "i",
+                "index",
+                "item",
+                "j",
+                "k",
+                "key",
+                "last",
+                "left",
+                "line",
+                "low",
+                "m",
+                "n",
+                "number",
+                "p",
+                "pair",
+                "part",
+                "piece",
+                "prev",
+                "q",
+                "r",
+                "received",
+                "rest",
+                "right",
+                "s",
+                "seen",
+                "spent",
+                "t",
+                "token",
+                "u",
+                "unit",
+                "v",
+                "value",
+                "w",
+                "word",
+                "x",
+                "y",
+                "z"
+              ]
+            },
+            "annotation": {
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/expr"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "type_comment": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            }
+          },
+          "required": [
+            "arg"
+          ],
+          "additionalProperties": false
+        },
+        "keyword": {
+          "type": "object",
+          "properties": {
+            "arg": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "pattern": "^[A-Za-z_][A-Za-z0-9_]*$"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "value": {
+              "$ref": "#/$defs/expr"
+            }
+          },
+          "required": [
+            "value"
+          ],
+          "additionalProperties": false
+        },
+        "comprehension": {
+          "type": "object",
+          "properties": {
+            "target": {
+              "$ref": "#/$defs/expr"
+            },
+            "iter": {
+              "$ref": "#/$defs/expr"
+            },
+            "ifs": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/expr"
+              }
+            },
+            "is_async": {
+              "type": "integer"
+            }
+          },
+          "required": [
+            "target",
+            "iter",
+            "is_async"
+          ],
+          "additionalProperties": false
+        }
+      }
+    },
+    "think": false,
+    "keep_alive": "5m"
+  },
+  "reply": "{\n \"holes\": {\n  \"result\": {\n   \"_type\": \"BinOp\",\n   \"left\": {\n    \"_type\": \"Name\",\n    \"id\": \"received\",\"ctx\":\"Load\"\n   },\n   \"op\": \"Sub\",\n   \"right\": {\n    \"_type\": \"Name\",\n    \"id\": \"spent\",\"ctx\":\"Load\"\n   }\n  }\n }\n}",
+  "fill": "filled"
+}

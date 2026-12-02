@@ -26,8 +26,9 @@ command defaults to two. Its checkpoint is out/project/project.json. This is a
 single-module construction loop, not multi-module synthesis or intent revision.
 The line owns code writing, inquiry, mutation measurement, admission and taste.
 An authored semantic frame is kept out of framing and confirmation. After
-finalization it can add ordinary derived checks on the direct line path
-(``design_budget=0``); the frame and plans are retained in ``semantic.json``.
+finalization it adds declaration-bound obligations to the contract before
+dispatch into the direct or bounded design route. The frame and plans are
+retained in ``semantic.json``.
 Stage 17: restored learning memory is validated before output or model calls;
 the same file and bounded learning-question budget pass to the line. The default
 budget is two questions per open function. Retained constraints apply at budget
@@ -55,6 +56,7 @@ from . import (
     contract,
     line,
     local_calls,
+    module_source,
     premises,
     premises_review,
     repair,
@@ -230,8 +232,9 @@ def _ask(folder: Path, result: dict, model_key: str, operation: str, prompt: dic
     return call
 
 
-def _review(folder: Path, result: dict, model_key: str, operation: str, prompt: dict, author: dict, chat, function: str | None = None) -> dict | None:
-    call = _ask(folder, result, model_key, operation, prompt, REVIEW_FORM, chat, function)
+def _review(folder: Path, result: dict, model_key: str, operation: str, prompt: dict, author: dict, chat,
+            function: str | None = None, *, form=REVIEW_FORM) -> dict | None:
+    call = _ask(folder, result, model_key, operation, prompt, form, chat, function)
     if call is None:
         return None
     independence = premises.independence(author, call["identity"])
@@ -326,6 +329,9 @@ def _frame(folder: Path, result: dict, model_key: str, chat, *, operation_frames
         ])
     previous = ()
     rejected = None
+    structural = module_source.structure(original["prose"])
+    if structural:
+        result["source_declarations"] = structural
     for attempt in range(2):
         operation = "build_frame_revision" if attempt else "build_frame"
         proposed = _ask(folder, result, model_key, operation, prompt, form, chat)
@@ -338,7 +344,31 @@ def _frame(folder: Path, result: dict, model_key: str, chat, *, operation_frames
         if value["outcome"] != "proposed":
             result["residuals"].append(_residual("build:frame:abstain", value["reason"]))
             return None, None
-        framed = {"path": original["path"], "doc": value["doc"], "functions": value["functions"]}
+        unique, duplicate = {}, []
+        for index, function in enumerate(value["functions"]):
+            key = repair.candidate_key(function), tuple(function["inputs"])
+            if key in unique:
+                duplicate.append({"index": index, "same_as": unique[key][0]})
+            else:
+                unique[key] = index, copy.deepcopy(function)
+        if duplicate:
+            result.setdefault("framing_duplicates", []).append({"proposer": author, "duplicates": duplicate})
+        framed = {"path": original["path"], "doc": value["doc"],
+                  "functions": [function for _, function in unique.values()]}
+        if not framed["functions"] and len(structural) == 1 and structural[0]["path"] in (None, framed["path"]):
+            framed["doc"] = framed["doc"] or f"Module {framed['path']}."
+            framed["functions"] = [{**structural[0]["declaration"], "prose": original["prose"]}]
+            result["structural_seed"] = structural[0]
+        mismatched = _bind_source_declarations(framed, structural)
+        if mismatched and not attempt:
+            result.setdefault("framing_conflicts", []).append({"proposal": framed, "source": mismatched})
+            previous = (author,)
+            prompt = {**prompt, "rejected_proposal": framed, "source_declarations": structural,
+                      "task": "Revise the declarations to preserve the exact signatures and path in the original."}
+            continue
+        if mismatched:
+            result["residuals"].append(_residual("build:frame:source_conflict", mismatched))
+            return None, None
         findings = authoring._spec_findings(framed, author)
         if not findings:
             for function in framed["functions"]:
@@ -378,6 +408,18 @@ def _frame(folder: Path, result: dict, model_key: str, chat, *, operation_frames
         result["residuals"].append(finding)
         return None, None
     return None, None
+
+
+def _bind_source_declarations(framed, structural):
+    """Carry exact annotations into the same independently reviewed frame."""
+    mismatched = []
+    for row in structural:
+        candidates = [function for function in framed["functions"] if module_source.conforms(function, row)]
+        if len(candidates) != 1 or row["path"] not in (None, framed["path"]):
+            mismatched.append(row)
+        elif "returns" in row["declaration"]:
+            candidates[0]["returns"] = row["declaration"]["returns"]
+    return mismatched
 
 
 def _confirmed_project_review(result: dict, project: dict) -> bool:
@@ -522,9 +564,17 @@ def _confirm(folder: Path, result: dict, draft: dict, model_key: str, chat, *, p
             if "semantic" in original:
                 original = {key: value for key, value in original.items() if key != "semantic"}
             prompt = confirmation.request(original, result["spec"], qualname, view, view=True)
+            if "source_links" in compiled:
+                prompt["sheet"]["compiled_source_links"] = compiled["source_links"]
             if "form" in original:
                 scope_digest = _form_review(draft, qualname, prompt)
-            review = _review(folder, result, model_key, "build_confirm", prompt, compiled["authored"], chat, qualname)
+            coverage = (result.get("reading_revision") or {}).get("coverage")
+            review_form, required = _coverage_review(prompt, coverage)
+            review = _review(folder, result, model_key, "build_confirm", prompt, compiled["authored"], chat, qualname,
+                             form=review_form)
+            if review is not None and required and sorted(review["value"].get("covered", ())) != sorted(required):
+                result["residuals"].append(_residual("build:confirmation:coverage_open", required, qualname))
+                review = None
             attribution = "independent local comparison with supplied intent"
         else:
             prompt = confirmation.project_request(result["spec"], qualname, view, project, view=True)
@@ -545,6 +595,25 @@ def _confirm(folder: Path, result: dict, draft: dict, model_key: str, chat, *, p
         confirmed = updated
         _write(folder, "confirmed", confirmed, result)
     return confirmed
+
+
+def _coverage_review(prompt, coverage):
+    if coverage is None:
+        return REVIEW_FORM, []
+    prompt["sheet"]["source_coverage"] = coverage
+    required = [span["id"] for link in coverage["behavioral"] for span in link["spans"]]
+    if len(required) <= 1:
+        return REVIEW_FORM, []
+    confirm = copy.deepcopy(REVIEW_FORM)
+    confirm["properties"]["decision"]["enum"] = ["confirm"]
+    confirm["properties"]["covered"] = {"type": "array", "items": {"enum": required},
+                                        "minItems": len(required), "maxItems": len(required)}
+    confirm["required"].append("covered")
+    open_form = copy.deepcopy(REVIEW_FORM)
+    open_form["properties"]["decision"]["enum"] = ["dissent", "abstain"]
+    prompt["instructions"] += (" A confirmation lists every behavioral source ID in covered. Compare the source and "
+                               "compiled meaning, including all outcome branches, refusals and the full domain.")
+    return {"anyOf": [confirm, open_form]}, required
 
 
 def _construction(folder, result, model_key, chat, runner, target, ceiling, inquiry_budget, taste,
@@ -572,7 +641,7 @@ def _construction(folder, result, model_key, chat, runner, target, ceiling, inqu
 
 
 def _public_contract(folder, result, unit):
-    """Attach declaration-bound authored obligations on the direct line route."""
+    """Attach declaration-bound authored obligations before construction."""
     from . import semantic_public
 
     result["stage"] = "semantic"
@@ -583,7 +652,7 @@ def _public_contract(folder, result, unit):
         _write(folder, "semantic", receipt, result)
         result["residuals"].extend(prepared["residuals"])
         return None
-    unit, checks, residuals = line.with_public_checks(unit, prepared)
+    unit, checks, residuals = line.with_public_checks(unit, _construction_checks(prepared))
     receipt["lowered"] = checks
     if prepared["pending"] is not None:
         unit = {**unit, contract.PUBLIC_AUTHORITY_PENDING: {
@@ -600,7 +669,59 @@ def _public_contract(folder, result, unit):
     if residuals:
         return None
     _write(folder, "contract", unit, result)
-    return checks, prepared["pending"]
+    return unit, checks, prepared["pending"]
+
+
+def _construction_checks(prepared, authority=None):
+    """Issue the planner's selected calls first, with all normative checks held."""
+    ordered = [plan["selected"]["id"] for plan in prepared["plans"] if plan["selected"] is not None]
+    first = {name: index for index, name in enumerate(ordered)}
+    comparisons = {row["probe"]: row for row in prepared["plans"][0]["comparisons"]}
+    checks = []
+    for item in prepared["checks"]:
+        supports = [support["probe"] for support in item["supports"]]
+        probe = min(supports, key=lambda name: first.get(name, len(first)))
+        experiment = {"probe": probe, "order": first.get(probe), "rivals": comparisons[probe]["rivals"]}
+        check = {**item, "experiment": experiment}
+        if authority is not None:
+            check["native_authority"] = authority
+        checks.append(check)
+    return {**prepared, "checks": sorted(checks, key=lambda row: first.get(row["experiment"]["probe"], len(first)))}
+
+
+def _ordinary_semantics(folder, result, unit, *, attached=()):
+    """Carry a supported finite hypothesis from independent review into construction."""
+    from . import semantic_public
+
+    records, pending, applicable = [], [], []
+    declarations = line.public_declarations(unit)
+    for reading in result["finalized"].get("public_frames", ()):
+        if reading["code"] != "module_semantics:framed":
+            records.append(reading)
+            continue
+        if reading["function"] in attached:
+            records.append({**reading, "enrollment": "native_tests_and_authored_public_frame"})
+            continue
+        prepared = semantic_public.prepare(reading["frame"], declarations, mode="call")
+        receipt = {**reading, "plan": prepared}
+        records.append(receipt)
+        if prepared["pending"]:
+            pending.extend(row for row in prepared["residuals"] if row["code"] in semantic_public.PENDING_CODES)
+        if prepared["code"] != "semantic_public:ready":
+            continue
+        selected = next((plan["selected"]["id"] for plan in prepared["plans"] if plan["selected"] is not None), None)
+        unit, lowered, residuals = line.with_public_checks(unit, _construction_checks(prepared, reading["authority"]))
+        receipt.update(selected=selected, lowered=lowered, lowering_residuals=residuals)
+        applicable.extend(lowered)
+        pending.extend(residuals)
+    if pending:
+        prior = unit.get(contract.PUBLIC_AUTHORITY_PENDING)
+        basis = hashlib.sha256(repair.candidate_key([prior, records]).encode()).hexdigest()
+        findings = [*(prior["findings"] if prior else ()), *pending]
+        unit[contract.PUBLIC_AUTHORITY_PENDING] = {"basis": basis, "code": findings[0]["code"], "findings": findings}
+    key = "native-semantic" if attached else "semantic"
+    _write(folder, key, {"route": "confirmed_module_premises", "functions": records}, result)
+    return unit, applicable
 
 
 def _revise_reading(folder, result, model_key, chat):
@@ -608,20 +729,28 @@ def _revise_reading(folder, result, model_key, chat):
     spec, original, refused = result["spec"], result["original"], result["draft"]
     findings = refused["residuals"]
     if (
-        "prose" not in original or len(spec["functions"]) != 1
+        ("prose" not in original and not result.get("source_coverage")) or len(spec["functions"]) != 1
         or "operation" in spec["functions"][0]
         or not findings or any(not item["code"].startswith("semantics:") for item in findings)
     ):
         return None
     function = spec["functions"][0]
+    prose = function["prose"]
+    _, spans, structure = module_source.behavioral(function, spec["path"])
+    structural_ids = {row["id"] for row in structure}
+    required = [row for row in spans if row["id"] not in structural_ids]
     call = _ask(folder, result, model_key, "build_reading_revision", {
         "task": "Restate the one function's stated requirements in short executable clauses. Cite exact source "
                 "sentences for every clause. Use forms such as 'Return x plus 7.' or "
-                "'Refuse with ValueError when: x < 0.' Use the fixed parameters. Preserve each stated domain, "
+                "'Refuse with ValueError when: x < 0.'. For a return with two stated branches use "
+                "'Return typed result: 1 if x < 0 else 0' with both branches and the exact comparison. "
+                "If a typed reading needs a domain, put 'Input domain: CONDITION' or "
+                "'All declared inputs are admitted.' before the typed return. Use the fixed parameters. Preserve each stated domain, "
                 "requirement, prohibition and allowed outcome. The reader findings describe what it could compile. "
                 "Use the original wording for authority. Abstain if the clauses would require a new decision "
                 "about intended behavior.",
-        "original": original, "declaration": function, "reader_findings": findings,
+        "original": original, "declaration": function, "source_clauses_in_order": required,
+        "already_bound_structure": structure, "reader_findings": findings,
     }, READING_REVISION_FORM, chat, function["name"])
     if call is None:
         return None
@@ -630,17 +759,23 @@ def _revise_reading(folder, result, model_key, chat):
                "author": call["identity"], "proposal": value}
     draft = None
     if value["outcome"] == "restated":
-        if not value["clauses"] or any(
-            not item["source"].strip() or item["source"] not in function["prose"]
-            or not item["read_as"].strip() or "\n" in item["read_as"] or "\r" in item["read_as"]
-            for item in value["clauses"]
-        ):
+        links = module_source.attest(prose, required, value["clauses"])
+        if not links:
             receipt["code"] = "build:reading_revision:unattested"
         else:
-            prose = "\n".join(item["read_as"] for item in value["clauses"])
-            draft = authoring.draft(spec, call["identity"], reading_prose={function["name"]: prose})
+            rendered = "\n".join(item["read_as"] for item in links)
+            draft = authoring.draft(spec, call["identity"], reading_prose={function["name"]: rendered},
+                                   source_links={function["name"]: links})
             receipt["candidate_draft"] = draft
             receipt["code"] = "build:reading_revision:" + draft["outcome"]
+            receipt["coverage"] = {"structural": structure, "behavioral": links}
+            if draft["outcome"] == "drafted":
+                compiled = premises.compile_premises(draft["contract"], function["name"])
+                missing = links if isinstance(compiled, str) else module_source.loses_branch(links, compiled)
+                if missing:
+                    receipt["code"] = "build:reading_revision:missing_alternative"
+                    receipt["unresolved_clause_links"] = missing
+                    draft = None
     _write(folder, "reading-revision", receipt, result)
     result["reading_revision"] = receipt
     if draft is None or draft["outcome"] != "drafted":
@@ -659,13 +794,25 @@ def _run(folder: Path, result: dict, model_key: str, chat, runner, target, ceili
             return result
         by = "local structural proposal; not confirmation"
     else:
-        spec = {key: value for key, value in original.items() if key not in ("authored", "semantic", "form")}
+        spec = {key: copy.deepcopy(value) for key, value in original.items() if key not in ("authored", "semantic", "form")}
         digest = hashlib.sha256(json.dumps(spec, sort_keys=True, ensure_ascii=False).encode()).hexdigest()
         author = original.get("authored", {"kind": "person", "model": None, "call": "supplied-brief:" + digest})
         by = "supplied intent; not a human confirmation"
     result.update(spec=spec, author={"identity": author, "by": by}, stage="draft")
     authored_form = "form" in original
-    result["draft"] = _form_draft(spec, author, original["form"]) if authored_form else authoring.draft(spec, author)
+    reading_prose = {}
+    for function in spec["functions"] if not authoring._spec_findings(spec, author) else ():
+        if "prose" not in original and not authored_form:
+            conflicting = _bind_source_declarations({**spec, "functions": [function]}, module_source.structure(function["prose"]))
+            if conflicting:
+                result["residuals"].append(_residual("build:frame:source_conflict", conflicting, function["name"]))
+                return result
+        behavioral, spans, structure = module_source.behavioral(function, spec["path"])
+        if structure:
+            result.setdefault("source_coverage", {})[function["name"]] = {"clauses": spans, "structural": structure}
+            reading_prose[function["name"]] = behavioral
+    result["draft"] = (_form_draft(spec, author, original["form"]) if authored_form
+                       else authoring.draft(spec, author, reading_prose=reading_prose))
     _write(folder, "draft", result["draft"], result)
     if result["draft"]["outcome"] != "drafted":
         revised = None if authored_form else _revise_reading(folder, result, model_key, chat)
@@ -679,7 +826,10 @@ def _run(folder: Path, result: dict, model_key: str, chat, runner, target, ceili
     if confirmed is None:
         return result
     result["stage"] = "finalization"
-    result["finalized"] = {"outcome": "written", "contract": confirmed, "residuals": []} if authored_form else authoring.finalize(confirmed)
+    result["finalized"] = (
+        {"outcome": "written", "contract": confirmed, "residuals": []} if authored_form
+        else authoring.finalize(confirmed, derive_public=True)
+    )
     _write(folder, "finalized", result["finalized"], result)
     if result["finalized"]["outcome"] != "written":
         result["residuals"].extend(result["finalized"]["residuals"])
@@ -691,10 +841,14 @@ def _run(folder: Path, result: dict, model_key: str, chat, runner, target, ceili
         public = _public_contract(folder, result, unit)
         if public is None:
             return result
-        checks, pending = public
-        line_options["public_checks"] = checks
+        unit, checks, pending = public
+        attached = {check["probe"]["execution"]["name"] for check in checks}
+        unit, native = _ordinary_semantics(folder, result, unit, attached=attached)
+        line_options["public_checks"] = [*checks, *native]
     else:
-        _write(folder, "contract", unit, result)
+        if not authored_form:
+            unit, _native = _ordinary_semantics(folder, result, unit)
+    _write(folder, "contract", unit, result)
     if design_budget:
         return _construction(folder, result, model_key, chat, runner, target, ceiling, inquiry_budget, taste,
                              learning_memory_file, learning_budget, design_budget, source_expressions=source_expressions)
@@ -768,16 +922,6 @@ def build(spec, out, model_key, *, chat=None, runner=None, target=None, ceiling=
         return result
     try:
         _write(folder, "brief", result["original"], result)
-        if "semantic" in spec:
-            receipt = {"frame": result["original"]["semantic"]}
-            if design_budget:
-                result["stage"] = "semantic"
-                failure = _residual("semantic_public:unsupported_design", "Use --design-budget 0 with an authored module semantic frame")
-                result["residuals"].append(failure)
-                receipt.update(failure)
-            _write(folder, "semantic", receipt, result)
-            if design_budget:
-                return _finish(folder, result)
         if "interface" in spec:
             from . import interface_build
 

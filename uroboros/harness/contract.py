@@ -3088,7 +3088,7 @@ def _sized_budget(context: dict, prompt: str, record: dict, *, form: str | None 
 
 def _without_source_history(repair: dict) -> dict:
     """Keep decode history and full revision records out of unprojected diagnostics."""
-    hidden = {"source_history", "revision_evidence", "proposal_points"}
+    hidden = {"source_history", "revision_evidence", "proposal_points", "public_checks"}
     visible = {key: value for key, value in repair.items() if key not in hidden}
     diagnosis = visible.get("diagnosis")
     if isinstance(diagnosis, dict):
@@ -3169,6 +3169,10 @@ def call_payload(
             context.get("repair", context)["proposal_points"] = learning.display_proposal(proposal)
         if "learning" in repair:
             context["learning"] = repair["learning"]
+        if repair.get("public_checks") and repair.get("basis") == contract_digest(contract):
+            context["public_observations"] = repair["public_checks"]
+            if writer_brief is not None or shown:
+                context["excluded_assignments"] = repair["rejected"]
         from .constraints import narrow
 
         constrained, schema, remaining = narrow(schema, repair.get("rejected", []))

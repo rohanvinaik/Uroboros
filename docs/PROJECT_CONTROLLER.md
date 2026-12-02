@@ -76,6 +76,16 @@ and checks the required argument handling and supported success and refusal
 cases. The checked delivery directory and design reports are linked from
 `RUN/project.json`.
 
+Read the design's `calls.json` and the unit writer's `round_*/calls.jsonl`
+when an attached obligation changes construction. An applicable public
+contradiction carries its exact source and public input into the next request.
+A helper receives a translated constraint only when the destination scope
+warrants it. The final assembled observer checks a distinct source basis.
+The scripted trace reaches a 21-to-20 revision and independently reconstructs
+the stored successor on restore. The fresh label-points run restored an
+unresolved source-reading boundary with no new model calls and without
+reaching assembly. [Both recorded conditions](../experiments/contract-variation-20261130/reports/20261202-ordinary-loop/README.md)
+
 ### Stated organization and design guidance
 
 Use `--organization ORG.json` to supply any of the following organizational
@@ -160,6 +170,30 @@ transfer each newly retained observation only when the successor's
 confirmed premises still refute it.
 [Project question policy](LEARNING_LAYER.md#questions-over-project-designs)
 
+An authored `--semantic-contract` is carried into the translator's issued
+request as public authority. An explicit command declaration binds the checks
+before the first translation. With no identified export, the first request
+carries the authored frame and defers binding until a concrete proposal. The
+whole-project reviewer and independent public callable reviewer see the bound
+calls, allowed outcomes and grounds. The finalized `contract.json` remains
+the authority used to compare translations. The controller derives
+`construction-contract.json` and `semantic-construction.json` from it. Only
+the public child receives the projected executable obligations. Its ordinary
+writer and repair requests carry the same assertions that the line checks.
+A scoped helper request receives the export's standing without its numeric
+labels. A dependency in a reviewed typed clause can supply context. Only
+a reviewed, unconditional identity call with matching declared types can
+transfer the exact public return through an argument-role mapping.
+
+After the child, a separate observer evaluates those calls against the
+assembled, exported Python callable. The integration check continues to run
+the ordinary unit tests and command cases. An unresolved attached obligation
+prevents child admission and project placement. When ordinary play completed
+before that guard, diagnostic assembly can still observe other applicable
+checks. A reached public contradiction can warrant a bounded project revision
+with the exact source, input and observer in the next translator request.
+The scope of that observation leaves helper attribution open.
+
 The controller can offer bounded inquiry during a supported scoped design
 repair. It can compare an authorized definition and a runtime experiment
 before the model chooses its realization. Each experiment and answer keeps
@@ -207,7 +241,15 @@ semantic files can supply their original inputs. Restore recomputes the
 source constraints from the saved brief and checks the assembled layout,
 command and edges against them. Older checkpoints without a source-reading
 field use the recomputed reading. A stored reading must match it. Restore
-also checks relevant observed semantics and verifies recorded placement.
+also derives the augmented child contract again, validates the scoped authority
+in the actual translator and review requests, and reobserves reached assembled
+semantics on sealed sources. The fixed child controller independently derives
+successor findings from the recorded prior source and observation before it
+accepts the corresponding writer request. Restore verifies recorded placement.
+Archive verification selects the historical or current public protocol from
+the supplied trusted package manifest. A missing projection in a current run
+cannot select legacy verification. The installed CLI still requires its own
+exact implementation basis.
 Use a new output directory for revisions with changed authorities. The
 native restore path can verify a completed, unchanged checkpoint without
 inference.

@@ -40,6 +40,10 @@ from collections import Counter
 from copy import deepcopy
 from pathlib import Path
 
+# The frozen worker identifies the receiver context consumed by the current writer.
+WRITER_CONTEXT_RECEIPT = "receiver_complete_request/1"
+REPAIR_FEEDBACK_RECEIPT = "receiver_repair_feedback/1"
+
 
 def _load_receiver_changes():
     # The standalone -I worker runs in the user's chosen test interpreter; the
@@ -211,6 +215,31 @@ def _same(actual, expected):
     return actual == expected
 
 
+def _verdict(observed, expected):
+    # The observer is copied as a standalone script. Match state_contract's typed judgment.
+    if "all_of" in expected:
+        standings = {_verdict(observed, member) for member in expected["all_of"]}
+        if "contradicted" in standings:
+            return "contradicted"
+        return "unavailable" if "unavailable" in standings else "passed"
+    if "any_of" not in expected:
+        return "passed" if _same(observed, expected) else "contradicted"
+    if any(_same(observed, member) for member in expected["any_of"]):
+        return "passed"
+    if "domain" in expected and not any(_same(observed, member) for member in expected["domain"]):
+        return "unavailable"
+    return "contradicted"
+
+
+def _kind_refutes(value, expected):
+    if "all_of" in expected:
+        return any(_kind_refutes(value, member) for member in expected["all_of"])
+    return "domain" not in expected and all(
+        "raises" in member or "return" in member and type(value) is not type(member["return"])
+        for member in expected.get("any_of", [expected])
+    )
+
+
 def _undefined_load(exc):
     """Report the actual throwing frame of a Python name lookup, not exception text."""
     if type(exc) is not NameError or type(exc.name) is not str or not exc.name.isidentifier():
@@ -357,13 +386,11 @@ def _history(cls, number, history):
         elif expected is None:
             status = "unjudged" if "raises" not in observed else "interrupted"
         elif "return_kind" in row:
-            status = (
-                "contradicted"
-                if "raises" in expected or "return" in expected and type(value) is not type(expected["return"])
-                else "unavailable"
-            )
+            # An unencoded return cannot decide sampled membership. A closed
+            # judgment can still exclude its exact kind.
+            status = "contradicted" if _kind_refutes(value, expected) else "unavailable"
         else:
-            status = "passed" if _same(observed, expected) else "contradicted"
+            status = _verdict(observed, expected)
         after = _snapshot(receiver)
         if before_state is not None:
             row["scalar_state"] = {"before": before_state, "after": _plain_state(cls, receiver, after)}

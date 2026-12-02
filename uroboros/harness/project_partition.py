@@ -273,6 +273,8 @@ def select(folder, result, model_key, brief, warrant, chat, *, learning_feedback
     if organization is not None:
         prompt["organization"] = organization
         prompt["organization_note"] = "Module count, owners, and dependency edges are binding. Only the guidance field is advisory."
+    if "public_authority" in result:
+        prompt["public_authority"] = result["public_authority"]
     operation = "project_partition_selection"
     call = build._ask(folder, result, model_key, operation, prompt, form, chat)
     if call is None:

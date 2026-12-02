@@ -6,7 +6,7 @@ from pathlib import Path
 
 import pytest
 
-from uroboros.harness import build, contract, detective, model
+from uroboros.harness import build, contract, detective, model, receiver_ast
 
 FIXTURE = Path(__file__).parent / "fixtures" / "semantic_evaluator.json"
 
@@ -151,44 +151,42 @@ def test_checked_semantic_probe_changes_delivery_to_repair_before_writer_reply(
     def withheld_writer(_endpoint, payload, _timeout, _api):
         requested.append(payload)
         assert len(requested) == 1
-        first = _read(out / "semantic_question_01.json")
-        second = _read(out / "semantic_question_02.json")
-        assert first["question"]["action"] == "observe"
-        assert second["question"]["action"] == "observe"
-        assert first["plan"]["selected"]["id"] == expected["first_question"]
-        late = second["plan"]["selected"]
-        assert late["id"] == expected["second_question"]
-        assert late["expected"] is expected["target"][late["id"]]
-        assert first["checked"]["action"] == "inspect_observation"
-        assert any(
-            row["standing"] == "unreached"
-            for row in first["checked"]["epoch"]["incumbent"]["rows"]
-        )
-        assert all(
-            row["standing"] != "contradicted"
-            for row in first["checked"]["epoch"]["incumbent"]["rows"]
-        )
-        changed = second["checked"]
-        assert changed["action"] == "repair", second
+        opening = _read(out / "receiver_semantic_opening.json")
+        by_probe = {check["probe"]["id"]: check for check in opening["checks"]}
+        assert set(by_probe) == set(expected["target"])
+        assert not opening["unresolved"]
+        first, late = [by_probe[expected[key]] for key in ("first_question", "second_question")]
+        assert late["probe"]["judgment"] == {"return": expected["target"][late["probe"]["id"]]}
+        changed = _read(out / "semantic_baseline.json")
+        assert changed["action"] == "repair"
 
-        observations = _read(out / "semantic_observations_02" / "observations.json")
+        observations = _read(out / "baseline" / "observations.json")
         [witness] = [
             row for row in observations["rows"] if row["status"] == "contradicted"
         ]
+        first_row = next(row for row in observations["rows"] if row["id"] == f"history:{first['history']}:3")
+        assert first_row["status"] == "passed" and first_row["observed"] == {"return": True}
+        assert witness["id"] == f"history:{late['history']}:3"
         assert witness["step"]["method"] == "visible_at"
         assert witness["step"]["args"] == [25]
         assert witness["step"]["expect"] == {"return": False}
         assert witness["observed"] == {"return": True}
         incumbent = changed["epoch"]["incumbent"]
         assert incumbent["source"] == hashlib.sha256(SOURCE.encode()).hexdigest()
-        assert changed["epoch"]["basis"] == late["basis"]
+        assert changed["epoch"]["basis"] == late["probe"]["basis"]
         [checked_row] = [
             row for row in incumbent["rows"] if row["standing"] == "contradicted"
         ]
-        assert checked_row["id"] == f"probe:{late['id']}:3"
+        assert checked_row["id"] == f"probe:{late['probe']['id']}:3"
         assert checked_row["witness"]["observation"] == witness
         assert checked_row["id"] in changed["evidence"]["obligations"]
-        assert "Semantic receiver decision" in payload["messages"][-1]["content"]
+        message = payload["messages"][-1]["content"]
+        marker = "Resolve this checked public obligation within the opened scope:\n"
+        issued, _ = json.JSONDecoder().raw_decode(message.split(marker, 1)[1])
+        assert issued["observation"] == witness
+        assert issued["link"]["expected"] == witness["step"]["expect"]
+        assert first_row["id"] in issued["protected"]
+        assert "Semantic receiver decision" in message
         raise model.TransportError("writer reply withheld for acceptance")
 
     monkeypatch.setattr(model, "chat", withheld_writer)
@@ -200,9 +198,19 @@ def test_checked_semantic_probe_changes_delivery_to_repair_before_writer_reply(
     assert attempt["code"] == "interface:transport_unavailable"
     assert attempt["semantic_request"]["action"] == "repair"
     assert attempt["construction"]["scope"] == ["put", "save", "restore", "visible_at"]
-    schema = requested[0]["format"]
-    assert schema["additionalProperties"] is False
-    assert schema["properties"] == dict.fromkeys(attempt["construction"]["scope"], {"type": "string", "minLength": 1})
+    assert "format" not in requested[0]
+    assert "Define only these methods: put, save, restore, visible_at." in requested[0]["messages"][0]["content"]
+    wire = attempt["wire_construction"]
+    frame = decision["original"]["interface"]
+    basis = wire["behavior_basis"]
+    plan = receiver_ast.plan(frame, SOURCE, {**attempt["construction"], "behavior_basis": basis}, basis,
+                             version=receiver_ast.CURRENT_VERSION, public_layout="layout_policy" in wire)
+    assert receiver_ast.schema_sha256(plan["schema"]) == wire["schema_sha256"]
+    unauthorized = receiver_ast.decode(frame, SOURCE, "def extra(self): pass", plan, basis=basis)
+    assert unauthorized["code"] == "construction:scope"
+    allowed = receiver_ast.decode(frame, SOURCE, "def restore(self, now: int) -> None:\n    self.expiry = now + self.saved",
+                                  plan, basis=basis)
+    assert allowed["outcome"] == "written"
     assert attempt["counters"]["completed_replies"] == 0
     assert _read(out / "attempt_01" / "request.json") == requested[0]
     assert not (out / "attempt_01" / "reply.txt").exists()
@@ -228,11 +236,13 @@ def test_satisfying_both_semantic_probes_reaches_existing_delivery_gate(
     assert code == 0 and result["outcome"] == "checked_histories", result
     assert result["attempts"] == []
     out = tmp_path / "correct"
-    late = _read(out / "semantic_question_02.json")
-    assert late["checked"]["action"] == "deliver"
-    assert late["checked"]["epoch"]["asked"] == [
-        authored["expected"][key] for key in ("first_question", "second_question")
-    ]
+    checked = _read(out / "receiver_public_targets_checked.json")
+    targets = {row["link"]["probe"]: row["link"]["expected"] for row in checked["checks"].values()
+               if row["link"].get("relation") is not None and row["standing"] == "checked"}
+    assert targets == {name: {"return": value} for name, value in authored["expected"]["target"].items()}
+    baseline = _read(out / "semantic_baseline.json")
+    assert baseline["action"] == "deliver"
+    assert baseline["evidence"]["adopted"] == checked["source_sha256"] == result["selected_sha256"]
     assert result["selected_sha256"] == hashlib.sha256(source.encode()).hexdigest()
 
 

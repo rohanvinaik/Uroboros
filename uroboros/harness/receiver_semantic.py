@@ -14,6 +14,8 @@ projections use the projected outcome channel throughout execution and seating.
 
 from __future__ import annotations
 
+import json
+from collections import defaultdict
 from copy import deepcopy
 from dataclasses import dataclass
 
@@ -22,7 +24,237 @@ from . import receiver_inquiry, state_contract
 READY = "receiver_semantic:ready"
 HISTORY = "receiver_semantic:history"
 QUESTION_LIMIT = 32
+TARGET_POLICY = "receiver_public_targets/1"
+PRIMARY_REQUEST = "Grounded public relations and enrolled history identities:\n"
+COMPANION_REQUEST = "Independently grounded public targets:\n"
 _SET_ITEM = state_contract.HANDLE_ACTION
+
+
+def _target_closure(validated, probe):
+    """Identify positive rules that exhaust the public result on this binding."""
+    from ..semantics import relational_contract, relational_eval
+
+    document = validated["contract"]
+    output, bindings = probe["output"], probe["bind"]
+    domain = document["roles"][output]["domain"]
+    detached, language = relational_contract._prepare({**document, "obligations": []})
+    facts = [{"id": "receiver_target_binding", "basis": detached["basis"], "bindings": bindings}]
+    fixed = {language.names[name] for name in bindings}
+    fixed.update(index for index, values in enumerate(language.domains)
+                 if len(values) == 1 and index != language.names[output])
+
+    def entailed(query):
+        if not language.predicate(relational_contract._wire(query)).free <= fixed:
+            return False
+        return relational_eval.evaluate(detached, facts, query)["code"] == "semantic_eval:entailed"
+
+    def inside(term):
+        return any(entailed({"op": "eq", "args": [term, {"literal": value}]}) for value in domain)
+
+    def closes(term):
+        op, args = term.get("op"), term.get("args", ())
+        if op == "eq":
+            left, right = args
+            return ((left == {"ref": output} and inside(right))
+                    or (right == {"ref": output} and inside(left)))
+        if op == "and":
+            return any(closes(part) for part in args)
+        if op == "or":
+            return all(closes(part) for part in args)
+        if op == "implies" and closes(args[1]):
+            # A guard must follow from the scoped binding alone. A target
+            # result constrained by other rules cannot settle its own guard.
+            return entailed(args[0])
+        return False
+
+    return [rule["id"] for rule in document["obligations"] if closes(rule["predicate"])]
+
+
+class _UngroundedDefault(ValueError):
+    """A named role relies on a default whose value cannot be read without execution."""
+
+
+def _target_arguments(step, signatures, bindings):
+    name = step["method"]
+    values, ungrounded = state_contract.bind_public_arguments(
+        name, signatures[name], step.get("args", []), step.get("kwargs", {}),
+    )
+    if unresolved := [role for role in bindings if role in ungrounded]:
+        raise _UngroundedDefault(unresolved[0])
+    if any(state_contract._json(value) != state_contract._json(values[role])
+           for role, value in bindings.items() if role in values):
+        raise TypeError("An authored role binding disagrees with the declared call argument")
+    return values
+
+
+def _public_prefixes(history):
+    """Use the physical call identity of state_contract, without event labels."""
+    constructor = history.get("construct", {"args": [], "kwargs": {}})
+    prefix = state_contract._digest(json.dumps(constructor, allow_nan=False))
+    for step in history["steps"]:
+        call = json.dumps(state_contract.step_identity(step, include_event=False), allow_nan=False)
+        prefix = state_contract._digest(prefix + call)
+        yield prefix
+
+
+def _opening_grounds(probe, lowered):
+    """Associate each judgment with the assertion at its own public occurrence."""
+    support = probe["support"]
+    terminal = probe["execution"]["point"]
+    for point, step in enumerate(lowered["steps"]):
+        if "expect" not in step:
+            yield []
+        elif point == terminal:
+            sources = [{"kind": "relational_target", "expected": step["expect"], **support}]
+            explicit = probe["execution"]["history"]["steps"][point].get("expect")
+            if explicit is not None:
+                sources.append({"kind": "authored_terminal_expectation", "probe": probe["id"], "point": point,
+                                "expected": explicit, "authority": support["authority"]})
+            yield sources
+        else:
+            exact_point = probe.get("reviewed_points", {}).get(str(point))
+            ground = ({"kind": "reviewed_finite_prefix", "source": exact_point} if exact_point is not None else
+                      {"kind": "authored_prefix_expectation"})
+            yield [{**ground, "probe": probe["id"], "point": point, "expected": step["expect"],
+                    "authority": support["authority"]}]
+
+
+def _compose_targets(proposals, semantics, signatures):
+    """Seat all applicable grounds before selecting which histories can run."""
+    grounds, conflicts, judgments = defaultdict(list), {}, {}
+    for number, history in enumerate(semantics["histories"]):
+        for point, (key, step) in enumerate(zip(_public_prefixes(history), history["steps"], strict=True)):
+            if "expect" in step:
+                grounds[key].append({"kind": "existing_public_history", "history": number, "point": point,
+                                     "expected": step["expect"], "source": step["source"]})
+    for probe, history in proposals:
+        for key, sources in zip(_public_prefixes(history), _opening_grounds(probe, history), strict=True):
+            grounds[key].extend(sources)
+    for key, support in grounds.items():
+        if not support:
+            continue
+        expectations = [ground["expected"] for ground in support]
+        if not state_contract.compatible_expectations(expectations):
+            conflicts[key] = {"code": "state_contract:conflicting_history", "prefix": key,
+                              "supports": sorted(support, key=state_contract._json)}
+        else:
+            judgments[key] = state_contract.combine_expectations(expectations)
+    checks, unresolved = [], [conflicts[key] for key in sorted(conflicts)]
+    for probe, history in proposals:
+        keys = list(_public_prefixes(history))
+        if any(key in conflicts for key in keys):
+            continue
+        selected = {**probe, "judgment": judgments[keys[-1]],
+                    "point_expectations": [judgments.get(key) for key in keys],
+                    "point_supports": [sorted(grounds[key], key=state_contract._json) for key in keys]}
+        lowered = coverage({"selected": selected}, semantics, signatures, allow_single=True)
+        if lowered["code"] != HISTORY:
+            unresolved.append({**probe["support"], "code": lowered["code"], "detail": lowered.get("detail")})
+            continue
+        semantics = lowered["semantics"]
+        checks.append({"probe": selected, "history": len(semantics["histories"]) - 1})
+    return semantics, checks, unresolved
+
+
+def target_opening(session, semantics, signatures, *, reviewed_cases=()):
+    """Enroll independently supported public targets alongside the rival plan."""
+    from . import semantic_questions
+
+    seat = session.seated
+    plan = semantic_questions.plan(seat, session.family, None, public=True)
+    comparisons = {row["probe"]: row for row in plan["comparisons"]}
+    source_support = {witness["probe"]: witness
+                      for case in reviewed_cases for witness in case["witnesses"]}
+    proposals, unresolved = [], []
+    for probe in seat["probes"]:
+        identity = probe["id"]
+        if probe["mode"] != "receiver":
+            continue
+        comparison = comparisons.get(identity, {})
+        target = comparison.get("target")
+        role = seat["validated"]["contract"]["roles"][probe["output"]]
+        execution = probe["execution"]
+        step = execution["history"]["steps"][execution["point"]]
+        support = {"probe": identity, "bindings": probe["bind"], "execution": execution, "authority": seat["authority"]}
+        try:
+            bound = _target_arguments(step, signatures, probe["bind"])
+        except _UngroundedDefault as error:
+            unresolved.append({**support, "code": "receiver_semantic:target_default_ungrounded", "argument": str(error)})
+            continue
+        except (KeyError, TypeError, state_contract._Refused) as error:
+            unresolved.append({**support, "code": "receiver_semantic:target_arguments", "detail": str(error)})
+            continue
+
+        def output(values):
+            return [expected_outcome(step, value) for value in values]
+        closure = _target_closure(seat["validated"], probe)
+        support.update(target=target, closure=closure, bound_arguments=bound, membership=[
+            {key: reading[key] for key in ("value", "code", "support")}
+            for reading in comparison.get("target_evidence", [])
+        ])
+        reviewed = source_support.get(identity)
+        if reviewed is not None:
+            support["channel_authorities"] = {
+                tag: ground for tag, ground in reviewed["channel_authorities"].items()
+                if (reviewed["action_point"] if tag == "action_return" else reviewed["terminal_point"]) == execution["point"]
+            }
+        if not target or not closure and len(target) == len(role["domain"]):
+            unresolved.append({**support, "code": "receiver_semantic:target_open"})
+            continue
+        allowed = output(target)
+        expected = allowed[0] if closure and len(allowed) == 1 else {"any_of": allowed}
+        if not closure:
+            expected["domain"] = output(role["domain"])
+            unresolved.append({**support, "code": "receiver_semantic:target_domain_open"})
+        selected = {**probe, "judgment": expected, "basis": seat["basis"], "support": support,
+                    "separates": comparison["separates"]}
+        if reviewed is not None:
+            selected["reviewed_points"] = reviewed["prefix_authorities"]
+        if closure and len(target) == 1:
+            selected["expected"] = target[0]
+        lowered = coverage({"selected": selected}, {"histories": []}, signatures, allow_single=True)
+        if lowered["code"] != HISTORY:
+            unresolved.append({**support, "code": lowered["code"], "detail": lowered.get("detail")})
+            continue
+        proposals.append((selected, lowered["semantics"]["histories"][-1]))
+    semantics, checks, conflicts = _compose_targets(proposals, semantics, signatures)
+    unresolved.extend(conflicts)
+    return {"code": "receiver_semantic:opening_ready" if checks else "receiver_semantic:opening_gap",
+            "policy": TARGET_POLICY, "plan": plan, "checks": checks,
+            "unresolved": unresolved, "semantics": semantics}
+
+
+def sole_separating_target(opening, session):
+    """A single complete target can use the seeded observable question route."""
+    if len(session.seated["probes"]) != 1 or len(opening["checks"]) != 1 or opening["unresolved"]:
+        return False
+    probe = opening["checks"][0]["probe"]
+    execution = probe["execution"]
+    point = execution["point"]
+    return ("expected" in probe and bool(probe["separates"])
+            and state_contract.outcome_verdict(expected_outcome(execution["history"]["steps"][point], probe["expected"]),
+                                              probe["judgment"]) == "passed")
+
+
+def enrolled_selection(plan, target):
+    """Keep an admitted question's identity and use the separately seated public judgment."""
+    selected = plan.get("selected")
+    if selected is None or target is None or selected["id"] != target["id"]:
+        return None
+    if (state_contract._json(selected["execution"]) != state_contract._json(target["execution"])
+            or state_contract._json(selected.get("expected")) != state_contract._json(target.get("expected"))
+            or selected["basis"] != target["basis"]):
+        return None
+    return {**target, "separates": selected["separates"]}
+
+
+def enrolled_checks(history):
+    """Project the executable prefix's judgments and the grounds at their own points."""
+    return [
+        {"point": point, "expected": step["expect"], "grounds": step["source"]["grounds"]}
+        for point, step in enumerate(history["steps"])
+        if "expect" in step and "grounds" in step["source"]
+    ]
 
 
 def prepare(document, signatures):
@@ -108,11 +340,18 @@ def opening(session, semantics, signatures, *, required=(), only_required=False,
 
 def opening_view(seated, opening):
     """Expose only grounded obligations and their public witnesses to the writer."""
-    rows = {row["probe"]["id"]: {"output": row["probe"]["output"], "bindings": row["probe"]["bind"],
-                                "history": row["history"], "expected": row["probe"]["expected"]}
-            for row in opening["checks"]}
-    return {"basis": seated["basis"], "authority": seated["authority"], "histories": rows,
+    rows = {}
+    for row in opening["checks"]:
+        probe = row["probe"]
+        judgment = ({"expected": probe["expected"]} if "judgment" not in probe else
+                    {"expected": probe["judgment"], "support": probe["point_supports"][-1]})
+        rows[probe["id"]] = {"output": probe["output"], "bindings": probe["bind"],
+                             "history": row["history"], **judgment}
+    view = {"basis": seated["basis"], "authority": seated["authority"], "histories": rows,
             "relations": _construction_relations(seated, rows, [])}
+    if opening.get("policy") == TARGET_POLICY:
+        view["observation_links"] = opening_links(opening, opening["semantics"]["histories"])
+    return view
 
 
 def authored_single_needed(session, semantics):
@@ -149,9 +388,41 @@ def opening_links(opening, histories):
                 prefix[step["method"]] = None
             links[f"history:{number}:{index}"] = {
                 "probe": probe["id"], "history": number, "point": index, "cone": list(prefix),
-                "relation": probe["output"], "expected": step.get("expect"),
+                **({"relation": probe["output"]} if "point_supports" not in probe or index == probe["execution"]["point"] else {}),
+                "expected": step.get("expect"),
+                **({"support": probe["point_supports"][index]} if "point_supports" in probe else {}),
             }
     return links
+
+
+def checked_targets(links, projection, measured, histories, authority, source, behavior_basis, observer):
+    """Record which enrolled public targets retain a complete observed prefix."""
+    from . import receiver_public_trial
+
+    completed = projection["completed_steps"]
+    rows = {row["id"]: row for row in measured["rows"]}
+    checks = {}
+    for identity, link in links.items():
+        scope = f"history:{link['history']}"
+        point = link["point"]
+        prefix = {f"{scope}:{index}" for index in range(point)}
+        row = rows.get(identity)
+        step = histories[link["history"]]["steps"][point]
+        if identity in completed:
+            standing = "checked"
+        elif scope in projection["interrupted"] or not prefix <= completed:
+            standing = "unreached"
+        elif not receiver_public_trial.row_matches(row, step, point):
+            standing = "unavailable"
+        elif "unavailable" in row.get("observed", {}):
+            standing = "unavailable"
+        else:
+            standing = state_contract.observed_verdict(row)
+        checks[identity] = {"link": link, "standing": standing}
+    return {
+        "authority": authority, "source_sha256": source, "behavior_basis": behavior_basis, "observer_sha256": observer,
+        "checks": checks,
+    }
 
 
 @dataclass
@@ -163,6 +434,15 @@ class Session:
     coverage_histories: tuple = ()
     active_residual: dict | None = None
     normative_prefix: bool = False
+    enrolled_target: dict | None = None
+
+    def lower_question(self, plan, semantics, signatures):
+        """Lower the admitted question on the already-enrolled prefix where applicable."""
+        selected = enrolled_selection(plan, self.enrolled_target)
+        if selected is not None:
+            lowered = coverage({"selected": selected}, semantics, signatures, allow_single=True)
+            return lowered, selected
+        return coverage(plan, semantics, signatures), None
 
     def plan(self, *, repair=False, subject=None):
         from . import semantic_questions
@@ -197,10 +477,11 @@ class Session:
             "source": source,
             "observer": observer,
             "rows": _rows(receipt, semantics, behavior_basis, self.seated["probes"],
-                          normative_prefix=self.normative_prefix),
+                          normative_prefix=self.normative_prefix, enrolled_target=self.enrolled_target),
             "public": {
                 "basis": self.seated["basis"], "behavior_basis": behavior_basis,
-                "points": _public_points(receipt, histories, self.seated["probes"]),
+                "points": _public_points(receipt, histories, self.seated["probes"],
+                                         normalized_prefix=self.enrolled_target is not None),
             },
         }
         existing = sum(not _is_probe(h) for h in histories)
@@ -209,6 +490,11 @@ class Session:
                 snapshot["rows"].extend(_unreached(f"history:{number}", h["steps"]))
         decision = self.advance("checked", observation=snapshot)
         if decision["code"] == "semantic_epoch:ready":
+            if self.enrolled_target is not None:
+                checked_history = next((history for history in histories if _is_probe(history)
+                                        and history["steps"][-1]["source"]["probe"] == self.enrolled_target["id"]), None)
+                if checked_history is not None:
+                    decision["enrolled_checks"] = enrolled_checks(checked_history)
             residual = self.plan(subject=snapshot).get("behavioral_residual")
             if residual is not None:
                 before = self.active_residual
@@ -442,7 +728,7 @@ def expected_outcome(step, value):
     return value if is_outcome(value) else {state_contract.outcome_channel(step): value}
 
 
-def _public_points(receipt, histories, probes):
+def _public_points(receipt, histories, probes, *, normalized_prefix=False):
     from .semantic_questions import execution_keys
 
     actual = _actual(receipt)
@@ -493,6 +779,8 @@ def _public_points(receipt, histories, probes):
                         uncertain = True
             if key in relevant:
                 points.append(point)
+            if normalized_prefix and "grounds" in step["source"] and "expect" in step and point["standing"] != "passed":
+                halted = True
     return points
 
 
@@ -502,7 +790,7 @@ def history(plan):
     if (
         not isinstance(probe, dict)
         or probe.get("mode") != "receiver"
-        or "expected" not in probe
+        or not probe.keys() & {"expected", "judgment"}
     ):
         return {"code": "receiver_semantic:unsupported_probe"}
     execution = probe["execution"]
@@ -531,10 +819,15 @@ def history(plan):
             "kwargs": deepcopy(step.get("kwargs", {})),
         }
         call.update({key: deepcopy(step[key]) for key in state_contract.PUBLIC_CALL_FIELDS if key in step})
-        if index < point and "expect" in step:
+        if "point_expectations" in probe:
+            if (expected := probe["point_expectations"][index]) is not None:
+                call["expect"] = deepcopy(expected)
+        elif index < point and "expect" in step:
             call["expect"] = deepcopy(step["expect"])
         steps.append(call)
-    steps[-1]["expect"] = expected_outcome(steps[-1], deepcopy(probe["expected"]))
+    steps[-1]["expect"] = deepcopy(probe["judgment"]) if "judgment" in probe else expected_outcome(
+        steps[-1], deepcopy(probe["expected"])
+    )
     prefix = {"steps": steps}
     if "construct" in raw:
         prefix["construct"] = deepcopy(raw["construct"])
@@ -562,9 +855,11 @@ def coverage(plan, semantics, signatures, *, allow_single=False):
         }
         item = lowered["prefix"]
         warrant = lowered["warrant"]
+        point_supports = plan["selected"].get("point_supports")
         derived = {
             "steps": [
-                (step, dict(warrant, step=index))
+                (step, {**warrant, "step": index,
+                        **({"grounds": point_supports[index]} if point_supports is not None else {})})
                 for index, step in enumerate(item["steps"])
             ]
         }
@@ -721,6 +1016,8 @@ def _unreached(scope, steps):
 def _unreached_probe(probe):
     execution = probe["execution"]
     prefix = execution["history"]["steps"][:execution["point"]]
+    if "point_expectations" in probe:
+        prefix = [{"expect": expected} if expected is not None else {} for expected in probe["point_expectations"][:-1]]
     return _unreached(f"probe:{probe['id']}", [*prefix, {"expect": None}])
 
 
@@ -787,7 +1084,7 @@ def _actual(receipt):
     return indexed if len(indexed) == len(rows) else None
 
 
-def _rows(receipt, semantics, behavior_basis, probes, *, normative_prefix=False):
+def _rows(receipt, semantics, behavior_basis, probes, *, normative_prefix=False, enrolled_target=None):
     if receipt["code"] != "interface:observed":
         return [
             {
@@ -811,9 +1108,10 @@ def _rows(receipt, semantics, behavior_basis, probes, *, normative_prefix=False)
             }
         ]
     projected = _history_rows(actual, semantics["histories"], behavior_basis, normative_prefix=normative_prefix)
+    target = enrolled_target or {}
     receiver_probes = [probe for probe in probes if probe["mode"] == "receiver"]
     semantic_rows = [
-        projected.pop(f"probe:{probe['id']}", None) or _unreached_probe(probe)
+        projected.pop(f"probe:{probe['id']}", None) or _unreached_probe(target if probe["id"] == target.get("id") else probe)
         for probe in receiver_probes
     ]
     rows = [row for group in (*projected.values(), *semantic_rows) for row in group]

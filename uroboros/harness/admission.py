@@ -547,6 +547,13 @@ def admit(unit: Path, target: Path | None = None, model_key: str | None = None, 
             return finish(f"unit:missing:{path}")
         if rendered != ("ok", actual):
             return finish(f"unit:changed:{path}")
+    from . import line
+
+    public = line.public_checks_from_contract(source)
+    if public:
+        record["public_observation"] = line._public_check_run(unit, source, contract.contract_digest(source), played, public)
+        if not line.public_checks_complete(record["public_observation"]):
+            return finish("semantic_public:observation_incomplete")
     certs = detective._json_file(unit / "tests/detective/certificates.json")
     labels, finals, pin_paths = {}, [], {}
     archived = None

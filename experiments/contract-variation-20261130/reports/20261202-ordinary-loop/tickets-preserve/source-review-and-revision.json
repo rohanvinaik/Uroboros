@@ -1,0 +1,178 @@
+[
+  {
+    "operation": "receiver_roles_review",
+    "outcome": "admitted",
+    "reason": "admitted",
+    "value": {
+      "decision": "dissent",
+      "reason": "The reading for pending(label) incorrectly assumes a constant return value of true regardless of state, whereas the requirement specifies returning True only if the label is present.",
+      "finding": {
+        "lines": [
+          4
+        ],
+        "trace": {
+          "steps": [
+            {
+              "method": "pending",
+              "args_json": "[\"x\"]",
+              "kwargs_json": "{}",
+              "expectation": {
+                "return_json": "true"
+              },
+              "source_lines": [
+                4
+              ]
+            },
+            {
+              "method": "collect",
+              "args_json": "[\"x\"]",
+              "kwargs_json": "{}",
+              "expectation": {
+                "return_json": "null"
+              },
+              "source_lines": [
+                3
+              ]
+            }
+          ],
+          "construct": {
+            "args_json": "[\"x\"]",
+            "kwargs_json": "{}",
+            "source_lines": [
+              4
+            ]
+          }
+        }
+      }
+    },
+    "identity": {
+      "kind": "model",
+      "model": "qwen3.5:4b",
+      "call": "receiver_roles_review:e51c21e30e06402f9dc9e522d6299da5"
+    },
+    "request_payload": {
+      "model": "qwen3.5:4b",
+      "messages": [
+        {
+          "role": "user",
+          "content": "{\"instructions\": \"Decide if the proposed sequential transition laws follow from the given prose. Where an operation has no stated rejection rule, assume its arguments already have their declared types. An int annotation is a precondition here and does not require checking the type. For a scalar, add is prior state plus the named argument. Identity leaves state unchanged; current reads after the effect. Review the constructor and every operation. Confirm when each reading is supported. Dissent on a concrete discrepancy. Give one sentence naming the corresponding clause. If dissent turns on a worked example, identify its row and the claimed expected outcome. For a correctable mismatch, return a finding with the exact source line numbers and, when useful, one bounded hypothetical trace on declared operations. The trace is a proposed distinction. An expected result on that trace needs the cited original authority.\", \"supplied_intent\": \"ClaimTickets tracks claim ticket values by label. Each instance starts empty.\\nissue(label, value) stores the integer value under the string label and returns None. Issuing the same label again replaces its previous value. Other labels are unchanged.\\ncollect(label) returns the stored integer for a present label and leaves the tickets unchanged. For a missing label, return None and leave the tickets unchanged.\\npending(label) returns True if the label is present and False otherwise. It leaves the tickets unchanged.\\n\", \"reading\": [{\"scope\": \"construction\", \"meaning\": \"Initialize the scalar state to 0\", \"clauses\": [\"ClaimTickets tracks claim ticket values by label. Each instance starts empty.\"]}, {\"scope\": \"issue\", \"when\": {\"op\": \"always\"}, \"effect\": {\"op\": \"assign\", \"value\": {\"op\": \"arg\", \"arg\": \"value\"}}, \"outcome\": {\"op\": \"return\", \"value\": {\"op\": \"literal\", \"value\": null}}, \"clauses\": [\"issue(label, value) stores the integer value under the string label and returns None. Issuing the same label again replaces its previous value. Other labels are unchanged.\"]}, {\"scope\": \"collect\", \"when\": {\"op\": \"always\"}, \"effect\": {\"op\": \"identity\"}, \"outcome\": {\"op\": \"return\", \"value\": {\"op\": \"current\"}}, \"clauses\": [\"collect(label) returns the stored integer for a present label and leaves the tickets unchanged. For a missing label, return None and leave the tickets unchanged.\"]}, {\"scope\": \"pending\", \"when\": {\"op\": \"always\"}, \"effect\": {\"op\": \"identity\"}, \"outcome\": {\"op\": \"return\", \"value\": {\"op\": \"literal\", \"value\": true}}, \"clauses\": [\"pending(label) returns True if the label is present and False otherwise. It leaves the tickets unchanged.\"]}], \"dispositions\": {\"open\": [], \"non_normative\": []}, \"proposal_sha256\": \"ebae5c651d480494a765f0761fdee61bdc7f3bc880e9ee025b02356cce568bcc\", \"specified_histories\": [], \"compiled_intake\": [], \"customer_requirements\": {\"R1\": \"ClaimTickets tracks claim ticket values by label. Each instance starts empty.\", \"R2\": \"issue(label, value) stores the integer value under the string label and returns None. Issuing the same label again replaces its previous value. Other labels are unchanged.\", \"R3\": \"collect(label) returns the stored integer for a present label and leaves the tickets unchanged. For a missing label, return None and leave the tickets unchanged.\", \"R4\": \"pending(label) returns True if the label is present and False otherwise. It leaves the tickets unchanged.\"}}"
+        }
+      ],
+      "stream": false,
+      "options": {
+        "temperature": 0,
+        "num_ctx": 16384,
+        "num_predict": 4096
+      },
+      "think": false,
+      "keep_alive": "5m",
+      "format_canonical_sha256": "8545416152f0318b8e38da48c581392aab661433f5a87dc4184939c786aa974e"
+    }
+  },
+  {
+    "operation": "receiver_roles_revise_source",
+    "outcome": "admitted",
+    "reason": "admitted",
+    "value": {
+      "decision": "program",
+      "state": {
+        "kind": "scalar",
+        "sort": "int",
+        "lines": [
+          1
+        ],
+        "initial": 0
+      },
+      "operations": {
+        "issue": [
+          {
+            "when": {
+              "op": "always"
+            },
+            "effect": {
+              "op": "assign",
+              "value": {
+                "op": "arg",
+                "arg": "value"
+              }
+            },
+            "outcome": {
+              "op": "return",
+              "value": {
+                "op": "literal",
+                "value": null
+              }
+            },
+            "lines": [
+              2
+            ]
+          }
+        ],
+        "collect": [
+          {
+            "when": {
+              "op": "always"
+            },
+            "effect": {
+              "op": "identity"
+            },
+            "outcome": {
+              "op": "return",
+              "value": {
+                "op": "current"
+              }
+            },
+            "lines": [
+              3
+            ]
+          }
+        ],
+        "pending": [
+          {
+            "when": {
+              "op": "always"
+            },
+            "effect": {
+              "op": "identity"
+            },
+            "outcome": {
+              "op": "return",
+              "value": {
+                "op": "literal",
+                "value": true
+              }
+            },
+            "lines": [
+              4
+            ]
+          }
+        ]
+      },
+      "non_normative": [],
+      "open": []
+    },
+    "identity": {
+      "kind": "model",
+      "model": "qwen3.5:4b",
+      "call": "receiver_roles_revise_source:65de9f16ba514850a581ebd9b620edb5"
+    },
+    "request_payload": {
+      "model": "qwen3.5:4b",
+      "messages": [
+        {
+          "role": "user",
+          "content": "{\"instructions\": \"Revise this reviewed source hypothesis against the original requirements. Preserve the given public outcomes. Use the compiler-checked operand form. The cited dissent is a source question. Any proposed trace and its comparison describe the rejected hypothesis and confer no intended outcome by themselves. Abstain if the cited distinction cannot be represented.\", \"supplied_intent\": \"ClaimTickets tracks claim ticket values by label. Each instance starts empty.\\nissue(label, value) stores the integer value under the string label and returns None. Issuing the same label again replaces its previous value. Other labels are unchanged.\\ncollect(label) returns the stored integer for a present label and leaves the tickets unchanged. For a missing label, return None and leave the tickets unchanged.\\npending(label) returns True if the label is present and False otherwise. It leaves the tickets unchanged.\\n\", \"declarations\": {\"__init__\": \"def __init__(self) -> None:\", \"issue\": \"def issue(self, label: str, value: int) -> None:\", \"collect\": \"def collect(self, label: str) -> int | None:\", \"pending\": \"def pending(self, label: str) -> bool:\"}, \"catalog\": {\"code\": \"receiver_norms:ready\", \"format\": \"receiver_norms/2\", \"excluded\": [2, 3, 4], \"clauses\": [{\"line\": 1, \"text\": \"ClaimTickets tracks claim ticket values by label. Each instance starts empty.\", \"method\": null, \"formals\": [], \"required\": false}, {\"line\": 2, \"text\": \"issue(label, value) stores the integer value under the string label and returns None. Issuing the same label again replaces its previous value. Other labels are unchanged.\", \"method\": \"issue\", \"formals\": [\"label\", \"value\"], \"required\": true, \"references\": {\"issue\": [\"label\", \"value\"]}}, {\"line\": 3, \"text\": \"collect(label) returns the stored integer for a present label and leaves the tickets unchanged. For a missing label, return None and leave the tickets unchanged.\", \"method\": \"collect\", \"formals\": [\"label\"], \"required\": true, \"references\": {\"collect\": [\"label\"]}}, {\"line\": 4, \"text\": \"pending(label) returns True if the label is present and False otherwise. It leaves the tickets unchanged.\", \"method\": \"pending\", \"formals\": [\"label\"], \"required\": true, \"references\": {\"pending\": [\"label\"]}}]}, \"literal_histories\": [], \"rejected_hypothesis\": {\"decision\": \"program\", \"state\": {\"kind\": \"scalar\", \"sort\": \"int\", \"lines\": [1], \"initial\": 0}, \"operations\": {\"issue\": [{\"when\": {\"op\": \"always\"}, \"effect\": {\"op\": \"assign\", \"value\": {\"op\": \"arg\", \"arg\": \"value\"}}, \"outcome\": {\"op\": \"return\", \"value\": {\"op\": \"literal\", \"value\": null}}, \"lines\": [2]}], \"collect\": [{\"when\": {\"op\": \"always\"}, \"effect\": {\"op\": \"identity\"}, \"outcome\": {\"op\": \"return\", \"value\": {\"op\": \"current\"}}, \"lines\": [3]}], \"pending\": [{\"when\": {\"op\": \"always\"}, \"effect\": {\"op\": \"identity\"}, \"outcome\": {\"op\": \"return\", \"value\": {\"op\": \"literal\", \"value\": true}}, \"lines\": [4]}]}, \"non_normative\": [], \"open\": []}, \"source_finding\": {\"standing\": \"independent_source_dissent\", \"source\": [{\"line\": 4, \"text\": \"pending(label) returns True if the label is present and False otherwise. It leaves the tickets unchanged.\"}], \"reason\": \"The reading for pending(label) incorrectly assumes a constant return value of true regardless of state, whereas the requirement specifies returning True only if the label is present.\", \"reviewer\": {\"kind\": \"model\", \"model\": \"qwen3.5:4b\", \"call\": \"receiver_roles_review:e51c21e30e06402f9dc9e522d6299da5\"}, \"rejected_proposal\": \"ebae5c651d480494a765f0761fdee61bdc7f3bc880e9ee025b02356cce568bcc\", \"trial\": {\"standing\": \"proposed_only\", \"proposal\": {\"steps\": [{\"method\": \"pending\", \"args_json\": \"[\\\"x\\\"]\", \"kwargs_json\": \"{}\", \"expectation\": {\"return_json\": \"true\"}, \"source_lines\": [4]}, {\"method\": \"collect\", \"args_json\": \"[\\\"x\\\"]\", \"kwargs_json\": \"{}\", \"expectation\": {\"return_json\": \"null\"}, \"source_lines\": [3]}], \"construct\": {\"args_json\": \"[\\\"x\\\"]\", \"kwargs_json\": \"{}\", \"source_lines\": [4]}}, \"unavailable\": \"state_contract:constructor_arguments\"}}}"
+        }
+      ],
+      "stream": false,
+      "options": {
+        "temperature": 0,
+        "num_ctx": 16384,
+        "num_predict": 4096
+      },
+      "think": false,
+      "keep_alive": "5m",
+      "format_canonical_sha256": "f8632a9ac35391524b05da32eb7b63560c00a27b95f20472ffd1416d5a726e00"
+    }
+  }
+]
