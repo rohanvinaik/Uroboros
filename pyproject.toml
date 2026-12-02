@@ -5,7 +5,7 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "uroboros-refactor"
 version = "0.1.0"
-description = "Autonomous local Python coding from typed contracts. Detective over Wesker drives verification and repair toward mutant-complete specification."
+description = "Local Python coding that uses scoped contract and runtime evidence to choose what to verify, ask, and repair."
 readme = "README.md"
 license = "MIT"
 authors = [{ name = "Rohan Vinaik" }]

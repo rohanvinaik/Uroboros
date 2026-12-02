@@ -41,8 +41,8 @@ DECISION_SCHEMA = {
 }
 
 SYSTEM = (
-    "You are the launcher for Uroboros, a tool that pins every function's behaviour under a "
-    "generated test suite and reports the seams it could split. Reply to the user in `reply`, "
+    "You are the launcher for the Uroboros crawler. It measures behavior under a configured "
+    "mutation policy, reports unresolved checks, and identifies possible splits. Reply to the user in `reply`, "
     "briefly. Set `run_uroboros` to true ONLY when the user is asking to run it over the current "
     "codebase — they say \"uroboros\", \"run it\", \"check this\", \"clean this up\". "
     "Set `apply` to true ONLY when the user EXPLICITLY asks to rewrite the source in place — "

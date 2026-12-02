@@ -2,6 +2,14 @@
 
 Read [THESIS.md](THESIS.md) and [DESIGN_RECORD.md](DESIGN_RECORD.md) for the learning mechanism and owner decisions. The [professional engineering contract](PROFESSIONAL_CODING.md) applies to changes in this runner as well as the code it produces.
 
+On each handoff, ask what changed and on which evidence. A reached observation
+reports what the candidate did. The attached source clause or confirmed premise explains
+whether it was required, allowed or forbidden. A separate comparison tells
+you what it distinguishes. Carry the checked protection for already-correct
+behavior as well as the new contradiction, and name whatever the observer
+could not reach. Read the exact subsequent request when deciding whether the
+line used a fact. [Decision guide](OPERATING_DECISIONS.md) · [Warrant across the build](THEORY_OF_THE_CASE_INTENT_AND_COMMUNICATION.md#evidence-propagation-across-the-build)
+
 ## Start with a local brief
 
 `uroboros build` accepts a framed JSON brief (`path`, `doc`, and `functions`, each with `name`, `prose` and `inputs`) or a text file with `--path MODULE.py`. The framed form declares intent and interfaces; it contains no implementation or invented test suite. A free text brief first receives a bounded local framing proposal and a separate review. The semantic reader derives premises, independent local calls compare their restatements to the original, and authoring derives tests and scaffolds before the ordinary line runs.
@@ -45,7 +53,14 @@ uv run uroboros --model qwen3.5-4b project --from-brief brief.txt --semantic-con
 uv run uroboros --model qwen3.5-4b project --from-brief brief.txt --out PROJECT_RUN --resume
 ```
 
-Use the same other options for restore. The controller pins the frame's bytes as `PROJECT_RUN/semantic-contract.json` and reobserves the delivered public callable under that frame. Read the selected design's `semantic.json` and integration report for the typed results. A supplied frame on restore must match the pinned bytes. A changed or unavailable observation leaves a named restore refusal.
+Use the same other options for restore. The controller pins the frame as
+`PROJECT_RUN/semantic-contract.json`. Read the design's `semantic.json` and
+integration report for the planned and observed checks. Restoring a checked
+delivery reobserves its public callable under the same frame. A supplied
+frame must match the pinned bytes. A changed or unavailable reobservation
+leaves a named restore refusal. If the first run sealed an unavailable
+semantic observation, resume currently returns that failure without retrying
+the observer. [Restoration and limits](PROJECT_CONTROLLER.md#authored-relations-on-the-assembled-public-callable)
 
 ## Inspect the writer handoff
 
@@ -140,6 +155,13 @@ Install Git, [uv](https://docs.astral.sh/uv/) and Ollama. Check out [Detective](
 `UROBOROS_DETECTIVE_PATH` overrides the engine roots for one run (the two roots joined by the platform's path separator). `UROBOROS_DETECTIVE_PYTHON` selects a different interpreter. `UROBOROS_LLM_ENDPOINT` overrides the model endpoint. On macOS, model-written code runs only inside an operating-system sandbox. `UROBOROS_SANDBOX=0` turns it off, and the run records `opted_out`. Run `scripts/ci_local.sh` before calling a change ready.
 
 ## Author the form
+
+Read the [packing brief](../examples/packing.brief.json) for a source-linked
+requirement before implementation, the [order book frame](../examples/orderbook-sweep.semantic.json)
+for an authored public relation and probes, and the [usage-billing form](../examples/usage-bill.form.json)
+for positive and forbidden behavior. Each example and its checks retain the
+meaning and scope of that brief. A corresponding operation in another task
+needs its own authority and observation.
 
 1. Keep the prose brief. Resolve questions that change an observable result or a refusal. Make each function small enough to test as a unit, and specify the order of dependencies.
 2. Run `uv run uroboros schema` for the JSON form schema. Read [the usage-billing form](../examples/usage-bill.form.json) for the relationship between `combines`, intent tests, and open AST subtrees. The [settings parser](../examples/pairs.form.json) demonstrates finite choices. Use `combines` to declare a function dependency. Seating gives the dependency a qualified name for scheduling. The renderer emits both module-level functions at module scope, where either can be public. Use the names printed by `check` when previewing calls.
@@ -480,7 +502,7 @@ Named in-memory operations also include `csv.reader`, `writer`, `DictReader` and
 
 On a supplied-class build, open `RUN/specification_complexity.json` to see the finite contract that existed before writing began. Its policy changes one explicitly required outcome at one public call prefix. Each declared history is an available test. `full` gives the minimum number of those tests needed to distinguish the stated outcomes, or bounds with their search limit. `chosen_histories` names the witnesses. Supplemental Python tests keep their own results.
 
-Each `attempt_*/budget.json` records the model, reply form, actual backend schema and its cost when present, measured complexity, output allowance, context window and HTTP deadline. The AST form uses the profile's uncalibrated allowance with its configured floor and headroom. `--interface-attempts` bounds completed replies. Incomplete replies use a separate bounded wire allowance, and a length stop can raise the allowance for the same construction. A scoped single-method construction gets the complexity for the histories that exercise that method and its downstream effects.
+Each `attempt_*/budget.json` records the model, reply form, actual backend schema and its cost when present, measured complexity, output allowance, context window and HTTP deadline. A receiver request uses the allowance policy for its issued form and profile. `--interface-attempts` bounds completed replies. Incomplete replies use a separate bounded wire allowance, and a length stop can raise the allowance for the same construction. A scoped single-method construction gets the complexity for the histories that exercise that method and its downstream effects.
 
 A refusal can yield `revise_unresolved_python_methods`. Read `python_repair`
 for the exact prior reply, the retained sibling proposals and the methods

@@ -6,6 +6,16 @@ authority, hold proposals as alternatives, and check the consequences of a
 revision. They keep design, behavioral checks and delivery at their own scope.
 [Current architecture](ARCHITECTURE.md) · [Project experiment archive](../experiments/project-20261118/README.md)
 
+A design separator tells the controller which proposals predict different
+outcomes at one input. The assembled observer tells it what the selected
+source does. A confirmed public obligation judges that result even where all
+represented designs agree. A measured disagreement can route a scoped source
+question while leaving authority open. A public contradiction can warrant
+repair or rejection while its cause remains unresolved. Transfer a point by
+checking its scope and effects under the recipient design's authority. The
+[open project gap](THEORY_OF_THE_CASE_INTENT_AND_COMMUNICATION.md#open-project-and-receiver-gaps)
+shows where the current selection of probes can lose an applicable check.
+
 ## One module under a fixed contract
 
 ```sh
@@ -99,7 +109,17 @@ behavior-preserving unit form pass.
 
 Use `project --from-brief BRIEF --semantic-contract FILE --out RUN` to attach a finite, authored relation frame. The controller binds it to the confirmed public declaration. It plans executable probes under that authority and observes the actual assembled callable in the existing sandbox after the normal public integration checks. The result binds the probe basis and delivered file inventory. Its typed return or refusal stays distinct from the contract's prediction.
 
-The frame is pinned byte for byte as `RUN/semantic-contract.json`. The design's `semantic.json` and sealed report retain the public observations and planner evidence. Resume can use the pinned frame without the flag. It reobserves without model inference and refuses changed or unavailable evidence. A semantic contradiction here returns its scoped residual. The checked parent-to-design revision path below handles a separate channel and can reopen a helper when its own evidence warrants that action. [Running an attachment](CODING.md#attach-an-authored-semantic-contract)
+The frame is pinned byte for byte as `RUN/semantic-contract.json`. The
+design's `semantic.json` and sealed report retain public observations and
+planner evidence. Resume can use the pinned frame without the flag. Restoring
+a checked delivery reobserves it without model inference and reports changed
+or unavailable evidence. A failed initial semantic observation is currently a
+sealed non-revisable result. Resume returns that result without remeasurement,
+even after a transient observer fault clears. Read the measurement residual
+before interpreting a reported contradiction. Current probe planning and
+public argument binding also have open gaps. The parent-to-design revision
+path can reopen a helper when its own evidence warrants that action.
+[Running an attachment](CODING.md#attach-an-authored-semantic-contract) · [Open gaps](THEORY_OF_THE_CASE_INTENT_AND_COMMUNICATION.md#open-project-and-receiver-gaps)
 
 ### Checked change across design attempts
 

@@ -6,11 +6,13 @@ use the result to decide what to repair. A small local model proposes Python.
 The reasoning engine uses a computable account of intent and evidence to
 direct the work.
 
-The hard part was giving Python something it could reason about. A person's
-intent becomes executable requirements. Every attempt produces observations
-tied to those requirements and to the version of the program that ran. When a
-revision fixes one thing and breaks another, the controller can carry both
-facts forward and ask a question whose answer would change its next move.
+The hard part is getting each fact to the decision it can inform. Python
+can tell you that one call returned 22. A comparison tells you which proposed
+explanations that result distinguishes. The person's requirements tell you
+whether 22 is allowed. If the contract requires 21, the outcome matters even
+when every proposed explanation predicts 21. The next request needs the
+failed requirement and the facts the repair must preserve. When the evidence
+leaves the cause open, the system can run an experiment to narrow it down.
 
 That is the intelligence this project is about. A 4B model can write code for
 a bounded request. The system around it can decide what a failure means and
@@ -135,6 +137,12 @@ local model can serve different roles through separate attributed calls.
 A writing call cannot independently confirm itself. A supported route can
 continue without a person between attempts. A genuine open choice about
 behavior can still go back to its owner. [Independent confirmation](docs/CONFIRMING.md)
+
+The system has to carry every fact that can change the next decision and
+respect what each fact actually establishes. A missed check can hide a wrong
+answer. A check of one input can settle that input while leaving its cause or
+a different call open. The build specification records open gaps in today's project and class
+routes. [Evidence propagation in the build](docs/THEORY_OF_THE_CASE_INTENT_AND_COMMUNICATION.md#evidence-propagation-across-the-build)
 
 ## What mutation tests add
 

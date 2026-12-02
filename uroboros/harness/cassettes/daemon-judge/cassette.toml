@@ -25,13 +25,13 @@
 # carries (a workaround of its own) stays. No context window is declared here: the seat shares the model's, which the
 # write call already loaded.
 #
-# The warrant is DOWNSTREAM: each supplied input is judged by what Detective observes it do, and a freedom by Detective's
-# own flag record; a wrong value pins nothing and costs one measurement, never a wrong record.
+# The warrant is DOWNSTREAM. Detective observes what each proposed input distinguishes on the current source.
+# A flag records an attributed qualification about equivalence. Behavioral or intent authority requires its own basis.
 
 id = "daemon-judge"
 label = "Daemon: judge what Detective stops for, as values, a freedom or cannot-tell"
 category = "correctness"
-warrant = "downstream measurement: the kill or coverage each rendered input produces under Detective's next converge, and Detective's own record of each flag; never trusted for its content"
+warrant = "Detective measures the distinction or coverage produced by each supplied input. A flag records a scoped qualification under the current regime."
 discharge = "downstream"
 hand_back = "domain_value"
 render = "none"

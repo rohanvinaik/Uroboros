@@ -535,10 +535,10 @@ def _revise_reading(folder, result, model_key, chat):
     call = _ask(folder, result, model_key, "build_reading_revision", {
         "task": "Restate the one function's stated requirements in short executable clauses. Cite exact source "
                 "sentences for every clause. Use forms such as 'Return x plus 7.' or "
-                "'Refuse with ValueError when: x < 0.' Use the fixed parameters. Preserve the covered cases, "
-                "required exceptions and boundaries. The reader findings describe what its prior pass could "
-                "compile. Decide from the original wording whether the intent can be restated. Abstain if "
-                "restating it would require deciding new intent.",
+                "'Refuse with ValueError when: x < 0.' Use the fixed parameters. Preserve each stated domain, "
+                "requirement, prohibition and allowed outcome. The reader findings describe what it could compile. "
+                "Use the original wording for authority. Abstain if the clauses would require a new decision "
+                "about intended behavior.",
         "original": original, "declaration": function, "reader_findings": findings,
     }, READING_REVISION_FORM, chat, function["name"])
     if call is None:

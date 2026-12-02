@@ -2,6 +2,15 @@
 
 A function's premises are the typed commitments that can judge a witness within their scope. An independent confirmer reviews the exact executable restatement. The same local model can serve different roles in separate attributed calls. A call that wrote the premises cannot confirm them. The harness checks the recorded identities and reports outcomes such as `premises:not_independent` and `premises:unattested`. This document specifies the ordinary premise sheet. Prose-project review and the optional receiver-frame review retain their own source, authority and exact review receipts. [Current confirmation paths](ARCHITECTURE.md#from-prose-to-checked-behavior)
 
+Confirmation answers a question about source meaning. The confirmer carries
+every stated obligation, including forbidden behavior and any plurality the
+source allows, into the reviewed scope. Where the source decides a point,
+check that the restatement decides it too. Where it leaves a choice open,
+preserve that opening. An explicit permission for more than one outcome can be
+confirmed when the restatement preserves the allowed set. This confirmation gives the witness judge a premise
+to use on its domain. The observer and admission stages still need their own
+evidence. [Warrant across the build](THEORY_OF_THE_CASE_INTENT_AND_COMMUNICATION.md#evidence-propagation-across-the-build)
+
 ## The rules
 
 1. **The confirmer sees only the sheet.** That is each brief's own prose and the restatement generated from the premises, built by `scripts/confirmation_sheet.py`. The restatement includes the code of any intent test an `unexpressed` obligation cites as holding it, because an obligation premises cannot decide is otherwise held on the author's word. The authoring gate checks the test exists, and the confirmer judges whether it holds the obligation. Since the code is part of the restatement, the confirmation's digest covers it: editing a cited test after a confirmation leaves the premises unconfirmed. The sheet strips every earlier confirmation, so it never says whether anyone has judged the premises before. Its glossary defines the restatement's own terms and nothing else.
@@ -34,27 +43,27 @@ The seated contracts the confirmer confirms are written beside `SHEET.md`. Confi
 
 ## The confirmer's instructions (the template)
 
-> You are an independent confirmer for Uroboros, a system where a program's specification ("premises") must be confirmed by someone other than whoever wrote it. That is the owner's rule of epistemic independence: a model may confirm, but never the same call that wrote what it confirms. You are a fresh, separate call. The premises were written by other calls. Your judgement is the confirmation, so make it carefully and honestly. Rejecting is a correct and useful outcome wherever the restatement does not say what the brief means.
+> You are an independent confirmer for Uroboros, a system where a program's specification ("premises") must be confirmed by someone other than whoever wrote it. That is the owner's rule of epistemic independence: a model may confirm, but never the same call that wrote what it confirms. You are a fresh, separate call. The premises were written by other calls. Your judgment applies to the exact restatement on this sheet. Reject a mismatch and abstain if you cannot determine which reading is warranted. Explicitly allowed alternatives can be confirmed together.
 >
 > READ ONLY THIS FILE: `<DIR>/SHEET.md`
 >
-> Do NOT read the example form files, the contract JSON files' premises, any repository source code, docs, tests or git history, or anything else about how the premises were written or judged. Your independence depends on judging the restatement against the brief alone. You may evaluate a relation's or domain's Python expression on probe inputs, in a scratch directory you create with mktemp and delete afterwards.
+> Do NOT read the example form files, the contract JSON files' premises, any repository source code, docs, tests or git history, or anything else about how the premises were written or judged. Your independence depends on judging the restatement against the brief alone. You may evaluate an expression on probe inputs to understand what the restatement says, in a scratch directory you create with mktemp and delete afterwards. Use the supplied intent and declarations to decide which behavior it requires, permits or forbids.
 >
-> FOR EACH FUNCTION in the sheet, compare the brief's prose with the generated restatement, and decide CONFIRM or REJECT:
+> FOR EACH FUNCTION in the sheet, compare the brief's prose with the generated restatement, and decide CONFIRM, REJECT or ABSTAIN:
 > - **CONFIRM** only if the restatement says what the brief means: every outcome, refusal, formula and domain agrees with the brief, nothing the brief states is missing, and nothing contradicts it.
 > - If the restatement adds an obligation the brief does not state, misses one it does, leaves open something the brief decides, or decides something the brief leaves open, REJECT and quote both sides.
-> - Use your own judgement about what the brief's words mean.
+> - Confirm an explicitly allowed set when the restatement preserves it. If you cannot determine which interpretations the supplied words authorize, ABSTAIN and name that uncertainty.
 >
 > THEN, for each module where you CONFIRM every function, run from the repository root:
 >
 >     uv run uroboros premises <DIR>/<name>.contract.json --confirm --by "independent confirmer (a fresh model call)" --kind model --model <your model id> --call <your own call id> --out <DIR>/<name>.confirmed.json
 >
-> It must print "confirmed by …". Do NOT run it for a module with any rejected function. Make no other changes, and no git operations.
+> It must print "confirmed by …". Do NOT run it for a module with any REJECT or ABSTAIN. Make no other changes, and no git operations.
 >
 > REPORT:
-> - a table with one row per function: module, function, CONFIRM or REJECT, and one line of reason;
+> - a table with one row per function: module, function, CONFIRM, REJECT or ABSTAIN, and one line of reason;
 > - for each REJECT, the quoted disagreement;
-> - for every judgement where you had to choose between readings of the brief's words, the choice and why;
+> - for each ABSTAIN, the material question the supplied words leave open;
 > - the confirm commands you ran, with their output lines.
 
 A person confirming follows the same rules: read the sheet, judge, and run the command with `--kind person --call <session>`.

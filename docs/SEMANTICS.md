@@ -6,6 +6,15 @@ source spans. The [architecture](ARCHITECTURE.md) follows the current callers.
 The [semantic operator language](SEMANTIC_OPERATORS.md) works with authorized
 relations, alternatives and observations after framing and confirmation.
 
+The semantic reader carries information from the person's words into a
+form that later stages can use. A supported clause names its provenance,
+role bindings and scope. Confirmed constraints must reach every dependent
+judgment with the authority needed to judge both required and forbidden
+outcomes and any allowed alternatives. Unsupported clauses, ambiguity and
+conflicting premises remain explicit. An observed Python result can
+distinguish proposed readings, while the original source and its independent
+review determine which reading can govern. [Build specification](THEORY_OF_THE_CASE_INTENT_AND_COMMUNICATION.md#evidence-propagation-across-the-build)
+
 ## Why it exists
 
 A supported brief can settle interfaces, operand roles, decision regions,

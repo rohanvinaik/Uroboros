@@ -5,6 +5,16 @@ The [thesis](THESIS.md) explains the learning trajectory. The
 [architecture](ARCHITECTURE.md) identifies the current production routes.
 Campaign observations and test counts live in the [evidence index](BUILD_HISTORY.md#evidence-index).
 
+A fact becomes reusable when a checked transition establishes what
+conclusion or action it supports under a stated basis. Record that relation
+along with the measured outcome, observer, source, scope and deciding
+premises. Keep separate supports for the same conclusion. After withdrawal
+recompute the consequence and retain it if another valid support remains.
+A transferred relation earns its verdict from the destination's authority and
+fresh checks. A finite separation result can guide the next question while
+specification relevance, candidate acceptance and causal localization remain
+separate determinations. [Build specification](THEORY_OF_THE_CASE_INTENT_AND_COMMUNICATION.md#evidence-propagation-across-the-build)
+
 ## Authority and representation
 
 A retained rule records a typed argument-role frame, a literal input point, source
@@ -95,7 +105,12 @@ Source review identifies the supported premise or leaves it open. A rule that
 exists only in a comparison remains prospective. The run record links a written
 ledger separately from the comparison and exposes the actual source review request
 at its own cut. Restore verifies the applicable authority and evidence. The
-assembled candidate still faces the ordinary project checks.
+assembled candidate still faces the ordinary project checks. A compatible
+design can currently change an older design's eligibility without persisting
+its newly checked point for later requests. An earlier direct contradiction
+can also leave a design excluded after its deciding premise is retired.
+Revalidate each such exclusion on the new authority before applying it to
+eligibility. [Evidence and acceptance requirements](THEORY_OF_THE_CASE_INTENT_AND_COMMUNICATION.md#open-project-and-receiver-gaps)
 [Project controller](PROJECT_CONTROLLER.md)
 
 ## Recording a project as a learning trajectory

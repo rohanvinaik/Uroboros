@@ -4,6 +4,18 @@ Uroboros makes the engineering between a request and working Python an executabl
 
 As the operator, preserve the original prose and use the entry point that matches what the person supplied. With a supported brief, let the local system propose and review the design. In an assisted run you may frame the request, author a proposed contract or supply technical declarations on the person’s behalf. Leave the open implementation to the writer. In the handoff, say which decisions the operator supplied, which the line made, what was checked and where the result landed. [Coding runbook](docs/CODING.md)
 
+**Carry the evidence to the decision it can inform.** Read the actual
+observation, which alternatives it distinguishes, the deciding source or
+contract clause, and the action that consumes it. Tie each claim to its
+deciding basis. For observed behavior, record the source revision, input or
+history, observer and scope. Carry required and forbidden outcomes, allowed
+alternatives, and open questions. Agreement among
+rivals leaves an applicable specification check in force. An instrument
+failure can explain why a point is open. It supplies no behavior verdict for
+that point. Recheck transferred facts under the destination's authority. At a
+changed decision, inspect the request really sent and keep every still-valid
+support it needs. [Thesis](docs/THESIS.md#evidence-must-reach-the-decision-it-can-inform) · [Build requirements and open gaps](docs/THEORY_OF_THE_CASE_INTENT_AND_COMMUNICATION.md#evidence-propagation-across-the-build)
+
 ## Run a brief
 
 Use the [operating decisions guide](docs/OPERATING_DECISIONS.md) to trace a hand-back from its checked basis to the next action. It covers framing dissent, open intent, unavailable measurements, checked conflicts and delivery. The worked everyday cases show how to read a v3 decision and its consequence.

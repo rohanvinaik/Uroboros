@@ -4,8 +4,8 @@ code, and you never invent structure.
 Signature:
     {signature}
 
-The function's source (read its `if`, comparison and `raise` guards — the values it
-tests against are your best choices):
+Use the source guards to choose inputs that can reach the requested check.
+The downstream observer measures what happens when those inputs run:
 {source}
 
 Requirement to satisfy (at least one call must reach it; reason backward from it to

@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "title": "Uroboros derived learning example, version 1",
-  "description": "Optional sidecar kept outside the immutable run bundle. check_learning_claim.py verifies the bundles and reconstructs observations, source selection, requests and decisions from their native receipts. The label concerns a single before/after candidate measurement. Both author-supplied text fields have advisory standing. A recipient measurement alone leaves causal transfer undetermined.",
+  "description": "Optional sidecar kept outside the immutable run bundle. check_learning_claim.py verifies the bundles and reconstructs observations, source selection, requests and decisions from their native receipts. The label concerns a single comparable before/after candidate measurement and its applicable obligation. Labels carry the checked scope of their observations; an undetermined label supplies no checked verdict on the candidate transition. Both author-supplied text fields have advisory standing. A recipient measurement alone leaves causal transfer undetermined.",
   "type": "object",
   "additionalProperties": false,
   "required": ["format", "source", "label", "hypothesis", "proposed_significance", "recipient"],
@@ -9,10 +9,10 @@
     "format": {"const": "uroboros-learning-claim-v1"},
     "source": {"$ref": "#/$defs/pointReference"},
     "label": {"enum": ["resolved_point", "lost_point", "persistent_contradiction", "preserved_point", "undetermined"]},
-    "hypothesis": {"$ref": "#/$defs/note"},
-    "proposed_significance": {"$ref": "#/$defs/note"},
+    "hypothesis": {"$ref": "#/$defs/note", "description": "Proposed explanation. A measured transition alone gives it no causal standing."},
+    "proposed_significance": {"$ref": "#/$defs/note", "description": "Proposed use of the finding. A decision or transfer requires its own applicable support."},
     "recipient": {
-      "description": "Optional independent recipient event to recheck against a second verified bundle. Null means no recheck.",
+      "description": "Optional independent recipient event to recheck against a second verified bundle. Use the recipient scope and authority for the recheck. Null means no recheck.",
       "anyOf": [{"type": "null"}, {"$ref": "#/$defs/pointReference"}]
     }
   },

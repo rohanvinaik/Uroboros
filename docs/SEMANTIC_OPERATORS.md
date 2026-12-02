@@ -29,6 +29,30 @@ task is the remaining realization. The program is delivered through its ordinary
 admission path. The strength of the demonstration is that a checked consequence changes the next
 move, even when the writer never proposed that move. [Uroboros thesis](THESIS.md) · [Measured evidence](BUILD_HISTORY.md#evidence-index)
 
+### What must propagate
+
+Each operator answers a scoped question. Its probe can establish reach and an
+observed outcome. Comparing that outcome with rival predictions can exclude
+some alternatives. The applicable specification independently supplies the
+judgment. A further rule can act on that judgment if it has the support needed
+for its own question. No single operator owns the resulting acceptance,
+admission, diagnosis or edit.
+
+Completeness requires that a fact reach every consumer whose decision it can
+change, including an applicable obligation on a history that separates no
+rivals. Soundness requires that each consumer use only applicable evidence
+on the named authority, observer, source, scope and legal history. Keep
+positive and negative commitments, allowed plural outcomes, and named
+conflicts, measurement bounds and missing observations. A failure to reach a
+point can inform a reachability experiment. It leaves the behavioral verdict
+open.
+
+Composition carries the derivation, including the bindings and equalities
+that let the result follow. Independent support remains in force after one
+support is withdrawn. Learning uses newly checked transitions, and transfer
+requires destination revalidation. Check the projection against the actual
+successor request. [Build specification and open gaps](THEORY_OF_THE_CASE_INTENT_AND_COMMUNICATION.md#evidence-propagation-across-the-build)
+
 ## SICP and the language of intent
 
 SICP calls the construction of an evaluator *metalinguistic abstraction*. Its account of a language
@@ -270,7 +294,7 @@ inspectable.
 
 ### Wire contract
 
-The existing `build` receiver path accepts optional `interface.state_bindings`, format `uroboros.state-bindings/1`. Prose builds can explicitly request a typed proposal and independent review in the same format. Framed input can supply attributed authored bindings. With or without bindings, receiver construction uses typed AST slots. A checked runtime/static lookup join may restrict the slot to a single expression, without authorizing a particular semantic value. A new lookup can extend an exact checked trial; this does not record a discharged behavioral obligation.
+The existing `build` receiver path accepts optional `interface.state_bindings`, format `uroboros.state-bindings/1`. Prose builds can explicitly request a typed proposal and independent review in the same format. Framed input can supply attributed authored bindings. With or without bindings, the interface compiler lowers Python method proposals into compiler-owned AST slots. A checked runtime/static lookup join may restrict the slot to a single expression, without authorizing a particular semantic value. A new lookup can extend an exact checked trial; this does not record a discharged behavioral obligation.
 
 - The object has `format` and `histories`. Each history has `id`, optional literal `construct`, `cases` (a nonempty list of maps from variable identifiers to typed JSON values), and ordered `steps`. A step has `id`, declared public `method`, argument terms in `args` and `kwargs`, 1-based `source_lines`, optional `bindings`, and optional `expect` (`{"return": TERM}` or `{"raises": NAME}`).
 - A binding is `{"id": NAME, "subject": TEXT, "phase": "before" | "after", "value": TERM, "source_lines": [...]}`. Its enclosing step is the event. Arguments and expected returns can refer to previous events and the step's before bindings. After bindings are available to later steps. A binding's subject identifies its semantic role for evidence and rendering.
@@ -335,7 +359,7 @@ dependencies stay open.
 | `harness/semantic_questions.py` and `semantic_epoch.py` | Compare permissible outcomes, use attested source observations to reduce the relevant alternatives, and record the warranted next action under the applicable basis. |
 | `harness/receiver_semantic.py` and `interface_build.py` | Lower selected receiver probes to real public histories. Bind each observed point to its exact source and history, apply the checked transition and send the scoped consequence into construction. |
 | `harness/receiver_phase_repair.py` | Move one plain scalar read across the mutation already present in a measured method. Check the same reached public prefix and preserve the retained source's completed prefixes. |
-| `harness/semantic_public.py`, `line.py`, and `module_project.py` | Lower supported checks into the direct module line and observe the assembled project callable. Revalidate the project observation on checkpoint restore. |
+| `harness/semantic_public.py`, `line.py`, and `module_project.py` | Lower supported checks into the direct module line and observe the assembled project callable. Revalidate observations when restoring a checked project delivery. |
 | `scripts/semantic_arc.py` and `record_run.py` | Preserve grounding, planned question, observation and subsequent action in verified version 3 run records. |
 
 The [case specification](THEORY_OF_THE_CASE_INTENT_AND_COMMUNICATION.md#build-specification)
@@ -859,7 +883,7 @@ opens only the remaining body cell. Generated histories follow a distance
 query with a further query and a settled graph observation on the same
 receiver. That check can catch a correct distance that destroys state.
 
-A repeated construction refusal opens a distinct admissible AST form
+A repeated construction refusal can open a distinct admissible form
 where the measured starter or an exact reported site warrants it.
 The source, authority, observer, histories, refusal and spent wire
 identities stay together. If no distinct form remains, the decision

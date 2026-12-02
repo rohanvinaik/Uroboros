@@ -5,6 +5,14 @@ confirm the contract before running it. The [architecture](ARCHITECTURE.md) list
 current public routes. Earlier engineering packets and campaign results are indexed
 in the [build history](BUILD_HISTORY.md#evidence-index).
 
+The line composes partial determinations. A compiler result constrains the
+legal construction. A reached observer result describes behavior at its
+point. A confirmed premise judges that result. A mutation check or target
+gate establishes its own standing. Carry each finding that can change the
+next choice, with the exact basis and sufficient supporting facts for that
+choice. Keep failure to measure, an open obligation and a reached
+contradiction visible through the hand-back and next request. [Build specification](THEORY_OF_THE_CASE_INTENT_AND_COMMUNICATION.md#evidence-propagation-across-the-build)
+
 ## Pass brief
 
 The input is a brief or a seated module contract with declared interfaces, domain,
@@ -13,6 +21,35 @@ and its evidence, or a typed hand-back. On supported briefs, the local system ca
 frame, review, construct and repair within the run's bounds. An assisted operator
 can supply framing or an authored contract. The original intent remains the
 authority in either route. [Operating entry points](CODING.md)
+
+## What each model sees
+
+| Call | Evidence it can use and decision it makes |
+|---|---|
+| Prose framer, contract author and project translator | Use original prose and declared scope to propose a reading or structure. Unsupported or undecided behavior stays open. The reply is a proposal with its own origin. [Module framing](../uroboros/harness/build.py) · [Project translation](../uroboros/harness/project_translation.py) |
+| Independent confirmation and source-dispute review | Use the exact supplied source and the neutral restatement or rival readings. Confirm warranted obligations, identify a cited mismatch or keep the issue open. Predicted and measured outcomes can name a dispute. Its authority comes from the source. [Premise confirmation](CONFIRMING.md) · [Project authority](../uroboros/harness/project_authority.py) |
+| Receiver relation author and reviewer | Propose in the scope of public histories. Distinguish source commitments, literal prerequisites, allowed outcomes and counterfactuals. Check event and type on the full history. The author and reviewer confer no execution standing. [Receiver source review](../uroboros/harness/receiver_public_relation.py) · [Authored frame review](../uroboros/harness/receiver_semantic_authoring.py) |
+| Module writer | Use the confirmed intent, typed scope and protected behavior to fill open AST or source cells. Checked feedback concerns the candidate and call named in the record. Read a form refusal as a limit on construction. [Writer intent](../uroboros/harness/writer_intent.py) · [Module payload](../uroboros/harness/contract.py) |
+| Receiver writer | Use the public requirements and edit the Python definitions or bodies in scope. A repair shows the reached discrepancy and applicable protected checks. The incumbent provides context for untouched code. Preserve obligations that the evidence establishes, and keep failures of the incumbent visible. [Receiver writer](../uroboros/harness/interface_calls.py) · [Repair display](../uroboros/harness/receiver_communication.py) |
+| Inquiry and input selection | Propose a legal experiment or inputs that can reach a point. The observer independently records what runs and what happens. Scope any resulting evidence to the experiment and its basis. [Inquiry](../uroboros/harness/inquiry.py) · [Input synthesis](../uroboros/synth.py) |
+| Detective stop seat | Read the named stop and its contract context. Supply a candidate input, a scoped equivalence qualification or an explicit cannot-tell. Detective observes what the input distinguishes. An attributed qualification has the standing of its recorded flag. [Daemon seat](../uroboros/harness/daemon.py) |
+| Hand-back classification | Use the recorded hand-back to propose `code_wrong`, `contract_wrong`, `machine_wrong`, or `cannot_tell`. The scoped classification can route the case. The subsequent source review, observer check or fill earns its own standing. [Classification cassette](../uroboros/harness/cassettes/receiver/cassette.toml) |
+| Design and taste | Use measured design findings to choose among permitted proposals. Recheck behavior on any changed source before selection. [Design seat](../uroboros/harness/design.py) · [Taste seat](../uroboros/harness/taste_run.py) |
+
+Role-specific evidence travels in the actual request or reply schema. A
+historical prompt or fixture retains the text issued under its policy. Review
+current task instructions and typed context together. Where the intended
+derivation does not reach the writer, carry the issue as a build residual.
+[Evidence propagation requirements](THEORY_OF_THE_CASE_INTENT_AND_COMMUNICATION.md#evidence-propagation-across-the-build)
+
+The [receiver writer renderer](../uroboros/harness/interface_calls.py)
+uses the replay-bound phrases “Preserve earlier behavior” in broad Python
+requests and “preserve the receiver's existing representation and behavior”
+in scoped definition requests. Interpret preservation through the applicable
+obligations shown in the request and the issued edit scope. An incumbent
+failure belongs in repair evidence. Existing representation outside scope is
+read-only context. Within scope, the confirmed interface and checked
+preservation requirements govern the proposed edit.
 
 ## Completion contract
 

@@ -31,7 +31,7 @@
 id = "test-input"
 label = "Test-input synthesis: select arguments that reach a branch (the bake-off, ported)"
 category = "correctness"
-warrant = "downstream measurement: the mutation kill each rendered input produces under `detective converge --input`. A wrong input pins nothing; it is never trusted for its content."
+warrant = "Detective measures whether each rendered input reaches the requested point or distinguishes a mutant under the current policy."
 discharge = "downstream"
 hand_back = "domain_value"
 render = "python_call_args"

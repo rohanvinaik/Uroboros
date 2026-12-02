@@ -2,6 +2,13 @@
 
 The owner's [Professional Coding and Performance Engineering](</Users/rohanvinaik/Projects/rohan-vinaik.github.io/papers/Core Documents/LLM_WORKFLOW/PROFESSIONAL_CODING_PERFORMANCE_ENGINEERING.md>) is the governing process and must be read in full for an engineering pass. Its cardinal rule is to establish the path from intent to a running project and from input to output, secure behavior, locate work, change one cause, and verify behavior, form and cost through those paths. This document applies that process; it does not replace it.
 
+Trace a fact through the consumer that acts on it. Check whether every
+decision-relevant fact reaches its consumer and whether the effect stays within
+the fact's authority. Hold the candidate fixed and vary one evidence path.
+Withdrawal should reopen dependent conclusions whose last support was removed
+and preserve those with another applicable support. Compare actual requests,
+candidate observations and receipts on the same stated basis. [Build specification](THEORY_OF_THE_CASE_INTENT_AND_COMMUNICATION.md#evidence-propagation-across-the-build)
+
 ## Pass and ownership
 
 Each pass names the change it makes to the [current architecture](ARCHITECTURE.md). Work stays on main and preserves existing shared-tree changes. When work is parallel, builders own bounded modules and the integrator owns shared entry points and verifies their consumers. Freeze changed interfaces in module docstrings before implementation.

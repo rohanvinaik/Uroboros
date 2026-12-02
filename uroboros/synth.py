@@ -186,8 +186,8 @@ Signature:
 Parameters (each call must set every one, by name):
     {param_names}
 
-The function's source (read its `if`, comparison, and `raise` guards — the \
-values it tests against are your best choices):
+Use the source guards to choose inputs that can reach the requested checks. \
+Detective measures what happens when those inputs run:
 {source}
 
 {focus}

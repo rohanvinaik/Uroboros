@@ -79,17 +79,21 @@ propose a frame and obtain an independent review. The specification must
 establish what is fixed, what the writer can vary and how checked results will
 distinguish those choices. The output bears the exact evidence for its standing.
 
-#### Receiver construction, 2026-11-30
+The current receiver authoring interface accepts Python method definitions
+or scoped Python bodies and keeps the expression wire for an exact-site
+edit. The compiler owns headers, layout and canonical AST. Only the first
+construction and statement-grammar notes below describe retired writer
+forms. Their recorded contracts remain available for replay.
 
-Give the writer compact role-typed AST cells. Parse bounded expression and
-simple statement leaves in their own roles. Represent nested suites as
-explicit children and keep declarations and enclosing layout in the compiler.
-Lower through the canonical AST and ordinary admission checks. Preserve exact
-source, observer basis, fixed headers, checked exclusions and archived wire
-identities. An authenticated import refusal may authorize the compiler to
-provide that module binding. A checked failed Name load may open the exact
-replacement and any separately admitted binding, without inferred value or
-behavioral credit before observation.
+#### Historical receiver construction, 2026-11-30
+
+The early pass used compact role-typed AST cells. It parsed bounded
+expression and statement leaves in their own roles and represented nested
+suites as explicit children. It kept declarations and enclosing layout in
+the compiler and lowered through the canonical AST and ordinary checks.
+Replay preserves exact source, observer basis, headers, exclusions and
+archived wire identities. The live Python surface still uses the applicable
+import and exact-site construction checks.
 
 #### Receiver evidence and selection, 2026-11-30
 
@@ -112,32 +116,28 @@ and checked selection in the v3 outcome. Link the successor only after checking
 the issued schema, retained source and same behavior basis. Record coverage
 remeasurement on its expanded basis.
 
-#### Receiver statement grammar, 2026-11-30
+#### Historical receiver statement grammar, 2026-11-30
 
-The v5 writer fills whole Python constituents inside role-tagged cells. A
-line cell holds one simple statement. A compound cell holds its header or
-clause and its separately named suites. The compiler tries the supported
-header spellings under the same syntactic role and accepts one canonical AST.
-Ambiguous results, a foreign header, and a suite embedded in a line or
-header remain construction refusals. Keep the v1–v4 wire identities for
-verification and offline replay. Observe v5 assemblies on the same public
-histories and supplied tests before selecting source.
+The v5 writer filled whole Python constituents inside role-tagged cells. A
+line cell held one simple statement. A compound cell held its header or
+clause and separately named suites. The compiler tried supported header
+spellings under the same syntactic role and accepted one canonical AST.
+Ambiguous results, a foreign header and a suite embedded in a line or
+header produced construction refusals. V5 assemblies used the public
+histories and supplied tests for source selection.
 
-The native grammar admits only closed statement objects in a v5 suite. Keep
-assignment targets with their values and loop targets with their iterators.
-The compiler parses each clause in the enclosure that owns it and retains
-the parsed node. Its refusal identifies the exact cell. Preserve the recorded
-v3 leaf-string and v4 opcode grammars for offline verification and replay.
-
-Verify that a local assignment or module import trial changed only its
-permitted insertion. Continue from a new disjoint lookup on that trial if
-the observer preserves the checked pass set on the same public prefix.
+The native v5 grammar admitted only closed statement objects in a suite.
+Assignments and loops kept their targets and matching values together.
+The compiler parsed each clause in its owning enclosure and located a refusal
+at the exact cell. Earlier v1–v4 wire identities, including the v3 leaf-string
+and v4 opcode grammars, remain available for verification and offline replay.
 
 #### Receiver output allowance, 2026-11-30
 
-Size each AST form from the declared work, its measured receiver scope and the
-profile's headroom. For the same source, frozen history and observer, and legal
-AST form, permit one larger reservation after a backend length stop. Bound it by
+Size the issued construction form from the declared work, its measured
+receiver scope and the profile's headroom. For the same source, frozen
+history and observer, and legal form, permit one larger reservation after
+a backend length stop. Bound it by
 twice the initial reservation and the context room. A second length stop or
 unavailable room retires that form on the same basis. Continue only through a
 preflighted narrower construction or return a typed blocker. Record the wire,
@@ -222,6 +222,167 @@ Use the original Python writer instructions whenever the entire method patch
 is open. Put additional checked evidence and checked exclusions in the
 user message. Verify the issued system instructions and the evidence-bearing
 request under their recorded rendering policy.
+
+### Evidence propagation across the build
+
+The [2026-12-01 ruling](DESIGN_RECORD.md#owner-ruling-2026-12-01) specifies
+what each pass must carry. The build contract requires the following chain.
+
+| Question | Basis and permitted consequence |
+|---|---|
+| Can we run the intended observation? | The operator or controller chooses the public question, relations, legal history and observer policy. The compiler and observer establish applicability and reach. Refusal, budget exhaustion and a missing execution have their own remedies. |
+| What did this implementation do? | An independent observation of the exact candidate supplies a typed outcome at the stated input or reached event. Record source, observer, policy, history and dependencies. |
+| What does it distinguish? | Compare predictions on that same input within the declared family. Carry both discriminating facts and facts shared by all live predictions. Preserve unsupported cases and the bounds of the family. |
+| What does the specification say about it? | The applicable source or confirmed contract supplies positive requirements, prohibitions, allowed plural results, or an open choice. Preserve the deciding premises and independent support sets. A conflict identifies the conflicting premises. |
+| What can the run decide or do? | Route warranted findings to the relevant consumer. A contradiction can justify rejection or an experiment while its cause remains open. Localizing a cause requires evidence isolating that cause. Selection, acceptance, certification and placement have their own checks and authorities. |
+
+Deliver every fact that can change the question, judgment, eligibility, scope
+or next action. Give each recipient the smallest projection that still
+preserves those changes. Attach the conditions and derivation needed to use
+the conclusion, including equalities or bindings on which it depends. Keep
+the exact observation and the actual issued request so the propagation can
+be checked. If a support is removed, recompute the dependent projection and
+retain conclusions with other applicable support. Repeat the check after
+substantive changes to the source, dependency, domain, observer or authority.
+A transferred witness or relation needs destination revalidation.
+
+Independent checks for a change exercise both directions. Add or withdraw
+one support while the source and other bases stay fixed and trace the
+difference through to the actual decision or request. Also keep a still-valid
+independent support in one control. Check a nonseparating but specification-
+relevant observation and a separating observation whose intent is open.
+Treat typed instrument failure as evidence about measurement, and expect no
+behavioral judgment for the unreached point. Permit every supported outcome
+when the specification authorizes more than one. A known allowed set calls
+for a typed membership check. An empty or impossible rival carries its own
+standing and leaves independent applicable obligations in force. A probe
+must bind its arguments to the real declaration. When several predictions
+refer to the same executable call, relate each role binding to an observable
+input or context before lowering the checks. If their applicable requirements
+conflict, identify the conflicting supports rather than send mutually
+contradictory tests to the writer. A transient observer fault needs a route
+to fresh observation on the retained source and basis.
+
+#### Open project and receiver gaps
+
+**Project observation can depend on rival discrimination.** In a scripted
+diagnostic based on the [public semantic project test](../tests/test_semantic_public.py),
+the assembled callable returned 20 at `semantic-only-input` and 22 at
+`semantic-extra-input`. The targets were 20 and 21, respectively. A rival
+predicted 19 on the first input. With its prediction at the second input set
+to 21, the chooser skipped that input and the project returned
+`project:checked` for the assembled source. Changing only the rival's second
+prediction to 22 caused that input to be observed and the same source to be
+rejected. The probe-selection and
+judgment path is in [semantic public checking](../uroboros/harness/semantic_public.py)
+and its consumer is the [module project controller](../uroboros/harness/module_project.py).
+This diagnostic is an adaptation of the test, with a scripted writer and
+real observer. The current code can miss a confirmed obligation because all
+represented alternatives agree there. A stopping rule for discrimination
+supplies no waiver for an applicable specification check.
+
+**Public planning can suppress an applicable check.** In variations of the
+[same public test fixture](../tests/test_semantic_public.py), an authored
+allowed set `{1, 2}` with rival `{3}` produced `semantic_public:open`.
+An exact target of `1` with a viable rival of `2` became
+`semantic_public:unavailable` when a rival with a false predicate was added.
+The singleton gate and empty prediction handling can prevent the public route
+from grading obligations whose expected standing is already established.
+[Public probe planning](../uroboros/harness/semantic_public.py)
+
+**Role bindings can produce conflicting checks on one concrete call.** In
+a framed module diagnostic, two probe IDs both execute `offset(-6)`. One
+binds Boolean `flag` to true and predicts `1`. The other binds it to false
+and predicts `2`. Neither descriptor passes that role to the callable.
+The rivals swap the two labels. The build lowers both equalities to the
+ordinary line on the same call. In the equal-label control both checks
+require `1`. The diagnostic reaches the line handoff with a scripted
+recipient. [Probe seating](../uroboros/harness/semantic_contract.py) · [Test lowering](../uroboros/harness/line.py)
+
+**An invalid project argument can be judged as behavior.** The assembled
+project returns `20` for `measure(text="semantic-only-input")`. Using
+`not_text` as the keyword leaves the argument count and value type unchanged.
+The current public observer reports Python's binding `TypeError` as
+`project:semantic_probe_contradicted`. The probe must establish applicability
+against the public signature before grading the callable's behavior.
+[Project observer](../uroboros/harness/project_integration.py)
+
+**A transient project observer fault can survive resume as a terminal
+result.** A scripted project run with an injected observer launch fault
+records `project:semantic_observation_unavailable` in a sealed, non-revisable
+report. After restoring the real observer, a direct observation of the same
+assembled source yields `20`. The normal `--resume` still returns the
+unavailable result, with no new observer or model call. Checked-delivery
+revalidation and retry of an unavailable first observation require different
+control paths. [Project controller](../uroboros/harness/module_project.py)
+
+**A receiver conclusion can reach repair without its derivation.** In a
+diagnostic variation of the [receiver repair replay](../tests/test_semantic_repair_replay.py),
+an equality bound Boolean `outstanding_status` to `outstanding`. The binding
+fed the rule for whether a return was permitted. Withdrawing
+`bind_outstanding_status` widened the predictions for the first three
+alternatives. The issued repair omitted that binding and its Boolean sort,
+although the preceding inference depended on them. See the
+[receiver semantic rendering](../uroboros/harness/receiver_semantic.py).
+The open requirement is to carry independently verified causal supports for
+conclusions used in repair through to the actual writer request.
+
+**An unsupported receiver value can reach repair as a contradiction.** On
+the ordinary source-derived Shelf `preview` route, the correct move-last
+implementation passed. A finite no-op gave a checked `preview` repair.
+An implementation returning a recursive list produced the same raw
+`unsupported_type='list'` at two history rows. The enrolled rival comparison
+treated the value as unavailable. At `history:5:4`, without an enrolled
+rival, the issued request labeled the same kind of observation a
+contradiction without a checked trial. The transition recorded it as
+unobserved. Preserve the measured outer type and any mismatch proved on
+that basis. A codec failure supplies no comparable value.
+[Base Shelf fixture](../tests/test_receiver_public_relation.py) · [Observer](../uroboros/harness/interface_observer.py) · [Receiver comparison](../uroboros/harness/receiver_public_trial.py) · [Progress projection](../uroboros/harness/receiver_progress.py) · [Transition](../uroboros/harness/interface_transition.py)
+
+**A module repair can omit independent grounds or retry against conflicting
+authority.** On a retained `offset(4)` point, guarded integer predicates
+`result > 0` and `result < 0` collectively exclude every result. The line
+issued `code_wrong` at observed `1` and `-1` and exhausted at `0`.
+Withdrawing either predicate allowed the corresponding repair. In a separate
+control, `result > 0` and `result >= 1` each refuted `0`. The request
+carried one ground. Withdrawing that ground assigned the refutation to the
+other, and withdrawing both permitted `0` under the remaining rules.
+Where the relation language can decide joint inconsistency, surface the
+conflict before requesting code repair. Keep all independently valid grounds
+and recompute how withdrawal changes the next request.
+[Premise adjudication](../uroboros/harness/premises.py) · [Learning point check](../uroboros/harness/learning.py)
+
+**A checked project distinction can stop at the comparison.** A temporary
+comparison-observer fault kept `design_01` live. With one question available,
+the next compatible design, `design_02`, excluded that older design and
+produced a `retained_rule`. The checked exclusion changed eligibility. No
+`design_memory` file was written, and the newly checked point did not reach
+the child or the fourth translation request, including after resume. A
+control with an independently applicable rule already in memory carried
+the same point to those consumers. Preserve parent-relative evidence
+according to its comparison basis. Before applying it to a destination,
+revalidate its authority or carry the specific question that needs review
+against the original brief.
+[Project comparison and child handoff](../uroboros/harness/module_project.py) · [Learning projection](../uroboros/harness/project_design_learning.py) · [Fixture](../tests/test_project_learning_feedback.py)
+
+**A project exclusion can outlive its deciding premise.** In a scripted
+variation of the [source supersession fixture](../tests/test_module_project.py),
+the original parent required `len(text) + 2` and rejected `design_01`,
+which used `len(text) + 1`. Original-source review later retired premise
+`r1` and authorized `len(text) + 1` in `design_02`. Rechecking the
+older design's observed `measure('') == 1` yielded `entailed` under the
+new parent. The `design_03` comparison nevertheless kept `design_01`
+excluded as `project:design_contradicts_parent`. Resume repeated that
+exclusion. The [alternative collector](../uroboros/harness/module_project.py)
+scopes exclusions learned about other designs to their parent authority.
+It also carries a direct contradiction by its historical code without
+re-evaluating its authority. On premise retirement, revalidate eligibility
+under the new parent. A compatible finding removes this exclusion ground.
+Selection still requires its own checks.
+
+These diagnostic outcomes bound claims about the current system. A correct
+transition on one route earns its own standing. The build specification above
+applies across routes.
 
 ### Interfaces and ownership
 

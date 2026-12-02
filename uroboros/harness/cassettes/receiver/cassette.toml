@@ -1,7 +1,7 @@
 id = "receiver"
 label = "Classify a coding-line hand-back"
 category = "correctness"
-warrant = "Detective evaluates any new fill or replay. Contract questions return to the author."
+warrant = "The reply proposes a cause for the recorded hand-back. The contract and checked evidence bound that classification. A later fill requires its own checks."
 discharge = "downstream"
 hand_back = "domain_value"
 render = "none"

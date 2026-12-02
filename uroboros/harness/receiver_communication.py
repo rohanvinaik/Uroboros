@@ -1,7 +1,10 @@
 """Render a checked receiver repair from its retained source and public observations.
 
-The rendering changes what the writer sees. Its incoming route still owns scope
-and the ordinary compiler and observer own admission and adoption.
+The rendering carries the observed discrepancy and applicable protected
+behavior into the actual writer request. Its incoming route owns edit scope.
+Each runtime result concerns its exact source and public history. The
+compiler checks construction, the observer measures the next candidate,
+and the applicable obligations govern selection.
 """
 
 import ast

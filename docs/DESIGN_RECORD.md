@@ -2,6 +2,18 @@
 
 This record preserves the owner's decisions and their implementation consequences across sessions. It is read with [THESIS.md](THESIS.md), [ARCHITECTURE.md](ARCHITECTURE.md), [AUTONOMOUS_BUILD.md](AUTONOMOUS_BUILD.md) and [PROFESSIONAL_CODING.md](PROFESSIONAL_CODING.md). The [current architecture](ARCHITECTURE.md) describes today’s workflow. The [build history](BUILD_HISTORY.md) holds old measurements and implementation checkpoints.
 
+## Owner ruling, 2026-12-01
+
+> information-theoretic propagation of bits of information to provide the information/analysis to which they have warrant to inform
+
+> I need you to ensure that all the documentation in the project, over the whole repo, of all kinds, including any specs or model-facing content, articulates this thesis clearly and unambiguously. You forgetting this repeatedly has been the most costly mistake, it needs to be instantiated STRONGLY and unmistakably
+
+Every build boundary has both a completeness and a soundness obligation.
+Carry what changes the decision and preserve the scope and provenance that
+limit its force. Independent supports survive withdrawal of another support.
+The questions asked of models express this through the evidence and authority
+each role can use. [Thesis](THESIS.md#evidence-must-reach-the-decision-it-can-inform) · [Build specification and open gaps](THEORY_OF_THE_CASE_INTENT_AND_COMMUNICATION.md#evidence-propagation-across-the-build)
+
 ## Owner decisions, 2026-11-12
 
 1. **The whole system is the coding intelligence.** The objective is a general idea developed into high-quality, SICP-inspired code through tiny local models and roughly mutant-complete specification. Semantic structure, compiler/runtime feedback, constraints, Detective, Wesker and optional taste do the engineering around bounded model choices.

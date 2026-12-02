@@ -10,6 +10,15 @@ gives the operating rule. Each state with a different remedy needs a distinct si
 Read the last native receipt, identify the decision and its basis, then take the move
 licensed on that basis. Keep the exact action and result together when you continue.
 
+At each decision, follow the observation to the claim that consumes it.
+An observed 22 can contradict a requirement for 21 even when no rivals are
+distinguished. A separating outcome can still leave the contract open.
+Require the deciding clause, exact measured source, observer, call or
+history, and surviving supports. Scope an edit to what those supports
+justify. Route an unmeasured point to its instrument, prerequisite or
+question. Verify the actual successor request when a fact should change it.
+[Build requirements and open gaps](THEORY_OF_THE_CASE_INTENT_AND_COMMUNICATION.md#evidence-propagation-across-the-build)
+
 ## Receiver construction ruling, 2026-11-29
 
 Rohan traced the failure to the writer's construction surface.

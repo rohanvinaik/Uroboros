@@ -6,6 +6,11 @@ Its plans, receipts, measurements and open issues refer to the source and condit
 named in each entry. Use the current architecture and the applicable run receipt
 to determine today's behavior.
 
+The index keeps the result of each experiment on its recorded basis. A
+discriminating observation can support a changed question without proving
+an implementation correct or its cause localized. For the current thesis
+and the open propagation gaps, see the [build specification](THEORY_OF_THE_CASE_INTENT_AND_COMMUNICATION.md#evidence-propagation-across-the-build).
+
 ## Evidence index
 
 | Question | Evidence and its scope |

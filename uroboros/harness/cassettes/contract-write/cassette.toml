@@ -21,13 +21,13 @@
 # wrong, and contract.revision assembles the next version (contract.revise_contract).
 #
 # The warrant is CHECK: contract.seat_verdict re-verifies the form and the module's identity before anything is played;
-# whether the contract says what the founder means is measured on the contract writer's qualification corpus (R9) and
-# read by him.
+# seating checks construction and scope. The original brief supplies intent. The ordinary build's independent
+# confirmation checks the exact restatement against that authority. Historical qualification is a separate measure.
 
 id = "contract-write"
 label = "Contract author: formalize the person's intent for one module"
 category = "correctness"
-warrant = "check: seating verifies the contract form, module identity, and preserved declarations. The person settles intent."
+warrant = "Seating verifies form, module identity and preservation of declared scope. Source intent requires its own review or confirmation."
 discharge = "check"
 hand_back = "definition"
 render = "none"

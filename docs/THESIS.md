@@ -13,6 +13,43 @@ their boundaries. [Build history](BUILD_HISTORY.md#evidence-index) indexes the
 actual runs by what they establish. This thesis describes the mechanism and the
 claims those runs can test.
 
+## Evidence must reach the decision it can inform
+
+The governing thesis is the **propagation of information according to its
+warrant**. A bit of information is a distinction that can be made on a stated
+basis. Its effect depends on the question. An executed call establishes what
+that source did on that input. A comparison can establish which named rivals
+the outcome distinguishes. A source-backed obligation can judge the same
+outcome as required, permitted or forbidden. Localization, acceptance,
+admission and the next edit each require their own applicable support.
+
+The system has two duties. **Carry every distinction that can change the
+decision. Give each distinction only the force its evidence supports.** An
+independent observation can show that a candidate violates a confirmed
+obligation even when all current rivals agree on the required outcome. An observation
+that separates all rivals can still leave intended behavior open. Both must
+have a path to their relevant consumers. The controller chooses the questions
+and composes their consequences. A model can propose definitions, readings or
+experiments. The actual source must be observed independently, and the
+applicable source authority gives the observation its meaning.
+
+Every conclusion travels with its question, scope, premises and independent
+supports. For a behavioral observation, also record the exact source and
+observer. Keep requirements and prohibitions,
+the outcomes the authority permits, and what remains open. A failed or absent
+observation gives no behavioral verdict on the point it did not reach. It can
+establish an instrument or reachability boundary and change the next experiment.
+On withdrawal, recompute the dependent conclusions and keep those with other
+valid support. A named conflict or bound leaves a specific residual. Learning
+occurs when a newly checked transition changes what the system can conclude or
+do. Transfer carries the question or proposed relation to another basis and
+earns its verdict there.
+
+The channel ends at the decision and the actual request it changes. An
+explanation stored in a receipt but omitted from the decision or handoff can
+still be a loss. Two different reasons with different remedies must remain
+distinguishable. [Build requirements and open gaps](THEORY_OF_THE_CASE_INTENT_AND_COMMUNICATION.md#evidence-propagation-across-the-build)
+
 ## Why a small model can do the work
 
 Programming has two kinds of decisions. Some decide **what the program means**,

@@ -4347,7 +4347,7 @@ def main(argv: list | None = None) -> int:
     line.add_argument("--taste", action="store_true", help="investigate optional form improvements after behavioral admission")
     line.add_argument("--repair-memory", help="reuse matching evidence from an earlier run's repair-memory.json")
     line.add_argument("--learning-memory", help="apply retained exact distinctions from this learning ledger")
-    line.add_argument("--learning-budget", type=int, default=0, choices=range(9), help="new finite-family learning questions per open function; retained constraints always apply")
+    line.add_argument("--learning-budget", type=int, default=0, choices=range(9), help="new finite-family learning questions per open function; applicable retained constraints still apply at zero")
     from . import project
 
     project.configure_parser(commands.add_parser("project", help="run or resume bounded construction revisions under a fixed module contract"))

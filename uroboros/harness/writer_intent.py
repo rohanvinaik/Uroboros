@@ -5,6 +5,9 @@ ordered ``parameters`` (name and confirmed type), ``rules``, ``relations``, and
 the confirmation's ``restatement`` digest. It includes ``domain`` and closed
 ``results`` when declared, and ``return_type`` when explicitly annotated in the
 signature. The premise compiler owns the meaning of the projected obligations.
+The writer can use this projection to implement required and forbidden
+behavior in the stated domain. Observation and candidate judgment belong
+to the downstream checks.
 """
 
 from __future__ import annotations

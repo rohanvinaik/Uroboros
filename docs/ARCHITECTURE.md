@@ -4,6 +4,14 @@ For operation, start with the [coding runbook](CODING.md) or the [agent instruct
 For the claim this architecture implements, read [the thesis](THESIS.md). The
 [build history](BUILD_HISTORY.md) holds the earlier architecture and engineering packets.
 
+The interfaces carry the facts each downstream decision can use. Observation
+reports what the exact source did. Discrimination identifies which represented
+predictions the observation separates. The applicable specification supplies
+behavioral standing. Localization, selection, acceptance and placement consume
+their own warrants. Every relevant finding must reach that consumer, with
+its basis attached. The [build specification](THEORY_OF_THE_CASE_INTENT_AND_COMMUNICATION.md#evidence-propagation-across-the-build)
+states the obligations and records open gaps in the current paths.
+
 ## Current production paths
 
 | Entry | What it compiles and observes | What it can return |
@@ -132,14 +140,13 @@ ranking site and list effects are identifiable. The ordinary observer checks
 that candidate and preserves the incumbent's prior passes. Unrecognized
 source shapes retain their ordinary construction choices.
 
-The controller owns the exact headers from the first request. The writer
-fills named statement arrays in the shared contract AST grammar; on the open
-route it can also supply a typed new helper. Imports have their own module
-slot. A scoped route changes the available slots, not the wire language or
-the AST outside those slots. The interface compiler applies policy and
-compiles before rendering. Indentation is not a model responsibility: the
-old text-body cells could parse valid outer JSON as sibling methods nested
-inside `__init__`; that failure preceded AST rendering.
+The controller owns the exact headers from the first request. The receiver
+writer proposes Python method definitions or scoped Python bodies, with
+checked expression requests for exact-site edits. The compiler validates the
+declarations and grafts the canonical AST. Open requests can also permit
+helpers. Imports have their own checks and permissions. A scoped request
+names its permitted edit, and the compiler preserves the AST outside that
+scope. Earlier statement-array forms are retained for historical replay.
 
 Construction refusals carry no behavioral standing. An absent body, an
 unchanged AST, and an illegal node or declaration call for different actions.
