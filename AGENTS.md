@@ -14,7 +14,7 @@ rivals leaves an applicable specification check in force. An instrument
 failure can explain why a point is open. It supplies no behavior verdict for
 that point. Recheck transferred facts under the destination's authority. At a
 changed decision, inspect the request really sent and keep every still-valid
-support it needs. [Thesis](docs/THESIS.md#evidence-must-reach-the-decision-it-can-inform) · [Build requirements and open gaps](docs/THEORY_OF_THE_CASE_INTENT_AND_COMMUNICATION.md#evidence-propagation-across-the-build)
+support it needs. [Thesis](docs/THESIS.md#evidence-must-reach-the-decision-it-can-inform) · [Build requirements](docs/THEORY_OF_THE_CASE_INTENT_AND_COMMUNICATION.md#evidence-propagation-across-the-build)
 
 ## Run a brief
 
@@ -35,6 +35,7 @@ For a stress campaign, assign the family, split and condition before running the
 | Prose and a supplied class, with a proposed and independently reviewed relational frame | `uv run uroboros --model qwen3.5-4b build brief.txt --interface module.py --path module.py --derive-receiver-semantics --out RUN` | `RUN/receiver_semantic_authoring.json`, then the question and build records |
 | Framed brief after a framing refusal | `uv run uroboros --model qwen3.5-4b build brief.json --out NEW_RUN` | `NEW_RUN/build.json` |
 | Framed module brief with an authored `semantic` frame | `uv run uroboros --model qwen3.5-4b build brief.json --design-budget 0 --out RUN` | `RUN/semantic.json` and `RUN/line/line.json` |
+| Framed module brief with an operator's proposed seat `form` | `uv run uroboros --model qwen3.5-4b build brief.json --out RUN` | `RUN/confirmations.json` and `RUN/line/line.json` |
 | Confirmed module contract | `uv run uroboros --model qwen3.5-4b line CONFIRMED.json --out RUN --inquiry-budget 2` | `RUN/line.json` |
 | Prose for a two- or three-module command taking one string argument | `uv run uroboros --model qwen3.5-4b project --from-brief brief.txt --out RUN` | `RUN/project.json` and the selected design's report |
 
@@ -53,7 +54,7 @@ For an authored receiver frame, pass `interface.semantic` in the framed brief. S
 ## Hand the contract to the local writer
 
 - **Through `build`.** The free-text route asks a local call to propose the function declarations from the brief and uses a separate call to review that framing. A framed JSON brief supplies `path`, `doc` and `functions`, with a unique `name`, `prose` and `inputs` for each function. Uroboros derives proposed executable premises and the draft, asks a fresh local call to check the premise restatement against the supplied intent, and finalizes the intent tests and scaffold before running the line. Keep the original prose alongside any reframing. [Framed example](examples/packing.brief.json)
-- **Through an authored form.** If the reader cannot derive a contract, you can author the form yourself. Run `uv run uroboros schema` and follow the form example. Supply the module, declarations, dependencies, domain, source-linked premises and executable tests for required and forbidden behavior. Leave implementation cells open. Run `uv run uroboros seat FORM.json --out CONTRACT.json`, `uv run uroboros check CONTRACT.json` and `uv run uroboros premises CONTRACT.json`. Obtain independent confirmation from the person or a fresh model call using the neutral sheet and actual identity as documented, then run `line` on the confirmed file. A change in what the contract says requires a fresh confirmation. [Author the form](docs/CODING.md#author-the-form) · [Independent confirmation](docs/CONFIRMING.md)
+- **Through an authored form.** If the reader cannot derive a contract, you can author the form yourself. Run `uv run uroboros schema` and follow the form example. Supply the module, declarations, dependencies, domain, source-linked premises and executable tests for required and forbidden behavior. Leave implementation cells open. Embed the proposed form under `form` in a matching framed brief for `build` to request independent review of the exact premises, scope and tests. You own contract hand-backs on this route. For manual confirmation use `seat`, `check` and `premises`, obtain independent confirmation, and run `line` on the confirmed file. A change in what the contract says requires a fresh confirmation. [Author the form](docs/CODING.md#author-the-form) · [Independent confirmation](docs/CONFIRMING.md)
 - **Inspect the actual handoff.** `uv run uroboros --model qwen3.5-4b request CONFIRMED.json QUALNAME` shows the initial payload for an open function. Use the qualified name from `check`. The writer sees the function's prose, intent tests, scoped declarations, available dependency source and scaffold, along with a reply schema for the open cells. The line sends it automatically, one function at a time. The confirmed premises remain the basis for witness judgments. `round_*/calls.jsonl` records the requests actually sent, including retry evidence and schema. [Exact handoff and retries](docs/CODING.md#inspect-the-writer-handoff)
 
 ## Follow the outcome

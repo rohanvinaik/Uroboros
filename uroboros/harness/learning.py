@@ -263,12 +263,20 @@ def _point(record: dict, node: dict, args: ast.arguments, roles: list) -> list[s
 
 
 def _resolved(judgment: object) -> bool:
-    if not isinstance(judgment, dict) or set(judgment) != {"verdict", "expected", "clause", "by"}:
+    required = {"verdict", "expected", "clause", "by"}
+    if not isinstance(judgment, dict) or not required <= set(judgment) <= required | {"grounds"}:
         return False
     verdict = judgment["verdict"]
     return (isinstance(verdict, str) and (verdict == "entailed" or verdict.startswith("contradicts:"))
-            and all(judgment[k] is None or isinstance(judgment[k], str) for k in ("expected", "clause"))
-            and isinstance(judgment["by"], list) and all(isinstance(v, str) for v in judgment["by"]))
+            and _ground({key: judgment[key] for key in ("expected", "clause", "by")})
+            and ("grounds" not in judgment or isinstance(judgment["grounds"], list)
+                 and len(judgment["grounds"]) > 1 and all(_ground(row) for row in judgment["grounds"])))
+
+
+def _ground(row: object) -> bool:
+    return (isinstance(row, dict) and set(row) == {"by", "clause", "expected"}
+            and all(row[key] is None or isinstance(row[key], str) for key in ("expected", "clause"))
+            and isinstance(row["by"], list) and all(isinstance(value, str) for value in row["by"]))
 
 
 def _validate_origin(origin: object, unit: dict, qualname: str) -> None:
@@ -446,9 +454,7 @@ def observe(unit: dict, qualname: str, reply: object, call: str) -> dict:
     if isinstance(record, str):
         return {"status": "unresolved", "code": record, "observation": observation, 'representation': representation}
     if "returns" in record["observed"]:
-        compiled = premises.compile_premises(unit, qualname)
-        if isinstance(compiled, dict) and any("result_type" in relation for relation in compiled["relations"]):
-            record["result_type"] = observation["value"]["type"]
+        record["result_type"] = observation["value"]["type"]
     return {"status": "observed", "record": record, "observation": observation, 'representation': representation}
 
 

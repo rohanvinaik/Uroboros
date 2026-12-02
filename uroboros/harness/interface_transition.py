@@ -15,7 +15,7 @@ import json
 from dataclasses import dataclass, field
 from itertools import combinations
 
-from . import interface_shape
+from . import interface_shape, state_contract
 
 
 def source_sha256(source):
@@ -33,9 +33,8 @@ def _index(receipt):
 
 
 def _verdict(row):
-    if "unsupported_type" in row.get("observed", {}):
-        return "unobserved"
-    return row["status"]
+    verdict = state_contract.observed_verdict(row)
+    return "unobserved" if state_contract.unencoded_return(row) and verdict != "contradicted" else verdict
 
 
 def compare(before, after, *, baseline, candidate, basis, candidate_basis, scope):

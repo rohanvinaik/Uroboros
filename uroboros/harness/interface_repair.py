@@ -20,6 +20,7 @@ from . import (
     method_construction,
     receiver_ast,
     source_diagnostics,
+    state_contract,
     state_repair_guidance,
     test_repair_evidence,
 )
@@ -193,7 +194,8 @@ def _prefix_row(measured, row_id, histories):
             row = rows[f"history:{h}:{i}"]
             if (type(row.get("prefix_length")) is not int or row["prefix_length"] != i + 1
                     or json.dumps(row.get("step"), ensure_ascii=False) != json.dumps(step, ensure_ascii=False)
-                    or row["status"] not in {"passed", "contradicted", "unjudged"}
+                    or (row["status"] not in {"passed", "contradicted", "unjudged"}
+                        and not state_contract.unencoded_return(row))
                     or not isinstance(row.get("observed"), dict)):
                 return None
         return row, history.get("construct", {"args": [], "kwargs": {}}), prefix
@@ -275,7 +277,7 @@ def binding_check(warrant, measured, digest, histories, basis, observer):
         return None
     observed = row["observed"]
     execution = "lookup_not_discharged"
-    if "return" in observed or "unsupported_type" in observed:
+    if "return" in observed or state_contract.unencoded_return(row):
         execution = "returned"
     elif "raises" in observed and observed != warrant["observed"]:
         execution = "different_exception"
@@ -290,7 +292,7 @@ def binding_check(warrant, measured, digest, histories, basis, observer):
             "observer_sha256": observer, "before_source_sha256": warrant["source_sha256"], "source_sha256": digest,
              "execution": execution, "before": warrant["observed"], "after": observed,
              "undefined_load": row.get("undefined_load"),
-            "effect": {"status": row["status"], "expected": warrant["expected"],
+                   "effect": {"status": state_contract.observed_verdict(row), "expected": warrant["expected"],
                        "receiver_change": row.get("receiver_change")}}
 
 

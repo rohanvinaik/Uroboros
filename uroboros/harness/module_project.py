@@ -9,7 +9,10 @@ directories. Restoring a sealed terminal decision consumes no new model call.
 An unsealed attempt spends its slot and is preserved as interrupted. An optional
 semantic_file pins the authored frame byte for byte in the checkpoint. Successful
 semantic delivery additionally requires fresh sandboxed probes of the assembled
-public callable, including on restore. External acceptance is measured separately
+public callable, including on restore. An unavailable first observation can be
+retried on the sealed selection, with each receipt bound to that report in the
+checkpoint. The retry consumes no translation or writing slot.
+External acceptance is measured separately
 from controller completion. revise_diagnostic checks a separate guard-only
 revision using a read-only sealed parent and issues a revision receipt, not a
 restorable checkpoint.
@@ -37,6 +40,7 @@ from . import (
 )
 
 FORMAT = "uroboros.module-project/1"
+SEMANTIC_UNAVAILABLE = "project:semantic_observation_unavailable"
 REVISION = {"project:duplicate_binding", "project:semantic_residual", "project:authoring_residual",
             "project:repeated_translation", "project:interrupted", "project:integration_cli_failed",
             "project:integration_intent_failed", "project:public_case_failed", "build:project_translation_review:dissent",
@@ -98,34 +102,100 @@ def _same_interface(parent, current):
 
 
 def _alternatives(root, history, parent):
-    alternatives, unavailable = {}, {}
+    alternatives, unavailable, revalidated = {}, {}, {}
     authority = contract.contract_digest(parent["unit"])
-    ruled_out = {name for report in history if report.get("design_learning", {}).get("parent") == authority
-                 and not _retired_parent(report) and report["code"] != project_authority.OPEN
-                 for name in report["design_learning"]["family"]["ruled_out"] if name != "candidate"}
+    exclusions = {}
+    for index, report in enumerate(history):
+        comparison = report.get("design_learning")
+        if comparison is None or report["code"] == project_authority.OPEN:
+            continue
+        for label in comparison["family"]["ruled_out"]:
+            if label == "candidate" and report["code"] != "project:design_contradicts_parent":
+                continue
+            design = f"design_{index:02d}" if label == "candidate" else label
+            exclusions.setdefault(design, []).append((comparison, label))
     for index, report in enumerate(history):
         label = f"design_{index:02d}"
         if label == parent["design"]:
             continue
         translation = report.get("translation", {})
         code = report["code"]
-        if label in ruled_out:
-            code = "project:design_contradicts_parent"
-        elif translation.get("code") == "project:ready" and code != "project:design_contradicts_parent":
+        if translation.get("code") == "project:ready":
             recorded = _finalized(project._local(root, label, directory=True), translation)
-            if _same_interface(parent, recorded):
+            if not _same_interface(parent, recorded):
+                code = "project:parent_interface_changed"
+            elif any(comparison["parent"] == authority for comparison, _ in exclusions.get(label, ())):
+                code = "project:design_contradicts_parent"
+            elif label not in exclusions:
                 alternatives[label] = recorded["unit"]
                 continue
-            code = "project:parent_interface_changed"
+            else:
+                grounds = [
+                    {"historical_authority": comparison["parent"],
+                     "witness": comparison["family"]["ruled_out"][alias],
+                     **project_design_learning.revalidate(
+                         parent["unit"], parent["cli"]["function"], comparison, alias)}
+                    for comparison, alias in exclusions[label]
+                ]
+                revalidated[label] = {"authority": authority, "grounds": grounds}
+                if not any(row["judgment"]["verdict"].startswith("contradicts:")
+                           for ground in grounds for row in ground["judgments"]):
+                    alternatives[label] = recorded["unit"]
+                    continue
+                code = "project:design_contradicts_parent"
         unavailable[label] = {"code": code, "proposal": translation.get("identity")}
-    return alternatives, unavailable
+    return alternatives, unavailable, revalidated
 
 
-def _comparison(folder, history, parent, candidate, cli, memory, budget):
+def _comparison(folder, history, parent, candidate, cli, memory, budget, *, historical=None, family=None):
     ledger = project._load(memory) if memory else learning.empty()
-    alternatives, unavailable = _alternatives(folder.parent, history, parent)
-    return project_design_learning.compare(parent["unit"], candidate, cli["function"], ledger, budget=budget,
-                                           alternatives=alternatives, unavailable=unavailable)
+    if family is None:
+        family = _alternatives(folder.parent, history, parent)
+    alternatives, unavailable, revalidated = family
+    receipt, updated = project_design_learning.compare(
+        parent["unit"], candidate, cli["function"], ledger, budget=budget,
+        alternatives=alternatives, unavailable=unavailable, historical=historical)
+    if revalidated:
+        receipt["family"]["revalidated"] = revalidated
+    return receipt, updated
+
+
+def _previous_designs(folder, history, family):
+    _, unavailable, revalidated = family or ({}, {}, {})
+    previous = []
+    for index, report in enumerate(history):
+        name = f"design_{index:02d}"
+        summary = _summary(report, partition_history=True, directory=folder.parent / name)
+        if name in revalidated:
+            check = revalidated[name]
+            prior = {"code": summary["code"], "residuals": summary["residuals"]}
+            surviving = next((row for ground in check["grounds"] for row in ground["judgments"]
+                              if row["judgment"]["verdict"].startswith("contradicts:")), None)
+            summary.update(code=unavailable.get(name, {}).get("code", "project:design_eligible"),
+                           residuals=[surviving] if surviving else [],
+                           authority_revalidation={"authority": check["authority"], "historical": prior,
+                                                   "checks": [ground["check"] for ground in check["grounds"]],
+                                                   "historical_authorities": [
+                                                       ground["historical_authority"] for ground in check["grounds"]]})
+        previous.append(summary)
+    return previous
+
+
+def _retain_comparison(folder, report, ledger):
+    if report["design_learning"]["retained_rule"]:
+        report["design_memory"] = "design-learning-memory.json"
+        memory = folder / report["design_memory"]
+        project._save(memory, ledger)
+        return memory
+    return None
+
+
+def _check_design_memory(folder, report, ledger, *, expected):
+    design_memory = report.get("design_memory")
+    if bool(design_memory) != expected or (design_memory and (
+            design_memory != "design-learning-memory.json"
+            or not project._same(project._load(project._local(folder, design_memory)), ledger))):
+        raise ValueError("project:design_learning_evidence_changed")
 
 
 def _scoped_transition(project_transition, decision):
@@ -163,6 +233,8 @@ def _semantic_receipt(frame, unit, cli, delivery, files):
         return prepared
     observed = project_integration.check_semantic(cli, delivery, files=files,
                                                   seat=prepared["seated"]["basis"], plans=prepared["checks"])
+    if observed["code"] == "project:semantic_checked" and prepared["pending"] is not None:
+        observed.update(code=prepared["pending"], residuals=prepared["residuals"])
     return {**observed, "preparation": prepared}
 
 
@@ -170,8 +242,8 @@ def _attempt(brief, folder, model, history, options, memory, parent, question_bu
              organization=None, semantic_frame=None):
     from . import module_layout
 
-    previous = [_summary(old, partition_history=True, directory=folder.parent / f"design_{index:02d}")
-                for index, old in enumerate(history)]
+    family = _alternatives(folder.parent, history, parent) if parent else None
+    previous = _previous_designs(folder, history, family)
     feedback = project_design_learning.feedback(
         parent["unit"], parent["cli"]["function"], project._load(memory), history,
     ) if parent and memory else None
@@ -200,7 +272,8 @@ def _attempt(brief, folder, model, history, options, memory, parent, question_bu
             return {**report, "code": "project:parent_interface_changed", "revisable": True,
                     "residuals": [{"code": "project:parent_interface_changed", "confirmed_cli": parent["cli"],
                                    "confirmed_inputs": _public_inputs(parent["unit"], parent["cli"])}]}
-        comparison, ledger = _comparison(folder, history, parent, candidate, cli, memory, question_budget)
+        comparison, ledger = _comparison(folder, history, parent, candidate, cli, memory, question_budget,
+                                         family=family)
         report["design_learning"] = comparison
         project._save(folder / "design-learning.json", comparison)
         if comparison["code"] == "project:design_contradicts_parent":
@@ -212,14 +285,20 @@ def _attempt(brief, folder, model, history, options, memory, parent, question_bu
                 return {**report, "code": project_authority.OPEN, "revisable": False,
                         "residuals": [{"code": project_authority.OPEN, "detail": resolved}]}
             if resolved["choice"] == "parent":
-                if comparison["retained_rule"]:
-                    report["design_memory"] = "design-learning-memory.json"
-                    project._save(folder / report["design_memory"], ledger)
+                _retain_comparison(folder, report, ledger)
                 report["semantic_epoch"] = semantic_continuation.project_repair(comparison, cli["function"])
                 report.update(code=comparison["code"], revisable=True,
                               residuals=[{"code": comparison["code"], "detail": comparison["witness"]}])
                 return report
             retired = tuple(resolved["premises"])
+            incoming = project._load(memory) if memory else learning.empty()
+            transferred, check = project_design_learning.transfer(incoming, ledger, candidate, cli["function"])
+            if check is not None:
+                report["design_transfer"] = check
+                if check["retained_rules"]:
+                    memory = _retain_comparison(folder, report, transferred)
+        else:
+            memory = _retain_comparison(folder, report, ledger) or memory
     child = project.run(folder / "contract.json", folder / "unit", model, design_budget=0,
                         learning_memory_file=memory, chat=chat, runner=runner, **options)
     report["unit"] = {"code": child.get("code"), "outcome": child["outcome"], "decisions": child.get("decisions", [])}
@@ -283,14 +362,8 @@ def _seal(root, state, folder, report):
     project._save(root / "project.json", state)
 
 
-def _check_delivery(folder, report, basis, memory, *, semantic_frame=None, observations=None, parent=None):
-    """A report's own status cannot supply missing selection or integration."""
-    from . import module_layout
-
-    translation = report.get("translation", {})
-    if (report.get("code") != "project:checked" or report.get("delivery") != "delivery"
-            or report.get("revisable") is not False or translation.get("code") != "project:ready"):
-        raise ValueError("project:checkpoint_invalid")
+def _check_child(folder, report, basis, memory):
+    translation = report["translation"]
     final = project._load(project._local(folder, "finalized.json"))
     source = project._local(folder, "contract.json")
     if (final.get("outcome") != "written" or not project._same(final.get("contract"), project._load(source))
@@ -299,11 +372,30 @@ def _check_delivery(folder, report, basis, memory, *, semantic_frame=None, obser
     options = {**basis["options"], "target": None, "learning_memory_file": str(memory) if memory else None}
     child_basis = project._basis(source.read_bytes(), basis["model"], 0, options, memory.read_bytes() if memory else None)
     child = project._restore(project._local(folder, "unit", directory=True), child_basis)
+    expected = {"code": child.get("code"), "outcome": child["outcome"], "decisions": child["decisions"]}
+    outgoing = "unit/" + child["learning_memory"] if "learning_memory" in child else None
+    if (child["phase"] != "finished" or not project._same(report.get("unit"), expected)
+            or report.get("memory") != outgoing):
+        raise ValueError("project:child_evidence_changed")
+    return child
+
+
+def _check_delivery(folder, report, basis, memory, *, semantic_frame=None, observations=None, parent=None,
+                    observation_pending=False):
+    """A report's own status cannot supply missing selection or integration."""
+    from . import module_layout
+
+    translation = report.get("translation", {})
+    expected = (SEMANTIC_UNAVAILABLE, None) if observation_pending else ("project:checked", "delivery")
+    if ((report.get("code"), report.get("delivery")) != expected
+            or report.get("revisable") is not False or translation.get("code") != "project:ready"):
+        raise ValueError("project:checkpoint_invalid")
+    child = _check_child(folder, report, basis, memory)
     if child["phase"] != "finished" or child["outcome"] != "done" or project.next_action(child["line"])["action"] != "done":
         raise ValueError("project:selection_unchecked")
     selected = child["line"].get("selected", child["line"]["played"])
-    selected_unit = project._local(folder, report.get("selected_unit"), directory=True)
-    if str(selected_unit) != selected:
+    selected_unit = project._owned_path(folder, selected, directory=True)
+    if not observation_pending and str(project._local(folder, report.get("selected_unit"), directory=True)) != selected:
         raise ValueError("project:selected_unit_changed")
     for name, status in (("assembly", "written"), ("integration", "checked")):
         record = project._load(project._local(folder, name + ".json"))
@@ -377,12 +469,73 @@ def _check_delivery(folder, report, basis, memory, *, semantic_frame=None, obser
         verified = _semantic_receipt(semantic_frame, unit, translation["cli"], delivery, files)
         if observations is not None:
             observations["semantic"] = verified
-        if verified["code"] == "project:semantic_observation_unavailable":
+        if observation_pending:
+            if (not isinstance(stored, dict) or stored.get("code") != SEMANTIC_UNAVAILABLE
+                    or not project._same(stored.get("residuals"), report.get("residuals"))
+                    or not _same_semantic_basis(stored, verified)):
+                raise ValueError("project:semantic_evidence_changed")
+            return selected_unit.relative_to(folder).as_posix(), verified
+        if verified["code"] == SEMANTIC_UNAVAILABLE:
             raise ValueError(verified["code"])
         if verified["code"] != "project:semantic_checked" or not project._same(stored, verified):
             raise ValueError("project:semantic_evidence_changed")
     elif "semantic" in report or receipt_path.exists():
         raise ValueError("project:semantic_evidence_changed")
+    return None
+
+
+def _same_semantic_basis(first, second):
+    return isinstance(first, dict) and isinstance(second, dict) and all(
+        key in first and key in second and project._same(first[key], second[key])
+        for key in ("seat", "files", "source", "preparation"))
+
+
+def _same_semantic_observations(first, second):
+    """Compare identified observers and already reached outcomes for a retry."""
+    old_observer, new_observer = first.get("observer"), second.get("observer")
+    if old_observer is not None and new_observer is not None and not project._same(old_observer, new_observer):
+        return False
+    reached = {row["probe"]: row["observed"] for row in first["measurements"] if row["observed"] is not None}
+    return all(row["probe"] not in reached or row["observed"] is None
+               or project._same(row["observed"], reached[row["probe"]]) for row in second["measurements"])
+
+
+def _resume_semantic(root, state, report, memory, parent, semantic_frame, observations, *, retry):
+    """Recheck the sealed source and project the latest independently observed result."""
+    entry = state["sealed"][-1]
+    folder = project._local(root, entry["directory"], directory=True)
+    original = report["semantic"]
+    bound = {"design": folder.name, "report_sha256": entry["files"]["report.json"]}
+    retries = state.get("semantic_retries", [])
+    prior = original
+    history = [original]
+    for row in retries:
+        if (not isinstance(row, dict) or row.keys() != bound.keys() | {"observation"}
+                or any(row[key] != value for key, value in bound.items())
+                or prior["code"] != SEMANTIC_UNAVAILABLE
+                or not _same_semantic_basis(original, row["observation"])
+                or not all(_same_semantic_observations(old, row["observation"]) for old in history)):
+            raise ValueError("project:semantic_evidence_changed")
+        prior = row["observation"]
+        history.append(prior)
+    if not retry and prior["code"] == SEMANTIC_UNAVAILABLE:
+        return report
+    selected, verified = _check_delivery(
+        folder, report, state["basis"], memory, semantic_frame=semantic_frame,
+        observations=observations, parent=parent, observation_pending=True)
+    if not all(_same_semantic_observations(old, verified) for old in history):
+        raise ValueError("project:semantic_evidence_changed")
+    if prior["code"] == SEMANTIC_UNAVAILABLE:
+        state["semantic_retries"] = [*retries, {**bound, "observation": verified}]
+        project._save(root / "project.json", state)
+    elif not project._same(prior, verified):
+        if verified["code"] == SEMANTIC_UNAVAILABLE:
+            raise ValueError(SEMANTIC_UNAVAILABLE)
+        raise ValueError("project:semantic_evidence_changed")
+    if verified["code"] != "project:semantic_checked":
+        return {**report, "code": verified["code"], "residuals": verified["residuals"], "semantic": verified}
+    return {**report, "outcome": "done", "code": "project:checked", "residuals": [],
+            "selected_unit": selected, "delivery": "delivery", "semantic": verified}
 
 
 def _finalized(folder, translation):
@@ -407,13 +560,19 @@ def _check_comparison(folder, report, history, parent, memory, budget, *, observ
     eligible = parent is not None and current is not None and _same_interface(parent, current)
     receipt = report.get("design_learning")
     if not eligible:
-        if receipt is not None or "semantic_epoch" in report or report.get("code") == "project:design_contradicts_parent":
+        if (receipt is not None or {"semantic_epoch", "design_memory", "design_transfer"} & report.keys()
+                or report.get("code") == "project:design_contradicts_parent"):
             raise ValueError("project:design_learning_evidence_changed")
         return parent or current, budget
     stored = project._load(project._local(folder, "design-learning.json"))
-    if not project._same(stored, receipt):
+    if (not isinstance(stored, dict) or not isinstance(stored.get("points"), list)
+            or any(not isinstance(row, dict) or not isinstance(row.get("argument"), str)
+                   or not isinstance(row.get("parent"), dict) or not isinstance(row.get("alternatives"), dict)
+                   for row in stored["points"])
+            or not project._same(stored, receipt)):
         raise ValueError("project:design_learning_evidence_changed")
-    comparison, ledger = _comparison(folder, history, parent, current["unit"], current["cli"], memory, budget)
+    comparison, ledger = _comparison(folder, history, parent, current["unit"], current["cli"], memory, budget,
+                                     historical=stored)
     if observations is not None:
         observations["design_comparison"] = comparison
     if (comparison["code"] == "project:design_sandbox_unavailable" and isinstance(stored, dict)
@@ -435,8 +594,13 @@ def _check_comparison(folder, report, history, parent, memory, budget, *, observ
                 raise ValueError("project:source_dispute_changed")
             return parent, budget - comparison["questions_used"]
         if authority["choice"] == "candidate":
-            if report["code"] == comparison["code"] or report.get("design_memory") or "semantic_epoch" in report:
+            if report["code"] == comparison["code"] or "semantic_epoch" in report:
                 raise ValueError("project:source_dispute_changed")
+            incoming = project._load(memory) if memory else learning.empty()
+            transferred, check = project_design_learning.transfer(incoming, ledger, current["unit"], current["cli"]["function"])
+            if not project._same(report.get("design_transfer"), check):
+                raise ValueError("project:design_learning_evidence_changed")
+            _check_design_memory(folder, report, transferred, expected=bool(check and check["retained_rules"]))
             return current, budget - comparison["questions_used"]
     if comparison["code"] == "project:design_contradicts_parent":
         expected = [{"code": comparison["code"], "detail": comparison["witness"]}]
@@ -450,18 +614,17 @@ def _check_comparison(folder, report, history, parent, memory, budget, *, observ
                 raise ValueError("project:semantic_epoch_evidence_changed")
     elif "semantic_epoch" in report or report.get("code") == "project:design_contradicts_parent":
         raise ValueError("project:design_learning_evidence_changed")
-    design_memory = report.get("design_memory")
-    retained = comparison["retained_rule"] if source_dispute or comparison["code"] == "project:design_contradicts_parent" or design_memory else None
-    if bool(retained) != bool(design_memory) or (design_memory and (
-            design_memory != "design-learning-memory.json"
-            or not project._same(project._load(project._local(folder, design_memory)), ledger))):
+    if "design_transfer" in report:
         raise ValueError("project:design_learning_evidence_changed")
+    _check_design_memory(folder, report, ledger, expected=bool(comparison["retained_rule"]))
     return parent, budget - comparison["questions_used"]
 
 
-def _restore(root, basis, *, semantic_frame=None, observations=None):
+def _restore(root, basis, *, semantic_frame=None, observations=None, retry_semantic=False):
     state = project._load(project._local(root, "project.json"))
-    if not isinstance(state, dict) or set(state) != {"format", "root", "basis", "sealed", "running"} or state["format"] != FORMAT:
+    required = {"format", "root", "basis", "sealed", "running"}
+    if (not isinstance(state, dict) or set(state) - {"semantic_retries"} != required or state["format"] != FORMAT
+            or ("semantic_retries" in state and not isinstance(state["semantic_retries"], list))):
         raise ValueError("project:checkpoint_invalid")
     if state["root"] != str(root) or not project._same(state["basis"], basis):
         raise ValueError("project:checkpoint_basis_changed")
@@ -478,6 +641,7 @@ def _restore(root, basis, *, semantic_frame=None, observations=None):
     memory = root / "memory.json" if basis["initial_learning"] is not None else None
     parent = None
     budget = basis["options"]["learning_budget"]
+    pending = None
     for index, entry in enumerate(sealed):
         name = f"design_{index:02d}"
         if not isinstance(entry, dict) or entry.get("directory") != name or (reports and not reports[-1]["revisable"]):
@@ -501,6 +665,14 @@ def _restore(root, basis, *, semantic_frame=None, observations=None):
             _check_delivery(attempt, report, basis, memory, semantic_frame=semantic_frame, observations=observed, parent=prior)
         elif report.get("code") == "project:checked" or "delivery" in report:
             raise ValueError("project:checkpoint_invalid")
+        elif report["code"] == SEMANTIC_UNAVAILABLE:
+            pending = (memory, prior, observed)
+        elif report.get("design_memory") or report.get("memory"):
+            if report["code"] == "project:design_contradicts_parent":
+                if {"unit", "memory"} & report.keys() or "unit/project.json" in entry["files"]:
+                    raise ValueError("project:child_evidence_changed")
+            else:
+                _check_child(attempt, report, basis, memory)
         if report.get("memory"):
             memory = project._local(attempt, report["memory"])
             learning.validate(project._load(memory))
@@ -514,6 +686,14 @@ def _restore(root, basis, *, semantic_frame=None, observations=None):
     actual = {p.name for p in root.iterdir() if p.name.startswith("design_")}
     if actual - expected or {entry["directory"] for entry in sealed} - actual:
         raise ValueError("project:checkpoint_evidence_changed")
+    if pending is not None:
+        if running is not None or reports[-1]["code"] != SEMANTIC_UNAVAILABLE or reports[-1]["revisable"]:
+            raise ValueError("project:checkpoint_invalid")
+        pending_memory, pending_parent, observed = pending
+        reports[-1] = _resume_semantic(root, state, reports[-1], pending_memory, pending_parent,
+                                       semantic_frame, observed, retry=retry_semantic)
+    elif "semantic_retries" in state:
+        raise ValueError("project:semantic_evidence_changed")
     return state, reports
 
 
@@ -628,7 +808,7 @@ def _placed(result, receipt, path):
         result["outcome"] = "unresolved" if receipt["outcome"] == "unresolved" else "refused"
 
 
-def _place_project(root, state, result, target):
+def _place_project(root, state, result, target, report):
     from tempfile import mkdtemp
 
     from . import admission, project_admission
@@ -637,8 +817,10 @@ def _place_project(root, state, result, target):
     entry = state["sealed"][-1]
     design = project._local(root, entry["directory"], directory=True)
     report_path = project._local(design, "report.json")
+    if project._hash(report_path) != entry["files"]["report.json"]:
+        raise ValueError("project:checkpoint_evidence_changed")
     bound = {"checkpoint": project._hash(root / "project.json"), "target": str(target),
-             "design": entry["directory"], "report": project._hash(report_path)}
+             "design": entry["directory"], "report": entry["files"]["report.json"]}
     prior = project._load(project._local(root, receipt_path.name)) if receipt_path.exists() else None
     if prior is not None and prior.get("code") == "project:admitted":
         folder = project._local(root, str(prior.get("attempt")), directory=True)
@@ -661,7 +843,6 @@ def _place_project(root, state, result, target):
         project._save(receipt_path, receipt)
         _placed(result, receipt, receipt_path)
 
-    report = project._load(report_path)
     if report.get("outcome") != "done" or report.get("code") != result["code"]:
         return close("refused", "project:placement_report")
     prep = project_admission.prepare(design, report, stage)
@@ -1067,7 +1248,7 @@ def run(source, out, model_key, *, design_budget=2, resume=False, ceiling=2, inq
                     semantic_frame = saved_frame
                 elif semantic_data is not None:
                     raise ValueError("project:checkpoint_basis_changed")
-                state, reports = _restore(root, basis, semantic_frame=semantic_frame)
+                state, reports = _restore(root, basis, semantic_frame=semantic_frame, retry_semantic=True)
             else:
                 (root / "brief.txt").write_bytes(data)
                 if semantic_data is not None:
@@ -1082,7 +1263,7 @@ def run(source, out, model_key, *, design_budget=2, resume=False, ceiling=2, inq
             result = _drive(brief, root, state, reports, model_key, opts, chat, runner, resume,
                             semantic_frame=semantic_frame)
             if target is not None and result["outcome"] == "done":
-                _place_project(root, state, result, Path(basis["target"]))
+                _place_project(root, state, result, Path(basis["target"]), reports[-1])
             return result
     except FileExistsError:
         return {"outcome": "refused", "code": "project:out_exists"}

@@ -3,7 +3,7 @@
 ``build(spec, out, model_key, *, chat=None, runner=None, target=None, ceiling=2,
 inquiry_budget=2, taste=False, learning_memory_file=None, learning_budget=2, design_budget=0,
 source_expressions=False, operation_frames=False) -> dict`` accepts either a framed brief
-``{path, doc, functions: [{name, prose, inputs}], authored?: identity, semantic?: frame}`` or free
+``{path, doc, functions: [{name, prose, inputs}], authored?: identity, semantic?: frame, form?: seat_form}`` or free
 prose ``{path, prose}``. ``out`` must be a fresh directory. The existing local
 wire owns model invocation and creates every local-call identity.
 
@@ -18,6 +18,8 @@ records human review or confirmation. Free prose uses the actual proposer identi
 
 Confirmed drafts pass authoring.finalize before line.execute_line runs in local
 mode, with the caller's repair ceiling, inquiry budget and optional taste flag.
+An operator's seat form supplies the open scaffold and intent tests directly.
+The independent review covers that exact form before the ordinary line gate.
 With design_budget > 0, project.run owns bounded construction revisions around
 that line. The API default zero preserves existing callers; the installed build
 command defaults to two. Its checkpoint is out/project/project.json. This is a
@@ -197,8 +199,10 @@ def _input_findings(spec: object, model_key: object, ceiling: object, inquiry_bu
         return [_residual("build:spec", "expected a framed brief or {path, prose}")]
     keys = set(spec)
     framed = {"path", "doc", "functions"}
-    if keys not in ({"path", "prose", "interface"}, {"path", "prose"}) and not framed <= keys <= framed | {"authored", "semantic"}:
+    if keys not in ({"path", "prose", "interface"}, {"path", "prose"}) and not framed <= keys <= framed | {"authored", "semantic", "form"}:
         return [_residual("build:spec", "unsupported or missing brief fields")]
+    if "form" in spec and "semantic" in spec:
+        return [_residual("build:form:ambiguous_authority", "Use one authored form or public semantic attachment.")]
     if not authoring._path(spec.get("path")):
         return [_residual("authoring:path", "path must name a relative Python module")]
     if "prose" in spec and (not isinstance(spec["prose"], str) or not spec["prose"].strip() or len(spec["prose"]) > 64000):
@@ -433,6 +437,73 @@ def _review_receipt(call: dict, restatement: str, view: str) -> dict:
             "restatement_sha256": hashlib.sha256(restatement.encode()).hexdigest(), "wire_sha256": wired}
 
 
+def _form_signature(node: dict, declaration: dict) -> bool:
+    """Pin the public call frame even when the submitted form leaves all code open."""
+    framed = authoring._signature(declaration["inputs"], declaration.get("returns"))
+    if "ast_template" not in node:
+        node["ast_template"] = {"signature": framed, "code": {"$slot": "body"}, "choices": {}, "holes": {"body": "body"}}
+        return True
+    bound = premises.parameters(node)
+    signature = node["ast_template"].get("signature") or {}
+    return (bound is not None and [arg.arg for arg in bound.args] == list(declaration["inputs"])
+            and not (bound.posonlyargs or bound.kwonlyargs or bound.vararg or bound.kwarg or bound.defaults
+                     or signature.get("decorator_list") or signature.get("type_params"))
+            and ("returns" not in declaration or signature.get("returns") == framed["returns"]))
+
+
+def _form_draft(spec: dict, author: dict, form: object) -> dict:
+    """Seat an operator's open form against the same path and function declarations."""
+    findings = authoring._spec_findings(spec, author)
+    result = {"outcome": "refused", "contract": None, "residuals": findings, "readings": []}
+    if findings:
+        return result
+    status, seated = contract.seat_contract(form)
+    if status == "ok":
+        status = contract.seat_verdict(seated, spec["path"], [], [])
+    if status != "ok":
+        findings.append(_residual("build:form:" + status, "The authored seat form could not be admitted."))
+        return result
+    declarations = {item["name"]: item for item in spec["functions"]}
+    functions = contract.call_order(seated)
+    if set(functions) != declarations.keys():
+        findings.append(_residual("build:form:functions", "The form must target exactly the framed module functions."))
+        return result
+    for name in functions:
+        node = contract._find(seated, name)[0]
+        proposal = node.get("premises", {})
+        declared = declarations[name]
+        if proposal.get("inputs") != declared["inputs"] or proposal.get("status") != "proposed":
+            findings.append(_residual("build:form:premises", "The form requires proposed premises for the framed inputs.", name))
+        elif proposal.get("authored", author) != author:
+            findings.append(_residual("build:form:author", "The form and brief declare different authors.", name))
+        elif (node["doc"]["prose"] != declared["prose"]
+              or "operation" in declared or node.get("writer_test_view") is not None
+              or node["intent_test"].get("derived") or not _form_signature(node, declared)):
+            findings.append(_residual("build:form:scope", "The form's scaffold and tests must agree with the framed declarations.", name))
+        else:
+            proposal["authored"] = author
+    return result if findings else {**result, "outcome": "drafted", "contract": seated}
+
+
+def _form_review(draft: dict, qualname: str, prompt: dict) -> str:
+    """Send the exact authored scope and executable tests on the independent wire."""
+    node = contract._find(draft, qualname)[0]
+    scope = {
+        "path": draft["path"], "domain": node.get("domain"), "doc": node["doc"],
+        "scaffold": node.get("ast_template"), "module_imports": draft["imports"],
+        "dependencies": contract.callees(draft).get(qualname, []),
+        "test_imports": draft["test_imports"], "intent_test": node["intent_test"],
+        "premises": {key: value for key, value in node["premises"].items() if key not in {"status", "authored"}},
+    }
+    digest = hashlib.sha256(repair.candidate_key(scope).encode()).hexdigest()
+    prompt["sheet"]["authored_scope_and_tests"] = scope
+    prompt["instructions"] += (
+        " Review the supplied authored scope and executable tests alongside the restatement. "
+        "Confirm only if both reflect the framed brief and the tests add no unstated requirements."
+    )
+    return digest
+
+
 def _confirm(folder: Path, result: dict, draft: dict, model_key: str, chat, *, project: dict | None = None) -> dict | None:
     if project is not None and not _confirmed_project_review(result, project):
         result["residuals"].append(_residual("project:confirmation_review_unverified", "Callable review requires independent whole-project confirmation."))
@@ -445,11 +516,14 @@ def _confirm(folder: Path, result: dict, draft: dict, model_key: str, chat, *, p
             return None
         restatement = premises.restatement(compiled)  # the canonical text premises.digest hashes; never shown for review
         view = premises_review.view(compiled)
+        scope_digest = None
         if project is None:
             original = result["original"]
             if "semantic" in original:
                 original = {key: value for key, value in original.items() if key != "semantic"}
             prompt = confirmation.request(original, result["spec"], qualname, view, view=True)
+            if "form" in original:
+                scope_digest = _form_review(draft, qualname, prompt)
             review = _review(folder, result, model_key, "build_confirm", prompt, compiled["authored"], chat, qualname)
             attribution = "independent local comparison with supplied intent"
         else:
@@ -459,8 +533,11 @@ def _confirm(folder: Path, result: dict, draft: dict, model_key: str, chat, *, p
         if review is None:
             return None
         status, updated = premises.confirm(confirmed, qualname, attribution, review["identity"])
+        receipt = _review_receipt(review, restatement, view)
+        if scope_digest is not None:
+            receipt["authored_scope_and_tests_sha256"] = scope_digest
         result["confirmations"].append({"function": qualname, "outcome": status, "identity": review["identity"], "restatement": restatement,
-                                        "reason": review["value"]["reason"], "review": _review_receipt(review, restatement, view)})
+                                        "reason": review["value"]["reason"], "review": receipt})
         _write(folder, "confirmations", result["confirmations"], result)
         if status != "confirmed":
             result["residuals"].append(_residual(status, "premise confirmation was not admitted", qualname))
@@ -495,7 +572,7 @@ def _construction(folder, result, model_key, chat, runner, target, ceiling, inqu
 
 
 def _public_contract(folder, result, unit):
-    """Attach authored separators only on the supported direct line route."""
+    """Attach declaration-bound authored obligations on the direct line route."""
     from . import semantic_public
 
     result["stage"] = "semantic"
@@ -508,6 +585,11 @@ def _public_contract(folder, result, unit):
         return None
     unit, checks, residuals = line.with_public_checks(unit, prepared)
     receipt["lowered"] = checks
+    if prepared["pending"] is not None:
+        unit = {**unit, contract.PUBLIC_AUTHORITY_PENDING: {
+            "basis": prepared["authority_basis"], "code": prepared["pending"],
+            "findings": [row for row in prepared["residuals"] if row["code"] in semantic_public.PENDING_CODES],
+        }}
     verdict = contract.contract_verdict(unit)
     if verdict != "ok":
         residuals.append(_residual("semantic_public:derived_contract", verdict))
@@ -518,7 +600,7 @@ def _public_contract(folder, result, unit):
     if residuals:
         return None
     _write(folder, "contract", unit, result)
-    return checks
+    return checks, prepared["pending"]
 
 
 def _revise_reading(folder, result, model_key, chat):
@@ -577,15 +659,16 @@ def _run(folder: Path, result: dict, model_key: str, chat, runner, target, ceili
             return result
         by = "local structural proposal; not confirmation"
     else:
-        spec = {key: value for key, value in original.items() if key not in ("authored", "semantic")}
+        spec = {key: value for key, value in original.items() if key not in ("authored", "semantic", "form")}
         digest = hashlib.sha256(json.dumps(spec, sort_keys=True, ensure_ascii=False).encode()).hexdigest()
         author = original.get("authored", {"kind": "person", "model": None, "call": "supplied-brief:" + digest})
         by = "supplied intent; not a human confirmation"
     result.update(spec=spec, author={"identity": author, "by": by}, stage="draft")
-    result["draft"] = authoring.draft(spec, author)
+    authored_form = "form" in original
+    result["draft"] = _form_draft(spec, author, original["form"]) if authored_form else authoring.draft(spec, author)
     _write(folder, "draft", result["draft"], result)
     if result["draft"]["outcome"] != "drafted":
-        revised = _revise_reading(folder, result, model_key, chat)
+        revised = None if authored_form else _revise_reading(folder, result, model_key, chat)
         if revised is None:
             result["residuals"].extend(result["draft"]["residuals"])
             return result
@@ -596,17 +679,19 @@ def _run(folder: Path, result: dict, model_key: str, chat, runner, target, ceili
     if confirmed is None:
         return result
     result["stage"] = "finalization"
-    result["finalized"] = authoring.finalize(confirmed)
+    result["finalized"] = {"outcome": "written", "contract": confirmed, "residuals": []} if authored_form else authoring.finalize(confirmed)
     _write(folder, "finalized", result["finalized"], result)
     if result["finalized"]["outcome"] != "written":
         result["residuals"].extend(result["finalized"]["residuals"])
         return result
     unit = result["finalized"]["contract"]
     line_options = {}
+    pending = None
     if "semantic" in original:
-        checks = _public_contract(folder, result, unit)
-        if checks is None:
+        public = _public_contract(folder, result, unit)
+        if public is None:
             return result
+        checks, pending = public
         line_options["public_checks"] = checks
     else:
         _write(folder, "contract", unit, result)
@@ -616,7 +701,7 @@ def _run(folder: Path, result: dict, model_key: str, chat, runner, target, ceili
     result["stage"] = "line"
     result["line"] = line.execute_line(
         Path(result["artifacts"]["contract"]), folder / "line", model_key, "local", ceiling,
-        contract_writer="local brief author", target=target, chat=chat, runner=runner,
+        contract_writer="operator" if authored_form else "local brief author", target=target if pending is None else None, chat=chat, runner=runner,
         inquiry_budget=inquiry_budget, taste=taste,
         learning_memory_file=learning_memory_file, learning_budget=learning_budget, source_expressions=source_expressions,
         **line_options,
@@ -630,6 +715,8 @@ def _run(folder: Path, result: dict, model_key: str, chat, runner, target, ceili
         result["artifacts"]["line"] = str(folder / "line" / "line.json")
     if played["outcome"] != "done":
         result["residuals"].append(_residual("line:" + played["outcome"], played))
+    elif pending is not None:
+        result["outcome"] = "unresolved"
     return result
 
 
@@ -655,6 +742,8 @@ def build(spec, out, model_key, *, chat=None, runner=None, target=None, ceiling=
         result["residuals"].append(_residual("build:learning_budget", "learning_budget must be an integer from 0 to 8"))
     if type(design_budget) is not int or not 0 <= design_budget <= 8:
         result["residuals"].append(_residual("build:design_budget", "design_budget must be an integer from 0 to 8"))
+    elif isinstance(spec, dict) and "form" in spec and design_budget:
+        result["residuals"].append(_residual("build:form:design_budget", "Use --design-budget 0 for an authored seat form."))
     if learning_memory_file is not None:
         from . import learning
 

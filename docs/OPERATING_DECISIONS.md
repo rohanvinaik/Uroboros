@@ -17,7 +17,7 @@ Require the deciding clause, exact measured source, observer, call or
 history, and surviving supports. Scope an edit to what those supports
 justify. Route an unmeasured point to its instrument, prerequisite or
 question. Verify the actual successor request when a fact should change it.
-[Build requirements and open gaps](THEORY_OF_THE_CASE_INTENT_AND_COMMUNICATION.md#evidence-propagation-across-the-build)
+[Build requirements](THEORY_OF_THE_CASE_INTENT_AND_COMMUNICATION.md#evidence-propagation-across-the-build) · [Checked scope](THEORY_OF_THE_CASE_INTENT_AND_COMMUNICATION.md#current-scope-of-evidence-propagation)
 
 ## Receiver construction ruling, 2026-11-29
 
@@ -58,6 +58,9 @@ experiment. [General reasoning loop contract](THEORY_OF_THE_CASE_INTENT_AND_COMM
 | The framing reviewer found a structural objection to a proposed interface | Reconsider that proposal against the same brief. Preserve the source wording and obtain a new independent review for a changed proposal. |
 | The brief leaves a user-visible choice unanswered | Ask one question about its consequence. Record the answer as new intent and produce a new authority revision. |
 | The reader could not translate stated wording into executable premises | Show the unresolved clause. Supply an authored contract for that meaning or a supported restatement with the same authority. |
+| A module reports `intent:spec_conflict` | Read the bound call and implicated premises in the line hand-back. Ask the contract author to resolve the conflict before issuing code repair. |
+| A module repair has several independent grounds at one call | Read the grounds and exact observed outcome in the actual retry in `round_NN/calls.jsonl`. If authority changes, revise the contract and check which grounds still warrant repair. |
+| An authored module attachment remains unresolved | Read `semantic.json` for the pending probe and independent checks, then the line receipt and snapshot for `public_authority_pending`. Resolve the authority in a new run before requesting admission, including for a copied round. |
 | A source question returns `receiver_roles:intake_open` | Read the proposed public distinction and the attributed answer in `receiver_roles.json`. An open first observation leaves dependent calls unjudged. Retain any separately checked original histories. |
 | An ordinary receiver grounds a finite source clause | Read `receiver_public_relation.json` for its source span, public roles, review and competing outcomes. Read `receiver_public_relation_checked.json` for completed rows on the exact selected source. A separate clause or observer gap keeps its own standing. |
 | A signed input clause conflicts with a given history | Read `receiver_public_relation:conflict` for both source positions. Preserve the given history and ask which requirement applies before certifying a delivery that depends on the disputed behavior. |
@@ -78,6 +81,7 @@ experiment. [General reasoning loop contract](THEORY_OF_THE_CASE_INTENT_AND_COMM
 | A return matches storage at the wrong phase | Read the `checked_return_phase` warrant under `compiled_phases`. Check the proposal and incumbent identities, the trial's measured gain on the triggering prefix, and the protected observations. Report the exact selected source if the trial advances. |
 | The compiler tries an owned state representation or a scoped operation | Read `program_trial_*/decision.json` for the approved program basis and implementation hypothesis. Follow the entering source, candidate scope and checked transition. A selected trial gains an enrolled prefix and preserves previous complete checks. A refused or unselected trial leaves its observations attached to its exact candidate. |
 | A projected receiver reading is unavailable | Read the declared relation, event and captured endpoints in `public_projection`. The named gap identifies the missing observation. A checked reading concerns those endpoints at that event. |
+| A receiver return cannot be encoded | Read `observations.json` for the exact outer kind and compare it with the applicable outcome at that reached call. An incompatible kind can warrant a contradiction or exclude a rival. A same-kind codec failure leaves the value open. |
 | `receiver_guard_coverage_open` names a repeated-key guard | Read `receiver_coverage_checked.json` for the retained source, declared key type, and any compatible finite outcomes. A missing history needs both authorized outcomes. An open guard needs a source-linked action relation or a distinct per-key state reading with checked outcomes on both branches. |
 | A candidate gains a raw observation or loses a reached boundary | Read `receiver_progress` beside the original transition for completed-prefix gains and losses, constructor reachability, and standalone test verdicts. The v3 outcome links the verified successor wire on the retained source and same behavior basis. Read an expanded basis from its own coverage receipt. |
 | A declared branch has no applicable observation | Read `receiver_coverage.json` and its `call_planning` catalog. A supported finite call sheet binds the public calls and the positions to observe. Values remain open until confirmed. When the catalog records `plan_unavailable` and authorizes the witness fallback, a proposed public history is compiled for independent review. In either case, report coverage from the measured outcomes. |
@@ -105,11 +109,19 @@ open the reported design's `source-dispute.json` and `design-learning.json`.
 The former gives the original wording, scoped reviewer decision and exact
 premise identities. The latter gives the measured separation. A source-backed
 replacement must pass the remaining parent obligations and fresh integration.
+When a premise is retired, check the old observations against the active
+parent in `design-learning.json` and the current standing in the translation
+request. An independently supported contradiction still excludes the earlier
+design. Eligibility alone leaves delivery checks due.
 On `project:source_dispute_open`, read the design's `report.json` residual and
 ask the person to settle that specific public behavior. If the residual says
 `parent_integration_only`, use the recorded integration failure to frame the
 question. Resume a completed checkpoint with the same brief and options to
 recheck its evidence. Record clarified intent in a new brief and run directory.
+
+On `project:semantic_observation_unavailable`, resume the same sealed run after
+restoring the observer. In `project.json`, read `semantic_retries` for the new
+observation and its link to the original report. [Authored project attachment](PROJECT_CONTROLLER.md#authored-relations-on-the-assembled-public-callable)
 
 The framing reviewer and the writer propose and interpret. The compiler, checked
 premises and observers each establish their own findings. An instrument refusal,

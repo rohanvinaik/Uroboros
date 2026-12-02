@@ -226,23 +226,35 @@ class Session:
                     self.active_residual = residual
         return decision
 
-    def construction_requirement(self, plan, checked, row_id):
+    def construction_requirement(self, plan, checked, row_id, *, question=None):
         """Project admitted source evidence without planning or evaluating again."""
-        from .semantic_contract import _wire
+        from .semantic_contract import _digest, _wire
         from .semantic_questions import execution_keys
 
         if checked["code"] != "semantic_epoch:ready" or checked["action"] != "repair":
             return None
         probe = plan["selected"]
-        reason = plan["receiver_question"]
+        reason = plan.get("receiver_question")
         evidence = checked["evidence"]
         residual = checked.get("behavioral", {})
-        subject = {"source": reason["source"], "observer": reason["observer"],
-                   "basis": self.seated["basis"]}
+        if reason is None:
+            if (question is None or question["action"] != "observe"
+                    or question["evidence"].get("plan_digest") != _digest(plan)
+                    or _wire(question["evidence"].get("probe")) != _wire(probe)
+                    or probe["id"] not in question["epoch"]["asked"]
+                    or not question["epoch"]["history"]):
+                return None
+            incumbent = question["epoch"]["incumbent"]
+            if incumbent is None:
+                return None
+            origin = question["epoch"]["history"][-1]["digest"]
+        else:
+            incumbent, origin = reason, reason["after"]
+        subject = {"source": incumbent["source"], "observer": incumbent["observer"], "basis": self.seated["basis"]}
         if (
             plan["basis"] != subject["basis"] or probe["basis"] != subject["basis"]
             or self.family["basis"] != self.seated["validated"]["basis"]
-            or evidence["previous"] != reason["after"]
+            or evidence["previous"] != origin
             or evidence["adopted"] != subject["source"]
             or any(record.get(k) != v for record in (evidence, residual) for k, v in subject.items())
         ):
@@ -257,18 +269,22 @@ class Session:
         expected = expected_outcome(step, probe["expected"])
         anchor = next((p for p in evidence["public"]["points"]
                        if p["key"] == key and p["row"] == row_id and p["standing"] == "contradicted"
-                       and "outcome" in p and _wire(p.get("expected")) == _wire(expected)), None)
-        if anchor is None:
+                       and ("outcome" in p or "return_kind" in p)
+                       and _wire(p.get("expected")) == _wire(expected)), None)
+        if anchor is None or (reason is None and "return_kind" not in anchor):
+            return None
+        if "return_kind" in anchor and not state_contract.return_kind_refutes(anchor["return_kind"], expected):
             return None
 
         witnesses, exclusions = _exclusion_projection(self.seated, self.family, residual, evidence["digest"])
         witnesses[pid] = _construction_witness(probe, anchor)
         return deepcopy({
             **subject, "obligation": obligation, "history": pid,
-            "observation": anchor["outcome"], "expected": expected,
+            "observation": witnesses[pid]["observation"], "expected": expected,
+            **({"return_kind": anchor["return_kind"]} if "return_kind" in anchor else {}),
             "rule_out": [item["variant"] for item in exclusions],
             "exclusions": exclusions, "witnesses": witnesses,
-            "relations": _construction_relations(self.seated, witnesses, exclusions),
+            "relations": _construction_relations(self.seated, witnesses, exclusions, self.family["variants"]),
             "limits": (
                 "Exclusions refute competing explanations only on this checked source and basis. "
                 "Bindings are authored public roles, not inferred private fields. "
@@ -280,7 +296,8 @@ class Session:
 def _construction_witness(probe, point):
     return {
         "row": point["row"], "bindings": probe["bind"], "output": probe["output"],
-        "observation": point["outcome"],
+        "observation": point["outcome"] if "outcome" in point else {"unsupported_type": point["unsupported_type"]},
+        **({"return_kind": point["return_kind"]} if "return_kind" in point else {}),
         **({"expected": point["expected"]} if "expected" in point else {}),
     }
 
@@ -288,14 +305,14 @@ def _construction_witness(probe, point):
 def _exclusion_projection(seated, family, residual, transition):
     from .semantic_contract import _wire
 
-    # Direct matches already join exact prefixes and admitted execution rows to
-    # the current membership predictions. Inferred coverage is not a witness.
+    # Direct evidence joins exact prefixes and admitted rows to current predictions.
     probes = {probe["id"]: probe for probe in seated["probes"]}
     matched = {}
     for item in residual["direct"]:
-        outcome = _wire(item["outcome"])
+        channel = "return_kind" if "return_kind" in item else "outcome"
+        outcome = _wire(item[channel])
         row = max(
-            (p for p in reversed(item["rows"]) if "outcome" in p and _wire(p["outcome"]) == outcome),
+            (p for p in reversed(item["rows"]) if channel in p and _wire(p[channel]) == outcome),
             key=lambda p: (p["transition"] == transition, "expected" in p),
             default=None,
         )
@@ -315,41 +332,100 @@ def _exclusion_projection(seated, family, residual, transition):
     return witnesses, exclusions
 
 
-def _construction_relations(seated, witnesses, exclusions):
-    """Carry authored rules about the witnessed outputs and changed occurrences."""
-    from ..semantics.relational_contract import _prepare, _walk
+def _dependencies(term, definitions):
+    from ..semantics.relational_contract import _walk
 
-    contract = seated["validated"]["contract"]
-    _, language = _prepare(contract)  # lexical role references, not another prediction pass
-    outputs = {language.names[w["output"]] for w in witnesses.values()}
-    changed = {"obligation": set(), "definition": set()}
+    pending = {name for tag, name in _walk(term) if tag == "call"}
+    found = set()
+    while pending:
+        name = pending.pop()
+        found.add(name)
+        pending.update(child for tag, child in _walk(definitions[name]["body"])
+                       if tag == "call" and child not in found)
+    return found
+
+
+def _checked_support(validated, identity, witness, change=None):
+    """Close the witnessed output over unsettled roles and verify the resulting basis."""
+    from ..semantics.relational_contract import _prepare
+    from .semantic_questions import _membership
+
+    contract, language = _prepare(validated["contract"])
+    document = contract["contract"]
+    output, bindings = witness["output"], witness["bindings"]
+    fixed = {language.names[role] for role in bindings}
+    fixed.update(index for index, domain in enumerate(language.domains) if len(domain) == 1)
+    pending = list(language.obligations)
+    connected = {language.names[output]}
+    selected = set()
+    if change is not None:
+        name = change["name"]
+        for rule, (_, term) in zip(document["obligations"], pending, strict=True):
+            targeted = rule["id"] == name if change["owner"] == "obligation" else (
+                name in _dependencies(rule["predicate"], document["definitions"])
+            )
+            if targeted:
+                selected.add(rule["id"])
+                connected.update(term.free - fixed)
+    while True:
+        additions = [(name, term) for name, term in pending if name not in selected and term.free & connected]
+        if not additions:
+            break
+        for name, term in additions:
+            selected.add(name)
+            connected.update(term.free - fixed)
+
+    if len(selected) == len(pending):
+        return selected
+    reduced, _ = _prepare({
+        **document, "obligations": [rule for rule in document["obligations"] if rule["id"] in selected],
+    })
+    probe = {"id": identity, "output": output, "bind": bindings}
+    domain = document["roles"][output]["domain"]
+    original, _ = _membership(validated, probe, domain, None, [])
+    projection, _ = _membership(reduced, probe, domain, None, [])
+    # If the finite check cannot certify this reduction, retain the seated basis.
+    return selected if None not in original and original == projection else {name for name, _ in pending}
+
+
+def _construction_relations(seated, witnesses, exclusions, variants=()):
+    """Render contractual support at each exact probe binding and changed occurrence."""
+    from ..semantics.relational_contract import _walk
+
+    target = seated["validated"]
+    contract = target["contract"]
     definitions = contract["definitions"]
-
-    def calls(term):
-        return {name for tag, name in _walk(term) if tag == "call"}
-
-    def ancestry(names):
-        found = set()
-        while names:
-            found.update(names)
-            names = set().union(*(calls(definitions[name]["body"]) for name in names)) - found
-        return found
-
-    needed = set()
-    for item in exclusions:
-        change = item["change"]
-        changed[change["owner"]].add(change["name"])
-        needed.update(calls(change["after"]))
-    rules = []
-    for rule, (_, term) in zip(contract["obligations"], language.obligations, strict=True):
-        dependencies = ancestry(calls(rule["predicate"]))
-        if term.free & outputs or rule["id"] in changed["obligation"] or dependencies & changed["definition"]:
-            rules.append(rule)
-            needed.update(dependencies)
-    needed = ancestry(needed | changed["definition"])
-    roles = {w["output"] for w in witnesses.values()}.union(*(w["bindings"] for w in witnesses.values()))
+    rivals = {variant["id"]: variant["contract"] for variant in variants}
+    selected = set().union(*(_checked_support(target, pid, witness) for pid, witness in witnesses.items()))
+    needed, roles, changed_terms = set(), set(), []
+    for exclusion in exclusions:
+        change = exclusion["change"]
+        for pid in exclusion["witnesses"]:
+            selected.update(_checked_support(rivals[exclusion["variant"]], pid, witnesses[pid], change))
+            selected.update(_checked_support(target, pid, witnesses[pid], change))
+        changed_terms.append(change["after"])
+        if change["owner"] == "definition":
+            needed.add(change["name"])
+    rules = [rule for rule in contract["obligations"] if rule["id"] in selected]
+    terms = [*(rule["predicate"] for rule in rules), *changed_terms]
+    for term in terms:
+        needed.update(_dependencies(term, definitions))
+    for name in needed:
+        roles.update(definitions[name]["parameters"])
+        terms.append(definitions[name]["body"])
+    for term in terms:
+        for tag, value in _walk(term):
+            if tag == "ref":
+                roles.add(value)
+            elif tag == "quantifier":
+                roles.add(value[2])
+    for witness in witnesses.values():
+        roles.add(witness["output"])
+        roles.update(witness["bindings"])
+    declared = {name: role for name, role in contract["roles"].items() if name in roles}
     return {"obligations": rules, "definitions": {k: v for k, v in definitions.items() if k in needed},
-            "role_sorts": {k: v["sort"] for k, v in contract["roles"].items() if k in roles}}
+            "role_sorts": {k: v["sort"] for k, v in declared.items()},
+            "role_domains": {k: v["domain"] for k, v in declared.items()}}
 
 
 def execution_receipt(source, observer, behavior_basis, histories):
@@ -403,6 +479,11 @@ def _public_points(receipt, histories, probes):
                     if (type(outcome) is dict and set(outcome) in ({state_contract.outcome_channel(step)}, {"raises"})
                             and row["status"] in ("passed", "contradicted", "unjudged")):
                         point.update(standing=row["status"], outcome=outcome)
+                        if "expect" in step:
+                            point["expected"] = step["expect"]
+                    elif state_contract.unencoded_return(row) and "return_kind" in row:
+                        point.update(standing=state_contract.observed_verdict(row),
+                                     return_kind=row["return_kind"], unsupported_type=outcome["unsupported_type"])
                         if "expect" in step:
                             point["expected"] = step["expect"]
                     elif (row["status"] == "unjudged" and "expect" not in step
@@ -572,11 +653,13 @@ def _exact_row(row, step, index):
 def _standing(row, *, expected, halted, handle_action):
     if row is None:
         return "unreached" if halted else "unavailable"
-    status = row["status"]
-    if "unsupported_type" in row.get("observed", {}):
-        if not expected and status == "unjudged" and state_contract.capture_attested(row, row["step"]):
+    status = state_contract.observed_verdict(row)
+    if state_contract.unencoded_return(row):
+        if not expected and status == "unjudged" and (
+            "return_kind" in row or state_contract.capture_attested(row, row["step"])
+        ):
             return "passed"
-        return "unavailable"
+        return "contradicted" if status == "contradicted" else "unavailable"
     if expected and status in {"passed", "contradicted"}:
         return status
     if not expected:

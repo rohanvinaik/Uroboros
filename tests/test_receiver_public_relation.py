@@ -10,6 +10,7 @@ from scripts import record_run
 from uroboros.harness import (
     build,
     contract,
+    interface_build,
     interface_repair,
     interface_shape,
     model,
@@ -92,6 +93,11 @@ def test_trial_needs_exact_typed_prefix_and_preserves_native_outcome_equality():
     outside = {**row, "status": "contradicted", "observed": {"return": {"a": False, "b": 1}}}
     checked = receiver_public_trial.comparison(plan, row_id, link, [history], outside, projection)
     assert checked["standing"] == "outside_family" and checked["requirement_matches"] is False
+
+    legacy = {**row, "status": "contradicted", "observed": {"unsupported_type": "dict"}}
+    assert receiver_public_trial.comparison(plan, row_id, link, [history], legacy, projection) == (
+        receiver_public_trial.comparison(plan, row_id, link, [history], mismatch, projection)
+    )
 
 
 def test_reached_requires_exact_typed_linked_row_even_without_an_enrolled_rival():
@@ -678,6 +684,157 @@ def test_prospective_branch_with_only_worked_misses_on_normal_cli(tmp_path, monk
     first["public_basis_sha256"] = "0" * 64
     signatures, catalog, semantics = _inputs(SHELF, SHELF_PROSE)
     assert public.reconstruct(SHELF_PROSE, signatures, semantics, catalog, receipt) is None
+
+
+@pytest.mark.parametrize("case", ["preview", "catalog", "catalog_wrong_type"])
+def test_cli_codec_failure_preserves_only_a_proved_mismatch(tmp_path, monkeypatch, case):
+    opaque_list = "value = []\n        value.append(value)\n        return value"
+    if case == "preview":
+        source = SHELF.replace("return self.books[title]", opaque_list)
+    else:
+        source = SHELF.replace("        if title not in self.books:\n            return None",
+                               "        self.previewed = True\n        if title not in self.books:\n            return None")
+        unencoded = "value = {}\n        value['loop'] = value\n        return value" if case.endswith("_wrong_type") else opaque_list
+        source = source.replace("return self.sequence.copy()", "if getattr(self, 'previewed', False):\n"
+                                "            " + unencoded.replace("\n", "\n    ") + "\n        return self.sequence.copy()")
+    (tmp_path / "shelf.py").write_text(source)
+    (tmp_path / "brief.txt").write_text(SHELF_PROSE)
+    requests = []
+
+    def chat(_endpoint, request, _timeout, _api):
+        try:
+            payload = json.loads(request["messages"][-1]["content"])
+        except json.JSONDecodeError:
+            requests.append(request)
+            raise TimeoutError("withhold the writer reply")
+        assert payload["protocol"] == "receiver_public_source_review/1"
+        bindings = {
+            "present_effect": {"actor": "preview", "meaning": "move_last", "citation": "R2.3"},
+            "absent_effect": {"actor": "preview", "meaning": "preserve", "citation": "R2.2"},
+            "present_result": {"actor": "preview", "meaning": "read_member", "citation": "R2.3"},
+            "absent_result": {"actor": "preview", "meaning": "absent_result", "citation": "R2.2"},
+            "value_producer": {"actor": "publish", "meaning": "copies", "citation": "R1.1"},
+        }
+        return json.dumps({"answer": {"decision": "confirm", "reason": "The source places the member last.",
+                                      "bindings": bindings}}), {}
+
+    native = build.build
+    monkeypatch.setattr(build, "build", lambda *a, **kw: native(*a, **kw, chat=chat))
+    monkeypatch.setattr(model, "chat", lambda *a, **kw: pytest.fail("unexpected inference"))
+    run = tmp_path / "run"
+    contract.main(["--model", "qwen3.5-4b", "build", str(tmp_path / "brief.txt"), "--interface",
+                   str(tmp_path / "shelf.py"), "--path", "shelf.py", "--out", str(run)])
+
+    result = json.loads((run / "build.json").read_text())
+    measured = json.loads((run / "baseline" / "observations.json").read_text())
+    kind = "dict" if case.endswith("_wrong_type") else "list"
+    partial = [row for row in measured["rows"] if row.get("observed") == {"unsupported_type": kind}]
+    assert partial and all(row["return_kind"] == kind for row in partial)
+    plan = json.loads((run / "receiver_public_relation.json").read_text())["plan"]
+    links = json.loads((run / "receiver_keyed_obligations.json").read_text())
+    histories = json.loads((run / "receiver_contract.json").read_text())["semantics"]["histories"]
+    source_hash = measured["receiver_execution"]["source_sha256"]
+    projection = receiver_progress.project(measured, source_hash, histories, result["observer_sha256"])
+    compared = {fact["row"]: fact for fact in receiver_public_trial.checked(plan, links, measured, histories, projection)}
+    judged = {row["id"]: row for row in partial if "expect" in row["step"]}
+    assert judged.keys() - compared.keys()
+    if case == "catalog":
+        assert {row["status"] for row in judged.values()} == {"unavailable"}
+        assert not requests
+        assert result["residuals"][-1]["code"] == "interface:coverage_unavailable"
+        [trial] = [compared[point] for point in judged.keys() & compared.keys()]
+        assert trial["standing"] == "unavailable"
+        assert trial["requirement_matches"] is None
+        assert not trial["rivals_matching"] and not trial["rivals_excluded"]
+    else:
+        assert {row["status"] for row in judged.values()} == {"contradicted"}
+        assert requests
+        issued = json.loads((run / "attempt_01" / "request.json").read_text())
+        assert issued == requests[0]
+        warrant = result["attempts"][0]["construction"]["warrant"]
+        assert warrant["observation"] == judged[warrant["row"]]
+        assert f'"return_kind": "{kind}"' in issued["messages"][-1]["content"]
+        if case == "preview":
+            assert "checked_trial" not in warrant
+        else:
+            trial = warrant["checked_trial"]
+            assert trial == compared[warrant["row"]]
+            assert trial["standing"] == "type_contradiction"
+            assert trial["requirement_matches"] is False and not trial["rivals_matching"]
+            assert set(trial["rivals_excluded"]) == set(trial["rivals"])
+
+
+@pytest.mark.parametrize("withdrawn", [False, True])
+def test_authored_cli_uses_only_incompatible_kind_exclusions(tmp_path, monkeypatch, withdrawn):
+    from tests.test_semantic_repair_replay import (
+        ROLLBACK_PROSE,
+        ROLLBACK_STARTER,
+        _rollback_frame,
+    )
+
+    starter = ROLLBACK_STARTER.replace("        self.pending.clear()",
+                                       "        self.opaque = len(self.pending) == 2\n        self.pending.clear()")
+    starter = starter.replace("        return self.pending[-1]", "        if getattr(self, 'opaque', False):\n"
+                              "            value = []\n            value.append(value)\n            return value\n"
+                              "        return self.pending[-1]")
+    semantic = _rollback_frame()
+    outcomes = {"outer": {"return": 22}, "inner": {"return": []}, "committed": {"return": {}}}
+    roles = semantic["contract"]["roles"]
+    roles["visible"] = {"sort": "receiver_outcome", "domain": list(outcomes.values())}
+    for name, outcome in outcomes.items():
+        roles[f"{name}_outcome"] = {"sort": "receiver_outcome", "domain": [outcome]}
+    semantic["contract"]["obligations"][0]["predicate"]["args"][1]["ref"] = "outer_outcome"
+    semantic["policy"]["sites"][0]["alternatives"] = [{"ref": "inner_outcome"}, {"ref": "committed_outcome"}]
+    spec = {"path": "register.py", "prose": ROLLBACK_PROSE, "interface": {
+        "module": None, "source": starter, "starter": starter, "semantic": semantic,
+    }}
+    brief = tmp_path / "brief.json"
+    brief.write_text(json.dumps(spec))
+    requests = []
+
+    def chat(_endpoint, request, _timeout, _api):
+        requests.append(request)
+        raise TimeoutError("withhold the writer reply")
+
+    if withdrawn:
+        observe = interface_build._observe
+
+        def nominal_only(*args):
+            receipt = observe(*args)
+            for row in receipt["rows"]:
+                row.pop("return_kind", None)
+            return receipt
+
+        monkeypatch.setattr(interface_build, "_observe", nominal_only)
+    native = build.build
+    monkeypatch.setattr(build, "build", lambda *a, **kw: native(*a, **kw, chat=chat))
+    monkeypatch.setattr(model, "chat", lambda *a, **kw: pytest.fail("unexpected inference"))
+    run = tmp_path / "run"
+    contract.main(["--model", "qwen3.5-4b", "build", str(brief), "--out", str(run)])
+    question = json.loads((run / "semantic_question_01.json").read_text())
+    result = json.loads((run / "build.json").read_text())
+    comparison, = question["plan"]["comparisons"]
+    assert comparison["target"] == [outcomes["outer"]]
+    same, = [key for key, values in comparison["rivals"].items() if values == [outcomes["inner"]]]
+    different, = [key for key, values in comparison["rivals"].items() if values == [outcomes["committed"]]]
+    residual = question["checked"]["behavioral"]
+    if withdrawn:
+        assert set(residual["live"]) == {same, different}
+        assert not residual["direct"] and not requests
+        assert result["residuals"][-1]["code"] == "interface:coverage_unavailable"
+        return
+    direct, = residual["direct"]
+    assert direct["return_kind"] == "list" and "outcome" not in direct
+    assert direct["refuted"] == [None, different] and direct["unknown"] == [same]
+    assert not direct["consistent"] and residual["live"] == [same]
+    request, = requests
+    marker = "Semantic receiver decision from checked evidence:\n"
+    rendered, _ = json.JSONDecoder().raw_decode(request["messages"][-1]["content"].split(marker, 1)[1])
+    warrant = rendered["construction_requirement"]
+    assert warrant == question["checked"]["construction_requirement"]
+    assert warrant["rule_out"] == [different]
+    assert warrant["return_kind"] == "list" and warrant["observation"] == {"unsupported_type": "list"}
+    assert warrant["witnesses"][direct["probe"]]["return_kind"] == "list"
 
 
 def test_effect_has_no_payload_requirement_and_cannot_bind_another_actor():

@@ -44,7 +44,14 @@ For a single module, put the frame under the top-level `semantic` key of a frame
 uv run uroboros --model qwen3.5-4b build framed.json --design-budget 0 --out MODULE_RUN
 ```
 
-Read `MODULE_RUN/semantic.json` for the plan and generated checks. The line runs its original checks and the derived exact-type and value tests. Read `MODULE_RUN/line/line.json` for the checked rounds. The attachment belongs to the direct line. A nonzero design budget on this route returns a named refusal.
+Read `MODULE_RUN/semantic.json` for the plan, allowed returns, supporting bindings and generated checks. The line runs its original checks and the derived typed return checks. Read `MODULE_RUN/line/line.json` for the checked rounds. The attachment belongs to the direct line. A nonzero design budget on this route returns a named refusal.
+
+If a probe remains unresolved, read its named finding alongside any independent
+checked rounds. The contract snapshot carries `public_authority_pending`, which
+blocks admission and taste for that snapshot, including a copied round. Resolve
+the attachment and run the brief with new output before requesting delivery.
+On this route, use a public semantic attachment or an operator-supplied
+`form`. Supplying both returns `build:form:ambiguous_authority` before review.
 
 For a prose project, pass the frame as a separate file:
 
@@ -59,8 +66,9 @@ integration report for the planned and observed checks. Restoring a checked
 delivery reobserves its public callable under the same frame. A supplied
 frame must match the pinned bytes. A changed or unavailable reobservation
 leaves a named restore refusal. If the first run sealed an unavailable
-semantic observation, resume currently returns that failure without retrying
-the observer. [Restoration and limits](PROJECT_CONTROLLER.md#authored-relations-on-the-assembled-public-callable)
+semantic observation, resume checks the existing candidate and retries the
+observer. Read `semantic_retries` in `project.json` for those observations
+and the original report digest. [Restoration and limits](PROJECT_CONTROLLER.md#authored-relations-on-the-assembled-public-callable)
 
 ## Inspect the writer handoff
 
@@ -176,6 +184,16 @@ uv run uroboros check CONTRACT.json
 uv run uroboros premises CONTRACT.json
 ```
 
+To run the authored form in one build, embed the same **proposed** seat form
+under `form` in the framed JSON brief and run
+`uv run uroboros --model qwen3.5-4b build BRIEF.json --out RUN`.
+The framed module path, function names and input declarations must match the
+form. The operator supplies the premises, scope, open scaffold and executable
+tests. A separate local call reviews them against the original framed prose
+before the ordinary line and its authoring gate run. Read `RUN/confirmations.json`
+for the review receipt and `RUN/line/line.json` for the outcome. This route
+uses the direct line and keeps contract hand-backs with the operator.
+
 A confirmation records who confirmed, as a typed identity, and the digest of the restatement they confirmed. The confirmer must be independent of the premises' author: a person, or a model in a call other than the one that wrote them. Editing the premises afterwards unconfirms them, and so does changing the declared domain, which the restatement states. To have a model confirm, follow [CONFIRMING.md](CONFIRMING.md): a sheet built by script, and a fixed instruction template the author does not touch.
 
 Use the recorded reviewer and contract author to set the variables below. The independent reviewer records the confirmation. A person uses `--kind person` and omits `--model`.
@@ -199,7 +217,25 @@ Use `--target /path/to/clean/git/repo` with `line` to admit a verified unit, or 
 
 If the receipt records a rolled-back certificate write, keep the checked play. After correcting the placement fault, rerun `uroboros-admission admit PLAY --target REPO` on that play. Report Git delivery only after the admission receipt identifies the resulting commit. A target test failure needs the actual failing check and its scope before choosing whether to revisit code, integration or the target environment.
 
-The line decides each record Detective pinned from the function's confirmed premises: the junction. Its witness judgments are mechanical. Rules are decided by exact entailment and relations are evaluated at the record's call in the sandbox. A record the premises contradict, such as a boundary witness returning the wrong band, becomes a derived intent test computed from the premises, and the function is reissued against it; the test needs no confirmation. Two confirmed premises deciding differently at one call end `intent:spec_conflict`, for the author. A record no premise decides becomes an `ask` in `RUN/questions.json`, and while any question is open the line ends `questions` and admits nothing. Answer in a file of the `uroboros.answers/1` form and run `uv run uroboros answer RUN/round_NN/contract.json RUN/questions.json ANSWERS.json --out NEXT.json`, then run `line` on the revision. An `expected` or `intended` answer becomes a premise at that call, and `outside_domain` declares the domain. A revision keeps the written code, so Detective re-verifies it against the larger specification. State each function's input domain in its prose or as its `domain`: Detective pins inputs outside it too, and a witness outside a declared domain is recorded, never asked. Do not edit Detective's generated test files before admission. An edited file is refused as `unit:pin_edited`, because the certificate belongs to the tests Detective wrote.
+The junction judges the points Detective pinned against confirmed premises.
+It uses exact entailment for rules and evaluates relations at the recorded
+call in the sandbox. A checked contradiction can produce a derived intent
+test and a new writer request carrying each independent ground. The derived
+test uses the existing confirmation. When the premises conflict, including a
+supported joint proof that every authorized outcome at a bound call is
+impossible, the line returns `intent:spec_conflict` to the contract author.
+
+A record no premise decides becomes an `ask` in `RUN/questions.json`.
+With an open question the line ends in `questions` and withholds admission.
+Answer in a file of the `uroboros.answers/1` form and run
+`uv run uroboros answer RUN/round_NN/contract.json RUN/questions.json ANSWERS.json --out NEXT.json`,
+then run `line` on the revision. An `expected` or `intended` answer becomes
+a premise at that call. An `outside_domain` answer declares the domain.
+Detective re-verifies retained code against the revised specification.
+State each function's input domain in its prose or as its `domain` so the
+line can record out-of-domain witnesses without asking about them.
+Keep Detective's generated tests intact for admission. An edited file is
+refused as `unit:pin_edited` because the certificate binds the original tests.
 
 Contract questions go back to the contract author. A runtime fault can be replayed once. A known Detective edge case can stop a repeated request after a supplied value made progress when the requested witness is unchanged. Retain the hand-back and its evidence for review.
 
@@ -352,6 +388,13 @@ completed on the retained source. A typed branch check carries the scope of
 its legal history. Missing observation, source conflict and open source
 coverage require separate decisions. Follow `checked_opening_relation` into
 the actual writer request when a reached contradiction opens a method.
+
+On receiver returns that cannot be encoded, inspect the exact outer kind in
+`observations.json` and the expectation for the same reached call. An incompatible
+kind can warrant repair. A same-kind failure leaves the value unavailable.
+In an authored semantic repair, read the witness bindings and supporting
+obligations in the actual `request.json`, including any rule that constrains an
+intermediate role used to derive the expectation.
 
 When `receiver_roles.json` contains `public_history`, the first source query
 describes a constructor, given calls and the specific public distinction.

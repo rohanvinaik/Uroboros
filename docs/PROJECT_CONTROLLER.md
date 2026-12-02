@@ -12,9 +12,8 @@ source does. A confirmed public obligation judges that result even where all
 represented designs agree. A measured disagreement can route a scoped source
 question while leaving authority open. A public contradiction can warrant
 repair or rejection while its cause remains unresolved. Transfer a point by
-checking its scope and effects under the recipient design's authority. The
-[open project gap](THEORY_OF_THE_CASE_INTENT_AND_COMMUNICATION.md#open-project-and-receiver-gaps)
-shows where the current selection of probes can lose an applicable check.
+checking its scope and effects under the recipient design's authority.
+[Public obligation and continuation checks](THEORY_OF_THE_CASE_INTENT_AND_COMMUNICATION.md#public-obligation-checks)
 
 ## One module under a fixed contract
 
@@ -107,19 +106,21 @@ behavior-preserving unit form pass.
 
 ### Authored relations on the assembled public callable
 
-Use `project --from-brief BRIEF --semantic-contract FILE --out RUN` to attach a finite, authored relation frame. The controller binds it to the confirmed public declaration. It plans executable probes under that authority and observes the actual assembled callable in the existing sandbox after the normal public integration checks. The result binds the probe basis and delivered file inventory. Its typed return or refusal stays distinct from the contract's prediction.
+Use `project --from-brief BRIEF --semantic-contract FILE --out RUN` to attach a finite, authored relation frame. The controller binds executable arguments to the confirmed public declaration. After the normal integration checks, it observes each supported public obligation on the assembled callable in the sandbox. The check uses typed membership in the target's allowed set, including points on which rivals agree. The result binds the probe basis and delivered file inventory. Its typed return or refusal stays distinct from the contract's prediction.
 
 The frame is pinned byte for byte as `RUN/semantic-contract.json`. The
 design's `semantic.json` and sealed report retain public observations and
 planner evidence. Resume can use the pinned frame without the flag. Restoring
 a checked delivery reobserves it without model inference and reports changed
-or unavailable evidence. A failed initial semantic observation is currently a
-sealed non-revisable result. Resume returns that result without remeasurement,
-even after a transient observer fault clears. Read the measurement residual
-before interpreting a reported contradiction. Current probe planning and
-public argument binding also have open gaps. The parent-to-design revision
+or unavailable evidence. An unavailable initial observation keeps the
+candidate sealed. Resume verifies its selected source, assembly, integration
+and pinned frame, then runs the observer again without inference. The
+checkpoint lists retries bound to the sealed report's digest. A successful
+retry makes the candidate available for delivery. A retry must agree with
+any identified observer and already observed results. An independent
+contradiction stands even if another probe is unavailable. The parent-to-design revision
 path can reopen a helper when its own evidence warrants that action.
-[Running an attachment](CODING.md#attach-an-authored-semantic-contract) · [Open gaps](THEORY_OF_THE_CASE_INTENT_AND_COMMUNICATION.md#open-project-and-receiver-gaps)
+[Running an attachment](CODING.md#attach-an-authored-semantic-contract) · [Propagation scope](THEORY_OF_THE_CASE_INTENT_AND_COMMUNICATION.md#current-scope-of-evidence-propagation)
 
 ### Checked change across design attempts
 
@@ -142,6 +143,15 @@ the controller can retire that exact premise, preserve the other executable
 premises, and check the assembled candidate again. If the source remains open,
 the project records the precise disagreement and gives it back. The
 `source-dispute.json` and `design-learning.json` receipts retain their own bases.
+A checked distinction can enter the project's learning ledger even when it
+excludes only a historical design. The child receives that point immediately
+and later translation receives the applicable checked witness. Source
+supersession triggers fresh adjudication of saved observations against the
+active contract. The design family and translation request carry current
+eligibility, while the comparison preserves the historical judgment. If
+one comparison excludes the proposed successor and an earlier design,
+transfer each newly retained observation only when the successor's
+confirmed premises still refute it.
 [Project question policy](LEARNING_LAYER.md#questions-over-project-designs)
 
 The controller can offer bounded inquiry during a supported scoped design

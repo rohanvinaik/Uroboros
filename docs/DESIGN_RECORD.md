@@ -12,7 +12,16 @@ Every build boundary has both a completeness and a soundness obligation.
 Carry what changes the decision and preserve the scope and provenance that
 limit its force. Independent supports survive withdrawal of another support.
 The questions asked of models express this through the evidence and authority
-each role can use. [Thesis](THESIS.md#evidence-must-reach-the-decision-it-can-inform) · [Build specification and open gaps](THEORY_OF_THE_CASE_INTENT_AND_COMMUNICATION.md#evidence-propagation-across-the-build)
+each role can use. [Thesis](THESIS.md#evidence-must-reach-the-decision-it-can-inform) · [Build specification](THEORY_OF_THE_CASE_INTENT_AND_COMMUNICATION.md#evidence-propagation-across-the-build)
+
+## Module premise adjudication, 2026-12-02
+
+A confirmed contract can refute an observed result on several independent
+grounds. Preserve each ground in the next repair request. Prove a joint
+conflict at a bound call only when confirmed premises close the alternatives
+that could still satisfy the contract. Send such a conflict to the contract
+author before a code repair. Exercise both decisions through the installed
+build command and recheck the grounds after each withdrawal.
 
 ## Owner decisions, 2026-11-12
 
@@ -51,6 +60,16 @@ Repair retains substantive causal evidence across repeated replies, uses typed w
 Taste remains optional for a particular operation, as the owner specified. It guides form and decomposition through independent lenses. Accepted rewrites require preservation, renewed certification and admission; unsuccessful experiments retain the valid baseline.
 
 ## Evidence-driven semantic decisions
+
+**Project evidence pass, 2026-12-02.** A sealed delivery candidate whose
+public observation was unavailable can be observed again on resume. Bind
+each retry to the original receipt and exact assembled source. A checked
+comparison that excludes an earlier design supplies a retained point to
+the child and later translation requests. When source review changes
+parent authority, re-adjudicate the earlier observed outcomes before
+using them to exclude a design. Carry past and current judgments with
+their own authority. Exercise the ordinary project CLI and resume with
+an observer fault, a withdrawn premise and a surviving independent ground.
 
 State is a semantic degree of freedom. Bind the contract's state roles and
 event boundaries before reasoning about a candidate's private representation.

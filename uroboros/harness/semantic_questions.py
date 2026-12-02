@@ -10,7 +10,9 @@ over the remaining measured plans counts only the latter. The receiver adapter
 can pass ``receiver={source, observer, repair}``: the same comparisons reduce
 checked public outcomes for that exact source, and repair-time selection uses
 only attested prefix faults/prediction links and marginal live separations.
-This source evidence never modifies the seated target.
+This source evidence never modifies the seated target. Public consumers can
+request target membership receipts and infeasible rival standings separately
+from the usual question actions.
 """
 
 from __future__ import annotations
@@ -120,7 +122,7 @@ def _probe_fact_id(contract):
     return name
 
 
-def _membership(contract, probe, domain, limits, residuals, **reading):
+def _membership(contract, probe, domain, limits, residuals, *, public=False, reads=None, **reading):
     """Use both signs of exact equality, not the forced bindings of one witness."""
     facts = [
         {
@@ -133,7 +135,14 @@ def _membership(contract, probe, domain, limits, residuals, **reading):
     bounded = False
     for literal in domain:
         query = {"op": "eq", "args": [{"ref": probe["output"]}, {"literal": literal}]}
-        code = relational_eval.evaluate(contract, facts, query, limits)["code"]
+        result = relational_eval.evaluate(contract, facts, query, limits)
+        code = result["code"]
+        if reads is not None:
+            reads.append({"value": literal, "query": query, "facts": facts, **result})
+        if public and code == "semantic_eval:inconsistent":
+            residuals.append(_finding("infeasible_prediction", probe=probe["id"],
+                                      support=result["support"], **reading))
+            return [False] * len(domain), bounded
         if code in ("semantic_eval:entailed", "semantic_eval:open"):
             # Entailed has a feasible positive side and open has both sides.
             signs.append(True)
@@ -173,10 +182,11 @@ def _singleton(values):
     return values is not None and len(values) == 1
 
 
-def _compare(target, variants, probe, limits, residuals):
+def _compare(target, variants, probe, limits, residuals, *, public=False):
     domain = target["contract"]["roles"][probe["output"]]["domain"]
+    reads = [] if public and probe["mode"] in {"call", "project"} else None
     target_signs, bounded = _membership(
-        target, probe, domain, limits, residuals, reading="target"
+        target, probe, domain, limits, residuals, public=public, reads=reads, reading="target"
     )
     allowed_target = _allowed(domain, target_signs)
     # Use membership at the same domain index, not Python literal equality.
@@ -189,14 +199,18 @@ def _compare(target, variants, probe, limits, residuals):
         "separates": [],
         "witnesses": {},
     }
+    if reads is not None:
+        row["target_evidence"] = reads
     for variant in variants:
         identity = variant["id"]
         signs, capped = _membership(
-            variant["contract"], probe, domain, limits, residuals, variant=identity
+            variant["contract"], probe, domain, limits, residuals, public=public, variant=identity
         )
         bounded |= capped
         allowed_rival = _allowed(domain, signs)
         row["rivals"][identity] = allowed_rival
+        if public and (allowed_target == [] or allowed_rival == []):
+            continue
         witness = _separator(domain, target_signs, signs)
         if witness is None:
             continue
@@ -294,14 +308,20 @@ def _public_points(epoch, seated, source, observer):
 
 
 def _observation(rows, *, native=False):
+    """Read a complete outcome or consistent outer-kind evidence for one exact call."""
     identity = relational_contract._structural_key if native else _wire
     values = {identity(row["outcome"]): row["outcome"] for row in rows if "outcome" in row}
-    if len(values) > 1:
+    kinds = {row["return_kind"] for row in rows if "return_kind" in row}
+    interrupted = any(row["standing"] == "interrupted" for row in rows)
+    if len(values) > 1 or len(kinds) > 1 or (interrupted and (values or kinds)):
         return "ambiguous", None
     if values:
-        if any(row["standing"] == "interrupted" for row in rows):
+        outcome = next(iter(values.values()))
+        if any(state_contract.return_kind_refutes(kind, outcome) for kind in kinds):
             return "ambiguous", None
-        return "observed", next(iter(values.values()))
+        return "observed", outcome
+    if kinds:
+        return "return_kind", next(iter(kinds))
     for standing in ("interrupted", "unavailable", "unreached"):
         if any(row["standing"] == standing for row in rows):
             return standing, None
@@ -325,8 +345,8 @@ def _reachability(execution, keys, points):
         if (step is not None and "capture" in step and "expect" not in step and standing == "unmatched_execution"
                 and any(row["standing"] == "unjudged" for row in rows)):
             standing = "observed"
-        if standing == "observed":
-            if outcome is not None and "raises" in outcome and "expect" not in step:
+        if standing in {"observed", "return_kind"}:
+            if standing == "observed" and outcome is not None and "raises" in outcome and "expect" not in step:
                 blocked.append({"key": key, "reason": "raise_without_expectation",
                                 "rows": rows})
                 break
@@ -367,6 +387,8 @@ def _matched_normative_prefix(execution, keys, points, terminal):
 
 
 def _receiver_residual(seated, variants, probes, comparisons, points, source, observer, *, normative_prefix=False):
+    from .receiver_semantic import expected_outcome
+
     roles = seated["validated"]["contract"]["roles"]
     standings = {v["id"]: {"supports": [], "exclusions": []} for v in variants}
     checked, blockers, grounds = [], [], {}
@@ -385,8 +407,11 @@ def _receiver_residual(seated, variants, probes, comparisons, points, source, ob
             standing = "unmatched_normative_prefix"
         prefix_faults = [
             row for key in keys[1:-1] for row in points.get(key, [])
-            if row["standing"] == "contradicted" and "outcome" in row
-            and _observation(points[key])[0] == "observed"
+            if row["standing"] == "contradicted" and (
+                "outcome" in row and _observation(points[key])[0] == "observed"
+                or state_contract.return_kind_refutes(row.get("return_kind"), row.get("expected"))
+                and _observation(points[key])[0] in {"observed", "return_kind"}
+            )
         ]
         reached, blocked, unknown = _reachability(execution, keys, points)
         reachability = {"reached": reached, "blocked": blocked, "unknown": unknown}
@@ -396,24 +421,33 @@ def _receiver_residual(seated, variants, probes, comparisons, points, source, ob
                    "execution_prerequisites": reachability}
         if blocked:
             standing = "blocked_prerequisite"
-        channel = state_contract.outcome_channel(execution["history"]["steps"][execution["point"]])
+        step = execution["history"]["steps"][execution["point"]]
+        channel = state_contract.outcome_channel(step)
         if standing == "observed" and not typed_outcome and channel not in outcome:
             standing = "unsupported_outcome_channel"
         if standing == "observed":
             value = outcome if typed_outcome else outcome[channel]
             if not _in_domain(value, role):
                 standing = "outside_output_domain"
-        if standing != "observed":
+        if standing not in {"observed", "return_kind"}:
             blockers.append({**support, "reason": standing})
             continue
+        partial = standing == "return_kind"
         outcome_key = relational_contract._structural_key if typed_outcome else _wire
-        observed = outcome_key(value)
-        match = {"probe": pid, "key": keys[-1], "outcome": outcome, "rows": eligible,
+        observed = None if partial else outcome_key(value)
+        match = {"probe": pid, "key": keys[-1], ("return_kind" if partial else "outcome"): outcome, "rows": eligible,
                  "prefix_faults": prefix_faults, "consistent": [], "refuted": [], "unknown": []}
         for identity, forecast in [(None, prediction["target"]), *prediction["rivals"].items()]:
             subject = runtime_target if identity is None else standings[identity]
             if forecast is None:
                 match["unknown"].append(identity)
+            elif partial:
+                if forecast and all(state_contract.return_kind_refutes(outcome, expected_outcome(step, value))
+                                    for value in forecast):
+                    match["refuted"].append(identity)
+                    subject["exclusions"].append(pid)
+                else:
+                    match["unknown"].append(identity)
             elif any(outcome_key(value) == observed for value in forecast):
                 match["consistent"].append(identity)
                 subject["supports"].append(pid)
@@ -505,7 +539,7 @@ def _marginal(probe, prediction, residual, grounds):
             "normative_outcomes": _normative_steps(probe, prediction["target"][0])}
 
 
-def plan(seated, family, epoch, limits=None, *, receiver=None):
+def plan(seated, family, epoch, limits=None, *, receiver=None, public=False):
     """Choose the remaining probe with greatest known coverage, in authored tie order."""
     if not _attested(seated):
         return _invalid(_result(), "invalid_seat")
@@ -543,7 +577,7 @@ def plan(seated, family, epoch, limits=None, *, receiver=None):
         compared = seated["probes"][:cap]
     predictions = {}
     for probe in compared:
-        row, capped = _compare(target, variants, probe, evaluator_limits, residuals)
+        row, capped = _compare(target, variants, probe, evaluator_limits, residuals, public=public)
         predictions[probe["id"]] = row
         bounded |= capped
     available = [p for p in available if p["id"] in predictions]

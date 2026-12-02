@@ -14,7 +14,9 @@ judged    What ``decide_witness`` returns for one junction record: the junction'
           "!=<Python literal>" | None, "clause": "<the deciding premise's clause>" | None, "by": [premise ids]}``.
           A contradiction's expected is the outcome the premises entail; when they refute the observed outcome but
           entail none, expected is ``!=<observed literal>``, a derived negative test. ``spec_conflict``: two confirmed
-          premises decide different outcomes at this call.
+          premises decide different outcomes at this call, or supported premises jointly exclude all authorized
+          outcomes. Optional ``grounds`` lists each deciding support as ``{"by": [...], "clause", "expected"}`` while the
+          primary fields retain their existing projection.
 finding   One authoring-gate result: ``{"function": <qualname>, "code": <code>, "detail": str}``, codes:
           ``premises:missing`` · ``premises:unconfirmed`` · ``premises:uncompilable:<why>`` ·
           ``premises:intent_unsatisfied:<test name>`` (the reference the premises define fails an intent test) ·
@@ -36,7 +38,7 @@ identity  Who wrote premises (their ``authored``) or confirmed them (their confi
           (``contract._identity_ok``).
 check     ``decide_records``'s code for one function's records: ``checked`` · ``nothing_to_check`` (no readable
           record) · a ``state`` other than ``known`` · ``relations_failed:<why>`` (the sandboxed evaluation left no
-          answer: a machine fault, never a verdict).
+          answer for pending records: a machine fault, never a verdict. Independent judgments are preserved).
 
 Effects (docs/ARCHITECTURE.md, item 16; frozen, change only with the integrator). In a relation an input's name is
 its value before the call: the deciders bind a relation's inputs to literals read from the record's call, and a derived
@@ -351,7 +353,7 @@ def _expected(outcome: str) -> str:
 def _statable(expected: str) -> bool:
     """Whether a derived test can state ``expected`` (``contract._derived_ok``'s reading)."""
     plain = expected.removeprefix("!=")
-    if contracts._derived_raises(plain) is not None:
+    if contracts._derived_raises(plain) is not None or contracts._derived_type(expected) is not None:
         return True
     try:
         ast.literal_eval(plain)
@@ -1142,10 +1144,16 @@ def _typed(compiled: dict, env: dict) -> bool:
     return True
 
 
+def _results_clause(compiled: dict) -> str:
+    return "the declared outcomes: " + "; ".join(_outcome_words(outcome) for outcome in compiled["results"])
+
+
 def _rules_say(compiled: dict, env: dict, observed: str) -> dict | None:
     """What the rules decide at the call, by ``entail.decide`` with the call pinned: ``{"say": "force" | "refute" |
     "conflict" | "cannot", "by", "expected", "clause"}``; None when no rule decides it."""
     if not compiled["rules"]:
+        if compiled["results"] and observed not in compiled["results"]:
+            return {"say": "refute", "by": [RESULTS_ID], "expected": None, "clause": _results_clause(compiled)}
         return None
     result_key = compiled["result_key"]
     pins = tuple(entail.Literal(key, "==", env[key.rpartition(".")[2]]) for key in compiled["types"])
@@ -1173,8 +1181,24 @@ def _rules_say(compiled: dict, env: dict, observed: str) -> dict | None:
             found = ids(decided)
             return {"say": "refute", "by": found, "expected": _expected(outcome), "clause": clauses.get(found[0]) if found else None}
     found = ids(asked) or [RESULTS_ID]
-    clause = clauses.get(found[0]) or "the declared outcomes: " + "; ".join(_outcome_words(o) for o in compiled["results"])
+    clause = clauses.get(found[0]) or _results_clause(compiled)
     return {"say": "refute", "by": found, "expected": None, "clause": clause}
+
+
+def _rule_grounds(compiled: dict, env: dict, observed: str, said: dict) -> list:
+    """Recover independent fired rules even though entail.decide returns one proof."""
+    if said["say"] != "refute":
+        return []
+    grounds = []
+    for rule in compiled["rules"]:
+        if rule["id"] in said["by"]:
+            continue
+        single = _rules_say({**compiled, "rules": [rule], "results": []}, env, observed)
+        if single is not None and single["say"] == "refute":
+            grounds.append(single)
+    if compiled["results"] and observed not in compiled["results"] and RESULTS_ID not in said["by"]:
+        grounds.append({"say": "refute", "by": [RESULTS_ID], "expected": None, "clause": _results_clause(compiled)})
+    return grounds
 
 
 def _relations_say(compiled: dict, evaluated: dict) -> list:
@@ -1213,7 +1237,7 @@ def _closure_say(compiled: dict, evaluated: dict, observed: str) -> dict | None:
     return {"say": "refute", "by": [CLOSURE_ID], "expected": f"!={observed}", "clause": CLOSURE}
 
 
-def _verdict(says: list, observed: str) -> dict:
+def _verdict(says: list, observed: str, result_types: dict | None = None) -> dict:
     """The record's verdict from what each premise decides at its call (pure).
 
     Two premises that cannot both hold there are ``spec_conflict``: rules inconsistent at the call, an outcome one
@@ -1237,13 +1261,54 @@ def _verdict(says: list, observed: str) -> dict:
         expected = chosen["expected"] if chosen["expected"] is not None else "!=" + _expected(observed)
         if not _statable(expected):
             return _judged("cannot_tell", by=chosen["by"])
-        return _judged(f"contradicts:{chosen.get('kind', 'relation')}:{chosen['by'][0]}", expected, chosen["clause"], chosen["by"])
+        verdict = f"contradicts:{chosen.get('kind', 'relation')}:{chosen['by'][0]}"
+        result_types = result_types or {}
+        result_type = result_types.get(chosen["by"][0])
+        judgment = _judged(verdict, f"type:{result_type}" if result_type else expected, chosen["clause"], chosen["by"])
+        if len(refutes) > 1:
+            grounds = []
+            for ground in refutes:
+                kind = result_types.get(ground["by"][0])
+                ground_expected = f"type:{kind}" if kind else ground["expected"] or "!=" + _expected(observed)
+                grounds.append({"by": ground["by"], "clause": ground["clause"],
+                                "expected": ground_expected if _statable(ground_expected) else None})
+            judgment["grounds"] = grounds
+        return judgment
     if by_say["cannot"]:
         return _judged("cannot_tell", None, by_say["cannot"][0].get("why"), [i for s in by_say["cannot"] for i in s["by"]])
     agreeing = [*by_say["force"], *by_say["agree"]]
     if agreeing:
         return _judged("entailed", None, agreeing[0]["clause"], [i for s in agreeing for i in s["by"]])
     return _judged("not_entailed")
+
+
+def _witness_parameters(node: dict, compiled: dict) -> ast.arguments:
+    supplied = parameters(node)
+    if supplied is not None:
+        return supplied
+    fallback = ast.parse(f"def f({', '.join(compiled['inputs'])}): pass").body[0]
+    assert isinstance(fallback, ast.FunctionDef)
+    return fallback.args
+
+
+def conflicts_at_calls(contract: dict, qualname: str, calls: list[str]) -> list[dict]:
+    """Check confirmed authority at existing concrete calls without sampling a candidate."""
+    from . import premise_conflict
+
+    compiled = compile_premises(contract, qualname)
+    if not calls or isinstance(compiled, str) or _state(compiled) != "known":
+        return []
+    node = contracts._find(contract, qualname)[0]
+    args = _witness_parameters(node, compiled)
+    conflicts = []
+    for call in calls:
+        try:
+            env = bound(call, args)
+        except _UNEVALUABLE:
+            continue
+        if _typed(compiled, env) and (judged := premise_conflict.at_bound_call(compiled, env, call)) is not None:
+            conflicts.append({"call": call, "judged": judged})
+    return conflicts
 
 
 def decide_records(contract: dict, qualname: str, records: list, eng: dict | None = None) -> tuple:
@@ -1256,14 +1321,17 @@ def decide_records(contract: dict, qualname: str, records: list, eng: dict | Non
     ``cannot_tell`` for one that does not bind to the parameters, and otherwise ``_verdict`` over the rules (through
     ``entail``) and the relations (all of one function's records in one sandboxed run). An effect relation is never
     evaluated: it is unobserved at every record (``UNOBSERVED``), and neither refutes nor confirms one."""
+    from . import premise_conflict
+
     readable = [r for r in records if isinstance(r, dict) and "unread" not in r and isinstance(r.get("call"), str) and isinstance(r.get("id"), str)]
     if not readable:
         return "nothing_to_check", {}
     node = contracts._find(contract, qualname)[0]
     compiled = compile_premises(contract, qualname)
-    if _state(compiled) != "known":
-        return _state(compiled), {}
-    args = parameters(node) or ast.parse(f"def f({', '.join(compiled['inputs'])}): pass").body[0].args
+    state_code = _state(compiled)
+    if isinstance(compiled, str) or state_code != "known":
+        return state_code, {}
+    args = _witness_parameters(node, compiled)
     judged: dict = {}
     pending: list = []
     for record in readable:
@@ -1275,11 +1343,15 @@ def decide_records(contract: dict, qualname: str, records: list, eng: dict | Non
         if not _typed(compiled, env) or _outside(node, env):
             judged[record["id"]] = _judged("outside_domain")
             continue
+        conflict = premise_conflict.at_bound_call(compiled, env, record["call"])
+        if conflict is not None:
+            judged[record["id"]] = conflict
+            continue
         pending.append((record, env))
     # An effect relation is never evaluated on a record, which carries no after-state: it is unobserved at each one.
     unobserved = {rid: dict(UNOBSERVED) for rid in effects(compiled)}
     observable = [r for r in compiled["relations"] if not r.get("effect")]
-    result_types = {f"contradicts:relation:{r['id']}": r["result_type"] for r in observable if "result_type" in r}
+    result_types = {r["id"]: r["result_type"] for r in observable if "result_type" in r}
     evaluated: list = [dict(unobserved) for _ in pending]
     if observable and pending:
         cases = []
@@ -1291,19 +1363,18 @@ def decide_records(contract: dict, qualname: str, records: list, eng: dict | Non
         relations = [{key: value for key, value in r.items() if key in relation_keys} for r in observable]
         code, answer = _evaluate({**_spec(contract, confirmed=True), "task": "relations", "relations": relations, "cases": cases}, eng)
         if code != "ok" or not isinstance(answer, list) or len(answer) != len(pending):
-            return f"relations_failed:{code if code != 'ok' else 'shape'}", {}
+            return f"relations_failed:{code if code != 'ok' else 'shape'}", judged
         evaluated = [{**unobserved, **said} if isinstance(said, dict) else said for said in answer]
     for (record, env), relation_answer in zip(pending, evaluated, strict=True):
         observed = _observed(record.get("observed"))
         said = _rules_say(compiled, env, observed)
         says = [{**said, "kind": "rule"}] if said is not None else []
+        if said is not None:
+            says += [{**support, "kind": "rule"} for support in _rule_grounds(compiled, env, observed, said)]
         says += [{**s, "kind": "relation"} for s in _relations_say(compiled, relation_answer)]
         closure = _closure_say(compiled, relation_answer, observed)
         says += [{**closure, "kind": "relation"}] if closure is not None else []
-        judgment = _verdict(says, observed)
-        if (result_type := result_types.get(judgment["verdict"])) is not None:
-            judgment["expected"] = f"type:{result_type}"
-        judged[record["id"]] = judgment
+        judged[record["id"]] = _verdict(says, observed, result_types)
     return "checked", judged
 
 

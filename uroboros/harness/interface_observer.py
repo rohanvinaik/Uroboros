@@ -17,6 +17,9 @@ scalar storage on a plain instance. No values or hidden state are projected.
 The public_projection record retains the declared after-call relation with its
 event and capture origins. A closed data reading and a direct storage root
 are separate evidence. An unavailable relation interrupts the history.
+An unencoded return retains its nominal type and exact built-in kind. A
+judged call can independently contradict the expected outcome channel or
+outer type. Otherwise its value comparison is unavailable.
 """
 
 from __future__ import annotations
@@ -143,6 +146,13 @@ def _value(value, depth=None):
     if kind is dict and all(type(k) is str for k in value):
         return {k: _value(v, nested) for k, v in value.items()}
     raise ValueError("unsupported literal")
+
+
+def _return_kind(kind):
+    for native in (type(None), bool, int, float, str, list, dict):
+        if kind is native:
+            return native.__name__
+    return "other"
 
 
 # Frozen state_contract action wire; this worker can run without the package installed.
@@ -339,11 +349,19 @@ def _history(cls, number, history):
                 try:
                     observed = {"return": _value(value)}
                 except (ValueError, RecursionError):
-                    observed = {"unsupported_type": type(value).__name__}
+                    kind = type(value)
+                    observed = {"unsupported_type": type.__getattribute__(kind, "__name__")}
+                    row["return_kind"] = _return_kind(kind)
         if "unavailable" in observed:
             status = "interrupted"
         elif expected is None:
             status = "unjudged" if "raises" not in observed else "interrupted"
+        elif "return_kind" in row:
+            status = (
+                "contradicted"
+                if "raises" in expected or "return" in expected and type(value) is not type(expected["return"])
+                else "unavailable"
+            )
         else:
             status = "passed" if _same(observed, expected) else "contradicted"
         after = _snapshot(receiver)

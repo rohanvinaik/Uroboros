@@ -5,6 +5,10 @@ The founder's design, 2026-10-06. A module is one JSON contract, complete and ma
 - then each class and each function, serially. A class is a grouping: its docstring guides a reader and builds
   nothing. An object sits at the level of a function, and records which functions use it.
 
+The optional ``public_authority_pending`` receipt binds an unresolved authored public attachment to
+the contract digest and survives fills, reissues and replay. It permits checking the obligations
+already in the contract. Admission, taste and placement require resolved authority.
+
 The contract author fixes the module's interfaces, dependencies, and observable obligations. Intent tests
 encode both signs, including the required behavior and forbidden output changes, and coverage records name
 the relevant Wesker operators. Docstrings carry intent that remains outside the tests. The author can fix
@@ -113,6 +117,7 @@ from .cassette import find_cassette
 from .run import invoke
 
 FORMAT = "uroboros.contract/1"
+PUBLIC_AUTHORITY_PENDING = "public_authority_pending"
 # The typed order Detective runs in, written in this one place (the founder, 2026-10-06: «a standard form that gets
 # written, with a typed order to run»): ``regime`` once for the folder, then ``audit`` on each function, whose clean
 # record names ``converge`` in Detective's own record (FOUNDING_PROMPTS [21], [22]). ``seat_contract`` sets a contract's
@@ -1497,6 +1502,19 @@ def _derived_type(expected: str) -> str | None:
     return kind if prefix == "type" and kind in EXACT_RESULT_TYPES else None
 
 
+def _derived_members(expected: str) -> tuple | None:
+    """Parse the exact scalar return set emitted by public obligation lowering."""
+    prefix, _, source = expected.partition(":")
+    if prefix != "one_of":
+        return None
+    values = ast.literal_eval(source)
+    if (type(values) is not tuple or not values
+            or any(type(value) not in (bool, float, int, str, type(None))
+                   or type(value) is float and not -float("inf") < value < float("inf") for value in values)):
+        raise ValueError("Expected a nonempty tuple of finite Python scalars")
+    return values
+
+
 def _derived_ok(derived: object) -> bool:
     """A function's derived intent tests (docs/ARCHITECTURE.md, The build, items 1, 2 and 8): obligations decided at
     one of Detective's witnesses, each ``{"call": "<f(...)>", "expected": "<Python literal>", "clause": "<the premise
@@ -1504,7 +1522,8 @@ def _derived_ok(derived: object) -> bool:
     ``premise`` items were computed from confirmed premises and need no confirmation; ``judge`` items, read by the
     first stage's model judge, are ``confirm`` questions until the teacher ratifies them. ``expected`` is a Python
     literal or ``raises:<ExceptionName>``, either one negated by a ``!=`` prefix where the premises refute the
-    observed outcome but entail none. A ``type:<name>`` obligation requires an exact built-in return type."""
+    observed outcome but entail none. A ``type:<name>`` obligation requires an exact built-in return type.
+    A ``one_of:<tuple>`` obligation requires exact typed membership in a finite set of allowed returns."""
     if not isinstance(derived, list):
         return False
     for item in derived:
@@ -1515,7 +1534,8 @@ def _derived_ok(derived: object) -> bool:
         try:
             call = ast.parse(item["call"], mode="eval").body
             expected = item["expected"].removeprefix("!=")
-            if _derived_type(item["expected"]) is None and _derived_raises(expected) is None:
+            if (_derived_type(item["expected"]) is None and _derived_members(item["expected"]) is None
+                    and _derived_raises(expected) is None):
                 ast.literal_eval(expected)
         except (SyntaxError, ValueError):
             return False
@@ -1539,16 +1559,34 @@ def _derived_test(function: str, i: int, item: dict) -> str:
     """One derived intent test as pytest source. The clause is free text, so it becomes the docstring by its ``repr``,
     always a valid literal, never by interpolation into quotes. A value is asserted by equality, or by inequality when
     negated (``!=``); an expected exception (``raises:<Name>``) by catching exactly that class and failing on a
-    return; a refuted one (``!=raises:<Name>``) by failing when exactly that class is raised. No import is needed."""
+    return; a refuted one (``!=raises:<Name>``) by failing when exactly that class is raised. A premise refutation of
+    an exactly observed scalar excludes only the observed type and value in the return channel."""
     doc = ("Computed from the confirmed premise: " if item["provenance"] == "premise" else "Derived by the judge from: ") + item["clause"]
     head = f"def test_{function}_derived_{i}():\n    {doc!r}\n"
     required_type = _derived_type(item["expected"])
     if required_type is not None:
         return head + f"    import builtins\n    assert builtins.type({item['call']}) is builtins.{required_type}\n"
+    members = _derived_members(item["expected"])
+    if members is not None:
+        return (head + "    import builtins\n" + f"    observed = {item['call']}\n"
+                "    assert builtins.any(\n"
+                "        builtins.type(observed) is builtins.type(value)\n"
+                "        and (observed.hex() == value.hex() if builtins.type(value) is builtins.float else observed == value)\n"
+                f"        for value in {members!r}\n"
+                "    )\n")
     negated = item["expected"].startswith("!=")
     expected = item["expected"].removeprefix("!=")
     raised = _derived_raises(expected)
     if raised is None:
+        kind = item["witness"].get("result_type")
+        if negated and item["provenance"] == "premise" and kind in {"NoneType", "bool", "int", "float", "str"}:
+            value = ast.literal_eval(expected)
+            if kind == type(value).__name__:
+                different = "observed.hex() != forbidden.hex()" if kind == "float" else "observed != forbidden"
+                return (head + "    import builtins\n"
+                        + f"    try:\n        observed = {item['call']}\n    except builtins.BaseException:\n        return\n"
+                        + f"    forbidden = {expected}\n"
+                        + f"    if builtins.type(observed) is builtins.type(forbidden):\n        assert {different}\n")
         return head + f"    assert {item['call']} {'!=' if negated else '=='} {expected}\n"
     if negated:
         return head + f"    try:\n        {item['call']}\n    except {raised}:\n        raise AssertionError({('did not expect ' + raised)!r}) from None\n"
@@ -1649,6 +1687,16 @@ def contract_digest(source: dict) -> str:
     return hashlib.sha256(json.dumps(source, sort_keys=True).encode()).hexdigest()
 
 
+def _public_authority_ok(receipt):
+    if type(receipt) is not dict or receipt.keys() != {"basis", "code", "findings"}:
+        return False
+    basis, code, findings = receipt["basis"], receipt["code"], receipt["findings"]
+    return (type(basis) is str and re.fullmatch(r"[a-f0-9]{64}", basis) is not None
+            and type(code) is str and bool(code) and type(findings) is list and bool(findings)
+            and all(type(finding) is dict and type(finding.get("code")) is str for finding in findings)
+            and any(finding["code"] == code for finding in findings))
+
+
 def contract_verdict(contract: object) -> str:
     """Is this a contract the harness can play (pure)? ``ok``, or the first defect:
     ``invalid:<field>`` · ``bad_import:<index>`` · ``bad_element:<where>`` · ``bad_name:<qualname>`` ·
@@ -1661,6 +1709,8 @@ def contract_verdict(contract: object) -> str:
     ``unknown_user:<qualname>``."""
     if not isinstance(contract, dict) or contract.get("format") not in (FORMAT, "squishos.contract/1"):
         return "invalid:format"
+    if PUBLIC_AUTHORITY_PENDING in contract and not _public_authority_ok(contract[PUBLIC_AUTHORITY_PENDING]):
+        return f"invalid:{PUBLIC_AUTHORITY_PENDING}"
     for key, kind in (("path", str), ("doc", str), ("imports", list), ("objects", list), ("body", list)):
         if not isinstance(contract.get(key), kind):
             return f"invalid:{key}"
@@ -3848,6 +3898,7 @@ def play(
     from . import (
         learning,
         learning_questions,
+        premises,
         writer_expression,
         writer_repair,
         writer_source,
@@ -3919,6 +3970,8 @@ def play(
     verdict = contract_verdict(contract)
     if verdict != "ok":
         return finish(verdict)
+    if PUBLIC_AUTHORITY_PENDING in contract:
+        record[PUBLIC_AUTHORITY_PENDING] = contract[PUBLIC_AUTHORITY_PENDING]
     profile = MODELS.get(model_key)
     if profile is None:
         return finish("unknown_model")
@@ -3940,6 +3993,11 @@ def play(
             if node["code"] is None or node["signature"] is None:
                 skip(qualname, "excluded_unfilled")
             continue
+        if learned["rules"]:
+            conflicts = premises.conflicts_at_calls(contract, qualname, learning.points(learned, contract, qualname))
+            if conflicts:
+                skip(qualname, decisions.INTENT_SPEC_CONFLICT, {"conflicts": conflicts})
+                continue
         if node.get("signature") is not None and node.get("code") is not None:
             continue  # written: a filled cell is never asked again
         form = _reply_form(node.get("ast_template"))
@@ -4374,7 +4432,7 @@ def main(argv: list | None = None) -> int:
     build_parser.add_argument("--taste", action="store_true")
     build_parser.add_argument("--learning-memory")
     build_parser.add_argument("--learning-budget", type=int, default=2, choices=range(9))
-    build_parser.add_argument("--design-budget", type=int, default=2, choices=range(9), help="bounded construction changes after decomposition handbacks; zero uses the original line")
+    build_parser.add_argument("--design-budget", type=int, choices=range(9), help="bounded construction changes after decomposition handbacks (default: 2 for a brief, 0 with an authored form)")
     learned = commands.add_parser("learn", help="propagate retained distinctions and select bounded questions across a declared project")
     learned.add_argument("manifest")
     learned.add_argument("--out", required=True)
@@ -4477,10 +4535,13 @@ def _dispatch(args, held, build_parser, line, seat):
         except (OSError, ValueError) as exc:
             print("interface:input", str(exc))
             return 2
+        design_budget = args.design_budget
+        if design_budget is None:
+            design_budget = 0 if isinstance(spec, dict) and "form" in spec else 2
         result = build(spec, Path(args.out), args.model, target=Path(args.target) if args.target else None,
                        ceiling=args.ceiling, inquiry_budget=args.inquiry_budget, taste=args.taste,
                        learning_memory_file=Path(args.learning_memory) if args.learning_memory else None, learning_budget=args.learning_budget,
-                       design_budget=args.design_budget, source_expressions=args.source_expressions,
+                       design_budget=design_budget, source_expressions=args.source_expressions,
                        operation_frames=args.operation_frames, interface_attempts=args.interface_attempts or 8, behavior_python=args.behavior_python)
         print(f"build: {result['outcome']} ({result['stage']})")
         if result.get("artifacts", {}).get("build"):

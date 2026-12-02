@@ -7,7 +7,13 @@ outcome. A discovered supplied test retains its own complete verdict.
 """
 
 from ..semantics.relational_contract import is_outcome, same_outcome
-from . import interface_repair, interface_transition, receiver_public_trial, receiver_semantic, state_contract
+from . import (
+    interface_repair,
+    interface_transition,
+    receiver_public_trial,
+    receiver_semantic,
+    state_contract,
+)
 
 POLICY = "receiver_selection_progress/1"
 CURRENT = "receiver_selection_progress/2"
@@ -19,7 +25,7 @@ def setup_completed(row, step):
     return row.get("status") == "unjudged" and isinstance(observed, dict) and (
         set(observed) == {state_contract.outcome_channel(step)}
         or "projection" not in step and step["method"] != "@set_item"
-        and set(observed) == {"unsupported_type"} and isinstance(observed["unsupported_type"], str)
+        and state_contract.unencoded_return(row)
     )
 
 
@@ -86,6 +92,8 @@ def _observed_blocker(scope, steps, projection, rows):
         row = rows.get(key)
         if not receiver_public_trial.row_matches(row, step, index):
             return None
+        if state_contract.unencoded_return(row):
+            return key if state_contract.observed_verdict(row) == "contradicted" else None
         observed = row.get("observed")
         if not is_outcome(observed) or set(observed) not in ({"raises"}, {state_contract.outcome_channel(step)}):
             return None
@@ -152,11 +160,18 @@ def reached(links, measured, source, histories, observer, behavior_basis, author
             cone = ["__init__"]
         else:
             prefix = {f"{boundary}:{i}" for i in range(point)}
-            if (not receiver_public_trial.row_matches(observation, step, point) or not prefix <= projection["completed_steps"]
-                    or observation.get("status") not in {"contradicted", "interrupted"}):
+            if not receiver_public_trial.row_matches(observation, step, point) or not prefix <= projection["completed_steps"]:
                 continue
+            verdict = state_contract.observed_verdict(observation)
+            if verdict not in {"contradicted", "interrupted"}:
+                continue
+            if verdict == "contradicted" and not state_contract.unencoded_return(observation):
+                observed = observation.get("observed")
+                if (not is_outcome(observed) or set(observed) not in ({state_contract.outcome_channel(step)}, {"raises"})
+                        or same_outcome(observed, step.get("expect"))):
+                    continue
             cone = link["cone"]
-            if observation["status"] == "interrupted":
+            if verdict == "interrupted":
                 if "raises" not in observation.get("observed", {}):
                     continue
                 standing = "prerequisite"

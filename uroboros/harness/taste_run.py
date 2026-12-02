@@ -109,6 +109,8 @@ def _baseline(played: Path) -> dict | str:
     checked = _load(played / "admission.json")
     if not isinstance(source, dict) or contract.contract_verdict(source) != "ok":
         return "baseline_contract_invalid"
+    if contract.PUBLIC_AUTHORITY_PENDING in source:
+        return contract.PUBLIC_AUTHORITY_PENDING
     if not isinstance(recorded, dict) or recorded.get("done") is not True:
         return "baseline_not_certified"
     if not isinstance(checked, dict) or checked.get("outcome") not in {"checked", "admitted"}:

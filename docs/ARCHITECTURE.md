@@ -10,7 +10,7 @@ predictions the observation separates. The applicable specification supplies
 behavioral standing. Localization, selection, acceptance and placement consume
 their own warrants. Every relevant finding must reach that consumer, with
 its basis attached. The [build specification](THEORY_OF_THE_CASE_INTENT_AND_COMMUNICATION.md#evidence-propagation-across-the-build)
-states the obligations and records open gaps in the current paths.
+states the obligations and the [scope each current entry point checks](THEORY_OF_THE_CASE_INTENT_AND_COMMUNICATION.md#current-scope-of-evidence-propagation).
 
 ## Current production paths
 

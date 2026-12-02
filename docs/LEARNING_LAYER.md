@@ -101,17 +101,19 @@ premises with its declared dependencies at admitted inputs. Use a compatible
 retained point or spend a `--learning-budget` question to separate designs. A
 changed helper can affect an unchanged caller. When two derived readings of the
 same original brief disagree, the comparison warrants a source question.
-Source review identifies the supported premise or leaves it open. A rule that
-exists only in a comparison remains prospective. The run record links a written
-ledger separately from the comparison and exposes the actual source review request
-at its own cut. Restore verifies the applicable authority and evidence. The
-assembled candidate still faces the ordinary project checks. A compatible
-design can currently change an older design's eligibility without persisting
-its newly checked point for later requests. An earlier direct contradiction
-can also leave a design excluded after its deciding premise is retired.
-Revalidate each such exclusion on the new authority before applying it to
-eligibility. [Evidence and acceptance requirements](THEORY_OF_THE_CASE_INTENT_AND_COMMUNICATION.md#open-project-and-receiver-gaps)
-[Project controller](PROJECT_CONTROLLER.md)
+Source review identifies the supported premise or leaves it open. A checked
+point that rules out an earlier design enters the ledger even when the new
+candidate stays eligible. The child receives the retained point. Later
+translation receives the witness when the active parent still refutes that
+observation. A proposed rule without a checked distinction stays prospective.
+
+On source supersession, re-adjudicate saved observations against the active
+parent. Withdrawing an exclusion's last ground returns the earlier design to
+the eligible family for independent checks. A separate checked contradiction
+keeps it excluded. The comparison preserves the historical witness and its
+authority. The actual translation request carries current eligibility. Restore
+verifies the applicable observations, incoming ledger and authority. Selection
+still requires the ordinary assembled project checks. [Project evidence continuation](THEORY_OF_THE_CASE_INTENT_AND_COMMUNICATION.md#project-evidence-continuation) · [Project controller](PROJECT_CONTROLLER.md)
 
 ## Recording a project as a learning trajectory
 

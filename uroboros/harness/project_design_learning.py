@@ -8,6 +8,9 @@ Existing retained points cost no new question. New questions maximize typed
 outcome pair separation at accessible points in the surviving family. Only
 the parent's exact premise decider may exclude an alternative. The receipt
 concerns design definitions at named inputs and grants no code certification.
+On restore, an unavailable teaching measurement remains historical. Fresh
+measurements verify the observed rows. A new parent re-adjudicates saved
+outcomes under its own premises before using them for eligibility or feedback.
 """
 
 from __future__ import annotations
@@ -152,7 +155,15 @@ def _separated_pairs(point, designs):
     return (len(keys) ** 2 - sum(count ** 2 for count in counts.values())) // 2
 
 
-def compare(parent, candidate, entry, memory, *, budget, alternatives=None, unavailable=None):
+def _reobserve(unit, qualname, arguments, historical):
+    failures = {argument: row for argument, row in historical.items()
+                if isinstance(row, dict) and set(row) == {"status"}
+                and isinstance(row["status"], str) and row["status"].startswith("teaching:")}
+    observed = _observe(unit, qualname, [argument for argument in arguments if argument not in failures])
+    return {**observed, **failures}
+
+
+def compare(parent, candidate, entry, memory, *, budget, alternatives=None, unavailable=None, historical=None):
     """Return the bounded comparison receipt and updated standard learning ledger."""
     ledger = learning.validate(memory)
     before, old_node = _functions(parent)[entry]
@@ -168,15 +179,21 @@ def compare(parent, candidate, entry, memory, *, budget, alternatives=None, unav
                                      "unavailable": unavailable or {}, "ruled_out": {}, "after": sorted(live),
                                      "tested": {label: 0 for label in sorted(live)}},
     }
-    if detective.sandbox_state() != "sandboxed":
+    if (historical is not None and historical.get("code") == "project:design_sandbox_unavailable"
+            or detective.sandbox_state() != "sandboxed"):
         return {**receipt, "code": "project:design_sandbox_unavailable"}, ledger
     inventory = _points(ledger, parent, before, old_node, [node for _, node in targets.values()], novel=bool(budget))
     receipt["available_points"] = len(inventory)
     if not inventory:
         return {**receipt, "code": "project:design_no_points"}, ledger
     arguments = [argument for argument, _ in inventory[:MAX_POINTS]]
-    old = _observe(parent, before, arguments)
-    observations = {label: _observe(unit, targets[label][0], arguments) for label, unit in designs.items()}
+    previous = (historical or {}).get("points", [])
+    old = _reobserve(parent, before, arguments, {row["argument"]: row["parent"] for row in previous})
+    observations = {
+        label: _reobserve(unit, targets[label][0], arguments,
+                          {row["argument"]: row["alternatives"].get(label) for row in previous})
+        for label, unit in designs.items()
+    }
     for index, (arg, origin) in enumerate(inventory[:MAX_POINTS]):
         measured = {label: outcome[arg] for label, outcome in observations.items()}
         comparable = old[arg]["status"] == measured["candidate"]["status"] == "observed"
@@ -203,13 +220,18 @@ def compare(parent, candidate, entry, memory, *, budget, alternatives=None, unav
         ruled_out.update(exclusions)
         live.difference_update(exclusions)
         question = {"point": point["index"], "separated_pairs": separated, "ruled_out": sorted(exclusions), "retained_rule": None}
-        if exclusions:
-            label = min(exclusions)
+        retained = []
+        for label in sorted(exclusions):
             evidence = learning.retain(ledger, parent, before, _record(entry, point, label),
                                        origin={"kind": "project_design_question", "candidate": origins[label]})
             ledger = evidence["memory"]
-            question["retained_rule"] = evidence.get("rule")
-            receipt["retained_rule"] = receipt["retained_rule"] or question["retained_rule"]
+            if evidence.get("rule"):
+                retained.append(evidence["rule"])
+        if retained:
+            question["retained_rule"] = retained[0]
+            receipt["retained_rule"] = receipt["retained_rule"] or retained[0]
+        if len(retained) > 1:
+            question["retained_rules"] = retained
         receipt["questions"].append(question)
     receipt["questions_used"] = len(receipt["questions"])
     receipt["family"]["after"] = sorted(live)
@@ -233,12 +255,26 @@ def _measured_point(receipt, design, argument, witness):
     return None
 
 
+def revalidate(parent, entry, receipt, label):
+    """Adjudicate available historical outcomes against the active contract."""
+    qualname, _ = _functions(parent)[entry]
+    points = [point for point in receipt["points"]
+              if point["alternatives"].get(label, {}).get("status") == "observed"]
+    records = [{**_record(entry, point, label), "id": str(point["index"])} for point in points]
+    check, judgments = premises.decide_records(parent, qualname, records)
+    return {"check": check,
+            "judgments": [{**row, "judgment": judgments[row["id"]]} for row in records if check == "checked"]}
+
+
 def feedback(parent, entry, memory, history):
     """Project bounded historical exclusions for compatible confirmed parent points."""
     qualname, node = _functions(parent)[entry]
     authority = contract.contract_digest(parent)
     mapped = {}
-    for row in learning._mapped(learning.validate(memory), parent, qualname):
+    ledger = learning.validate(memory)
+    origins = {rule["id"]: rule["origin"].get("candidate") for rule in ledger["rules"]
+               if isinstance(rule["origin"], dict)}
+    for row in learning._mapped(ledger, parent, qualname):
         argument = _literal_argument(row["call"], node)
         if argument is not None:
             mapped.setdefault(argument, []).append(row["rule"])
@@ -256,9 +292,11 @@ def feedback(parent, entry, memory, history):
         receipt = report.get("design_learning") or {}
         family = receipt.get("family") or {}
         ruled_out = family.get("ruled_out") or {}
-        if receipt.get("parent") != authority or family.get("authority") != authority or "candidate" in ruled_out:
+        if receipt.get("parent") != family.get("authority"):
             continue
         for design, witness in sorted(ruled_out.items()):
+            if design == "candidate":
+                continue
             candidate = family["start"].get(design)
             argument = _literal_argument(witness["call"], node)
             rules = mapped.get(argument)
@@ -268,11 +306,17 @@ def feedback(parent, entry, memory, history):
             key = (design, candidate, argument)
             if point is None or key in seen:
                 continue
-            retained = next((question["retained_rule"] for question in receipt["questions"]
-                             if question["point"] == point["index"] and question["retained_rule"] in rules), rules[0])
-            row = {"parent": authority, "design": design, "candidate": candidate, "retained_rule": retained,
+            fresh = revalidate(parent, entry, receipt, design)
+            current = next((row["judgment"] for row in fresh["judgments"]
+                            if row["id"] == str(point["index"])), {})
+            if not current.get("verdict", "").startswith("contradicts:"):
+                continue
+            retained = next((rule for rule in rules if origins.get(rule) == candidate), rules[0])
+            row = {"parent": receipt["parent"], "design": design, "candidate": candidate, "retained_rule": retained,
                    "call": witness["call"], "parent_observation": point["parent"],
                    "observed": witness["candidate"], "judgment": witness["judgment"]}
+            if receipt["parent"] != authority:
+                row.update(current_authority=authority, current_judgment=current)
             proposed = {**result, "witnesses": [*result["witnesses"], row]}
             if len(repair.candidate_key(proposed).encode()) > MAX_FEEDBACK_BYTES:
                 continue
@@ -281,6 +325,22 @@ def feedback(parent, entry, memory, history):
             if len(result["witnesses"]) == MAX_FEEDBACK_WITNESSES:
                 return result
     return result if result["witnesses"] else None
+
+
+def transfer(previous, compared, destination, entry):
+    """Recheck newly learned contradictions under a successor's authority."""
+    known = {rule["id"] for rule in previous["rules"]}
+    records = [{**rule["record"], "id": rule["id"]} for rule in compared["rules"] if rule["id"] not in known]
+    if not records:
+        return previous, None
+    qualname, _ = _functions(destination)[entry]
+    check, judgments = premises.decide_records(destination, qualname, records)
+    warranted = [row["id"] for row in records if check == "checked"
+                 and judgments[row["id"]]["verdict"].startswith("contradicts:")]
+    supported = known | set(warranted)
+    ledger = {**compared, "rules": [rule for rule in compared["rules"] if rule["id"] in supported]}
+    return ledger, {"authority": contract.contract_digest(destination), "check": check,
+                    "judgments": judgments, "retained_rules": warranted}
 
 def _changed(changes, entry):
     """Return the bounded helper family implicated by the checked public difference."""

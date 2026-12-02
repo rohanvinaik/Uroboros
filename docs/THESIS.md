@@ -48,7 +48,7 @@ earns its verdict there.
 The channel ends at the decision and the actual request it changes. An
 explanation stored in a receipt but omitted from the decision or handoff can
 still be a loss. Two different reasons with different remedies must remain
-distinguishable. [Build requirements and open gaps](THEORY_OF_THE_CASE_INTENT_AND_COMMUNICATION.md#evidence-propagation-across-the-build)
+distinguishable. [Build requirements](THEORY_OF_THE_CASE_INTENT_AND_COMMUNICATION.md#evidence-propagation-across-the-build) · [Recorded evidence](BUILD_HISTORY.md#evidence-index)
 
 ## Why a small model can do the work
 

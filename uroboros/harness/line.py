@@ -436,6 +436,8 @@ def run_line(contract, mode, ceiling, play, receive, next_step, revise, reissue,
             new = revise(result["contract"], h) if step == "revise" else reissue(result["contract"], function)
             if not isinstance(new, str):
                 escalate(function, "invalid_repair")
+            elif new == f"refused:{INTENT_SPEC_CONFLICT}":
+                escalate(function, INTENT_SPEC_CONFLICT)
             elif new.startswith("refused:"):
                 escalate(function, new)
             else:
@@ -467,7 +469,10 @@ def witness(handback: dict) -> dict:
     found = handback.get("evidence") if isinstance(handback.get("evidence"), dict) else {}
     record = found.get("record") if isinstance(found.get("record"), dict) else {}
     judged = found.get("judged") if isinstance(found.get("judged"), dict) else {}
-    return {"call": record.get("call"), "observed": record.get("observed"), "expected": judged.get("expected"), "clause": judged.get("clause")}
+    return {"call": record.get("call"), "observed": record.get("observed"), "expected": judged.get("expected"),
+            "clause": judged.get("clause"), **({"by": judged["by"]} if "by" in judged else {}),
+            **({"result_type": record["result_type"]} if "result_type" in record else {}),
+            **({"grounds": judged["grounds"]} if "grounds" in judged else {})}
 
 
 # ── The repair as a prompt (docs/ARCHITECTURE.md, the third stage, item 15a) ──────────────────────────────────────────
@@ -794,9 +799,16 @@ def _witness_lines(repair: dict) -> list:
         return []
     lines = ["The rejected code broke these premises:"]
     for found in witnesses:
-        said = ", ".join(part for part in (f"{found['call']} {_did(found.get('observed'))}".strip(), _decided(found.get("expected"))) if part)
-        clause = found.get("clause")
-        lines.append(f"- {said}, which breaks " + (f'the premise "{clause}".' if isinstance(clause, str) and clause else "a premise."))
+        for ground in found.get("grounds") or [found]:
+            observation = f"{found['call']} {_did(found.get('observed'))}".strip()
+            if found.get("result_type"):
+                observation += f" (type {found['result_type']})"
+            said = ", ".join(part for part in (observation, _decided(ground.get("expected"))) if part)
+            clause = ground.get("clause")
+            ids = ", ".join(ground.get("by") or ())
+            citation = f' "{clause}"' if isinstance(clause, str) and clause else ""
+            premises = f"the premise{citation}" if citation else "a premise"
+            lines.append(f"- {said}, which breaks {premises}" + (f" ({ids})." if ids else "."))
     return lines
 
 
@@ -1046,23 +1058,10 @@ def public_declarations(unit):
     return declarations
 
 
-def _public_call(unit, execution):
-    """Bind to the framed module signature and render only seated JSON literals."""
-    from inspect import Parameter, Signature
-
-    from . import contract
-
+def _public_call(execution):
+    """Render the original arguments of the already bound public call."""
     name = execution["name"]
-    node, kind, lineage = contract._find(unit, name)
-    if kind != "function" or lineage or name.startswith("_"):
-        raise ValueError("Expected a confirmed top-level public function")
-    arguments = contract.ast_from_json(_public_signature(node)["args"], "arguments")[1]
-    if arguments.posonlyargs or arguments.kwonlyargs or arguments.defaults or arguments.vararg or arguments.kwarg:
-        raise ValueError("Unsupported framed function signature")
     args, kwargs = execution["args"], execution["kwargs"]
-    Signature(Parameter(arg.arg, Parameter.POSITIONAL_OR_KEYWORD) for arg in arguments.args).bind(*args, **kwargs)
-    # The seat has checked exact JSON shape, finite floats, the callable name
-    # and keyword-map keys. Binding admits only parameters of this declaration.
     terms = [repr(value) for value in args] + [f"{key}={value!r}" for key, value in kwargs.items()]
     return f"{name}({', '.join(terms)})"
 
@@ -1079,21 +1078,24 @@ def with_public_checks(unit, prepared):
     for selected in prepared["checks"]:
         name = selected["execution"]["name"]
         probe = selected["id"]
-        expected = selected["expected"]
-        exact_type = {bool: "type:bool", int: "type:int", str: "type:str"}.get(type(expected))
-        if exact_type is None or contract._derived_type(exact_type) is None:
-            residuals.append({"code": "semantic_public:unsupported_return", "probe": probe, "type": type(expected).__name__})
-            continue
-        try:
-            call = _public_call(unit, selected["execution"])
-        except (TypeError, ValueError) as exc:
-            residuals.append({"code": "semantic_public:unsupported_call", "probe": probe, "detail": str(exc)})
-            continue
+        allowed = selected["allowed"]
+        expected = allowed[0]
+        exact_type = f"type:{type(expected).__name__}"
+        expectations = ((exact_type, repr(expected)) if len(allowed) == 1 and contract._derived_type(exact_type)
+                        else (f"one_of:{tuple(allowed)!r}",))
+        call = _public_call(selected["execution"])
+        witness = {
+            "semantic_probe": probe, "basis": selected["basis"], "key": selected["key"],
+            "arguments": selected["arguments"], "allowed": allowed,
+            "supports": [{key: support[key] for key in ("probe", "bindings", "grounding", "output", "allowed")}
+                         | {"premises": support["evidence"][0]["support"]}
+                         for support in selected["supports"]],
+        }
         derived = [
             {"call": call, "expected": expectation, "provenance": "premise",
              "clause": prepared["seated"]["authority"]["source"],
-             "witness": {"semantic_probe": probe, "basis": selected["basis"]}}
-            for expectation in (exact_type, repr(expected))
+             "witness": witness}
+            for expectation in expectations
         ]
         if not contract._derived_ok(derived):
             residuals.append({"code": "semantic_public:unsupported_check", "probe": probe})
@@ -1850,6 +1852,12 @@ def execute_line(source, out, model_key, mode, ceiling, *, contract_writer=None,
             )
             if test_rerun:
                 repair["test_rerun"] = test_rerun
+                conflicts = [row for row in test_rerun.get("calls", ()) if row.get("verdict") == "spec_conflict"]
+                if conflicts:
+                    entry["handback"] = {"function": name, "ending": INTENT_SPEC_CONFLICT,
+                                         "evidence": {"conflicts": conflicts},
+                                         "receivers": decisions.handback_receivers(INTENT_SPEC_CONFLICT)}
+                    return f"refused:{INTENT_SPEC_CONFLICT}"
             if observed_witnesses:
                 repair["witnesses"] = repair.get("witnesses", []) + observed_witnesses
             if test_rerun:
@@ -2037,6 +2045,9 @@ def execute_line(source, out, model_key, mode, ceiling, *, contract_writer=None,
 
     snapshot = folder / "contract.json" if folder is not None else None
     final = json.loads(snapshot.read_text()) if snapshot is not None and snapshot.exists() else {}
+    public_pending = seated.get(contract.PUBLIC_AUTHORITY_PENDING, final.get(contract.PUBLIC_AUTHORITY_PENDING))
+    if public_pending is not None:
+        result[contract.PUBLIC_AUTHORITY_PENDING] = public_pending
     latest = {name: junctions[place][name] for name, place in measured.items() if place is not None and name in junctions.get(place, {})}
     result["completeness"] = completeness_map(final, measured, latest)
     # Retain terminal observations too. Without a code_wrong judgment they remain
@@ -2062,6 +2073,8 @@ def execute_line(source, out, model_key, mode, ceiling, *, contract_writer=None,
         path = out / "questions.json"
         path.write_text(json.dumps(asked, indent=1, ensure_ascii=False))
         result.update({"outcome": "questions", "questions": str(path), "contract": str(snapshot)})
+    elif result["outcome"] == "done" and public_pending is not None:
+        result.update(outcome="unresolved", contract=str(snapshot))
     elif result["outcome"] == "done" and folder is not None:
         checked = admission.admit(folder, target, model_key)
         result["admission"] = checked
@@ -2160,6 +2173,8 @@ def _do_this(result: dict) -> str:
     snapshot = f"{played}/contract.json" if isinstance(played, str) and played != "None" else contract
     writer = str(result.get("contract_writer") or "the contract author")
     escalated = [e for e in result.get("escalated") or [] if isinstance(e, dict)]
+    if outcome == "unresolved" and result.get("public_authority_pending") is not None:
+        return f"DO THIS: resolve the authored public attachment\n  who: {writer}\n  do:  read {run}/line.json"
     if outcome == "questions":
         questions = str(result.get("questions"))
         lines = [

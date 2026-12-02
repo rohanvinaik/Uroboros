@@ -414,10 +414,11 @@ def _read_typed_returns(unit: Path, owner: str, calls: list[str], digest: str, e
     return evidence if isinstance(evidence, dict) else {"status": "unread", "code": "result_type:observation_failed"}
 
 
-def _type_records(unit: Path, contract: dict, qualname: str, node: dict, pin: Path, records: list, eng: dict) -> list:
+def _type_records(unit: Path, contract: dict, qualname: str, node: dict, pin: Path, records: list, eng: dict, *, forced: bool = False) -> list:
     """Keep the old asserted value and independently observe the actual value and its type."""
     compiled = premises.compile_premises(contract, qualname)
-    if not isinstance(compiled, dict) or not any("result_type" in r for r in compiled["relations"]) or premises._state(compiled) != "known":
+    if (not isinstance(compiled, dict) or premises._state(compiled) != "known"
+            or not (forced or any("result_type" in relation for relation in compiled["relations"]))):
         return records
     eligible = [row for row in asked(node, records) if "returns" in row.get("observed", {}) and "result_type" not in row]
     calls = list(dict.fromkeys(row["call"] for row in eligible))[:junction_observer.MAX_TYPE_CALLS]
@@ -447,6 +448,18 @@ def _type_records(unit: Path, contract: dict, qualname: str, node: dict, pin: Pa
                 error = "result_type:replay_limit"
             record["result_type_observation"] = {"status": "unread", "code": error or "result_type:unobserved"}
     return records
+
+
+def _needs_exact_negative(record: dict, judgment: dict) -> bool:
+    """Equality pins can identify different Python numeric return types as equal."""
+    expected = judgment.get("expected")
+    if ("result_type" in record or not isinstance(expected, str) or not expected.startswith("!=")
+            or not str(judgment.get("verdict", "")).startswith("contradicts:")):
+        return False
+    try:
+        return type(ast.literal_eval(expected[2:])) in (bool, int, float)
+    except (SyntaxError, ValueError):
+        return False
 
 
 def read_records(unit: Path, qualname: str, pin_file: str, eng: dict) -> list:
@@ -574,9 +587,9 @@ def run(unit: Path, contract: dict, qualname: str, pin_file: str, writer_key: st
 
     Besides that shape it records ``sandbox``, the containment Detective's store was read under and the relations
     were evaluated under (``detective.sandbox_state``), and ``check``, the deciders' code
-    (``premises.decide_records``). Under ``checked`` or ``nothing_to_check`` every record has a verdict; under any
-    other code only the harness's own (``unread``, ``outside_domain``), and the function is handed back once, by
-    ``unchecked_ending``, with the code."""
+    (``premises.decide_records``). Under ``checked`` or ``nothing_to_check`` every record has a verdict. A relation
+    failure leaves pending records unchecked while independent judgments still reach their own hand-backs.
+    ``unchecked_ending`` carries the failed instrument's code."""
     unit = Path(unit)
     relative = _relative(unit, pin_file)
     node, _kind, _lineage = contracts._find(contract, qualname)
@@ -585,6 +598,15 @@ def run(unit: Path, contract: dict, qualname: str, pin_file: str, writer_key: st
     records = read_records(unit, qualname, relative, eng)
     records = _type_records(unit, contract, qualname, node, unit / relative, records, eng)
     code, decided = premises.decide_records(contract, qualname, asked(node, records), eng)
+    numeric = [row for row in records if _needs_exact_negative(row, decided.get(row["id"], {}))]
+    if numeric:
+        pending = [row for row in numeric if "result_type_observation" not in row]
+        _type_records(unit, contract, qualname, node, unit / relative, pending, eng, forced=True)
+        checked, exact = premises.decide_records(contract, qualname, [row for row in numeric if "result_type" in row], eng)
+        if checked not in CHECKED and code in CHECKED:
+            code = checked
+        for row in numeric:
+            decided[row["id"]] = exact.get(row["id"], _harness("cannot_tell"))
     judged: dict = {}
     for record in records:
         if "unread" in record:

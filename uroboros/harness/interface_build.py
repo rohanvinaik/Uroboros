@@ -415,7 +415,7 @@ def _binding_contradictions(directory, observations, semantics, digest, behavior
     found = []
     for row in rows:
         point = points.get(row["id"])
-        if point is None or row.get("status") != "contradicted":
+        if point is None or state_contract.observed_verdict(row) != "contradicted":
             continue
         witness, step = point
         position = step["step"]
@@ -439,9 +439,10 @@ def _binding_contradictions(directory, observations, semantics, digest, behavior
                 "source_sha256": digest,
                 "behavior_basis": behavior_basis,
                 "binding_basis": binding["basis"],
-                "observation_standing": "unsupported_type"
-                if "unsupported_type" in observed
+                "observation_standing": "type_contradiction"
+                if state_contract.unencoded_return(row)
                 else "observed",
+                **({"return_kind": row["return_kind"]} if state_contract.unencoded_return(row) else {}),
                 "expected": checked["expect"],
                 "observed": observed,
                 "source": checked["source"],
@@ -518,23 +519,26 @@ def _feedback(observations, histories, *, basis=None, source_sha256=None, run_ro
     )
     prefixes = {}
     for row in observations["rows"]:
+        status = state_contract.observed_verdict(row)
         if "step" in row:
             number = int(row["id"].split(":")[1])
             step = row["step"]
             call = {k: step[k] for k in ("method", "args", "kwargs", *state_contract.PUBLIC_CALL_FIELDS, "expect") if k in step}
-            call.update(observed=row["observed"], status=row["status"])
+            call.update(observed=row["observed"], status=status)
+            if "return_kind" in row:
+                call["return_kind"] = row["return_kind"]
             if "text" in step["source"]:
                 call["brief"] = step["source"]["text"].strip()
             if "receiver_change" in row:
                 call["attributes"] = row["receiver_change"]
             prefixes.setdefault(number, []).append(call)
-        if row["status"] in {"passed", "unjudged"}:
+        if status in {"passed", "unjudged"}:
             continue
         if _public_observation_interruption(row):
             channel = "unavailable"
         else:
             channel = "test" if row["id"].startswith("test:") else "history"
-        if (channel == "history" and row["status"] == "contradicted"
+        if (channel == "history" and status == "contradicted"
                 and preferred and row["id"] != preferred["id"]):
             continue
         if channel in witnesses:
@@ -543,12 +547,12 @@ def _feedback(observations, histories, *, basis=None, source_sha256=None, run_ro
         if "step" in item:
             item = {
                 "id": row["id"],
-                "status": row["status"],
+                "status": status,
                 "source": step["source"],
                 "construct": histories[number].get("construct", {"args": [], "kwargs": {}}),
                 "executed_prefix": list(prefixes[number]),
             }
-        if channel == "history" and row["status"] == "contradicted" and undecided:
+        if channel == "history" and status == "contradicted" and undecided:
             item["selection"] = undecided
         witnesses[channel] = item
     if observations["code"] != "interface:observed":
@@ -568,7 +572,8 @@ def _disposition(observations):
 
 def _public_observation_interruption(row):
     return (
-        row["status"] == "interrupted"
+        state_contract.observed_verdict(row) == "unavailable"
+        or row["status"] == "interrupted"
         and "unavailable" in row.get("observed", {})
     )
 
@@ -997,7 +1002,8 @@ def _coverage(
                 and "step" in row
                 and json.dumps(row["step"]) == json.dumps(step)
                 and isinstance(observed, dict)
-                and (setup or set(observed) in ({state_contract.outcome_channel(step)}, {"raises"}))
+                and (setup or set(observed) in ({state_contract.outcome_channel(step)}, {"raises"})
+                     or state_contract.return_kind_mismatch(row, step.get("expect")))
             )
             if not exact:
                 return record, measured, "interface:coverage_unavailable", {"id": row.get("id"), "status": row.get("status")}
@@ -1056,10 +1062,10 @@ def _semantic_question(folder, session, spec, shape, semantics, source,
         )
         if record["checked"]["code"] != "semantic_epoch:ready" and refusal is None:
             refusal, detail = record["checked"]["code"], record["checked"]["evidence"]
-        if refusal is None and "receiver_question" in plan:
+        if refusal is None:
             point = plan["selected"]["execution"]["point"]
             row_id = f"history:{len(semantics['histories'])}:{point}"
-            requirement = session.construction_requirement(plan, record["checked"], row_id)
+            requirement = session.construction_requirement(plan, record["checked"], row_id, question=decision)
             if requirement is not None:
                 record["checked"]["construction_requirement"] = requirement
     _save(record_path, record)
@@ -2197,7 +2203,7 @@ def _run(folder, result, model_key, chat, attempts, python, *, archival, wire_ve
                 feedback = behavioral_feedback
         unavailable = _unavailable_public_observation(current_measurement)
         if unavailable is not None and not any(
-            row["status"] == "contradicted" for row in current_measurement["rows"]
+            state_contract.observed_verdict(row) == "contradicted" for row in current_measurement["rows"]
         ):
             return _failure(result, "interface:coverage_unavailable", unavailable)
         if ready:

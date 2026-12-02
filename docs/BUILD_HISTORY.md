@@ -7,14 +7,17 @@ named in each entry. Use the current architecture and the applicable run receipt
 to determine today's behavior.
 
 The index keeps the result of each experiment on its recorded basis. A
-discriminating observation can support a changed question without proving
-an implementation correct or its cause localized. For the current thesis
-and the open propagation gaps, see the [build specification](THEORY_OF_THE_CASE_INTENT_AND_COMMUNICATION.md#evidence-propagation-across-the-build).
+discriminating observation can support a changed question while leaving
+correctness and causal localization open. The build specification records the
+[propagation requirements](THEORY_OF_THE_CASE_INTENT_AND_COMMUNICATION.md#evidence-propagation-across-the-build)
+and [current checked scope](THEORY_OF_THE_CASE_INTENT_AND_COMMUNICATION.md#current-scope-of-evidence-propagation).
 
 ## Evidence index
 
 | Question | Evidence and its scope |
 |---|---|
+| Does withdrawing one ground change the next action while an independent ground survives? | [Module premise decisions](#module-premise-decisions-2026-12-02), [receiver derivations](#receiver-derivations-and-unavailable-values-2026-12-02) and [project evidence continuation](#project-evidence-continuation-2026-12-02) vary support along ordinary command paths. |
+| Can an authored public obligation be checked when rivals agree? | [Authored public obligations](#authored-public-obligations-2026-12-02) records the agreement and withdrawal controls, plus scoped refusals. |
 | Can checked receiver evidence determine the next question and construction? | [Shelf and nested rollback replay](../experiments/naive-workflows-20261128/README.md#replay-an-evidence-driven-decision). The shelf reuses the first live reply and withholds later replies and the grader. It tests the controller's actual next request under an authored finite frame and an unmatched-history control. |
 | Can ordinary receiver builds change their next move from checked evidence? | [Blinded full-corpus decisions](#blinded-full-corpus-decisions). These four cases retain the original public input and withhold later replies and independent grading at the decision cut. |
 | Does a changed literal outcome reach the installed Python writer? | [Scoped outcome intervention, 2026-12-01](#scoped-outcome-intervention-2026-12-01) records the paired live check. |
@@ -36,6 +39,68 @@ Earlier [build](BUILD_2026_11_12.md), [learning](BUILD_LEARNING_2026_11_12.md),
 [inquiry](INQUIRY_PROGRESS.md) packets keep their recorded bases. The earlier forms
 of the current prose documents are also available in Git at `d0973f5`, for example
 with `git show d0973f5:docs/THESIS.md`.
+
+The December 2 regressions below exercise the public build or prose-project
+command path with scripted model replies and Python observations. They check
+the recorded transitions and what reaches the next action.
+
+## Module premise decisions, 2026-12-02
+
+A scripted module build observed `offset(4) == 0`. The actual next writer
+request carried the two clauses `result > 0` and `result >= 1`, each of which
+refutes that outcome. Removing the first left the second ground in the
+request. Removing the last eliminated that retry. In a joint-conflict
+control, a confirmed exact integer outcome and a required return combined
+with `result > 0` and `result < 0` to rule out every permitted result. The
+hand-back recorded `intent:spec_conflict` before a writer request. Separate
+checks leave joint conflict open when the result type is unknown or an
+exception remains permitted. [Command-path regression and adjudication checks](../tests/test_module_premise_build.py)
+
+## Receiver derivations and unavailable values, 2026-12-02
+
+The authored Shelf replay varies two rules binding a hidden Boolean role.
+Each rule reaches the next writer request when present. With both removed,
+the semantic construction requirement drops out and the existing checked
+history still supplies a repair. The ordinary Shelf CLI exercises a recursive
+list whose expected value is a list, a recursive list in place of an integer,
+and a recursive dictionary in place of a list. It checks the measured outer
+kind and the request, including a trial with enrolled alternatives.
+The authored rollback check sends an incompatible dictionary rival to the
+writer as excluded and leaves a list rival live. Replaying the same public
+history with only the historical type name leaves both rivals live and
+produces an observation hand-back.
+[Authored repair replay](../tests/test_semantic_repair_replay.py) · [Ordinary build checks](../tests/test_receiver_public_relation.py)
+
+## Authored public obligations, 2026-12-02
+
+The public target checks now travel alongside the question planner. The module
+line derives typed membership tests and carries the supporting grounded probes
+to the writer. The assembled project observes supported calls even when the
+rivals agree. Regression controls vary rival coverage, withdraw an authored
+support, compare overlapping and disjoint same-call labels, distinguish target
+and rival infeasibility, and distinguish invalid keywords from a callable's own
+exception. They use scripted model replies and the ordinary public entry paths.
+Withdrawing the second project requirement widens that call's allowed set
+and leaves the first passing obligation in force. Independent module calls
+still run beside unresolved probes. Standalone admission of a copied round
+refuses the pending attachment recorded in its snapshot.
+[Specification](THEORY_OF_THE_CASE_INTENT_AND_COMMUNICATION.md#public-obligation-checks) · [Command-path regressions](../tests/test_semantic_public.py)
+
+## Project evidence continuation, 2026-12-02
+
+Scripted public CLI checks cover a launch fault followed by re-observation
+of the sealed source with unchanged model and child call counts. A separate
+comparison fault control traces a newly retained point to the child and
+the actual next translation request, then restores that history. Matched
+source-supersession cases re-evaluate the same retired witness. With its
+last ground withdrawn, the earlier design re-enters the eligible family.
+A separate observed contradiction keeps it excluded. The translation request
+reports each current standing and preserves the earlier residuals on their
+historical basis.
+Further controls reject a changed observer or a resealed child whose input
+ledger changed. A mixed source review carries the surviving older-design
+warrant into the child and the later translation request.
+[Recovery check](../tests/test_semantic_public.py) · [Comparison and authority checks](../tests/test_project_learning_feedback.py)
 
 ## Scoped outcome intervention, 2026-12-01
 

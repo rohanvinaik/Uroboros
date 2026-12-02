@@ -327,6 +327,39 @@ def test_checked_shelf_reply_changes_next_request_and_discharges_a_separator(tmp
             assert "construction_requirement" not in wire_decision
 
 
+@pytest.mark.parametrize("supports", [("primary", "independent"), ("primary",), ("independent",), ()])
+def test_shelf_indirect_authority_reaches_the_repair_request(tmp_path, sandbox, supports):
+    spec, raw, telemetry = _shelf_inputs()
+    frame = _read(SHELF)
+    spec["interface"]["semantic"] = frame
+    relation = frame["contract"]
+    relation["roles"]["outstanding_status"] = {"sort": "bool", "domain": [False, True]}
+    relation["definitions"]["may_return"]["body"]["args"][1] = {"ref": "outstanding_status"}
+    for support in supports:
+        operands = [{"ref": "outstanding_status"}, {"ref": "outstanding"}]
+        relation["obligations"].append({
+            "id": f"bind_{support}", "source": relation["obligations"][support == "independent"]["source"],
+            "predicate": {"op": "eq", "args": operands if support == "primary" else operands[::-1]},
+        })
+
+    result, request = _run(spec, tmp_path / "run", [(raw, telemetry)])
+    marker = "Semantic receiver decision from checked evidence:\n"
+    wire, _ = json.JSONDecoder().raw_decode(_user_text(request).split(marker, 1)[1])
+    assert wire["action"] == "repair"
+    if not supports:
+        assert "construction_requirement" not in wire
+        assert set(wire["evidence"]["obligations"]) == {"history:0:4", "history:0:5"}
+        return
+    requirement = wire["construction_requirement"]
+    assert requirement == result["attempts"][-1]["semantic_request"]["construction_requirement"]
+    relations = requirement["relations"]
+    assert {rule["id"] for rule in relations["obligations"] if rule["id"].startswith("bind_")} == {
+        f"bind_{support}" for support in supports
+    }
+    assert relations["role_sorts"]["outstanding_status"] == "bool"
+    assert relations["role_domains"]["outstanding_status"] == [False, True]
+
+
 ROLLBACK_RULE = "Rolling back the inner transaction reveals the outstanding outer value."
 ROLLBACK_PROSE = f"""{ROLLBACK_RULE}
 Rolling back the outer transaction reveals the committed value.

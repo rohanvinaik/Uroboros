@@ -15,6 +15,7 @@ from __future__ import annotations
 import re
 from copy import deepcopy
 
+from . import state_contract
 from .semantic_contract import _attested, _digest, _in_domain, _label, _object, _wire
 
 _CHECKED = ("passed", "contradicted")
@@ -86,7 +87,7 @@ def _public(public, basis):
     )
     for point in public["points"]:
         _require(
-            _object(point, {"key", "row", "standing"}, {"outcome", "expected"})
+            _object(point, {"key", "row", "standing"}, {"outcome", "expected", "return_kind", "unsupported_type"})
             and _sha(point["key"]) and _label(point["row"])
             and point["standing"] in (*_CHECKED, *_OPEN, "unjudged", "interrupted")
             and ("outcome" not in point or (
@@ -94,6 +95,11 @@ def _public(public, basis):
                 and (_object(point["outcome"], {"return"})
                      or _object(point["outcome"], {"projected"})
                      or _object(point["outcome"], {"raises"}))
+            ))
+            and (("return_kind" in point) == ("unsupported_type" in point))
+            and ("return_kind" not in point or (
+                point["return_kind"] in state_contract.RETURN_KINDS
+                and _label(point["unsupported_type"]) and "outcome" not in point
             )),
             "public_point", "Expected a checked public point or a named blocker",
         )

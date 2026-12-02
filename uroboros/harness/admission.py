@@ -126,6 +126,8 @@ def placed_files(unit: Path, source: dict, pinned: list) -> list:
 def place(unit: Path, source: dict, pinned: list, target: Path, message: str, run: Callable | None = None, *,
           labels: dict | None = None, project_files: list | None = None, audit_basis=None, destination_audit=None) -> tuple:
     """Place a checked unit or explicit project manifest and undo failed placement."""
+    if contract.PUBLIC_AUTHORITY_PENDING in source:
+        return contract.PUBLIC_AUTHORITY_PENDING, ""
     sh = run or subprocess.run
 
     def git(*args: str, index: Path | None = None) -> subprocess.CompletedProcess:
@@ -524,6 +526,11 @@ def admit(unit: Path, target: Path | None = None, model_key: str | None = None, 
     verdict = contract.contract_verdict(source)
     if verdict != "ok" or not isinstance(played, dict):
         return finish(f"invalid_contract:{verdict}" if verdict != "ok" else "unreadable")
+    pending = contract.PUBLIC_AUTHORITY_PENDING
+    if pending in source or pending in played:
+        record[pending] = source.get(pending, played.get(pending))
+        record["contract_digest"] = contract.contract_digest(source)
+        return finish(pending)
     record["grant"] = played.get("grant")
     driven = played.get("detective")
     driven = driven if isinstance(driven, dict) else {}

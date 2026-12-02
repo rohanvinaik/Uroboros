@@ -134,7 +134,7 @@ def test_a_premise_witness_survives_a_repeat_without_changing_the_latest_event(t
     assert original["ending"] == decisions.INTENT_CONTRADICTS
     assert original["witnesses"] == [{
         "call": "clamp(value=0, low=1, high=3)", "observed": {"returns": "0"},
-        "expected": "!=0", "clause": "the value held within its bounds",
+        "expected": "!=0", "clause": "the value held within its bounds", "by": ["clamped"],
     }]
     if render == "record":
         assert context["repair"]["ending"] == decisions.REPEATED
@@ -145,6 +145,7 @@ def test_a_premise_witness_survives_a_repeat_without_changing_the_latest_event(t
         assert "clamp(value=0, low=1, high=3) returned 0" in prompt
         assert "should not return 0" in prompt
         assert "the value held within its bounds" in prompt
+        assert "(clamped)" in prompt
     final = json.loads((out / "round_02" / "contract.json").read_text())
     assert contract._find(final, "clamp")[0]["intent_test"]["derived"] == [DERIVED]
 

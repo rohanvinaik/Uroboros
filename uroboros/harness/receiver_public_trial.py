@@ -70,9 +70,18 @@ def comparison(plan, row_id, link, histories, row, projection):
     if f"history:{index}" not in projection["runnable"] or not prefix <= projection["completed_steps"]:
         return {**result, "standing": "prerequisite_unmet"}
     observed = (row or {}).get("observed")
+    if not row_matches(row, step, point):
+        return result
+    if state_contract.unencoded_return(row):
+        if "return_kind" not in row or row["status"] not in {"contradicted", "unavailable"}:
+            return result
+        excluded = [rival for rival, outcome in rivals.items() if state_contract.return_kind_mismatch(row, outcome)]
+        mismatch = state_contract.observed_verdict(row) == "contradicted"
+        return {**result, "standing": "type_contradiction" if mismatch else "unavailable",
+                "return_kind": row.get("return_kind"), "observation": observed,
+                "requirement_matches": False if mismatch else None, "rivals_excluded": excluded}
     if (not isinstance(observed, dict) or set(observed) not in ({state_contract.outcome_channel(step)}, {"raises"})
-            or row.get("status") not in {"passed", "contradicted"}
-            or not row_matches(row, step, point)):
+            or row.get("status") not in {"passed", "contradicted"}):
         return result
     matches = [rival for rival, outcome in rivals.items() if same_outcome(outcome, observed)]
     satisfies = same_outcome(target, observed)

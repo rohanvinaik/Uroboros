@@ -20,8 +20,10 @@ from uroboros.harness.state_contract import (
     PUBLIC_CALL_FIELDS,
     capture_attested,
     check_handle_step,
+    observed_verdict,
     outcome_channel,
     step_identity,
+    unencoded_return,
 )
 
 POLICY = "declared_receiver_point_outcome_v1"
@@ -307,6 +309,16 @@ def _observations(receipt, histories, witnesses):
                 break
             actual = row.get("observed")
             channel = outcome_channel(step)
+            if unencoded_return(row):
+                verdict = observed_verdict(row)
+                if verdict == "unjudged" and "expect" not in step and (
+                    "return_kind" in row or capture_attested(row, step)
+                ):
+                    continue
+                if key in witnesses and verdict == "contradicted":
+                    statuses[key] = (verdict, actual)
+                    continue
+                break
             if not _outcome(actual) or set(actual) not in ({channel}, {"raises"}):
                 if "expect" not in step and row.get("status") == "unjudged" and capture_attested(row, step):
                     continue

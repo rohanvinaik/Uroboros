@@ -20,6 +20,7 @@ from . import (
     interface_transition,
     method_construction,
     receiver_specification,
+    state_contract,
 )
 
 MAX_SCOPE = 6
@@ -128,7 +129,7 @@ def _failed_rows(rows, class_methods):
     return [
         r
         for r in rows
-        if r.get("status") == "contradicted"
+        if state_contract.observed_verdict(r) == "contradicted"
         and isinstance(r.get("step"), dict)
         and r["step"].get("method") in class_methods
         and _parse_id(r.get("id")) is not None

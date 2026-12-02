@@ -8,6 +8,10 @@ before the smoke sample is selected. The public import must expose that
 annotation and return the exact built-in type at each successful observation.
 Function mutation certificates continue to identify their selected
 source unit. Held-out end-user acceptance is a separate campaign measurement.
+
+check_semantic observes declaration-bound calls in fresh snapshots, grades
+their exact typed returns against allowed sets, and carries unavailable
+observations alongside measured outcomes.
 """
 
 from __future__ import annotations
@@ -139,7 +143,7 @@ def _semantic_call(work, cli, execution):
 
 
 def check_semantic(cli, delivery, *, files, seat, plans):
-    """Measure checked singleton-return plans against the exact assembled Python files."""
+    """Measure authored return obligations against the exact assembled Python files."""
     receipt = {"code": "project:semantic_checked", "seat": seat, "files": files,
                "source": _sha(json.dumps(files, sort_keys=True).encode()), "measurements": [], "residuals": []}
     unavailable = "project:semantic_observation_unavailable"
@@ -157,10 +161,12 @@ def check_semantic(cli, delivery, *, files, seat, plans):
                 "residuals": [{"code": "project:observer_basis_unavailable", "errno": exc.errno}]}
     for plan in plans:
         execution = plan["execution"]
-        expected = plan["expected"]
+        allowed = plan["allowed"]
         args, kwargs = execution["args"], execution["kwargs"]
         row = {"probe": plan["id"], "plan": plan, "seat": seat, "source": receipt["source"],
-               "expected": expected, "observed": None}
+               "allowed": allowed, "observed": None}
+        if "expected" in plan:
+            row["expected"] = plan["expected"]
         receipt["measurements"].append(row)
         if (execution["name"] != cli["function"] or len(args) + len(kwargs) != 1
                 or any(type(value) is not str for value in (*args, *kwargs.values()))):
@@ -175,7 +181,7 @@ def check_semantic(cli, delivery, *, files, seat, plans):
             row["observed"] = observed
             if cause is not None:
                 row.update(code=unavailable, standing="unavailable", cause=cause)
-            elif (observed["kind"] == "returns" and _typed_equal(observed["value"], expected)
+            elif (observed["kind"] == "returns" and any(_typed_equal(observed["value"], value) for value in allowed)
                   and observed.get("annotation_matches", True) is True):
                 row.update(code="project:semantic_probe_passed", standing="passed")
             else:
@@ -183,7 +189,8 @@ def check_semantic(cli, delivery, *, files, seat, plans):
         if row["standing"] != "passed":
             receipt["residuals"].append(row)
     if receipt["residuals"]:
-        receipt["code"] = receipt["residuals"][0]["code"]
+        receipt["code"] = next((row["code"] for row in receipt["residuals"] if row["code"] == contradicted),
+                               receipt["residuals"][0]["code"])
     return receipt
 
 

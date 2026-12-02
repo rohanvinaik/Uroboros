@@ -246,6 +246,13 @@ retain conclusions with other applicable support. Repeat the check after
 substantive changes to the source, dependency, domain, observer or authority.
 A transferred witness or relation needs destination revalidation.
 
+**Public obligation pass, 2026-12-02.** Seat the authored target independently
+of question selection. Ground each executable probe in the public declaration,
+combine requirements on the same bound call, and project finite typed membership
+to the ordinary line and the assembled project observer. Exercise the same source
+under changed rival coverage and changed target support, as well as legal and
+illegal Python calls and exceptions raised by the callable itself.
+
 Independent checks for a change exercise both directions. Add or withdraw
 one support while the source and other bases stay fixed and trace the
 difference through to the actual decision or request. Also keep a still-valid
@@ -263,126 +270,103 @@ conflict, identify the conflicting supports rather than send mutually
 contradictory tests to the writer. A transient observer fault needs a route
 to fresh observation on the retained source and basis.
 
-#### Open project and receiver gaps
+#### Public obligation checks
 
-**Project observation can depend on rival discrimination.** In a scripted
-diagnostic based on the [public semantic project test](../tests/test_semantic_public.py),
-the assembled callable returned 20 at `semantic-only-input` and 22 at
-`semantic-extra-input`. The targets were 20 and 21, respectively. A rival
-predicted 19 on the first input. With its prediction at the second input set
-to 21, the chooser skipped that input and the project returned
-`project:checked` for the assembled source. Changing only the rival's second
-prediction to 22 caused that input to be observed and the same source to be
-rejected. The probe-selection and
-judgment path is in [semantic public checking](../uroboros/harness/semantic_public.py)
-and its consumer is the [module project controller](../uroboros/harness/module_project.py).
-This diagnostic is an adaptation of the test, with a scripted writer and
-real observer. The current code can miss a confirmed obligation because all
-represented alternatives agree there. A stopping rule for discrimination
-supplies no waiver for an applicable specification check.
+A finite authored target set contributes a typed membership check whether
+rivals agree, disagree or lack a feasible prediction. Unknown target membership
+remains open at its own probe. For one concrete call, the planner binds each
+descriptor to the public declaration and intersects the separately supported
+allowed sets. It retains their probe IDs, role bindings and sets. An empty
+intersection names a conflict. Independent applicable checks run beside
+conflicts or descriptor-local refusals. A malformed attachment or duplicate
+probe identity can prevent seating the catalog.
 
-**Public planning can suppress an applicable check.** In variations of the
-[same public test fixture](../tests/test_semantic_public.py), an authored
-allowed set `{1, 2}` with rival `{3}` produced `semantic_public:open`.
-An exact target of `1` with a viable rival of `2` became
-`semantic_public:unavailable` when a rival with a false predicate was added.
-The singleton gate and empty prediction handling can prevent the public route
-from grading obligations whose expected standing is already established.
-[Public probe planning](../uroboros/harness/semantic_public.py)
+Framed module `build` with `--design-budget 0` lowers accepted checks into the
+line and includes their support in the writer request. The contract snapshot
+and play record carry `public_authority_pending` for unresolved authority.
+Admission, taste and placement use that standing even from a copied round.
+`project --from-brief` observes the assembled callable under its pinned
+attachment. An invalid keyword fails during binding. A body-raised
+`TypeError` after valid binding is an observed outcome.
 
-**Role bindings can produce conflicting checks on one concrete call.** In
-a framed module diagnostic, two probe IDs both execute `offset(-6)`. One
-binds Boolean `flag` to true and predicts `1`. The other binds it to false
-and predicts `2`. Neither descriptor passes that role to the callable.
-The rivals swap the two labels. The build lowers both equalities to the
-ordinary line on the same call. In the equal-label control both checks
-require `1`. The diagnostic reaches the line handoff with a scripted
-recipient. [Probe seating](../uroboros/harness/semantic_contract.py) · [Test lowering](../uroboros/harness/line.py)
+[Public planner](../uroboros/harness/semantic_public.py) ·
+[Build and project regressions](../tests/test_semantic_public.py)
 
-**An invalid project argument can be judged as behavior.** The assembled
-project returns `20` for `measure(text="semantic-only-input")`. Using
-`not_text` as the keyword leaves the argument count and value type unchanged.
-The current public observer reports Python's binding `TypeError` as
-`project:semantic_probe_contradicted`. The probe must establish applicability
-against the public signature before grading the callable's behavior.
-[Project observer](../uroboros/harness/project_integration.py)
+#### Project evidence continuation
 
-**A transient project observer fault can survive resume as a terminal
-result.** A scripted project run with an injected observer launch fault
-records `project:semantic_observation_unavailable` in a sealed, non-revisable
-report. After restoring the real observer, a direct observation of the same
-assembled source yields `20`. The normal `--resume` still returns the
-unavailable result, with no new observer or model call. Checked-delivery
-revalidation and retry of an unavailable first observation require different
-control paths. [Project controller](../uroboros/harness/module_project.py)
+A transient public observer fault leaves a sealed candidate awaiting
+observation. The project resumes from its checked unit, assembly, integration
+and pinned semantic frame. Each retry receipt binds to the original sealed
+report. Recovery observes the same source and consumes no design or writer
+slot. A known observer identity and previously measured results constrain
+the retry. An observed contradiction keeps its effect when another probe
+is unavailable. [Project controller](../uroboros/harness/module_project.py) ·
+[CLI regression](../tests/test_semantic_public.py)
 
-**A receiver conclusion can reach repair without its derivation.** In a
-diagnostic variation of the [receiver repair replay](../tests/test_semantic_repair_replay.py),
-an equality bound Boolean `outstanding_status` to `outstanding`. The binding
-fed the rule for whether a return was permitted. Withdrawing
-`bind_outstanding_status` widened the predictions for the first three
-alternatives. The issued repair omitted that binding and its Boolean sort,
-although the preceding inference depended on them. See the
-[receiver semantic rendering](../uroboros/harness/receiver_semantic.py).
-The open requirement is to carry independently verified causal supports for
-conclusions used in repair through to the actual writer request.
+A new checked comparison point is retained even when it excludes only an
+earlier design. The same child receives the expanded ledger. Later
+translation receives the historical witness when the current parent still
+refutes that observation. Restore checks the observed rows and preserves
+unavailable historical rows as such. It verifies the child's incoming
+ledger against the comparison that produced it. [Learning projection](../uroboros/harness/project_design_learning.py) ·
+[CLI regressions](../tests/test_project_learning_feedback.py)
 
-**An unsupported receiver value can reach repair as a contradiction.** On
-the ordinary source-derived Shelf `preview` route, the correct move-last
-implementation passed. A finite no-op gave a checked `preview` repair.
-An implementation returning a recursive list produced the same raw
-`unsupported_type='list'` at two history rows. The enrolled rival comparison
-treated the value as unavailable. At `history:5:4`, without an enrolled
-rival, the issued request labeled the same kind of observation a
-contradiction without a checked trial. The transition recorded it as
-unobserved. Preserve the measured outer type and any mismatch proved on
-that basis. A codec failure supplies no comparable value.
-[Base Shelf fixture](../tests/test_receiver_public_relation.py) · [Observer](../uroboros/harness/interface_observer.py) · [Receiver comparison](../uroboros/harness/receiver_public_trial.py) · [Progress projection](../uroboros/harness/receiver_progress.py) · [Transition](../uroboros/harness/interface_transition.py)
+Source supersession changes the authority of design exclusions. A comparison
+keeps the historical witness and re-adjudicates the saved observations under
+the active parent. The observed outcome at a retired premise can permit a
+design into the current family. A separate observed contradiction keeps that
+design excluded. The actual translation request carries the current standing
+and attributes the earlier judgment to its original authority. Each design
+still needs independent checks for selection. When one comparison excludes
+both the successor and an earlier design, recheck each newly retained
+observation separately. The child's ledger and later translation receive
+only the new contradictions supported by the successor. [Alternative collection](../uroboros/harness/module_project.py) ·
+[CLI regressions](../tests/test_project_learning_feedback.py)
 
-**A module repair can omit independent grounds or retry against conflicting
-authority.** On a retained `offset(4)` point, guarded integer predicates
-`result > 0` and `result < 0` collectively exclude every result. The line
-issued `code_wrong` at observed `1` and `-1` and exhausted at `0`.
-Withdrawing either predicate allowed the corresponding repair. In a separate
-control, `result > 0` and `result >= 1` each refuted `0`. The request
-carried one ground. Withdrawing that ground assigned the refutation to the
-other, and withdrawing both permitted `0` under the remaining rules.
-Where the relation language can decide joint inconsistency, surface the
-conflict before requesting code repair. Keep all independently valid grounds
-and recompute how withdrawal changes the next request.
-[Premise adjudication](../uroboros/harness/premises.py) · [Learning point check](../uroboros/harness/learning.py)
+#### Current scope of evidence propagation
 
-**A checked project distinction can stop at the comparison.** A temporary
-comparison-observer fault kept `design_01` live. With one question available,
-the next compatible design, `design_02`, excluded that older design and
-produced a `retained_rule`. The checked exclusion changed eligibility. No
-`design_memory` file was written, and the newly checked point did not reach
-the child or the fourth translation request, including after resume. A
-control with an independently applicable rule already in memory carried
-the same point to those consumers. Preserve parent-relative evidence
-according to its comparison basis. Before applying it to a destination,
-revalidate its authority or carry the specific question that needs review
-against the original brief.
-[Project comparison and child handoff](../uroboros/harness/module_project.py) · [Learning projection](../uroboros/harness/project_design_learning.py) · [Fixture](../tests/test_project_learning_feedback.py)
+**Receiver repair.** A request using an authored, checked witness follows
+the obligations through its intermediate roles and carries the definitions
+and domains that govern them. It checks the projected basis against the
+seated predictions and retains parallel clauses that can supply a binding.
+Withdrawing the last such clause reopens the prediction while a separately
+checked public history can still support repair.
+[Receiver semantic rendering](../uroboros/harness/receiver_semantic.py)
 
-**A project exclusion can outlive its deciding premise.** In a scripted
-variation of the [source supersession fixture](../tests/test_module_project.py),
-the original parent required `len(text) + 2` and rejected `design_01`,
-which used `len(text) + 1`. Original-source review later retired premise
-`r1` and authorized `len(text) + 1` in `design_02`. Rechecking the
-older design's observed `measure('') == 1` yielded `entailed` under the
-new parent. The `design_03` comparison nevertheless kept `design_01`
-excluded as `project:design_contradicts_parent`. Resume repeated that
-exclusion. The [alternative collector](../uroboros/harness/module_project.py)
-scopes exclusions learned about other designs to their parent authority.
-It also carries a direct contradiction by its historical code without
-re-evaluating its authority. On premise retirement, revalidate eligibility
-under the new parent. A compatible finding removes this exclusion ground.
-Selection still requires its own checks.
+For ordinary and authored receiver histories, a reached comparison needs a
+comparable value or an exact mismatch in outer kind or outcome channel. A
+same-kind codec failure leaves value comparison unavailable. The family
+excludes a rival only when the observation refutes every outcome it predicts
+at that call. A historical record with only a nominal type name leaves the
+value unavailable.
+[Observer](../uroboros/harness/interface_observer.py) · [Receiver comparison](../uroboros/harness/receiver_public_trial.py) · [Progress projection](../uroboros/harness/receiver_progress.py)
 
-These diagnostic outcomes bound claims about the current system. A correct
-transition on one route earns its own standing. The build specification above
-applies across routes.
+**Module premises.** Every confirmed ground that refutes a reached outcome
+can constrain the next repair. When confirmed premises close all authorized
+outcomes at a bound call and rule them all out, the line sends
+`intent:spec_conflict` to the contract author. The joint proof handles
+supported scalar definitions, literal guards, comparisons and closed outcome
+enumerations. Unknown result types and still-authorized exceptions can leave
+joint consistency open while permitting pointwise refutations. An untyped
+numeric equality pin needs a fresh typed observation before it can support a
+negative result test. A source exclusion restored from an older receipt
+requires fresh execution and agreement on every stored observation and
+deciding ground. The current check can supply additional type and ground
+information without rewriting the archive.
+[Premise adjudication](../uroboros/harness/premises.py) · [Joint conflict proof](../uroboros/harness/premise_conflict.py)
+
+**Project acceptance.** Project comparisons use admitted inputs under
+declared dependencies. An applicable exclusion changes eligibility. A
+candidate restored to the eligible family still needs the independent
+assembly, integration and applicable public checks. A persistent instrument
+fault or unfinished authority remains a named residual. The prose project
+route supports a bounded command and its declared callable owners. The
+receiver routes likewise operate at the supported public histories and relations.
+
+These laws apply across the build. The checked examples establish the
+specified decisions on their recorded finite bases. Coverage of more public
+protocols, dependency shapes and independently graded problem families is a
+separate empirical question. [Build history and evidence](BUILD_HISTORY.md#evidence-index) · [Reach goals](ARCHITECTURE.md#reach-goals)
 
 ### Interfaces and ownership
 

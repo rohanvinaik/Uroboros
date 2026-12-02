@@ -51,7 +51,7 @@ Composition carries the derivation, including the bindings and equalities
 that let the result follow. Independent support remains in force after one
 support is withdrawn. Learning uses newly checked transitions, and transfer
 requires destination revalidation. Check the projection against the actual
-successor request. [Build specification and open gaps](THEORY_OF_THE_CASE_INTENT_AND_COMMUNICATION.md#evidence-propagation-across-the-build)
+successor request. [Build specification](THEORY_OF_THE_CASE_INTENT_AND_COMMUNICATION.md#evidence-propagation-across-the-build)
 
 ## SICP and the language of intent
 
@@ -976,12 +976,27 @@ accepts the same authored frame as `--semantic-contract FILE`. Each path binds t
 against the confirmed declaration. Existing authoring transforms retain their own input and
 authority.
 
-An executable public probe yields a supported exact expected return, derived before grading.
-The module binds the probe to its declared callable, materializes it as an ordinary derived
-check beside the original obligations, and passes through `line` and admission. The project
-runs its public probe on the actual assembled module via the established sandboxed public
-observer. Keep scoped refusals for unsupported calls and open intent. Both paths preserve
-the selected probe, input and expected outcome and the exact basis used to derive them.
+An applicable executable public probe contributes its finite typed set of allowed
+returns. The target judgment uses its own evaluation. Rival agreement, an
+infeasible rival, or an incomplete rival leaves that check in force. A malformed
+individual descriptor, unsupported binding, same-call conflict, or unknown
+or infeasible target leaves independent applicable checks in force. A malformed
+contract or duplicate probe identity prevents seating the catalog as a whole.
+Python binding validates the
+descriptor against the confirmed declaration. A role named for an argument must
+agree with that argument. Other sourced bindings are authored context for the
+bound call. Conjoin their allowed sets on the same call, retaining the supporting
+probes. An empty intersection reports a conflict with its supports.
+
+The module sends checks and their supporting probes through the ordinary derived
+intent tests in `line`. When an authored point remains unresolved, the contract
+snapshot retains the attachment basis and findings in `public_authority_pending`.
+The line can record checks on that snapshot. Standalone admission, taste and
+placement also recognize the unresolved authority in a copied round.
+The project observes the actual assembled module in the
+public sandbox. An invalid argument descriptor is unsupported. A `TypeError`
+raised by a callable after a valid binding is a measured outcome. Both paths
+preserve the executable probe, allowed values, bindings and deciding basis.
 Retain or reobserve all original required behavior. The project checkpoints record the exact
 authored frame and checked probe results. On restore rebuild and revalidate the receipts
 under their original authority without inference. A changed frame or unavailable or altered
@@ -1014,6 +1029,16 @@ open prediction or a shared result leaves the affected question open. The observ
 source can behave outside the entire known family. A single survivor describes the
 remaining modeled explanation under the measured basis. It does not prove that the
 implementation has that design.
+
+The receiver observer can return an exact outer kind when the return value
+cannot be encoded. That evidence can refute an expected exception or an
+incompatible return kind on the reached call. Ordinary and authored plans
+exclude an enrolled alternative only when the observation refutes every
+outcome it predicts for the checked call. The return supplies no comparable
+value, and alternatives that allow the same outer kind remain open. The
+writer receives the excluded alternatives and the exact-kind evidence that
+supports each exclusion. A historical record containing only the nominal
+type name leaves the value comparison unavailable.
 
 An SSL epoch retains both what was observed directly and the consequences that
 follow from it. Excluding an alternative discharges its part of the remaining
@@ -1053,6 +1078,14 @@ representation. For example, a return may require an outstanding loan at the cal
 boundary. A known loan and an unregistered key can both be absent from the current
 listing. The contract separates them through prior state and the subsequent effects
 of a return. Each public observation establishes only its declared projection.
+
+The construction request carries obligations that constrain the witnessed
+output through intermediate roles, along with the definitions, sorts and
+domains needed to read them. Each projection uses the witness's exact bindings
+and checks that finite membership agrees with the seated target or changed
+alternative. Parallel supports remain present when either can ground the
+conclusion. Withdrawing the final support reopens the prediction while
+preserving any separately checked history obligation.
 
 Keep the planner's basis, the selected experiment and its observation, the updated
 alternatives and the actual successor action in successive records. An engine that

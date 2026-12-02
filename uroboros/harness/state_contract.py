@@ -100,6 +100,39 @@ def outcome_channel(step):
     return "projected" if "projection" in step else "return"
 
 
+def unencoded_return(row):
+    """Recognize a returned object whose value was unavailable, including old receipts."""
+    observed = row.get("observed")
+    return (type(observed) is dict and set(observed) == {"unsupported_type"}
+            and type(observed["unsupported_type"]) is str)
+
+
+RETURN_KINDS = ("NoneType", "bool", "int", "float", "str", "list", "dict", "other")
+
+
+def return_kind_refutes(kind, expected):
+    """Check whether an exact return kind excludes a complete expected outcome."""
+    if type(kind) is not str or kind not in RETURN_KINDS or not isinstance(expected, dict):
+        return False
+    return set(expected) == {"raises"} or (
+        set(expected) == {"return"} and kind != type(expected["return"]).__name__
+    )
+
+
+def return_kind_mismatch(row, expected):
+    """Prove a mismatch independently of value encoding and nominal class spelling."""
+    return unencoded_return(row) and return_kind_refutes(row.get("return_kind"), expected)
+
+
+def observed_verdict(row):
+    """Normalize old codec failures without changing their stored wire."""
+    status = row["status"]
+    if unencoded_return(row) and status != "unjudged":
+        expected = row.get("step", {}).get("expect")
+        return "contradicted" if status == "contradicted" and return_kind_mismatch(row, expected) else "unavailable"
+    return status
+
+
 def capture_attested(row, step):
     """A held result can be available when its value cannot be serialized."""
     return "capture" in step and row.get("capture_event") == {

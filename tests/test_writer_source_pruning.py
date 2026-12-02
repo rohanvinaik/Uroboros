@@ -132,9 +132,25 @@ def test_forged_stale_or_oversized_history_leaves_the_exact_control(archived):
     forged = deepcopy(history[1])
     forged["witnesses"][0]["expected"] = "[0]"
     candidates.append(forged)
+    mismatched_type = deepcopy(history[1])
+    mismatched_type["witnesses"][0]["result_type"] = "tuple"
+    candidates.append(mismatched_type)
     for row in candidates:
         form, accepted = writer_source._pruned_form(frozen["unit"], name, base, [row])
         assert form == base["form"] and accepted == []
+
+
+def test_source_witness_recheck_preserves_observed_literal_type_and_recorded_grounds():
+    stored = {"call": "f(4)", "observed": {"returns": "0"}, "verdict": "contradicts:relation:positive",
+              "expected": "!=0", "clause": "The output exceeds zero.", "by": ["positive"]}
+    fresh = {**stored, "result_type": "int",
+             "grounds": [{"by": ["positive"], "clause": stored["clause"], "expected": "!=0"}]}
+    assert writer_source._same_witnesses([stored], [fresh])
+    assert writer_source._same_witnesses([fresh], [fresh])
+    boolean = {**fresh, "result_type": "bool", "observed": {"returns": "False"}}
+    assert not writer_source._same_witnesses([stored], [boolean])
+    assert not writer_source._same_witnesses([fresh], [{**fresh, "result_type": "bool"}])
+    assert not writer_source._same_witnesses([fresh], [{**fresh, "grounds": []}])
 
 
 def test_legacy_handoff_requires_complete_body_hash_and_call_record(archived):

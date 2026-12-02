@@ -1,7 +1,9 @@
 """One fixed-definition source attempt for an eligible witnessed writer repair.
 
 plan returns an Ollama request or a named unavailability. It can revalidate
-exact same-contract source history for bounded exclusions. attempt validates
+exact same-contract source history for bounded exclusions by reproducing every
+stored witness field. A fresh check may add its measured type or independent
+grounds to a legacy receipt. attempt validates
 its native envelope, bridges the sole definition body into the ordinary typed
 reply, excludes typed repeats and freshly checks the selected witnesses. A
 refusal leaves the caller's ordinary AST writer request available. Nothing here
@@ -307,6 +309,22 @@ def merge_history(prior, fresh, basis, qualname):
     return list(reversed(rows))
 
 
+def _same_witnesses(stored, fresh):
+    """Compare all recorded evidence without imposing new fields on an earlier receipt."""
+    if len(stored) != len(fresh):
+        return False
+    try:
+        return all(
+            repair.candidate_key(old) == repair.candidate_key({
+                key: value for key, value in current.items()
+                if key in old or key not in {"result_type", "grounds"}
+            })
+            for old, current in zip(stored, fresh, strict=True)
+        )
+    except ValueError:
+        return False
+
+
 def _recheck(unit, qualname, base, row):
     code = row.get("code")
     kind = _exclusion_kind(code)
@@ -328,7 +346,7 @@ def _recheck(unit, qualname, base, row):
     if converted["code"] != _CODE + "typed" or not _known_checks(checks):
         return False
     fresh_code, fresh = _check(unit, qualname, converted["typed_reply"], [item["call"] for item in checks])
-    return fresh_code == code and fresh == checks
+    return fresh_code == code and _same_witnesses(checks, fresh)
 
 
 def _terminal_stem(source):

@@ -606,9 +606,14 @@ def test_a_refutation_is_cited_by_the_first_that_names_the_value_or_else_by_the_
     names it (rules before relations), its expected that value; when none names one, the first is cited and expected
     is ``!=<observed>``. A refutation outranks a premise that cannot be evaluated."""
     same = [said("refute", "plain"), said("refute", "low", "1", kind="rule"), said("refute", "also", "1"), said("cannot", "lost", why="relations_failed:NameError")]
-    assert premises._verdict(same, "returns:3") == {"verdict": "contradicts:rule:low", "expected": "1", "clause": "low's clause", "by": ["low"]}
+    assert verdict(premises._verdict(same, "returns:3")) == ("contradicts:rule:low", "1", ["low"])
+    assert premises._verdict(same, "returns:3")["grounds"] == [
+        {"by": ["plain"], "expected": "!=3", "clause": "plain's clause"},
+        {"by": ["low"], "expected": "1", "clause": "low's clause"},
+        {"by": ["also"], "expected": "1", "clause": "also's clause"},
+    ]
     unnamed = [said("refute", "first"), said("refute", "second")]
-    assert premises._verdict(unnamed, "returns:'x'") == {"verdict": "contradicts:relation:first", "expected": "!='x'", "clause": "first's clause", "by": ["first"]}
+    assert verdict(premises._verdict(unnamed, "returns:'x'")) == ("contradicts:relation:first", "!='x'", ["first"])
     assert verdict(premises._verdict(unnamed, "raises:ValueError")) == ("contradicts:relation:first", "!=raises:ValueError", ["first"])
 
 

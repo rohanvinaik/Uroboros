@@ -141,8 +141,9 @@ behavior can still go back to its owner. [Independent confirmation](docs/CONFIRM
 The system has to carry every fact that can change the next decision and
 respect what each fact actually establishes. A missed check can hide a wrong
 answer. A check of one input can settle that input while leaving its cause or
-a different call open. The build specification records open gaps in today's project and class
-routes. [Evidence propagation in the build](docs/THEORY_OF_THE_CASE_INTENT_AND_COMMUNICATION.md#evidence-propagation-across-the-build)
+a different call open. The module and receiver builds carry independent
+grounds into repair. The assembled project checks applicable finite public
+obligations even when all represented designs agree. [Evidence propagation in the build](docs/THEORY_OF_THE_CASE_INTENT_AND_COMMUNICATION.md#evidence-propagation-across-the-build) · [Checked scope](docs/THEORY_OF_THE_CASE_INTENT_AND_COMMUNICATION.md#current-scope-of-evidence-propagation)
 
 ## What mutation tests add
 

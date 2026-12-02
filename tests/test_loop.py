@@ -425,7 +425,10 @@ def test_a_reissue_merges_each_derived_test_once_and_shows_the_witness():
     merged = line.with_derived(unit, "clamp", [DERIVED, DERIVED, None])
     assert merged["body"][0]["intent_test"]["derived"] == [DERIVED] and "derived" not in unit["body"][0]["intent_test"]
     assert contract.contract_verdict(merged) == "ok"
-    assert line.witness(contradiction()) == {"call": RECORD["call"], "observed": {"returns": "0"}, "expected": "!=0", "clause": JUDGED["clause"]}
+    assert line.witness(contradiction()) == {
+        "call": RECORD["call"], "observed": {"returns": "0"}, "expected": "!=0",
+        "clause": JUDGED["clause"], "by": ["clamped"],
+    }
 
 
 # ── The completeness map ──────────────────────────────────────────────────────────────────────────────────────────
