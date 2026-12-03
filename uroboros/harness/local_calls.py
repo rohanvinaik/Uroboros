@@ -22,7 +22,7 @@ import json
 import re
 import uuid
 
-from . import contract, daemon, decisions
+from . import contract, daemon, decisions, model, schema
 from .cassette import Slot, find_cassette
 from .run import Outcome, invoke, plan
 
@@ -87,6 +87,24 @@ def matches(value: object, form: object) -> bool:
     if kind == "null":
         return value is None
     return kind is None and "enum" in form
+
+
+def matches_request(call, prompt, form):
+    """Check every message and the enclosing schema of the local answer seat."""
+    try:
+        request = call["request"]
+        payload = request["payload"]
+        seat = find_cassette("receiver")
+        messages = ([{"role": "system", "content": seat.system}] if seat.system else []) + [
+            {"role": "user", "content": seat.template.format(record=prompt).rstrip()},
+        ]
+        answer = schema.cassette_schema([{"name": "answer", "kind": "form", "form": form}])
+        expected, _ = model.request_payload(request["api"], payload["model"], messages, answer, {}, None, "")
+        return all(json.dumps(payload.get(key), sort_keys=True, allow_nan=False)
+                   == json.dumps(expected.get(key), sort_keys=True, allow_nan=False)
+                   for key in ("messages", "format", "response_format"))
+    except (IndexError, KeyError, TypeError, ValueError):
+        return False
 
 
 def ask(model_key: str, prompt: str, form: dict, operation: str, *, chat=None) -> dict:

@@ -79,13 +79,20 @@ def _quoted_literals(rows, method):
     return list(dict.fromkeys(literals))
 
 
-def form(catalog, signatures, intake=None, *, sourced_guards=False, typed_references=False):
+def form(catalog, signatures, intake=None, *, sourced_guards=False, typed_references=False, scoped_citations=False):
     lines = {"type": "integer", "enum": [row["line"] for row in catalog["clauses"]]}
     citations = {"type": "array", "minItems": 1, "maxItems": 8, "items": lines}
     methods = [method for method in signatures if not method.startswith("_")]
     sorts = {"enum": list(_TYPES)}
 
     distinct = {row["method"] for row in (intake or {}).get("different_arguments", ())}
+
+    def citations_for(method):
+        if not scoped_citations:
+            return citations
+        return {**citations, "items": {
+            **lines, "enum": [row["line"] for row in catalog["clauses"] if _citation_applies(row, method)],
+        }}
 
     def branch_form(method, kind, state):
         parameters, returned = receiver_keyed._signature(signatures, method)
@@ -138,7 +145,7 @@ def form(catalog, signatures, intake=None, *, sourced_guards=False, typed_refere
                     "value": output_terms, "exception": {"type": "string", "maxLength": 80},
                 })
             return {"type": "array", "minItems": low, "maxItems": high, "items": _object({
-                "when": when, "effect": effects, "outcome": outcome, "lines": citations,
+                "when": when, "effect": effects, "outcome": outcome, "lines": citations_for(method),
             })}
 
         if method in distinct:
@@ -163,7 +170,7 @@ def form(catalog, signatures, intake=None, *, sourced_guards=False, typed_refere
                       else {"key_sort": {"enum": [state["key_sort"]]}})
         shapes.append(_object({
             "decision": {"enum": ["program"]},
-            "state": _object({"kind": {"enum": [kind]}, "sort": state_sort, "lines": citations, **fields}),
+            "state": _object({"kind": {"enum": [kind]}, "sort": state_sort, "lines": citations_for("__init__"), **fields}),
             "operations": _object({method: branch_form(method, kind, state) for method in methods}),
             "non_normative": {"type": "array", "items": lines, "maxItems": 400},
             "open": {"type": "array", "maxItems": 400, "items": _object({"line": lines, "reason": {"type": "string"}})},
@@ -258,10 +265,14 @@ def _typed_controls(state, parameters, clauses, method, sourced_guards):
     return {"anyOf": guards}, {"anyOf": effects}
 
 
+def _citation_applies(row, method):
+    return row["method"] in (None, method) or method in row.get("references", {})
+
+
 def _citations(lines, rows, method):
     cited = [rows[line] for line in lines]
     _require(len(set(lines)) == len(lines) and all(
-        row["method"] in (None, method) or method in row.get("references", {}) for row in cited
+        _citation_applies(row, method) for row in cited
     ),
              "A branch crossed the declared method scope or repeated a citation.")
     return {"scope": method, "clauses": cited}
@@ -475,11 +486,11 @@ def _variants(program):
     return out
 
 
-def _history(program, initial, calls, variant=None):
+def _history(program, initial, calls, variant=None, *, prior_operations=None):
     state = initial
     steps, obligations = [], []
     for method, arguments, outside in calls:
-        operation = program["methods"][method]
+        operation = (prior_operations or {}).get(len(steps), program["methods"][method])
         before = state
         label, state, verdict = _step(operation, arguments, state, variant)
         branch = next(item for item in operation["branches"] if item["id"] == label)
@@ -490,7 +501,9 @@ def _history(program, initial, calls, variant=None):
         if storage["kind"] == "scalar":
             _require(_sort(state) == storage["sort"], "An executed effect crosses the scalar state sort.")
         else:
-            _require(all(_sort(key) == storage["key_sort"] and _sort(value) == storage["sort"] for key, value in state.items()),
+            _require(isinstance(state, dict) and all(
+                _sort(key) == storage["key_sort"] and _sort(value) == storage["sort"] for key, value in state.items()
+            ),
                      "An executed effect crosses a keyed state sort.")
         if verdict is not None and "return" in verdict:
             _require(type(verdict["return"]) in _return_types(operation["return_sort"]),

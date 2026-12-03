@@ -442,6 +442,8 @@ class _Index:
                 grounding.append(_ref(path))
         questions = self.receiver_questions(scope)
         runtimes = self.receiver_runtimes[scope]
+        build = self.object(scope / "build.json") or {}
+        self.receiver_source_revision(scope, build)
         if not (questions or grounding or runtimes or any(
             scope / leaf in self.files
             for leaf in ("semantic_baseline.json", "semantic_coverage.json", "receiver_coverage.json",
@@ -454,7 +456,6 @@ class _Index:
             metadata["contract"] = [_ref(contract)]
         self.episode("receiver", scope, metadata)
 
-        build = self.object(scope / "build.json") or {}
         artifacts = build.get("artifacts")
         build_path = (
             _native_path(artifacts.get("build")) if isinstance(artifacts, dict) else None
@@ -2616,6 +2617,59 @@ class _Index:
                 literal["code"] == "state_contract:no_evidence"
             ) else literal
         return semantics, norms
+
+    def receiver_source_revision(self, scope, build):
+        from uroboros.harness import interface_shape, receiver_roles, state_proposal
+
+        roles = self.object(scope / "receiver_roles.json")
+        contract = self.object(scope / "receiver_contract.json") or {}
+        fallback_semantics = contract.get("semantics", {})
+        fallback = next(iter(fallback_semantics.get("calls", ())), None)
+        if roles is None:
+            if (build.get("artifacts", {}).get("receiver_roles")
+                    or fallback and "revision_comparison" in self.receiver_call_message(fallback)):
+                raise ValueError(f"receiver source revision lacks its registered role receipt: {scope}")
+            return
+        revision = roles.get("source_revision")
+        # Older requests can have a source revision without a paired wire.
+        paired = any(call["operation"] == "receiver_roles_revise_source"
+                     and '"revision_protocol":' in self.receiver_call_message(call)
+                     for call in roles.get("calls", ()))
+        if revision is None or "protocol" not in revision:
+            if paired or fallback and "revision_comparison" in self.receiver_call_message(fallback):
+                raise ValueError(f"receiver source revision lost its paired decision: {scope}")
+            return
+        spec = build["original"]
+        frame = spec["interface"]
+        shape = interface_shape.inspect_interface(frame["source"], frame["starter"], frame["module"],
+                                                 active=frame.get("methods"))
+        semantics, norms = self.supplied_receiver_histories(scope, build, shape)
+        inputs = spec["prose"], shape["signatures"], norms, semantics, roles
+        if roles["code"] == "receiver_roles:ready":
+            plan = receiver_roles.reconstruct(*inputs)
+            if plan is None or not _same(plan, roles.get("plan")):
+                raise ValueError(f"receiver source revision differs from its scoped review: {scope}")
+        else:
+            prior_source = receiver_roles.reconstruct_outstanding_finding(*inputs)
+            if prior_source is None:
+                raise ValueError(f"receiver source revision differs from its open disposition: {scope}")
+            needs_author = fallback_semantics.get("code") in {
+                "state_proposal:author_abstained", "state_proposal:review_abstain", "state_proposal:review_dissent",
+                "state_proposal:independence",
+            }
+            if (needs_author and fallback is None) or (fallback is not None and not (
+                state_proposal.matches_early_history_return(fallback_semantics) and (
+                fallback.get("outcome") == "error" and "request" not in fallback
+                or state_proposal.matches_history_author_request(
+                    fallback, spec["prose"], shape["signatures"], prior_source,
+                )
+                )
+            )):
+                raise ValueError(f"receiver fallback request differs from the open source question: {scope}")
+
+    def receiver_call_message(self, call):
+        payload = call.get("request", {}).get("payload", {})
+        return (payload.get("messages") or [{}])[-1].get("content", "")
 
     def relation_opening(self, scope, build, shape):
         from uroboros.harness import (

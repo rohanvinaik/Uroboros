@@ -210,18 +210,7 @@ def reconstruct(prose, signatures, recorded, *, norm_lines=(), prior_source=None
         return None
 
 
-def derive_from_prose(prose: str, signatures: dict[str, str], model_key: str, chat=None, *, norm_lines=(),
-                      prior_source=None) -> dict:
-    """Return a compiled, independently reviewed finite contract or the exact refusal standing."""
-    baseline = state_contract.derive(prose, signatures, norm_lines=norm_lines)
-    calls = []
-    if baseline["code"] != "state_contract:no_evidence":
-        return {**baseline, "calls": calls}
-    if model_key not in contract.MODELS:
-        return _refused("unknown_model", model_key, calls)
-    if not prose.strip():
-        return _refused("no_source", "No supplied requirements", calls)
-    lines = prose.splitlines()
+def _history_question(lines, signatures, prior_source):
     proposal = {
         "instructions": (
             "Translate the supplied requirements into finite call histories for a fresh instance per history. "
@@ -242,6 +231,51 @@ def derive_from_prose(prose: str, signatures: dict[str, str], model_key: str, ch
             " Use the earlier rejected source reading to locate the open issue. Any proposed trial "
             "needs its own original source authority before it can supply an expectation."
         )
+    return proposal
+
+
+def matches_history_author_request(call, prose, signatures, prior_source):
+    """Rebuild the finite-history request even when its author declined."""
+    lines = prose.splitlines()
+    return (call.get("operation") == "state_history_propose" and local_calls.matches_request(
+        call, json.dumps(_history_question(lines, signatures, prior_source), ensure_ascii=False), _form(signatures, lines),
+    ))
+
+
+def matches_early_history_return(recorded):
+    """Distinguish an authored abstention from a call that never reached transport."""
+    calls = recorded.get("calls", ())
+    if not calls:
+        return recorded["code"] != "state_proposal:author_abstained"
+    author = calls[0]
+    if author.get("outcome") == "error" and "request" not in author:
+        return (author.get("operation") == "state_history_propose"
+                and recorded == _refused("call:error", author.get("reason"), calls) and len(calls) == 1)
+    if recorded["code"] != "state_proposal:author_abstained":
+        return True
+    try:
+        reply = _literal(author["records"]["records"][-1]["content"])
+        abstain = _object({"decision": {"enum": ["abstain"]}, "reason": _TEXT})
+        return (len(calls) == 1 and author["outcome"] == "admitted" and local_calls.matches(author["value"], abstain)
+                and reply == {"answer": author["value"]}
+                and recorded == _refused("author_abstained", author["value"]["reason"], calls))
+    except (IndexError, KeyError, TypeError, ValueError):
+        return False
+
+
+def derive_from_prose(prose: str, signatures: dict[str, str], model_key: str, chat=None, *, norm_lines=(),
+                      prior_source=None) -> dict:
+    """Return a compiled, independently reviewed finite contract or the exact refusal standing."""
+    baseline = state_contract.derive(prose, signatures, norm_lines=norm_lines)
+    calls = []
+    if baseline["code"] != "state_contract:no_evidence":
+        return {**baseline, "calls": calls}
+    if model_key not in contract.MODELS:
+        return _refused("unknown_model", model_key, calls)
+    if not prose.strip():
+        return _refused("no_source", "No supplied requirements", calls)
+    lines = prose.splitlines()
+    proposal = _history_question(lines, signatures, prior_source)
     try:
         author = _call(calls, model_key, "state_history_propose", proposal, _form(signatures, lines), chat)
         if author["value"]["decision"] != "propose":

@@ -3,8 +3,9 @@
 The proposing seat names only declared methods, argument roles and original
 source lines. A fresh review confirms the exact role sheet. Python candidates
 never enter this authority boundary. A dissenting reviewer can propose a
-trace against the rejected program. This trace remains hypothetical until a
-source-authorized program is independently confirmed.
+trace against the rejected program. A source revision compares both readings
+on that trace and independently reviews the exact argued distinction.
+Predictions retain hypothetical standing even when the reading is confirmed.
 """
 
 from __future__ import annotations
@@ -23,6 +24,7 @@ from . import (
     receiver_keyed,
     receiver_program,
     receiver_semantic_authoring,
+    receiver_source_revision,
     semantic_contract,
     state_binding_authoring,
     state_contract,
@@ -30,6 +32,9 @@ from . import (
 )
 
 SOURCE_TRIAL_PROTOCOL = "receiver_source_trial/2"
+_LEGACY_SOURCE_REVISION_PROTOCOL = "receiver_source_revision/1"
+_SCOPED_SOURCE_REVISION_PROTOCOL = "receiver_source_revision/2"
+SOURCE_REVISION_PROTOCOL: str | None = _SCOPED_SOURCE_REVISION_PROTOCOL
 
 _NS = "receiver_roles:"
 _EFFECT_FIELDS = {
@@ -677,14 +682,12 @@ def _source_review_sheet(sheet, typed, *, protocol=None, signatures=None):
     return reviewed
 
 
-def _native_trial_histories(trace, lines):
-    if set(trace) != {"steps"}:
-        raise ValueError("Expected only steps on the verified nullary constructor")
-    steps = []
-    for raw in trace["steps"]:
-        receiver_coverage_recipe._refs(raw["source_lines"], lines)
-        steps.append({key: value for key, value in raw.items() if key != "source_lines"})
-    return [{"steps": steps}]
+def _trial_history(prose, signatures, trace, protocol):
+    if protocol:
+        histories = receiver_source_revision.native_trial_histories(trace, prose.splitlines())
+    else:
+        histories, _ = state_proposal._translate([trace], prose.splitlines())
+    return state_contract.derive("", signatures, histories, allow_single=True)
 
 
 def _source_review_finding(prose, signatures, catalog, proposal, authority, *, protocol=None):
@@ -695,7 +698,7 @@ def _source_review_finding(prose, signatures, catalog, proposal, authority, *, p
     reading = authority.get("finding", {})
     numbers = reading.get("lines")
     if numbers is None:
-        cited = set(int(number) for number in re.findall(r"\bR([0-9]+)\b", authority["reason"]))
+        cited = {int(number) for number in re.findall(r"\bR([0-9]+)\b", authority["reason"])}
         numbers = [number for number, row in rows.items() if number in cited
                    or row["text"].strip() and row["text"].strip() in authority["reason"]]
     if not numbers or len(set(numbers)) != len(numbers) or not set(numbers) <= rows.keys():
@@ -709,11 +712,7 @@ def _source_review_finding(prose, signatures, catalog, proposal, authority, *, p
     if protocol:
         trial["protocol"] = protocol
     try:
-        if protocol is not None and protocol == SOURCE_TRIAL_PROTOCOL:
-            histories = _native_trial_histories(trial["proposal"], prose.splitlines())
-        else:
-            histories, _ = state_proposal._translate([trial["proposal"]], prose.splitlines())
-        seated = state_contract.derive("", signatures, histories, allow_single=True)
+        seated = _trial_history(prose, signatures, trial["proposal"], protocol)
         if seated["outcome"] == "ready":
             program, _ = receiver_program._normalize(proposal, catalog, signatures)
             trial["comparison"] = receiver_intake.replay(
@@ -726,14 +725,89 @@ def _source_review_finding(prose, signatures, catalog, proposal, authority, *, p
     return {**finding, "trial": trial}
 
 
-def _source_revision_sheet(prose, signatures, catalog, semantics, proposal, finding):
-    return {"instructions": (
+def _source_revision_review(sheet, form, finding, comparison, protocol):
+    """Bind a fresh confirmation to the disputed point and its cited original clauses."""
+    scope = None
+    if comparison["standing"] == "distinguishes":
+        scope = {"row": comparison["row"], "source_lines": [clause["line"] for clause in comparison["source"]],
+                 "outcome": comparison["revised_outcome"]}
+    elif comparison["direct_source"]:
+        scope = {"basis": "direct_source", "source_lines": [
+            change["clause"]["line"] for change in comparison["direct_source"]
+        ]}
+    negative_review = state_proposal._object({"decision": {"enum": ["dissent", "abstain"]},
+                                             "reason": state_proposal._TEXT})
+    branches = [negative_review, *form["anyOf"][1:]]
+    if scope is not None:
+        branches.append(state_proposal._object({
+            "decision": {"enum": ["confirm"]}, "reason": state_proposal._TEXT,
+            "source_resolution": state_proposal._object({key: {"enum": [value]} for key, value in scope.items()}),
+        }))
+    return {**sheet, "source_revision": {"protocol": protocol, "finding": finding,
+                                         "comparison": comparison, "review_scope": scope},
+            "instructions": sheet["instructions"] + (
+                " Review the original cited clauses and the precise point of dissent. Predictions and any proposed "
+                "expected result are hypothetical. When review_scope names a row, check that the cited original "
+                "text warrants the revised outcome on that prefix. When its basis is direct_source, the comparison "
+                "did not supply a scoped separator. Confirm only if the cited wording itself warrants the changed "
+                "reading. Explain how the original wording resolves the cited dissent and copy review_scope "
+                "into source_resolution for confirmation. "
+                "Dissent or abstain if the clause does not warrant the proposed resolution."
+            )}, {"anyOf": branches}
+
+
+def _source_revision_sheet(prose, signatures, catalog, semantics, proposal, finding, *, protocol=None):
+    sheet = {"instructions": (
         "Revise this reviewed source hypothesis against the original requirements. Preserve the given public outcomes. "
         "Use the compiler-checked operand form. The cited dissent is a source question. Any proposed trace and its "
         "comparison describe the rejected hypothesis and confer no intended outcome by themselves. "
         "Abstain if the cited distinction cannot be represented."
     ), "supplied_intent": prose, "declarations": signatures, "catalog": catalog,
         "literal_histories": semantics["histories"], "rejected_hypothesis": proposal, "source_finding": finding}
+    if protocol:
+        sheet["revision_protocol"] = protocol
+        sheet["instructions"] += (
+            " The compiler will compare the two readings on the same legal prefix before the fresh review. "
+            "Correct the source relation that caused the discrepancy and keep the other supported clauses."
+        )
+    if protocol == _SCOPED_SOURCE_REVISION_PROTOCOL:
+        sheet["instructions"] += (
+            " Cite source lines only within each constructor or method's allowed scope. "
+            "List each applicable citation once."
+        )
+    return sheet
+
+
+def _source_revision_form(catalog, signatures, semantics, protocol):
+    evidence = receiver_intake.evidence(signatures, semantics["histories"])
+    if protocol != _SCOPED_SOURCE_REVISION_PROTOCOL:
+        return _schema(catalog, signatures, evidence, sourced_guards=True, typed_references=True)
+    binding = receiver_program.form(catalog, signatures, evidence, sourced_guards=True, typed_references=True,
+                                    scoped_citations=True)
+    abstain = state_proposal._object({"decision": {"enum": ["abstain"]}, "reason": state_proposal._TEXT})
+    return {"anyOf": [binding, abstain]}
+
+
+def _revision_author_matches(author, sheet, form, proposal):
+    if not (_record_attests(author, "receiver_roles_revise_source", author["identity"], proposal)
+            and local_calls.matches(proposal, form)):
+        return False
+    if sheet.get("revision_protocol") == _SCOPED_SOURCE_REVISION_PROTOCOL:
+        return local_calls.matches_request(author, json.dumps(sheet, ensure_ascii=False), form)
+    return (semantic_contract._wire(author["request"]["payload"]["format"]["properties"]["answer"])
+            == semantic_contract._wire(form) and _request_contains(author, sheet))
+
+
+def _revision_reading(reply, protocol):
+    if protocol != _SCOPED_SOURCE_REVISION_PROTOCOL or reply["decision"] != "program":
+        return reply
+
+    def cited(row):
+        return {**row, "lines": list(dict.fromkeys(row["lines"]))}
+
+    return {**reply, "state": cited(reply["state"]), "operations": {
+        method: [cited(row) for row in branches] for method, branches in reply["operations"].items()
+    }}
 
 
 def outstanding_source_finding(receipt):
@@ -741,8 +815,11 @@ def outstanding_source_finding(receipt):
     revision = receipt.get("source_revision")
     if revision is None or receipt["code"] == _NS + "ready":
         return None
-    return {"rejected_hypothesis": revision["prior"]["proposal"], "source_finding": revision["finding"],
-            "revision_standing": receipt["code"], "remaining": receipt.get("remaining_source_finding")}
+    result = {"rejected_hypothesis": revision["prior"]["proposal"], "source_finding": revision["finding"],
+              "revision_standing": receipt["code"], "remaining": receipt.get("remaining_source_finding")}
+    if revision.get("protocol"):
+        result["revision_comparison"] = revision.get("comparison")
+    return result
 
 
 def reconstruct_outstanding_finding(prose, signatures, catalog, semantics, receipt):
@@ -752,11 +829,83 @@ def reconstruct_outstanding_finding(prose, signatures, catalog, semantics, recei
             return None
         prior = {**revision["prior"], "calls": receipt["calls"][:revision["before_calls"]]}
         finding = reconstruct(prose, signatures, catalog, semantics, prior, _dissent=True)
-        if finding is not None and semantic_contract._wire(finding) == semantic_contract._wire(revision["finding"]):
-            return outstanding_source_finding(receipt)
+        if finding is None or semantic_contract._wire(finding) != semantic_contract._wire(revision["finding"]):
+            return None
+        if "protocol" in revision:
+            if revision["protocol"] not in (_SCOPED_SOURCE_REVISION_PROTOCOL, _LEGACY_SOURCE_REVISION_PROTOCOL):
+                return None
+            if not _reconstruct_open_revision(prose, signatures, catalog, semantics, receipt, finding):
+                return None
+        return outstanding_source_finding(receipt)
     except (KeyError, TypeError, ValueError):
         return None
     return None
+
+
+def _reconstruct_open_revision(prose, signatures, catalog, semantics, receipt, finding):
+    revision = receipt["source_revision"]
+    calls = receipt["calls"][revision["before_calls"]:]
+    author, *reviews = calls
+    protocol = revision["protocol"]
+    form = _source_revision_form(catalog, signatures, semantics, protocol)
+    original = revision["prior"]["proposal"]
+    request = _source_revision_sheet(prose, signatures, catalog, semantics, original, finding, protocol=protocol)
+    if author["outcome"] != "admitted":
+        # The transport produced no admissible reading. Its raw records are
+        # checked by the archive verifier, and it supplies no authority.
+        return (not reviews and receipt["code"] == _NS + "refused" and "comparison" not in revision
+                and author["operation"] == "receiver_roles_revise_source"
+                and (protocol != _SCOPED_SOURCE_REVISION_PROTOCOL
+                     or "request" not in author and author["outcome"] == "error"
+                     or local_calls.matches_request(author, json.dumps(request, ensure_ascii=False), form)))
+    if not _revision_author_matches(author, request, form, author["value"]):
+        return False
+    revised = _revision_reading(author["value"], protocol)
+    if not _eligible_revision(finding, original, revised, author):
+        return (not reviews and "comparison" not in revision and receipt["code"] == _NS + "review_open"
+                and semantic_contract._wire(receipt["detail"]) == semantic_contract._wire(
+                    {"finding": finding, "revision": revised},
+                ))
+    if semantic_contract._wire(receipt["proposal"]) != semantic_contract._wire(revised):
+        return False
+    try:
+        program, _ = receiver_program._normalize(revised, catalog, signatures)
+    except (KeyError, TypeError, ValueError, state_contract._Refused) as error:
+        return (not reviews and "comparison" not in revision and receipt["code"] == _NS + "refused"
+                and receipt["detail"] == str(error))
+    audit = receiver_intake.replay(program, signatures, semantics["histories"])
+    if semantic_contract._wire(audit) != semantic_contract._wire(receipt["example_check"]):
+        return False
+    if any(row["standing"] != "consistent" for row in audit):
+        return (not reviews and "comparison" not in revision and receipt["code"] == _NS + "example_open"
+                and semantic_contract._wire(audit) == semantic_contract._wire(receipt["detail"]))
+    comparison = receiver_source_revision.compare(
+        prose, signatures, catalog, finding, original, revised, legacy=protocol == _LEGACY_SOURCE_REVISION_PROTOCOL,
+    )
+    if semantic_contract._wire(comparison) != semantic_contract._wire(revision["comparison"]):
+        return False
+    if len(reviews) != 1:
+        return False
+    reviewer, = reviews
+    sheet, review_form = _revision_review_request(prose, signatures, catalog, semantics, receipt, audit)
+    if not _revision_review_request_matches(reviewer, sheet, review_form, protocol):
+        return False
+    if reviewer["outcome"] != "admitted":
+        return receipt["code"] == _NS + "refused" and "remaining_source_finding" not in receipt
+    authority = _review_authority(author, reviewer, sheet)
+    remaining = _source_review_finding(prose, signatures, catalog, revised, authority,
+                                       protocol=receipt.get("source_trial_protocol"))
+    if (semantic_contract._wire(authority) != semantic_contract._wire(receipt["authority"])
+            or not _record_attests(reviewer, "receiver_roles_review", authority["confirmer"], reviewer["value"])
+            or not local_calls.matches(reviewer["value"], review_form)
+            or semantic_contract._wire(remaining) != semantic_contract._wire(receipt.get("remaining_source_finding"))):
+        return False
+    if _review_confirmed(authority, receipt["calls"][:-2], reviewer):
+        plan = _ground(prose, signatures, catalog, revised, authority, semantics)
+        return (plan["code"] != "receiver_keyed:ready" and receipt["code"] == _NS + "grounding_open"
+                and semantic_contract._wire(plan) == semantic_contract._wire(receipt["detail"]))
+    return (receipt["code"] == _NS + "review_open"
+            and semantic_contract._wire(authority) == semantic_contract._wire(receipt["detail"]))
 
 
 def _counterexample(value, audit):
@@ -984,49 +1133,79 @@ def _request_contains(call, sheet):
     return json.dumps(sheet, ensure_ascii=False) in call["request"]["payload"]["messages"][-1]["content"]
 
 
+def _request_matches(call, sheet, form):
+    payload = call["request"]["payload"]
+    return (payload["messages"][-1]["content"] == json.dumps(sheet, ensure_ascii=False)
+            and semantic_contract._wire(payload["format"]["properties"]["answer"]) == semantic_contract._wire(form))
+
+
+def _revision_review_request_matches(call, sheet, form, protocol):
+    if protocol == _SCOPED_SOURCE_REVISION_PROTOCOL:
+        return local_calls.matches_request(call, json.dumps(sheet, ensure_ascii=False), form)
+    return _request_matches(call, sheet, form)
+
+
+def _revision_review_request(prose, signatures, catalog, semantics, receipt, audit):
+    protocol = receipt.get("source_trial_protocol")
+    sheet = _source_review_sheet(_sheet(
+        prose, signatures, catalog, receipt["proposal"], semantics, audit,
+        named_requirements=receipt.get("basis_intake", {}).get("format") == receiver_basis.CURRENT,
+    ), True, protocol=protocol, signatures=signatures)
+    form = _sourced_review_form(semantics, catalog, signatures, prose, protocol)
+    revision = receipt["source_revision"]
+    if revision.get("protocol"):
+        return _source_revision_review(sheet, form, revision["finding"], revision["comparison"], revision["protocol"])
+    return sheet, form
+
+
 def _reconstruct_source_revision(prose, signatures, catalog, semantics, receipt):
     try:
         revision = receipt["source_revision"]
-        if revision["before_calls"] != len(receipt["calls"]) - 2:
+        if type(revision["before_calls"]) is not int or revision["before_calls"] != len(receipt["calls"]) - 2:
             return None
         prior = {**revision["prior"], "calls": receipt["calls"][:-2]}
         protocol = receipt.get("source_trial_protocol")
-        if protocol != prior.get("source_trial_protocol"):
+        revision_protocol = revision.get("protocol")
+        if protocol != prior.get("source_trial_protocol") or revision_protocol not in (
+            None, _LEGACY_SOURCE_REVISION_PROTOCOL, _SCOPED_SOURCE_REVISION_PROTOCOL,
+        ):
             return None
         finding = reconstruct(prose, signatures, catalog, semantics, prior, _dissent=True)
         if finding is None or semantic_contract._wire(finding) != semantic_contract._wire(revision["finding"]):
             return None
         author, reviewer = receipt["calls"][-2:]
         proposal, authority = receipt["proposal"], receipt["authority"]
-        form = _schema(catalog, signatures, receiver_intake.evidence(signatures, semantics["histories"]),
-                       sourced_guards=True, typed_references=True)
+        form = _source_revision_form(catalog, signatures, semantics, revision_protocol)
         if (receipt["code"] != _NS + "ready" or authority["decision"] != "confirm"
-                or not _record_attests(author, "receiver_roles_revise_source", authority["author"], proposal)
-                or not local_calls.matches(proposal, form)
-                or semantic_contract._wire(author["request"]["payload"]["format"]["properties"]["answer"])
-                   != semantic_contract._wire(form)
-                or not _request_contains(author, _source_revision_sheet(
-                    prose, signatures, catalog, semantics, prior["proposal"], finding,
-                )) or semantic_contract._wire(prior["proposal"]) == semantic_contract._wire(proposal)):
+                or author["identity"] != authority["author"]
+                or not _revision_author_matches(author, _source_revision_sheet(
+                    prose, signatures, catalog, semantics, prior["proposal"], finding, protocol=revision_protocol,
+                ), form, author["value"])
+                or semantic_contract._wire(_revision_reading(author["value"], revision_protocol))
+                != semantic_contract._wire(proposal)
+                or not _eligible_revision(finding, prior["proposal"], proposal, author)):
             return None
         program, _ = receiver_program._normalize(proposal, catalog, signatures)
         audit = receiver_intake.replay(program, signatures, semantics["histories"])
         if (semantic_contract._wire(audit) != semantic_contract._wire(receipt["example_check"])
                 or any(row["standing"] != "consistent" for row in audit)):
             return None
-        sheet = _source_review_sheet(_sheet(
-            prose, signatures, catalog, proposal, semantics, audit,
-            named_requirements=receipt.get("basis_intake", {}).get("format") == receiver_basis.CURRENT,
-        ), True, protocol=protocol, signatures=signatures)
-        if (authority["sheet_sha256"] != _digest_sheet(sheet) or authority["independence"] != "known"
+        if revision_protocol:
+            comparison = receiver_source_revision.compare(
+                prose, signatures, catalog, finding, prior["proposal"], proposal,
+                legacy=revision_protocol == _LEGACY_SOURCE_REVISION_PROTOCOL,
+            )
+            if semantic_contract._wire(comparison) != semantic_contract._wire(revision["comparison"]):
+                return None
+        sheet, review_form = _revision_review_request(prose, signatures, catalog, semantics, receipt, audit)
+        answer = {k: authority[k] for k in ("decision", "reason", "source_resolution") if k in authority}
+        if (semantic_contract._wire(authority) != semantic_contract._wire(_review_authority(author, reviewer, sheet))
+                or authority["independence"] != "known"
                 or any(premises.independence(call["identity"], reviewer["identity"]) != "known"
                        for call in receipt["calls"][:-1])
-                or premises.independence(finding["reviewer"], author["identity"]) != "known"
-                or not _record_attests(reviewer, "receiver_roles_review", authority["confirmer"],
-                                       {k: authority[k] for k in ("decision", "reason")})
-                or semantic_contract._wire(reviewer["request"]["payload"]["format"]["properties"]["answer"])
-                   != semantic_contract._wire(_sourced_review_form(semantics, catalog, signatures, prose, protocol))
-                or not _request_contains(reviewer, sheet)):
+                or not _record_attests(reviewer, "receiver_roles_review", authority["confirmer"], answer)
+                or not local_calls.matches(answer, review_form)
+                or not _revision_review_request_matches(reviewer, sheet, review_form, revision_protocol)):
             return None
         return _ground(prose, signatures, catalog, proposal, authority, semantics)
     except (IndexError, KeyError, TypeError, ValueError, state_contract._Refused):
@@ -1054,6 +1233,11 @@ def _review_and_ground(prose, signatures, catalog, proposal, semantics, audit, r
     sheet = _source_review_sheet(sheet, typed, protocol=protocol, signatures=signatures)
     review_form = (_sourced_review_form(semantics, catalog, signatures, prose, protocol) if typed else
                    _review_form(semantics) if audit is not None else state_proposal._REVIEW)
+    revision = receipt.get("source_revision", {})
+    if revision.get("protocol"):
+        sheet, review_form = _source_revision_review(
+            sheet, review_form, revision["finding"], revision["comparison"], revision["protocol"],
+        )
     reviewer = receiver_semantic_authoring._call(calls, model_key, "receiver_roles_review", sheet, review_form, chat)
     if counterexample := _counterexample(reviewer["value"], audit or []):
         receipt["review_counterexample"] = counterexample
@@ -1065,9 +1249,7 @@ def _review_and_ground(prose, signatures, catalog, proposal, semantics, audit, r
             )
             if premises.independence(prior, reviewer["identity"]) != "known":
                 return {**receipt, "code": _NS + "review_open", "detail": "The recheck lacks an independent identity."}
-    independence = premises.independence(author["identity"], reviewer["identity"])
-    authority = {"author": author["identity"], "confirmer": reviewer["identity"],
-                 "independence": independence, "sheet_sha256": _digest_sheet(sheet), **reviewer["value"]}
+    authority = _review_authority(author, reviewer, sheet)
     receipt["authority"] = authority
     if typed and (finding := _source_review_finding(
         prose, signatures, catalog, proposal, authority, protocol=protocol,
@@ -1075,8 +1257,7 @@ def _review_and_ground(prose, signatures, catalog, proposal, semantics, audit, r
         if allow_revision:
             return _revise_source(prose, signatures, catalog, proposal, semantics, receipt, model_key, chat, finding)
         receipt["remaining_source_finding"] = finding
-    if (independence != "known" or authority["decision"] != "confirm"
-            or any(premises.independence(call["identity"], reviewer["identity"]) != "known" for call in choosers)):
+    if not _review_confirmed(authority, choosers, reviewer):
         return {**receipt, "code": _NS + "review_open", "detail": authority}
     plan = _ground(prose, signatures, catalog, proposal, authority, semantics)
     if plan["code"] != "receiver_keyed:ready":
@@ -1084,21 +1265,38 @@ def _review_and_ground(prose, signatures, catalog, proposal, semantics, audit, r
     return {**receipt, "code": _NS + "ready", "plan": plan}
 
 
+def _review_authority(author, reviewer, sheet):
+    return {"author": author["identity"], "confirmer": reviewer["identity"],
+            "independence": premises.independence(author["identity"], reviewer["identity"]),
+            "sheet_sha256": _digest_sheet(sheet), **reviewer["value"]}
+
+
+def _review_confirmed(authority, choosers, reviewer):
+    return (authority["independence"] == "known" and authority["decision"] == "confirm"
+            and all(premises.independence(call["identity"], reviewer["identity"]) == "known" for call in choosers))
+
+
+def _eligible_revision(finding, original, revised, author):
+    return (revised["decision"] == "program" and not revised["open"]
+            and semantic_contract._wire(revised) != semantic_contract._wire(original)
+            and premises.independence(finding["reviewer"], author["identity"]) == "known")
+
+
 def _revise_source(prose, signatures, catalog, proposal, semantics, receipt, model_key, chat, finding):
     """Give a bounded source reread the rejected hypothesis and its attributed finding."""
     calls = receipt["calls"]
     previous = {**{k: v for k, v in receipt.items() if k != "calls"}, "code": _NS + "review_open"}
     receipt["source_revision"] = {"prior": previous, "finding": finding, "before_calls": len(calls)}
-    form = _schema(catalog, signatures, receiver_intake.evidence(signatures, semantics["histories"]),
-                   sourced_guards=True, typed_references=True)
+    if SOURCE_REVISION_PROTOCOL:
+        receipt["source_revision"]["protocol"] = SOURCE_REVISION_PROTOCOL
+    form = _source_revision_form(catalog, signatures, semantics, SOURCE_REVISION_PROTOCOL)
     author = receiver_semantic_authoring._call(
         calls, model_key, "receiver_roles_revise_source",
-        _source_revision_sheet(prose, signatures, catalog, semantics, proposal, finding), form, chat,
+        _source_revision_sheet(prose, signatures, catalog, semantics, proposal, finding,
+                               protocol=SOURCE_REVISION_PROTOCOL), form, chat,
     )
-    revised = author["value"]
-    if (revised["decision"] != "program" or revised["open"]
-            or semantic_contract._wire(revised) == semantic_contract._wire(proposal)
-            or premises.independence(finding["reviewer"], author["identity"]) != "known"):
+    revised = _revision_reading(author["value"], SOURCE_REVISION_PROTOCOL)
+    if not _eligible_revision(finding, proposal, revised, author):
         return {**receipt, "code": _NS + "review_open", "detail": {"finding": finding, "revision": revised}}
     receipt["proposal"] = revised
     program, _ = receiver_program._normalize(revised, catalog, signatures)
@@ -1106,6 +1304,12 @@ def _revise_source(prose, signatures, catalog, proposal, semantics, receipt, mod
     receipt["example_check"] = audit
     if any(row["standing"] != "consistent" for row in audit):
         return {**receipt, "code": _NS + "example_open", "detail": audit}
+    if SOURCE_REVISION_PROTOCOL:
+        comparison = receiver_source_revision.compare(
+            prose, signatures, catalog, finding, proposal, revised,
+            legacy=SOURCE_REVISION_PROTOCOL == _LEGACY_SOURCE_REVISION_PROTOCOL,
+        )
+        receipt["source_revision"]["comparison"] = comparison
     return _review_and_ground(prose, signatures, catalog, revised, semantics, audit, receipt, model_key, chat, author,
                               calls[:-1], allow_revision=False)
 

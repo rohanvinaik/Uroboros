@@ -47,8 +47,8 @@ def _call(program, signatures, step, *, literal_defaults=False):
     return method, values, outside
 
 
-def replay(program, signatures, histories, *, literal_defaults=False):
-    """Audit exact literal judgments; leave a blocked prefix on its own standing."""
+def replay(program, signatures, histories, *, literal_defaults=False, hypothetical=False, prior_operations=None):
+    """Audit literal judgments or predict public outcomes without treating proposed expectations as facts."""
     results = []
     if sum(len(history["steps"]) for history in histories) > _EXAMPLE_STEPS:
         return [{"standing": "unavailable", "reason": "example_step_bound", "limit": _EXAMPLE_STEPS}]
@@ -62,7 +62,9 @@ def replay(program, signatures, histories, *, literal_defaults=False):
             identity = {"row": f"history:{number}:{index}", "source": step["source"]}
             try:
                 calls.append(_call(program, signatures, step, literal_defaults=literal_defaults))
-                _, predictions, _ = receiver_program._history(program, _start(program), calls)
+                _, predictions, links = receiver_program._history(
+                    program, _start(program), calls, prior_operations=prior_operations,
+                )
                 if len(predictions) != len(calls) or "expect" not in predictions[-1]:
                     raise ValueError("The model leaves this reached point open.")
                 prediction = predictions[-1]["expect"]
@@ -70,6 +72,12 @@ def replay(program, signatures, histories, *, literal_defaults=False):
                 results.append({**identity, "standing": "unavailable", "reason": str(error)})
                 break
             expected = step.get("expect")
+            if hypothetical:
+                results.append({**identity, "standing": "predicted", "prediction": prediction,
+                                "law": links[-1]["law"]})
+                if "raises" in prediction and not (expected and "raises" in expected):
+                    break
+                continue
             if expected is None and "raises" not in prediction:
                 continue
             if expected is None:
@@ -224,7 +232,7 @@ def _public(step):
     return {k: v for k, v in step.items() if k != "source"}
 
 
-def _question(programs, signatures, histories):
+def _question(programs, signatures, histories, *, accepts=None):
     """Find a common prefix whose next public consequence partitions survivors."""
     prefixes = [[]]
     for history in histories:
@@ -257,7 +265,7 @@ def _question(programs, signatures, histories):
             groups = {}
             for identity, outcome in predictions.items():
                 groups.setdefault(_wire(outcome), {"expected": outcome, "members": []})["members"].append(identity)
-            if len(groups) <= 1:
+            if len(groups) <= 1 or accepts is not None and not accepts([*prefix, final]):
                 continue
             score = sum(len(group["members"]) * (len(programs) - len(group["members"])) for group in groups.values())
             if best is None or score > best["score"]:

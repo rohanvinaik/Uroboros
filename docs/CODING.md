@@ -370,6 +370,22 @@ review still checks any choice against the source. When an open role reading
 coexists with usable worked histories, the build can continue their separate
 checks and repairs. The unresolved role remains a delivery residual.
 
+On independent source dissent, read `source_revision` in
+`receiver_roles.json`. The revision schema uses the same constructor and
+method citation scopes as the compiler. The receipt preserves the exact
+reply and the compiler counts repeated citations once. The comparison uses
+the same legal calls on both programs. An earlier effect can explain a
+later result when restoring that one transition changes the prediction.
+Incompatible state representations leave that intervention unavailable.
+A bounded search can supply another public prefix. Where the comparison
+leaves the issue open, the fresh review can resolve a changed reading from
+the cited clause itself. The issued review binds any confirmation to its
+scope and records the reason. Predictions and any reviewer-proposed results
+remain hypothetical. Separately given histories keep their authority. Follow
+an open dispute into the fallback request for independently reviewable
+histories. Replay verifies that request even when its author declines before
+construction.
+
 For supported worked histories, `receiver_roles.json` can begin with a
 `basis_intake` record instead of a draft. The compiler searched typed
 transitions against the given results. Read the actual `receiver_basis_choice`

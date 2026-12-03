@@ -79,7 +79,8 @@ For the [remove](tickets-remove/receiver-roles.json) and
 review rejected a proposed source reading and cited the governing clause.
 The successor request carried that finding and the exact rejected hypothesis.
 The proposed diagnostic histories lacked valid argument binding or valid
-constructor binding. The source-revision calls returned abstention. The
+constructor binding. Both source-revision calls returned a program
+identical to the rejected proposal, leaving the role review open. The
 [remove calls](tickets-remove/source-review-and-revision.json) and
 [preserve calls](tickets-preserve/source-review-and-revision.json) preserve
 each issued request's action-bearing content and returned model reading.
