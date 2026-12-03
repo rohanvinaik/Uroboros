@@ -316,6 +316,66 @@ specifies the observed level and where the route remains open.
 [Receiver replay tests](../tests/test_receiver_reasoning_replay.py) ·
 [Project runtime tests](../tests/test_project_runtime_loop.py)
 
+#### Completion contract and joint validation
+
+The owner on 2026-12-03: “Keep the working Python interface and trace ordinary
+`build` from intent through the enforced move, the actual writer request and
+the next decision.” Completion requires one executable loop with the following
+properties. Each validation changes a deciding condition and checks the
+consequence on the installed route. The controls keep the other grounds fixed.
+
+| Required property | Decisive validation |
+|---|---|
+| Retain source-grounded requirements, prohibitions, permitted alternatives and open choices. Bind each to the clause, public declaration, scope and authority that warrants it. | Change one clause in ordinary prose while keeping the interface, examples and starting source fixed. Check that the derived relation and the downstream action change where the clause matters. Check all permitted outcomes, a forbidden outcome, a genuinely open question and a conflicting premise alongside an independent obligation. |
+| Derive semantic alternatives wherever a typed operator applies at an authorized role. Track operator applicability, variant prediction, distinguishing evidence and applicable obligation checks independently. Compose the changed role with the unchanged relations that need it. | Exercise the same operator on different names and in a new composition. Add an unrelated rival, exhaust the question queue and use a call where all rivals agree. Require the applicable target check on each run. Record an unsupported operator, unavailable measurement and blocked history with their own dispositions. |
+| Share one decision across design and construction, from the first eligible design to later revisions. Compute the remaining specification complexity relative to the live alternatives, declared domain and observation policy. Use a supported distinguishing inquiry to resolve an actionable residual. | Record the alternatives before and after a checked observation and which obligations it settles or propagates. Show a question or construction choice that changes for that reason. Report an exact minimum only on an enumerated basis with sufficient evidence. Report a supported bound or the unresolved scope otherwise. Record design, test, model and inquiry budgets separately. Exhaust a budget and verify that required checks retain their standing. |
+| Preserve the scope of source authority, compiler enforcement, runtime observations, Detective and Wesker mutation findings, optional taste, and independent acceptance and admission. | Exercise different remedies for source dissent, compiler refusal, a reached behavioral contradiction and an instrument failure. Include a candidate whose measured mutation standing leaves a semantic contradiction. Preserve supported behavior when applying an optional form proposal. Record silence, unmeasured findings and any certificate qualification at their own scope. |
+| Carry every applicable ground of a consequence to the consumer that can use it. Invalidate dependent standing on a changed basis and retain independent support where it still applies. | Withdraw one of two grounds, then withdraw the last. Change source, dependency, observer and history in separate controls. Check the result in the actual issued successor, restore and delivery standing. Rebind and freshly check a transferred witness or relation under the destination's own authority and observation basis before using it there. |
+| Derive the enforced move and actual writer request from the same decision. Keep native Python for broad proposals, scoped method definitions or body strings, and exact expressions. Preserve declared headers, retained siblings and closed context. | Compare the issued messages and reply schema with the compiler's opening, protected commitments and exact canonical exclusion. Exercise an accepted proposal and the corresponding refusals, including the excluded AST with equivalent surface spelling. Verify that the request attributes rejected and retained sources and their observations correctly, including on a narrower retry. |
+| Check the consequence of the chosen move as a comparison on the applicable basis. Select, narrow or roll back using gained, preserved, lost and unresolved obligations. | Run a mixed repair against its incumbent. If it gains a check and loses a prior commitment, use a supported separating experiment to isolate the changes. Check the original reply and any projected or partial candidate separately, then follow the actual selected source into the next decision. Include an independent point that survives the repair and a point whose verdict remains open. |
+| Preserve state-relative effects, project ownership, composition and restore. Bind each receiver observation to the event, ordered public history and state it can observe. | Hold an action's immediate return equal while changing a later effect, and check that the continuation changes the decision. Revise a shared project contract so that a dependent owner reopens and unrelated evidence survives. Check the assembled public behavior, including an assembly-only obligation. Restore the same checked state with inference disabled and retry an unavailable observation on the sealed source. |
+| Deliver the selected Python or assembled project with the applicable engineering, integration, independent acceptance and admission receipts. | Check the exact selected bytes with the applicable quality and behavior gates. Exercise both a qualified hand-back and successful delivery. When Git placement applies, exercise admission on a checked target and verify the placed digest and commit. Report open intent, unmet checks or an unavailable instrument at the boundary reached. |
+
+**Reproducible evidence.** Capture each native invocation as a verified v3
+bundle, including refusals and interrupted or unresolved runs. Freeze commit,
+inputs, environment, model and options, family, split and comparison condition.
+At each cut, replay from the blinded question available at that decision.
+Score the checked consequence from the outcome and independent grader. Check
+that two different futures with the same entering evidence expose the same
+question. Require replay to detect modified authority, removed applicable
+evidence, swapped source roles, altered exclusions or schema, and tampered
+successor or observation bindings, including semantic inconsistencies after
+resealing digests. Apply the versioned [run record contract](RUN_RECORD.schema.json)
+and [corpus protocol](LEARNING_LAYER.md#operator-protocol-for-corpus-collection).
+
+**Joint signoff.** Show the chain on actual structural interventions from
+ordinary `build`, including a changed source contract and a checked fault
+that changes the next eligible move. Follow the original intent, decision,
+compiler action, actual request, selected source, fresh observation and next
+decision on the relevant module, receiver and supported project paths. Include
+fresh local checked delivery with independent grading. Credit a route as
+autonomous where local framing, review, design, construction and repair perform
+the relevant work without an operator supplying semantic decisions. Attribute
+operator framing, authored attachments and any other assistance at the actual
+step it supplies. Report archived replies and scripted runs with their own
+warrant. Re-run the full existing corpus under matched conditions and add
+unseen variations across the affected operator, construction and remedy
+families. Use paired results to locate lost capabilities and show why a change
+in the tested condition changes the actual action. Report the measured scope,
+uncertainties and residuals by route. A numerical target alone supplies no
+signoff. Gate the change with `scripts/ci_local.sh` on the exact tree being
+committed. When other work is present, verify the commit as committed in an
+export. This engineering check and the joint behavioral evidence each have
+their own result.
+
+The decision interface inventory gives the current evidence and gaps. In
+particular, fresh ordinary-prose construction, checked repair and independent
+delivery still need to be demonstrated together across the supported paths.
+Project contract revision likewise needs a fresh checked dependent reopening
+and assembled result. Keep these gaps open until their joint checks are
+recorded. Learning new procedures across problems remains a separate
+[reach goal](ARCHITECTURE.md#learn-reusable-coding-strategies-from-checked-runs).
+
 #### Order of implementation and acceptance
 
 The module pass binds declaration-scoped public obligations into the finalized
@@ -717,6 +777,11 @@ The owner’s direction: “Good. Record this in the build spec, then use cheape
 workers to wire the full reasoning loop into `build`. Show that changing the
 contract changes what it derives, tests, and repairs on an unseen variation.
 The 51 are the sanity check.”
+
+The owner later withdrew the framing around 51. The [current completion
+contract](#completion-contract-and-joint-validation) calls for matched full
+corpus evidence and unseen variations with structural changes to the actual
+decision.
 
 1. Define the obligation, typed roles, lawful events, observations and exact
    source authority before construction. A proposal needs independent review
