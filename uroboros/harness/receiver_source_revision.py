@@ -4,8 +4,11 @@ The diagnostic forecasts and dependency checks only pose a source question.
 They do not create public observations, intended outcomes or extra histories.
 A changed earlier operation can anchor a dispute when restoring its old
 transition changes the revised prediction at the reached point.
+Once a finite outcome is confirmed, change only the reached transition on
+that prefix to test whether its otherwise unseen effect can be observed.
 """
 
+from copy import deepcopy
 from itertools import chain, islice
 
 from . import (
@@ -241,7 +244,182 @@ def prospective(signatures, catalog, histories, finding, original):
                 programs, signatures, histories, original_id, {key: value.get("laws", ()) for key, value in candidates.items()},
             )
         except (KeyError, StopIteration, TypeError, ValueError) as error:
-            search["unavailable"] = str(error)
+            search = {**search, "unavailable": str(error)}
     return {"standing": "question" if question else "no_separator", "original": original_id,
             "candidates": candidates, "unresolved": unresolved, "variant_work": work,
             "variant_bounded": capped, "search": search, "question": question}
+
+
+def effect_basis(signatures, catalog, original, search):
+    """Keep the first-stage readings as executable hypotheses, including the rejected draft."""
+    return {identity: (receiver_program._normalize(candidate.get("proposal", original), catalog, signatures), {})
+            for identity, candidate in search["candidates"].items()}
+
+
+def _advance(program, signatures, prefix, replacements):
+    calls = [receiver_intake._call(program, signatures, step, literal_defaults=True) for step in prefix]
+    state, steps, links = receiver_program._history(
+        program, receiver_intake._start(program), calls, prior_operations=replacements,
+    )
+    if len(steps) != len(prefix) or any("return" not in step.get("expect", {}) for step in steps):
+        raise ValueError("The diagnostic cannot legally continue this prefix.")
+    return state, [step["expect"] for step in steps], links[-1]["law"]
+
+
+def _observer_readings(program):
+    for method, operation in program["methods"].items():
+        return_types = receiver_program._return_types(operation["return_sort"])
+        for index, branch in enumerate(operation["branches"]):
+            if branch["effect"]["op"] != "identity" or branch["outcome"]["op"] != "return":
+                continue
+            for sort, value_type in receiver_program._TYPES.items():
+                if value_type not in return_types:
+                    continue
+                terms = receiver_intake._terms(program["state"], operation["parameters"], sort)
+                for term in terms:
+                    if term["op"] in {"literal", "arg"} or term == branch["outcome"]["value"]:
+                        continue
+                    observed = deepcopy(operation)
+                    observed["branches"][index]["outcome"] = {"op": "return", "value": term}
+                    yield method, observed, {"method": method, "law": branch["id"], "value": term}
+
+
+def _observer_audit(program, signatures, histories, prefix, replacements):
+    """Recheck unchanged explicit evidence with diagnostic effects limited to their prefix."""
+    def identity(step):
+        return state_contract._json(state_contract.step_identity(step, include_event=False))
+
+    expected = list(map(identity, prefix))
+    for history in histories:
+        actual = list(map(identity, history["steps"]))
+        applicable = {} if any(history.get("construct", {}).values()) else {
+            point: operation for point, operation in replacements.items()
+            if expected[:point + 1] == actual[:point + 1]
+        }
+        yield from receiver_intake.replay(program, signatures, [history], literal_defaults=True,
+                                         prior_operations=applicable)
+
+
+def _add_observer_pairs(signatures, histories, prefix, programs, viable, pairs, sites, limit):
+    """Keep the same typed observer on both sides of one effect contrast."""
+    work, rejected = 0, []
+    for left, right in list(pairs):
+        (program, laws), base_replacements = viable[left]
+        _, altered_replacements = viable[right]
+        for method, operation, observer in _observer_readings(program):
+            if work >= limit:
+                return work, rejected
+            work += 1
+            observed = {**program, "methods": {**program["methods"], method: operation}}
+            for replacements in (base_replacements, altered_replacements):
+                audit = list(_observer_audit(observed, signatures, histories, prefix, replacements))
+                if any(row["standing"] != "consistent" for row in audit):
+                    rejected.append({"pair": [left, right], "observer": observer, "checks": audit})
+                    break
+            else:
+                _add_observer_pair(signatures, prefix, programs, viable, pairs, sites, left, right, observed, observer)
+    return work, rejected
+
+
+def _add_observer_pair(signatures, prefix, programs, viable, pairs, sites, left, right, observed, observer):
+    (program, laws), base_replacements = viable[left]
+    _, altered_replacements = viable[right]
+    try:
+        base_state, original, _ = _advance(program, signatures, prefix, base_replacements)
+        _, alternative, _ = _advance(observed, signatures, prefix, base_replacements)
+        after, altered, _ = _advance(observed, signatures, prefix, altered_replacements)
+    except (KeyError, StopIteration, TypeError, ValueError):
+        return
+    if (semantic_contract._wire(original) != semantic_contract._wire(alternative)
+            or semantic_contract._wire(alternative) != semantic_contract._wire(altered)):
+        return
+    first = semantic_contract._digest([left, observer])
+    second = semantic_contract._digest([right, observer])
+    programs[first], programs[second] = (observed, base_state), (observed, after)
+    viable[first], viable[second] = ((observed, laws), base_replacements), ((observed, laws), altered_replacements)
+    sites[second] = {**sites[right], "base": first, "retained_base": left,
+                     "observer": {**observer, "source": laws[observer["law"]]["source"]["clauses"]}}
+    if [first, second] not in pairs:
+        pairs.append([first, second])
+
+
+def effect(signatures, catalog, histories, previous, basis):
+    """Seek a separator attributable to the observed event's state effect."""
+    trace = previous["traces"][previous["selected"][-1]]
+    index = len(trace["steps"]) - 1
+    method = trace["steps"][index]["method"]
+    prefix = [{key: value for key, value in step.items() if key in {"method", "args", "kwargs"}}
+              for step in trace["steps"]]
+    sites = {clause["line"] for clause in catalog["clauses"] if receiver_program._citation_applies(clause, method)}
+    clauses = previous["laws"][previous["selected"][-1]]["source"]["clauses"]
+    cited = sites & {clause["line"] for clause in clauses}
+    checked = {i: step["expect"] for i, step in enumerate(trace["steps"]) if "expect" in step}
+    programs, viable, sites_by_variant, pairs = {}, {}, {}, []
+    contradicted, unavailable, effect_rejections, work = [], [], [], 0
+    for identity, (reading, replacements) in basis.items():
+        program, laws = reading
+        try:
+            state, predictions, law = _advance(program, signatures, prefix, replacements)
+        except (KeyError, StopIteration, TypeError, ValueError):
+            unavailable.append(identity)
+            continue
+        if any(semantic_contract._wire(predictions[i]) != semantic_contract._wire(outcome)
+               for i, outcome in checked.items()):
+            contradicted.append(identity)
+            continue
+        programs[identity], viable[identity] = (program, state), (reading, replacements)
+        if not (cited & _citations(laws, law)):
+            continue
+        operation = replacements.get(index, program["methods"][method])
+        branch_index = next(i for i, branch in enumerate(operation["branches"]) if branch["id"] == law)
+        for replacement in receiver_intake._effects(program["state"], operation["parameters"]):
+            if work >= receiver_intake._LIMIT:
+                break
+            work += 1
+            changed = deepcopy(operation)
+            changed["branches"][branch_index]["effect"] = replacement
+            variants = {**replacements, index: changed}
+            try:
+                after, results, _ = _advance(program, signatures, prefix, variants)
+            except (KeyError, StopIteration, TypeError, ValueError):
+                continue
+            if (semantic_contract._wire(results) != semantic_contract._wire(predictions)
+                    or state_contract._json(after) == state_contract._json(state)):
+                continue
+            variant = semantic_contract._digest([program, [[point, variants[point]] for point in sorted(variants)]])
+            audit = list(_observer_audit(program, signatures, histories, prefix, variants))
+            if any(row["standing"] != "consistent" for row in audit):
+                effect_rejections.append({"base": identity, "variant": variant, "effect": replacement, "checks": audit})
+                continue
+            programs[variant], viable[variant] = (program, after), (reading, variants)
+            pair = [identity, variant]
+            if pair not in pairs:
+                pairs.append(pair)
+            sites_by_variant[variant] = {"base": identity, "step": index, "method": method, "law": law,
+                                         "effect": replacement, "source": sorted(cited & _citations(laws, law))}
+
+    retained = [identity for identity in basis if identity in viable]
+    observer_work, observer_rejections = _add_observer_pairs(
+        signatures, histories, prefix, programs, viable, pairs, sites_by_variant, receiver_intake._LIMIT - work,
+    )
+    question, search = None, {"edges": 0, "bounded": False}
+    if len(prefix) >= receiver_program._MAX_STEPS:
+        search = {**search, "bounded": True, "depth_limit": receiver_program._MAX_STEPS}
+    elif pairs:
+        try:
+            question, search = receiver_intake.effect_question(programs, signatures, histories, prefix, pairs)
+        except (KeyError, StopIteration, TypeError, ValueError) as error:
+            search = {**search, "unavailable": str(error)}
+    standing = "question" if question else (
+        "search_unavailable" if "unavailable" in search else
+        "search_budget_reached" if search["bounded"] or work + observer_work >= receiver_intake._LIMIT else "no_separator"
+    )
+    record = {"standing": standing, "question": question,
+              "anchor": {"step": index, "method": method, "history_sha256": semantic_contract._digest(trace["steps"])},
+              "before": list(basis), "retained": retained,
+              "contradicted": contradicted, "unavailable": unavailable, "effect_variants": sites_by_variant,
+              "effect_rejections": effect_rejections,
+              "variant_work": work, "observer_work": observer_work, "observer_rejections": observer_rejections,
+              "variant_limit": receiver_intake._LIMIT, "search": search,
+              "unresolved": {}}
+    return record, viable

@@ -300,18 +300,20 @@ def _review(prose, question, suffix):
     ), "customer_request": prose, "history": {"construct": question["construct"], "given": question["given"], "test": suffix}}
 
 
-def _ground(prose, signatures, semantics, question, suffix, authority, *, source_clauses=None):
+def _ground(prose, signatures, semantics, question, suffix, authority, *, source_clauses=None,
+            name="public_history"):
     scope = question["anchor"]
     original = semantics["histories"][scope["history"]] if scope else {}
     prefix = original["steps"][:scope["steps"]] if scope else []
-    name = "public_history"
     source = {"kind": "independently_read_public_history", "source_sha256": hashlib.sha256(prose.encode()).hexdigest(),
               "authority": authority}
     if source_clauses is not None:
         source["clauses"] = source_clauses
+    cone_prefix = [] if name == "public_history" else prefix
     obligations = [None] * len(prefix) + [
         {"operation": "public_history", "law": name,
-         "cone": list(dict.fromkeys(step["method"] for step in suffix[:index + 1]))} if "expect" in item else None
+         "cone": list(dict.fromkeys(step["method"] for step in [*cone_prefix, *suffix[:index + 1]]))}
+        if "expect" in item else None
         for index, item in enumerate(suffix)
     ]
     plan = {"code": "receiver_keyed:ready", "basis": semantic_contract._digest([prose, signatures, question, suffix, authority]),
@@ -354,12 +356,32 @@ def _prospective_question(prose, signatures, catalog, question):
     return sheet, form, sources
 
 
-def prospective(prose, signatures, catalog, semantics, search, ask, prior_reviewers):
+def _public_prefix(steps):
+    return [{key: value for key, value in step.items() if key in {"method", "args", "kwargs", "expect"}}
+            for step in steps]
+
+
+def prospective(prose, signatures, catalog, semantics, search, ask, prior_reviewers, *, anchor=None,
+                deduplicate_citations=False):
     """Confirm the exact asked history while leaving all whole-model readings open."""
     question = search["question"]
     if question is None:
-        return {"standing": "no_separator"}
+        return {"standing": search["standing"]}
     sheet, form, sources = _prospective_question(prose, signatures, catalog, question)
+    given = []
+    if anchor is not None:
+        given = semantics["histories"][anchor["history"]]["steps"][:anchor["steps"]]
+        sheet["public_question"]["prefix"] = [
+            *_public_prefix(given), *question["prefix"][len(given):],
+        ]
+        sheet["public_question"]["checked_prefix_steps"] = len(given)
+        sheet["instructions"] = (
+            "Read the ordered public prefix from the first call to the last. A prefix entry with an expected result "
+            "is already confirmed. Other prefix entries describe setup with no asserted result. Answer only for the "
+            "next call, shown separately. The choices are hypothetical. Choose the result required by the source or "
+            "give another result with its original clause IDs. Answer open if the source leaves the result or the "
+            "legality of setup unsettled."
+        )
     try:
         author = ask("receiver_history_prospective_choice", sheet, form)
         answer = author["value"]
@@ -367,27 +389,44 @@ def prospective(prose, signatures, catalog, semantics, search, ask, prior_review
             return {"standing": "choice_independence_open", "answer": answer}
         if answer["decision"] == "open":
             return {"standing": "answer_open", "answer": answer}
-        if len(set(answer["lines"])) != len(answer["lines"]):
+        lines = list(dict.fromkeys(answer["lines"]))
+        if not deduplicate_citations and len(lines) != len(answer["lines"]):
             return {"standing": "citation_open", "answer": answer}
         selected = question["choices"].get(answer.get("choice"), {})
         outcome = selected.get("expected", answer.get("outcome"))
         if "raises" in outcome and not outcome["raises"].isidentifier():
             return {"standing": "answer_open", "answer": answer}
-        clauses = [{"line": line, "text": sources[line]} for line in answer["lines"]]
-        prefix = [{**step, "source": {"kind": "reviewed_public_setup", "clauses": clauses}} for step in question["prefix"]]
+        clauses = [{"line": line, "text": sources[line]} for line in lines]
+        prefix = [{**step, "source": {"kind": "reviewed_public_setup", "clauses": clauses}}
+                  for step in question["prefix"][len(given):]]
         suffix = [*prefix, {**question["call"], "expect": outcome}]
-        scope = {"anchor": None, "construct": sheet["public_question"]["construct"], "given": []}
-        review = {**_review(prose, scope, suffix), "source_clauses": clauses,
-                  "hypothesis_status": (
-                      "The proposal asserts only the last result on this legal public prefix. Confirm only if the "
-                      "cited source requires that result and the setup is permitted."
-                  )}
+        scope = {"anchor": anchor, "construct": sheet["public_question"]["construct"], "given": given}
+        if anchor is None:
+            review = {**_review(prose, scope, suffix), "source_clauses": clauses,
+                      "hypothesis_status": (
+                          "The proposal asserts only the last result on this legal public prefix. Confirm only if the "
+                          "cited source requires that result and the setup is permitted."
+                      )}
+        else:
+            review = {
+                "instructions": (
+                    "Independently check the proposed result of the next call on this exact ordered public prefix. "
+                    "Prefix entries with an expected result are already confirmed. Other prefix entries are setup "
+                    "with no asserted result. Confirm only if the new result follows from the cited source and the "
+                    "setup is legal. Dissent on a discrepancy or abstain if unsure."
+                ),
+                "customer_request": prose,
+                "public_history": {"construct": scope["construct"], "prefix": _public_prefix([*given, *prefix]),
+                                   "checked_prefix_steps": len(given), "next": suffix[-1]},
+                "source_clauses": clauses,
+            }
         reviewer = ask("receiver_history_prospective_review", review, state_proposal._REVIEW)
         authority = _authority(prose, author, reviewer, review)
         if authority is None or any(premises.independence(identity, reviewer["identity"]) != "known"
                                     for identity in prior_reviewers):
             return {"standing": "review_open", "answer": answer}
-        plan = _ground(prose, signatures, semantics, scope, suffix, authority, source_clauses=clauses)
+        plan = _ground(prose, signatures, semantics, scope, suffix, authority, source_clauses=clauses,
+                       name="public_history" if anchor is None else f"public_history:{anchor['history']}")
     except (KeyError, TypeError, ValueError, state_proposal._CallFailed) as error:
         return {"standing": "unavailable", "detail": str(error)}
     if plan is None:
@@ -395,6 +434,18 @@ def prospective(prose, signatures, catalog, semantics, search, ask, prior_review
     return {"standing": "finite_confirmation", "answer": answer, "plan": plan,
             "compatible_hypotheses": list(selected.get("members", ())),
             "unresolved_hypotheses": [*question["unavailable"], *search["unresolved"]]}
+
+
+def combine_prospective(plans):
+    """Keep the independent authority and observation cone of every checked row."""
+    if len(plans) == 1:
+        return plans[0]
+    return {**plans[0], "basis": semantic_contract._digest([plan["basis"] for plan in plans]),
+            "authority": {"standing": "independently_read_public_histories",
+                          "reviews": [plan["authority"] for plan in plans]},
+            "selected": [name for plan in plans for name in plan["selected"]],
+            **{key: {name: value for plan in plans for name, value in plan[key].items()}
+               for key in ("laws", "traces", "comparisons")}}
 
 
 def _authority(prose, author, reviewer, sheet):

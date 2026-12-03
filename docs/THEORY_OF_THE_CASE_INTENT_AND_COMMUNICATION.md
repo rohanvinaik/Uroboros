@@ -1015,6 +1015,19 @@ exhaustion keeps its own standing. Each new experiment still needs its
 own confirmation. Preserve the earlier receipt version and reconstruct
 the exact sequence of proposed and reviewed experiments in replay.
 
+### Continue from a confirmed receiver outcome, 2026-12-03
+
+When a bounded prospective reading earns independent source confirmation,
+replay its exact ordered calls and result to narrow the live alternatives.
+If the result leaves a source-linked transition effect open, compose typed
+effects at that reached point and search its bounded public continuations.
+Require an equal result at the event and a later difference attributable to
+the effect. The new question carries the already confirmed prefix and needs
+its own source review. Retain all admitted histories in the ordinary checked
+contract and the issued writer request. Preserve abstention, unavailable
+predictions, exhaustion and the remaining source obligations in the receipt.
+Replay reconstructs the decisions for the recorded inquiry protocol.
+
 ### Verify an archived inline-statement repair, 2026-11-30
 
 On a recorded v5 construction path, a checked statement-role refusal can

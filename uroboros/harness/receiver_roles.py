@@ -35,8 +35,10 @@ SOURCE_TRIAL_PROTOCOL = "receiver_source_trial/2"
 _LEGACY_SOURCE_REVISION_PROTOCOL = "receiver_source_revision/1"
 _SCOPED_SOURCE_REVISION_PROTOCOL = "receiver_source_revision/2"
 _PROSPECTIVE_SOURCE_REVISION_PROTOCOL = "receiver_source_revision/3"
-_SCOPED_CITATION_PROTOCOLS = (_SCOPED_SOURCE_REVISION_PROTOCOL, _PROSPECTIVE_SOURCE_REVISION_PROTOCOL)
-SOURCE_REVISION_PROTOCOL: str | None = _PROSPECTIVE_SOURCE_REVISION_PROTOCOL
+_EFFECT_SOURCE_REVISION_PROTOCOL = "receiver_source_revision/4"
+_PROSPECTIVE_PROTOCOLS = (_PROSPECTIVE_SOURCE_REVISION_PROTOCOL, _EFFECT_SOURCE_REVISION_PROTOCOL)
+_SCOPED_CITATION_PROTOCOLS = (_SCOPED_SOURCE_REVISION_PROTOCOL, *_PROSPECTIVE_PROTOCOLS)
+SOURCE_REVISION_PROTOCOL: str | None = _EFFECT_SOURCE_REVISION_PROTOCOL
 
 _NS = "receiver_roles:"
 _EFFECT_FIELDS = {
@@ -1175,7 +1177,7 @@ def _reconstruct_source_revision(prose, signatures, catalog, semantics, receipt)
         revision = receipt["source_revision"]
         if "inquiry" in revision:
             offset = revision["before_calls"]
-            if (revision["protocol"] != _PROSPECTIVE_SOURCE_REVISION_PROTOCOL or type(offset) is not int
+            if (revision["protocol"] not in _PROSPECTIVE_PROTOCOLS or type(offset) is not int
                     or not 1 <= offset < len(receipt["calls"])):
                 return None
             prior = {**revision["prior"], "calls": receipt["calls"][:offset]}
@@ -1306,7 +1308,7 @@ def _eligible_revision(finding, original, revised, author):
 
 
 def _prospective_needed(protocol, finding, original, revised, author):
-    return (protocol == _PROSPECTIVE_SOURCE_REVISION_PROTOCOL
+    return (protocol in _PROSPECTIVE_PROTOCOLS
             and semantic_contract._wire(revised) == semantic_contract._wire(original)
             and premises.independence(finding["reviewer"], author["identity"]) == "known")
 
@@ -1315,8 +1317,49 @@ def _prospective_result(prose, signatures, catalog, semantics, receipt, finding,
     search = receiver_source_revision.prospective(signatures, catalog, semantics["histories"], finding, original)
     cutoff = receipt["source_revision"]["before_calls"] + 1
     reviewers = [call["identity"] for call in receipt["calls"][:cutoff]]
-    read = receiver_history.prospective(prose, signatures, catalog, semantics, search, ask, reviewers)
-    return {"search": search, "decision": read}
+
+    def tracked(operation, sheet, form):
+        call = ask(operation, sheet, form)
+        readers.append(call["identity"])
+        return call
+
+    readers = []
+    current = receipt["source_revision"]["protocol"] == _EFFECT_SOURCE_REVISION_PROTOCOL
+    read = receiver_history.prospective(
+        prose, signatures, catalog, semantics, search, tracked, reviewers, deduplicate_citations=current,
+    )
+    inquiry = {"search": search, "decision": read}
+    if current and read.get("plan"):
+        basis = receiver_source_revision.effect_basis(signatures, catalog, original, search)
+        inquiry["continuation"] = _continue_effect(
+            prose, signatures, catalog, semantics, tracked, reviewers, readers, read["plan"], basis,
+        )
+    return inquiry
+
+
+def _continue_effect(prose, signatures, catalog, semantics, ask, reviewers, readers, first, basis):
+    plans, rounds = [first], []
+    while True:
+        previous = plans[-1]
+        # A confirmed continuation strictly extends the last ordered sequence.
+        # The receiver program's finite depth bounds the number of approvals.
+        semantics = receiver_keyed.attach(previous, semantics, signatures)["semantics"]
+        index = len(semantics["histories"]) - 1
+        anchor = {"history": index, "steps": len(semantics["histories"][index]["steps"])}
+        search, basis = receiver_source_revision.effect(signatures, catalog, semantics["histories"], previous, basis)
+        decision = receiver_history.prospective(
+            prose, signatures, catalog, semantics, search, ask, [*reviewers, *readers],
+            anchor=anchor, deduplicate_citations=True,
+        )
+        rounds.append({"search": search, "decision": decision})
+        if "plan" not in decision:
+            return {"rounds": rounds, "standing": decision["standing"],
+                    "plan": receiver_history.combine_prospective(plans)}
+        plans.append(decision["plan"])
+
+
+def _prospective_plan(inquiry):
+    return inquiry.get("continuation", inquiry["decision"]).get("plan")
 
 
 def _prospective_coverage(catalog, signatures, semantics, plan):
@@ -1354,7 +1397,7 @@ def _reconstruct_prospective(prose, signatures, catalog, semantics, receipt, fin
         if (next(calls, None) is not None
                 or semantic_contract._wire(expected) != semantic_contract._wire(receipt["source_revision"]["inquiry"])):
             return False
-        if plan := expected["decision"].get("plan"):
+        if plan := _prospective_plan(expected):
             recovery = _prospective_coverage(catalog, signatures, semantics, plan)
             return (receipt["code"] == _NS + "ready"
                     and semantic_contract._wire(plan) == semantic_contract._wire(receipt["plan"])
@@ -1386,7 +1429,7 @@ def _revise_source(prose, signatures, catalog, proposal, semantics, receipt, mod
 
         inquiry = _prospective_result(prose, signatures, catalog, semantics, receipt, finding, proposal, ask)
         receipt["source_revision"]["inquiry"] = inquiry
-        if plan := inquiry["decision"].get("plan"):
+        if plan := _prospective_plan(inquiry):
             return {**receipt, "code": _NS + "ready", "plan": plan, "authority": plan["authority"],
                     "coverage_residual": _prospective_coverage(catalog, signatures, semantics, plan)}
         return {**receipt, "code": _NS + "review_open", "detail": inquiry["decision"]}

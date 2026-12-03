@@ -351,6 +351,68 @@ def reachable_question(programs, signatures, histories, original, source_laws):
     return best, {**bounds, "edges": work, "states": len(visited), "bounded": False}
 
 
+def effect_question(hypotheses, signatures, histories, prefix, pairs):
+    """Partition forecasts from unchanged continuations of one checked event."""
+    depth = receiver_program._MAX_STEPS - len(prefix)
+    bounds = {"depth_limit": receiver_program._MAX_STEPS, "edge_limit": _QUESTIONS}
+    known = {tuple(_wire(state_contract.step_identity(step, include_event=False))
+                   for step in history["steps"][:index + 1])
+             for history in histories if not any(history.get("construct", {}).values())
+             for index, step in enumerate(history["steps"]) if "expect" in step}
+    actions = {_wire(step): step for step in prefix}
+    for program, _ in hypotheses.values():
+        for method, values, _ in receiver_program._actions(program):
+            call = {"method": method, "args": list(values.values()), "kwargs": {}}
+            actions.setdefault(_wire(call), call)
+    frontier: deque[tuple[tuple[dict, ...], dict]] = deque(
+        [((), {identity: state for identity, (_, state) in hypotheses.items()})],
+    )
+    visited, work, best, best_rank = set(), 0, None, None
+    while frontier and depth > 0:
+        path, states = frontier.popleft()
+        for call in actions.values():
+            if work >= _QUESTIONS:
+                return best, {**bounds, "edges": work, "bounded": True}
+            work += 1
+            suffix = (*path, call)
+            predictions, successors = {}, {}
+            for identity, state in states.items():
+                program, _ = hypotheses[identity]
+                try:
+                    after, steps, _ = receiver_program._history(
+                        program, state, [_call(program, signatures, call, literal_defaults=True)],
+                    )
+                except (KeyError, StopIteration, TypeError, ValueError):
+                    continue
+                if "expect" not in steps[0]:
+                    continue
+                predictions[identity] = steps[0]["expect"]
+                if "return" in steps[0]["expect"]:
+                    successors[identity] = after
+            separated = [[left, right] for left, right in pairs if left in predictions and right in predictions
+                         and _wire(predictions[left]) != _wire(predictions[right])]
+            sequence = [*prefix, *suffix]
+            observed = tuple(_wire(state_contract.step_identity(step, include_event=False)) for step in sequence)
+            score = len(separated)
+            rank = (score, -len(suffix))
+            if separated and observed not in known and (best_rank is None or rank > best_rank):
+                groups = {}
+                for identity, outcome in predictions.items():
+                    groups.setdefault(_wire(outcome), {"expected": outcome, "members": []})["members"].append(identity)
+                best_rank = rank
+                best = {"prefix": sequence[:-1], "call": call, "score": score,
+                        "choices": {f"reading:{n}": group for n, group in enumerate(groups.values(), 1)},
+                        "unavailable": [identity for identity in hypotheses if identity not in predictions],
+                        "separates_effects": separated}
+            if len(suffix) >= depth or not any(a in successors and b in successors for a, b in pairs):
+                continue
+            key = _wire(successors)
+            if key not in visited:
+                visited.add(key)
+                frontier.append((suffix, successors))
+    return best, {**bounds, "edges": work, "bounded": False}
+
+
 def analyze(proposal, catalog, signatures, histories, *, force=False):
     """Replay a draft and, for a concrete conflict, search a bounded local version space."""
     try:
