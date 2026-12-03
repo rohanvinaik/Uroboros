@@ -160,7 +160,7 @@ def test_typed_intake_tracks_selected_state_and_return_sorts():
 
 
 @pytest.mark.parametrize("mode", ["agrees", "unjudged", "different_from_suggestion", "same_prediction",
-                                  "direct_source", "abstains", "legacy", "prior_protocol",
+                                  "direct_source", "abstains", "legacy", "prior_protocol", "scoped_prior_protocol",
                                   "duplicate_citations", "out_of_scope"])
 def test_sourced_dissent_revises_hypothesis_before_fresh_confirmation(tmp_path, monkeypatch, mode):
     if detective.sandbox_state() != "sandboxed":
@@ -186,6 +186,9 @@ def test_sourced_dissent_revises_hypothesis_before_fresh_confirmation(tmp_path, 
         if mode == "prior_protocol":
             monkeypatch.setattr(receiver_roles, "SOURCE_REVISION_PROTOCOL",
                                 receiver_roles._LEGACY_SOURCE_REVISION_PROTOCOL)
+        if mode == "scoped_prior_protocol":
+            monkeypatch.setattr(receiver_roles, "SOURCE_REVISION_PROTOCOL",
+                                receiver_roles._SCOPED_SOURCE_REVISION_PROTOCOL)
         point.update(args=[2], kwargs={})
         if mode != "unjudged":
             point["expect"] = {"return": 9 if mode == "different_from_suggestion" else 2}
@@ -378,10 +381,192 @@ def test_revision_wire_and_compiler_admit_the_same_explicit_cross_method_referen
     assert [clause["line"] for clause in laws["branch:1"]["source"]["clauses"]] == [4, 3]
 
 
+@pytest.mark.parametrize("disposition", ["confirm", "open", "another", "dissent", "replace"])
+def test_unchanged_scalar_source_reread_asks_for_a_finite_history(tmp_path, monkeypatch, disposition):
+    if detective.sandbox_state() != "sandboxed":
+        pytest.skip("requires the ordinary candidate sandbox")
+    raw = tmp_path / "raw"
+    raw.mkdir()
+    source, brief, out = (raw / name for name in ("gauge.py", "brief.txt", "run"))
+    prose = _SCALAR_PROSE.replace("advance", "adjust").replace("delta", "amount").replace("level", "report")
+    if disposition == "replace":
+        prose = prose.replace("adds amount to the state", "replaces the state with amount")
+    source.write_text(
+        "class Gauge:\n"
+        "    def __init__(self): self._reading = 0\n"
+        "    def adjust(self, amount: int) -> int: return self._reading\n"
+        "    def report(self) -> int: return self._reading\n"
+    )
+    brief.write_text(prose)
+    proposal = {key: value for key, value in _SCALAR_PROPOSAL.items() if key != "branches"}
+    proposal["operations"] = {
+        "adjust": [{"lines": [3], "when": _term("always"), "effect": _term("identity"),
+                    "outcome": _term("return", value=_term("current"))}],
+        "report": [{"lines": [4], "when": _term("always"), "effect": _term("identity"),
+                    "outcome": _term("return", value=_term("current"))}],
+    }
+    dissent = {"decision": "dissent", "reason": "R3 requires an update before its return."}
+    issued = []
+
+    def chat(_endpoint, payload, _timeout, _api):
+        issued.append(payload)
+        turn = len(issued)
+        if turn in {1, 3}:
+            answer = proposal
+        elif turn == 2:
+            answer = dissent
+        elif turn == 4:
+            question = json.loads(payload["messages"][-1]["content"])["public_question"]
+            calls = [*question["prefix"], question["call"]]
+            amounts = [step["args"][0] for step in calls if step["method"] == "adjust"]
+            expected = {"return": (amounts[-1] if amounts else 0) if disposition == "replace" else sum(amounts)}
+            choice = next((name for name, outcome in question["choices"].items() if outcome == expected), None)
+            if disposition == "open":
+                answer = {"decision": "open", "reason": "No asserted outcome."}
+            elif disposition == "another" or choice is None:
+                answer = {"decision": "another", "outcome": expected, "lines": [3]}
+            else:
+                answer = {"decision": "choose", "choice": choice, "lines": [3]}
+        elif turn == 5 and disposition != "open":
+            answer = {"decision": "dissent" if disposition == "dissent" else "confirm",
+                      "reason": "Apply the stated addition on the exact calls."}
+        elif disposition in {"confirm", "another", "replace"}:
+            operation = "=" if disposition == "replace" else "+="
+            return ("def adjust(self, amount: int) -> int:\n"
+                    f"    self._reading {operation} amount\n"
+                    "    return self._reading\n"), {"scripted": True}
+        else:
+            answer = {"decision": "abstain", "reason": "No other source-grounded history."}
+        return json.dumps({"answer": answer}), {"scripted": True}
+
+    monkeypatch.setattr(model, "chat", chat)
+    code = contract.main(["--model", "qwen3.5-4b", "build", str(brief), "--interface", str(source),
+                          "--path", source.name, "--out", str(out)])
+    result = json.loads((out / "build.json").read_text())
+    role_path = out / "receiver_roles.json"
+    roles = json.loads(role_path.read_text())
+    inquiry = roles["source_revision"]["inquiry"]
+    assert inquiry["search"]["question"] and inquiry["search"]["search"]["edges"] > 0
+    finite = inquiry["decision"]
+    if disposition in {"confirm", "another", "replace"}:
+        assert (code, result["outcome"]) == (0, "checked_histories"), result["residuals"]
+        assert finite["standing"] == "finite_confirmation"
+        assert "compiled_programs" not in result
+        assert roles["coverage_residual"]["detail"]["scope"] == "finite_prospective_history"
+        obligations, = [item for item in result["receiver_unmeasured"]
+                        if item["code"] == "interface:receiver_source_coverage_open"]
+        assert obligations == roles["coverage_residual"]
+        assert 4 in obligations["detail"]["unreviewed"]
+        assert result["attempts"]
+        issued_request = json.loads((out / "attempt_01" / "request.json").read_text())
+        contract_record = json.loads((out / "receiver_contract.json").read_text())
+        [history] = contract_record["semantics"]["histories"]
+        visible = {"construct": history["construct"], "steps": [
+            {key: value for key, value in step.items() if key != "source"} for step in history["steps"]
+        ]}
+        assert json.dumps([visible], ensure_ascii=False) in issued_request["messages"][-1]["content"]
+        assert all("expect" not in step for step in visible["steps"][:-1])
+    else:
+        assert (code, result["outcome"]) == (1, "refused")
+        assert finite["standing"] == ("answer_open" if disposition == "open" else "review_open")
+        assert "prospective_question" in json.loads(issued[-1]["messages"][-1]["content"])["rejected_source_reading"]
+
+    case = tmp_path / "case.json"
+    case.write_text(json.dumps({"run_id": f"receiver:prospective:{disposition}", "project_id": "Uroboros",
+                                "family_id": "receiver", "split": "development", "mode": "replay",
+                                "entrypoint": "build", "execution_roots": ["run"],
+                                "inputs": ["brief.txt", "gauge.py"], "provenance": "run/brief.json"}))
+    bundle = tmp_path / "bundle"
+    archive = record_run.pack(raw, case, bundle)
+    assert record_run.verify(bundle) == archive
+    if disposition == "confirm":
+        build_path = out / "build.json"
+        original_build = build_path.read_bytes()
+        result.pop("receiver_unmeasured")
+        build_path.write_text(json.dumps(result))
+        with pytest.raises(ValueError, match="omits its open source clauses"):
+            record_run.pack(raw, case, tmp_path / "resealed")
+        build_path.write_bytes(original_build)
+        inquiry["search"]["question"]["prefix"] = []
+        role_path.write_text(json.dumps(roles))
+        with pytest.raises(ValueError, match="receiver source revision differs"):
+            record_run.pack(raw, case, tmp_path / "resealed")
+
+
 def _suggested_trial(prose, rejected, line, steps):
     return {"rejected_proposal": semantic_contract._digest(rejected),
             "source": [{"line": line, "text": prose.splitlines()[line - 1]}],
             "trial": {"protocol": receiver_roles.SOURCE_TRIAL_PROTOCOL, "proposal": {"steps": steps}}}
+
+
+def test_unjudged_multistep_source_inquiry_reaches_the_ordinary_observer(tmp_path, monkeypatch):
+    if detective.sandbox_state() != "sandboxed":
+        pytest.skip("requires the ordinary candidate sandbox")
+    starter, brief, out = (tmp_path / name for name in ("samples.py", "brief.txt", "run"))
+    prose = ("The receiver starts empty.\n"
+             "catalogue(code, reading) stores the integer reading by string code and returns None. "
+             "Changing one code leaves other codes unchanged.\n"
+             "sample(code) returns its reading or None, and preserves the entries.\n"
+             "available(code) returns whether the code is present.")
+    brief.write_text(prose)
+    starter.write_text(
+        "class Samples:\n"
+        "    def __init__(self): self._readings = {}\n"
+        "    def catalogue(self, code: str, reading: int) -> None: self._readings[code] = reading\n"
+        "    def sample(self, code: str) -> int | None: return self._readings.get(code)\n"
+        "    def available(self, code: str) -> bool: return code in self._readings\n"
+    )
+    result_current = _term("return", value=_term("current"))
+    role = {"decision": "program", "state": {"kind": "scalar", "sort": "int", "initial": 0, "lines": [1]},
+            "open": [], "non_normative": [], "operations": {
+                "catalogue": [{"when": _term("always"), "lines": [2],
+                               "effect": _term("assign", value=_term("arg", arg="reading")),
+                               "outcome": _term("return", value=_term("literal", value=None))}],
+                "sample": [{"when": _term("always"), "lines": [3], "effect": _term("identity"), "outcome": result_current}],
+                "available": [{"when": _term("always"), "lines": [4], "effect": _term("identity"),
+                               "outcome": _term("return", value=_term("literal", value=True))}],
+            }}
+    question = {}
+    sent = []
+
+    def chat(_endpoint, payload, _timeout, _api):
+        sent.append(payload)
+        turn = len(sent)
+        if turn in {1, 3}:
+            answer = role
+        elif turn == 2:
+            answer = {"decision": "dissent", "reason": "R2 says other codes retain their separate readings."}
+        elif turn == 4:
+            question.update(json.loads(payload["messages"][-1]["content"])["public_question"])
+            readings = {}
+            for step in question["prefix"]:
+                if step["method"] == "catalogue":
+                    key, number = step["args"]
+                    readings[key] = number
+            call = question["call"]
+            expected = {"return": readings.get(call["args"][0])}
+            option = next(name for name, outcome in question["choices"].items() if outcome == expected)
+            answer = {"decision": "choose", "choice": option, "lines": [2, 3]}
+        else:
+            answer = {"decision": "confirm", "reason": "The earlier code keeps its own reading after the other write."}
+        return json.dumps({"answer": answer}), {"scripted": True}
+
+    monkeypatch.setattr(model, "chat", chat)
+    code = contract.main(["--model", "qwen3.5-4b", "build", str(brief), "--interface", str(starter),
+                          "--path", starter.name, "--out", str(out)])
+    result = json.loads((out / "build.json").read_text())
+    assert (code, result["outcome"]) == (0, "checked_histories"), result["residuals"]
+    left, right = question["prefix"]
+    assert left["method"] == right["method"] == "catalogue" and question["call"]["method"] == "sample"
+    assert left["args"][0] != right["args"][0] and left["args"][1] != right["args"][1]
+    assert question["call"]["args"] == left["args"][:1]
+    assert {"return": left["args"][1]} in question["choices"].values()
+    assert {"return": right["args"][1]} in question["choices"].values()
+    review = json.loads((out / "receiver_roles.json").read_text())
+    narrow = review["source_revision"]["inquiry"]
+    assert len(narrow["decision"]["compatible_hypotheses"]) > 1
+    assert result["attempts"] == [] and result["receiver_unmeasured"]
+    assert not result.get("compiled_programs")
 
 
 @pytest.mark.parametrize("line", [2, 4])
@@ -452,6 +637,64 @@ def test_incompatible_storage_leaves_the_paired_predictions_and_direct_review_av
     assert paired["dependency_checks"] == [{"standing": "unavailable", "reason": "incompatible_storage_layout",
                                            "row": "history:0:1"}]
     assert paired["direct_source"][0]["clause"] == finding["source"][0]
+
+
+def test_prospective_complexity_prefers_an_informative_read_over_storage_shape():
+    signatures = {"__init__": "def __init__(self):", "write": "def write(self, key: str, value: int) -> None:",
+                  "read": "def read(self, key: str) -> int:"}
+    prose = ("The receiver starts empty.\nwrite(key, value) stores the value by key and returns None.\n"
+             "read(key) returns its stored value or zero if absent.")
+    catalog = receiver_norms.catalog(prose, signatures)
+    original = {"decision": "program", "state": {"kind": "scalar", "sort": "int", "initial": 0, "lines": [1]},
+                "open": [], "non_normative": [], "branches": [
+                    _branch("write", 2, _term("assign", value=_term("arg", arg="value")),
+                            _term("return", value=_term("literal", value=None))),
+                    _branch("read", 3, _term("identity"), _term("return", value=_term("current"))),
+                ]}
+    programs = {"original": receiver_program._normalize(original, catalog, signatures)[0]}
+    for number in (1, 2, 3):
+        variant = deepcopy(original)
+        variant["branches"][1]["outcome"] = _term("return", value=_term("literal", value=number))
+        programs[str(number)] = receiver_program._normalize(variant, catalog, signatures)[0]
+    keyed = deepcopy(original)
+    keyed["state"] = {"kind": "keyed", "sort": "int", "key_sort": "str", "lines": [1]}
+    keyed["branches"][0]["effect"] = _term("store", key="key", value=_term("arg", arg="value"))
+    keyed["branches"][1]["outcome"] = _term("return", value=_term("size"))
+    programs["changed_storage"] = receiver_program._normalize(keyed, catalog, signatures)[0]
+    source_laws = {identity: ["branch:1"] for identity in programs if identity != "original"}
+    question, search = receiver_intake.reachable_question(programs, signatures, [], "original", source_laws)
+    assert question["prefix"] == [] and question["call"]["method"] == "read"
+    assert {"original", "changed_storage"} <= set(question["choices"]["reading:1"]["members"])
+    assert question["score"] == 18 and search["edges"] <= search["edge_limit"]
+    # A separately supplied observation remains an independent constraint;
+    # the prospective search cannot ask this exact question again.
+    given = state_contract.derive(prose, signatures, [{"steps": [
+        {**question["call"], "expect": {"return": 0}},
+    ]}], norm_lines=catalog["excluded"], allow_single=True)["histories"]
+    later, _ = receiver_intake.reachable_question(programs, signatures, given, "original", source_laws)
+    assert later and (later["prefix"] != question["prefix"] or later["call"] != question["call"])
+    for identity in ("original", "changed_storage"):
+        assert receiver_intake.replay(programs[identity], signatures, given)[0]["standing"] == "consistent"
+    no_sources, _ = receiver_intake.reachable_question(programs, signatures, given, "original", {})
+    assert no_sources is None
+
+
+def test_no_separator_does_not_authorize_a_new_result():
+    signatures = {"__init__": "def __init__(self):", "observe": "def observe(self) -> None:"}
+    prose = "Requirements:\nThe receiver starts at integer zero.\nobserve() leaves the receiver unchanged and returns None."
+    catalog = receiver_norms.catalog(prose, signatures, whole_clauses=True)
+    original = {"decision": "program", "state": {"kind": "scalar", "sort": "int", "initial": 0, "lines": [2]},
+                "open": [], "non_normative": [], "operations": {"observe": [
+                    {"when": _term("always"), "lines": [3], "effect": _term("identity"),
+                     "outcome": _term("return", value=_term("literal", value=None))},
+                ]}}
+    finding = {"source": [{"line": 3, "text": prose.splitlines()[2]}]}
+    search = receiver_source_revision.prospective(signatures, catalog, [], finding, original)
+    assert search["standing"] == "no_separator" and search["question"] is None
+    assert search["variant_work"] > 0 and not search["search"]["bounded"]
+    withdrawn = receiver_source_revision.prospective(signatures, catalog, [], {"source": []}, original)
+    assert list(withdrawn["candidates"]) == [withdrawn["original"]]
+    assert withdrawn["search"]["edges"] == 0
 
 
 @pytest.mark.parametrize("mode", ["supplied", "searched", "unrelated", "withdrawn"])

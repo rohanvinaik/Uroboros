@@ -8,6 +8,7 @@ Unvisited choices and unavailable public points do not refute a hypothesis.
 
 from __future__ import annotations
 
+from collections import deque
 from copy import deepcopy
 from itertools import islice, product
 
@@ -138,11 +139,13 @@ def _effects(state, params):
                 yield from ({"op": "store", "key": name, "value": term} for term in terms)
 
 
-def _alternatives(proposal, signatures):
+def _alternatives(proposal, signatures, *, composed=False):
     state = proposal["state"]
     for method, branches in proposal["operations"].items():
         params, returned = receiver_keyed._signature(signatures, method)
-        returned = "null" if returned == "None" else returned
+        returned_sorts = ([sort for sort, kind in receiver_program._TYPES.items()
+                           if kind in receiver_program._return_types(returned)] if composed
+                          else ["null" if returned == "None" else returned])
         for index, branch in enumerate(branches):
             when = branch["when"]
             guards = []
@@ -154,7 +157,7 @@ def _alternatives(proposal, signatures):
             elif when["op"] == "equal" and index == len(branches) - 2:
                 guards = [dict(when, arg=name) for name in params]
             fields = {
-                "outcome": [{"op": "return", "value": term} for term in _terms(state, params, returned)],
+                "outcome": [{"op": "return", "value": term} for sort in returned_sorts for term in _terms(state, params, sort)],
                 "effect": list(_effects(state, params)), "when": guards,
             }
             for field, replacements in fields.items():
@@ -164,6 +167,14 @@ def _alternatives(proposal, signatures):
                     candidate = deepcopy(proposal)
                     candidate["operations"][method][index][field] = replacement
                     yield candidate, [method, index, field]
+                    item = replacement.get("value", {})
+                    if (composed and field == "outcome" and item.get("op") in {"item", "new_item"}
+                            and when["op"] == "always"):
+                        scoped = deepcopy(proposal)
+                        scoped["operations"][method].insert(index, {
+                            **branch, "when": {"op": "present", "arg": item["arg"]}, "outcome": replacement,
+                        })
+                        yield scoped, [method, index, "guarded_outcome"]
             if index > 0 and any(receiver_program.shadowed(other["when"], when) for other in branches[:index]):
                 candidate = deepcopy(proposal)
                 candidate["operations"][method].pop(index)
@@ -272,6 +283,72 @@ def _question(programs, signatures, histories, *, accepts=None):
                 best = {"prefix": prefix, "call": final, "score": score,
                         "choices": {f"reading:{n}": group for n, group in enumerate(groups.values(), 1)}}
     return best, work, False
+
+
+def reachable_question(programs, signatures, histories, original, source_laws):
+    """Explore jointly reachable public prefixes without assuming any model's prediction."""
+    known = {tuple(_wire(state_contract.step_identity(step)) for step in history["steps"][:index + 1])
+             for history in histories if not any(history.get("construct", {}).values())
+             for index, step in enumerate(history["steps"]) if "expect" in step}
+    actions = {}
+    for program in programs.values():
+        for method, values, _ in receiver_program._actions(program):
+            call = {"method": method, "args": list(values.values()), "kwargs": {}}
+            actions.setdefault(_wire(call), call)
+    initial = {identity: _start(program) for identity, program in programs.items()}
+    anchored = frozenset(identity for identity, laws in source_laws.items() if "initial" in laws)
+    frontier = deque([((), initial, anchored)])
+    visited, work, best, best_rank = {_wire([initial, sorted(anchored)])}, 0, None, None
+    limit = min(receiver_program._MAX_EDGES, _QUESTIONS * receiver_program._MAX_STEPS * 2)
+    bounds = {"edge_limit": limit, "depth_limit": receiver_program._MAX_STEPS}
+    while frontier:
+        prefix, before, prior_support = frontier.popleft()
+        for call in actions.values():
+            if work >= limit:
+                return best, {**bounds, "edges": work, "states": len(visited), "bounded": True}
+            sequence = (*prefix, call)
+            work += 1
+            states, groups, continuing, support = {}, {}, [], set(prior_support)
+            for identity, prior_state in before.items():
+                try:
+                    program = programs[identity]
+                    bound = _call(program, signatures, call, literal_defaults=True)
+                    state, outcomes, links = receiver_program._history(program, prior_state, [bound])
+                    if not outcomes or "expect" not in outcomes[0]:
+                        continue
+                except (KeyError, StopIteration, TypeError, ValueError):
+                    continue
+                outcome = outcomes[-1]["expect"]
+                states[identity] = state
+                if links[0]["law"] in source_laws.get(identity, ()):
+                    support.add(identity)
+                groups.setdefault(_wire(outcome), {"expected": outcome, "members": []})["members"].append(identity)
+                if "return" in outcome:
+                    continuing.append(identity)
+            if original not in states:
+                continue
+            observed = tuple(_wire(state_contract.step_identity(step)) for step in sequence)
+            incumbent = next(group for group in groups.values() if original in group["members"])
+            scoped = {identity for identity in states if identity in support} | {original}
+            if not scoped.issubset(incumbent["members"]) and observed not in known:
+                sizes = [len(scoped.intersection(group["members"])) for group in groups.values()]
+                score = sum(size * (len(scoped) - size) for size in sizes)
+                rank = (score, -len(sequence))
+                if best_rank is None or rank > best_rank:
+                    best_rank = rank
+                    best = {"prefix": list(prefix), "call": call, "score": score,
+                            "choices": {f"reading:{n}": group for n, group in enumerate(groups.values(), 1)},
+                            "unavailable": [identity for identity in programs if identity not in states],
+                            "scoped": sorted(scoped)}
+            if len(sequence) >= receiver_program._MAX_STEPS or original not in continuing or len(continuing) <= 1:
+                continue
+            next_states = {identity: states[identity] for identity in continuing}
+            retained_support = frozenset(support.intersection(next_states))
+            key = _wire([next_states, sorted(retained_support)])
+            if key not in visited:
+                visited.add(key)
+                frontier.append((sequence, next_states, retained_support))
+    return best, {**bounds, "edges": work, "states": len(visited), "bounded": False}
 
 
 def analyze(proposal, catalog, signatures, histories, *, force=False):

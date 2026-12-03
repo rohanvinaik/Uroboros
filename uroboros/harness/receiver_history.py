@@ -300,17 +300,19 @@ def _review(prose, question, suffix):
     ), "customer_request": prose, "history": {"construct": question["construct"], "given": question["given"], "test": suffix}}
 
 
-def _ground(prose, signatures, semantics, question, suffix, authority):
+def _ground(prose, signatures, semantics, question, suffix, authority, *, source_clauses=None):
     scope = question["anchor"]
-    original = semantics["histories"][scope["history"]]
-    prefix = original["steps"][:scope["steps"]]
+    original = semantics["histories"][scope["history"]] if scope else {}
+    prefix = original["steps"][:scope["steps"]] if scope else []
     name = "public_history"
     source = {"kind": "independently_read_public_history", "source_sha256": hashlib.sha256(prose.encode()).hexdigest(),
               "authority": authority}
+    if source_clauses is not None:
+        source["clauses"] = source_clauses
     obligations = [None] * len(prefix) + [
         {"operation": "public_history", "law": name,
-         "cone": list(dict.fromkeys(step["method"] for step in suffix[:index + 1]))}
-        for index in range(len(suffix))
+         "cone": list(dict.fromkeys(step["method"] for step in suffix[:index + 1]))} if "expect" in item else None
+        for index, item in enumerate(suffix)
     ]
     plan = {"code": "receiver_keyed:ready", "basis": semantic_contract._digest([prose, signatures, question, suffix, authority]),
             "authority": authority, "relation": {"public_experiment": True}, "laws": {name: {"source": source}},
@@ -320,6 +322,79 @@ def _ground(prose, signatures, semantics, question, suffix, authority):
             }}}
     attached = receiver_keyed.attach(plan, semantics, signatures)
     return plan if attached["code"] == "receiver_keyed:attached" else None
+
+
+def _prospective_question(prose, signatures, catalog, question):
+    method = question["call"]["method"]
+    methods = {"__init__", method, *(step["method"] for step in question["prefix"])}
+    sources = {row["line"]: row["text"] for row in catalog["clauses"]
+               if any(receiver_program._citation_applies(row, name) for name in methods)}
+    line_list = {"type": "array", "minItems": 1, "maxItems": 8, "items": {"enum": list(sources)}}
+    _, annotation = receiver_keyed._signature(signatures, method)
+    returned = receiver_program._return_types(annotation)
+    alternatives = [state_proposal._object({"raises": {"type": "string", "minLength": 1, "maxLength": 80}})]
+    alternatives.extend(state_proposal._object({"return": {"type": kind}}) for kind, cls in (
+        ("integer", int), ("boolean", bool), ("string", str), ("null", type(None)),
+    ) if cls in returned)
+    form = {"anyOf": [
+        state_proposal._object({"decision": {"enum": ["choose"]}, "choice": {"enum": list(question["choices"])},
+                                "lines": line_list}),
+        state_proposal._object({"decision": {"enum": ["another"]}, "outcome": {"anyOf": alternatives},
+                                "lines": line_list}),
+        state_proposal._object({"decision": {"enum": ["open"]}, "reason": state_proposal._TEXT}),
+    ]}
+    public = {"construct": {"args": [], "kwargs": {}}, "prefix": question["prefix"], "call": question["call"],
+              "choices": {name: group["expected"] for name, group in question["choices"].items()}}
+    sheet = {"instructions": (
+        "Read the original source for the public result on this exact ordered sequence. The choices are "
+        "hypothetical predictions. Choose the source-supported result and cite its original clauses. If the "
+        "source requires a different result, answer another with that result and its clauses. Answer open "
+        "if the source permits several results or leaves the result or legality of a preceding call unsettled."
+    ), "customer_request": prose, "public_question": public, "source_sites": sources}
+    return sheet, form, sources
+
+
+def prospective(prose, signatures, catalog, semantics, search, ask, prior_reviewers):
+    """Confirm the exact asked history while leaving all whole-model readings open."""
+    question = search["question"]
+    if question is None:
+        return {"standing": "no_separator"}
+    sheet, form, sources = _prospective_question(prose, signatures, catalog, question)
+    try:
+        author = ask("receiver_history_prospective_choice", sheet, form)
+        answer = author["value"]
+        if any(premises.independence(identity, author["identity"]) != "known" for identity in prior_reviewers):
+            return {"standing": "choice_independence_open", "answer": answer}
+        if answer["decision"] == "open":
+            return {"standing": "answer_open", "answer": answer}
+        if len(set(answer["lines"])) != len(answer["lines"]):
+            return {"standing": "citation_open", "answer": answer}
+        selected = question["choices"].get(answer.get("choice"), {})
+        outcome = selected.get("expected", answer.get("outcome"))
+        if "raises" in outcome and not outcome["raises"].isidentifier():
+            return {"standing": "answer_open", "answer": answer}
+        clauses = [{"line": line, "text": sources[line]} for line in answer["lines"]]
+        prefix = [{**step, "source": {"kind": "reviewed_public_setup", "clauses": clauses}} for step in question["prefix"]]
+        suffix = [*prefix, {**question["call"], "expect": outcome}]
+        scope = {"anchor": None, "construct": sheet["public_question"]["construct"], "given": []}
+        review = {**_review(prose, scope, suffix), "source_clauses": clauses,
+                  "hypothesis_status": (
+                      "The proposal asserts only the last result on this legal public prefix. Confirm only if the "
+                      "cited source requires that result and the setup is permitted."
+                  )}
+        reviewer = ask("receiver_history_prospective_review", review, state_proposal._REVIEW)
+        authority = _authority(prose, author, reviewer, review)
+        if authority is None or any(premises.independence(identity, reviewer["identity"]) != "known"
+                                    for identity in prior_reviewers):
+            return {"standing": "review_open", "answer": answer}
+        plan = _ground(prose, signatures, semantics, scope, suffix, authority, source_clauses=clauses)
+    except (KeyError, TypeError, ValueError, state_proposal._CallFailed) as error:
+        return {"standing": "unavailable", "detail": str(error)}
+    if plan is None:
+        return {"standing": "grounding_open", "answer": answer}
+    return {"standing": "finite_confirmation", "answer": answer, "plan": plan,
+            "compatible_hypotheses": list(selected.get("members", ())),
+            "unresolved_hypotheses": [*question["unavailable"], *search["unresolved"]]}
 
 
 def _authority(prose, author, reviewer, sheet):

@@ -386,6 +386,15 @@ an open dispute into the fallback request for independently reviewable
 histories. Replay verifies that request even when its author declines before
 construction.
 
+When a source reread repeats the rejected program, the receiver can compare
+bounded typed alternatives on calls reachable by the competing readings.
+It asks about one source-scoped public result and accepts an outcome beyond
+the proposed choices or an open answer. An independent reader checks the exact
+prefix and asserted result. A confirmed result enters the ordinary writer and
+observer as a finite history. Unjudged setup calls carry no result obligation.
+The run keeps remaining source clauses open and records the search bounds and
+unavailable alternatives.
+
 For supported worked histories, `receiver_roles.json` can begin with a
 `basis_intake` record instead of a draft. The compiler searched typed
 transitions against the given results. Read the actual `receiver_basis_choice`

@@ -2649,6 +2649,9 @@ class _Index:
             plan = receiver_roles.reconstruct(*inputs)
             if plan is None or not _same(plan, roles.get("plan")):
                 raise ValueError(f"receiver source revision differs from its scoped review: {scope}")
+            if ("inquiry" in revision and build.get("outcome") == "checked_histories"
+                    and not self.finite_source_residual(scope, build, roles.get("coverage_residual"))):
+                raise ValueError(f"receiver prospective history delivery omits its open source clauses: {scope}")
         else:
             prior_source = receiver_roles.reconstruct_outstanding_finding(*inputs)
             if prior_source is None:

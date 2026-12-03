@@ -34,7 +34,9 @@ from . import (
 SOURCE_TRIAL_PROTOCOL = "receiver_source_trial/2"
 _LEGACY_SOURCE_REVISION_PROTOCOL = "receiver_source_revision/1"
 _SCOPED_SOURCE_REVISION_PROTOCOL = "receiver_source_revision/2"
-SOURCE_REVISION_PROTOCOL: str | None = _SCOPED_SOURCE_REVISION_PROTOCOL
+_PROSPECTIVE_SOURCE_REVISION_PROTOCOL = "receiver_source_revision/3"
+_SCOPED_CITATION_PROTOCOLS = (_SCOPED_SOURCE_REVISION_PROTOCOL, _PROSPECTIVE_SOURCE_REVISION_PROTOCOL)
+SOURCE_REVISION_PROTOCOL: str | None = _PROSPECTIVE_SOURCE_REVISION_PROTOCOL
 
 _NS = "receiver_roles:"
 _EFFECT_FIELDS = {
@@ -770,7 +772,7 @@ def _source_revision_sheet(prose, signatures, catalog, semantics, proposal, find
             " The compiler will compare the two readings on the same legal prefix before the fresh review. "
             "Correct the source relation that caused the discrepancy and keep the other supported clauses."
         )
-    if protocol == _SCOPED_SOURCE_REVISION_PROTOCOL:
+    if protocol in _SCOPED_CITATION_PROTOCOLS:
         sheet["instructions"] += (
             " Cite source lines only within each constructor or method's allowed scope. "
             "List each applicable citation once."
@@ -780,7 +782,7 @@ def _source_revision_sheet(prose, signatures, catalog, semantics, proposal, find
 
 def _source_revision_form(catalog, signatures, semantics, protocol):
     evidence = receiver_intake.evidence(signatures, semantics["histories"])
-    if protocol != _SCOPED_SOURCE_REVISION_PROTOCOL:
+    if protocol not in _SCOPED_CITATION_PROTOCOLS:
         return _schema(catalog, signatures, evidence, sourced_guards=True, typed_references=True)
     binding = receiver_program.form(catalog, signatures, evidence, sourced_guards=True, typed_references=True,
                                     scoped_citations=True)
@@ -792,14 +794,14 @@ def _revision_author_matches(author, sheet, form, proposal):
     if not (_record_attests(author, "receiver_roles_revise_source", author["identity"], proposal)
             and local_calls.matches(proposal, form)):
         return False
-    if sheet.get("revision_protocol") == _SCOPED_SOURCE_REVISION_PROTOCOL:
+    if sheet.get("revision_protocol") in _SCOPED_CITATION_PROTOCOLS:
         return local_calls.matches_request(author, json.dumps(sheet, ensure_ascii=False), form)
     return (semantic_contract._wire(author["request"]["payload"]["format"]["properties"]["answer"])
             == semantic_contract._wire(form) and _request_contains(author, sheet))
 
 
 def _revision_reading(reply, protocol):
-    if protocol != _SCOPED_SOURCE_REVISION_PROTOCOL or reply["decision"] != "program":
+    if protocol not in _SCOPED_CITATION_PROTOCOLS or reply["decision"] != "program":
         return reply
 
     def cited(row):
@@ -819,6 +821,12 @@ def outstanding_source_finding(receipt):
               "revision_standing": receipt["code"], "remaining": receipt.get("remaining_source_finding")}
     if revision.get("protocol"):
         result["revision_comparison"] = revision.get("comparison")
+    if inquiry := revision.get("inquiry"):
+        question = inquiry["search"]["question"]
+        result["prospective_question"] = {
+            "standing": inquiry["decision"]["standing"], "question": question,
+            "answer": inquiry["decision"].get("answer"),
+        }
     return result
 
 
@@ -832,7 +840,7 @@ def reconstruct_outstanding_finding(prose, signatures, catalog, semantics, recei
         if finding is None or semantic_contract._wire(finding) != semantic_contract._wire(revision["finding"]):
             return None
         if "protocol" in revision:
-            if revision["protocol"] not in (_SCOPED_SOURCE_REVISION_PROTOCOL, _LEGACY_SOURCE_REVISION_PROTOCOL):
+            if revision["protocol"] not in (*_SCOPED_CITATION_PROTOCOLS, _LEGACY_SOURCE_REVISION_PROTOCOL):
                 return None
             if not _reconstruct_open_revision(prose, signatures, catalog, semantics, receipt, finding):
                 return None
@@ -855,12 +863,16 @@ def _reconstruct_open_revision(prose, signatures, catalog, semantics, receipt, f
         # checked by the archive verifier, and it supplies no authority.
         return (not reviews and receipt["code"] == _NS + "refused" and "comparison" not in revision
                 and author["operation"] == "receiver_roles_revise_source"
-                and (protocol != _SCOPED_SOURCE_REVISION_PROTOCOL
+                and (protocol not in _SCOPED_CITATION_PROTOCOLS
                      or "request" not in author and author["outcome"] == "error"
                      or local_calls.matches_request(author, json.dumps(request, ensure_ascii=False), form)))
     if not _revision_author_matches(author, request, form, author["value"]):
         return False
     revised = _revision_reading(author["value"], protocol)
+    if _prospective_needed(protocol, finding, original, revised, author):
+        return _reconstruct_prospective(prose, signatures, catalog, semantics, receipt, finding, original, reviews)
+    if "inquiry" in revision:
+        return False
     if not _eligible_revision(finding, original, revised, author):
         return (not reviews and "comparison" not in revision and receipt["code"] == _NS + "review_open"
                 and semantic_contract._wire(receipt["detail"]) == semantic_contract._wire(
@@ -1140,7 +1152,7 @@ def _request_matches(call, sheet, form):
 
 
 def _revision_review_request_matches(call, sheet, form, protocol):
-    if protocol == _SCOPED_SOURCE_REVISION_PROTOCOL:
+    if protocol in _SCOPED_CITATION_PROTOCOLS:
         return local_calls.matches_request(call, json.dumps(sheet, ensure_ascii=False), form)
     return _request_matches(call, sheet, form)
 
@@ -1161,13 +1173,24 @@ def _revision_review_request(prose, signatures, catalog, semantics, receipt, aud
 def _reconstruct_source_revision(prose, signatures, catalog, semantics, receipt):
     try:
         revision = receipt["source_revision"]
+        if "inquiry" in revision:
+            offset = revision["before_calls"]
+            if (revision["protocol"] != _PROSPECTIVE_SOURCE_REVISION_PROTOCOL or type(offset) is not int
+                    or not 1 <= offset < len(receipt["calls"])):
+                return None
+            prior = {**revision["prior"], "calls": receipt["calls"][:offset]}
+            finding = reconstruct(prose, signatures, catalog, semantics, prior, _dissent=True)
+            if (finding is not None and semantic_contract._wire(finding) == semantic_contract._wire(revision["finding"])
+                    and _reconstruct_open_revision(prose, signatures, catalog, semantics, receipt, finding)):
+                return receipt.get("plan")
+            return None
         if type(revision["before_calls"]) is not int or revision["before_calls"] != len(receipt["calls"]) - 2:
             return None
         prior = {**revision["prior"], "calls": receipt["calls"][:-2]}
         protocol = receipt.get("source_trial_protocol")
         revision_protocol = revision.get("protocol")
         if protocol != prior.get("source_trial_protocol") or revision_protocol not in (
-            None, _LEGACY_SOURCE_REVISION_PROTOCOL, _SCOPED_SOURCE_REVISION_PROTOCOL,
+            None, _LEGACY_SOURCE_REVISION_PROTOCOL, *_SCOPED_CITATION_PROTOCOLS,
         ):
             return None
         finding = reconstruct(prose, signatures, catalog, semantics, prior, _dissent=True)
@@ -1282,6 +1305,67 @@ def _eligible_revision(finding, original, revised, author):
             and premises.independence(finding["reviewer"], author["identity"]) == "known")
 
 
+def _prospective_needed(protocol, finding, original, revised, author):
+    return (protocol == _PROSPECTIVE_SOURCE_REVISION_PROTOCOL
+            and semantic_contract._wire(revised) == semantic_contract._wire(original)
+            and premises.independence(finding["reviewer"], author["identity"]) == "known")
+
+
+def _prospective_result(prose, signatures, catalog, semantics, receipt, finding, original, ask):
+    search = receiver_source_revision.prospective(signatures, catalog, semantics["histories"], finding, original)
+    cutoff = receipt["source_revision"]["before_calls"] + 1
+    reviewers = [call["identity"] for call in receipt["calls"][:cutoff]]
+    read = receiver_history.prospective(prose, signatures, catalog, semantics, search, ask, reviewers)
+    return {"search": search, "decision": read}
+
+
+def _prospective_coverage(catalog, signatures, semantics, plan):
+    attached = receiver_keyed.attach(plan, semantics, signatures)["semantics"]
+    return {"code": "interface:receiver_source_coverage_open",
+            "detail": {"unexamined_methods": receiver_basis.unexamined(signatures, attached["histories"]),
+                       "unreviewed": [row["line"] for row in catalog["clauses"]],
+                       "scope": "finite_prospective_history"}}
+
+
+class _UnattestedInquiry(RuntimeError):
+    pass
+
+
+def _reconstruct_prospective(prose, signatures, catalog, semantics, receipt, finding, original, recorded):
+    calls = iter(recorded)
+
+    def ask(operation, sheet, form):
+        call = next(calls, {})
+        if call.get("operation") != operation:
+            raise _UnattestedInquiry
+        if call.get("outcome") == "error" and "request" not in call:
+            raise state_proposal._CallFailed("call:error", call.get("reason"))
+        if not local_calls.matches_request(call, json.dumps(sheet, ensure_ascii=False), form):
+            raise _UnattestedInquiry
+        if call["outcome"] != "admitted":
+            raise state_proposal._CallFailed("call:" + call["outcome"], call.get("reason"))
+        if not (local_calls.matches(call["value"], form)
+                and _record_attests(call, operation, call["identity"], call["value"])):
+            raise _UnattestedInquiry
+        return call
+
+    try:
+        expected = _prospective_result(prose, signatures, catalog, semantics, receipt, finding, original, ask)
+        if (next(calls, None) is not None
+                or semantic_contract._wire(expected) != semantic_contract._wire(receipt["source_revision"]["inquiry"])):
+            return False
+        if plan := expected["decision"].get("plan"):
+            recovery = _prospective_coverage(catalog, signatures, semantics, plan)
+            return (receipt["code"] == _NS + "ready"
+                    and semantic_contract._wire(plan) == semantic_contract._wire(receipt["plan"])
+                    and semantic_contract._wire(plan["authority"]) == semantic_contract._wire(receipt["authority"])
+                    and semantic_contract._wire(recovery) == semantic_contract._wire(receipt["coverage_residual"]))
+        return (receipt["code"] == _NS + "review_open"
+                and semantic_contract._wire(receipt["detail"]) == semantic_contract._wire(expected["decision"]))
+    except (KeyError, TypeError, ValueError, _UnattestedInquiry):
+        return False
+
+
 def _revise_source(prose, signatures, catalog, proposal, semantics, receipt, model_key, chat, finding):
     """Give a bounded source reread the rejected hypothesis and its attributed finding."""
     calls = receipt["calls"]
@@ -1296,6 +1380,16 @@ def _revise_source(prose, signatures, catalog, proposal, semantics, receipt, mod
                                protocol=SOURCE_REVISION_PROTOCOL), form, chat,
     )
     revised = _revision_reading(author["value"], SOURCE_REVISION_PROTOCOL)
+    if _prospective_needed(SOURCE_REVISION_PROTOCOL, finding, proposal, revised, author):
+        def ask(operation, sheet, schema):
+            return receiver_semantic_authoring._call(calls, model_key, operation, sheet, schema, chat)
+
+        inquiry = _prospective_result(prose, signatures, catalog, semantics, receipt, finding, proposal, ask)
+        receipt["source_revision"]["inquiry"] = inquiry
+        if plan := inquiry["decision"].get("plan"):
+            return {**receipt, "code": _NS + "ready", "plan": plan, "authority": plan["authority"],
+                    "coverage_residual": _prospective_coverage(catalog, signatures, semantics, plan)}
+        return {**receipt, "code": _NS + "review_open", "detail": inquiry["decision"]}
     if not _eligible_revision(finding, proposal, revised, author):
         return {**receipt, "code": _NS + "review_open", "detail": {"finding": finding, "revision": revised}}
     receipt["proposal"] = revised

@@ -6,6 +6,8 @@ A changed earlier operation can anchor a dispute when restoring its old
 transition changes the revised prediction at the reached point.
 """
 
+from itertools import chain, islice
+
 from . import (
     receiver_coverage_recipe,
     receiver_intake,
@@ -188,3 +190,58 @@ def compare(prose, signatures, catalog, finding, original, revised, *, legacy=Fa
                 "direct_source": _changed_source_readings(readings, finding["source"])}
     return {**subjects, **searched, "basis": "bounded_public_search", "search": search,
             "suggested_trial": comparison}
+
+
+def prospective(signatures, catalog, histories, finding, original):
+    """Keep scoped hypothetical alternatives and seek one discriminating public history."""
+    before = receiver_program._normalize(original, catalog, signatures)
+    original_id = semantic_contract._digest(before[0])
+    programs = {original_id: before[0]}
+    candidates = {original_id: {"site": [], "source": finding["source"]}}
+    unresolved = {}
+    shapes = list(receiver_intake._convert_shape(original, signatures))
+    neighborhood = chain(shapes, receiver_intake._alternatives(original, signatures, composed=True),
+                         (item for shape, _ in shapes for item in receiver_intake._alternatives(
+                             shape, signatures, composed=True,
+                         )))
+    limit = receiver_intake._LIMIT
+    work, capped = 0, False
+    for index, (proposal, site) in enumerate(islice(neighborhood, limit + 1)):
+        if index == limit:
+            capped = True
+            break
+        work += 1
+        try:
+            reading = receiver_program._normalize(proposal, catalog, signatures)
+            token = semantic_contract._digest(reading[0])
+            if token in candidates or token in unresolved:
+                continue
+            changed = _changed_source_readings((before, reading), finding["source"])
+            if not changed:
+                continue
+            audit = receiver_intake.replay(reading[0], signatures, histories)
+        except (KeyError, StopIteration, TypeError, ValueError):
+            continue
+        if any(item["standing"] == "contradicted" for item in audit):
+            continue
+        citations = {item["clause"]["line"] for item in changed}
+        impacted_laws = [law for law in reading[1] if _citations(reading[1], law) & citations]
+        candidate = {"proposal": proposal, "site": site, "source": [item["clause"] for item in changed],
+                     "laws": impacted_laws, "given_checks": audit}
+        if any(item["standing"] == "unavailable" for item in audit):
+            unresolved[token] = candidate
+            continue
+        programs[token] = reading[0]
+        candidates[token] = candidate
+
+    question, search = None, {"edges": 0, "states": 0, "bounded": False}
+    if len(programs) > 1:
+        try:
+            question, search = receiver_intake.reachable_question(
+                programs, signatures, histories, original_id, {key: value.get("laws", ()) for key, value in candidates.items()},
+            )
+        except (KeyError, StopIteration, TypeError, ValueError) as error:
+            search["unavailable"] = str(error)
+    return {"standing": "question" if question else "no_separator", "original": original_id,
+            "candidates": candidates, "unresolved": unresolved, "variant_work": work,
+            "variant_bounded": capped, "search": search, "question": question}
