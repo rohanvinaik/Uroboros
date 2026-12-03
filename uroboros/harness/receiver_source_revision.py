@@ -13,6 +13,7 @@ from itertools import chain, islice
 
 from . import (
     receiver_coverage_recipe,
+    receiver_effect_basis,
     receiver_intake,
     receiver_program,
     semantic_contract,
@@ -343,7 +344,27 @@ def _add_observer_pair(signatures, prefix, programs, viable, pairs, sites, left,
         pairs.append([first, second])
 
 
-def effect(signatures, catalog, histories, previous, basis):
+def _effect_dependencies(signatures, catalog, history, question, variants, viable, clauses):
+    groups = []
+    authored = {clause["line"]: clause for clause in catalog["clauses"]}
+    for left, right in question["separates_effects"]:
+        variant = variants[right]
+        effect_sources = [clause for clause in clauses if clause["line"] in variant["source"]]
+        method = question["call"]["method"]
+        observer_lines = {line for identity in (left, right)
+                          for line in _citations(viable[identity][0][1], question["observer_laws"][identity])
+                          if receiver_program._citation_applies(authored[line], method)}
+        observers = [{"line": line, "text": authored[line]["text"]} for line in sorted(observer_lines)]
+        if not effect_sources or not observers:
+            continue
+        group = {"effect": {"step": variant["step"], "method": variant["method"], "source": effect_sources},
+                 "observer": {"step": len(question["prefix"]), "method": method, "source": observers}}
+        if group not in groups:
+            groups.append(group)
+    return receiver_effect_basis.freeze(signatures, history, question, groups) if groups else None
+
+
+def effect(signatures, catalog, histories, previous, basis, *, scoped=False):
     """Seek a separator attributable to the observed event's state effect."""
     trace = previous["traces"][previous["selected"][-1]]
     index = len(trace["steps"]) - 1
@@ -407,7 +428,19 @@ def effect(signatures, catalog, histories, previous, basis):
         search = {**search, "bounded": True, "depth_limit": receiver_program._MAX_STEPS}
     elif pairs:
         try:
-            question, search = receiver_intake.effect_question(programs, signatures, histories, prefix, pairs)
+            question, search = receiver_intake.effect_question(
+                programs, signatures, histories, prefix, pairs, distinct=scoped,
+            )
+            if scoped:
+                alternatives = search["alternatives"]
+                supported = []
+                for candidate in alternatives:
+                    dependency = _effect_dependencies(signatures, catalog, histories[-1], candidate,
+                                                      sites_by_variant, viable, clauses)
+                    if dependency is not None:
+                        supported.append({**candidate, "dependency": dependency})
+                search["alternatives"] = supported
+                question = supported[0] if supported else None
         except (KeyError, StopIteration, TypeError, ValueError) as error:
             search = {**search, "unavailable": str(error)}
     standing = "question" if question else (

@@ -967,6 +967,7 @@ def build(spec, out, model_key, *, chat=None, runner=None, target=None, ceiling=
             if target or taste or learning_memory_file or source_expressions or operation_frames:
                 result["residuals"].append(_residual("interface:unsupported_option", "git placement, taste, transferred memory and expression/operation frames require the module line"))
             else:
+                result["receiver_inquiry_budget"] = inquiry_budget
                 interface_build.run(folder, result, model_key, chat, interface_attempts, behavior_python)
         else:
             result = _run(folder, result, model_key, chat, runner, target, ceiling, inquiry_budget, taste,

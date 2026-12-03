@@ -1035,6 +1035,19 @@ contract and the issued writer request. Preserve abstention, unavailable
 predictions, exhaustion and the remaining source obligations in the receipt.
 Replay reconstructs the decisions for the recorded inquiry protocol.
 
+Bind a separating continuation to its reached effect event, its observing
+operation and the checked public prefix. Recheck these grounds when asking
+or attaching the history. Keep source support for the observed result
+separate from diagnostic predictions about the effect. If a reader leaves
+one question open, use a distinct informative observation of the same
+effect within the remaining inquiry and search bounds. Keep the open
+question, earlier checks and any unrelated authority.
+The receiver continuation uses `build --inquiry-budget` for new questions
+after the first finite source history. Each question can issue one chooser
+and one independent review. Earlier role authoring and the first finite
+history keep their own policy, and the deterministic search and Python
+writer have separate bounds.
+
 ### Verify an archived inline-statement repair, 2026-11-30
 
 On a recorded v5 construction path, a checked statement-role refusal can

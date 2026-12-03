@@ -1740,7 +1740,8 @@ def _run(folder, result, model_key, chat, attempts, python, *, archival, wire_ve
                     and (keyed is None or keyed["code"] != "receiver_keyed:ready")):
                 receipt = receiver_roles.seat(prose, signatures, norms, semantics, model_key, chat=chat,
                                               scoped_only=finite_admission and semantics["outcome"] == "ready",
-                                              revise_draft=completed_policy)
+                                              revise_draft=completed_policy,
+                                              continuation_budget=result.get("receiver_inquiry_budget", 2))
                 _write(folder, "receiver_roles", receipt, result)
                 if receipt["code"] != "receiver_roles:ready":
                     source_finding = receiver_roles.outstanding_source_finding(receipt)
@@ -1757,9 +1758,12 @@ def _run(folder, result, model_key, chat, attempts, python, *, archival, wire_ve
             if keyed is not None:
                 _write(folder, "receiver_keyed", keyed, result)
             if keyed and keyed["code"] == "receiver_keyed:ready":
-                attached = receiver_keyed.attach(keyed, semantics, signatures)
+                attached = receiver_keyed.attach(keyed, semantics, signatures, catalog=norms)
                 if attached["code"] != "receiver_keyed:attached":
                     return _failure(result, attached["code"], attached.get("detail"))
+                if "rebound_plan" in attached:
+                    keyed = attached["rebound_plan"]
+                    _write(folder, "receiver_keyed", keyed, result)
                 semantics, keyed_links = attached["semantics"], attached["links"]
                 _write(folder, "receiver_keyed_obligations", keyed_links, result)
             elif test_intake is not None and opening_block is None and norms is not None:

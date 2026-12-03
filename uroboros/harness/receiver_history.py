@@ -15,6 +15,7 @@ from . import (
     local_calls,
     premises,
     receiver_basis,
+    receiver_effect_basis,
     receiver_keyed,
     receiver_program,
     receiver_semantic_authoring,
@@ -301,7 +302,7 @@ def _review(prose, question, suffix):
 
 
 def _ground(prose, signatures, semantics, question, suffix, authority, *, source_clauses=None,
-            name="public_history"):
+            name="public_history", dependency=None, prediction=None, catalog=None):
     scope = question["anchor"]
     original = semantics["histories"][scope["history"]] if scope else {}
     prefix = original["steps"][:scope["steps"]] if scope else []
@@ -309,6 +310,10 @@ def _ground(prose, signatures, semantics, question, suffix, authority, *, source
               "authority": authority}
     if source_clauses is not None:
         source["clauses"] = source_clauses
+    if dependency is not None:
+        source["effect_diagnostic"] = dependency
+        source["reviewed_outcome"] = suffix[-1]["expect"]
+        source["forecast_comparison"] = prediction
     cone_prefix = [] if name == "public_history" else prefix
     obligations = [None] * len(prefix) + [
         {"operation": "public_history", "law": name,
@@ -316,13 +321,18 @@ def _ground(prose, signatures, semantics, question, suffix, authority, *, source
         if "expect" in item else None
         for index, item in enumerate(suffix)
     ]
-    plan = {"code": "receiver_keyed:ready", "basis": semantic_contract._digest([prose, signatures, question, suffix, authority]),
+    basis = [prose, signatures, question, suffix, authority]
+    if dependency is not None:
+        basis.append(dependency)
+    plan = {"code": "receiver_keyed:ready", "basis": semantic_contract._digest(basis),
             "authority": authority, "relation": {"public_experiment": True}, "laws": {name: {"source": source}},
             "selected": [name], "comparisons": {name: []}, "traces": {name: {
                 "steps": [*prefix, *suffix], "obligations": obligations, "construct": question["construct"],
                 "construct_source": original.get("construct_source", source),
             }}}
-    attached = receiver_keyed.attach(plan, semantics, signatures)
+    attached = receiver_keyed.attach(plan, semantics, signatures, catalog=catalog)
+    if dependency is not None and attached["code"] == "state_contract:conflicting_history":
+        return {"conflict": attached}
     return plan if attached["code"] == "receiver_keyed:attached" else None
 
 
@@ -362,15 +372,23 @@ def _public_prefix(steps):
 
 
 def prospective(prose, signatures, catalog, semantics, search, ask, prior_reviewers, *, anchor=None,
-                deduplicate_citations=False):
+                deduplicate_citations=False, bind_effect=False):
     """Confirm the exact asked history while leaving all whole-model readings open."""
     question = search["question"]
     if question is None:
         return {"standing": search["standing"]}
     sheet, form, sources = _prospective_question(prose, signatures, catalog, question)
     given = []
+    dependency = None
     if anchor is not None:
         given = semantics["histories"][anchor["history"]]["steps"][:anchor["steps"]]
+        if bind_effect:
+            recorded = question.get("dependency")
+            current_history = {**semantics["histories"][anchor["history"]], "steps": given}
+            dependency = recorded and receiver_effect_basis.current(recorded, signatures, catalog, current_history, question)
+            if not dependency:
+                return {"standing": "stale_effect_basis"}
+            sheet["source_roles"] = receiver_effect_basis.reader_roles(dependency)
         sheet["public_question"]["prefix"] = [
             *_public_prefix(given), *question["prefix"][len(given):],
         ]
@@ -382,6 +400,11 @@ def prospective(prose, signatures, catalog, semantics, search, ask, prior_review
             "give another result with its original clause IDs. Answer open if the source leaves the result or the "
             "legality of setup unsettled."
         )
+        if dependency is not None:
+            sheet["instructions"] += (
+                " Read both source roles for this comparison. The effect role marks the earlier event whose "
+                "state change is in question. The observer role marks where that change can be seen."
+            )
     try:
         author = ask("receiver_history_prospective_choice", sheet, form)
         answer = author["value"]
@@ -420,20 +443,41 @@ def prospective(prose, signatures, catalog, semantics, search, ask, prior_review
                                    "checked_prefix_steps": len(given), "next": suffix[-1]},
                 "source_clauses": clauses,
             }
+            if dependency is not None:
+                review["source_roles"] = receiver_effect_basis.reader_roles(dependency)
+                review["role_clauses"] = {str(line): sources[line] for group in review["source_roles"]
+                                          for role in group.values() for line in role["clauses"]
+                                          if line not in lines}
         reviewer = ask("receiver_history_prospective_review", review, state_proposal._REVIEW)
         authority = _authority(prose, author, reviewer, review)
         if authority is None or any(premises.independence(identity, reviewer["identity"]) != "known"
                                     for identity in prior_reviewers):
-            return {"standing": "review_open", "answer": answer}
+            standing = "review_open"
+            if bind_effect and reviewer["value"]["decision"] in {"abstain", "dissent"}:
+                standing = "review_" + reviewer["value"]["decision"]
+            return {"standing": standing, "answer": answer}
+        prediction = None
+        if dependency is not None:
+            selected = next((group for group in question["choices"].values()
+                             if semantic_contract._wire(group["expected"]) == semantic_contract._wire(outcome)), {})
+            prediction = "compatible" if selected else "outside_forecasts"
         plan = _ground(prose, signatures, semantics, scope, suffix, authority, source_clauses=clauses,
-                       name="public_history" if anchor is None else f"public_history:{anchor['history']}")
-    except (KeyError, TypeError, ValueError, state_proposal._CallFailed) as error:
+                       name="public_history" if anchor is None else f"public_history:{anchor['history']}",
+                       dependency=dependency, prediction=prediction, catalog=catalog)
+    except state_proposal._CallFailed as error:
+        return {"standing": "instrument_unavailable" if bind_effect else "unavailable", "detail": str(error)}
+    except (KeyError, TypeError, ValueError) as error:
         return {"standing": "unavailable", "detail": str(error)}
     if plan is None:
         return {"standing": "grounding_open", "answer": answer}
-    return {"standing": "finite_confirmation", "answer": answer, "plan": plan,
+    if "conflict" in plan:
+        return {"standing": "conflicting_authorized_outcomes", "answer": answer, **plan}
+    result = {"standing": "finite_confirmation", "answer": answer, "plan": plan,
             "compatible_hypotheses": list(selected.get("members", ())),
             "unresolved_hypotheses": [*question["unavailable"], *search["unresolved"]]}
+    if dependency is not None:
+        result["diagnostic_prediction"] = prediction
+    return result
 
 
 def combine_prospective(plans):

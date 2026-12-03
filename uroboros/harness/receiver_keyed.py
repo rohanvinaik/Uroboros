@@ -13,6 +13,7 @@ import re
 
 from . import (
     receiver_construction,
+    receiver_effect_basis,
     receiver_inquiry,
     receiver_specification,
     semantic_contract,
@@ -307,10 +308,10 @@ def compile_laws(prose, signatures, laws, residuals, policy, *, authority="exact
             "laws": laws, "relation": relation, **_experiments(relation)}
 
 
-def attach(plan, semantics, signatures):
+def attach(plan, semantics, signatures, *, catalog=None):
     """Extend the ordinary checked-history contract, preserving any supplied examples."""
     methods = {name: state_contract._signature(name, header) for name, header in signatures.items()}
-    links = {}
+    links, rebound = {}, {}
     try:
         for name in plan["selected"]:
             trace = plan["traces"][name]
@@ -321,8 +322,22 @@ def attach(plan, semantics, signatures):
                     pairs.append(({k: v for k, v in step.items() if k != "source"}, step["source"]))
                     continue
                 row = f"history:{number}:{index}"
+                source = plan["laws"][obligation["law"]]["source"]
+                if "effect_diagnostic" in source:
+                    if catalog is None:
+                        return {"code": "receiver_keyed:effect_basis_unavailable", "detail": {"law": obligation["law"]}}
+                    dependency = receiver_effect_basis.attached(source["effect_diagnostic"], signatures,
+                                                                semantics["histories"], trace, index, catalog=catalog)
+                    if (dependency is None or semantic_contract._wire(source.get("reviewed_outcome"))
+                            != semantic_contract._wire(step.get("expect"))):
+                        return {"code": "receiver_keyed:stale_effect_basis", "detail": {"law": obligation["law"]}}
+                    if not receiver_effect_basis.outcome_sources(source["clauses"], catalog, trace["steps"][:index + 1]):
+                        return {"code": "receiver_keyed:stale_outcome_basis", "detail": {"law": obligation["law"]}}
+                    if semantic_contract._wire(dependency) != semantic_contract._wire(source["effect_diagnostic"]):
+                        source = {**source, "effect_diagnostic": dependency}
+                        rebound[obligation["law"]] = {**plan["laws"][obligation["law"]], "source": source}
                 links[row] = {**obligation, "history": name,
-                              "source": plan["laws"][obligation["law"]]["source"]}
+                              "source": source}
                 pairs.append((step, {"kind": "keyed_relation", "basis": plan["basis"], **links[row]}))
             item = {"steps": pairs}
             if "construct" in trace:
@@ -330,5 +345,9 @@ def attach(plan, semantics, signatures):
             semantics = receiver_inquiry._extend(semantics, item, methods, signatures)
     except state_contract._Refused as exc:
         return {"code": exc.code, "detail": str(exc)}
-    return {"code": "receiver_keyed:attached", "semantics": dict(semantics, outcome="ready", code="state_contract:ready"),
-            "links": links}
+    result = {"code": "receiver_keyed:attached", "semantics": dict(semantics, outcome="ready", code="state_contract:ready"),
+              "links": links}
+    if rebound:
+        result["rebound_plan"] = {**plan, "laws": {**plan["laws"], **rebound},
+                                  "basis": semantic_contract._digest([plan["basis"], rebound])}
+    return result

@@ -2646,6 +2646,25 @@ class _Index:
         shape = interface_shape.inspect_interface(frame["source"], frame["starter"], frame["module"],
                                                  active=frame.get("methods"))
         semantics, norms = self.supplied_receiver_histories(scope, build, shape)
+        if revision.get("protocol") == receiver_roles._BOUND_EFFECT_PROTOCOL:
+            budget = build.get("receiver_inquiry_budget")
+            journal = scope.with_name(scope.name + ".invocations") if scope.name else Path(".invocations")
+            output = _native_path(build.get("artifacts", {}).get("brief"))
+            recorded_budgets = []
+            for artifact in self.files:
+                if artifact.name != "invocation.json" or artifact.parent.parent != journal:
+                    continue
+                native = self.object(artifact)
+                if (native.get("format") != "uroboros-invocation/1" or native.get("command") != "build"
+                        or native.get("status") != "exited"):
+                    continue
+                options = native.get("options")
+                if output and isinstance(options, dict) and _native_path(options.get("out")) == output.parent:
+                    recorded_budgets.append(options.get("inquiry_budget"))
+            if (type(budget) is not int or not 0 <= budget <= 8
+                    or roles.get("continuation_budget") != budget or revision.get("continuation_budget") != budget
+                    or any(value != budget for value in recorded_budgets)):
+                raise ValueError(f"receiver source revision differs from its inquiry budget: {scope}")
         inputs = spec["prose"], shape["signatures"], norms, semantics, roles
         if roles["code"] == "receiver_roles:ready":
             plan = receiver_roles.reconstruct(*inputs)
@@ -2739,7 +2758,7 @@ class _Index:
                         if roles is not None else receiver_keyed.prepare(prose, signatures))
             if plan is None or not _same(plan, self.object(scope / "receiver_keyed.json")):
                 raise ValueError(f"receiver keyed grounding differs from original authority: {scope}")
-            attached = receiver_keyed.attach(plan, semantics, signatures)
+            attached = receiver_keyed.attach(plan, semantics, signatures, catalog=norms)
             if not _same(attached.get("links"), links):
                 raise ValueError(f"receiver keyed obligations differ from grounded histories: {scope}")
             semantics, keyed_basis = attached["semantics"], plan["basis"]

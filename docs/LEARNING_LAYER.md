@@ -301,7 +301,7 @@ while failing to advance a complete prefix, constructor or supplied test.
 Its checked exclusion can constrain a later request. An inline recovery is
 verified against the exclusions available when its request was issued.
 New v3 records name `receiver-progress/2` in `semantic.receiver_projection`.
-Prospective `receiver_source_revision/4` receipts index exact source-call
+Prospective `receiver_source_revision/4` and `receiver_source_revision/5` receipts index exact source-call
 wires from proposal and dissent through revision, choice and review. A
 transport failure without a wire retains its own call cut and outcome.
 Historical basis seats still show their raw call pointer as unindexed.

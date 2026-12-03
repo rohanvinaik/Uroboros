@@ -14,8 +14,10 @@ from uroboros.harness import (
     detective,
     local_calls,
     model,
+    receiver_effect_basis,
     receiver_history,
     receiver_intake,
+    receiver_keyed,
     receiver_norms,
     receiver_program,
     receiver_roles,
@@ -577,10 +579,14 @@ def test_unjudged_multistep_source_inquiry_reaches_the_ordinary_observer(tmp_pat
     assert not result.get("compiled_programs")
 
 
-@pytest.mark.parametrize("effect", ["preserve", "remove", "open", "unavailable", "withdrawn", "invalid_review", "transport"])
-def test_prospective_effect_changes_the_issued_receiver_request(tmp_path, monkeypatch, effect):
+@pytest.mark.parametrize(("version", "effect"), [
+    *((4, effect) for effect in ("preserve", "remove", "open", "unavailable", "withdrawn", "invalid_review", "transport")),
+    (5, "preserve"), (5, "remove"), (5, "alternate"), (5, "budget"),
+])
+def test_prospective_effect_changes_the_issued_receiver_request(tmp_path, monkeypatch, version, effect):
     if detective.sandbox_state() != "sandboxed":
         pytest.skip("requires the ordinary candidate sandbox")
+    monkeypatch.setattr(receiver_roles, "SOURCE_REVISION_PROTOCOL", f"receiver_source_revision/{version}")
     raw = tmp_path / "raw"
     raw.mkdir()
     starter, brief, out = (raw / name for name in ("samples.py", "brief.txt", "run"))
@@ -591,14 +597,16 @@ def test_prospective_effect_changes_the_issued_receiver_request(tmp_path, monkey
         "catalogue(code, reading) stores the integer reading by string code and returns None. "
         "Changing one code leaves other codes unchanged.\n"
         f"sample(code) returns its reading or None. {state_clause}\n"
-        "available(code) returns whether the code is present.\n",
+        "available(code) returns whether the code is present.\n"
+        + ("size() returns the number of codes without changing them.\n" if effect == "alternate" else ""),
     )
     starter.write_text(
         "class Samples:\n"
         "    def __init__(self): self._readings = {}\n"
         "    def catalogue(self, code: str, reading: int) -> None: self._readings[code] = reading\n"
         "    def sample(self, code: str) -> int | None: return None\n"
-        "    def available(self, code: str) -> bool: return code in self._readings\n",
+        "    def available(self, code: str) -> bool: return code in self._readings\n"
+        + ("    def size(self) -> int: return len(self._readings)\n" if effect == "alternate" else ""),
     )
     role = {"decision": "program", "state": {"kind": "scalar", "sort": "int", "initial": 0, "lines": [1]},
             "open": [], "non_normative": [], "operations": {
@@ -610,7 +618,11 @@ def test_prospective_effect_changes_the_issued_receiver_request(tmp_path, monkey
                 "available": [{"when": _term("always"), "lines": [4], "effect": _term("identity"),
                                "outcome": _term("return", value=_term("literal", value=True))}],
             }}
+    if effect == "alternate":
+        role["operations"]["size"] = [{"when": _term("always"), "lines": [5], "effect": _term("identity"),
+                                       "outcome": _term("return", value=_term("literal", value=0))}]
     issued = []
+    effect_questions = []
 
     def observe(steps):
         readings = {}
@@ -623,9 +635,11 @@ def test_prospective_effect_changes_the_issued_receiver_request(tmp_path, monkey
             elif step["method"] == "sample":
                 key, = step["args"]
                 result = readings.pop(key, None) if effect == "remove" else readings.get(key)
-            else:
+            elif step["method"] == "available":
                 key, = step["args"]
                 result = key in readings
+            else:
+                result = len(readings)
         return {"return": result}
 
     def chat(_endpoint, payload, _timeout, _api):
@@ -645,9 +659,11 @@ def test_prospective_effect_changes_the_issued_receiver_request(tmp_path, monkey
         elif turn == 2:
             answer = {"decision": "dissent", "reason": "R2 says other codes retain their separate readings."}
         elif question := sheet.get("public_question"):
+            if "checked_prefix_steps" in question:
+                effect_questions.append(question)
             if "checked_prefix_steps" in question and effect == "unavailable":
                 return "unavailable", {"scripted": True}
-            if "checked_prefix_steps" in question and effect == "open":
+            if "checked_prefix_steps" in question and (effect == "open" or effect == "alternate" and len(effect_questions) == 1):
                 answer = {"decision": "open", "reason": "One source reading cannot be established."}
             else:
                 expected = observe([*question["prefix"], question["call"]])
@@ -682,7 +698,8 @@ def test_prospective_effect_changes_the_issued_receiver_request(tmp_path, monkey
 
     def build(brief, starter, out):
         return contract.main(["--model", "qwen3.5-4b", "build", str(brief), "--interface", str(starter),
-                              "--path", starter.name, "--out", str(out)])
+                              "--path", starter.name, "--out", str(out),
+                              "--inquiry-budget", "0" if effect == "budget" else "2"])
 
     code = build(brief, starter, out)
     result = json.loads((out / "build.json").read_text())
@@ -698,8 +715,9 @@ def test_prospective_effect_changes_the_issued_receiver_request(tmp_path, monkey
     assert search["contradicted"]
     assert set(search["retained"]) == set(inquiry["decision"]["compatible_hypotheses"])
     assert set(search["retained"]).isdisjoint(search["contradicted"])
-    retained = effect in {"preserve", "remove"}
-    expected_standing = {"open": "answer_open", "withdrawn": "no_separator", "unavailable": "unavailable",
+    retained = effect in {"preserve", "remove", "alternate"}
+    expected_standing = {"open": "answer_open", "alternate": "answer_open", "budget": "question_budget_reached",
+                         "withdrawn": "no_separator", "unavailable": "unavailable",
                          "invalid_review": "unavailable", "transport": "unavailable"}.get(effect, "finite_confirmation")
     assert round_one["decision"]["standing"] == expected_standing
     if effect == "withdrawn":
@@ -711,7 +729,7 @@ def test_prospective_effect_changes_the_issued_receiver_request(tmp_path, monkey
         for base, alternate in question["separates_effects"]:
             variant = search["effect_variants"][alternate]
             assert variant["base"] == base and variant.get("retained_base", base) in search["retained"]
-        if effect != "transport":
+        if effect not in {"transport", "budget"}:
             assert any("checked_prefix_steps" in call["messages"][-1]["content"] for call in issued)
 
     semantics = json.loads((out / "receiver_contract.json").read_text())["semantics"]
@@ -722,7 +740,12 @@ def test_prospective_effect_changes_the_issued_receiver_request(tmp_path, monkey
             state_contract.step_identity(step) for step in later[:len(earlier)]
         ]
         assert later[len(earlier) - 1]["expect"] == earlier[-1]["expect"] == {"return": 1}
-        assert later[-1]["expect"] == {"return": effect == "preserve"}
+        if effect == "alternate":
+            assert followup["rounds"][1]["decision"]["standing"] == "finite_confirmation"
+            assert followup["rounds"][0]["excluded_experiment"]
+            assert effect_questions[0]["call"]["method"] != effect_questions[1]["call"]["method"]
+        else:
+            assert later[-1]["expect"] == {"return": effect == "preserve"}
         assert followup["standing"] == "search_budget_reached"
         assert later[len(earlier) - 1]["source"]["source"] == earlier[-1]["source"]["source"]
         assert later[-1]["source"]["source"]["authority"] != earlier[-1]["source"]["source"]["authority"]
@@ -735,6 +758,12 @@ def test_prospective_effect_changes_the_issued_receiver_request(tmp_path, monkey
         {key: value for key, value in step.items() if key != "source"} for step in history["steps"]
     ]} for history in semantics["histories"]]
     assert json.dumps(visible, ensure_ascii=False) in request["messages"][-1]["content"]
+    if version == 5:
+        assert followup["budget"]["charged"] == {"budget": 0, "alternate": 2}.get(effect, 1)
+        if retained:
+            assert "effect_diagnostic" in request["messages"][-1]["content"]
+        if effect == "preserve":
+            _check_effect_withdrawal(out, roles, semantics, search)
     assert result["receiver_unmeasured"] and not result.get("compiled_programs")
     case = tmp_path / "case.json"
     case.write_text(json.dumps({"run_id": f"receiver:effect:{effect}", "project_id": "Uroboros",
@@ -745,7 +774,8 @@ def test_prospective_effect_changes_the_issued_receiver_request(tmp_path, monkey
     archive = record_run.pack(raw, case, bundle)
     assert record_run.verify(bundle) == archive
     cuts = [event for event in archive["iterations"] if event["kind"] == "receiver_source_call"]
-    assert len(cuts) == {"preserve": 7, "remove": 7, "invalid_review": 7, "withdrawn": 5}.get(effect, 6)
+    assert len(cuts) == {"preserve": 7, "remove": 7, "invalid_review": 7,
+                         "withdrawn": 5, "budget": 5, "alternate": 8}.get(effect, 6)
     assert [row["operation"] for row in roles["calls"][:3]] == [
         "receiver_roles_propose", "receiver_roles_review", "receiver_roles_revise_source",
     ]
@@ -763,7 +793,7 @@ def test_prospective_effect_changes_the_issued_receiver_request(tmp_path, monkey
     assert last["answers"]["next_request"][0]["value"] == request
     if effect == "invalid_review":
         assert "duplicate" in round_one["decision"]["detail"]
-    if effect == "preserve":
+    if effect == "preserve" and version == 4:
         _check_prospective_cut_omissions(bundle, archive, cuts[-1])
         future = tmp_path / "future"
         future.mkdir()
@@ -811,6 +841,59 @@ def _check_prospective_cut_omissions(bundle, archive, cut):
     with pytest.raises(ValueError, match="requires its v3 call projection"):
         record_run.verify(bundle)
     record_path.write_text(json.dumps(archive))
+
+
+def _check_effect_withdrawal(out, roles, semantics, search):
+    contract_record = json.loads((out / "receiver_contract.json").read_text())
+    signatures = contract_record["interface"]["signatures"]
+    catalog = json.loads((out / "receiver_norms.json").read_text())
+    diagnostic = search["question"]["dependency"]
+    withdrawn = {clause["line"] for pair in diagnostic["scopes"] for clause in pair["effect"]["sources"]}
+    changed = {**catalog, "clauses": [row for row in catalog["clauses"] if row["line"] not in withdrawn]}
+    initial = {**semantics, "histories": []}
+    prior = {**semantics, "histories": semantics["histories"][:1]}
+    anchor = {"history": 0, "steps": len(prior["histories"][0]["steps"])}
+
+    def forbidden(*_args):
+        pytest.fail("A stale continuation must not reach a source reader.")
+
+    attempt = receiver_history.prospective(
+        "Original prose is present in the scope record.", signatures, changed, prior, search, forbidden, [],
+        anchor=anchor, bind_effect=True,
+    )
+    assert attempt == {"standing": "stale_effect_basis"}
+    plan = roles["plan"]
+    assert receiver_keyed.attach(plan, initial, signatures)["code"] == "receiver_keyed:effect_basis_unavailable"
+    assert receiver_keyed.attach(plan, initial, signatures, catalog=changed)["code"] == "receiver_keyed:stale_effect_basis"
+    first = roles["source_revision"]["inquiry"]["decision"]["plan"]
+    surviving = receiver_keyed.attach(first, initial, signatures, catalog=changed)
+    assert surviving["code"] == "receiver_keyed:attached"
+    assert surviving["semantics"]["histories"][-1]["steps"][-1]["expect"] == {"return": 1}
+
+
+def test_effect_source_sets_rebind_independently_on_the_same_typed_prefix():
+    signatures = {"advance": "def advance(self, delta: int) -> int:", "level": "def level(self) -> int:"}
+    actor = {"method": "advance", "args": [1], "kwargs": {}}
+    observer = {"method": "level", "args": [], "kwargs": {}}
+    history = {"steps": [{**actor, "expect": {"return": 1}, "source": {"kind": "explicit"}}]}
+    question = {"prefix": [actor], "call": observer}
+    causes = [{"line": 1, "text": "First authorized transition scope.", "method": "advance"},
+              {"line": 2, "text": "Second authorized transition scope.", "method": "advance"}]
+    read = {"line": 3, "text": "The observer returns the state.", "method": "level"}
+
+    def site(step, method, row):
+        return {"step": step, "method": method, "source": [{key: row[key] for key in ("line", "text")}]}
+
+    basis = receiver_effect_basis.freeze(signatures, history, question, [
+        {"effect": site(0, "advance", cause), "observer": site(1, "level", read)} for cause in causes
+    ])
+    live = receiver_effect_basis.current(basis, signatures, {"clauses": [causes[1], read]}, history, question)
+    assert len(basis["support"]["claims"][0]["live_support_sets"]) == 2
+    assert len(live["support"]["claims"][0]["live_support_sets"]) == 1
+    assert live["scopes"][0]["effect"]["sources"] == [{"line": 2, "text": causes[1]["text"]}]
+    assert receiver_effect_basis.current(basis, signatures, {"clauses": [read]}, history, question) is None
+    different = {"steps": [{**history["steps"][0], "expect": {"return": True}}]}
+    assert receiver_effect_basis.current(basis, signatures, {"clauses": [*causes, read]}, different, question) is None
 
 
 def test_prospective_observer_audit_limits_effect_to_its_public_prefix():
