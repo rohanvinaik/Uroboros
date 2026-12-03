@@ -348,6 +348,13 @@ successor or observation bindings, including semantic inconsistencies after
 resealing digests. Apply the versioned [run record contract](RUN_RECORD.schema.json)
 and [corpus protocol](LEARNING_LAYER.md#operator-protocol-for-corpus-collection).
 
+Each prospective receiver choice and its independent review has its own v3
+cut. The question exposes the issued prompt and schema before that call's
+answer. A review can use the choice already made on its entering basis. The
+outcome exposes the call's native standing and response. Replay derives the
+sequence from the applicable source revision protocol, including calls that
+refused or failed before a wire was recorded.
+
 **Joint signoff.** Show the chain on actual structural interventions from
 ordinary `build`, including a changed source contract and a checked fault
 that changes the next eligible move. Follow the original intent, decision,

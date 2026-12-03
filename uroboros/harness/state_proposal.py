@@ -78,6 +78,10 @@ def _call(calls, model_key, operation, prompt, form, chat):
     except Exception as error:  # noqa: BLE001 — preserve a transport fault separately from a declined premise.
         call = {"outcome": "error", "reason": str(error), "exception": type(error).__name__}
     calls.append({"operation": operation, **call})
+    return _admitted(call)
+
+
+def _admitted(call):
     if call["outcome"] != "admitted":
         raise _CallFailed("call:" + call["outcome"], call.get("reason"))
     identity = call.get("identity")

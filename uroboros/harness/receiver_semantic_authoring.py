@@ -124,7 +124,10 @@ def _object(value, required, optional=()):
 
 
 def _call(calls, model_key, operation, prompt, schema, chat):
-    call = state_proposal._call(calls, model_key, operation, prompt, schema, chat)
+    return _exact_answer(state_proposal._call(calls, model_key, operation, prompt, schema, chat), operation)
+
+
+def _exact_answer(call, operation):
     # Generic cassette admission can recover a value from permissive JSON. At
     # this authority boundary a duplicate decision or answer is not a verdict.
     try:

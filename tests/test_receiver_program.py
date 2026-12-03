@@ -2,10 +2,13 @@
 
 import json
 from copy import deepcopy
+from itertools import count
+from types import SimpleNamespace
+from uuid import UUID
 
 import pytest
 
-from scripts import record_run
+from scripts import record_run, session_arc
 from uroboros.harness import (
     contract,
     detective,
@@ -574,7 +577,7 @@ def test_unjudged_multistep_source_inquiry_reaches_the_ordinary_observer(tmp_pat
     assert not result.get("compiled_programs")
 
 
-@pytest.mark.parametrize("effect", ["preserve", "remove", "open", "unavailable", "withdrawn"])
+@pytest.mark.parametrize("effect", ["preserve", "remove", "open", "unavailable", "withdrawn", "invalid_review", "transport"])
 def test_prospective_effect_changes_the_issued_receiver_request(tmp_path, monkeypatch, effect):
     if detective.sandbox_state() != "sandboxed":
         pytest.skip("requires the ordinary candidate sandbox")
@@ -630,6 +633,10 @@ def test_prospective_effect_changes_the_issued_receiver_request(tmp_path, monkey
         turn = len(issued)
         if not isinstance(payload.get("format"), dict):
             expression = "pop(code, None)" if effect == "remove" else "get(code)"
+            if effect == "review_dissent":
+                source = ("def sample(self, code: str) -> int | None:\n"
+                          "    value = self._readings.get(code)\n    return value\n")
+                return source, {"scripted": True}
             return (f"def sample(self, code: str) -> int | None:\n    return self._readings.{expression}\n",
                     {"scripted": True})
         sheet = json.loads(payload["messages"][-1]["content"])
@@ -645,18 +652,39 @@ def test_prospective_effect_changes_the_issued_receiver_request(tmp_path, monkey
             else:
                 expected = observe([*question["prefix"], question["call"]])
                 lines = [2] if effect == "withdrawn" else [2, 3]
-                if "checked_prefix_steps" in question and effect == "preserve":
+                if "checked_prefix_steps" in question and effect in {"preserve", "review_dissent"}:
                     lines = [2, 3, 2, 4]
                 choice = next((name for name, outcome in question["choices"].items() if outcome == expected), None)
                 answer = ({"decision": "another", "outcome": expected, "lines": lines} if choice is None else
                           {"decision": "choose", "choice": choice, "lines": lines})
         else:
             answer = {"decision": "confirm", "reason": "The required result follows on the exact public prefix."}
+            if sheet.get("public_history"):
+                if effect == "invalid_review":
+                    return ('{"answer":{"decision":"abstain","decision":"confirm","reason":"Ambiguous reply."}}',
+                            {"scripted": True})
+                if effect == "review_dissent":
+                    answer = {"decision": "dissent", "reason": "I do not confirm the proposed continuation."}
         return json.dumps({"answer": answer}), {"scripted": True}
 
     monkeypatch.setattr(model, "chat", chat)
-    code = contract.main(["--model", "qwen3.5-4b", "build", str(brief), "--interface", str(starter),
-                          "--path", starter.name, "--out", str(out)])
+    call_ids = count(1)
+    monkeypatch.setattr(local_calls, "uuid", SimpleNamespace(uuid4=lambda: UUID(int=next(call_ids))))
+    if effect == "transport":
+        ask = local_calls.ask
+
+        def failed_transport(key, prompt, form, operation, *, chat=None):
+            if operation == "receiver_history_prospective_choice" and "checked_prefix_steps" in prompt:
+                raise ConnectionError("transport stopped before the wire was recorded")
+            return ask(key, prompt, form, operation, chat=chat)
+
+        monkeypatch.setattr(local_calls, "ask", failed_transport)
+
+    def build(brief, starter, out):
+        return contract.main(["--model", "qwen3.5-4b", "build", str(brief), "--interface", str(starter),
+                              "--path", starter.name, "--out", str(out)])
+
+    code = build(brief, starter, out)
     result = json.loads((out / "build.json").read_text())
     assert (code, result["outcome"]) == (0, "checked_histories"), result["residuals"]
     path = out / "receiver_roles.json"
@@ -671,8 +699,8 @@ def test_prospective_effect_changes_the_issued_receiver_request(tmp_path, monkey
     assert set(search["retained"]) == set(inquiry["decision"]["compatible_hypotheses"])
     assert set(search["retained"]).isdisjoint(search["contradicted"])
     retained = effect in {"preserve", "remove"}
-    expected_standing = {"open": "answer_open", "withdrawn": "no_separator",
-                         "unavailable": "unavailable"}.get(effect, "finite_confirmation")
+    expected_standing = {"open": "answer_open", "withdrawn": "no_separator", "unavailable": "unavailable",
+                         "invalid_review": "unavailable", "transport": "unavailable"}.get(effect, "finite_confirmation")
     assert round_one["decision"]["standing"] == expected_standing
     if effect == "withdrawn":
         assert search["question"] is None and not search["effect_variants"]
@@ -683,7 +711,8 @@ def test_prospective_effect_changes_the_issued_receiver_request(tmp_path, monkey
         for base, alternate in question["separates_effects"]:
             variant = search["effect_variants"][alternate]
             assert variant["base"] == base and variant.get("retained_base", base) in search["retained"]
-        assert any("checked_prefix_steps" in call["messages"][-1]["content"] for call in issued)
+        if effect != "transport":
+            assert any("checked_prefix_steps" in call["messages"][-1]["content"] for call in issued)
 
     semantics = json.loads((out / "receiver_contract.json").read_text())["semantics"]
     assert len(semantics["histories"]) == (2 if retained else 1)
@@ -715,11 +744,73 @@ def test_prospective_effect_changes_the_issued_receiver_request(tmp_path, monkey
     bundle = tmp_path / "bundle"
     archive = record_run.pack(raw, case, bundle)
     assert record_run.verify(bundle) == archive
+    cuts = [event for event in archive["iterations"] if event["kind"] == "receiver_source_call"]
+    assert len(cuts) == {"preserve": 7, "remove": 7, "invalid_review": 7, "withdrawn": 5}.get(effect, 6)
+    assert [row["operation"] for row in roles["calls"][:3]] == [
+        "receiver_roles_propose", "receiver_roles_review", "receiver_roles_revise_source",
+    ]
+    for index, (cut, call) in enumerate(zip(cuts, roles["calls"], strict=True)):
+        assert cut["ordinal"] == index
+        question = session_arc.question(bundle, archive, cut["id"])
+        outcome = session_arc.outcome(bundle, archive, cut["id"])
+        assert outcome["answers"]["receipt"][0]["value"] == call
+        if "request" in call:
+            assert question["requests"] == [call["request"]["payload"]]
+        else:
+            assert effect == "transport" and not question["requests"] and question["missing"]
+    last = session_arc.outcome(bundle, archive, cuts[-1]["id"])
+    assert last["answers"]["checked_action"][0]["value"]["continuation"]["standing"] == followup["standing"]
+    assert last["answers"]["next_request"][0]["value"] == request
+    if effect == "invalid_review":
+        assert "duplicate" in round_one["decision"]["detail"]
+    if effect == "preserve":
+        _check_prospective_cut_omissions(bundle, archive, cuts[-1])
+        future = tmp_path / "future"
+        future.mkdir()
+        (future / brief.name).write_bytes(brief.read_bytes())
+        (future / starter.name).write_bytes(starter.read_bytes())
+        effect = "review_dissent"
+        issued.clear()
+        call_ids = count(1)
+        assert build(future / brief.name, future / starter.name, future / out.name) == 0
+        other_bundle = tmp_path / "future-bundle"
+        other = record_run.pack(future, case, other_bundle)
+        assert record_run.verify(other_bundle) == other
+        # The review of a rejected original is unchanged. The exact reread and
+        # both prospective rounds have identical entering source evidence.
+        for cut in cuts:
+            event = cut["id"]
+            assert session_arc.question(bundle, archive, event) == session_arc.question(other_bundle, other, event)
+        changed = session_arc.outcome(other_bundle, other, cuts[-1]["id"])
+        assert changed["answers"]["checked_action"][0]["value"]["continuation"]["standing"] == "review_open"
+        other_build = json.loads((future / out.name / "build.json").read_text())
+        assert other_build["selected_sha256"] != result["selected_sha256"]
+        proposal_prompt = roles["calls"][0]["request"]["payload"]["messages"][-1]
+        original_prompt = proposal_prompt["content"]
+        proposal_prompt["content"] += " Changed source."
+        path.write_text(json.dumps(roles))
+        with pytest.raises(ValueError, match="receiver source revision differs"):
+            record_run.pack(raw, case, tmp_path / "resealed-proposal")
+        proposal_prompt["content"] = original_prompt
     if retained:
         search["retained"].pop()
         path.write_text(json.dumps(roles))
         with pytest.raises(ValueError, match="receiver source revision differs"):
             record_run.pack(raw, case, tmp_path / "resealed")
+
+
+def _check_prospective_cut_omissions(bundle, archive, cut):
+    record_path = bundle / "record.json"
+    omitted = deepcopy(archive)
+    omitted["iterations"].remove(cut)
+    record_path.write_text(json.dumps(omitted))
+    with pytest.raises(ValueError, match="record differs"):
+        record_run.verify(bundle)
+    omitted["semantic"]["receiver_projection"] = "receiver-progress/1"
+    record_path.write_text(json.dumps(omitted))
+    with pytest.raises(ValueError, match="requires its v3 call projection"):
+        record_run.verify(bundle)
+    record_path.write_text(json.dumps(archive))
 
 
 def test_prospective_observer_audit_limits_effect_to_its_public_prefix():

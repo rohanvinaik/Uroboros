@@ -147,11 +147,13 @@ def _reasoning_instruction(warrant):
 
 
 class _Index:
-    def __init__(self, raw, files, excluded, load, *, provenance=None, checked_receiver_replay=True):
+    def __init__(self, raw, files, excluded, load, *, provenance=None, checked_receiver_replay=True,
+                 receiver_source_cuts=True):
         self.raw = raw
         self.load = load
         self.provenance = provenance
         self.checked_receiver_replay = checked_receiver_replay
+        self.receiver_source_cuts = receiver_source_cuts
         self.inventory = files
         self.files = {
             Path(name): item for name, item in files.items() if name not in excluded
@@ -443,7 +445,7 @@ class _Index:
         questions = self.receiver_questions(scope)
         runtimes = self.receiver_runtimes[scope]
         build = self.object(scope / "build.json") or {}
-        self.receiver_source_revision(scope, build)
+        self.receiver_source_revision(scope, build, events, add_event)
         if not (questions or grounding or runtimes or any(
             scope / leaf in self.files
             for leaf in ("semantic_baseline.json", "semantic_coverage.json", "receiver_coverage.json",
@@ -2618,7 +2620,7 @@ class _Index:
             ) else literal
         return semantics, norms
 
-    def receiver_source_revision(self, scope, build):
+    def receiver_source_revision(self, scope, build, events, add_event):
         from uroboros.harness import interface_shape, receiver_roles, state_proposal
 
         roles = self.object(scope / "receiver_roles.json")
@@ -2669,6 +2671,37 @@ class _Index:
                 )
             )):
                 raise ValueError(f"receiver fallback request differs from the open source question: {scope}")
+
+        if receiver_roles._has_prospective_cuts(revision):
+            if not self.receiver_source_cuts:
+                raise ValueError(f"receiver source inquiry requires its v3 call projection: {scope}")
+            self.receiver_source_calls(scope, roles, events, add_event)
+
+    def receiver_source_calls(self, scope, roles, events, add_event):
+        """Index the fully replayed source calls in their native order."""
+        path = scope / "receiver_roles.json"
+        calls = roles["calls"]
+        for index, call in enumerate(calls):
+            pointer = f"/calls/{index}"
+            if call["operation"] == "receiver_basis_choice":
+                # Earlier basis seats still have historical request checks.
+                self.episode("receiver", scope, {"unindexed_source_call": [_ref(path, pointer)]})
+                continue
+            evidence = {"receipt": [_ref(path, pointer)]}
+            _fields(evidence, path, call, {"request": "request", "value": "value", "records": "records"}, pointer)
+            if index + 1 < len(calls):
+                if "request" in calls[index + 1]:
+                    evidence["next_request"] = [_ref(path, f"/calls/{index + 1}/request")]
+            else:
+                evidence["checked_action"] = [_ref(path, "/source_revision/inquiry")]
+                if roles["code"] == "receiver_roles:ready":
+                    writers = [event for (name, kind, _), event in events.items()
+                               if name == scope.as_posix() and kind == "receiver_attempt"
+                               and event["evidence"].get("request")]
+                    if writers:
+                        evidence["next_request"] = min(writers, key=lambda event: event["ordinal"])["evidence"]["request"]
+            add_event(scope, "receiver_source_call", index).update(evidence)
+            self.episode("receiver", scope, evidence, events[scope.as_posix(), "receiver_source_call", index])
 
     def receiver_call_message(self, call):
         payload = call.get("request", {}).get("payload", {})
@@ -3642,10 +3675,10 @@ class _Index:
 
 
 def project(raw, files, roots, excluded, producer, events, add_event, load, *, provenance,
-            checked_receiver_replay=True):
+            checked_receiver_replay=True, receiver_source_cuts=True):
     """Project scoped native paths using only the verified inventory and event IDs."""
     index = _Index(raw, files, excluded, load, provenance=provenance,
-                   checked_receiver_replay=checked_receiver_replay)
+                   checked_receiver_replay=checked_receiver_replay, receiver_source_cuts=receiver_source_cuts)
     for scope in sorted(roots):
         index.receiver(scope, events, add_event)
         index.module_plan(scope)

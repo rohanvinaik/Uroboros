@@ -17,7 +17,8 @@ from pathlib import Path, PurePosixPath
 LEGACY = "uroboros-run-record-v1"
 TRAJECTORY = "uroboros-run-record-v2"
 FORMAT = "uroboros-run-record-v3"
-RECEIVER_PROJECTION = "receiver-progress/1"
+_HISTORICAL_RECEIVER_PROJECTION = "receiver-progress/1"
+RECEIVER_PROJECTION = "receiver-progress/2"
 FIELDS = {
     "run_id",
     "project_id",
@@ -815,6 +816,7 @@ def _iterations(raw, files, directories, case, *, legacy=False, semantic=None):
         semantic["episodes"] = project_semantic(
             raw, files, roots, excluded, producer, events, event, _json, provenance=Path(case["provenance"]),
             checked_receiver_replay="receiver_projection" in semantic,
+            receiver_source_cuts=semantic.get("receiver_projection") == RECEIVER_PROJECTION,
         )
     for members in groups.values():
         ordered = sorted(members, key=lambda row: row["ordinal"])
@@ -865,13 +867,13 @@ def verify(bundle: Path):
     version = stored["format"]
     semantics = stored.get("semantic")
     recorded_projection = semantics.get("receiver_projection") if isinstance(semantics, dict) else None
-    if isinstance(semantics, dict) and "receiver_projection" in semantics and recorded_projection != RECEIVER_PROJECTION:
+    if (isinstance(semantics, dict) and "receiver_projection" in semantics
+            and recorded_projection not in (RECEIVER_PROJECTION, _HISTORICAL_RECEIVER_PROJECTION)):
         raise ValueError("unknown receiver projection policy")
     record = _record(raw, case, version)
-    if version == FORMAT and recorded_projection is None:
-        # Run current validation even for unmarked records. Older indexes keep
-        # their original projection only after the raw evidence passes replay.
-        record = _record(raw, case, version, receiver_projection=None)
+    if version == FORMAT and recorded_projection != RECEIVER_PROJECTION:
+        # Older indexes keep their own projection after current raw replay.
+        record = _record(raw, case, version, receiver_projection=recorded_projection)
     if json.dumps(stored, sort_keys=True) != json.dumps(record, sort_keys=True):
         raise ValueError(
             "record differs from the verified case, inventory or iteration projection"

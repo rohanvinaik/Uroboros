@@ -838,7 +838,8 @@ def reconstruct_outstanding_finding(prose, signatures, catalog, semantics, recei
         if type(revision["before_calls"]) is not int or not 1 <= revision["before_calls"] < len(receipt["calls"]):
             return None
         prior = {**revision["prior"], "calls": receipt["calls"][:revision["before_calls"]]}
-        finding = reconstruct(prose, signatures, catalog, semantics, prior, _dissent=True)
+        finding = reconstruct(prose, signatures, catalog, semantics, prior, _dissent=True,
+                              _exact_source_wires=_has_prospective_cuts(revision))
         if finding is None or semantic_contract._wire(finding) != semantic_contract._wire(revision["finding"]):
             return None
         if "protocol" in revision:
@@ -996,7 +997,7 @@ def _draft_correction(prose, signatures, catalog, histories, proposal, finding):
     }
 
 
-def reconstruct(prose, signatures, catalog, semantics, receipt, *, _dissent=False):
+def reconstruct(prose, signatures, catalog, semantics, receipt, *, _dissent=False, _exact_source_wires=False):
     """Recompile a reviewed binder on its exact source, independent of Python results."""
     if "public_history" in receipt:
         basis = receiver_basis.reconsider(catalog, signatures, semantics["histories"])
@@ -1034,6 +1035,8 @@ def reconstruct(prose, signatures, catalog, semantics, receipt, *, _dissent=Fals
             basis_calls.append(author_call)
             author_call = next(calls)
         tail = list(calls)
+        if _exact_source_wires and not receipt.get("typed_program_form"):
+            return None
         if receipt.get("typed_program_form"):
             evidence = receiver_intake.evidence(signatures, semantics["histories"])
             expected_form = _schema(catalog, signatures, evidence, sourced_guards=True, typed_references=True)
@@ -1041,6 +1044,11 @@ def reconstruct(prose, signatures, catalog, semantics, receipt, *, _dissent=Fals
             if not all(local_calls.matches(call["value"], expected_form) and
                        semantic_contract._wire(call["request"]["payload"]["format"]["properties"]["answer"])
                        == semantic_contract._wire(expected_form) for call in program_calls):
+                return None
+            if (_exact_source_wires and author_call["operation"] == "receiver_roles_propose"
+                    and not _source_request_matches(author_call, _program_proposal_sheet(
+                        signatures, catalog, semantics, evidence,
+                    ), expected_form, exact=True)):
                 return None
         correction_call = None
         if tail and tail[0]["operation"] == "receiver_roles_revise":
@@ -1050,9 +1058,9 @@ def reconstruct(prose, signatures, catalog, semantics, receipt, *, _dissent=Fals
             if (not any(row["standing"] == "inadmissible" for row in finding["draft"])
                     or semantic_contract._wire(finding) != semantic_contract._wire(receipt.get("rejected_draft"))
                     or not _record_attests(author_call, "receiver_roles_propose", author_call["identity"], original)
-                    or not _request_contains(correction_call, _draft_correction(
+                    or not _source_request_matches(correction_call, _draft_correction(
                         prose, signatures, catalog, semantics["histories"], original, finding,
-                    ))
+                    ), expected_form if _exact_source_wires else None, exact=_exact_source_wires)
                     or premises.independence(author_call["identity"], authority["confirmer"]) != "known"):
                 return None
             author_call = correction_call
@@ -1089,7 +1097,7 @@ def reconstruct(prose, signatures, catalog, semantics, receipt, *, _dissent=Fals
                 value = choice_call["value"]
                 if (not local_calls.matches(value, form)
                         or not _record_attests(choice_call, "receiver_roles_source_choice", choice_call["identity"], value)
-                        or not _request_contains(choice_call, question)
+                        or not _source_request_matches(choice_call, question, form, exact=_exact_source_wires)
                         or premises.independence(choice_call["identity"], authority["confirmer"]) != "known"
                         or semantic_contract._wire(_pick(checked, choices, value)) != semantic_contract._wire(proposal)):
                     return None
@@ -1109,13 +1117,14 @@ def reconstruct(prose, signatures, catalog, semantics, receipt, *, _dissent=Fals
         typed_review = receipt.get("typed_program_form") and proposal["decision"] == "program"
         protocol = receipt.get("source_trial_protocol")
         sheet = _source_review_sheet(sheet, typed_review, protocol=protocol, signatures=signatures)
+        review_form = _sourced_review_form(semantics, catalog, signatures, prose, protocol) if typed_review else None
         if first_review is not None:
             value = first_review["value"]
             counterexample = _counterexample(value, audit or [])
             if (value["decision"] != "dissent" or not counterexample or counterexample["standing"] == "attested"
                     or semantic_contract._wire(counterexample) != semantic_contract._wire(receipt.get("review_counterexample"))
                     or not _record_attests(first_review, "receiver_roles_review", first_review["identity"], value)
-                    or not _request_contains(first_review, sheet)
+                    or not _source_request_matches(first_review, sheet, review_form, exact=_exact_source_wires)
                     or premises.independence(first_review["identity"], authority["confirmer"]) != "known"):
                 return None
             sheet = _literal_recheck(sheet, counterexample, first_review["identity"])
@@ -1130,11 +1139,11 @@ def reconstruct(prose, signatures, catalog, semantics, receipt, *, _dissent=Fals
                 )
                 or not _record_attests(review_call, "receiver_roles_review", authority["confirmer"],
                                        {k: authority[k] for k in ("decision", "reason", "finding", "example") if k in authority})
-                or not _request_contains(review_call, sheet)):
+                or not _source_request_matches(review_call, sheet, review_form, exact=_exact_source_wires)):
             return None
         if typed_review and semantic_contract._wire(
             review_call["request"]["payload"]["format"]["properties"]["answer"],
-        ) != semantic_contract._wire(_sourced_review_form(semantics, catalog, signatures, prose, protocol)):
+        ) != semantic_contract._wire(review_form):
             return None
         return _source_review_finding(prose, signatures, catalog, proposal, authority, protocol=protocol) if _dissent else _ground(
             prose, signatures, catalog, proposal, authority, semantics,
@@ -1145,6 +1154,12 @@ def reconstruct(prose, signatures, catalog, semantics, receipt, *, _dissent=Fals
 
 def _request_contains(call, sheet):
     return json.dumps(sheet, ensure_ascii=False) in call["request"]["payload"]["messages"][-1]["content"]
+
+
+def _source_request_matches(call, sheet, form, *, exact):
+    if exact:
+        return local_calls.matches_request(call, json.dumps(sheet, ensure_ascii=False), form)
+    return _request_contains(call, sheet)
 
 
 def _request_matches(call, sheet, form):
@@ -1181,7 +1196,8 @@ def _reconstruct_source_revision(prose, signatures, catalog, semantics, receipt)
                     or not 1 <= offset < len(receipt["calls"])):
                 return None
             prior = {**revision["prior"], "calls": receipt["calls"][:offset]}
-            finding = reconstruct(prose, signatures, catalog, semantics, prior, _dissent=True)
+            finding = reconstruct(prose, signatures, catalog, semantics, prior, _dissent=True,
+                                  _exact_source_wires=_has_prospective_cuts(revision))
             if (finding is not None and semantic_contract._wire(finding) == semantic_contract._wire(revision["finding"])
                     and _reconstruct_open_revision(prose, signatures, catalog, semantics, receipt, finding)):
                 return receipt.get("plan")
@@ -1313,6 +1329,10 @@ def _prospective_needed(protocol, finding, original, revised, author):
             and premises.independence(finding["reviewer"], author["identity"]) == "known")
 
 
+def _has_prospective_cuts(revision):
+    return revision.get("protocol") == _EFFECT_SOURCE_REVISION_PROTOCOL and "inquiry" in revision
+
+
 def _prospective_result(prose, signatures, catalog, semantics, receipt, finding, original, ask):
     search = receiver_source_revision.prospective(signatures, catalog, semantics["histories"], finding, original)
     cutoff = receipt["source_revision"]["before_calls"] + 1
@@ -1382,13 +1402,13 @@ def _reconstruct_prospective(prose, signatures, catalog, semantics, receipt, fin
         if call.get("operation") != operation:
             raise _UnattestedInquiry
         if call.get("outcome") == "error" and "request" not in call:
-            raise state_proposal._CallFailed("call:error", call.get("reason"))
-        if not local_calls.matches_request(call, json.dumps(sheet, ensure_ascii=False), form):
+            if (call.keys() != {"operation", "outcome", "reason", "exception"}
+                    or type(call["reason"]) is not str or type(call["exception"]) is not str):
+                raise _UnattestedInquiry
+        elif not local_calls.matches_request(call, json.dumps(sheet, ensure_ascii=False), form):
             raise _UnattestedInquiry
-        if call["outcome"] != "admitted":
-            raise state_proposal._CallFailed("call:" + call["outcome"], call.get("reason"))
-        if not (local_calls.matches(call["value"], form)
-                and _record_attests(call, operation, call["identity"], call["value"])):
+        receiver_semantic_authoring._exact_answer(state_proposal._admitted(call), operation)
+        if not local_calls.matches(call["value"], form):
             raise _UnattestedInquiry
         return call
 
@@ -1535,6 +1555,37 @@ def _guard_catalog(catalog, signatures):
     return {**catalog, "clauses": clauses} if len(clauses) == 1 else None
 
 
+def _program_proposal_sheet(signatures, catalog, semantics, evidence):
+    return {
+        "instructions": (
+            "Bind the stated roles to methods and numbered requirements from the customer's request. "
+            "Numbers in a lines field are the numeric parts of the requirement IDs, such as 3 for R3. "
+            "Prefer decision=program for a complete state program. "
+            "Choose scalar with a literal initial value, or keyed for an initially empty map with typed keys and values. "
+            "Fill the operations map at every named public method. Each method has its own branch array. "
+            "Use one always branch per method unless the brief explicitly states a condition that changes the effect or result. "
+            "A parameter annotation alone never authorizes an invalid-input branch. Do not invent validation or an exception. "
+            "When a guard is stated, put it before the unconditional last branch. "
+            "Pick its effect separately from its outward outcome. identity preserves state, assign updates a scalar, "
+            "store or erase updates the selected key. Return may be a literal, an argument or a typed state read. "
+            "previous/item read before the effect, current/new_item read after. member reads before and size reads after. "
+            "A nullary scalar read uses identity effect and returns the current term. "
+            "For a scalar int, add/subtract combines the previous state with the named int argument. "
+            "invalid_exact_int rejects bool and values below limit. invalid_int uses the ordinary int type and limit. "
+            "A named exception alone never grants permission to assert the post-state. Use open for an unsettled branch. "
+            "For a standalone refusal without a whole state program, decision=propose can bind integer_guard on its operand; "
+            "exact excludes bool and preserves needs explicit authority. "
+            "Use non_normative only for metadata. Use open for any significant clause beyond the language or unresolved choice. "
+            "You supply no examples, expected results, candidate code, or alternative policies."
+        ),
+        "declarations": signatures,
+        "catalog": catalog,
+        "customer_requirements": {f"R{row['line']}": row["text"] for row in catalog["clauses"]},
+        "literal_histories": semantics["histories"],
+        "prospective_evidence": evidence,
+    }
+
+
 def seat(prose, signatures, catalog, semantics, model_key, *, chat=None, history_first=True, scoped_only=False,
          revise_draft=False):
     """Propose roles, then independently review their exact source binding."""
@@ -1578,34 +1629,10 @@ def seat(prose, signatures, catalog, semantics, model_key, *, chat=None, history
         if revise_draft:
             receipt["typed_program_form"] = True
             receipt["source_trial_protocol"] = SOURCE_TRIAL_PROTOCOL
-        author = receiver_semantic_authoring._call(calls, model_key, "receiver_roles_propose", {
-            "instructions": (
-                "Bind the stated roles to methods and numbered requirements from the customer's request. "
-                "Numbers in a lines field are the numeric parts of the requirement IDs, such as 3 for R3. "
-                "Prefer decision=program for a complete state program. "
-                "Choose scalar with a literal initial value, or keyed for an initially empty map with typed keys and values. "
-                "Fill the operations map at every named public method. Each method has its own branch array. "
-                "Use one always branch per method unless the brief explicitly states a condition that changes the effect or result. "
-                "A parameter annotation alone never authorizes an invalid-input branch. Do not invent validation or an exception. "
-                "When a guard is stated, put it before the unconditional last branch. "
-                "Pick its effect separately from its outward outcome. identity preserves state, assign updates a scalar, "
-                "store or erase updates the selected key. Return may be a literal, an argument or a typed state read. "
-                "previous/item read before the effect, current/new_item read after. member reads before and size reads after. "
-                "A nullary scalar read uses identity effect and returns the current term. "
-                "For a scalar int, add/subtract combines the previous state with the named int argument. "
-                "invalid_exact_int rejects bool and values below limit. invalid_int uses the ordinary int type and limit. "
-                "A named exception alone never grants permission to assert the post-state. Use open for an unsettled branch. "
-                "For a standalone refusal without a whole state program, decision=propose can bind integer_guard on its operand; "
-                "exact excludes bool and preserves needs explicit authority. "
-                "Use non_normative only for metadata. Use open for any significant clause beyond the language or unresolved choice. "
-                "You supply no examples, expected results, candidate code, or alternative policies."
-            ),
-            "declarations": signatures,
-            "catalog": catalog,
-            "customer_requirements": {f"R{row['line']}": row["text"] for row in catalog["clauses"]},
-            "literal_histories": semantics["histories"],
-            "prospective_evidence": evidence,
-        }, program_form, chat)
+        author = receiver_semantic_authoring._call(
+            calls, model_key, "receiver_roles_propose",
+            _program_proposal_sheet(signatures, catalog, semantics, evidence), program_form, chat,
+        )
         proposal = author["value"]
         receipt["proposal"] = proposal
         if proposal["decision"] == "abstain":

@@ -58,8 +58,8 @@
       "required": ["episodes"],
       "properties": {
         "receiver_projection": {
-          "const": "receiver-progress/1",
-          "description": "Recorder policy for checked receiver progress and entering construction evidence. An unmarked v3 index uses the historical projection after current validation of the raw evidence."
+          "enum": ["receiver-progress/1", "receiver-progress/2"],
+          "description": "Recorder policy for checked receiver progress and entering construction evidence. Version 2 requires individual source-call cuts for prospective receiver_source_revision/4 inquiries. An unmarked v3 index uses the historical projection after current raw validation."
         },
         "episodes": {
           "type": "array",
@@ -381,6 +381,7 @@
         "kind": {
           "enum": [
             "receiver_attempt",
+            "receiver_source_call",
             "writer_call",
             "design_call",
             "line_round",
@@ -421,7 +422,7 @@
         "not": {"required": ["semantic"]},
         "properties": {
           "iterations": {
-            "not": {"contains": {"properties": {"kind": {"const": "semantic_question"}}}}
+            "not": {"contains": {"properties": {"kind": {"enum": ["semantic_question", "receiver_source_call"]}}}}
           }
         }
       }

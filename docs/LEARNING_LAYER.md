@@ -300,9 +300,13 @@ from both observations. A rejected candidate can preserve earlier checks
 while failing to advance a complete prefix, constructor or supplied test.
 Its checked exclusion can constrain a later request. An inline recovery is
 verified against the exclusions available when its request was issued.
-New v3 records name `receiver-progress/1` in `semantic.receiver_projection`.
-Verification checks current raw evidence before comparing an unmarked v3
-record with its historical projection. This verifies the consistency of
+New v3 records name `receiver-progress/2` in `semantic.receiver_projection`.
+Prospective `receiver_source_revision/4` receipts index exact source-call
+wires from proposal and dissent through revision, choice and review. A
+transport failure without a wire retains its own call cut and outcome.
+Historical basis seats still show their raw call pointer as unindexed.
+Verification checks current raw evidence before comparing `/1` or unmarked
+v3 records with their historical projections. This verifies the consistency of
 the bundle and recorded evidence. Authentication of who produced a run
 requires separate provenance.
 

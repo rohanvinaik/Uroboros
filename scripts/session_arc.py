@@ -142,6 +142,7 @@ def project(raw, case, files, events):
         }
         decision_roles = {
             "receiver_attempt": ("decision", "build_decision"),
+            "receiver_source_call": ("receipt",),
             "project_design": ("report", "proposal"),
             "writer_call": ("receipt",),
             "design_call": ("receipt",),
@@ -169,7 +170,7 @@ def project(raw, case, files, events):
                             "status",
                         )
                     )
-                if kind == "design_call":
+                if kind in {"design_call", "receiver_source_call"}:
                     for i, attempt in enumerate(
                         (row.get("records") or {}).get("records", [])
                         if isinstance(row.get("records"), dict)
