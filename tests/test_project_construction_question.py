@@ -83,6 +83,7 @@ def test_construction_after_a_declined_experiment_retry_offers_only_design_choic
     assert local_calls.matches({"answer": EXPERIMENT}, prior["request"]["payload"]["format"])
     question, form = _prompt(construction), construction["request"]["payload"]["format"]
     assert "experiment_revision" not in question
+    assert "python_experiment" not in question
     assert question["python_observations"] == _prompt(prior)["python_observations"]
     assert local_calls.matches({"answer": REPLACE}, form) and local_calls.matches({"answer": STOP}, form)
     assert not local_calls.matches({"answer": EXPERIMENT}, form)

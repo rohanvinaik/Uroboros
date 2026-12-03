@@ -2,7 +2,8 @@
 
 The author chooses the function body and one or two literal calls. The ordinary
 inquiry renderer checks the exact declared signature and the bounded Python
-observer runs each call in isolation. The receipt identifies the proposal,
+observer runs each call in isolation. Only a request with an experiment reply
+form carries the declaration and observer guidance. The receipt identifies the proposal,
 author, source and observer. Only the scoped design decision consumes it.
 
 With two selections available, a static refusal on every requested call can
@@ -23,9 +24,14 @@ import json
 import sys
 from pathlib import Path
 
-from uroboros.semantics import formal
-
-from . import authoring, detective, inquiry, inquiry_schema, writer_source
+from . import (
+    authoring,
+    detective,
+    inquiry,
+    inquiry_schema,
+    project_formula,
+    writer_source,
+)
 
 
 def _form(frame, *, excluded_definitions=(), terminal_trivia=(), definition=None, excluded_calls=()):
@@ -52,10 +58,11 @@ def offer(current):
             "guidance": {
                 "header": frame["header"],
                 "task": "If a fact about Python affects this design decision, choose experiment before deciding. "
-                        "Write the smallest function body that tests the question under this exact header. Choose one or two "
-                        "literal calls to distinguish the possibilities. You will see what Python did and decide again. "
-                        "Use a self-contained function. The observer accepts if, return, comparisons, and direct "
-                        "raise ValueError(...). Only direct list.append, set.add and str.join are available as methods.",
+                        "Submit exactly one top-level definition under this exact header with a self-contained body. "
+                        "Choose one or two calls to this function with literal arguments that distinguish the possibilities.",
+                "builtins": list(inquiry.NAMES),
+                "observer": "Use bounded assignments, if, loops, arithmetic, comparisons, return and direct "
+                            "raise ValueError(...). Only direct list.append, set.add and str.join are available as methods.",
             }}
 
 
@@ -75,17 +82,13 @@ def construction_question(request, decision):
     The author supplies all predicates, literals, parameter choices and results.
     """
     return {
-        **{key: value for key, value in request.items() if key not in ("experiment_revision", "branch_experiment")},
+        **{key: value for key, value in request.items()
+           if key not in ("experiment_revision", "python_experiment", "branch_experiment")},
         "prior_design_decision": _design_selection(decision),
         "task": "Express your conclusion for this function. Choose replace if it fits. For typed notation use "
                 "behavior.kind=prose and put the lines below in behavior.text. The brief sets the obligation. "
                 "Python facts apply to their calls. If an interface must change, choose redesign and name it, or abstain.",
-        "typed_behavior": {
-            "lines": [formal.REFUSE + "<condition that raises>", formal.RETURN + "<successful result>"],
-            "syntax": "One expression per line. Guard optional. Use inputs, integers, *, -, comparisons, and/or/not.",
-            "operations": "size(x), split_count(s, delim, limit), component(s, delim, index), ascii_decimal(s, digits), integer(s). "
-                          "Quote delimiters. Check count before component and ASCII digits before integer. Guards short-circuit.",
-        },
+        "typed_behavior": project_formula.typed_prose(),
     }
 
 
@@ -237,9 +240,6 @@ def retry(experiment, record, provenance):
         "origin": record["origin"], "definition_sha256": hashlib.sha256(definition.encode()).hexdigest(),
         "diagnostics": diagnostics, "policies": policies, "rules": rules,
         "exclusion": "definition" if body_refusal else "definition_and_calls", "definition_refusal": body_refusal,
-        "task": "Python did not execute the previous experiment. Use the listed diagnostics to choose a smaller "
-                "self-contained discriminating example on the same declaration. Choose inputs that isolate your "
-                "question. You may also make an ordinary design decision now. One experiment remains.",
     }
     try:
         forms = [_form(frame, excluded_definitions=[definition])]
@@ -251,6 +251,6 @@ def retry(experiment, record, provenance):
                 forms = [terminal]
                 context["terminal_trivia"] = "ascii_space_tab_cr_lf"
     except ValueError as error:
-        context.update(exclusion="unavailable", residual=str(error), task="The exact exclusion does not fit the reply grammar. Choose the scoped design decision.")
+        context.update(exclusion="unavailable", residual=str(error))
         forms = []
     return {"forms": forms, "context": context}

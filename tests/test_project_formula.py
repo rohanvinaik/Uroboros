@@ -34,6 +34,9 @@ def _specimens():
         (_choice("integer(text)", ["not ascii_decimal(text, 3)"]), True),
         (_choice("1", ["not ascii_decimal(component(text, ':', 0), 3)"]), True),
         (_choice("size(text) * (1 - -2)"), True), (_choice("2147483648"), True),
+        (_choice("1 + 2 * size(text) if flag else size(text)"), True),
+        (_choice("2 + 1"), True), (_choice("1", ["True and not False"]), True),
+        (_choice("True"), True), (_choice("False"), True),
         (_choice("1", ["flag and not flag or (1 <= 2)"]), True),
         (_choice("1", ["text != 2"]), True), (_choice("flag"), True),
         (_choice("1", ["flag"] * project_formula.MAX_GUARDS), True),
@@ -44,8 +47,8 @@ def _specimens():
     for delimiter in ("':'", '","', "'a b'", "'!?#|./'", "'12345678'", r"'\\'", r"'\''", r'"\""', """'"'""", '''"'"'''):
         cases.append((_choice(f"split_count(text, {delimiter}, 1)"), True))
     for bad in (
-        ARCHIVED_PROSE, "another", "textsize", "text1", "size2(text)", "True", "False", "", " ", ")",
-        "000", "12345678901", "1; return 2", "1 # typed", "2 + 1", "text.title()", "1\n2", "1\r2",
+        ARCHIVED_PROSE, "another", "textsize", "text1", "size2(text)", "", " ", ")",
+        "000", "12345678901", "1; return 2", "1 # typed", "2 / 1", "text.title()", "1\n2", "1\r2",
         r"1\n2", r"1\u000a2", "1\t2", "text\u20282", "1\x002", "split_count(text, '', 1)",
         "split_count(text, '123456789', 1)", 'split_count(text, "a\nb", 2)', r"""split_count(text, '\n', 1)""",
     ):
@@ -100,6 +103,18 @@ def test_existing_guarded_fixture_remains_expressible_as_written():
     compiled = project_behavior.compile_behavior(_guarded_span(), function="measure", functions={"measure": CURRENT})
     refusal, result = compiled["prose"].splitlines()
     choice = _choice(result.removeprefix(formal.RETURN), [refusal.removeprefix(formal.REFUSE)])
+    read = _read(choice)
+    assert read.premises is not None and not read.refused
+
+
+def test_typed_prose_and_formula_share_arithmetic_and_conditional_results():
+    expression = "1 + 2 * size(text) if flag else size(text)"
+    choice = _choice(expression, ["False"])
+    prose = project_formula.typed_prose()
+    assert prose["lines"] == [formal.REFUSE + "<condition that raises>", formal.RETURN + "<successful result>"]
+    assert prose["syntax"] in project_formula.SYNTAX
+    selected = project_formula.lower(choice)
+    assert selected["behavior"]["text"].splitlines() == [formal.REFUSE + "(False)", formal.RETURN + expression]
     read = _read(choice)
     assert read.premises is not None and not read.refused
 

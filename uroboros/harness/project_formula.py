@@ -1,6 +1,7 @@
 """Decode one lexical re-expression of an unreadable project behavior.
 
-form(current) uses the declaration's inputs and the typed-result vocabulary.
+form(current) and typed_prose() expose the same operators and intrinsic names
+to the formula and prose reply routes using the typed-result reader.
 Each single line has at most 128 separators, optionally preceded by a name or
 decimal numeral, then a final name or numeral, a closing parenthesis, or both. A separator
 is one ASCII space, punctuation operator, or quoted delimiter. Numerals have
@@ -25,13 +26,31 @@ from . import inquiry_schema, module_layout
 
 MAX_GUARDS = 8
 MAX_SEPARATORS = 128
+_ARITHMETIC = tuple(formal._OPERATORS.values())
+_INTRINSICS = ("size(x)", "split_count(s, delimiter, limit)",
+               "component(s, delimiter, index)", "ascii_decimal(s, digits)", "integer(s)")
+_WORDS = ("and", "or", "not", "if", "else", "True", "False")
+_EXPRESSION = (
+    f"Use declared input names, decimal integers, parentheses, {', '.join(_ARITHMETIC)}, "
+    "and integer comparisons (== != < <= > >=). Conditions use and, or, not, True and False. "
+    "A conditional result uses yes if condition else no with two results of the same type. "
+    f"Calls use {', '.join(_INTRINSICS)}. Quote literal delimiters. "
+    "Check the component count before access and ASCII decimal digits before conversion."
+)
 SYNTAX = (
     "Put the ordered Boolean refusal conditions in refuse_when. Use an empty list for no guard. "
-    "Put the successful expression in result. Use input names, decimal integers, parentheses, * and -, "
-    "== != < <= > >=, and/or/not. Calls use size(x), split_count(s, delimiter, limit), "
-    "component(s, delimiter, index), ascii_decimal(s, digits), integer(s). Quote literal delimiters. "
-    "Earlier guards short-circuit later ones. Guard component access and integer conversion before use."
+    f"Put the successful expression in result. {_EXPRESSION} Earlier guards short-circuit later ones."
 )
+
+
+def typed_prose() -> dict:
+    """Describe the typed lines accepted in a project's ordinary prose field."""
+    return {
+        "task": "In prose, use a return line with an optional preceding ValueError guard. "
+                "Use the original brief to choose conditions and results.",
+        "lines": [formal.REFUSE + "<condition that raises>", formal.RETURN + "<successful result>"],
+        "syntax": _EXPRESSION,
+    }
 
 
 class FormulaSyntaxError(ValueError):
@@ -70,9 +89,10 @@ def form(current: dict) -> dict:
     """Build an anchored lexical form for a previously checked declaration."""
     if not all(module_layout._name(name) for name in current["inputs"]):
         raise ValueError("project_formula:invalid_parameter")
-    names = set(current["inputs"]) | {"size", "split_count", "component", "ascii_decimal", "integer", "and", "or", "not"}
+    names = {*current["inputs"], *_WORDS, *(call.split("(", 1)[0] for call in _INTRINSICS)}
     word = "(" + "|".join([*sorted(names), "0", "[1-9][0-9]{0,9}"]) + ")"
-    separator = "(" + "|".join((r"[(),* \-]", "[<>]=?", "[!=]=", _delimiter("'"), _delimiter('"'))) + ")"
+    punctuation = "[(), " + "".join(_ARITHMETIC).replace("-", r"\-") + "]"
+    separator = "(" + "|".join((punctuation, "[<>]=?", "[!=]=", _delimiter("'"), _delimiter('"'))) + ")"
     # A separator between words prevents concatenated known names from spelling
     # an unknown identifier, including an input followed by a decimal digit.
     start = rf"({word}{separator}|[(\-])"

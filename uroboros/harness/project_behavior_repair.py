@@ -278,6 +278,7 @@ def _question(brief: str, basis: dict, current: dict, functions: dict, guide: di
                   "call_arities": {row["name"]: len(row["inputs"]) for row in declarations if row["name"] != name}},
         "residuals": [finding for finding in basis["residuals"] if finding["function"] == name],
         "grammar": grammar,
+        "typed_behavior": project_formula.typed_prose(),
         **({"fragment": fragment["record"]} if fragment is not None else {}),
     }
 
@@ -662,6 +663,7 @@ def _decision(basis, functions, request, form, experiment, reconsider, allow_ret
         evidence["scope"] = "These refusals concern the tool's ability to execute the selected definition and calls. No behavior was observed."
         request_with_evidence: dict = {**followup, "python_observations": evidence}
         if revision["forms"]:
+            request_with_evidence["python_experiment"] = experiment["guidance"]
             request_with_evidence["task"] = (
                 "Choose the next step for this declaration. If one claim in your objection or one uncertainty about Python "
                 "still matters, choose experiment. Write a minimal executable example that tests just that claim under "

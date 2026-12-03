@@ -206,6 +206,10 @@ def test_static_body_refusal_can_be_revised_with_real_observations_on_the_same_s
     _, original, first_trial, retry, final, independent, *_ = result["calls"]
     assert retry["function"] == final["function"] == "total" and independent["operation"] == "project_translation_review"
     ask = _prompt(retry)
+    assert ask["python_experiment"] == _prompt(first_trial)["python_experiment"]
+    assert ask["python_experiment"]["header"] == DEFINITION.splitlines()[0]
+    assert "exactly one top-level definition" in ask["python_experiment"]["task"]
+    assert "len" in ask["python_experiment"]["builtins"]
     assert "minimal executable example that tests just that claim" in ask["task"]
     assert "simplify the application and choose your own literal inputs" in ask["task"]
     assert "If the current evidence suffices, make an ordinary scoped design choice" in ask["task"]
@@ -232,6 +236,8 @@ def test_static_body_refusal_can_be_revised_with_real_observations_on_the_same_s
     assert [row["observation"]["status"] for row in current["observations"]] == ["returned", "raised"]
     assert _prompt(final)["prior_python_observations"] == ask["python_observations"]
     assert _prompt(final)["python_observations"]["origin"] == retry["identity"]
+    assert _prompt(final)["experiment_revision"] == revision and "task" not in revision
+    assert "python_experiment" not in _prompt(final)
     assert not local_calls.matches(EXPERIMENT, final["request"]["payload"]["format"]["properties"]["answer"])
 
 
@@ -299,6 +305,8 @@ def test_second_static_refusal_terminates_experiment_budget(tmp_path):
     assert result["code"] == "project:behavior_revision_abstained"
     assert len(result["behavior_revision"]["inquiries"]) == 2
     assert "experiment_revision" in _prompt(result["calls"][-1])
+    assert "task" not in _prompt(result["calls"][-1])["experiment_revision"]
+    assert "python_experiment" not in _prompt(result["calls"][-1])
     form = result["calls"][-1]["request"]["payload"]["format"]["properties"]["answer"]
     assert not local_calls.matches(EXPERIMENT, form) and local_calls.matches(STOP, form)
     assert result["behavior_revision"]["call_budget"] == 12
@@ -317,6 +325,7 @@ def test_retry_without_an_encodable_experiment_keeps_the_scoped_design_task(tmp_
     _, trial, decision = result["calls"]
     assert result["code"] == "project:behavior_revision_abstained"
     assert _prompt(decision)["experiment_revision"]["exclusion"] == "unavailable"
+    assert "python_experiment" not in _prompt(decision)
     assert _prompt(decision)["task"] == _prompt(trial)["task"]
     assert not local_calls.matches(EXPERIMENT, decision["request"]["payload"]["format"]["properties"]["answer"])
 

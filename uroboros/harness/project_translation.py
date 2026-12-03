@@ -52,6 +52,7 @@ from . import (
     premises,
     project_behavior,
     project_behavior_repair,
+    project_formula,
     project_organization,
     project_partition,
     project_public,
@@ -418,7 +419,7 @@ def _joint_revision(directory, result, model_key, brief, transition, chat, guide
         "brief": brief, "declaration": fixed, "targets": targets,
         "checked_point": {key: value for key, value in question.items()
                           if key not in {"parent", "candidate", "proposal", "author"}},
-        "behavior": guide,
+        "behavior": guide, "typed_behavior": project_formula.typed_prose(),
     }
     forms = {name: project_behavior_repair._form(declared[name], declared, unconfirmed=False) for name in targets}
     keep = _object({"outcome": {"enum": ["keep"]}})
@@ -467,7 +468,7 @@ def _checked_revision(directory, result, model_key, brief, transition, chat, gui
         "prior_behavior": slot["behavior"],
         "checked_point": {key: value for key, value in question.items()
                           if key not in {"parent", "candidate", "proposal", "author"}},
-        "behavior": guide,
+        "behavior": guide, "typed_behavior": project_formula.typed_prose(),
     }
     form = project_behavior_repair._form(declared[target], declared, unconfirmed=False)
     if "public_authority" in result:
@@ -523,6 +524,7 @@ def translate(brief: str, directory: Path, model_key: str, previous: list, chat=
         "brief": brief, "interface_reading": reading, "source_reading": source,
         "interface": "Declare the exported callable once in public, with its one string parameter and the module that implements it. command.module is the public import and the python -m name. Use the module named by the original brief for that interface. The command exports the same callable, invokes it with one string, and handles printing and process exits. Make the two or three flat modules reachable from the command. A separate public implementation module works with no helpers. If a function lives in a separate helper module, its caller must actually call it with declared arguments. Invalid arity or ValueError writes error_text and a newline to stderr with error_exit. Abstain if the brief is incompatible.",
         "reader": "Use simple sentences, for example 'Return x plus 7.' or 'Return scale(x) times n.' Parameter names must match the declarations. Preserve every obligation even where the semantic reader may have to abstain.",
+        "typed_behavior": project_formula.typed_prose(),
         "behavior": {
             "form": "Choose outcome composed and give each function behavior. Each helper declares ordered inputs with exact names and types and a return_type of int or str. For a result use tree or expression. Use guarded for a refused region and a result, delegate to propagate a unary helper's ValueError and result unchanged, or prose with text for other behavior. The proposed outcome accepts prose fields directly.",
             "tree": "For a helper call choose tree with root kind call. Give its name and an arguments array in its declared order. Each argument names an input using kind parameter or supplies a literal using kind integer. For multiplication or subtraction the root holds left and right operands. A length operand supplies its input in parameter.",

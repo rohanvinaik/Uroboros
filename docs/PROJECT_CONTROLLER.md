@@ -195,11 +195,20 @@ with the exact source, input and observer in the next translator request.
 The scope of that observation leaves helper attribution open.
 
 The controller can offer bounded inquiry during a supported scoped design
-repair. It can compare an authorized definition and a runtime experiment
-before the model chooses its realization. Each experiment and answer keeps
-its own basis. A checked helper can inform a later proposal where its
-dependencies and declarations still apply. The new assembled candidate
-still owes parent behavior and fresh integration.
+repair. Read the actual `calls.json` for the one-definition signature, available
+builtins and literal calls the observer can check. After a static refusal,
+the next request shows the checked diagnostic and the exclusion. The
+experiment instructions appear only when that reply remains available.
+Each observed result applies to its submitted definition and call. A
+source-grounded open choice goes back to its authority.
+
+The translation and scoped replacement requests also show the typed return
+line and optional refusal line accepted in the prose field. Use the same
+typed expression syntax when the formula repair form is offered. It
+supports integer arithmetic and conditional results with equally typed
+branches. The reader still checks types and the prerequisites of partial
+operations. The assembled candidate still owes parent behavior and fresh
+integration.
 
 ### Revise a delivered command diagnostic
 

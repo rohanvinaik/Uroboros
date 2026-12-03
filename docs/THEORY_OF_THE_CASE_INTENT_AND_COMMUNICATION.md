@@ -288,6 +288,16 @@ These baseline defects and capability limits motivated the overhaul. The
 [decision interface inventory](#decision-interface-inventory) records the
 implemented paths, observed returns and outstanding scope.
 
+For the prose-project pass of 2026-12-03, project design requests expose
+typed-result notation in the existing prose alternative. A bounded formula
+reply can express the arithmetic and conditional operations already read by
+that notation. A project inquiry communicates the exact single declaration
+and the observer operations offered on that move. A refusal can warrant a
+narrower inquiry when one remains. The final decision carries the refusal
+as evidence and offers only its own design choices. These observations
+describe the submitted definition and calls. A source-grounded open choice
+still requires authority from the source.
+
 | Baseline defect or capability limit | Required behavior and decisive installed-route check |
 |---|---|
 | Module default dispatch. Before the pass, a framed module with a `semantic` attachment refused the default design route and required `--design-budget 0`. [Dispatch](../uroboros/harness/contract.py) · [Build](../uroboros/harness/build.py) · [Public planner](../uroboros/harness/semantic_public.py) | Seat applicable attached obligations before choosing the direct line or bounded design route. Preserve their support into each design, line check, successor and restore. Vary one attached commitment with the default CLI and with explicit zero. Inspect changed eligibility, generated checks, actual requests and final standing. Include same-call conflicting premises beside an independent check, and withdraw one of two grounds. An authored form's separate input restrictions retain their own refusal. |

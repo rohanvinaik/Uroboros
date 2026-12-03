@@ -19,11 +19,13 @@ from uroboros.harness import (
     contract,
     detective,
     line,
+    local_calls,
     model,
     module_project,
     project,
     sigma,
 )
+from uroboros.semantics import formal
 
 ARGUMENT = "semantic-only-input"
 EXPECTED = len(ARGUMENT) + 1
@@ -66,6 +68,61 @@ def _native_writer(monkeypatch, replies):
 
     monkeypatch.setattr(model, "chat", chat)
     return sent
+
+
+def test_project_scoped_inquiry_reaches_typed_replacement_and_public_writer(world, monkeypatch):
+    source, root, _, _, invoke = world
+    original = BRIEF.replace(
+        "Count the characters in text with width.",
+        "Count the characters in text with width and add two if there are more than two characters.",
+    ) + DECLARATION
+    source.write_text(original)
+    expected = EXPECTED + 2
+    authored = _semantic(root, _frame([ARGUMENT], expected, name="measure", mode="project"))
+    first = proposal()
+    first["outcome"] = "composed"
+    first["public"].pop("prose")
+    first["public"]["behavior"] = {"kind": "prose", "text": "Return width(text) plus 1."}
+    helper, = first["helpers"]
+    helper.pop("prose")
+    helper.update(return_type="int", behavior={"kind": "prose", "text": "Return the adjusted measurement."})
+    experiment = {
+        "outcome": "experiment", "definition": "def width(text: str) -> int:\n    return len(text.upper())",
+        "calls": ["width('a')", "width('abc')"],
+    }
+    control = {**experiment, "definition": "def width(text: str) -> int:\n    return len(text) + 2 if len(text) > 2 else len(text)"}
+    replacement = {"outcome": "replace", "behavior": {
+        "kind": "prose", "text": formal.RETURN + "size(text) + 2 if size(text) > 2 else size(text)",
+    }}
+    replies = [{"answer": choice} for choice in (first, AGREE, experiment, control, replacement, AGREE, AGREE, AGREE)]
+    replies.extend([_expression("len(text) + 2 if len(text) > 2 else len(text)"), _expression("width(text) + 1")])
+    sent = _native_writer(monkeypatch, replies)
+    monkeypatch.setattr(admission, "admit", lambda *_args, **_opts: {"outcome": "checked"})
+    status, result = invoke("--semantic-contract", authored)
+    assert status == 0 and result["code"] == "project:checked", result
+    assert not replies and not (root / "design_00" / "unit").exists()
+    design = root / "design_01"
+    report = read_report(root, 1)
+    initial, retry, final = report["translation"]["calls"][:3]
+    request, retried, decided = [
+        json.loads(call["request"]["payload"]["messages"][0]["content"]) for call in (initial, retry, final)
+    ]
+    assert request["typed_behavior"] == decided["typed_behavior"] == json.loads(sent[0]["messages"][0]["content"])["typed_behavior"]
+    assert retried["python_experiment"] == request["python_experiment"]
+    assert not local_calls.matches({"answer": experiment}, retry["request"]["payload"]["format"])
+    assert local_calls.matches({"answer": control}, retry["request"]["payload"]["format"])
+    assert "python_experiment" not in decided
+    assert not local_calls.matches({"answer": control}, final["request"]["payload"]["format"])
+    assert local_calls.matches({"answer": replacement}, final["request"]["payload"]["format"])
+    assert [row["observation"]["value"]["value"] for row in decided["python_observations"]["observations"]] == ["1", "5"]
+    assert decided["public_authority"]["standing"] == "reviewed_public_dependency"
+    assert "export_checks" not in decided["public_authority"]
+    child_wires = list(_prompt(design / "unit" / "attempt_00" / "round_00" / "calls.jsonl"))
+    assert "derived" not in child_wires[0]["function"]["intent_test"]
+    assert child_wires[1]["function"]["intent_test"]["derived"][0]["witness"]["allowed"] == [expected]
+    assert report["semantic"]["measurements"][0]["observed"]["value"] == expected
+    used = len(sent)
+    assert invoke("--resume") == (0, {**result, "restored": True}) and len(sent) == used
 
 
 def test_project_writes_public_only_and_rechecks_changed_source_on_retry(world, monkeypatch):
