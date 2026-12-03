@@ -199,6 +199,8 @@ def project(raw, case, files, events):
         for role, refs in ev.items():
             channel = {
                 "contract": "contract",
+                "premise_review": "contract",
+                "premise_confirmation": "contract",
                 "observation": "implementation_measurement",
                 "comparison": "inquiry" if "source_dispute" in ev else "retained_learning",
                 "source_dispute": "contract",

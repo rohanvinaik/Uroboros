@@ -306,7 +306,10 @@ def test_frame_abstention_keeps_the_exact_local_record(tmp_path, monkeypatch):
 @pytest.mark.parametrize("decision", ["dissent", "abstain"])
 def test_premise_review_refusal_never_finalizes_or_runs_line(tmp_path, monkeypatch, decision):
     calls = _capture_line(monkeypatch)
-    result = builds.build(_spec(), tmp_path / "run", MODEL, chat=_chat({"decision": decision, "reason": "The relation is not warranted."}))
+    reply = {"decision": decision, "reason": "The relation is not warranted."}
+    if decision == "dissent":
+        reply["objection"] = {"kind": "addition", "candidate": {"source": "restatement", "quote": "the result is x + 7."}}
+    result = builds.build(_spec(), tmp_path / "run", MODEL, chat=_chat(reply))
     assert result["outcome"] == "refused" and result["stage"] == "confirmation"
     assert result["finalized"] is None and calls == []
     assert result["residuals"][0]["code"] == "build:build_confirm:" + decision

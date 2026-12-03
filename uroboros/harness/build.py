@@ -12,7 +12,9 @@ must be verbatim supporting text. With operation_frames enabled, the proposal
 may select a supported semantic operation and cite its obligations. A distinct call reviews that structure against
 the whole original. Semantic reading then derives proposed premises. Each
 function's generated restatement is independently compared with the original
-intent, through a fresh call which may confirm, dissent or abstain. Supplied
+intent, through a fresh call which may confirm, dissent or abstain. A failed
+literal dissent claim carries its checked basis to one fresh comparison of
+the same authorized scope. Supplied
 framed intent's fallback person identity records input provenance only; it never
 records human review or confirmation. Free prose uses the actual proposer identity.
 
@@ -222,30 +224,21 @@ def _ask(folder: Path, result: dict, model_key: str, operation: str, prompt: dic
         call = {"outcome": "error", "error": type(exc).__name__, "reason": str(exc), "value": None}
     result["calls"].append({"operation": operation, **({"function": function} if function else {}), **call})
     _write(folder, "calls", result["calls"], result)
-    if call.get("outcome") != "admitted":
-        result["residuals"].append(_residual("build:call:" + str(call.get("outcome", "missing")), {"operation": operation, "reason": call.get("reason")}, function))
+    failure = call_failure(call, operation, function)
+    if failure is not None:
+        result["residuals"].append(failure)
         return None
+    return call
+
+
+def call_failure(call, operation, function):
+    """The typed hand-back for an unavailable or unattributed call."""
+    if call.get("outcome") != "admitted":
+        return _residual("build:call:" + str(call.get("outcome", "missing")), {"operation": operation, "reason": call.get("reason")}, function)
     identity = call.get("identity")
     if not isinstance(identity, dict) or not contract._identity_ok(identity) or identity["kind"] != "model":
-        result["residuals"].append(_residual("build:call_identity", "a model call must carry its actual local identity", function))
-        return None
-    return call
-
-
-def _review(folder: Path, result: dict, model_key: str, operation: str, prompt: dict, author: dict, chat,
-            function: str | None = None, *, form=REVIEW_FORM) -> dict | None:
-    call = _ask(folder, result, model_key, operation, prompt, form, chat, function)
-    if call is None:
-        return None
-    independence = premises.independence(author, call["identity"])
-    if independence != "known":
-        result["residuals"].append(_residual(independence, "a proposal cannot confirm itself", function))
-        return None
-    value = call["value"]
-    if value["decision"] != "confirm":
-        result["residuals"].append(_residual("build:" + operation + ":" + value["decision"], value["reason"], function))
-        return None
-    return call
+        return _residual("build:call_identity", "a model call must carry its actual local identity", function)
+    return None
 
 
 def _frame_route(value, original, framed):
@@ -451,7 +444,7 @@ def _review_callable(folder, result, model_key, prompt, compiled, chat, project)
             result["residuals"].append(_residual("build:build_confirm:abstain", value["reason"], qualname))
             return None
         source, quote = value["source"], value["quote"]
-        if quote.strip() and any(quote in text for text in sources[source]):
+        if confirmation.quote_present(quote, sources[source]):
             finding = _residual("build:build_confirm:dissent", value["reason"], qualname)
             result["residuals"].append({**finding, "source": source, "quote": quote})
             return None
@@ -464,6 +457,57 @@ def _review_callable(folder, result, model_key, prompt, compiled, chat, project)
     result["residuals"].append(_residual("project:callable_review_unsupported_objection",
                                          "Two independent objections lacked an excerpt in their cited source.", qualname))
     return None
+
+
+def _ordinary_review(folder, result, model_key, prompt, form, compiled, required, chat):
+    """Route the exact reviewed scope through confirmation or one evidence-bound recheck."""
+    qualname = compiled["qualname"]
+    earlier = [compiled["authored"], *(row["identity"] for row in result["calls"] if "identity" in row)]
+    for attempt in range(2):
+        call = _ask(folder, result, model_key, "build_confirm", prompt, form, chat, qualname)
+        if call is None:
+            return None
+        failure = independence_failure(earlier, call["identity"], qualname)
+        if failure is not None:
+            result["residuals"].append(failure)
+            return None
+        value = call["value"]
+        action, checked = confirmation.ordinary_decision(prompt["sheet"], value, required, retry=bool(attempt))
+        result.setdefault("premise_reviews", []).append(_premise_review_row(qualname, call, prompt, action, checked))
+        _write(folder, "confirmation-reviews", result["premise_reviews"], result)
+        if action == "confirm":
+            return call
+        if action == "recheck":
+            earlier.append(call["identity"])
+            prompt = confirmation.recheck(prompt, checked)
+            continue
+        result["residuals"].append(ordinary_refusal(action, qualname, value, checked, required))
+        return None
+    return None
+
+
+def independence_failure(earlier, identity, qualname):
+    if any(premises.independence(prior, identity) != "known" for prior in earlier):
+        return _residual("premises:not_independent", "The premise reviewer must be a fresh call.", qualname)
+    return None
+
+
+def ordinary_refusal(action, qualname, value, grounding, required):
+    codes = {"coverage_open": "build:confirmation:coverage_open",
+             "objection_unresolved": "build:confirmation:unsupported_objection",
+             "dissent": "build:build_confirm:dissent", "abstain": "build:build_confirm:abstain"}
+    details = {"coverage_open": required, "objection_unresolved": grounding,
+               "dissent": {"reason": value["reason"], "objection": value.get("objection"), "grounding": grounding},
+               "abstain": value["reason"]}
+    return _residual(codes[action], details[action], qualname)
+
+
+def _premise_review_row(qualname, call, prompt, action, grounding):
+    return {
+        "function": qualname, "identity": call["identity"], "decision": call["value"]["decision"],
+        "action": action, "sheet_sha256": hashlib.sha256(json.dumps(prompt["sheet"], ensure_ascii=False).encode()).hexdigest(),
+        **({"grounding": grounding} if grounding is not None else {}),
+    }
 
 
 def _review_receipt(call: dict, restatement: str, view: str) -> dict:
@@ -546,10 +590,28 @@ def _form_review(draft: dict, qualname: str, prompt: dict) -> str:
     return digest
 
 
+def ordinary_material(result, draft, compiled):
+    """Reproduce the full ordinary comparison from its source and compiled draft."""
+    original, spec = result["original"], result["spec"]
+    qualname = compiled["qualname"]
+    prompt = confirmation.request(original, spec, qualname, premises_review.view(compiled), view=True)
+    if "source_links" in compiled:
+        prompt["sheet"]["compiled_source_links"] = compiled["source_links"]
+    scope_digest = _form_review(draft, qualname, prompt) if "form" in original else None
+    required = _review_coverage(prompt, (result.get("reading_revision") or {}).get("coverage"))
+    declaration = next(item for item in spec["functions"] if item["name"] == compiled["function"])
+    citations = confirmation.intent_citations(original, spec, declaration)
+    form = confirmation.ordinary_review(prompt, compiled, declaration, framed="prose" in original,
+                                         citations=citations, required=required)
+    return prompt, form, required, scope_digest
+
+
 def _confirm(folder: Path, result: dict, draft: dict, model_key: str, chat, *, project: dict | None = None) -> dict | None:
     if project is not None and not _confirmed_project_review(result, project):
         result["residuals"].append(_residual("project:confirmation_review_unverified", "Callable review requires independent whole-project confirmation."))
         return None
+    if project is None:
+        result["premise_review_protocol"] = confirmation.ORDINARY_POLICY
     confirmed = draft
     for qualname in contract.call_order(draft):
         compiled = premises.compile_premises(confirmed, qualname)
@@ -560,21 +622,8 @@ def _confirm(folder: Path, result: dict, draft: dict, model_key: str, chat, *, p
         view = premises_review.view(compiled)
         scope_digest = None
         if project is None:
-            original = result["original"]
-            if "semantic" in original:
-                original = {key: value for key, value in original.items() if key != "semantic"}
-            prompt = confirmation.request(original, result["spec"], qualname, view, view=True)
-            if "source_links" in compiled:
-                prompt["sheet"]["compiled_source_links"] = compiled["source_links"]
-            if "form" in original:
-                scope_digest = _form_review(draft, qualname, prompt)
-            coverage = (result.get("reading_revision") or {}).get("coverage")
-            review_form, required = _coverage_review(prompt, coverage)
-            review = _review(folder, result, model_key, "build_confirm", prompt, compiled["authored"], chat, qualname,
-                             form=review_form)
-            if review is not None and required and sorted(review["value"].get("covered", ())) != sorted(required):
-                result["residuals"].append(_residual("build:confirmation:coverage_open", required, qualname))
-                review = None
+            prompt, form, required, scope_digest = ordinary_material(result, draft, compiled)
+            review = _ordinary_review(folder, result, model_key, prompt, form, compiled, required, chat)
             attribution = "independent local comparison with supplied intent"
         else:
             prompt = confirmation.project_request(result["spec"], qualname, view, project, view=True)
@@ -597,23 +646,12 @@ def _confirm(folder: Path, result: dict, draft: dict, model_key: str, chat, *, p
     return confirmed
 
 
-def _coverage_review(prompt, coverage):
+def _review_coverage(prompt, coverage):
     if coverage is None:
-        return REVIEW_FORM, []
+        return []
     prompt["sheet"]["source_coverage"] = coverage
     required = [span["id"] for link in coverage["behavioral"] for span in link["spans"]]
-    if len(required) <= 1:
-        return REVIEW_FORM, []
-    confirm = copy.deepcopy(REVIEW_FORM)
-    confirm["properties"]["decision"]["enum"] = ["confirm"]
-    confirm["properties"]["covered"] = {"type": "array", "items": {"enum": required},
-                                        "minItems": len(required), "maxItems": len(required)}
-    confirm["required"].append("covered")
-    open_form = copy.deepcopy(REVIEW_FORM)
-    open_form["properties"]["decision"]["enum"] = ["dissent", "abstain"]
-    prompt["instructions"] += (" A confirmation lists every behavioral source ID in covered. Compare the source and "
-                               "compiled meaning, including all outcome branches, refusals and the full domain.")
-    return {"anyOf": [confirm, open_form]}, required
+    return required if len(required) > 1 else []
 
 
 def _construction(folder, result, model_key, chat, runner, target, ceiling, inquiry_budget, taste,

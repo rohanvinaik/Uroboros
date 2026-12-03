@@ -26,7 +26,61 @@ The neutral sheet protects independent judgment from arguments supplied by the a
 
 ## Building the sheet
 
-The automated `uroboros build` path uses the fixed `INSTRUCTIONS` and `request` sheet in `uroboros/harness/confirmation.py`. This is the bounded-call counterpart of the interactive template below: the model returns confirm/dissent/abstain and its reason; the harness performs the recording command with the actual independent call identity. Its sheet contains supplied intent and declared frames, the generated restatement, and the shared glossary. It contains no prior judgment, author identity, generated implementation or repair history. The interactive sheet script imports that same glossary. Neither path accepts case-specific confirmation instructions from the author.
+The December 3 pass binds automated ordinary dissent to the evidence the
+reviewer received. Check literal positional order directly against the
+displayed declaration and compiled binding. Anchor semantic disagreement to
+the side that states an obligation, including omissions and additions. A
+failed anchor or a nondecisive order claim warrants one fresh independent
+comparison of the complete sheet. Preserve the authored scope, source
+coverage, confirmed digest and each actual call. Exercise the converse signed
+balance through the installed build and control genuine dissent, abstention
+and unsupported follow-up.
+
+The capture check for this pass reconstructs both requests and their decisions
+from the retained inputs and draft, then checks the raw reply and confirmation.
+Its blinded question exposes the checked basis only when the next reviewer
+received it. Verification must reject a coherently resealed rewrite or removal
+of current evidence and retain the historical projection for older captures.
+
+The automated `uroboros build` path uses the fixed instructions and sheet in `uroboros/harness/confirmation.py`. The initial sheet carries the supplied intent, declarations, compiled review view and shared glossary. Revised readings retain source links and required coverage IDs. Authored forms carry their exact scaffold, scope and tests. The harness records the model's confirmation using its own independent call identity. The interactive script retains its established sheet and shared glossary.
+
+Automated ordinary dissent identifies a contradiction with excerpts from
+both sides, an omission with the intent that requires the missing obligation,
+or an addition with the candidate text that asserts it. The harness checks
+an excerpt in its cited field. Semantic comparison remains the reviewer's
+decision. A positional objection copies the ordered declaration and compiled
+binding shown on the sheet. The declaration may come from a supplied frame
+or an independently reviewed frame of prose. The binding and the formula's
+operand order represent separate commitments.
+
+An absent excerpt, an order claim different from the displayed lists, or
+same-order lists cited as a disagreement triggers at most one fresh review of
+the entire sheet and reply form. Its request carries the checked finding.
+The first dissent and subsequent decision remain under separate call identities
+in `calls.json` and `confirmation-reviews.json`. Only an admitted confirmation
+with the required coverage can proceed to finalization. Grounded dissent,
+abstention, a second unsupported objection and call faults each retain their
+own hand-back.
+
+The whole source remains visible as context. Citation authority comes from
+the current callable's supplied declaration or source passage, together with
+module prose. For free prose the module passages retain the exact source
+outside the callables' quoted spans. A passage belonging only to another
+callable cannot establish an omission here.
+
+Version 3 packing and verification replay the current policy. The verifier
+binds the original brief to the recorded input on a native capture,
+reconstructs each review message and reply form from the draft, checks the
+raw reply and recomputes the next action. It binds the accepting identity
+and canonical digest to the confirmation and confirmed contract. In the
+question view, a reconsideration carries the prior checked finding as part
+of its issued request. The outcome view gives the resulting review and any
+confirmation. Older captures retain their recorded projection.
+This includes unversioned pre-release receipts, which carry their historical
+observations without a current replay verdict. A current refusal can be
+verified on its own evidence, including a failed transport or an identity
+that fails the independence check. Successful capture requires the enclosing
+build receipt when the native invocation journal records completion.
 
 A local abstention remains a recorded residual. Changing a communication defect means changing the shared, neutral surface with tests and retaining the previous result; it never means relabelling that result as confirmation.
 

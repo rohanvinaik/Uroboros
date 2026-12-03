@@ -50,12 +50,19 @@ def _package(name):
     git = subprocess.run(
         ["git", "-C", str(folder), "rev-parse", "HEAD"], capture_output=True, text=True, check=False
     )
+    protocols = {}
+    if name == "uroboros":
+        from uroboros.harness import confirmation
+
+        if getattr(confirmation, "ORDINARY_POLICY", None):
+            protocols["ordinary_premise_review"] = confirmation.ORDINARY_POLICY
     return {
         "standing": "observed",
         "origin": str(folder),
         "python_source_sha256": digest.hexdigest(),
         "files": len(sources),
         "git_head": git.stdout.strip() if git.returncode == 0 else None,
+        **protocols,
     }
 
 

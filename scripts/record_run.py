@@ -227,6 +227,12 @@ def _observation_id(value):
 def _iterations(raw, files, directories, case, *, legacy=False, semantic=None):
     """Index native producer locations beneath the declared execution roots only."""
     roots = [Path(name) for name in case["execution_roots"]]
+    if semantic is not None:
+        if __package__:
+            from . import premise_review_record
+        else:
+            import premise_review_record
+        premise_review_record.require_native_build(raw, files, roots, case, _json)
 
     def producer(folder):
         for root in roots:
@@ -332,6 +338,9 @@ def _iterations(raw, files, directories, case, *, legacy=False, semantic=None):
             data = _json(raw / path)
             if not isinstance(data, dict):
                 raise ValueError(f"invalid build receipt: {path}")
+            premise_links = {}
+            if semantic is not None:
+                premise_links = premise_review_record.verify(raw, folder, data, files, case, _json, _decode)
             if "attempts" in data:
                 if semantic is not None and "receiver_progress_policy" in data:
                     progress_receiver_scopes.add(folder)
@@ -378,6 +387,16 @@ def _iterations(raw, files, directories, case, *, legacy=False, semantic=None):
                             event(folder, "design_call", i).setdefault(role, []).append(
                                 _ref(path, pointer=pointer)
                             )
+                    for i, links in premise_links.items():
+                        review = event(folder, "design_call", i)
+                        for key, role, leaf in (
+                            ("review", "premise_review", "confirmation-reviews.json"),
+                            ("confirmation", "premise_confirmation", "confirmations.json"),
+                        ):
+                            if key in links:
+                                review[role] = [_ref(folder / leaf, pointer=f"/{links[key]}")]
+                        if "recheck" in links:
+                            review["premise_recheck_request"] = [_ref(path, pointer=f"/calls/{links['recheck']}/request")]
         elif path.name == "receiver_contract.json":
             receiver_scopes.add(folder)
         elif path.name == "calls.json":

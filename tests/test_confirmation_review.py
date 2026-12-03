@@ -4,6 +4,7 @@ No model is called: confirmers are scripted at the production wire (``local_call
 only read.
 """
 
+import ast
 import copy
 import hashlib
 import json
@@ -164,7 +165,12 @@ def test_automated_confirmation_sends_the_exact_view_and_records_the_legacy_dige
     [call] = result["calls"]
     compiled = premises.compile_premises(draft, qualname)
     expected = confirmation.request(spec, spec, qualname, premises_review.view(compiled), view=True)
+    form = confirmation.ordinary_review(expected, compiled, spec["functions"][0], framed=False,
+                                        citations=confirmation.intent_citations(spec, spec, spec["functions"][0]), required=[])
     assert wire(call) == json.dumps(expected, ensure_ascii=False)
+    assert call["request"]["slots"][0]["form"] == form
+    assert expected["sheet"]["positional_binding"] == {"declaration_basis": "supplied declaration", "declared": ["units"],
+                                                        "compiled": ["units"], "compiled_keyword_only": []}
     [row] = result["confirmations"]
     assert row["restatement"] == premises.restatement(compiled) and row["identity"] == call["identity"]
     assert row["review"] == {"mode": premises_review.MODE, "view_sha256": hashlib.sha256(premises_review.view(compiled).encode()).hexdigest(),
@@ -181,10 +187,165 @@ def test_rejection_and_abstention_stay_rejection(run, decision, tmp_path):
     spec, draft, qualname = drafted(run)
     result = {"original": spec, "spec": spec, "calls": [], "confirmations": [], "residuals": [], "artifacts": {}}
     reply = {"decision": decision, "reason": "The scope is not what the brief says."}
+    if decision == "dissent":
+        reply["objection"] = {"kind": "addition", "candidate": {"source": "restatement", "quote": "Declared domain: units >= 0."}}
     assert build._confirm(tmp_path, result, draft, MODEL, _chat(reply)) is None
     assert not result["confirmations"] and result["residuals"][-1]["code"] == f"build:build_confirm:{decision}"
     assert "review" not in json.dumps(result["residuals"])
     assert premises.state(draft, qualname) == premises.UNCONFIRMED
+
+
+@pytest.mark.parametrize(("last", "action", "status"), [
+    (AGREE, "confirm", None),
+    ({"decision": "abstain", "reason": "I cannot settle the domain."}, "abstain", "build:build_confirm:abstain"),
+    ({"decision": "dissent", "reason": "The source states an effect.",
+      "objection": {"kind": "omission", "intent": "Also record each calculation."}}, "dissent", "build:build_confirm:dissent"),
+    ({"decision": "dissent", "reason": "A literal order is reversed.",
+      "objection": {"kind": "positional_order", "declared": ["given", "used"], "compiled": ["given", "used"]}},
+     "objection_unresolved", "build:confirmation:unsupported_objection"),
+])
+def test_absent_order_claim_carries_checked_binding_into_a_fresh_complete_review(tmp_path, last, action, status):
+    declaration = {"name": "difference", "inputs": {"given": "int", "used": "int"}, "prose": "Return used minus given."}
+    spec = {"path": "difference.py", "doc": "Compute a signed result.", "functions": [declaration]}
+    original = copy.deepcopy(spec)
+    if action == "dissent":
+        original["functions"][0]["prose"] += " Also record each calculation."
+    draft = authoring.draft(spec, AUTHOR)["contract"]
+    result = {"original": original, "spec": original, "calls": [], "confirmations": [], "residuals": [], "artifacts": {}}
+    absent = {"decision": "dissent", "reason": "The formula reverses the signature.",
+              "objection": {"kind": "positional_order", "declared": ["given", "used"], "compiled": ["used", "given"]}}
+    confirmed = build._confirm(tmp_path, result, draft, MODEL, _chat(absent, last))
+    initial, recheck = result["calls"]
+    initial_prompt, recheck_prompt = json.loads(wire(initial)), json.loads(wire(recheck))
+    assert initial["identity"] != recheck["identity"]
+    first, second = result["premise_reviews"]
+    assert first["identity"] == initial["identity"] and second["identity"] == recheck["identity"]
+    assert first["action"] == "recheck" and second["action"] == action
+    assert first["sheet_sha256"] == second["sheet_sha256"]
+    assert recheck_prompt.pop("recheck")["finding"] == first["grounding"]
+    assert recheck_prompt == initial_prompt
+    binding = initial_prompt["sheet"]["positional_binding"]
+    assert binding["declared"] == binding["compiled"] == ["given", "used"]
+    assert "the result is used - given" in initial_prompt["sheet"]["restatement"]
+    assert first["grounding"] == {"code": "position_claim_absent", "evidence": binding}
+    if status is None:
+        assert premises.state(confirmed, "difference") == "known"
+        assert result["confirmations"][0]["identity"] == recheck["identity"] and not result["residuals"]
+    else:
+        assert confirmed is None and not result["confirmations"]
+        assert result["residuals"][-1]["code"] == status
+        if action == "objection_unresolved":
+            assert second["grounding"]["code"] == "position_agrees"
+
+
+def test_semantic_contradiction_uses_both_sides_and_authored_test_excerpts():
+    sheet = {"intent_citations": {"callable": "At zero return None."},
+             "restatement": "convert(x)\nAt zero it returns 0.",
+             "authored_scope_and_tests": {"intent_test": {"source": "assert convert(0) == 0"}}}
+    objection = {"kind": "contradiction", "intent": "At zero return None.",
+                 "candidate": {"source": "authored_scope_and_tests", "quote": "assert convert(0) == 0"}}
+    assert confirmation.check_objection(sheet, objection)["code"] == "grounded"
+    objection["candidate"]["source"] = "restatement"
+    finding = confirmation.check_objection(sheet, objection)
+    assert finding["code"] == "quote_absent" and [row["present"] for row in finding["evidence"]] == [True, False]
+
+
+def test_absent_excerpt_recheck_preserves_required_coverage(tmp_path):
+    spec, draft, qualname = drafted("06-transfer-recipient-empty")
+    coverage = {"structural": [], "behavioral": [{"spans": [{"id": "a"}, {"id": "b"}]}]}
+    result = {"original": spec, "spec": spec, "calls": [], "confirmations": [], "residuals": [], "artifacts": {},
+              "reading_revision": {"coverage": coverage}}
+    absent = {"decision": "dissent", "reason": "The proposal has a restriction.",
+              "objection": {"kind": "addition", "candidate": {"source": "restatement", "quote": "Over 24 only."}}}
+    duplicate = {**AGREE, "covered": ["a", "a"]}
+    assert build._confirm(tmp_path, result, draft, MODEL, _chat(absent, duplicate)) is None
+    first, second = result["calls"]
+    assert json.loads(wire(first))["sheet"] == json.loads(wire(second))["sheet"]
+    assert json.loads(wire(second))["sheet"]["source_coverage"] == coverage
+    assert first["request"]["slots"][0]["form"] == second["request"]["slots"][0]["form"]
+    assert result["premise_reviews"][0]["grounding"]["code"] == "quote_absent"
+    assert result["residuals"][-1]["code"] == "build:confirmation:coverage_open"
+    assert not result["confirmations"] and premises.state(draft, qualname) == premises.UNCONFIRMED
+
+
+def test_order_claim_uses_compiled_signature_as_distinct_from_input_inventory():
+    prompt = {"instructions": "", "sheet": {}}
+    compiled = {"inputs": {"one": "int", "two": "int"}, "signature": {"positional": ["two"], "keyword": ["one"]}}
+    confirmation.ordinary_review(prompt, compiled, {"inputs": compiled["inputs"]}, framed=True, citations={}, required=[])
+    binding = prompt["sheet"]["positional_binding"]
+    assert binding == {"declaration_basis": "reviewed frame", "declared": ["one", "two"],
+                       "compiled": ["two"], "compiled_keyword_only": ["one"]}
+    objection = {"kind": "positional_order", "declared": ["one", "two"], "compiled": ["two"]}
+    assert confirmation.check_objection(prompt["sheet"], objection) == {"code": "grounded", "evidence": binding}
+
+
+def test_dissent_cannot_use_another_framed_callable_as_its_sole_source(tmp_path):
+    spec = {"path": "numbers.py", "doc": "Two arithmetic operations.", "functions": [
+        {"name": "balance", "inputs": {"spent": "int", "received": "int"}, "prose": "Return spent minus received."},
+        {"name": "increment", "inputs": {"amount": "int"}, "prose": "Return amount plus 1."},
+    ]}
+    draft = authoring.draft(spec, AUTHOR)["contract"]
+    result = {"original": spec, "spec": spec, "calls": [], "confirmations": [], "residuals": [], "artifacts": {}}
+    wrong = {"decision": "dissent", "reason": "This obligation is missing.",
+             "objection": {"kind": "omission", "intent": "Return amount plus 1."}}
+    assert build._confirm(tmp_path, result, draft, MODEL, _chat(wrong, AGREE, AGREE)) is not None
+    first, retry, increment = result["calls"]
+    first_wire, retry_wire, inc_wire = [json.loads(wire(call)) for call in (first, retry, increment)]
+    assert "Return amount plus 1." in json.dumps(first_wire["sheet"]["supplied_intent"])
+    assert "Return amount plus 1." not in json.dumps(first_wire["sheet"]["intent_citations"])
+    assert "Return amount plus 1." in json.dumps(inc_wire["sheet"]["intent_citations"])
+    assert retry_wire["recheck"]["finding"]["code"] == "quote_absent"
+
+
+def test_free_prose_offers_current_source_and_unassigned_module_words():
+    module = "Both functions accept integers."
+    current = {"name": "one", "prose": "One returns the first input."}
+    other = {"name": "two", "prose": "Two raises on a negative argument."}
+    original = {"prose": "\n".join((module, current["prose"], other["prose"]))}
+    cited = confirmation.intent_citations(original, {"functions": [current, other]}, current)
+    assert cited == {"callable": current["prose"], "module": [module + "\n"]}
+
+
+@pytest.mark.parametrize("required_effect", [True, False])
+def test_withdrawing_an_obligation_changes_the_compiler_action(tmp_path, required_effect):
+    spec, draft, qualname = drafted("06-transfer-donor")
+    original = copy.deepcopy(spec)
+    effect = "Also log each order."
+    if required_effect:
+        original["functions"][0]["prose"] += " " + effect
+    result = {"original": original, "spec": spec, "calls": [], "confirmations": [], "residuals": [], "artifacts": {}}
+    reply = {"decision": "dissent", "reason": "The compiled scope lacks the effect.",
+             "objection": {"kind": "omission", "intent": effect}}
+    confirmed = build._confirm(tmp_path, result, draft, MODEL, _chat(reply, AGREE))
+    if required_effect:
+        assert confirmed is None and result["residuals"][0]["code"] == "build:build_confirm:dissent"
+        assert len(result["calls"]) == 1
+    else:
+        assert premises.state(confirmed, qualname) == "known" and not result["residuals"]
+        assert json.loads(wire(result["calls"][1]))["recheck"]["finding"]["code"] == "quote_absent"
+
+
+def test_positional_dissent_accepts_the_whole_legal_parameter_frame(tmp_path):
+    names = [*[f"p{i}" for i in range(16)], "extra_" + "a" * 90]
+    spec = {"path": "wide.py", "doc": "Select the first input.", "functions": [
+        {"name": "wide", "inputs": dict.fromkeys(names, "int"), "prose": "Return p0."},
+    ]}
+    draft = authoring.draft(spec, AUTHOR)["contract"]
+    result = {"original": spec, "spec": spec, "calls": [], "confirmations": [], "residuals": [], "artifacts": {}}
+    answer = {"decision": "dissent", "reason": "The order differs.",
+              "objection": {"kind": "positional_order", "declared": names, "compiled": names}}
+    assert build._confirm(tmp_path, result, draft, MODEL, _chat(answer, answer)) is None
+    assert result["residuals"][-1]["code"] == "build:confirmation:unsupported_objection"
+    assert [row["grounding"]["code"] for row in result["premise_reviews"]] == ["position_agrees"] * 2
+
+
+@pytest.mark.parametrize("parameters", ["x, *more", "x, *, flag", "x, **options"])
+def test_authored_form_does_not_supply_unframed_bindings(parameters):
+    parsed = ast.parse(f"def f({parameters}): pass").body[0]
+    status, args = contract.json_from_ast(parsed.args)
+    assert status == "ok"
+    node = {"ast_template": {"signature": {"args": args}}}
+    assert not build._form_signature(node, {"inputs": {"x": "int"}})
 
 
 def test_translated_project_confirmation_uses_the_view_with_its_quote_check_and_receipt(tmp_path):

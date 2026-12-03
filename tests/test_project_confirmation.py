@@ -294,7 +294,8 @@ def test_standalone_build_keeps_original_confirmation_sheet(tmp_path, monkeypatc
     assert result["outcome"] == "done"
     [call] = result["calls"]
     sheet = wire_request(call)
-    assert sheet["instructions"] == confirmation.INSTRUCTIONS
+    assert sheet["instructions"] == confirmation.INSTRUCTIONS + "\n\n" + confirmation.ORDINARY_INSTRUCTIONS
+    assert sheet["protocol"] == confirmation.ORDINARY_POLICY
     assert sheet["sheet"]["supplied_intent"] == {"doc": original["doc"], "functions": original["functions"]}
     assert "callable_role" not in sheet["sheet"] and "project_context" not in sheet["sheet"]
 
