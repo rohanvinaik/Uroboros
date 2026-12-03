@@ -20,6 +20,7 @@ from . import (
     receiver_basis,
     receiver_coverage_recipe,
     receiver_effect_basis,
+    receiver_effect_reading,
     receiver_history,
     receiver_intake,
     receiver_keyed,
@@ -38,9 +39,12 @@ _SCOPED_SOURCE_REVISION_PROTOCOL = "receiver_source_revision/2"
 _PROSPECTIVE_SOURCE_REVISION_PROTOCOL = "receiver_source_revision/3"
 _EFFECT_SOURCE_REVISION_PROTOCOL = "receiver_source_revision/4"
 _BOUND_EFFECT_PROTOCOL = receiver_effect_basis.PROTOCOL
-_PROSPECTIVE_PROTOCOLS = (_PROSPECTIVE_SOURCE_REVISION_PROTOCOL, _EFFECT_SOURCE_REVISION_PROTOCOL, _BOUND_EFFECT_PROTOCOL)
+_TYPED_EFFECT_PROTOCOL = receiver_effect_reading.PROTOCOL
+_BUDGETED_EFFECT_PROTOCOLS = (_BOUND_EFFECT_PROTOCOL, _TYPED_EFFECT_PROTOCOL)
+_PROSPECTIVE_PROTOCOLS = (_PROSPECTIVE_SOURCE_REVISION_PROTOCOL, _EFFECT_SOURCE_REVISION_PROTOCOL,
+                          *_BUDGETED_EFFECT_PROTOCOLS)
 _SCOPED_CITATION_PROTOCOLS = (_SCOPED_SOURCE_REVISION_PROTOCOL, *_PROSPECTIVE_PROTOCOLS)
-SOURCE_REVISION_PROTOCOL: str | None = _BOUND_EFFECT_PROTOCOL
+SOURCE_REVISION_PROTOCOL: str | None = _TYPED_EFFECT_PROTOCOL
 
 _NS = "receiver_roles:"
 _EFFECT_FIELDS = {
@@ -1332,7 +1336,7 @@ def _prospective_needed(protocol, finding, original, revised, author):
 
 
 def _has_prospective_cuts(revision):
-    return revision.get("protocol") in {_EFFECT_SOURCE_REVISION_PROTOCOL, _BOUND_EFFECT_PROTOCOL} and "inquiry" in revision
+    return revision.get("protocol") in {_EFFECT_SOURCE_REVISION_PROTOCOL, *_BUDGETED_EFFECT_PROTOCOLS} and "inquiry" in revision
 
 
 def _prospective_result(prose, signatures, catalog, semantics, receipt, finding, original, ask):
@@ -1347,17 +1351,17 @@ def _prospective_result(prose, signatures, catalog, semantics, receipt, finding,
 
     readers = []
     protocol = receipt["source_revision"]["protocol"]
-    current = protocol in {_EFFECT_SOURCE_REVISION_PROTOCOL, _BOUND_EFFECT_PROTOCOL}
+    current = protocol in {_EFFECT_SOURCE_REVISION_PROTOCOL, *_BUDGETED_EFFECT_PROTOCOLS}
     read = receiver_history.prospective(
         prose, signatures, catalog, semantics, search, tracked, reviewers, deduplicate_citations=current,
     )
     inquiry = {"search": search, "decision": read}
     if current and read.get("plan"):
         basis = receiver_source_revision.effect_basis(signatures, catalog, original, search)
-        if protocol == _BOUND_EFFECT_PROTOCOL:
+        if protocol in _BUDGETED_EFFECT_PROTOCOLS:
             inquiry["continuation"] = _continue_bound_effect(
                 prose, signatures, catalog, semantics, tracked, reviewers, readers, read["plan"], basis,
-                receipt["source_revision"]["continuation_budget"],
+                receipt["source_revision"]["continuation_budget"], typed_reading=protocol == _TYPED_EFFECT_PROTOCOL,
             )
         else:
             inquiry["continuation"] = _continue_effect(
@@ -1387,7 +1391,8 @@ def _continue_effect(prose, signatures, catalog, semantics, ask, reviewers, read
         plans.append(decision["plan"])
 
 
-def _continue_bound_effect(prose, signatures, catalog, semantics, ask, reviewers, readers, first, basis, budget):
+def _continue_bound_effect(prose, signatures, catalog, semantics, ask, reviewers, readers, first, basis, budget, *,
+                           typed_reading=False):
     if type(budget) is not int or not 0 <= budget <= 8:
         raise ValueError("Invalid receiver continuation question budget.")
     plans, rounds, work, calls = [first], [], 0, 0
@@ -1401,6 +1406,20 @@ def _continue_bound_effect(prose, signatures, catalog, semantics, ask, reviewers
         calls += 1
         return ask(operation, sheet, form)
 
+    def read(experiment, anchor, adjudication=None):
+        nonlocal work
+        work += 1
+        decision = receiver_history.prospective(
+            prose, signatures, catalog, semantics, experiment, charged, [*reviewers, *readers],
+            anchor=anchor, deduplicate_citations=True, bind_effect=True,
+            typed_reading=typed_reading, adjudication=adjudication,
+        )
+        item = {"search": experiment, "decision": decision}
+        rounds.append(item)
+        if adjudication is not None:
+            item["adjudication_of"] = semantic_contract._digest(experiment["question"]["dependency"]["context"])
+        return item
+
     while True:
         previous = plans[-1]
         semantics = receiver_keyed.attach(previous, semantics, signatures, catalog=catalog)["semantics"]
@@ -1408,6 +1427,7 @@ def _continue_bound_effect(prose, signatures, catalog, semantics, ask, reviewers
         anchor = {"history": index, "steps": len(semantics["histories"][index]["steps"])}
         search, viable = receiver_source_revision.effect(
             signatures, catalog, semantics["histories"], previous, basis, scoped=True,
+            typed_expectations=typed_reading,
         )
         choices = search["search"].get("alternatives", [])
         if not choices:
@@ -1416,25 +1436,32 @@ def _continue_bound_effect(prose, signatures, catalog, semantics, ask, reviewers
         if work >= budget:
             rounds.append({"search": search, "decision": {"standing": "question_budget_reached"}})
             return finish("question_budget_reached")
+        undecided = []
         for choice in choices:
             if work >= budget:
                 return finish("question_budget_reached")
-            work += 1
-            experiment = {**search, "question": choice}
-            decision = receiver_history.prospective(
-                prose, signatures, catalog, semantics, experiment, charged, [*reviewers, *readers],
-                anchor=anchor, deduplicate_citations=True, bind_effect=True,
-            )
-            rounds.append({"search": experiment, "decision": decision})
+            item = read({**search, "question": choice}, anchor)
+            decision = item["decision"]
             if "plan" in decision:
                 plans.append(decision["plan"])
                 basis = viable
                 break
-            if decision["standing"] not in {"answer_open", "review_abstain"}:
+            open_standings = receiver_effect_reading.OPEN if typed_reading else {"answer_open", "review_abstain"}
+            if decision["standing"] not in open_standings:
                 return finish(decision["standing"])
-            rounds[-1]["excluded_experiment"] = semantic_contract._digest(choice["dependency"]["context"])
+            item["excluded_experiment"] = semantic_contract._digest(choice["dependency"]["context"])
+            undecided.append(item)
         else:
-            return finish("informative_questions_exhausted")
+            if not typed_reading or not undecided:
+                return finish("informative_questions_exhausted")
+            if work >= budget:
+                return finish("question_budget_reached")
+            item = undecided[0]
+            judgment = read(item["search"], anchor, adjudication=item["decision"])["decision"]
+            if "plan" not in judgment:
+                return finish(judgment["standing"])
+            plans.append(judgment["plan"])
+            basis = viable
 
 
 def _prospective_plan(inquiry):
@@ -1502,7 +1529,7 @@ def _revise_source(prose, signatures, catalog, proposal, semantics, receipt, mod
     receipt["source_revision"] = {"prior": previous, "finding": finding, "before_calls": len(calls)}
     if SOURCE_REVISION_PROTOCOL:
         receipt["source_revision"]["protocol"] = SOURCE_REVISION_PROTOCOL
-    if SOURCE_REVISION_PROTOCOL == _BOUND_EFFECT_PROTOCOL:
+    if SOURCE_REVISION_PROTOCOL in _BUDGETED_EFFECT_PROTOCOLS:
         receipt["source_revision"]["continuation_budget"] = receipt["continuation_budget"]
     form = _source_revision_form(catalog, signatures, semantics, SOURCE_REVISION_PROTOCOL)
     author = receiver_semantic_authoring._call(
@@ -1659,7 +1686,7 @@ def seat(prose, signatures, catalog, semantics, model_key, *, chat=None, history
     """Propose roles, then independently review their exact source binding."""
     calls = []
     receipt = {"calls": calls}
-    if SOURCE_REVISION_PROTOCOL == _BOUND_EFFECT_PROTOCOL:
+    if SOURCE_REVISION_PROTOCOL in _BUDGETED_EFFECT_PROTOCOLS:
         receipt["continuation_budget"] = continuation_budget
     unbound = [row for row in catalog["clauses"] if "unbound_argument" in row]
     if unbound:

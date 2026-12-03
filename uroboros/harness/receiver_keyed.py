@@ -331,7 +331,8 @@ def attach(plan, semantics, signatures, *, catalog=None):
                     if (dependency is None or semantic_contract._wire(source.get("reviewed_outcome"))
                             != semantic_contract._wire(step.get("expect"))):
                         return {"code": "receiver_keyed:stale_effect_basis", "detail": {"law": obligation["law"]}}
-                    if not receiver_effect_basis.outcome_sources(source["clauses"], catalog, trace["steps"][:index + 1]):
+                    if (not receiver_effect_basis.outcome_members(source, step["expect"])
+                            or not receiver_effect_basis.outcome_sources(source["clauses"], catalog, trace["steps"][:index + 1])):
                         return {"code": "receiver_keyed:stale_outcome_basis", "detail": {"law": obligation["law"]}}
                     if semantic_contract._wire(dependency) != semantic_contract._wire(source["effect_diagnostic"]):
                         source = {**source, "effect_diagnostic": dependency}

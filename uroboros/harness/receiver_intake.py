@@ -48,7 +48,8 @@ def _call(program, signatures, step, *, literal_defaults=False):
     return method, values, outside
 
 
-def replay(program, signatures, histories, *, literal_defaults=False, hypothetical=False, prior_operations=None):
+def replay(program, signatures, histories, *, literal_defaults=False, hypothetical=False, prior_operations=None,
+           typed_expectations=False):
     """Audit literal judgments or predict public outcomes without treating proposed expectations as facts."""
     results = []
     if sum(len(history["steps"]) for history in histories) > _EXAMPLE_STEPS:
@@ -84,10 +85,11 @@ def replay(program, signatures, histories, *, literal_defaults=False, hypothetic
             if expected is None:
                 results.append({**identity, "standing": "unavailable", "prediction": prediction})
                 break
-            same = _wire(expected) == _wire(prediction)
-            results.append({**identity, "standing": "consistent" if same else "contradicted",
+            verdict = (state_contract.outcome_verdict(prediction, expected) if typed_expectations else
+                       "passed" if _wire(expected) == _wire(prediction) else "contradicted")
+            results.append({**identity, "standing": "consistent" if verdict == "passed" else verdict,
                             "expected": expected, "prediction": prediction})
-            if not same:
+            if verdict != "passed":
                 break
     return results
 

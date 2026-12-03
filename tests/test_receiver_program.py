@@ -15,6 +15,7 @@ from uroboros.harness import (
     local_calls,
     model,
     receiver_effect_basis,
+    receiver_effect_reading,
     receiver_history,
     receiver_intake,
     receiver_keyed,
@@ -582,6 +583,7 @@ def test_unjudged_multistep_source_inquiry_reaches_the_ordinary_observer(tmp_pat
 @pytest.mark.parametrize(("version", "effect"), [
     *((4, effect) for effect in ("preserve", "remove", "open", "unavailable", "withdrawn", "invalid_review", "transport")),
     (5, "preserve"), (5, "remove"), (5, "alternate"), (5, "budget"),
+    (6, "preserve"), (6, "remove"), (6, "plurality"), (6, "adjudicate"),
 ])
 def test_prospective_effect_changes_the_issued_receiver_request(tmp_path, monkeypatch, version, effect):
     if detective.sandbox_state() != "sandboxed":
@@ -597,7 +599,8 @@ def test_prospective_effect_changes_the_issued_receiver_request(tmp_path, monkey
         "catalogue(code, reading) stores the integer reading by string code and returns None. "
         "Changing one code leaves other codes unchanged.\n"
         f"sample(code) returns its reading or None. {state_clause}\n"
-        "available(code) returns whether the code is present.\n"
+        + ("available(code) is explicitly allowed to return either True or False.\n" if effect == "plurality" else
+           "available(code) returns whether the code is present.\n")
         + ("size() returns the number of codes without changing them.\n" if effect == "alternate" else ""),
     )
     starter.write_text(
@@ -661,9 +664,19 @@ def test_prospective_effect_changes_the_issued_receiver_request(tmp_path, monkey
         elif question := sheet.get("public_question"):
             if "checked_prefix_steps" in question:
                 effect_questions.append(question)
-            if "checked_prefix_steps" in question and effect == "unavailable":
+            if "forecasts" in question:
+                expected = observe([*question["prefix"], question["call"]])
+                if effect == "adjudicate" and not sheet.get("adjudication"):
+                    answer = {"decision": "abstain", "reason": "The result is definitely False."}
+                elif effect == "plurality":
+                    answer = {"decision": "permitted", "exhaustive": True, "options": [
+                        {"outcome": {"return": value}, "lines": [4]} for value in (True, False)
+                    ]}
+                else:
+                    answer = {"decision": "required", "outcome": expected, "lines": [2, 3, 4]}
+            elif "checked_prefix_steps" in question and effect == "unavailable":
                 return "unavailable", {"scripted": True}
-            if "checked_prefix_steps" in question and (effect == "open" or effect == "alternate" and len(effect_questions) == 1):
+            elif "checked_prefix_steps" in question and (effect == "open" or effect == "alternate" and len(effect_questions) == 1):
                 answer = {"decision": "open", "reason": "One source reading cannot be established."}
             else:
                 expected = observe([*question["prefix"], question["call"]])
@@ -715,10 +728,11 @@ def test_prospective_effect_changes_the_issued_receiver_request(tmp_path, monkey
     assert search["contradicted"]
     assert set(search["retained"]) == set(inquiry["decision"]["compatible_hypotheses"])
     assert set(search["retained"]).isdisjoint(search["contradicted"])
-    retained = effect in {"preserve", "remove", "alternate"}
+    retained = effect in {"preserve", "remove", "alternate", "plurality", "adjudicate"}
     expected_standing = {"open": "answer_open", "alternate": "answer_open", "budget": "question_budget_reached",
                          "withdrawn": "no_separator", "unavailable": "unavailable",
-                         "invalid_review": "unavailable", "transport": "unavailable"}.get(effect, "finite_confirmation")
+                         "invalid_review": "unavailable", "transport": "unavailable",
+                         "adjudicate": "reader_abstained"}.get(effect, "finite_confirmation")
     assert round_one["decision"]["standing"] == expected_standing
     if effect == "withdrawn":
         assert search["question"] is None and not search["effect_variants"]
@@ -744,12 +758,26 @@ def test_prospective_effect_changes_the_issued_receiver_request(tmp_path, monkey
             assert followup["rounds"][1]["decision"]["standing"] == "finite_confirmation"
             assert followup["rounds"][0]["excluded_experiment"]
             assert effect_questions[0]["call"]["method"] != effect_questions[1]["call"]["method"]
+        elif effect == "plurality":
+            assert later[-1]["expect"] == {"any_of": [{"return": True}, {"return": False}]}
+            assert len(later[-1]["source"]["source"]["cited_outcomes"]) == 2
+            assert round_one["decision"]["judgment"]["compatible_hypotheses"]
+        elif effect == "adjudicate":
+            adjudication = followup["rounds"][1]
+            assert adjudication["adjudication_of"] == round_one["excluded_experiment"]
+            assert later[-1]["expect"] == {"return": True}
+            assert later[-1]["source"]["source"]["authority"]["warrant"] == "independently_reviewed_effect_adjudication"
+            assert [call["operation"] for call in roles["calls"][-3:]] == [
+                receiver_effect_reading.CHOICE, receiver_effect_reading.ADJUDICATION,
+                receiver_effect_reading.ADJUDICATION_REVIEW,
+            ]
+            assert "definitely False" not in roles["calls"][-2]["request"]["payload"]["messages"][-1]["content"]
         else:
             assert later[-1]["expect"] == {"return": effect == "preserve"}
         assert followup["standing"] == "search_budget_reached"
         assert later[len(earlier) - 1]["source"]["source"] == earlier[-1]["source"]["source"]
         assert later[-1]["source"]["source"]["authority"] != earlier[-1]["source"]["source"]["authority"]
-        if effect == "preserve":
+        if effect == "preserve" and version < 6:
             assert round_one["decision"]["answer"]["lines"] == [2, 3, 2, 4]
             assert [clause["line"] for clause in later[-1]["source"]["source"]["clauses"]] == [2, 3, 4]
     request = json.loads((out / "attempt_01" / "request.json").read_text())
@@ -758,8 +786,8 @@ def test_prospective_effect_changes_the_issued_receiver_request(tmp_path, monkey
         {key: value for key, value in step.items() if key != "source"} for step in history["steps"]
     ]} for history in semantics["histories"]]
     assert json.dumps(visible, ensure_ascii=False) in request["messages"][-1]["content"]
-    if version == 5:
-        assert followup["budget"]["charged"] == {"budget": 0, "alternate": 2}.get(effect, 1)
+    if version >= 5:
+        assert followup["budget"]["charged"] == {"budget": 0, "alternate": 2, "adjudicate": 2}.get(effect, 1)
         if retained:
             assert "effect_diagnostic" in request["messages"][-1]["content"]
         if effect == "preserve":
@@ -774,8 +802,8 @@ def test_prospective_effect_changes_the_issued_receiver_request(tmp_path, monkey
     archive = record_run.pack(raw, case, bundle)
     assert record_run.verify(bundle) == archive
     cuts = [event for event in archive["iterations"] if event["kind"] == "receiver_source_call"]
-    assert len(cuts) == {"preserve": 7, "remove": 7, "invalid_review": 7,
-                         "withdrawn": 5, "budget": 5, "alternate": 8}.get(effect, 6)
+    assert len(cuts) == {"preserve": 7, "remove": 7, "invalid_review": 7, "withdrawn": 5,
+                         "budget": 5, "alternate": 8, "adjudicate": 8, "plurality": 7}.get(effect, 6)
     assert [row["operation"] for row in roles["calls"][:3]] == [
         "receiver_roles_propose", "receiver_roles_review", "receiver_roles_revise_source",
     ]
@@ -894,6 +922,40 @@ def test_effect_source_sets_rebind_independently_on_the_same_typed_prefix():
     assert receiver_effect_basis.current(basis, signatures, {"clauses": [read]}, history, question) is None
     different = {"steps": [{**history["steps"][0], "expect": {"return": True}}]}
     assert receiver_effect_basis.current(basis, signatures, {"clauses": [*causes, read]}, different, question) is None
+
+
+def test_effect_reading_does_not_turn_uncertainty_into_a_public_outcome():
+    setup = {"method": "add", "args": [1], "kwargs": {}}
+    read = {"method": "value", "args": [], "kwargs": {}}
+    signatures = {"add": "def add(self, number: int) -> None:", "value": "def value(self) -> int | bool:"}
+    question = {"prefix": [setup, setup], "call": read, "choices": {
+        "integer": {"expected": {"return": 1}, "members": ["integer"]},
+        "boolean": {"expected": {"return": True}, "members": ["boolean"]},
+        "other": {"expected": {"return": 2}, "members": ["other"]},
+    }}
+    sources = {1: "The first typed option is allowed.", 2: "The second typed option is allowed."}
+    form = receiver_effect_reading.form(signatures, question, sources, checked=1)
+    open_setup = {"decision": "setup_open", "step": 2, "reason": "The text does not permit this second call."}
+    assert local_calls.matches(open_setup, form)
+    assert not local_calls.matches({**open_setup, "step": 1}, form)
+    assert receiver_effect_reading.judgment(open_setup, question, sources) == {
+        "standing": "setup_judgment_open", "step": 2, "call": setup,
+    }
+    for decision, standing in (("insufficient_source", "source_insufficiency_reported"), ("abstain", "reader_abstained")):
+        answer = {"decision": decision, "reason": "The result is definitely True."}
+        assert receiver_effect_reading.judgment(answer, question, sources) == {"standing": standing}
+    allowed = {"decision": "permitted", "exhaustive": False, "options": [
+        {"outcome": {"return": 1}, "lines": [1]}, {"outcome": {"return": True}, "lines": [2]},
+    ]}
+    assert local_calls.matches(allowed, form)
+    typed = receiver_effect_reading.judgment(allowed, question, sources)
+    assert typed["compatible_hypotheses"] == ["integer", "boolean"]
+    assert typed["outside_scope"] == ["other"]
+    assert state_contract.outcome_verdict({"return": 2}, typed["expect"]) == "unavailable"
+    assert not receiver_effect_reading.same_expectation({"return": 1}, {"return": True})
+    assert receiver_effect_reading.same_expectation(
+        {"any_of": [{"return": 1}, {"return": True}]}, {"any_of": [{"return": True}, {"return": 1}]},
+    )
 
 
 def test_prospective_observer_audit_limits_effect_to_its_public_prefix():

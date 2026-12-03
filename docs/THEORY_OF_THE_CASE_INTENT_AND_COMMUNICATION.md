@@ -1048,6 +1048,18 @@ and one independent review. Earlier role authoring and the first finite
 history keep their own policy, and the deterministic search and Python
 writer have separate bounds.
 
+On a bound effect continuation, request the typed result itself. A source
+reading can name a required result, cite explicitly permitted rival results,
+identify an ungrounded setup call, lack enough source, or abstain. Review a
+required result or permitted set independently on the exact ordered history.
+An allowed set closes the outcome domain only when reviewed as exhaustive.
+Reader silence and free-text reasoning supply no outcome or intent verdict.
+Prefer a distinct informative observation when a reader cannot settle one.
+When that family is exhausted and the inquiry allowance remains, one fresh
+adjudication may review the finite alternatives on their original scope.
+Advertise the extra inquiry and its review separately, and check any conflict
+between structured readings before using their selected outcome.
+
 ### Verify an archived inline-statement repair, 2026-11-30
 
 On a recorded v5 construction path, a checked statement-role refusal can

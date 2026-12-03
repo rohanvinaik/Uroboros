@@ -2646,7 +2646,7 @@ class _Index:
         shape = interface_shape.inspect_interface(frame["source"], frame["starter"], frame["module"],
                                                  active=frame.get("methods"))
         semantics, norms = self.supplied_receiver_histories(scope, build, shape)
-        if revision.get("protocol") == receiver_roles._BOUND_EFFECT_PROTOCOL:
+        if revision.get("protocol") in receiver_roles._BUDGETED_EFFECT_PROTOCOLS:
             budget = build.get("receiver_inquiry_budget")
             journal = scope.with_name(scope.name + ".invocations") if scope.name else Path(".invocations")
             output = _native_path(build.get("artifacts", {}).get("brief"))

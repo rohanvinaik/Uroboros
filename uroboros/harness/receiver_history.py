@@ -16,6 +16,7 @@ from . import (
     premises,
     receiver_basis,
     receiver_effect_basis,
+    receiver_effect_reading,
     receiver_keyed,
     receiver_program,
     receiver_semantic_authoring,
@@ -302,7 +303,7 @@ def _review(prose, question, suffix):
 
 
 def _ground(prose, signatures, semantics, question, suffix, authority, *, source_clauses=None,
-            name="public_history", dependency=None, prediction=None, catalog=None):
+            name="public_history", dependency=None, prediction=None, catalog=None, cited_outcomes=None):
     scope = question["anchor"]
     original = semantics["histories"][scope["history"]] if scope else {}
     prefix = original["steps"][:scope["steps"]] if scope else []
@@ -314,6 +315,8 @@ def _ground(prose, signatures, semantics, question, suffix, authority, *, source
         source["effect_diagnostic"] = dependency
         source["reviewed_outcome"] = suffix[-1]["expect"]
         source["forecast_comparison"] = prediction
+    if cited_outcomes is not None:
+        source["cited_outcomes"] = cited_outcomes
     cone_prefix = [] if name == "public_history" else prefix
     obligations = [None] * len(prefix) + [
         {"operation": "public_history", "law": name,
@@ -371,8 +374,29 @@ def _public_prefix(steps):
             for step in steps]
 
 
+def _effect_reading_sheet(sheet, signatures, question, sources, checked, adjudication):
+    sheet["instructions"] = (
+        "Read the earlier calls in order. Entries with expected results have already been confirmed. "
+        "Read the cited effect and observer roles and answer for the separate next call. "
+        "If the request requires one result, put that typed result in required with its clause IDs. "
+        "If it explicitly permits multiple forecast results, cite each that is permitted and say if they exhaust "
+        "the allowed results. The forecasts are hypotheses. If an unconfirmed setup call has unknown legality, "
+        "give its one-based step using setup_open. If the source is insufficient or you cannot resolve the reading, "
+        "use insufficient_source or abstain. A reason does not supply a result."
+    )
+    public = sheet["public_question"]
+    public["forecasts"] = list(public.pop("choices").values())
+    if adjudication is not None:
+        sheet["adjudication"] = {"prior_standing": adjudication["standing"]}
+        sheet["instructions"] += (
+            " This independent adjudication follows an unsettled reading. Evaluate the finite forecasts against "
+            "the original request and this same public prefix."
+        )
+    return receiver_effect_reading.form(signatures, question, sources, checked)
+
+
 def prospective(prose, signatures, catalog, semantics, search, ask, prior_reviewers, *, anchor=None,
-                deduplicate_citations=False, bind_effect=False):
+                deduplicate_citations=False, bind_effect=False, typed_reading=False, adjudication=None):
     """Confirm the exact asked history while leaving all whole-model readings open."""
     question = search["question"]
     if question is None:
@@ -405,20 +429,38 @@ def prospective(prose, signatures, catalog, semantics, search, ask, prior_review
                 " Read both source roles for this comparison. The effect role marks the earlier event whose "
                 "state change is in question. The observer role marks where that change can be seen."
             )
+    operation = "receiver_history_prospective_choice"
+    if typed_reading:
+        form = _effect_reading_sheet(sheet, signatures, question, sources, len(given), adjudication)
+        operation = receiver_effect_reading.ADJUDICATION if adjudication else receiver_effect_reading.CHOICE
     try:
-        author = ask("receiver_history_prospective_choice", sheet, form)
+        author = ask(operation, sheet, form)
         answer = author["value"]
         if any(premises.independence(identity, author["identity"]) != "known" for identity in prior_reviewers):
             return {"standing": "choice_independence_open", "answer": answer}
-        if answer["decision"] == "open":
-            return {"standing": "answer_open", "answer": answer}
-        lines = list(dict.fromkeys(answer["lines"]))
-        if not deduplicate_citations and len(lines) != len(answer["lines"]):
-            return {"standing": "citation_open", "answer": answer}
-        selected = question["choices"].get(answer.get("choice"), {})
-        outcome = selected.get("expected", answer.get("outcome"))
-        if "raises" in outcome and not outcome["raises"].isidentifier():
-            return {"standing": "answer_open", "answer": answer}
+        judgment = None
+        if typed_reading:
+            judgment = receiver_effect_reading.judgment(answer, question, sources)
+            if "expect" not in judgment:
+                return {**judgment, "answer": answer}
+            outcome = judgment["expect"]
+            if adjudication and "judgment" in adjudication and (
+                not receiver_effect_reading.same_expectation(adjudication["judgment"]["expect"], outcome)
+            ):
+                return {"standing": "adjudication_disagrees", "answer": answer, "judgment": judgment}
+            lines = list(dict.fromkeys(clause["line"] for member in judgment["cited_outcomes"]
+                                       for clause in member["clauses"]))
+            selected = {"members": judgment["compatible_hypotheses"]}
+        else:
+            if answer["decision"] == "open":
+                return {"standing": "answer_open", "answer": answer}
+            lines = list(dict.fromkeys(answer["lines"]))
+            if not deduplicate_citations and len(lines) != len(answer["lines"]):
+                return {"standing": "citation_open", "answer": answer}
+            selected = question["choices"].get(answer.get("choice"), {})
+            outcome = selected.get("expected", answer.get("outcome"))
+            if "raises" in outcome and not outcome["raises"].isidentifier():
+                return {"standing": "answer_open", "answer": answer}
         clauses = [{"line": line, "text": sources[line]} for line in lines]
         prefix = [{**step, "source": {"kind": "reviewed_public_setup", "clauses": clauses}}
                   for step in question["prefix"][len(given):]]
@@ -448,22 +490,37 @@ def prospective(prose, signatures, catalog, semantics, search, ask, prior_review
                 review["role_clauses"] = {str(line): sources[line] for group in review["source_roles"]
                                           for role in group.values() for line in role["clauses"]
                                           if line not in lines}
-        reviewer = ask("receiver_history_prospective_review", review, state_proposal._REVIEW)
+        review_operation = "receiver_history_prospective_review"
+        if judgment is not None:
+            review["instructions"] = str(review["instructions"]) + (
+                " Confirm each cited result is warranted. If an allowed set is claimed exhaustive, confirm the "
+                "source rules out other results here. A partial set makes no claim about results outside it."
+            )
+            review["cited_outcomes"] = judgment["cited_outcomes"]
+            if adjudication:
+                review["adjudication"] = {"prior_standing": adjudication["standing"]}
+                review_operation = receiver_effect_reading.ADJUDICATION_REVIEW
+        reviewer = ask(review_operation, review, state_proposal._REVIEW)
         authority = _authority(prose, author, reviewer, review)
         if authority is None or any(premises.independence(identity, reviewer["identity"]) != "known"
                                     for identity in prior_reviewers):
             standing = "review_open"
             if bind_effect and reviewer["value"]["decision"] in {"abstain", "dissent"}:
                 standing = "review_" + reviewer["value"]["decision"]
-            return {"standing": standing, "answer": answer}
+            return {"standing": standing, "answer": answer, **({"judgment": judgment} if judgment else {})}
         prediction = None
-        if dependency is not None:
+        if judgment is not None:
+            prediction = judgment["forecast"]
+            if adjudication:
+                authority["warrant"] = "independently_reviewed_effect_adjudication"
+        elif dependency is not None:
             selected = next((group for group in question["choices"].values()
                              if semantic_contract._wire(group["expected"]) == semantic_contract._wire(outcome)), {})
             prediction = "compatible" if selected else "outside_forecasts"
         plan = _ground(prose, signatures, semantics, scope, suffix, authority, source_clauses=clauses,
                        name="public_history" if anchor is None else f"public_history:{anchor['history']}",
-                       dependency=dependency, prediction=prediction, catalog=catalog)
+                       dependency=dependency, prediction=prediction, catalog=catalog,
+                       cited_outcomes=judgment["cited_outcomes"] if judgment else None)
     except state_proposal._CallFailed as error:
         return {"standing": "instrument_unavailable" if bind_effect else "unavailable", "detail": str(error)}
     except (KeyError, TypeError, ValueError) as error:
@@ -477,6 +534,9 @@ def prospective(prose, signatures, catalog, semantics, search, ask, prior_review
             "unresolved_hypotheses": [*question["unavailable"], *search["unresolved"]]}
     if dependency is not None:
         result["diagnostic_prediction"] = prediction
+    if judgment is not None:
+        result["judgment"] = judgment
+        result["unresolved_hypotheses"].extend(judgment["outside_scope"])
     return result
 
 

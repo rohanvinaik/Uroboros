@@ -285,7 +285,7 @@ def _observer_readings(program):
                     yield method, observed, {"method": method, "law": branch["id"], "value": term}
 
 
-def _observer_audit(program, signatures, histories, prefix, replacements):
+def _observer_audit(program, signatures, histories, prefix, replacements, *, typed_expectations=False):
     """Recheck unchanged explicit evidence with diagnostic effects limited to their prefix."""
     def identity(step):
         return state_contract._json(state_contract.step_identity(step, include_event=False))
@@ -298,10 +298,11 @@ def _observer_audit(program, signatures, histories, prefix, replacements):
             if expected[:point + 1] == actual[:point + 1]
         }
         yield from receiver_intake.replay(program, signatures, [history], literal_defaults=True,
-                                         prior_operations=applicable)
+                                         prior_operations=applicable, typed_expectations=typed_expectations)
 
 
-def _add_observer_pairs(signatures, histories, prefix, programs, viable, pairs, sites, limit):
+def _add_observer_pairs(signatures, histories, prefix, programs, viable, pairs, sites, limit, *,
+                        typed_expectations=False):
     """Keep the same typed observer on both sides of one effect contrast."""
     work, rejected = 0, []
     for left, right in list(pairs):
@@ -313,7 +314,8 @@ def _add_observer_pairs(signatures, histories, prefix, programs, viable, pairs, 
             work += 1
             observed = {**program, "methods": {**program["methods"], method: operation}}
             for replacements in (base_replacements, altered_replacements):
-                audit = list(_observer_audit(observed, signatures, histories, prefix, replacements))
+                audit = list(_observer_audit(observed, signatures, histories, prefix, replacements,
+                                             typed_expectations=typed_expectations))
                 if any(row["standing"] != "consistent" for row in audit):
                     rejected.append({"pair": [left, right], "observer": observer, "checks": audit})
                     break
@@ -364,7 +366,7 @@ def _effect_dependencies(signatures, catalog, history, question, variants, viabl
     return receiver_effect_basis.freeze(signatures, history, question, groups) if groups else None
 
 
-def effect(signatures, catalog, histories, previous, basis, *, scoped=False):
+def effect(signatures, catalog, histories, previous, basis, *, scoped=False, typed_expectations=False):
     """Seek a separator attributable to the observed event's state effect."""
     trace = previous["traces"][previous["selected"][-1]]
     index = len(trace["steps"]) - 1
@@ -384,9 +386,14 @@ def effect(signatures, catalog, histories, previous, basis, *, scoped=False):
         except (KeyError, StopIteration, TypeError, ValueError):
             unavailable.append(identity)
             continue
-        if any(semantic_contract._wire(predictions[i]) != semantic_contract._wire(outcome)
-               for i, outcome in checked.items()):
+        judgments = [state_contract.outcome_verdict(predictions[i], outcome) if typed_expectations else
+                     "passed" if semantic_contract._wire(predictions[i]) == semantic_contract._wire(outcome) else "contradicted"
+                     for i, outcome in checked.items()]
+        if "contradicted" in judgments:
             contradicted.append(identity)
+            continue
+        if "unavailable" in judgments:
+            unavailable.append(identity)
             continue
         programs[identity], viable[identity] = (program, state), (reading, replacements)
         if not (cited & _citations(laws, law)):
@@ -408,7 +415,8 @@ def effect(signatures, catalog, histories, previous, basis, *, scoped=False):
                     or state_contract._json(after) == state_contract._json(state)):
                 continue
             variant = semantic_contract._digest([program, [[point, variants[point]] for point in sorted(variants)]])
-            audit = list(_observer_audit(program, signatures, histories, prefix, variants))
+            audit = list(_observer_audit(program, signatures, histories, prefix, variants,
+                                         typed_expectations=typed_expectations))
             if any(row["standing"] != "consistent" for row in audit):
                 effect_rejections.append({"base": identity, "variant": variant, "effect": replacement, "checks": audit})
                 continue
@@ -422,6 +430,7 @@ def effect(signatures, catalog, histories, previous, basis, *, scoped=False):
     retained = [identity for identity in basis if identity in viable]
     observer_work, observer_rejections = _add_observer_pairs(
         signatures, histories, prefix, programs, viable, pairs, sites_by_variant, receiver_intake._LIMIT - work,
+        typed_expectations=typed_expectations,
     )
     question, search = None, {"edges": 0, "bounded": False}
     if len(prefix) >= receiver_program._MAX_STEPS:

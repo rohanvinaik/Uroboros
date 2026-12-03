@@ -111,6 +111,16 @@ def outcome_sources(clauses, catalog, steps):
                                  for clause in clauses)
 
 
+def outcome_members(source, outcome):
+    if "cited_outcomes" not in source:
+        return True
+    cited = source["cited_outcomes"]
+    expected = outcome.get("any_of", [outcome])
+    return (_wire([row["outcome"] for row in cited]) == _wire(expected)
+            and _wire(list({clause["line"]: clause for row in cited for clause in row["clauses"]}.values()))
+            == _wire(source["clauses"]))
+
+
 def attached(record, signatures, histories, trace, index, *, catalog):
     scope = record["context"]
     prior = record["prefix"]
