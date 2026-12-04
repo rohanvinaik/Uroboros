@@ -18,9 +18,10 @@ Node mapping (anything not listed is "unsupported_form", naming the node type):
     BoolOp And, Or -> "and", "or" over all operands. IfExp -> ifelse(test, body, orelse).
     Subscript with a non-slice index -> getitem(value, index); a Slice is unsupported_form.
     Call to len, min, max, abs, sorted, sum or round with positional arguments only -> Op of that name. Keywords are
-        unsupported_form. all or any with exactly one generator argument (one generator, a Name target, a Name iter
-        in roles, no ifs, not async) -> Quant(kind, binder, domain, body). Any other call is "undeclared_call"
-        naming the function.
+        unsupported_form. all or any with exactly one generator argument (one generator, a Name target, a Name iter,
+        no ifs, not async) -> Quant(kind, binder, domain, body); a Name iter that is not a role is "undeclared_call"
+        naming it, and any other shape of all or any is unsupported_form. Any other call is "undeclared_call" naming
+        the function.
     Operator arity errors from terms.Op are unsupported_form.
     type_mismatch: a comparison (eq, ne, lt, le, gt, ge) or arithmetic operator whose two operands are each a Role or
         a Lit, with both sorts in values.SORTS and different. int with float is allowed in arithmetic and ordering.
@@ -234,16 +235,18 @@ class _Builder:
         return _op(name, *(self.build(arg) for arg in node.args))
 
     def _quant(self, node: ast.Call, kind: str) -> terms.Term:
-        parts = _quant_parts(node, self.roles)
+        parts = _quant_parts(node)
         if parts is None:
-            raise _Refusal("undeclared_call", kind)
+            raise _Refusal("unsupported_form", f"{kind} takes one generator with a Name target over a Name iter, no ifs")
         binder, domain, element = parts
+        if domain not in self.roles:
+            raise _Refusal("undeclared_call", domain)
         body = _Builder(self.roles, self.binders | {binder}).build(element)
         return terms.Quant(kind, binder, domain, body)
 
 
-def _quant_parts(node: ast.Call, roles: dict[str, str]) -> tuple[str, str, ast.expr] | None:
-    """(binder, domain role, element) of an all/any argument in the admitted shape, else None."""
+def _quant_parts(node: ast.Call) -> tuple[str, str, ast.expr] | None:
+    """(binder, domain name, element) of an all/any argument in the admitted shape, else None."""
     if len(node.args) != 1 or node.keywords:
         return None
     argument = node.args[0]
@@ -253,6 +256,6 @@ def _quant_parts(node: ast.Call, roles: dict[str, str]) -> tuple[str, str, ast.e
     target, iterable = generator.target, generator.iter
     if not (isinstance(target, ast.Name) and isinstance(iterable, ast.Name)):
         return None
-    if iterable.id not in roles or generator.ifs or generator.is_async:
+    if generator.ifs or generator.is_async:
         return None
     return target.id, iterable.id, argument.elt
